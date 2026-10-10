@@ -3,6 +3,8 @@ import sensorkit.LaserProfile.LaserPoint;
 import sensorkit.LaserCalibration;
 import processkit.perception.LaserSeamEstimator;
 import processkit.perception.LaserSeamEstimator.LaserSeamLimits;
+import processkit.perception.LaserSeamTracker;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Quat;
@@ -67,7 +69,49 @@ class LaserSeamTests {
     try estimator.estimate(new LaserProfile("camera",4,4,4.02,"simulation",obscured),calibration,identity,nominal,tangent,a,b)
       catch (_:Dynamic) rejected=true;
     check(rejected,"A hidden joint cannot be inferred by unbounded extrapolation of distant face traces");
-    Sys.println('Laser seam estimation: $checks checks passed');
+    var tracker = new LaserSeamTracker("camera","work","simulation",0.1);
+    rejected=false;
+    try tracker.measure(1.02,nominal,tangent,a,b) catch (error:Dynamic) rejected=Std.string(error).indexOf("Missing")>=0;
+    check(rejected,"Tracking cannot substitute nominal geometry for missing measurements");
+    var first = new LaserProfileCapture(cloud(0.002,0.001),calibration,identity,"work",1,"simulation");
+    check(tracker.receive(first,1.02),"Delivered synchronized capture is accepted");
+    check(tracker.measure(1.04,nominal,tangent,a,b).correction.sub(new Vec3(0.002,0.001,0)).norm()<1e-9,
+      "Fresh delayed capture preserves its measured correction");
+    check(!tracker.receive(first,1.04),"Repeated sequence cannot refresh an observation");
+    rejected=false;
+    try new LaserProfileCapture(first.profile,calibration,identity,"work",1.02,"simulation") catch (_:Dynamic) rejected=true;
+    check(rejected,"A delivery-time pose cannot replace the capture-time pose");
+    rejected=false;
+    try new LaserProfileCapture(first.profile,calibration,identity,"work",1,"host") catch (_:Dynamic) rejected=true;
+    check(rejected,"Pose and profile clocks must agree");
+    rejected=false;
+    try tracker.measure(1.101,nominal,tangent,a,b) catch (error:Dynamic) rejected=Std.string(error).indexOf("Stale")>=0;
+    check(rejected,"Repeated polling cannot extend capture freshness");
+    var secondProfile = new LaserProfile("camera",2,1.08,1.12,"simulation",cloud(0.002,0.001).points);
+    var second = new LaserProfileCapture(secondProfile,calibration,new Transform3(new Vec3(0.001,0,0),Quat.identity()),
+      "work",1.08,"simulation");
+    check(tracker.receive(second,1.12),"Fresh queued profile retains its original pose");
+    check(tracker.measure(1.12,nominal,tangent,a,b).correction.sub(new Vec3(0.003,0.001,0)).norm()<1e-9,
+      "Delayed delivery uses captured pose rather than the current camera pose");
+    tracker.reset();
+    check(!tracker.receive(second,1.13),"A new run cannot replay the last observation");
+    rejected=false;
+    try tracker.measure(1.13,nominal,tangent,a,b) catch (_:Dynamic) rejected=true;
+    check(rejected,"A new run requires a new observed section");
+    rejected=false;
+    try tracker.measure(1.12,nominal,tangent,a,b) catch (_:Dynamic) rejected=true;
+    check(rejected,"Backwards source-clock updates must fail");
+    var wrong = new LaserProfileCapture(new LaserProfile("other",3,1.13,1.14,"simulation",cloud(0,0).points),
+      calibration,identity,"work",1.13,"simulation");
+    rejected=false;
+    try tracker.receive(wrong,1.14) catch (_:Dynamic) rejected=true;
+    check(rejected,"Observations from another sensor cannot enter the tracking stream");
+    var future = new LaserProfileCapture(new LaserProfile("camera",3,1.15,1.17,"simulation",cloud(0,0).points),
+      calibration,identity,"work",1.15,"simulation");
+    rejected=false;
+    try tracker.receive(future,1.16) catch (_:Dynamic) rejected=true;
+    check(rejected,"Undelivered future observations cannot guide the arm");
+    Sys.println('Laser seam estimation and capture clocks: $checks checks passed');
     return 0;
   }
 }
