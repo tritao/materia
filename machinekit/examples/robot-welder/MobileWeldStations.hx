@@ -308,7 +308,8 @@ class MobileWeldStations {
     try {
       var q = ready.copy();
       for(pass in weld.passes){
-        var selection=selected.checked(WeldScenePlan.pass(weld,pass,where),q);
+        var selection=selected.checked(WeldScenePlan.pass(weld,pass,where),q,
+          cell.robot.tracking ? processkit.TrackedWeldingRunner.ORIENTATION_POLICY : null);
         var last=selection.curves[selection.curves.length-1];q=last.q[last.q.length-1];
       }
       Sys.println('Mobile station ${station.id} proves $name with shared path selection');
@@ -354,7 +355,8 @@ class MobileWeldStations {
         for (segment in weld.path) if (runNames.indexOf(segment.seam) < 0) runNames.push(segment.seam);
         try {
           for (pass in weld.passes) {
-            var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q);
+            var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q,
+              cell.robot.tracking ? processkit.TrackedWeldingRunner.ORIENTATION_POLICY : null);
             var last = selection.curves[selection.curves.length - 1];
             q = last.q[last.q.length - 1];
           }

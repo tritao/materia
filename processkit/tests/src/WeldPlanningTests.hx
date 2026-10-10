@@ -32,6 +32,7 @@ class WeldPlanningTests {
     assertions = 0;
     testCornerTurn();
     testJoinedPathProblem();
+    testOfflineOrientation();
     testProblemTravelAlternatives();
     testAirEntryGeometry();
     testRetainedWeaveGrid();
@@ -47,6 +48,25 @@ class WeldPlanningTests {
     testCollidingWeldIsRefused();
     Sys.println('ProcessKit weld planning tests passed ($assertions assertions)');
     return assertions;
+  }
+
+  static function testOfflineOrientation():Void {
+    var fixture=cell(null);
+    var planning=processkit.WeldingPlanRunner.planning(fixture.clearance.arm,2.0,fixture.clearance);
+    var selected=planning.checked(seam(),fixture.start,processkit.TrackedWeldingRunner.ORIENTATION_POLICY);
+    for(section in selected.problem.sections)for(primitive in section.primitives)
+      check(primitive.orientationPolicy()==processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+        "offline station verification uses the tracked execution orientation policy");
+    for(index in 0...selected.curves.length) {
+      var curve=selected.curves[index];
+      for(sample in 0...curve.q.length) {
+        var actual=planning.compiler.solver.forward(curve.q[sample]);
+        var wanted=selected.problem.sections[index].poseAt(curve.s[sample]);
+        near(motionkit.path.PoseMath.angle(actual,wanted),0.0,1e-4,
+          "retained offline joint curve reaches the complete authored torch orientation");
+      }
+    }
+    Sys.println('Tracked offline station orientation passed ($assertions assertions)');
   }
 
   static function testJoinedPathProblem():Void {

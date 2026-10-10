@@ -68,6 +68,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   var normalFeedRestored:Bool = true;
   var recoveringEntry:Bool = false;
   public static inline var ALIGNMENT_TIMEOUT:Float = 5.0;
+  /** The mounted profiler must retain its authored transverse sheet orientation. */
+  public static final ORIENTATION_POLICY:OrientationPolicy = OrientationPolicy.Interpolated;
 
   public function new(robot:Robot,group:Manipulator,sensorFrame:String,
       capture:Void->Null<LaserProfileCapture>,eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool},
@@ -100,7 +102,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
     var began=Sys.time(),before=group.numericSolveCount();
     var selection=WeldingPlanRunner.selectWeld(checked.compiler,checked.wrist,clearance,plan,positions(),configuration,
-      OrientationPolicy.Interpolated);
+      ORIENTATION_POLICY);
     original=selection.problem;problem=selection.problem;
     // Retained full-route checks prove reach, drives and clearance before preparing the device.
     var program=new WeldPathProgram(selection.problem,selection.curves,channels);

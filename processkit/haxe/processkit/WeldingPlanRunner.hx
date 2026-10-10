@@ -69,8 +69,8 @@ class WeldPlanning {
 
   /** Offline station verification uses execution's geometric choice and the
    * same retained, timed program checks, without submitting a device command. */
-  public function checked(requested:WeldPlan,start:Array<Float>):processkit.WeldPathProblem.WeldPathSelection {
-    var selected=WeldingPlanRunner.selectWeld(compiler,wrist,clearance,requested,start);
+  public function checked(requested:WeldPlan,start:Array<Float>,?orientationPolicy:OrientationPolicy):processkit.WeldPathProblem.WeldPathSelection {
+    var selected=WeldingPlanRunner.selectWeld(compiler,wrist,clearance,requested,start,null,orientationPolicy);
     var group=cast(compiler.solver,ManipulatorKinematics).manipulator;
     var program=new WeldPathProgram(selected.problem,selected.curves,
       {arc:"station.arc",wireSpeed:"station.wire",voltage:"station.voltage"});
