@@ -78,6 +78,25 @@ class SceneRenderer {
 		return pixels;
 	}
 
+	/** Captures tightly packed R32F normalized device depth; background is 1. */
+	public function captureDepth(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int):Bytes {
+		ensureLive();
+		if (width <= 0 || height <= 0 || width > Std.int(536870911 / height))
+			throw "Scene capture dimensions are invalid";
+		prepare(snapshot, view, null);
+		var pixels = Bytes.alloc(width * height * 4);
+		var captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(
+			executor.borrow(), planOwner.borrow(), snapshot.nativeHandle(), width, height,
+			pixels, pixels.length);
+		if (captured != 0) {
+			var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
+			checkScene(last.status, "sceneRenderer.captureDepth");
+			checkGpu(last.out_result, "sceneRenderer.captureDepth");
+		}
+		checkScene(captured, "sceneRenderer.captureDepth");
+		return pixels;
+	}
+
 	/**
 	 * Sets how many samples rendered images use and returns the count that will be used.
 	 * One means no multisampling, which is the default. The request is clamped to what the
