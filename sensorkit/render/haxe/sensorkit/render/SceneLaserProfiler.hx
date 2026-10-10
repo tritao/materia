@@ -18,11 +18,15 @@ class SceneLaserProfiler {
     this.sceneUnitsPerMeter = sceneUnitsPerMeter;
   }
 
-  /** Camera pose belongs to the capture instant, not the later delivery instant. */
+  /** Camera pose belongs to the capture instant, not the later delivery instant.
+   * A supplied view carries the host's capture-time plant poses. Its camera
+   * projection is replaced by this sensor's calibration before rendering. */
   public function capture(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform,
-      frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String):LaserProfile {
+      frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String,
+      ?captureView:SceneView):LaserProfile {
     var c = profiler.calibration;
-    var view = new SceneView().setViewProjection(viewProjection(cameraWorld));
+    var view = captureView == null ? new SceneView() : captureView;
+    view.setViewProjection(viewProjection(cameraWorld));
     var depth = renderer.captureDepth(snapshot, view, c.width, c.height);
     return profiler.observe(depth,frame,sequence,captureTime,deliveryTime,clock);
   }

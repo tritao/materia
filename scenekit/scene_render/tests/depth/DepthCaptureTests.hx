@@ -55,6 +55,12 @@ class DepthCaptureTests {
     var shifted = sensor.capture(renderer,snapshot,translatedPose,"camera",2,2,2.02,"simulation");
     check(shifted.points.length==64,"Translated camera lost its measured plane");
     for (point in shifted.points) check(Math.abs(point.x-0.21)<1e-6,"Capture must use the supplied capture-time camera pose");
+    var plantView = new SceneView().replacePoses([node],[Transform.identity().translated(0.012*scale,0,0)]);
+    var movedPlant = sensor.capture(renderer,snapshot,pose,"camera",4,4,4.02,"simulation",plantView);
+    check(movedPlant.points.length==64,"Capture-time plant pose lost the measured plane");
+    for (point in movedPlant.points) check(Math.abs(point.x-0.212)<1e-6,
+      "Sensor must measure the plant pose override rather than the authored scene pose");
+    check(plantView.poseOverrideCount()==1,"Sensor projection must preserve the host plant poses");
     var rotatedPose = Transform.identity();
     var angle = Math.PI/4;
     rotatedPose.set(5,Math.cos(angle)).set(6,Math.sin(angle)).set(9,-Math.sin(angle)).set(10,Math.cos(angle));

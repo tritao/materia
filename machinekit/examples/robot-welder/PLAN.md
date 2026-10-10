@@ -3450,3 +3450,23 @@ free roll. Keep common welding process/fault/restart policy in ProcessKit;
 never layer a servo correction stream over an active queued weld program.
 Actual tracking, stale/missing/noise/ambiguity arc-off stops and affected
 milestone gates remain required before P5 main sync.
+
+### P5 queued delivery and capture-time plant poses (2026-10-10)
+
+SensorKit now has a bounded source-clock delivery queue. Each profile travels
+with its immutable capture context; delivery jitter may reorder packets without
+recomputing their poses. Replay, overflow and backwards delivery clocks fail
+explicitly. Clearing pending data retains sequence high-water marks. The focused
+profile/delivery suite passes 211 checks (`p5-laser-delivery-unit.log`).
+
+The optional rendered adapter accepts a host-prepared SceneView, retaining its
+capture-time plant pose overrides while applying the calibrated sensor camera.
+This keeps application plant publication outside SensorKit and prevents captures
+from falling back to authored geometry when the physical workpiece moves.
+The focused GPU fixture passes with a 12 mm plane displacement in both metres
+and millimetres (`p5-laser-plant-render.log`), alongside the existing rendered
+corner measurement (2/1 mm correction, 0.284 micrometre fit residual).
+
+P5 remains open: the application observation producer, pre-weld alignment,
+single-owner live motion correction, executed fault/displacement cases and
+milestone gates still need implementation and validation. Main remains at P4.
