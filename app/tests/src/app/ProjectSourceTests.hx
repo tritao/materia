@@ -4703,6 +4703,7 @@ class ProjectSourceTests {
   }
 
   public static function main():Int {
+    if(Sys.args().indexOf("--project-command-fixture")>=0)return ProjectCommandTests.child();
     var code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
     var planning = motionkit.robot.ProgramPlanner.active();
@@ -4792,6 +4793,7 @@ class ProjectSourceTests {
     }
     Sys.setCwd(root);
     // PROJECT_SOURCE_ONLY=mobile, =arm or =welder runs just those example's checks, for iterating on them.
+    if(Sys.getEnv("PROJECT_SOURCE_ONLY")=="project-command") {ProjectCommandTests.run();return 0;}
     if (Sys.getEnv("PROJECT_SOURCE_ONLY") == "laser-source") {
       LaserSourceTests.run(root);
       return 0;
