@@ -8,6 +8,7 @@ import robotkit.runtime.RobotRuntimeError;
 import robotkit.core.JointTarget;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
+import robotkit.execution.ProcessTimedEvent;
 
 /** What one servo tick did. */
 class ServoTick {
@@ -74,6 +75,7 @@ class ServoSession {
   var lastNs:Null<Int64> = null;
   var commanded:Array<Float>;
   final plan:Null<ServoPlan>;
+  var pendingEvents:Array<ProcessTimedEvent> = [];
 
   /**
    * `controlPeriod` is the interval `update` is meant to run at (the robot's
@@ -124,6 +126,22 @@ class ServoSession {
   public function stop():Void {
     live = false;
     twist = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    pendingEvents=[];
+  }
+
+  /** Schedule generic outputs on the next accepted motion chunk. Times are
+   * relative to that chunk. Stop/expiry discards outputs not yet submitted. */
+  public function queueEvents(events:Array<ProcessTimedEvent>):Void {
+    if(plan==null || !live || nowNs()>=deadlineNs)throw "Servo events require a live plan-stream command";
+    if(events==null || pendingEvents.length+events.length>256)throw "Invalid servo event batch";
+    var periodNs=Int64.fromFloat(Math.round(controlPeriod*1e9));
+    for(event in events)if(event==null || event.timeNs<0 || event.timeNs>=periodNs)
+      throw "Servo events must lie within the next control period";
+    for(event in events) {
+      var index=pendingEvents.length;
+      while(index>0 && pendingEvents[index-1].timeNs>event.timeNs)index--;
+      pendingEvents.insert(index,event);
+    }
   }
 
   /** True while a command is being followed (not expired, not stopped). */
@@ -185,7 +203,7 @@ class ServoSession {
         plan.accelerationLimits, true);
       var velocity = step.velocity.copy();
       if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
-      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity));
+      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity),pendingEvents);
       var check = planCheck;
       if (check != null && check.checks()) {
         var result = check.checkSegments(new motionkit.robot.TrajectoryStream.ArrayStreamSegments(
@@ -202,6 +220,7 @@ class ServoSession {
         break;
       }
       plan.accept(submission);
+      pendingEvents=[];
       commanded = velocity;
       chunks++;
     }

@@ -11,6 +11,12 @@ class MotionKitBootstrapTests {
     var programTests:ProgramTests = new ProgramTests();
     var kinematicsTests:KinematicsTests = new KinematicsTests();
     var processTests:ProcessTests = new ProcessTests();
+    if(Sys.getEnv("MOTIONKIT_SERVO_ONLY")=="1") {
+      kinematicsTests.testServoPlans();
+      kinematicsTests.testServoSession();
+      Sys.println('Servo stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
 
     if (Sys.getEnv("MOTIONKIT_POSTURE_ONLY") == "1") {
       programTests.testExternalPathPosture();

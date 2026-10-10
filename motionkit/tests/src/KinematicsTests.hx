@@ -2416,14 +2416,20 @@ class KinematicsTests extends MotionKitTestSupport {
     for (joint in fixture.model.joints) { joint.limits.velocity = 2.0; joint.limits.maxAcceleration = 4.0; }
     fixture.model.joints[0].limits.upper = 1.2;
     var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.output",robotkit.execution.ProcessEventValue.Digital(false)));
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.rate",robotkit.execution.ProcessEventValue.Analog(0)));
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.voltage",robotkit.execution.ProcessEventValue.Analog(0)));
     var harness = new SimulationHarness(0.01);
     var options:Null<VirtualDeviceOptions> = null;
     if (virtual) {
       options = new VirtualDeviceOptions();
       // 1e-4 rad steps: up to 2 rad/s fits the default 40 kHz step clock.
       options.stepsPerUnit = [for (_ in 0...6) 10000.0];
+      processkit.simulation.VirtualWelderSupply.configure(options,blueprint,
+        {arc:"servo.output",wireSpeed:"servo.rate",voltage:"servo.voltage"},0.88);
     }
     var runtime = harness.simulation.addRobot(blueprint, null, options);
+    if(virtual)harness.simulation.setVirtualDeviceInput(0,0,1);
     var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
     var robot = new SimulatedRobot('servo-plans-$virtual', runtime, fixture.model.name,
@@ -2468,6 +2474,51 @@ class KinematicsTests extends MotionKitTestSupport {
       advance();
       return result;
     }
+    var hold=new motionkit.kinematics.Twist6(0,0,0,0,0,0);
+    function boardReading():processkit.tool.WeldSensor.WeldReading {
+      var sample=harness.simulation.virtualDeviceSensor(0,0);
+      var header=sample.get_sample();
+      return processkit.tool.WeldSensor.reading([for(i in 0...header.get_value_count())sample.get_values(i)]);
+    }
+    function outputOn():Bool return virtual ? boardReading().arc : switch runtime.channelValue("servo.output") {case Digital(value):value;case _:false;};
+    check(session.command(hold,++sequence,session.nowNs()+ms*100)==null,'$label: output stream starts from a live command');
+    var invalidRejected=false;
+    try session.queueEvents([
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.output",robotkit.execution.ProcessEventValue.Digital(true)),
+      new robotkit.execution.ProcessTimedEvent(ms*10,"servo.rate",robotkit.execution.ProcessEventValue.Analog(8))])
+      catch(_:Dynamic)invalidRejected=true;
+    check(invalidRejected,'$label: a batch outside the next chunk is rejected before any output is queued');
+    var queued=[new robotkit.execution.ProcessTimedEvent(ms*5,"servo.output",robotkit.execution.ProcessEventValue.Digital(true)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.rate",robotkit.execution.ProcessEventValue.Analog(3.5)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.voltage",robotkit.execution.ProcessEventValue.Analog(19.2))];
+    session.queueEvents(queued);
+    queued.resize(0);
+    check(!outputOn(),
+      '$label: queuing an output does not write it outside the motion stream');
+    for(_ in 0...10)tickOnce(hold);
+    check(outputOn(),
+      '$label: the accepted servo chunk executes its digital output');
+    check(virtual ? boardReading().currentA>0 && Math.abs(boardReading().voltageV-19.2)<0.1 :
+      switch runtime.channelValue("servo.rate") {case Analog(value):value==3.5;case _:false;},
+      '$label: the accepted servo chunk executes its analog output');
+    session.queueEvents([
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.rate",robotkit.execution.ProcessEventValue.Analog(0)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.output",robotkit.execution.ProcessEventValue.Digital(false))]);
+    for(_ in 0...10)tickOnce(hold);
+    check(!outputOn(),
+      '$label: a later chunk changes an output while keeping the same motion owner');
+    if(!virtual) {
+      var outputRecords=runtime.pollEvents();
+      check(!outputRecords.overflow && outputRecords.events.length==5,
+        '$label: output records fire once, without replay on subsequent chunks');
+      check(outputRecords.events[3].channel=="servo.rate" && outputRecords.events[4].channel=="servo.output",
+        '$label: equal-time outputs retain the owner ordering when executed');
+    }
+    session.queueEvents([new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),"servo.output",robotkit.execution.ProcessEventValue.Digital(true))]);
+    session.stop();
+    for(_ in 0...10) {session.update();advance();}
+    check(!outputOn(),
+      '$label: stopping discards unsubmitted outputs');
     // Second differences over distinct samples, on the samples' own clock.
     function worstAcceleration(from:Int):Float {
       var distinct = [for (i in from...trace.length) if (i == from || stamps[i] > stamps[i - 1]) i];

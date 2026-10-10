@@ -4,6 +4,7 @@ import haxe.Int64;
 import robotkit.manipulation.Manipulator;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.TrajectorySegment;
+import robotkit.execution.ProcessTimedEvent;
 
 /** Settings for servoing through streamed plan chunks (see `ServoSession`). */
 class ServoPlanOptions {
@@ -92,7 +93,8 @@ class ServoPlan {
    * joints to `velocity` (arm order). The first chunk of a stream starts a
    * new plan; later ones append to it.
    */
-  public function chunk(velocity:Array<Float>, durationNs:Int64, endsAtRest:Bool):ExecutionPlanSubmission {
+  public function chunk(velocity:Array<Float>, durationNs:Int64, endsAtRest:Bool,
+      ?events:Array<ProcessTimedEvent>):ExecutionPlanSubmission {
     var target = [for (_ in 0...jointCount) 0.0];
     for (k in 0...indices.length) target[indices[k]] = velocity[k];
     var t = Int64.toFloat(durationNs) * 1e-9;
@@ -103,7 +105,7 @@ class ServoPlan {
     return new ExecutionPlanSubmission(nextId, options.modelRevision, options.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, endPosition.copy(), endVelocity.copy(),
       endAcceleration.copy(), [new TrajectorySegment(Int64.ofInt(0), durationNs, coefficients)], null, null,
-      tight, tight, accelerationTolerance, endsAtRest, null, true);
+      tight, tight, accelerationTolerance, endsAtRest, events, true);
   }
 
   /** Records a chunk the robot accepted: the queue now ends where it does. */

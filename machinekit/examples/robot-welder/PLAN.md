@@ -3546,3 +3546,30 @@ Use an observed-rest handoff between checked approach/retreat plans and the
 servo stream, never simultaneous arm owners. This interface work and the
 tracked controller are still required; no executed alignment/tracking gate has
 passed yet, and main remains at P4.
+
+### P5 process events in the servo stream (2026-10-10)
+
+MotionKit's `ServoPlan` chunks now accept generic typed process events, and
+`ServoSession.queueEvents` schedules bounded batches on the next accepted chunk.
+Event times are relative to that control period; equal-time events retain owner
+ordering. Validation rejects the whole batch before queuing any member. Accepted
+events are removed from the host queue exactly once; stop/command expiry drops
+unsubmitted events. ExecutionPlanSubmission already derives the required event
+capability from the payload, so the device protocol remains generic.
+
+The focused `MOTIONKIT_SERVO_ONLY=1` check passes 1,953 assertions
+(`p5-servo-events-runtime.log`). It exercises plan runtime and virtual device
+streaming, digital and analog outputs, caller-array ownership, invalid-batch
+rejection, stopping before submission, and the existing servo acceleration,
+joint-stop, underflow and braking checks. The runtime's applied event records
+prove single emission and equal-time wire-stop-before-arc-off ordering. For the
+virtual board, the test uses its numeric peripheral feedback to prove physical
+output execution; the host runtime's stored channel values are not board
+feedback. No native or OCCT rebuild was needed.
+
+This enables the tracked controller to carry welding outputs with its own Lane D
+motion. Already accepted events cannot be retracted by clearing the host queue:
+on a tracking failure the owner must abort the native motion, applying the
+tool's stop policy, and observe braking/rest before changing motion owners.
+Pre-weld alignment, observed live correction, orientation/clearance constraints,
+executed displacement and perception-fault gates remain required. P5 is open.
