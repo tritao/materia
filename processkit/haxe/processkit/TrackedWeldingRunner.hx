@@ -77,7 +77,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
 
   public function new(robot:Robot,group:Manipulator,sensorFrame:String,
       capture:Void->Null<LaserProfileCapture>,eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool},
-      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3,?viewRolls:Array<Float>) {
+      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3,?viewRolls:Array<Float>,
+      ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits) {
     if(robot==null || group==null || eventSource==null || channels==null || limits==null || maxRestarts<0)
       throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
     limits.requireGroup(group);this.group=group;this.channels=channels;this.eventSource=eventSource;
@@ -91,7 +92,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     servo.clearance=clearance;
     servo.clearanceContactAt=(q,bound)->problem!=null && cast(problem,WeldPathProblem).contactNeighborhood(checked.compiler.solver.forward(q),bound);
     tracking=new WeldTrackingMotion(servo,new LaserSeamTracker(sensorFrame,WeldingPlanRunner.FRAME,
-      robot.snapshot().sourceClockId,0.1),capture);
+      robot.snapshot().sourceClockId,0.1,new processkit.perception.LaserSeamEstimator(seamLimits)),capture);
     outputs=new ChannelWelderOutputs(channels);sequence=new WeldServoSequence(servo,input);
   }
   function input(channel:String):Null<EventValue>

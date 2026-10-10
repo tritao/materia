@@ -17,17 +17,28 @@ class LaserSeamLimits {
   public final maxCorrectionMeters:Float;
   public final ambiguityMeters:Float;
   public final maxFaceExtrapolationMeters:Float;
+  public final maxIntersectionUncertaintyMeters:Null<Float>;
   public function new(minFaceSamples:Int = 6, maxResidualMeters:Float = 0.00015,
-      maxNormalAngle:Float = 0.12, maxCorrectionMeters:Float = 0.005, ambiguityMeters:Float = 0.0005, maxFaceExtrapolationMeters:Float = 0.003) {
+      maxNormalAngle:Float = 0.12, maxCorrectionMeters:Float = 0.005, ambiguityMeters:Float = 0.0005, maxFaceExtrapolationMeters:Float = 0.003,
+      ?maxIntersectionUncertaintyMeters:Float) {
     if (minFaceSamples < 3 || !Math.isFinite(maxResidualMeters) || maxResidualMeters <= 0 ||
         !Math.isFinite(maxNormalAngle) || maxNormalAngle <= 0 || maxNormalAngle >= Math.PI/4 ||
         !Math.isFinite(maxCorrectionMeters) || maxCorrectionMeters <= 0 ||
         !Math.isFinite(ambiguityMeters) || ambiguityMeters <= 0 ||
-        !Math.isFinite(maxFaceExtrapolationMeters) || maxFaceExtrapolationMeters <= 0)
+        !Math.isFinite(maxFaceExtrapolationMeters) || maxFaceExtrapolationMeters <= 0 ||
+        (maxIntersectionUncertaintyMeters!=null && (!Math.isFinite(maxIntersectionUncertaintyMeters) || maxIntersectionUncertaintyMeters<=0)))
       throw "Invalid laser seam limits";
     this.minFaceSamples = minFaceSamples; this.maxResidualMeters = maxResidualMeters;
     this.maxNormalAngle = maxNormalAngle; this.maxCorrectionMeters = maxCorrectionMeters;
     this.ambiguityMeters = ambiguityMeters; this.maxFaceExtrapolationMeters = maxFaceExtrapolationMeters;
+    this.maxIntersectionUncertaintyMeters = maxIntersectionUncertaintyMeters;
+  }
+
+  /** A requested fillet hides its root; both original faces remain required.
+   * Longer toe-to-root fits must pass the tighter uncertainty gate. */
+  public static function forFillet(legMeters:Float):LaserSeamLimits {
+    if(!Math.isFinite(legMeters) || legMeters<=0)throw "Tracked fillet needs its requested leg";
+    return new LaserSeamLimits(6,0.00015,0.12,0.005,0.0005,Math.max(0.003,legMeters+0.00015),0.0001);
   }
 }
 
@@ -83,6 +94,8 @@ class LaserSeamEstimator {
       var v = (left.u*right.offset-left.offset*right.u)/determinant;
       if (nearest(measured,traceA.start,traceA.end,u,v) > limits.maxFaceExtrapolationMeters ||
           nearest(measured,traceB.start,traceB.end,u,v) > limits.maxFaceExtrapolationMeters) continue;
+      var uncertainty=limits.maxIntersectionUncertaintyMeters;
+      if(uncertainty!=null && (uncertaintyAt(measured,traceA,u,v)+uncertaintyAt(measured,traceB,u,v))/Math.abs(determinant)>uncertainty)continue;
       var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
       var workPoint = captureToWork.transformPoint(cameraPoint);
       var delta = workPoint.sub(nominalPoint);
@@ -132,6 +145,18 @@ class LaserSeamEstimator {
       squared=Math.min(squared,du*du+dv*dv);
     }
     return Math.sqrt(squared);
+  }
+
+  /** Residual amplification beyond the measured span gates hidden-root fits. */
+  static function uncertaintyAt(points:Array<ProfilePoint>,trace:FaceTrace,u:Float,v:Float):Float {
+    var line=trace.line,lower=Math.POSITIVE_INFINITY,upper=Math.NEGATIVE_INFINITY;
+    for(index in trace.start...trace.end) {
+      var along=-line.v*points[index].u+line.u*points[index].v;
+      lower=Math.min(lower,along);upper=Math.max(upper,along);
+    }
+    var target=-line.v*u+line.u*v;
+    var beyond=Math.max(0.0,Math.max(lower-target,target-upper));
+    return line.residual*(1.0+2.0*beyond/Math.max(1e-9,upper-lower));
   }
 
   /** Total least squares fits both coordinates without assuming a nonvertical face. */

@@ -88,6 +88,32 @@ class LaserSeamTests {
     try estimator.estimate(new LaserProfile("camera",4,4,4.02,"simulation",obscured),calibration,identity,nominal,tangent,a,b)
       catch (_:Dynamic) rejected=true;
     check(rejected,"A hidden joint cannot be inferred by unbounded extrapolation of distant face traces");
+    var deposited=[for(point in cloud(0,0,0.00002,0,256).points)if(Math.abs(point.y)>0.003)point];
+    var depositedProfile=new LaserProfile("camera",4,4,4.02,"simulation",deposited);
+    rejected=false;
+    try estimator.estimate(depositedProfile,calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"The ordinary proximity limit still rejects a hidden root");
+    var fillet=new LaserSeamEstimator(LaserSeamLimits.forFillet(0.005));
+    check(fillet.estimate(depositedProfile,calibration,identity,nominal,tangent,a,b).correction.norm()<0.0001,
+      "Requested fillet footprint permits measured original faces beyond its deposited toes");
+    rejected=false;
+    try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",[for(point in deposited)if(point.y>0)point]),
+      calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"A deposited fillet never supplies a missing original face");
+    rejected=false;
+    try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",obscured),
+      calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"Recipe-sized occlusion does not admit distant unrelated face traces");
+    var tightRoot=new LaserSeamEstimator(new LaserSeamLimits(6,0.00015,0.12,0.005,0.0005,0.00515,1e-9));
+    rejected=false;
+    try tightRoot.estimate(depositedProfile,calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"Hidden-root correspondence obeys its configured intersection uncertainty gate");
+    var shortNoisy=[for(point in cloud(0,0,0.00005,0,2048).points)
+      if(Math.abs(point.y)>0.003 && Math.abs(point.y)<0.004)point];
+    rejected=false;
+    try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",shortNoisy),
+      calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"Short noisy face support cannot certify a hidden root within 0.1 mm");
     var tracker = new LaserSeamTracker("camera","work","simulation",0.1);
     rejected=false;
     try tracker.measure(1.02,nominal,tangent,a,b) catch (error:Dynamic) rejected=Std.string(error).indexOf("Missing")>=0;

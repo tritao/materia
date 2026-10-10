@@ -350,7 +350,7 @@ class MissionPlayer implements SessionMember {
   /** The arm and its torch, when the mission welds; and the torch's weld sensor. */
   var welding:Null<WeldRunner>;
   var trackedWelding:Null<TrackedWeldingRunner> = null;
-  final newTrackedWelding:Null<String->TrackedWeldingRunner>;
+  final newTrackedWelding:Null<SceneArtifactWeld->TrackedWeldingRunner>;
   final newWelding:Null<Void->WeldingPlanRunner>;
   final weldSensor:Null<String>;
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
@@ -555,7 +555,8 @@ class MissionPlayer implements SessionMember {
         return WeldingPlanRunner.create(robot.robot, arm, () -> robot.runtime.pollEvents(), channels,
           PlanningLimits.ofGroup(arm, new SteadyLoads(), weldAcceleration, null, state.modelRevision, state.calibrationRevision), 3, planned);
       };
-      newTrackedWelding = (sensor) -> {
+      newTrackedWelding = (weld) -> {
+        var sensor:String=cast weld.trackingSensor;
         if(wheels==null)throw "Tracked welding requires wheel localization";
         if(robot.sensorFrames.get(sensor)==null)throw 'The robot has no tracking sensor "$sensor"';
         var sensors=[for(candidate in project.robotSensors)if(candidate.id==sensor && candidate.kind=="laser")candidate];
@@ -578,7 +579,8 @@ class MissionPlayer implements SessionMember {
           if(estimate==null)throw "Tracked welding has no synchronized wheel estimate";
           return host.latestObservation(sensor,WeldingPlanRunner.FRAME,estimate);
         },() -> robot.runtime.pollEvents(),channels,
-          PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),planned,3,viewRolls);
+          PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),planned,3,viewRolls,
+          processkit.perception.LaserSeamEstimator.LaserSeamLimits.forFillet(weld.legSize));
       };
       welding = newWelding();
       newRegistration = (job) -> {
@@ -1984,7 +1986,7 @@ class MissionPlayer implements SessionMember {
     if(weld.trackingSensor!=null) {
       var factory=newTrackedWelding;
       if(factory==null)throw "Weld mission has no tracked welding runner";
-      var tracked=factory(cast weld.trackingSensor);
+      var tracked=factory(weld);
       tracked.configuration=configuration;
       trackedWelding=tracked;welding=tracked;
       return new WeldSeam(tracked,cast wheels,() -> weldPlan(weld,pass),cast weldSensor);
