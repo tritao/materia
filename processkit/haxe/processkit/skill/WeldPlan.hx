@@ -113,6 +113,16 @@ class WeldPlan {
     return new WeldPlan(reversedSegments, parameters);
   }
 
+  /** Change the torch's viewing side without moving the authored joint or wire axis. */
+  public function rolled(angle:Float):WeldPlan {
+    if(!Math.isFinite(angle))throw "Weld roll must be finite";
+    var spin=Quat.fromAxisAngle(new Vec3(0.0,0.0,1.0),angle);
+    return new WeldPlan([for(segment in segments)new WeldSegment(
+      new Transform3(segment.start.translation,segment.start.rotation.multiply(spin)),
+      new Transform3(segment.stop.translation,segment.stop.rotation.multiply(spin)),
+      segment.name,segment.open,segment.joint)],parameters);
+  }
+
   /** The plan in the frame `frame_T_this` leads to: its poses become `frame_T_this * pose`. */
   public function transformed(frame_T_this:Transform3):WeldPlan
     return new WeldPlan([for (segment in segments) new WeldSegment(frame_T_this.compose(segment.start), frame_T_this.compose(segment.stop),

@@ -57,6 +57,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   final outputs:ChannelWelderOutputs;
   final sequence:WeldServoSequence;
   final maxRestarts:Int;
+  final viewRolls:Array<Float>;
   var phase:TrackingPhase=Idle;
   var problem:Null<WeldPathProblem> = null;
   var original:Null<WeldPathProblem> = null;
@@ -73,11 +74,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
 
   public function new(robot:Robot,group:Manipulator,sensorFrame:String,
       capture:Void->Null<LaserProfileCapture>,eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool},
-      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3) {
+      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3,?viewRolls:Array<Float>) {
     if(robot==null || group==null || eventSource==null || channels==null || limits==null || maxRestarts<0)
       throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
     limits.requireGroup(group);this.group=group;this.channels=channels;this.eventSource=eventSource;
     this.clearance=clearance;this.maxRestarts=maxRestarts;
+    this.viewRolls=viewRolls==null ? [0.0] : viewRolls.copy();
     checked=WeldingPlanRunner.planningWithLimits(group,limits,clearance);
     motion=new ManipulatorMotion(robot,checked.compiler,input,eventSource,group.jointIndices());
     var servo=new ServoSession(robot,group,0.01,1e-3,1e-4,
@@ -101,13 +103,10 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     if(running() || motion.running || !tracking.atRest())throw "Tracked welding requires a stopped, released arm";
     for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
     var began=Sys.time(),before=group.numericSolveCount();
-    var selection=WeldingPlanRunner.selectWeld(checked.compiler,checked.wrist,clearance,plan,positions(),configuration,
-      ORIENTATION_POLICY);
+    // CAD station selection and runtime retain the same fully checked viewing alternative.
+    var selection=checked.checked(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);
     original=selection.problem;problem=selection.problem;
-    // Retained full-route checks prove reach, drives and clearance before preparing the device.
     var program=new WeldPathProgram(selection.problem,selection.curves,channels);
-    var full=program.compile(checked.compiler,group,positions(),motion.compilationPlanId(),clearance,configuration);
-    full.dispose();
     distance=0.0;restartCount=0;failureMessage=null;lastCorrection=Vec3.zero();
     var parameters=selection.problem.plan.parameters,travel=parameters.travelSpeed;
     var exit=WeldEngagementPolicy.crater(parameters,channels);

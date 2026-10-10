@@ -69,14 +69,23 @@ class WeldPlanning {
 
   /** Offline station verification uses execution's geometric choice and the
    * same retained, timed program checks, without submitting a device command. */
-  public function checked(requested:WeldPlan,start:Array<Float>,?orientationPolicy:OrientationPolicy):processkit.WeldPathProblem.WeldPathSelection {
-    var selected=WeldingPlanRunner.selectWeld(compiler,wrist,clearance,requested,start,null,orientationPolicy);
-    var group=cast(compiler.solver,ManipulatorKinematics).manipulator;
-    var program=new WeldPathProgram(selected.problem,selected.curves,
-      {arc:"station.arc",wireSpeed:"station.wire",voltage:"station.voltage"});
-    var compiled=program.compile(compiler,group,start,haxe.Int64.ofInt(1),clearance);
-    compiled.dispose();return selected;
+  public function checked(requested:WeldPlan,start:Array<Float>,?orientationPolicy:OrientationPolicy,
+      ?viewRolls:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration):processkit.WeldPathProblem.WeldPathSelection {
+    var alternatives=viewRolls==null ? [0.0] : viewRolls;
+    if(alternatives.length==0)throw "Weld verification requires an allowed viewing orientation";
+    var reasons:Array<String> = [];
+    for(roll in alternatives)try {
+      var selected=WeldingPlanRunner.selectWeld(compiler,wrist,clearance,
+        roll==0 ? requested : requested.rolled(roll),start,configuration,orientationPolicy);
+      var group=cast(compiler.solver,ManipulatorKinematics).manipulator;
+      var program=new WeldPathProgram(selected.problem,selected.curves,
+        {arc:"station.arc",wireSpeed:"station.wire",voltage:"station.voltage"});
+      var compiled=program.compile(compiler,group,start,haxe.Int64.ofInt(1),clearance,configuration);
+      compiled.dispose();return selected;
+    }catch(error:Dynamic)reasons.push('view roll $roll: ${Std.string(error)}');
+    throw 'No checked welding view: ${reasons.join("; ")}';
   }
+
 }
 
 /**

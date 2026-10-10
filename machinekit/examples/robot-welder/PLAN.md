@@ -3790,3 +3790,88 @@ and execute the six-axis displacement/noise/missing/stale and deposition gates.
 The application's explicit tracking guard remains in place until that wiring.
 All affected milestone application/MachineKit gates and the P5 main sync remain
 open. P4 remains complete on main; this is P5 progress, not milestone closeout.
+
+
+### P5 tracked application integration (2026-10-10, in progress)
+
+MissionPlayer selects the ProcessKit tracked runner for a weld's declared laser
+sensor and retains the existing planned runner for other welds. Both implement
+WeldRunner; ProcessKit still owns welding phases and motion-owner handoffs.
+Tracked WeldSeam transforms its map-frame plan with wheel localization, and the
+capture adapter transforms retained encoder/wheel capture context into the same
+arm-base frame using the synchronized wheel estimate. No plant workpiece pose
+is used to supply measured correction. The producer alone uses plant geometry
+to render depth.
+
+A configured laser can return no packet during acquisition through
+`latestObservation`; unknown sensors and producer errors remain failures.
+Reset, pass replacement, scene replacement and disposal release the native
+servo resources before their robot closes. Planned-runner diagnostics retain
+their current behavior; the tracked report names its executed phase.
+
+The compiler-only application build passes (2,098 sources). The focused real-GPU
+source check passes with 130 profile points, delayed advancing captures and a
+fresh source epoch after reset. It generated the 2,862,220-byte tracked CAD
+artifact for subsequent checks to reuse. The new `laser-weld` focused selector
+executes through the first CAD weld and checks its real deposited length, leg
+and gaps; `LASER_WELD_BACKEND=mujoco` selects the second backend. Its execution
+and the displacement/noise/perception-fault gates are still pending. P5 remains
+open and main remains at the completed P4 commit.
+
+
+### P5 tracked station orientation repair (2026-10-10)
+
+The first real CAD application run failed before ignition at 411.29 simulation
+seconds: step 2's closed weld chain could not select either full-orientation
+travel direction. The station cover had been proven under the ordinary
+free-about-tool policy, while the mounted laser's transverse sheet requires
+retaining authored orientation. Changing only runtime execution would preserve
+a false offline reach proof.
+
+WeldPlanning.checked now accepts the orientation policy, and tracked station
+verification uses TrackedWeldingRunner.ORIENTATION_POLICY for both individual
+seams and the actual ordered/closed runs. Ordinary stations retain their prior
+policy. This keeps one geometric/timed reach and clearance proof across CAD
+selection and execution rather than relaxing tracking observability to make an
+old station pass. The focused offline-orientation check passes 101 assertions,
+including forward-kinematics orientation checks of every retained curve sample.
+Regeneration and actual tracked execution remain required; the failed first
+application attempt is not a completed weld gate.
+
+
+### P5 CAD-derived optical viewing alternatives (2026-10-10)
+
+The stricter station-cover generation failed on the individual seam
+`work/beam:side(seg.2)@0|work/postLeft:side(seg.1)@0`, before ordered-chain
+verification. Full diagnostics are retained in the ignored
+`app/build/p5-station-generator-full.log`: usable stations reject the authored
+full pose at distance zero; one reversed approach collides with the profiler
+and the neighboring post. This does not justify removing observability or
+clearance constraints.
+
+The authored roll had selected only one camera side. WeldLaserView derives
+allowed sides from the actual CAD mount and calibrated sheet equation. A sheet
+through the wire axis with its normal perpendicular to that axis is invariant
+under a half-turn about the wire; that alternate physical camera side therefore
+preserves the same observed plane. Offset sheets and sheets normal to the wire
+do not gain this alternative. WeldPlan.rolled preserves positions, wire axis,
+pass/weave parameters and independent root/face priors.
+
+WeldPlanning.checked checks each permitted viewing alternative with complete
+full-orientation selection, timed drive checks and clearance before accepting
+it. Tracked execution now uses that same checked entry point, retaining the
+chosen authored orientation through alignment, deposition and recovery. CAD
+station verification and the app derive the alternatives from the same saved
+mount/calibration, rather than assuming arbitrary free torch roll or weakening
+margins. This is a geometric viewing choice; visibility and actual observed
+face correspondence still must pass at runtime.
+
+Focused offline orientation/view checks pass 107 assertions, including actual
+half-turn IK/compiled selection and FK orientation at retained curve samples.
+The rendered native phase-coordinator regression also passes: 20 micrometre
+noise, 0.020522 mm displacement error, one arc-loss restart, no crater restart,
+missing/stale and moving-clearance arc-off/rest, preserved pass offset and
+2.194930 mm weave peak-to-peak. These Cartesian controller fixtures are not the
+six-axis CAD welding/deposition gate. Application regeneration and execution
+with both physical viewing alternatives remain pending; P5 is open. The latest
+compiler-only application build passes with 2,099 sources.
