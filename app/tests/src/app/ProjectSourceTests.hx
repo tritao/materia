@@ -1133,7 +1133,7 @@ class ProjectSourceTests {
         if (mission == null) throw "analytic gantry has no mission group";
         var motion:motionkit.robot.ManipulatorMotion;
         if (fixture.example == "gantry-welder") {
-          var welding = mission.welding;
+          var welding:processkit.WeldingPlanRunner = cast mission.welding;
           if (welding == null) throw "analytic welder has no welding group";
           motion = welding.motion;
         } else {

@@ -4124,3 +4124,30 @@ is made that a corrected model will complete the weld. The brief requires
 stopping for problems outside welding scope. RobotKit, CAD bridge, RobotArm,
 ratings and rejection policy have not been changed. P5 remains active/incomplete
 pending repair of the shared load model or explicit authorization to repair it.
+
+### Rebase onto current local main (2026-10-11)
+
+The user explicitly requested rebasing rather than the earlier merge-only
+workflow. All 37 P5 commits were replayed onto local main
+`e6fc61d58db50e066ef3ff7c4fb4af354db80d83`. Conflicts preserve main's controller
+ownership, joint collision interfaces, enlarged arm power converter and output
+shutdown, together with the welding sensor frames and tracked runner lifecycle.
+Main's scene schema 27 and the typed laser payload combine as schema 28; only
+that version is accepted. Earlier schema-21 entries above describe history.
+
+The six-file welding draft was saved with a unique stash and restored by SHA
+`6a9859e7685e4bb69388d2deabfca2bd2b633957`; the stash remains available.
+The clean Haxeon and nested NativeKit checkouts were synchronized to main's
+already-recorded pins, without changing any pin. A gantry test explicitly uses
+its concrete planned welding runner when reading the motion/compiler internals.
+The official app project-source manifest compiles 2,167 sources successfully;
+ProjectKit passes 201 assertions, including 18 contact-work assertions.
+
+The focused rendered laser-source check using the restored single-station
+optical diagnostic fails before application lifecycle assertions: its generator
+reports `Array index out of bounds` at MobileWeldStations.verify, after successful
+six-contact registration preflight. The hardcoded diagnostic seam selection
+needs investigation against the rebased CAD; runtime integration is not yet
+proven. No native libraries or OCCT were rebuilt. The uncommitted physical
+prototype is preserved. No milestone is claimed complete, main has not been
+advanced and nothing has been pushed. The shared drive-load blocker remains.
