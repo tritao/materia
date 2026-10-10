@@ -25,5 +25,5 @@ class LaserLineProfiler extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail=Preview):Part
-    return Solids.named(Part.box(LENGTH,WIDTH,HEIGHT).translated(new Vector(-LENGTH/2,0,-HEIGHT/2)),"housing");
+    return Solids.named(Part.box(LENGTH,WIDTH,HEIGHT,cadkit.modeling.Align.Max,cadkit.modeling.Align.Center,cadkit.modeling.Align.Center),"housing");
 }
