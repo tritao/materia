@@ -30,6 +30,7 @@ class WeldPathProblem {
   final wrist:WristLimits;
   final approachSpeed:Float;
   final airClearance:Float;
+  public final orientationPolicy:OrientationPolicy;
   public final seam:PosePath;
   public final path:PosePath;
   public final sections:Array<PosePath>;
@@ -47,16 +48,17 @@ class WeldPathProblem {
   final contactSegments:Array<{from:Vec3,to:Vec3}>;
 
   public function new(plan:WeldPlan,wrist:WristLimits,styles:Array<Int>,frame:String,
-      approachSpeed:Float=0.05,startDistance:Float=0.0,airClearance:Float=0.0) {
+      approachSpeed:Float=0.05,startDistance:Float=0.0,airClearance:Float=0.0,?orientationPolicy:OrientationPolicy) {
     if(plan==null || wrist==null || styles==null || styles.length!=plan.segments.length ||
         frame==null || frame=="" || !Math.isFinite(approachSpeed) || approachSpeed<=0 ||
         !Math.isFinite(airClearance) || airClearance<0)
       throw "Weld path problem requires a plan, corner styles, task frame and approach speed";
     for(style in styles)if(style<0 || style>=WeldCorner.STYLES)throw "Unknown weld corner style";
     this.plan=plan;this.styles=styles.copy();
+    this.orientationPolicy=orientationPolicy==null?OrientationPolicy.FreeAboutTool:orientationPolicy;
     this.wrist={angularSpeed:wrist.angularSpeed,angularAcceleration:wrist.angularAcceleration};
     this.approachSpeed=approachSpeed;this.airClearance=airClearance;
-    var authored=new PosePath(frame,WeldingPlanRunner.pathOf(plan,plan.parameters.travelSpeed,wrist,styles));
+    var authored=new PosePath(frame,WeldingPlanRunner.pathOf(plan,plan.parameters.travelSpeed,wrist,styles,this.orientationPolicy));
     if(!Math.isFinite(startDistance) || startDistance<0 || startDistance>=authored.length())
       throw "Weld restart distance lies outside the authored seam";
     this.startDistance=startDistance;fullSeamLength=authored.length();
@@ -114,7 +116,7 @@ class WeldPathProblem {
   /** Explicit geometric air route along the CAD seam's open side. Selection
    * must still check the complete entry, route and retreat against the cell. */
   public function withAirClearance(distance:Float):WeldPathProblem
-    return new WeldPathProblem(plan,wrist,styles,path.frameId,approachSpeed,startDistance,distance);
+    return new WeldPathProblem(plan,wrist,styles,path.frameId,approachSpeed,startDistance,distance,orientationPolicy);
 
   function openAt(pose:Pose3):Null<Vec3> {
     var point=new Vec3(pose.x,pose.y,pose.z),nearest=Math.POSITIVE_INFINITY,result:Null<Vec3> = null;
@@ -137,19 +139,19 @@ class WeldPathProblem {
   /** Resume the same authored geometry; corner turns and weave phase stay at
    * their original coordinates rather than being regenerated from a shorter plan. */
   public function recovery(distance:Float):WeldPathProblem
-    return new WeldPathProblem(plan,wrist,styles,path.frameId,approachSpeed,distance,airClearance);
+    return new WeldPathProblem(plan,wrist,styles,path.frameId,approachSpeed,distance,airClearance,orientationPolicy);
 
   /** The opposite travel alternative, preserving each physical corner style. */
   public function reversed():WeldPathProblem {
     var reversedStyles=[WeldCorner.AROUND];
     for(index in 1...styles.length)reversedStyles.push(styles[styles.length-index]);
-    return new WeldPathProblem(plan.reversed(),wrist,reversedStyles,path.frameId,approachSpeed,0,airClearance);
+    return new WeldPathProblem(plan.reversed(),wrist,reversedStyles,path.frameId,approachSpeed,0,airClearance,orientationPolicy);
   }
 
   /** Author a corner alternative as geometry, without enumerating roll/entry
    * solves or compiling candidate programs. */
   public function withCornerStyles(alternative:Array<Int>):WeldPathProblem
-    return new WeldPathProblem(plan,wrist,alternative,path.frameId,approachSpeed,0,airClearance);
+    return new WeldPathProblem(plan,wrist,alternative,path.frameId,approachSpeed,0,airClearance,orientationPolicy);
 
   /** Select this complete geometry from the measured robot state. The default
    * leaves the approach start free; external lattice/rules and motion weights
@@ -232,9 +234,9 @@ class WeldPathProblem {
     return new Pose3(point.x,point.y,point.z,frame.rotation.x,frame.rotation.y,frame.rotation.z,frame.rotation.w);
   }
 
-  static function line(from:Pose3,to:Pose3,speed:Float):PoseLine
+  function line(from:Pose3,to:Pose3,speed:Float):PoseLine
     return new PoseLine(new PoseWaypoint(from,WeldingPlanRunner.PATH_TOLERANCE,0.01),
-      new PoseWaypoint(to,WeldingPlanRunner.PATH_TOLERANCE,0.01),OrientationPolicy.FreeAboutTool,0.1,speed);
+      new PoseWaypoint(to,WeldingPlanRunner.PATH_TOLERANCE,0.01),orientationPolicy,0.1,speed);
 }
 
 /** Engagement phase for each stopped timing section of a joined weld problem. */

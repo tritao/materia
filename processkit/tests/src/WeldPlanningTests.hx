@@ -52,6 +52,14 @@ class WeldPlanningTests {
   static function testJoinedPathProblem():Void {
     var requested=seam();
     var problem=new processkit.WeldPathProblem(requested,WRIST,[WeldCorner.AROUND],"weld-task");
+    var trackedPlan=new WeldPlan([new processkit.skill.WeldPlan.WeldSegment(requested.start(),requested.stop(),
+      "observable seam",new Vec3(0,0,1))],requested.parameters);
+    var tracked=new processkit.WeldPathProblem(trackedPlan,WRIST,[WeldCorner.AROUND],"weld-task",0.05,0.0,0.0,
+      motionkit.path.OrientationPolicy.Interpolated);
+    for(alternative in [tracked,tracked.reversed(),tracked.recovery(0.02),tracked.withAirClearance(0.01)])
+      for(section in alternative.sections)for(primitive in section.primitives)
+        check(primitive.orientationPolicy()==motionkit.path.OrientationPolicy.Interpolated,
+          "tracked planning preserves full observable orientation across route alternatives");
     near(problem.seamOffset,PARAMETERS.approach,1e-12,"joined weld retains approach distance before deposition");
     near(problem.seamLength,requested.length(),1e-12,"joined weld preserves deposited seam length");
     near(problem.path.length(),requested.length()+2*PARAMETERS.approach,1e-12,

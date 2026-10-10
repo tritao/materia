@@ -230,7 +230,7 @@ class WeldPathPlanner {
       attempts++;
       var spin = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), roll);
       var turned = new WeldSegment(new Transform3(segment.start.translation, segment.start.rotation.multiply(spin)),
-        new Transform3(segment.stop.translation, segment.stop.rotation.multiply(spin)), segment.name, segment.open);
+        new Transform3(segment.stop.translation, segment.stop.rotation.multiply(spin)), segment.name, segment.open, segment.joint);
       var label = '${segment.name == "" ? 'segment $index' : segment.name} at roll ${Math.round(roll * 180 / Math.PI)} degrees';
       if (index == 0) {
         var found = enter(requested, turned, start, label, function(chosen, q) {

@@ -169,7 +169,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     return planningWithLimits(manipulator, PlanningLimits.ofGroup(manipulator, new robotkit.model.SteadyLoads(), maxAcceleration), clearance);
   }
 
-  static function planningWithLimits(manipulator:KinematicGroup, planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
+  public static function planningWithLimits(manipulator:KinematicGroup, planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
@@ -267,8 +267,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   /** Shared geometry and air policy for runtime and offline cell verification. */
   public static function selectWeld(compiler:ProgramCompiler,wrist:WristLimits,clearance:Null<ClearanceWorld>,
-      requested:WeldPlan,start:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration):processkit.WeldPathProblem.WeldPathSelection {
-    var problem=new WeldPathProblem(requested,wrist,[for(_ in requested.segments)WeldCorner.AROUND],FRAME,APPROACH_SPEED);
+      requested:WeldPlan,start:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration,?orientationPolicy:OrientationPolicy):processkit.WeldPathProblem.WeldPathSelection {
+    var problem=new WeldPathProblem(requested,wrist,[for(_ in requested.segments)WeldCorner.AROUND],FRAME,APPROACH_SPEED,0.0,0.0,orientationPolicy);
     var best:Null<processkit.WeldPathProblem.WeldPathSelection> = null;
     var reasons:Array<String> = [];
     // A checked cell needs an air departure before another run can cross the
@@ -407,7 +407,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     return {request:request,sampling:sampling};
   }
 
-  static function selectProblem(compiler:ProgramCompiler,clearance:Null<ClearanceWorld>,problem:WeldPathProblem,
+  public static function selectProblem(compiler:ProgramCompiler,clearance:Null<ClearanceWorld>,problem:WeldPathProblem,
       start:Array<Float>,configuration:Null<motionkit.kinematics.SixAxisConfiguration>):processkit.WeldPathProblem.WeldPathSelection {
     var solver=cast(compiler.solver,ManipulatorKinematics),group=solver.manipulator;
     var inputs=selectionInputs(compiler,problem,start,configuration,WeldPathPlanner.STEP);
@@ -593,13 +593,14 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
    * where the torch would otherwise stand still to turn. How long the stretch is comes from the angle and the wrist's
    * limits (`WeldCorner`), and a corner takes at most `WeldCorner.SHARE` of a segment.
    */
-  public static function pathOf(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:Array<Int>):Array<PosePrimitive> {
+  public static function pathOf(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:Array<Int>,?orientationPolicy:OrientationPolicy):Array<PosePrimitive> {
     var segments = plan.segments;
+    var policy=orientationPolicy==null?OrientationPolicy.FreeAboutTool:orientationPolicy;
     var primitives:Array<PosePrimitive> = [];
     function waypoint(point:Vec3, rotation:Quat):PoseWaypoint
       return new PoseWaypoint(new Pose3(point.x, point.y, point.z, rotation.x, rotation.y, rotation.z, rotation.w), PATH_TOLERANCE, 0.01);
     function line(from:Vec3, fromRotation:Quat, to:Vec3, toRotation:Quat):Void
-      primitives.push(new PoseLine(waypoint(from, fromRotation), waypoint(to, toRotation), OrientationPolicy.FreeAboutTool, 0.1, travel));
+      primitives.push(new PoseLine(waypoint(from, fromRotation), waypoint(to, toRotation), policy, 0.1, travel));
     /** A stretch of a turn from `r1` to `r2` of `angle` radians, taking it from fraction `s0` to `s1`, in steps of at most TURN_STEP radians. */
     function turn(from:Vec3, to:Vec3, r1:Quat, r2:Quat, s0:Float, s1:Float, angle:Float, travelA:Vec3, travelB:Vec3, style:Int):Void {
       var steps = Std.int(Math.max(1.0, Math.ceil(angle * (s1 - s0) / TURN_STEP)));

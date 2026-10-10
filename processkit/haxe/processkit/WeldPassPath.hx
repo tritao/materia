@@ -30,7 +30,7 @@ class WeldPassPath {
       if (!(stops[index].sub(starts[index]).dot(direction) > WeldPlan.JOIN))
         throw 'Pass offset consumes seam "${segment.name}"';
       result.push(new WeldSegment(new Transform3(starts[index], segment.start.rotation),
-        new Transform3(stops[index], segment.stop.rotation), segment.name, segment.open));
+        new Transform3(stops[index], segment.stop.rotation), segment.name, segment.open, segment.joint));
     }
     return result;
   }

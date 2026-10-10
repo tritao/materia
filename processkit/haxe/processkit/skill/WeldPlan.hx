@@ -36,14 +36,15 @@ class WeldSegment {
   public final stop:Transform3;
   public final name:String;
   public final open:Null<Vec3>;
+  public final joint:Null<processkit.WeldJointGeometry>;
 
-  public function new(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3) {
+  public function new(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3, ?joint:processkit.WeldJointGeometry) {
     if (start == null || stop == null) throw "A weld segment needs a start and a stop";
     if (!(stop.translation.sub(start.translation).norm() > 1e-6)) throw "A weld segment needs a length";
     this.start = start;
     this.stop = stop;
     this.name = name == null ? "" : name;
-    this.open = open;
+    this.open = open;this.joint=joint;
   }
 
   public function length():Float return stop.translation.sub(start.translation).norm();
@@ -107,7 +108,7 @@ class WeldPlan {
         return Quat.fromAxisAngle(crossSection, Math.PI).multiply(rotation);
       }
       reversedSegments.push(new WeldSegment(new Transform3(segment.stop.translation, reversed(segment.stop.rotation)),
-        new Transform3(segment.start.translation, reversed(segment.start.rotation)), segment.name, segment.open));
+        new Transform3(segment.start.translation, reversed(segment.start.rotation)), segment.name, segment.open, segment.joint==null?null:segment.joint.reversed()));
     }
     return new WeldPlan(reversedSegments, parameters);
   }
@@ -115,5 +116,6 @@ class WeldPlan {
   /** The plan in the frame `frame_T_this` leads to: its poses become `frame_T_this * pose`. */
   public function transformed(frame_T_this:Transform3):WeldPlan
     return new WeldPlan([for (segment in segments) new WeldSegment(frame_T_this.compose(segment.start), frame_T_this.compose(segment.stop),
-      segment.name, segment.open == null ? null : frame_T_this.transformVector(segment.open))], parameters);
+      segment.name, segment.open == null ? null : frame_T_this.transformVector(segment.open),
+      segment.joint==null?null:segment.joint.transformed(frame_T_this))], parameters);
 }

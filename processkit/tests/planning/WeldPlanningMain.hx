@@ -1,6 +1,7 @@
 @:access(WeldPlanningTests)
 class WeldPlanningMain {
   public static function main():Void {
+    if(Sys.getEnv("PROCESSKIT_PASS_PATH_ONLY")=="1") {WeldPassPathTests.run();return;}
     WeldPlanningTests.run();
     WeldPassPathTests.run();
     var cell = WeldPlanningTests.cell(null);

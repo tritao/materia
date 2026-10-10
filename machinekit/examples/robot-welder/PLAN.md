@@ -3710,3 +3710,29 @@ The focused servo suite passes 1,959 assertions (`p5-tracked-servo-runtime.log`)
 The executed tracked-runner collision gate also exercises the callback and
 preserves 3.100054 mm through braking against a 3 mm requirement
 (`p5-tracked-runner-runtime.log`). No native rebuild.
+
+
+### P5 CAD joint priors and observable orientation (2026-10-10)
+
+WeldSegment optionally retains a WeldJointGeometry: the original CAD root line
+and its two face normals, separate from the pass's torch path. Saved scene
+interpretation derives it from the existing endpoints/normals; pass offsets,
+roll choices, frame transforms and reversed travel preserve the corresponding
+prior. Parallel faces leave no observable two-face prior and tracked execution
+rejects them explicitly. The current saved schema remains version 21; no saved
+field or compatibility handling is added.
+
+Tracked selection uses the complete authored torch orientation, including the
+travel axis on which the calibrated profiler's transverse sheet depends. The
+policy survives direction, air-route, corner and recovery alternatives through
+the same global selection/refinement/checking path. Untracked selection retains
+its existing free roll. The shared planning helpers now expose selection of an
+explicit remaining problem and construction from supplied PlanningLimits for
+the tracked coordinator.
+
+Focused planning passes 627 assertions and the complete shared motion-factory
+check (`p5-tracked-planning-runtime.log`). Pass/root metadata checks pass 29
+assertions (`p5-tracked-pass-path-runtime.log`), including transformed saved CAD
+interpretation with its torch offset kept separate from the root. The planning
+entrypoint accepts PROCESSKIT_PASS_PATH_ONLY=1 for that focused subset. No
+application execution or six-axis tracking claim follows from these checks.
