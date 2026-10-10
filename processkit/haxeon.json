@@ -4,6 +4,7 @@
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
+    "sensorkit": { "path": "../sensorkit" },
     "projectkit": { "path": "../projectkit" },
     "motionkit": { "path": "../motionkit" },
     "motionkit-robot": { "path": "../motionkit/robot" },

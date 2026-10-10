@@ -12,6 +12,10 @@ import sensorkit.LaserCalibration;
 import sensorkit.LaserProfile.LaserPoint;
 import sensorkit.render.SceneLaserProfiler;
 
+import processkit.perception.LaserSeamEstimator;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Transform3;
+
 class DepthCaptureTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -66,6 +70,32 @@ class DepthCaptureTests {
     Sys.println('Rendered laser profile: $scale scene units/m, 64 points at 0.2 m and translated camera at 0.21 m; passed');
   }
 
+  static function renderedCorner(gpu:haxeon.gpu.Renderer):Void {
+    var renderer = SceneRenderer.create(gpu.nativeHandle());
+    var scene = Scene.create();
+    var geometry = scene.createGeometry(), mesh = new GeometryData();
+    for (y in [-0.1,0.001,0.1]) for (z in [-0.1,0.1])
+      mesh.addVertex(0.202+Math.abs(y-0.001),y,z);
+    mesh.addTriangle(0,2,3); mesh.addTriangle(0,3,1);
+    mesh.addTriangle(2,4,5); mesh.addTriangle(2,5,3);
+    mesh.setBounds(0.202,-0.1,-0.1,0.303,0.1,0.1);
+    scene.setGeometryData(geometry,mesh);
+    var material = scene.createMaterial(); scene.setMaterialData(material,MaterialData.opaque(0.5,0.5,0.5));
+    var transaction = scene.beginTransaction(), node = transaction.createNode();
+    transaction.setGeometry(node,geometry); transaction.setMaterial(node,material); transaction.commit();
+    var snapshot = scene.snapshot();
+    var calibration = new LaserCalibration(128,64,0.4,0.01,1,
+      new LaserPoint(0,0,1),0,new LaserPoint(0,-1,0),0.01);
+    var sensor = new SceneLaserProfiler(calibration,1);
+    var profile = sensor.capture(renderer,snapshot,Transform.identity(),"camera",1,1,1.02,"simulation");
+    var measured = new LaserSeamEstimator().estimate(profile,calibration,Transform3.identity(),
+      new Vec3(0.2,0,0),new Vec3(0,0,1),new Vec3(1,-1,0),new Vec3(1,1,0));
+    check(measured.correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00001,
+      "Rendered face correspondence must recover the actual displaced corner");
+    Sys.println('Rendered seam: ${profile.points.length} profile points, measured correction ${measured.correction.toArray()}, residual ${measured.maxResidualMeters} m; passed');
+    snapshot.dispose(); renderer.dispose(); scene.dispose();
+  }
+
   static function main():Int {
     var runtime = NativeKitRuntime.start();
     var options = new WindowOptions();
@@ -112,6 +142,7 @@ class DepthCaptureTests {
       "Depth capture did not follow the rendered geometry displacement");
     renderedProfile(gpu,1);
     renderedProfile(gpu,1000);
+    renderedCorner(gpu);
     movedSnapshot.dispose(); snapshot.dispose(); renderer.dispose(); scene.dispose();
     subscription.dispose(); gpu.dispose(); surface.dispose(); runtime.dispose();
     Sys.println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");

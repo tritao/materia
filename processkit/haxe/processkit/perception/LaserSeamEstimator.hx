@@ -1,0 +1,133 @@
+package processkit.perception;
+
+import sensorkit.LaserProfile;
+import sensorkit.LaserCalibration;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Transform3;
+
+private typedef ProfileLine = {var u:Float; var v:Float; var offset:Float; var residual:Float;}
+private typedef ProfilePoint = {var u:Float; var v:Float;}
+
+/** Acceptance limits for measured two-face correspondence, in metres and radians. */
+class LaserSeamLimits {
+  public final minFaceSamples:Int;
+  public final maxResidualMeters:Float;
+  public final maxNormalAngle:Float;
+  public final maxCorrectionMeters:Float;
+  public final ambiguityMeters:Float;
+  public final maxFaceExtrapolationMeters:Float;
+  public function new(minFaceSamples:Int = 6, maxResidualMeters:Float = 0.00015,
+      maxNormalAngle:Float = 0.12, maxCorrectionMeters:Float = 0.005, ambiguityMeters:Float = 0.0005, maxFaceExtrapolationMeters:Float = 0.003) {
+    if (minFaceSamples < 3 || !Math.isFinite(maxResidualMeters) || maxResidualMeters <= 0 ||
+        !Math.isFinite(maxNormalAngle) || maxNormalAngle <= 0 || maxNormalAngle >= Math.PI/4 ||
+        !Math.isFinite(maxCorrectionMeters) || maxCorrectionMeters <= 0 ||
+        !Math.isFinite(ambiguityMeters) || ambiguityMeters <= 0 ||
+        !Math.isFinite(maxFaceExtrapolationMeters) || maxFaceExtrapolationMeters <= 0)
+      throw "Invalid laser seam limits";
+    this.minFaceSamples = minFaceSamples; this.maxResidualMeters = maxResidualMeters;
+    this.maxNormalAngle = maxNormalAngle; this.maxCorrectionMeters = maxCorrectionMeters;
+    this.ambiguityMeters = ambiguityMeters; this.maxFaceExtrapolationMeters = maxFaceExtrapolationMeters;
+  }
+}
+
+class LaserSeamObservation {
+  public final profile:LaserProfile;
+  public final point:Vec3;
+  /** Transverse displacement only: along-seam progress belongs to the motion owner. */
+  public final correction:Vec3;
+  public final maxResidualMeters:Float;
+  public function new(profile:LaserProfile, point:Vec3, correction:Vec3, residual:Float) {
+    this.profile = profile; this.point = point; this.correction = correction; maxResidualMeters = residual;
+  }
+}
+
+/** Fits measured face traces; CAD supplies correspondence directions, not their measured offsets. */
+class LaserSeamEstimator {
+  public final limits:LaserSeamLimits;
+  public function new(?limits:LaserSeamLimits) this.limits = limits == null ? new LaserSeamLimits() : limits;
+
+  public function estimate(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3,
+      nominalPoint:Vec3, tangent:Vec3, faceA:Vec3, faceB:Vec3):LaserSeamObservation {
+    if (profile == null || calibration == null || captureToWork == null || nominalPoint == null ||
+        tangent == null || faceA == null || faceB == null) throw "Missing laser seam context";
+    var points = profile.points;
+    if (points.length < 2*limits.minFaceSamples) throw "Insufficient laser profile for two faces";
+    var normal = new Vec3(calibration.normal.x,calibration.normal.y,calibration.normal.z);
+    var uAxis = new Vec3(calibration.axis.x,calibration.axis.y,calibration.axis.z);
+    var vAxis = normal.cross(uAxis).normalized();
+    var direction = tangent.normalized();
+    if (Math.abs(captureToWork.transformVector(normal).dot(direction)) < 0.7)
+      throw "Laser sheet does not observe a transverse seam section";
+    var a = captureToWork.inverse().transformVector(faceA.normalized());
+    var b = captureToWork.inverse().transformVector(faceB.normalized());
+    var expectedA = projected(a,uAxis,vAxis), expectedB = projected(b,uAxis,vAxis);
+    if (Math.abs(expectedA.u*expectedB.v-expectedA.v*expectedB.u) < 0.2)
+      throw "CAD face traces do not constrain a seam intersection";
+    var measured:Array<ProfilePoint> = [];
+    for (point in points) {
+      var value = new Vec3(point.x,point.y,point.z);
+      if (Math.abs(normal.dot(value)-calibration.offsetMeters) > 1e-6)
+        throw "Laser points lie outside their calibrated sheet";
+      measured.push({u:value.dot(uAxis),v:value.dot(vAxis)});
+    }
+    measured.sort((a,b)-> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
+    var candidates:Array<{point:Vec3,residual:Float}> = [];
+    for (split in limits.minFaceSamples...(measured.length-limits.minFaceSamples+1)) {
+      var left = fit(measured,0,split), right = fit(measured,split,measured.length);
+      if (left == null || right == null || left.residual > limits.maxResidualMeters || right.residual > limits.maxResidualMeters) continue;
+      var matched = matches(left,expectedA) && matches(right,expectedB) || matches(left,expectedB) && matches(right,expectedA);
+      if (!matched) continue;
+      var determinant = left.u*right.v-left.v*right.u;
+      if (Math.abs(determinant) < 0.2) continue;
+      var u = (left.offset*right.v-left.v*right.offset)/determinant;
+      var v = (left.u*right.offset-left.offset*right.u)/determinant;
+      if (nearest(measured,0,split,u,v) > limits.maxFaceExtrapolationMeters ||
+          nearest(measured,split,measured.length,u,v) > limits.maxFaceExtrapolationMeters) continue;
+      var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
+      candidates.push({point:captureToWork.transformPoint(cameraPoint),residual:Math.max(left.residual,right.residual)});
+    }
+    if (candidates.length == 0) throw "Measured laser faces do not match the CAD seam";
+    candidates.sort((a,b)->a.residual < b.residual ? -1 : a.residual > b.residual ? 1 : 0);
+    var best = candidates[0];
+    for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters)
+      throw "Ambiguous measured laser seam intersection";
+    var displacement = best.point.sub(nominalPoint);
+    var correction = displacement.sub(direction.scale(displacement.dot(direction)));
+    if (correction.norm() > limits.maxCorrectionMeters) throw "Measured seam correction exceeds its transverse bound";
+    return new LaserSeamObservation(profile,best.point,correction,best.residual);
+  }
+
+  static function projected(normal:Vec3,uAxis:Vec3,vAxis:Vec3):ProfilePoint {
+    var u = normal.dot(uAxis),v = normal.dot(vAxis), length = Math.sqrt(u*u+v*v);
+    if (length < 1e-6) throw "CAD face is not observable in the laser sheet";
+    return {u:u/length,v:v/length};
+  }
+  function matches(line:ProfileLine,expected:ProfilePoint):Bool
+    return Math.abs(line.u*expected.u+line.v*expected.v) >= Math.cos(limits.maxNormalAngle);
+
+  static function nearest(points:Array<ProfilePoint>,start:Int,end:Int,u:Float,v:Float):Float {
+    var squared = Math.POSITIVE_INFINITY;
+    for (index in start...end) {
+      var du=points[index].u-u,dv=points[index].v-v;
+      squared=Math.min(squared,du*du+dv*dv);
+    }
+    return Math.sqrt(squared);
+  }
+
+  /** Total least squares fits both coordinates without assuming a nonvertical face. */
+  static function fit(points:Array<ProfilePoint>,start:Int,end:Int):Null<ProfileLine> {
+    var u = 0.0,v = 0.0,count = end-start;
+    for (index in start...end) {u+=points[index].u;v+=points[index].v;}
+    u/=count;v/=count;
+    var uu=0.0,uv=0.0,vv=0.0;
+    for (index in start...end) {
+      var du=points[index].u-u,dv=points[index].v-v;
+      uu+=du*du;uv+=du*dv;vv+=dv*dv;
+    }
+    if (uu+vv < 1e-10) return null;
+    var angle=0.5*Math.atan2(2*uv,uu-vv);
+    var nu=-Math.sin(angle),nv=Math.cos(angle),offset=nu*u+nv*v,residual=0.0;
+    for (index in start...end) residual=Math.max(residual,Math.abs(nu*points[index].u+nv*points[index].v-offset));
+    return {u:nu,v:nv,offset:offset,residual:residual};
+  }
+}

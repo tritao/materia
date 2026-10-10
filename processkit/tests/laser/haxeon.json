@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "processkit-laser-tests"},
+  "entry": "LaserSeamTests",
+  "sourceRoots": ["."],
+  "dependencies": {"processkit": {"path": "../.."}},
+  "target": "host",
+  "outputDir": "../build/laser"
+}
