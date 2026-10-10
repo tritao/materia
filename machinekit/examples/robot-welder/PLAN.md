@@ -3602,3 +3602,33 @@ handoffs. The real controller still needs CAD-face correspondence, observable
 torch orientation, online clearance/drive constraints and complete application
 execution gates. The mission's explicit tracking guard remains until those
 connections are made. P5 and its milestone main sync remain open.
+
+
+### P5 continuous servo clearance and braking reserve (2026-10-10)
+
+MotionKit now optionally certifies each quadratic servo chunk against its CAD
+clearance world before submission. Exact joint interval extrema feed the world's
+per-body displacement bounds; unresolved intervals subdivide and ultimately
+reject with named bodies and required distance. Group joint order must match the
+motion owner. Clearance requires plan streaming, so direct velocity mode cannot
+silently bypass it.
+
+Checking only the motion chunk proved insufficient in the executed wall test:
+native abort braking crossed the requested margin. The certificate therefore
+also reserves a control period of reaction travel and the synchronized stopping
+ramp used by the runtime (at least two periods, or the slowest joint's speed over
+acceleration limit). Every accepted chunk retains this stopping envelope.
+This is conservative rejection, with no lowered margins or sampled substitutes.
+
+The real-GPU Cartesian tracking fixture now includes a native convex head/wall
+clearance world. Driving toward the wall rejects the unsafe chunk, cuts arc on
+the first native cycle, and reaches observed rest with a minimum gap of
+3.100053 mm against a 3 mm requirement (`p5-clearance-runtime.log`). Existing
+alignment remains 0.044561 mm and live displacement tracking 0.050003 mm with
+20 micrometre noise. The focused MotionKit servo regression passes 1,953
+assertions (`p5-servo-clearance-runtime.log`). No native or OCCT rebuild.
+
+This proves the ideal Cartesian fixture's chunk and stopping clearance. Actual
+six-axis integration must configure the CAD world, drive checks, observable
+orientation and appropriate physical tracking allowances. The phase coordinator,
+real welding/deposition/fault gates and P5 milestone sync remain open.

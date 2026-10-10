@@ -64,6 +64,18 @@ class WeldTrackingGpuTests {
     var arm=new Manipulator(model,base.id,"tcp");
     var servo=new ServoSession(robot,arm,0.01,1e-3,1e-4,
       new ServoPlanOptions(Int64.ofInt(blueprint.revision),Int64.ofInt(blueprint.calibrationRevision),0.02));
+    function box(z0:Float,z1:Float,size:Float):Array<Float> {
+      var vertices:Array<Float> = [];
+      for(x in [-size,size])for(y in [-size,size])for(z in [z0,z1]) {
+        vertices.push(x);vertices.push(y);vertices.push(z);
+      }
+      return vertices;
+    }
+    var clearance=new robotkit.collision.CollisionClearance(arm,[
+      {name:"head",link:parent.id,vertices:box(-0.001,0.001,0.001),tool:false},
+      {name:"wall",link:base.id,vertices:box(0.020,0.021,1.0),tool:false}
+    ],[0.0,0.0,0.0],()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005);
+    servo.clearance=clearance;
     var calibration=new LaserCalibration(128,64,0.4,0.01,1,new LaserPoint(0,0,1),0,new LaserPoint(0,-1,0),0.01);
     var clock=robot.snapshot().sourceClockId;
     var source=new SceneLaserSource<Transform3>(new SceneLaserProfiler(calibration,1),"camera",clock,50,0.02);
@@ -72,7 +84,7 @@ class WeldTrackingGpuTests {
     var owner=new WeldTrackingMotion(servo,new LaserSeamTracker("camera","base",clock,0.1),() -> available ? latest : null);
     var tangent=new Vec3(0,0,1),a=new Vec3(1,-1,0),b=new Vec3(1,1,0);
     function pose():Transform3 return arm.tcpPose([for(i in 0...3)robot.snapshot().positions.get(i)]);
-    function advance(z:Float,feed:Float):Null<WeldTrackingTick> {
+    function advance(z:Float,feed:Float,allowClearanceFailure:Bool=false):Null<WeldTrackingTick> {
       var now=Int64.toFloat(robot.snapshot().sourceTimestampNs)*1e-9;
       if(source.captureDue(now)) {
         var camera=new Transform3(pose().translation.add(new Vec3(-0.2,0,0)),Quat.identity());
@@ -88,7 +100,7 @@ class WeldTrackingGpuTests {
       }
       var result=owner.update(new Transform3(new Vec3(0.2,0,z),Quat.identity()),tangent,a,b,new Vec3(0,0,feed),Vec3.zero());
       harness.step(Int64.ofInt(++tick));
-      check(owner.failure==null,'Observed motion failed: ${owner.failure}');
+      check(owner.failure==null || allowClearanceFailure,'Observed motion failed: ${owner.failure}');
       return result;
     }
     owner.start();
@@ -138,6 +150,27 @@ class WeldTrackingGpuTests {
     check(switch runtime.channelValue("fixture.arc") {case Digital(value):!value;case _:false;},"Stale observation must safe arc on the first native control cycle");
     for(_ in 0...100)harness.step(Int64.ofInt(++tick));
     check(owner.atRest(),"Stale-observation abort must reach observed rest");
+    owner.start();
+    for(_ in 0...50)if(advance(progress,0)!=null)break;
+    servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0),"fixture.arc",ProcessEventValue.Digital(true))]);
+    var minimumGap=1.0;
+    for(_ in 0...500) {
+      progress+=0.005*0.01;
+      advance(progress,0.005,true);
+      minimumGap=Math.min(minimumGap,0.020-(pose().translation.z+0.001));
+      if(owner.failure!=null)break;
+    }
+    check(owner.failure!=null && owner.failure.indexOf("Servo clearance")>=0,
+      "Continuous servo clearance must reject motion toward the wall");
+    check(switch runtime.channelValue("fixture.arc") {case Digital(value):!value;case _:false;},
+      "Clearance rejection must safe arc on the first native control cycle");
+    for(_ in 0...100) {
+      harness.step(Int64.ofInt(++tick));
+      minimumGap=Math.min(minimumGap,0.020-(pose().translation.z+0.001));
+    }
+    check(owner.atRest(),"Clearance rejection must reach observed rest");
+    check(minimumGap>=0.003-0.000001,'Native braking must preserve the three millimetre clearance margin: ${minimumGap*1000} mm');
+    Sys.println('Continuous servo clearance: minimum gap ${minimumGap*1000} mm; arc-off/rest passed');
     Sys.println('Rendered observed motion: alignment ${alignmentError*1000} mm, live displacement tracking ${trackingError*1000} mm with 20 micrometre noise; missing/stale arc-off/rest passed');
     servo.dispose();harness.dispose();snapshot.dispose();renderer.dispose();scene.dispose();
   }

@@ -63,6 +63,10 @@ class ServoSession {
   public final robot:Robot;
   public var planCheck:Null<PlanCheck>;
   public final planChecks:PlanCheckSummary = new PlanCheckSummary();
+  /** Optional cell clearance for plan streaming, including the abort braking envelope. */
+  public var clearance:Null<robotkit.manipulation.ClearanceWorld> = null;
+  /** Whether the owner is inside the tool's allowed contact zone. */
+  public var clearanceContact:Bool = false;
   public final manipulator:Manipulator;
   final servo:ManipulatorServo;
   final indices:Array<Int>;
@@ -149,6 +153,7 @@ class ServoSession {
 
   /** One tick: read the robot, step towards the live twist (or brake) and submit joint velocities. */
   public function update():ServoTick {
+    if(clearance!=null && plan==null)throw "Servo clearance requires plan streaming";
     var snapshot = robot.snapshot();
     var now = snapshot.sourceTimestampNs;
     if (live && now >= deadlineNs) stop();
@@ -204,6 +209,8 @@ class ServoSession {
       var velocity = step.velocity.copy();
       if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
       var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity),pendingEvents);
+      var clear=clearance;
+      if(clear!=null)ServoChunkClearance.check(clear,submission,indices,controlPeriod,clearanceContact);
       var check = planCheck;
       if (check != null && check.checks()) {
         var result = check.checkSegments(new motionkit.robot.TrajectoryStream.ArrayStreamSegments(
