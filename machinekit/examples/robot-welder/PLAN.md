@@ -3632,3 +3632,31 @@ This proves the ideal Cartesian fixture's chunk and stopping clearance. Actual
 six-axis integration must configure the CAD world, drive checks, observable
 orientation and appropriate physical tracking allowances. The phase coordinator,
 real welding/deposition/fault gates and P5 milestone sync remain open.
+
+
+### P5 shared process recovery across motion owners (2026-10-10)
+
+`ProcessRun` now takes an explicit `ProcessMotionState` readiness provider instead
+of directly depending on a MotionSession. Planned motion supplies its real
+held/idle session predicate; tracked motion supplies observed rest plus release
+of its logical owner. Tracking does not manufacture a dummy planned session or
+copy the process interruption/backoff machine. Recovery activation rechecks the
+provider, so a state that changed since preparation cannot begin another motion.
+`WeldTrackingMotion.stop` releases ownership and requests native cutoff/braking;
+abort uses that same release while retaining its failure reason.
+
+All in-tree constructor callers now provide their actual motion state. Focused
+process checks pass: 28 generic lifecycle assertions and 66 welder assertions
+(`p5-process-motion-runtime.log`). The existing native virtual-arm process
+recovery test passes 19 assertions (`p5-process-recovery-runtime.log`). The
+GPU tracking fixture verifies that acquisition blocks recovery even while
+physically stationary, and abort/rest releases it; alignment, live displacement,
+missing/stale stops and the 3.100053 mm clearance gate still pass
+(`p5-owner-state-runtime.log`). No native rebuild and no application execution
+check at this prerequisite step.
+
+Next use this boundary in the tracked welding phase coordinator, consuming the
+shared engagement operations and actual output execution/feedback. Checked
+approach/retreat handoffs, observable orientation, actual CAD face correspondence
+and full six-axis welding/deposition/fault gates still remain. P5 is open; main
+remains at the completed P4 SHA.

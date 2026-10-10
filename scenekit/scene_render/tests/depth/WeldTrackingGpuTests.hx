@@ -103,7 +103,10 @@ class WeldTrackingGpuTests {
       check(owner.failure==null || allowClearanceFailure,'Observed motion failed: ${owner.failure}');
       return result;
     }
+    var recoveryState=owner.processMotionState();
+    check(recoveryState.readyForRecovery(),"Unacquired observed-rest owner allows process recovery");
     owner.start();
+    check(!recoveryState.readyForRecovery(),"Acquired owner blocks recovery even before its first motion");
     var aligned=false;
     for(_ in 0...300) {
       var result=advance(0,0);
@@ -133,6 +136,7 @@ class WeldTrackingGpuTests {
     check(switch runtime.channelValue("fixture.arc") {case Digital(value):!value;case _:false;},"Tracking failure must safe arc output on the first native control cycle");
     for(_ in 0...100)harness.step(Int64.ofInt(++tick));
     check(owner.atRest(),"Native abort must brake the tracking owner to observed rest");
+    check(recoveryState.readyForRecovery(),"Native abort and observed rest release shared process recovery");
     available=true;owner.start();
     var reacquired=false;
     for(_ in 0...50)if(advance(progress,0)!=null) {reacquired=true;break;}

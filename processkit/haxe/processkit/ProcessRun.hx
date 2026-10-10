@@ -7,8 +7,6 @@ import motionkit.path.PosePath;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import motionkit.robot.MotionSession;
-import motionkit.robot.SessionState;
 import robotkit.execution.FiredProcessEvent;
 
 /** Plans process spans and logs interruption and recovery transitions. */
@@ -17,7 +15,7 @@ class ProcessRun {
   public final path:PosePath;
   public final device:ProcessDevice;
   public final channel:String;
-  public final motionSession:MotionSession;
+  public final motionState:ProcessMotionState;
   public final transitions:Array<ProcessTransition> = [];
   public var state(default, null):ProcessRunState;
   public var currentFeed(default, null):Float;
@@ -32,16 +30,16 @@ class ProcessRun {
   var preparing:Float = 0.0;
 
   public function new(recipe:ProcessRecipe, path:PosePath,
-      device:ProcessDevice, channel:String, motionSession:MotionSession) {
+      device:ProcessDevice, channel:String, motionState:ProcessMotionState) {
     if (recipe == null || path == null || path.length() <= 0.0 ||
         device == null || channel == null || StringTools.trim(channel).length == 0 ||
-        motionSession == null)
-      throw "Process run needs a recipe, path, device, channel and motion session";
+        motionState == null)
+      throw "Process run needs a recipe, path, device, channel and motion state";
     this.recipe = recipe;
     this.path = path;
     this.device = device;
     this.channel = channel;
-    this.motionSession = motionSession;
+    this.motionState = motionState;
     currentFeed = recipe.nominalSpeed;
   }
 
@@ -138,7 +136,7 @@ class ProcessRun {
       throw "Process program is available only when ready or recovering";
     if(pausedForFeed)throw "Process feed override is paused";
     if(state==ProcessRunState.Recovery && !canRecover())
-      throw "Process recovery requires held or idle motion";
+      throw "Process recovery requires a ready motion owner";
     if(!device.ready())throw "Process device is not ready";
     var start=state==ProcessRunState.Recovery?Math.max(0.0,interruptedAt-pendingBackoff):0.0;
     if(start>=path.length())throw "Process restart is at the path end";
@@ -172,8 +170,7 @@ class ProcessRun {
     return engagement != null && engagement.exit.length > 0;
   }
 
-  function canRecover():Bool return motionSession.state == SessionState.Held ||
-    motionSession.state == SessionState.Idle;
+  function canRecover():Bool return motionState.readyForRecovery();
 
   /** Apply runtime-fired process records to the bound simulation device. */
   public function applyRecords(records:Array<FiredProcessEvent>):Void device.apply(records);

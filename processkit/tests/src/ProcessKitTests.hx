@@ -27,11 +27,13 @@ class ProcessKitTests {
       ProcessRateScheduleTests.run();
       return;
     }
+    observedOwnerRecovery();
     paintFaultRecovery();
     dispenseAdapt();
     rejectOverride();
     pauseOverride();
     WelderProcessTests.run();
+    if(Sys.getEnv("PROCESSKIT_ONLY")=="process") {Sys.println('Process lifecycle tests passed ($assertions assertions)');return;}
     WeldPlanningTests.run();
     ProcessRateScheduleTests.run();
     WeldWeaveTests.run();
@@ -39,6 +41,30 @@ class ProcessKitTests {
     WeldBeadWorkTests.run();
     WeldPassPathTests.run();
     Sys.println('ProcessKit tests passed ($assertions assertions)');
+  }
+
+  static function observedOwnerRecovery():Void {
+    var status={stopped:false,released:false};
+    var motionState=new processkit.ProcessMotionState(()->status.stopped && status.released);
+    var device=simulatedDevice("observed.rate");
+    var recipe=new ProcessRecipe(0.05,0.2,0.1,0.0,OrientationPolicy.Interpolated,0.02,
+      0.4,0.0,0.03,FeedChangePolicy.Reject);
+    var run=new ProcessRun(recipe,straightPath(),device,"observed.rate",motionState);
+    run.start();run.update(0.0);run.activatePrepared(0.0);
+    run.interruptNow(0.4,"observed process fault");
+    run.update(0.4);
+    check(run.state==ProcessRunState.ControlledInterruption,"Observed process waits for its actual motion owner");
+    status.stopped=true;run.update(0.4);
+    check(run.state==ProcessRunState.ControlledInterruption,"Physical rest alone does not release the logical owner");
+    status.released=true;run.update(0.4);
+    check(run.state==ProcessRunState.Recovery,"Observed rest and owner release allow the shared process recovery");
+    status.stopped=false;
+    var rejected=false;
+    try run.activatePrepared(0.37) catch(_:Dynamic)rejected=true;
+    check(rejected,"Recovery activation rechecks the current observed motion state");
+    status.stopped=true;run.activatePrepared(0.37);
+    check(run.state==ProcessRunState.Active && Math.abs(run.lastProgramStart-0.37)<1e-9,
+      "Observed recovery retains the shared backoff boundary");
   }
 
   static function paintFaultRecovery():Void {
@@ -51,7 +77,7 @@ class ProcessKitTests {
       OrientationPolicy.Interpolated, 0.05, 2.0, 0.02, 0.05,
       FeedChangePolicy.Adapt);
     var session = new MotionSession();
-    var run = new ProcessRun(recipe, straightPath(), device, "paint.flow", session);
+    var run = new ProcessRun(recipe, straightPath(), device, "paint.flow", processkit.ProcessMotionState.planned(session));
     run.start();
     run.update(0.0);
     check(run.state == ProcessRunState.Ready, "Paint waits for a ready device");
@@ -113,8 +139,7 @@ class ProcessKitTests {
     var recipe = new ProcessRecipe(0.05, 0.2, 0.1, 0.01,
       OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
       FeedChangePolicy.Adapt);
-    var run = new ProcessRun(recipe, straightPath(), device, "dispense.rate",
-      new MotionSession());
+    var run = new ProcessRun(recipe, straightPath(), device, "dispense.rate", processkit.ProcessMotionState.planned(new MotionSession()));
     run.start(); run.update(0.0);
     var original = run.takeProgram();
     check(Math.abs(firstRate(original) / 0.1 - 0.4) < 0.008,
@@ -135,7 +160,7 @@ class ProcessKitTests {
       OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
       FeedChangePolicy.Reject);
     var run = new ProcessRun(recipe, straightPath(),
-      simulatedDevice("reject.rate"), "reject.rate", new MotionSession());
+      simulatedDevice("reject.rate"), "reject.rate", processkit.ProcessMotionState.planned(new MotionSession()));
     run.start(); run.update(0.0); run.takeProgram();
     var rejected = false;
     try run.requestFeed(0.15, 0.2) catch (_:Dynamic) rejected = true;
@@ -148,7 +173,7 @@ class ProcessKitTests {
       OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
       FeedChangePolicy.Pause);
     var run = new ProcessRun(recipe, straightPath(),
-      simulatedDevice("pause.rate"), "pause.rate", new MotionSession());
+      simulatedDevice("pause.rate"), "pause.rate", processkit.ProcessMotionState.planned(new MotionSession()));
     run.start(); run.update(0.0);
     run.requestFeed(0.15, 0.0);
     var blocked = false;

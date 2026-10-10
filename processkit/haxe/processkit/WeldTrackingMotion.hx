@@ -57,6 +57,14 @@ class WeldTrackingMotion {
     failure=null;observed=false;tracker.reset();active=true;
     startedAt=Int64.toFloat(servo.nowNs())*1e-9;
   }
+  /** The process can recover only after this logical owner released the arm and it is observed stopped. */
+  public function processMotionState():ProcessMotionState
+    return new ProcessMotionState(()->!active && atRest());
+
+  /** Release after process shutdown; the same native owner cuts outputs and brakes. */
+  public function stop():Void {
+    active=false;servo.stop();servo.robot.submit(RobotCommand.Abort);
+  }
   public function atRest():Bool {
     var snapshot=servo.robot.snapshot();
     if(snapshot.trajectoryActive)return false;
@@ -102,8 +110,7 @@ class WeldTrackingMotion {
   /** Abort requests tool cutoff on the next native control cycle and leaves braking to that
    * same owner. Do not append servo chunks while its abort brake runs. */
   public function abort(message:String):Void {
-    failure=message;active=false;servo.stop();
-    servo.robot.submit(RobotCommand.Abort);
+    failure=message;stop();
   }
   static function bounded(value:Vec3,maximum:Float):Vec3 {
     var length=value.norm();return length>maximum ? value.scale(maximum/length) : value;

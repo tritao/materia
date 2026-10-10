@@ -445,7 +445,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       parameters.wireSpeed / travel, 0.0, BACKOFF, FeedChangePolicy.Reject, new ProcessEngagement(entry, exit, recoveryEntry), APPROACH_SPEED,
       PREPARE_TIMEOUT);
     var device = new WelderProcessDevice(outputs, latest, channels, {voltage: parameters.voltage});
-    var process = new ProcessRun(recipe, seam, device, channels.wireSpeed, motion.session);
+    var process = new ProcessRun(recipe, seam, device, channels.wireSpeed, processkit.ProcessMotionState.planned(motion.session));
     current = process;
     process.start();
     restartCount = 0;
