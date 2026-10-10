@@ -3470,3 +3470,13 @@ corner measurement (2/1 mm correction, 0.284 micrometre fit residual).
 P5 remains open: the application observation producer, pre-weld alignment,
 single-owner live motion correction, executed fault/displacement cases and
 milestone gates still need implementation and validation. Main remains at P4.
+
+The rendered source now owns capture pacing and queued latency for a sensor
+epoch (`SceneLaserSource`). At 50 Hz and 20 ms latency the GPU fixture proves
+rate limiting, delayed delivery, retained camera context, clearing on departure
+and backwards-clock rejection. Missed ticks skip observations rather than
+manufacturing historical captures from the current plant. A rendered corner
+also travels through the source and ProcessKit tracker with a translated
+capture-time camera, recovering the same 2/1 mm work-frame correction; it is
+rejected as stale after 100 ms. `p5-laser-source-render.log` passes. These are
+observation-pipeline checks, not proof of executed alignment or live welding.

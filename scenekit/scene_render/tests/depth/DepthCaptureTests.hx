@@ -11,8 +11,11 @@ import nativekit.scene.Transform;
 import sensorkit.LaserCalibration;
 import sensorkit.LaserProfile.LaserPoint;
 import sensorkit.render.SceneLaserProfiler;
+import sensorkit.render.SceneLaserSource;
 
 import processkit.perception.LaserSeamEstimator;
+import processkit.perception.LaserSeamTracker;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Transform3;
 
@@ -61,6 +64,23 @@ class DepthCaptureTests {
     for (point in movedPlant.points) check(Math.abs(point.x-0.212)<1e-6,
       "Sensor must measure the plant pose override rather than the authored scene pose");
     check(plantView.poseOverrideCount()==1,"Sensor projection must preserve the host plant poses");
+    var source=new SceneLaserSource<LaserPoint>(sensor,"camera","simulation",50,0.02);
+    check(source.capture(0,renderer,snapshot,translatedPose,plantView,new LaserPoint(-0.01,0,0)),
+      "Source must capture its first sample");
+    check(!source.captureDue(0.01) && source.deliver(0.01).length==0,"Source rate and latency must be enforced");
+    var delivered=source.deliver(0.02);
+    check(delivered.length==1 && delivered[0].profile.sequence==1,"Source must deliver one stamped rendered observation");
+    for (point in delivered[0].profile.points) check(Math.abs(point.x+delivered[0].context.x-0.212)<1e-6,
+      "Delayed source must reconstruct the moved plant with its retained capture-time camera context");
+    check(source.capture(0.5,renderer,snapshot,pose,plantView,new LaserPoint(0,0,0)),"Source must resume after missed ticks");
+    check(!source.captureDue(0.501),"Source must not burst synthetic historical observations after missed ticks");
+    check(source.deliver(0.52).length==1,"Source must deliver only the actual resumed capture");
+    var backwardsRejected=false;
+    try source.captureDue(0.51) catch (_:Dynamic) backwardsRejected=true;
+    check(backwardsRejected,"Source must reject a backwards capture clock");
+    check(source.capture(0.6,renderer,snapshot,pose,plantView,new LaserPoint(0,0,0)),"Source must capture before clearing");
+    source.clear();
+    check(source.deliver(0.62).length==0,"Leaving a run must discard pending sensor observations");
     var rotatedPose = Transform.identity();
     var angle = Math.PI/4;
     rotatedPose.set(5,Math.cos(angle)).set(6,Math.sin(angle)).set(9,-Math.sin(angle)).set(10,Math.cos(angle));
@@ -98,6 +118,22 @@ class DepthCaptureTests {
       new Vec3(0.2,0,0),new Vec3(0,0,1),new Vec3(1,-1,0),new Vec3(1,1,0));
     check(measured.correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00001,
       "Rendered face correspondence must recover the actual displaced corner");
+    var source=new SceneLaserSource<Transform3>(sensor,"camera","simulation",50,0.02);
+    var capturePose=new Transform3(new Vec3(-0.01,0,0),robotkit.spatial.Quat.identity());
+    source.capture(0,renderer,snapshot,Transform.identity().translated(-0.01,0,0),new SceneView(),capturePose);
+    var tracker=new LaserSeamTracker("camera","work","simulation",0.1);
+    var packets=source.deliver(0.02);
+    check(packets.length==1,"Measured corner source did not deliver its capture");
+    var packet=packets[0];
+    tracker.receive(new LaserProfileCapture(packet.profile,calibration,packet.context,"work",
+      packet.profile.captureTime,"simulation"),0.02);
+    var delayed=tracker.measure(0.02,new Vec3(0.2,0,0),new Vec3(0,0,1),new Vec3(1,-1,0),new Vec3(1,1,0));
+    check(delayed.correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00001,
+      "Delivered rendered corner must recover work-frame correction using its capture pose");
+    var staleRejected=false;
+    try tracker.measure(0.101,new Vec3(0.2,0,0),new Vec3(0,0,1),new Vec3(1,-1,0),new Vec3(1,1,0))
+      catch (_:Dynamic) staleRejected=true;
+    check(staleRejected,"Rendered source cannot keep an old measurement fresh by polling it");
     Sys.println('Rendered seam: ${profile.points.length} profile points, measured correction ${measured.correction.toArray()}, residual ${measured.maxResidualMeters} m; passed');
     snapshot.dispose(); renderer.dispose(); scene.dispose();
   }
