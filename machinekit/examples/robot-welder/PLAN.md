@@ -3400,3 +3400,53 @@ recover a 2 mm/1 mm displacement as 2.000084245/0.999945269 mm, with
 correspondence, not executed weld tracking. CAD mount/schema integration,
 capture-pose retention through delivery, pre-alignment, single-owner servo
 execution and controlled arc-off fault gates remain required.
+
+### P5 synchronized captures and CAD sensor publication (2026-10-10)
+
+`af99c08ad5e422116441bf408f84f6fbd0fe7d5c` adds a ProcessKit
+`LaserProfileCapture` that retains the work-frame transform at capture and
+requires its pose timestamp/clock to match the profile. `LaserSeamTracker`
+accepts delivered observations on one source clock, preserves sequence
+high-water marks across runs, and fails missing/stale observations. It
+rejects future delivery, mismatched frames/clocks and backwards clock
+updates; replay cannot refresh an observation. The focused laser suite now
+passes 52 checks (`app/build/p5-laser-tracker-unit.log`), including delayed
+pose retention and reset/replay behavior. These failures are ready to drive
+controlled stops; executed welding integration is still pending.
+
+`c5c877c3ff3b4121694b9e4201f4f9395893c8c1` publishes schema 21. Sensors
+share id/mount/rate metadata and carry exactly one kind-specific lidar or
+laser payload. This removes the requirement to fabricate lidar rays/range
+for an optical profiler. Laser calibration explicitly records camera
++X-forward/+Z-up axes, metric projection/sheet data and delivery latency.
+Tracked welds bind a declared laser sensor by id. All earlier scene versions
+are rejected. ProjectKit passes 194 assertions
+(`app/build/p5-schema-unit.log`), including both sensor round trips,
+calibration/mount/payload validation and tracked-weld sensor bindings.
+The shared app compiles 2,086 sources
+(`app/build/p5-schema-app-compile.log`). All CAD sensor mounts remain robot
+model frames; lidar stays in the joint runtime while rendered profiles stay
+in SensorKit above it. A tracked mission currently fails explicitly until
+its motion owner is wired; it cannot silently execute an untracked weld.
+
+`24bb6f5a4e173b3455087b57fafd4aaf1d48a658` adds the physical profiler,
+its optical facet and a tracking variant of `ArmWeldingTool`. The standard
+arm/tool interface is unchanged and RobotArm is untouched. The housing is
+25 x 25 x 40 mm, mass 0.15 kg, behind its +X optical window. CAD mates place
+the camera 40 mm beside the torch and 80 mm behind the nominal wire tip,
+aiming toward that tip; camera +Z, the sheet normal, follows the authored
+TCP travel (+X) axis. Export reads the actual component's camera connector
+and facet. The focused CAD suite passes nine checks
+(`app/build/p5-laser-cad-unit.log`), covering geometry, mass, calibration
+immutability, mounted poses and ordinary-tool separation. A following fix
+uses box alignment directly, avoiding an intermediate retained CAD shape;
+the same nine checks pass after it.
+
+P5 remains open. Next implement the rendered observation source with queued
+delivery and retained capture poses, then pre-weld alignment and live
+correction through one arm motion owner. Selected torch roll must preserve
+laser-sheet observability rather than relying on the untracked planner's
+free roll. Keep common welding process/fault/restart policy in ProcessKit;
+never layer a servo correction stream over an active queued weld program.
+Actual tracking, stale/missing/noise/ambiguity arc-off stops and affected
+milestone gates remain required before P5 main sync.
