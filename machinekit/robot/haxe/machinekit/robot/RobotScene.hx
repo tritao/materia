@@ -74,7 +74,7 @@ class RobotScene {
 			var scanner = machinekit.sensing.PlanarScannerFacet.of(entry.component);
 			if (scanner != null) result.push({kind: "lidar", id: prefix + entry.id,
 				mount: {occurrence: prefix + entry.id, connector: scanner.scanConnector},
-				rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters, updateRate: scanner.rateHz});
+				lidar: {rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters}, updateRate: scanner.rateHz});
 		}
 		return result;
 	}

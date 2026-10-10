@@ -59,13 +59,16 @@ class AssemblyRobot {
   public final rootLink:String;
   /** The frame of each tool's contact on the robot's model, by the contact's occurrence. */
   public final toolFrames:Map<String, robotkit.model.Frame>;
+  /** CAD sensor frames, including image sensors hosted above the joint runtime. */
+  public final sensorFrames:Map<String, robotkit.model.Frame>;
   /** Connector frames used as endpoints of planned mission chains. */
   public final missionFrames:Map<String, robotkit.model.Frame>;
 
   function new(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint,
       parts:Array<AssemblyPart>, hulls:Array<cadbridge.AssemblySimulationBridge.AssemblyLinkHull>,
       jointInterfaces:Array<cadbridge.AssemblySimulationBridge.AssemblyJointInterface>, warnings:Array<String>,
-      mobile:Null<MobileBase>, toolFrames:Map<String, robotkit.model.Frame>, missionFrames:Map<String, robotkit.model.Frame>) {
+      mobile:Null<MobileBase>, toolFrames:Map<String, robotkit.model.Frame>, missionFrames:Map<String, robotkit.model.Frame>,
+      sensorFrames:Map<String, robotkit.model.Frame>) {
     this.robot = robot;
     this.runtime = runtime;
     this.model = model;
@@ -77,6 +80,7 @@ class AssemblyRobot {
     this.mobile = mobile;
     this.toolFrames = toolFrames;
     this.missionFrames = missionFrames;
+    this.sensorFrames = sensorFrames;
     var children = [for (joint in model.joints) joint.child];
     var roots = [for (link in model.links) if (children.indexOf(link) < 0) link];
     if (roots.length != 1) throw "The assembly robot needs exactly one root link";
@@ -403,13 +407,18 @@ class AssemblyRobot {
     for (tool in session.robotTools)
       if (control == null || converted.partLinks.get(tool.contact.occurrence) != null)
         toolFrames.set(tool.contact.occurrence, mountFrame(tool.contact.occurrence + " contact", tool.contact));
-    // Each scanner scans from its mount connector.
+    // All sensor mounts remain model frames; rendered profiles are hosted by SensorKit.
+    var sensorFrames = new Map<String, robotkit.model.Frame>();
     for (scanner in session.robotSensors) {
       if (control != null && converted.partLinks.get(scanner.mount.occurrence) == null) continue;
+      var mount = mountFrame(scanner.id + " mount", scanner.mount);
+      sensorFrames.set(scanner.id,mount);
+      if (scanner.kind != "lidar") continue;
+      var lidar:materia.project.SceneArtifact.SceneArtifactLidar = cast scanner.lidar;
       var sensor = converted.model.addSensor(new robotkit.model.Sensor(scanner.id, scanner.kind, scanner.updateRate, scanner.id));
-      sensor.rayCount = scanner.rayCount;
-      sensor.maxRange = scanner.maxRange;
-      sensor.frame = mountFrame(scanner.id + " mount", scanner.mount);
+      sensor.rayCount = lidar.rayCount;
+      sensor.maxRange = lidar.maxRange;
+      sensor.frame = mount;
     }
     if (control != null) for (wire in session.signals)
       if (wire.to.controller == control.id)
@@ -525,6 +534,6 @@ class AssemblyRobot {
     }
     return new AssemblyRobot(robot, runtime, converted.model, blueprint, parts, converted.linkHulls,
       converted.jointInterfaces, warnings, mobile,
-      toolFrames, missionFrames);
+      toolFrames, missionFrames, sensorFrames);
   }
 }

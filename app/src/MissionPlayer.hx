@@ -1653,6 +1653,7 @@ class MissionPlayer implements SessionMember {
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
+        if (weld.trackingSensor != null) throw "Laser seam tracking is unavailable for this mission";
         return new processkit.skill.WeldPasses([for (pass in weld.passes)
           () -> weldPassSkill(weld, pass,configurationFor(step))],
           [for (pass in weld.passes) pass.interpassDwell]);

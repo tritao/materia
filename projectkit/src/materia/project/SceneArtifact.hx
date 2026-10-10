@@ -145,19 +145,34 @@ typedef SceneArtifactAxisProgram = {
   @:optional var positionTolerance:Float;
 }
 
-/**
- * A sensor on the assembly's robot, as its part declares it. A `lidar` scans the
- * horizontal plane of the connector `mount.connector` of the occurrence `mount.occurrence`, `rayCount`
- * rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres and scanning
- * `updateRate` times a second. `id` names it in the robot's observations.
- */
+/** A CAD-mounted sensor with one payload selected by its kind. */
 typedef SceneArtifactRobotSensor = {
 	var kind:String;
 	var id:String;
 	var mount:SceneArtifactPlace;
+	var updateRate:Float;
+	@:optional var lidar:SceneArtifactLidar;
+	@:optional var laser:SceneArtifactLaser;
+}
+
+/** Full-circle scanner, zero bearing along the connector's +X. */
+typedef SceneArtifactLidar = {
 	var rayCount:Int;
 	var maxRange:Float;
-	var updateRate:Float;
+}
+
+/** Calibrated pinhole/laser sheet. Camera +X forward, +Z up; distances in metres. */
+typedef SceneArtifactLaser = {
+	var width:Int;
+	var height:Int;
+	var fovY:Float;
+	var nearMeters:Float;
+	var farMeters:Float;
+	var sheetNormal:Array<Float>;
+	var sheetOffsetMeters:Float;
+	var transverseAxis:Array<Float>;
+	var maxSurfaceStepMeters:Float;
+	var deliveryLatencySeconds:Float;
 }
 
 /**
@@ -393,6 +408,8 @@ typedef SceneArtifactJointTarget = {
  */
 typedef SceneArtifactWeld = {
 	@:optional var frame:String;
+	/** Select the CAD-mounted laser profiler for measured alignment and live tracking. */
+	@:optional var trackingSensor:String;
 	var metal:String;
 	var path:Array<SceneArtifactWeldSegment>;
 	var legSize:Float;
@@ -527,7 +544,7 @@ typedef SceneArtifactTool = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	public static inline var VERSION:Int = 27;
+	public static inline var VERSION:Int = 28;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1056,7 +1073,7 @@ class SceneArtifact {
 		var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
 		var ids = new Map<String, Bool>();
 		for (sensor in sensors) {
-			if (sensor == null || sensor.kind != "lidar") fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
+			if (sensor == null || sensor.kind != "lidar" && sensor.kind != "laser") fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
 			if (sensor.id == null || sensor.id.length == 0 || ids.exists(sensor.id)) fail("needs an id of its own");
 			ids.set(sensor.id, true);
 			var mount = sensor.mount;
@@ -1066,9 +1083,32 @@ class SceneArtifact {
 			for (component in flat.definitions) if (component.id == occurrence[0].definition)
 				for (connector in component.connectors) if (connector.name == mount.connector) found = true;
 			if (!found) fail('"${sensor.id}" has no mount connector "${mount.connector}" on "${mount.occurrence}"');
-			if (sensor.rayCount < 2 || sensor.rayCount > 360) fail('"${sensor.id}" needs 2 to 360 rays');
-			if (!finite(sensor.maxRange) || sensor.maxRange <= 0 || !finite(sensor.updateRate) || sensor.updateRate <= 0)
-				fail('"${sensor.id}" needs a positive range and rate');
+			if (!finite(sensor.updateRate) || sensor.updateRate <= 0) fail('"${sensor.id}" needs a positive rate');
+			if (sensor.kind == "lidar") {
+				if (sensor.lidar == null || sensor.laser != null) fail("lidar needs only its scanner payload");
+				var lidar:SceneArtifactLidar = cast sensor.lidar;
+				if (lidar.rayCount < 2 || lidar.rayCount > 360 || !finite(lidar.maxRange) || lidar.maxRange <= 0)
+					fail('"${sensor.id}" needs 2 to 360 rays and a positive range');
+			} else {
+				if (sensor.laser == null || sensor.lidar != null) fail("laser needs only its calibrated profile payload");
+				var laser:SceneArtifactLaser = cast sensor.laser;
+				if (laser.width < 2 || laser.height < 2 || laser.width > Std.int(536870911 / laser.height) ||
+					!finite(laser.fovY) || laser.fovY <= 0 || laser.fovY >= Math.PI ||
+					!finite(laser.nearMeters) || laser.nearMeters <= 0 || !finite(laser.farMeters) || laser.farMeters <= laser.nearMeters ||
+					!finite(laser.sheetOffsetMeters) || !finite(laser.maxSurfaceStepMeters) || laser.maxSurfaceStepMeters <= 0 ||
+					!finite(laser.deliveryLatencySeconds) || laser.deliveryLatencySeconds < 0)
+					fail("laser calibration has invalid dimensions, projection or timing");
+				function unit(value:Array<Float>):Bool {
+					if (value == null || value.length != 3) return false;
+					var squared=0.0;
+					for (item in value) {if (!finite(item)) return false; squared+=item*item;}
+					return Math.abs(squared-1) <= 1e-6;
+				}
+				if (!unit(laser.sheetNormal) || !unit(laser.transverseAxis)) fail("laser sheet axes must be unit vectors");
+				var dot=0.0;
+				for (index in 0...3) dot+=laser.sheetNormal[index]*laser.transverseAxis[index];
+				if (Math.abs(dot) > 1e-6) fail("laser transverse axis must lie in its sheet");
+			}
 		}
 	}
 
@@ -1087,11 +1127,28 @@ class SceneArtifact {
 		return [for (raw in (cast decoded:Array<Dynamic>)) {
 			var mount:Dynamic = Reflect.field(raw, "mount");
 			if (mount == null) fail();
-			var rays = number(raw, "rayCount");
-			if (rays != Math.floor(rays)) fail();
+			function integer(value:Dynamic,name:String):Int {
+				var parsed=number(value,name); if (parsed != Math.floor(parsed)) fail(); return Std.int(parsed);
+			}
+			function vector(value:Dynamic,name:String):Array<Float> {
+				var values:Dynamic=Reflect.field(value,name);
+				if (!Std.isOfType(values,Array)) fail();
+				return [for (item in (cast values:Array<Dynamic>)) {
+					if (!Std.isOfType(item,Float) && !Std.isOfType(item,Int)) fail();
+					(item:Float);
+				}];
+			}
 			var sensor:SceneArtifactRobotSensor = {kind: text(raw, "kind"), id: text(raw, "id"),
 				mount: {occurrence: text(mount, "occurrence"), connector: text(mount, "connector")},
-				rayCount: Std.int(rays), maxRange: number(raw, "maxRange"), updateRate: number(raw, "updateRate")};
+				updateRate: number(raw, "updateRate")};
+			var lidar:Dynamic=Reflect.field(raw,"lidar");
+			if (lidar != null) sensor.lidar={rayCount:integer(lidar,"rayCount"),maxRange:number(lidar,"maxRange")};
+			var laser:Dynamic=Reflect.field(raw,"laser");
+			if (laser != null) sensor.laser={width:integer(laser,"width"),height:integer(laser,"height"),
+				fovY:number(laser,"fovY"),nearMeters:number(laser,"nearMeters"),farMeters:number(laser,"farMeters"),
+				sheetNormal:vector(laser,"sheetNormal"),sheetOffsetMeters:number(laser,"sheetOffsetMeters"),
+				transverseAxis:vector(laser,"transverseAxis"),maxSurfaceStepMeters:number(laser,"maxSurfaceStepMeters"),
+				deliveryLatencySeconds:number(laser,"deliveryLatencySeconds")};
 			sensor;
 		}];
 	}
@@ -1358,6 +1415,12 @@ class SceneArtifact {
 				case "weld":
 					welds = true;
 					validateWeld(step.weld, index, flat, fail);
+					if (step.weld != null && step.weld.trackingSensor != null) {
+						var id=step.weld.trackingSensor;
+						var matching=data.robotSensors == null ? [] : [for(sensor in data.robotSensors)
+							if (sensor.id==id && sensor.kind=="laser") sensor];
+						if (id.length==0 || matching.length!=1) fail('step $index names no laser tracking sensor "$id"');
+					}
 				case "findWork":
 					welds = true;
 					if (!exists(step.at)) fail('step $index names no contact connector');
@@ -1534,6 +1597,11 @@ class SceneArtifact {
 		}];
 		var weld:SceneArtifactWeld = {metal: metal, path: segments, legSize: number(raw, "legSize"), passes: decodedPasses};
 		if (frame != null) weld.frame = frame;
+		var tracking:Dynamic=Reflect.field(raw,"trackingSensor");
+		if (tracking != null) {
+			if (!Std.isOfType(tracking,String)) fail();
+			weld.trackingSensor=(tracking:String);
+		}
 		return weld;
 	}
 
