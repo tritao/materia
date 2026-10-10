@@ -3951,3 +3951,24 @@ fillet route, with sheet transversality 0.984808. The retained station regressio
 requires both CAD-calibrated production views; exploratory oblique trials are
 not production policy. Whole-cell station cover and real six-axis deposition
 remain pending. P5 is open and main has not advanced.
+
+
+The whole-cell retry (`p5-window-profiler-app-runtime.log`) is terminal: exit 1
+before ignition, with no cover for the post-left segment-2 seam. Isolating that
+seam at `9:2:3` proves both production viewing orientations. Checking the actual
+ordered schedule instead reveals the four-side post-left perimeter run fails
+full-orientation IK at intermediate path distances (including approximately
+76–162 mm). A diagnostic replay of all four cyclic starts also fails: changing
+the closed run's entry corner alone does not repair it. These results are in
+`p5-post-left-view-runtime.log`, `p5-station-schedule-runtime.log` and
+`p5-cyclic-schedule-runtime.log`. No arc or physical bead has yet been produced
+by this six-axis tracked mission.
+
+The station fixture now accepts explicit station/seam arguments and an optional
+`schedule` diagnostic that checks the complete actual station group. Its default
+remains the strict two-view fillet regression. Next work must preserve the
+distinction between individually reachable seams and a continuously reachable
+joined run. Rejecting a joined run currently removes its member coverage edges,
+so the reported uncovered seam does not establish that the individual seam is
+unreachable. P5 remains open; all rendered six-axis execution/deposition and
+final milestone gates are still required.
