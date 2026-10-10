@@ -3695,3 +3695,18 @@ approach/retreat owner handoffs, measured alignment, distance/derivative feed,
 crater/burnback and ProcessRun interruption/restart. Then connect the application
 mission and prove real six-axis rendered welding/deposition and perception fault
 gates. P5 remains open and main is not advanced.
+
+
+### P5 servo planning caps and bounded contact permission (2026-10-10)
+
+ServoPlanOptions can carry explicit group-order velocity and acceleration caps.
+The stream uses their minimum with the hardware bounds, retains the rounding
+margin for acceleration, owns copies of caller arrays, and rejects invalid
+values/counts. Online clearance now uses those conservative braking caps and
+can require contact permission over the complete TCP displacement envelope,
+including reaction/braking travel. The tracked owner supplies the CAD problem's
+contact-neighborhood predicate; permission is not a blanket contact phase flag.
+The focused servo suite passes 1,959 assertions (`p5-tracked-servo-runtime.log`).
+The executed tracked-runner collision gate also exercises the callback and
+preserves 3.100054 mm through braking against a 3 mm requirement
+(`p5-tracked-runner-runtime.log`). No native rebuild.

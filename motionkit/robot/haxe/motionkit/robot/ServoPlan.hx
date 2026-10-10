@@ -17,12 +17,18 @@ class ServoPlanOptions {
    * the arm run on before the queue runs dry.
    */
   public final leadSeconds:Float;
+  public final velocityLimits:Null<Array<Float>>;
+  public final accelerationLimits:Null<Array<Float>>;
 
-  public function new(modelRevision:Int64, calibrationRevision:Int64, ?leadSeconds:Float = 0.04) {
+  public function new(modelRevision:Int64, calibrationRevision:Int64, ?leadSeconds:Float = 0.04,?velocityLimits:Array<Float>,?accelerationLimits:Array<Float>) {
     if (!(leadSeconds > 0.0) || !Math.isFinite(leadSeconds)) throw "Servo plan lead must be positive";
     this.modelRevision = modelRevision;
     this.calibrationRevision = calibrationRevision;
     this.leadSeconds = leadSeconds;
+    for(values in [velocityLimits,accelerationLimits])if(values!=null)
+      for(value in values)if(!(value>0.0) || !Math.isFinite(value))throw "Servo planning caps must be finite and positive";
+    this.velocityLimits=velocityLimits==null?null:velocityLimits.copy();
+    this.accelerationLimits=accelerationLimits==null?null:accelerationLimits.copy();
   }
 }
 
@@ -46,6 +52,7 @@ class ServoPlan {
   final indices:Array<Int>;
   /** A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding. */
   public final accelerationLimits:Array<Float>;
+  public final velocityLimits:Array<Float>;
   /** True while the queue holds this stream's chunks. */
   public var streaming(default, null) = false;
   /** True once the stream's last chunk ended at rest. */
@@ -61,9 +68,17 @@ class ServoPlan {
     this.options = options;
     this.jointCount = jointCount;
     indices = manipulator.jointIndices();
-    accelerationLimits = [];
+    if(options.velocityLimits!=null && options.velocityLimits.length!=indices.length ||
+        options.accelerationLimits!=null && options.accelerationLimits.length!=indices.length)
+      throw "Servo planning caps must match the motion group";
+    accelerationLimits = [];velocityLimits=[];
     for (k in 0...indices.length) {
-      var limit = manipulator.group.limitsOf(k).maxAcceleration;
+      var bound=manipulator.group.limitsOf(k);
+      var speed=bound.velocity==null?Math.POSITIVE_INFINITY:cast(bound.velocity,Float);
+      if(options.velocityLimits!=null)speed=Math.min(speed,options.velocityLimits[k]);
+      velocityLimits.push(speed);
+      var limit = bound.maxAcceleration;
+      if(options.accelerationLimits!=null)limit=limit==null?options.accelerationLimits[k]:Math.min(cast(limit,Float),options.accelerationLimits[k]);
       if (limit == null || !(limit > 0.0)) throw 'Servo plans need an acceleration limit on arm joint $k';
       accelerationLimits.push(0.999 * limit);
     }

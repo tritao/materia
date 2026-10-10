@@ -10,8 +10,10 @@ import robotkit.manipulation.ClearanceViolation;
  * uncertain intervals are subdivided. */
 class ServoChunkClearance {
   public static function check(world:ClearanceWorld,submission:ExecutionPlanSubmission,
-      indices:Array<Int>,periodSeconds:Float,contact:Bool=false):Void {
+      indices:Array<Int>,periodSeconds:Float,contact:Bool=false,?brakingAcceleration:Array<Float>,?contactAt:(Array<Float>,Float)->Bool):Void {
     if(!(periodSeconds>0.0) || !Math.isFinite(periodSeconds))throw "Servo clearance needs a positive control period";
+    if(brakingAcceleration!=null && brakingAcceleration.length!=indices.length)
+      throw "Servo braking caps must match the clearance group";
     var expected=world.group().jointIndices();
     if(expected.length!=indices.length)throw "Servo clearance group differs from the motion owner";
     for(i in 0...indices.length)if(expected[i]!=indices[i])throw "Servo clearance joint order differs from the motion owner";
@@ -24,12 +26,12 @@ class ServoChunkClearance {
       // The runtime uses a common stop ramp, at least two control periods.
       var stopDuration=2*periodSeconds;
       for(i in 0...speeds.length) {
-        var acceleration=world.group().group.limitsOf(i).maxAcceleration;
-        if(acceleration==null || !(acceleration>0.0))throw "Servo clearance needs positive braking acceleration limits";
+        var acceleration=brakingAcceleration==null?world.group().group.limitsOf(i).maxAcceleration:brakingAcceleration[i];
+        if(acceleration==null || !(acceleration>0.0) || !Math.isFinite(cast(acceleration,Float)))throw "Servo clearance needs positive braking acceleration limits";
         stopDuration=Math.max(stopDuration,speeds[i]/acceleration);
       }
       var reserve=[for(speed in speeds)speed*(periodSeconds+0.5*stopDuration)];
-      certify(world,coefficients,reserve,0,duration,contact,0);
+      certify(world,coefficients,reserve,0,duration,contact,contactAt,0);
     }
   }
   static function value(coefficients:Array<Float>,time:Float):Float {
@@ -39,7 +41,7 @@ class ServoChunkClearance {
     return result;
   }
   static function certify(world:ClearanceWorld,coefficients:Array<Array<Float>>,reserve:Array<Float>,from:Float,to:Float,
-      contact:Bool,depth:Int):Void {
+      contact:Bool,contactAt:Null<(Array<Float>,Float)->Bool>,depth:Int):Void {
     var middle=(from+to)*0.5;
     var q=[for(c in coefficients)value(c,middle)];
     var errors:Array<Float> = [];
@@ -52,13 +54,14 @@ class ServoChunkClearance {
       }
       errors.push(error+reserve[i]);
     }
-    var found=world.violation(q,contact,null,world.displacementBounds(q,errors));
+    var allowed=contactAt==null?contact:contactAt(q,world.tcpDisplacementBound(q,errors));
+    var found=world.violation(q,allowed,null,world.displacementBounds(q,errors));
     if(found==null)return;
     if(depth>=12) {
       var failure:ClearanceViolation=cast found;
       throw 'Servo clearance cannot certify ${failure.a} against ${failure.b}: ${failure.distance} m, needs ${failure.required} m';
     }
-    certify(world,coefficients,reserve,from,middle,contact,depth+1);
-    certify(world,coefficients,reserve,middle,to,contact,depth+1);
+    certify(world,coefficients,reserve,from,middle,contact,contactAt,depth+1);
+    certify(world,coefficients,reserve,middle,to,contact,contactAt,depth+1);
   }
 }

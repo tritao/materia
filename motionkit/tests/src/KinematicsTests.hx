@@ -2407,6 +2407,21 @@ class KinematicsTests extends MotionKitTestSupport {
    */
   /** Servoing through short plans, on the plan-executing runtime and on the virtual device. */
   public function testServoPlans():Void {
+    var fixture=buildContractArmFixture();
+    for(joint in fixture.model.joints){joint.limits.velocity=2.0;joint.limits.maxAcceleration=4.0;}
+    var velocity=[for(_ in 0...6)0.5],acceleration=[for(_ in 0...6)1.2];
+    velocity[1]=9.0;acceleration[1]=9.0;
+    var caps=new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1),Int64.ofInt(1),0.02,velocity,acceleration);
+    velocity[0]=8.0;acceleration[0]=8.0;
+    var plan=new motionkit.robot.ServoPlan(caps,fixture.arm,6);
+    near(plan.velocityLimits[0],0.5,"servo planning caps own their caller arrays",1e-12);
+    near(plan.accelerationLimits[0],1.2*0.999,"servo ramps retain the explicit planning acceleration",1e-12);
+    near(plan.velocityLimits[1],2.0,"servo planning caps cannot exceed hardware velocity",1e-12);
+    near(plan.accelerationLimits[1],4.0*0.999,"servo planning caps cannot exceed hardware acceleration",1e-12);
+    throws(()->new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1),Int64.ofInt(1),0.02,[0.0],null),
+      "servo planning caps reject nonpositive values");
+    throws(()->new motionkit.robot.ServoPlan(new motionkit.robot.ServoPlan.ServoPlanOptions(
+      Int64.ofInt(1),Int64.ofInt(1),0.02,[0.5],null),fixture.arm,6),"servo planning caps reject another group's count");
     for (virtual in [false, true]) servoPlanTrial(virtual);
   }
 

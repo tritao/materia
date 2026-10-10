@@ -67,6 +67,8 @@ class ServoSession {
   public var clearance:Null<robotkit.manipulation.ClearanceWorld> = null;
   /** Whether the owner is inside the tool's allowed contact zone. */
   public var clearanceContact:Bool = false;
+  /** Contact permission must cover the complete chunk and its braking envelope. */
+  public var clearanceContactAt:Null<(Array<Float>,Float)->Bool> = null;
   public final manipulator:Manipulator;
   final servo:ManipulatorServo;
   final indices:Array<Int>;
@@ -204,13 +206,13 @@ class ServoSession {
     while (chunks < 4 && !plan.endedAtRest && (!plan.streaming || plan.endNs - executed < leadNs)) {
       var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
       var armV = plan.armVelocity();
-      step = servo.step(plan.armPosition(), requested, controlPeriod, null, 1000, 1.0, armV,
+      step = servo.step(plan.armPosition(), requested, controlPeriod, plan.velocityLimits, 1000, 1.0, armV,
         plan.accelerationLimits, true);
       var velocity = step.velocity.copy();
       if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
       var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity),pendingEvents);
       var clear=clearance;
-      if(clear!=null)ServoChunkClearance.check(clear,submission,indices,controlPeriod,clearanceContact);
+      if(clear!=null)ServoChunkClearance.check(clear,submission,indices,controlPeriod,clearanceContact,plan.accelerationLimits,clearanceContactAt);
       var check = planCheck;
       if (check != null && check.checks()) {
         var result = check.checkSegments(new motionkit.robot.TrajectoryStream.ArrayStreamSegments(
