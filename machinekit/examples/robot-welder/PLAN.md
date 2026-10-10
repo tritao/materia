@@ -4169,3 +4169,23 @@ unity/100:1/reversed gears, once-counted reflected armature and separate shaft
 gearing. The existing MotionKit plan-check focus passes 3,294 assertions,
 including direct and streamed rejecting drive checks. Actual six-axis alignment
 and deposition remain unproven until the CAD diagnostic is repaired and run.
+
+### P5 rebased CAD optical diagnostic repair (2026-10-11)
+
+The current CAD seam names include the tube's `outer` surface qualifier. The
+old diagnostic's segment-label string therefore matched no seam and indexed
+an empty result. The diagnostic now selects the actual beam/post-left fillet
+by member identities and its positive-Y post face, then uses that measured
+CAD seam's canonical name. Station verification requires one match and reports
+missing/ambiguous identities before registration rather than indexing blindly.
+A lightweight `list` diagnostic exposes CAD seam names and endpoints.
+
+The focused generator now completes registration, seam schedule and stow
+preflight and produces a 2,830,905-byte artifact. The rendered application gate
+then exposes a shared adapter mismatch: unowned stationary cell assemblies were
+passed to CAD bridge as dynamic free parts, so a joined workpiece was rejected.
+The adapter now separates stationary robot-external membership from genuinely
+dynamic parts. Compilation passes; execution reaches robot creation but reports
+backend status -8 with the pre-rebase host libraries. A worktree-local native
+runtime refresh is underway with 47 GB available; no OCCT or shared CadKit
+build is touched. Actual tracked deposition is still unproven.

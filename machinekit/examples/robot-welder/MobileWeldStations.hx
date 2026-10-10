@@ -309,9 +309,11 @@ class MobileWeldStations {
   }
 
   function verify(station:WeldStationCandidate, name:String):Null<String> {
+    var matches = [for (seam in seams) if (seam.name() == name) seam];
+    if (matches.length != 1) return 'Expected one CAD seam "$name", found ${matches.length}';
+    var found = matches[0];
     var registration = registrationProblem(station);
     if (registration != null) return 'contact registration: $registration';
-    var found = [for (seam in seams) if (seam.name() == name) seam][0];
     var selected = context(station);
     var where = Transform3.fromPose2(station.pose).inverse().compose(work);
     var step = WeldingRecipe.passStep(found.legSize, {diameterMm: cell.robot.feeder.wireDiameterMm,

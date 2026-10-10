@@ -59,7 +59,9 @@ class LaserSourceTests {
     if(Sys.getEnv("LASER_WELD_BACKEND")=="mujoco")simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.laserRendererFactory=() -> SceneRenderer.create(gpu.nativeHandle());
     try {
-      var manifest=sys.FileSystem.fullPath(root+"/machinekit/examples/robot-welder/materia.tracking.project.json");
+      var diagnosticProject=Sys.getEnv("LASER_WELD_PROJECT");
+      var manifest=sys.FileSystem.fullPath(diagnosticProject==null ?
+        root+"/machinekit/examples/robot-welder/materia.tracking.project.json" : diagnosticProject);
       var generated=MateriaProjectRunner.loadProject(manifest);
       session.openGeneratedProject(generated,manifest);
       if(!simulation.rebuild(session.sensors,session.scene,session))throw simulation.error;
@@ -98,7 +100,8 @@ class LaserSourceTests {
         if(firstWeld<0)throw "Tracked CAD mission has no weld";
         var limit=simulation.activeSession().simulationTime()+1500;
         var lastPhase="";
-        while(mission.stepIndex<=firstWeld && !mission.finished && simulation.activeSession().simulationTime()<limit) {
+        while((diagnosticProject==null ? mission.stepIndex<=firstWeld : !mission.finished) &&
+            !mission.finished && simulation.activeSession().simulationTime()<limit) {
           simulation.step();
           if(host.failure!=null)throw host.failure;
           if(mission.failure!=null) {
@@ -109,6 +112,7 @@ class LaserSourceTests {
           if(report!=lastPhase && mission.weldingStep()>=0) {Sys.println(report);lastPhase=report;}
         }
         if(mission.stepIndex<=firstWeld)throw "Tracked CAD welding did not complete its first seam";
+        if(diagnosticProject!=null && !mission.finished)throw "Tracked CAD diagnostic did not complete its checked stow";
         var beads:WeldBeads=cast simulation.weldBeads();
         var checked=0;
         for(entry in beads.beads)if(entry.step==firstWeld) {

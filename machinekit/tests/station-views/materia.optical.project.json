@@ -1,0 +1,15 @@
+{
+  "format": "materia.project",
+  "version": 1,
+  "name": "Checked CAD station optical diagnostic",
+  "defaultEntrypoint": "optical",
+  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "entrypoints": {
+    "optical": {
+      "kind": "cad-preview",
+      "module": "TrackedStationPreview",
+      "function": "cell",
+      "cache": {"inputs": ["TrackedStationPreview.hx", "../../examples/robot-welder/ArmWeldingTool.hx", "../../examples/robot-welder/MobileWeldStations.hx"]}
+    }
+  }
+}
