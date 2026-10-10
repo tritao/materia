@@ -3491,3 +3491,37 @@ the mobile profiler occurrence and the separate base lidar
 until the application producer and single motion owner are connected. The
 tracked preview's complete station planning and executed mission gates remain
 to be run; the focused CAD test proves device construction/export only.
+
+### P5 application rendered source lifecycle passes (2026-10-10)
+
+`SimulatedLaserProfiles` now hosts the CAD-declared profilers in the application
+session. Each capture renders actual body/object poses, including current bead
+geometry. Its immutable camera context comes independently from encoder FK and
+the wheel localization estimate stamped at the same source instant. Workpiece
+plant truth is never returned as a registered work frame. Delivery retains that
+camera context, and consumers supply their registered map-to-work estimate.
+
+The source runs after mission localization and bead accumulation in the session
+feed order. Sensor captures publish dirty bead geometry independently of the
+UI refresh interval. A reset replaces the source epoch and clears pending/latest
+observations; rebuild/clear releases its scene renderer. Capture errors clear
+observations and become explicit source failures for the controller to handle.
+The application host provides a live GPU renderer; command-only/headless depth
+fallback is not accepted. The current mobile source requires a synchronized
+mission wheel estimate and waits through homing until one exists.
+
+The focused `PROJECT_SOURCE_ONLY=laser-source` GPU test generates and opens the
+tracked mobile mission, builds its application session, receives 130 measured
+profile points with configured latency, proves sequence/capture-time advancement,
+and verifies a fresh source epoch after reset. The final source compile passes
+(`p5-app-laser-source-compile.log`, 2091 sources); the focused runtime passes
+(`p5-app-laser-source-runtime-final.log`). The first run generated a 2,862,220-byte
+CAD artifact; the final check reused it. Application entrypoint manifests now
+declare the optional rendered SensorKit package.
+
+This proves application observation production and lifecycle, not seam alignment
+or welding. The tracked mission still has its explicit execution guard. Next
+implement pre-weld measured alignment and a single motion owner for live Lane D
+correction, sharing the existing ignition/crater/burnback/fault/restart policies.
+Rendered displacement during a live weld, noisy/missing/stale execution cases,
+and all affected milestone gates remain required before P5 main sync.

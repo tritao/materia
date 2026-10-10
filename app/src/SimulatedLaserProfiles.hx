@@ -1,0 +1,124 @@
+package app;
+
+import haxe.Int64;
+import kinematicskit.KinematicState;
+import kinematicskit.KinematicSnapshot;
+import nativekit.scene.SceneRenderer;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
+import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import materia.project.SceneArtifact.SceneArtifactLaser;
+import robotkit.kinematics.RobotKinematics;
+import robotkit.runtime.Simulation;
+import robotkit.core.RobotSnapshot;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import sensorkit.LaserCalibration;
+import sensorkit.LaserProfile.LaserPoint;
+import sensorkit.LaserDeliveryQueue.LaserDeliverySample;
+import sensorkit.render.SceneLaserProfiler;
+import sensorkit.render.SceneLaserSource;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
+
+/** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
+class SimulatedLaserProfiles implements SessionMember {
+  public var failure(default,null):Null<String> = null;
+  final robot:AssemblyRobot;
+  final simulation:Simulation;
+  final robotIndex:Int;
+  final scene:EditorScene;
+  final renderer:SceneRenderer;
+  final configurations:Array<SceneArtifactRobotSensor>;
+  final poses:Void->Array<SimulationPoseVisual>;
+  final rootEstimate:RobotSnapshot->Null<Transform3>;
+  final model:kinematicskit.KinematicModel;
+  final kinematics:KinematicSnapshot;
+  final jointIndices:Array<Int>;
+  var sources = new Map<String,SceneLaserSource<Transform3>>();
+  var latest = new Map<String,LaserDeliverySample<Transform3>>();
+
+  public function new(robot:AssemblyRobot,simulation:Simulation,robotIndex:Int,scene:EditorScene,
+      renderer:SceneRenderer,configurations:Array<SceneArtifactRobotSensor>,
+      poses:Void->Array<SimulationPoseVisual>,rootEstimate:RobotSnapshot->Null<Transform3>) {
+    this.robot=robot;this.simulation=simulation;this.robotIndex=robotIndex;this.scene=scene;
+    this.renderer=renderer;this.configurations=configurations;this.poses=poses;this.rootEstimate=rootEstimate;
+    model=RobotKinematics.compile(robot.model);kinematics=new KinematicSnapshot(model);
+    jointIndices=[for(dof in 0...model.dofCount()) {
+      var id=model.dofId(dof),index=-1;
+      for(j in 0...robot.model.joints.length)if(robot.model.joints[j].id==id)index=j;
+      if(index<0)throw 'Laser capture has no encoder for joint "$id"';
+      index;
+    }];
+    reset();
+  }
+
+  public function reset():Void {
+    sources=new Map();latest=new Map();failure=null;
+    var clock=robot.robot.snapshot().sourceClockId;
+    for(configuration in configurations) {
+      var c:SceneArtifactLaser=cast configuration.laser;
+      var calibration=new LaserCalibration(c.width,c.height,c.fovY,c.nearMeters,c.farMeters,
+        point(c.sheetNormal),c.sheetOffsetMeters,point(c.transverseAxis),c.maxSurfaceStepMeters);
+      sources.set(configuration.id,new SceneLaserSource(new SceneLaserProfiler(calibration,1),
+        configuration.id,clock,configuration.updateRate,c.deliveryLatencySeconds));
+    }
+  }
+  public function beforeReset():Void {for(source in sources)source.clear();latest=new Map();}
+  public function present():Void {}
+  public function dispose():Void {beforeReset();renderer.dispose();}
+
+  public function feed():Void {
+    if(failure!=null)return;
+    try {
+      var snapshot=robot.robot.snapshot();
+      var now=Int64.toFloat(snapshot.sourceTimestampNs)*1e-9;
+      var estimate=rootEstimate(snapshot);
+      // Homing may not yet have a synchronized localization observation.
+      if(estimate==null)return;
+      var state=new KinematicState(model,[for(index in jointIndices)snapshot.positions.get(index)]);
+      kinematics.evaluate(state);
+      var root=kinematics.bodyPose(model.bodyIndex(robot.rootLink));
+      var plant:Null<Array<SimulationPoseVisual>> = null;
+      for(configuration in configurations) {
+        var source:SceneLaserSource<Transform3> = cast sources.get(configuration.id);
+        if(source.captureDue(now)) {
+          if(plant==null)plant=poses();
+          var frame=robot.sensorFrames.get(configuration.id);
+          if(frame==null)throw "Laser mount frame is missing";
+          var relative=RobotKinematics.toTransform3(root.inverse().compose(kinematics.framePose(model.frameIndex(frame.id))));
+          var context=estimate.compose(relative);
+          var linkIndex=robot.model.links.indexOf(frame.link);
+          var actual=simulation.linkPose(robotIndex,linkIndex);
+          var camera=Transform3.fromArrays(actual.position,actual.rotation).compose(Transform3.fromArrays(frame.position,frame.rotation));
+          var cameraWorld=renderTransform(camera);
+          var view=scene.configureRenderView(new SceneView(),source.sensor.viewProjection(cameraWorld),cast plant);
+          source.capture(now,renderer,scene.renderSnapshot(),cameraWorld,view,context);
+        }
+        for(packet in source.deliver(now)) {
+          var previous=latest.get(configuration.id);
+          if(previous==null || packet.profile.sequence>previous.profile.sequence)latest.set(configuration.id,packet);
+        }
+      }
+    } catch(error:Dynamic) {
+      failure=Std.string(error);beforeReset();
+    }
+  }
+
+  /** Work placement is the registered estimate, never the plant's workpiece pose. */
+  public function observation(id:String,workFrame:String,mapToWork:Transform3):LaserProfileCapture {
+    if(failure!=null)throw 'Laser source failed: $failure';
+    var found=latest.get(id),configured=sources.get(id);
+    if(found==null || configured==null)throw 'Missing laser observation "$id"';
+    var packet:LaserDeliverySample<Transform3> = cast found;
+    var source:SceneLaserSource<Transform3> = cast configured;
+    return new LaserProfileCapture(packet.profile,source.sensor.profiler.calibration,
+      mapToWork.inverse().compose(packet.context),workFrame,packet.profile.captureTime,packet.profile.clock);
+  }
+  static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0],values[1],values[2]);
+  static function renderTransform(pose:Transform3):Transform {
+    var result=Transform.identity();
+    var axes=[pose.rotation.rotate(new Vec3(1,0,0)),pose.rotation.rotate(new Vec3(0,1,0)),pose.rotation.rotate(new Vec3(0,0,1))];
+    for(column in 0...3) {var a=axes[column];result.set(column*4,a.x).set(column*4+1,a.y).set(column*4+2,a.z);}
+    return result.translated(pose.translation.x,pose.translation.y,pose.translation.z);
+  }
+}

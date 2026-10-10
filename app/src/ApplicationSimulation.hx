@@ -56,6 +56,9 @@ class ApplicationSimulation {
   public var virtualWelder:Bool = false;
   var virtualDevicePrepared:Bool = false;
   public var welderSupplyFactory:Null<processkit.simulation.SimulatedWelder -> processkit.simulation.SimulationWelderSupply> = null;
+  /** The host provides a live GPU renderer; each simulation epoch owns its scene executor. */
+  public var laserRendererFactory:Null<Void->nativekit.scene.SceneRenderer> = null;
+  var laserProfiles:Null<SimulatedLaserProfiles> = null;
   public var appliedRevision(default, null):Int = 0;
   public var appliedDocumentRevision(default, null):Int = -1;
   public var appliedEnvironmentRevision(default, null):Int = -1;
@@ -150,6 +153,7 @@ class ApplicationSimulation {
     if (machineProgram != null) members.push(machineProgram);
     if (mission != null) members.push(mission);
     if (beads != null) members.push(beads);
+    if (laserProfiles != null) members.push(laserProfiles);
     if (workforce != null) members.push(workforce);
     for (participant in participants) members.push(participant);
   }
@@ -177,6 +181,7 @@ class ApplicationSimulation {
     var candidatePower:Null<SimulatedMobilePower> = null;
     var candidateMission:Null<MissionPlayer> = null;
     var candidateSignals:Null<CellSignals> = null;
+    var candidateLasers:Null<SimulatedLaserProfiles> = null;
     var candidateBeads:Null<WeldBeads> = null;
     var candidateAssembly:Null<AssemblyRobot> = null;
     var assemblyIndex = -1;
@@ -434,6 +439,36 @@ class ApplicationSimulation {
         }
       }
 
+      if(session!=null && candidateAssembly!=null) {
+        var lasers=[for(sensor in session.robotSensors)if(sensor.kind=="laser")sensor];
+        if(lasers.length>0) {
+          var makeRenderer=laserRendererFactory;
+          if(makeRenderer==null)throw "Rendered laser observations require a live GPU renderer";
+          var activeMission=candidateMission;
+          if(activeMission==null)throw "Rendered laser capture requires a synchronized localization host";
+          var plant=candidate;
+          var plantPoses=() -> {
+            if(candidateBeads!=null)candidateBeads.publishGeometry();
+            var result:Array<SimulationPoseVisual> = [];
+            for(part in candidateAssemblyParts) {
+              var link=plant.linkPose(part.robotIndex,part.linkIndex);
+              var placed=AssemblyRobot.composeComponents(link.position,link.rotation,part.offset);
+              result.push({id:part.id,position:placed.position,rotation:placed.rotation});
+            }
+            for(entry in candidateObjects) {
+              var placed=plant.objectPose(entry.object);
+              result.push({id:entry.id,position:[placed.x,placed.y,placed.z],rotation:[placed.qx,placed.qy,placed.qz,placed.qw]});
+            }
+            return result;
+          };
+          var captureRenderer=makeRenderer();
+          try candidateLasers=new SimulatedLaserProfiles(candidateAssembly,plant,assemblyIndex,scene,captureRenderer,
+            lasers,plantPoses,activeMission.trackingRootEstimate)
+          catch(error:Dynamic) {captureRenderer.dispose();throw error;}
+          activeMission.laserProfiles=candidateLasers;
+        }
+      }
+
       var objectsById:Map<String, SimObject> = new Map();
       for (entry in candidateObjects) objectsById.set(entry.id, entry.object);
       candidateWorkforce = HumanWorkforce.build(createdSpace.session, scene, environmentRecords,
@@ -483,6 +518,8 @@ class ApplicationSimulation {
       mobile = candidateMobile;
       mission = candidateMission;
       cellSignals = candidateSignals;
+      if(laserProfiles!=null)laserProfiles.dispose();
+      laserProfiles=candidateLasers;
       if (beads != null) beads.dispose();
       beads = candidateBeads;
       refreshMembers();
@@ -504,6 +541,7 @@ class ApplicationSimulation {
       return true;
     } catch (failure:Dynamic) {
       error = Std.string(failure);
+      if(candidateLasers!=null)candidateLasers.dispose();
       if (candidateWorkforce != null) candidateWorkforce.dispose();
       if (candidateSpace != null && candidateSpace != space)
         releaseSpace(candidateSpace, candidate);
@@ -784,6 +822,8 @@ class ApplicationSimulation {
       retired.scene.setWorkerVisualsVisible(true);
     }
     workforce = null; motions = null; tools = null; power = null;
+    if(laserProfiles!=null)laserProfiles.dispose();
+    laserProfiles=null;
     if (cnc != null) cnc.dispose();
     if (beads != null) beads.dispose();
     for (visual in beltVisuals) visual.reset();

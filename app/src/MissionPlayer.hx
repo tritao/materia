@@ -307,6 +307,8 @@ class MissionPlayer implements SessionMember {
   public static inline var MEMORY_SECONDS:Float = 20.0;
 
   public final mission:SceneArtifactMission;
+  /** Rendered observations hosted by the application session, when a CAD profiler is mounted. */
+  public var laserProfiles:Null<SimulatedLaserProfiles> = null;
   /** The navigation map, when the mission drives. */
   public final costmap:Null<Costmap2>;
   public final assemblyParts:SimulationAssemblyParts;
@@ -2009,6 +2011,14 @@ class MissionPlayer implements SessionMember {
       wheelsSeeded = true;
     }
     odometry.update(snapshot);
+  }
+
+  /** Capture context uses the synchronized wheel estimate, never workpiece plant truth. */
+  public function trackingRootEstimate(snapshot:RobotSnapshot):Null<Transform3> {
+    var estimate=wheels==null ? null : wheels.state();
+    if(estimate==null || estimate.sourceTimestampNs!=snapshot.sourceTimestampNs ||
+      estimate.sourceClockId!=snapshot.sourceClockId)return null;
+    return Transform3.fromPose2(estimate.pose);
   }
 
   /** The route, map, sensed obstacles, odometry and guard as a view draws them; null when the mission does not drive. */

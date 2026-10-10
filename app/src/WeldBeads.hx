@@ -215,6 +215,11 @@ class WeldBeads implements SessionMember {
   public function present():Void {
     if (elapsed - shownAt < REFRESH) return;
     shownAt = elapsed;
+    publishGeometry();
+  }
+
+  /** Sensor captures need the current deposited geometry, independent of UI refresh pacing. */
+  public function publishGeometry():Void {
     for (host in hosts) {
       var changed:Map<Int, GeometryData> = new Map();
       var pose = host.part.pose();

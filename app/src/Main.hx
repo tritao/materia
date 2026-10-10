@@ -785,6 +785,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
     };
     treeModel = new EditorSceneTree(scene, session.projectAssemblyDefinition, session.generatedLabels());
     if (hostContext != null) {
+      simulation.laserRendererFactory=() -> nativekit.scene.SceneRenderer.createBorrowedId(hostContext.gpuRendererId);
       perspectiveViewport = new EditorPerspectiveViewport("scene-perspective", scene,
         hostContext);
       perspectiveViewport.setSampleCount(antialiasing);
