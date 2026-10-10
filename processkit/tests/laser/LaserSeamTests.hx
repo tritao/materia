@@ -34,6 +34,25 @@ class LaserSeamTests {
     }
     var noisy=estimator.estimate(cloud(0.002,0.001,0.00002),calibration,identity,nominal,tangent,a,b);
     check(noisy.correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00005,"Bounded profile noise preserves measured correction");
+    var cluttered = cloud(0.002,0.001,0.00002).points.copy();
+    for (index in 0...24) cluttered.push(new LaserPoint(0.28,-0.08-index*0.001,0));
+    var clutter = new LaserProfile("camera",1,1,1.02,"simulation",cluttered);
+    check(estimator.estimate(clutter,calibration,identity,nominal,tangent,a,b).correction
+      .sub(new Vec3(0.002,0.001,0)).norm()<0.00005,
+      "Surrounding geometry must not invalidate two independently measured face traces");
+    var competing = [for (point in cloud(-0.002,-0.003,0,0,256).points)
+      if (Math.abs(point.y+0.003)<0.0025) point];
+    for (point in cloud(0.002,0.003,0,0,256).points)
+      if (Math.abs(point.y-0.003)<0.0025) competing.push(point);
+    var ambiguous=false;
+    try estimator.estimate(new LaserProfile("camera",1,1,1.02,"simulation",competing),
+      calibration,identity,nominal,tangent,a,b) catch (error:Dynamic) ambiguous=Std.string(error).indexOf("Ambiguous")>=0;
+    check(ambiguous,"Two supported measured intersections must remain ambiguous in surrounding geometry");
+    var missing = [for (point in cluttered) if (point.y>0 || point.x>0.27) point];
+    var missingRejected=false;
+    try estimator.estimate(new LaserProfile("camera",1,1,1.02,"simulation",missing),
+      calibration,identity,nominal,tangent,a,b) catch (_:Dynamic) missingRejected=true;
+    check(missingRejected,"Clutter cannot replace a missing measured fillet face");
     var capture=new Transform3(new Vec3(0.5,-0.3,0.1),Quat.fromRollPitchYaw(0.2,-0.1,0.5));
     var transformed=estimator.estimate(cloud(0.002,0.001),calibration,capture,capture.transformPoint(nominal),
       capture.transformVector(tangent),capture.transformVector(a),capture.transformVector(b));

@@ -4057,3 +4057,48 @@ Any change must retain the full physical housing, its matching mass centre,
 calibration, complete station coverage and native drive/clearance checks. Real
 six-axis bead, displacement/noise/fault, full-mission and final milestone gates
 remain open; main stays at the completed P4 commit.
+
+### P5 travel-side profiler and measured trace selection (work in progress)
+
+The physical prototype moves the unchanged profiler housing to the travel side
+of the torch. Its sheet passes through the TCP but clears the entire nozzle
+cross-section by the declared 3 mm margin. The actual sheet normal gives 0.90003
+transversality at the focused post-left view. Eighteen CAD checks pass; the real
+native route and six-touch registration pass. Whole-cell station coverage does
+not yet pass with this installation, so it remains an uncommitted prototype.
+
+A focused diagnostic generates one checked station/seam with registration and
+stow, using the actual six-axis CAD cell and rendered laser source. It does not
+replace the production whole-weldment mission. Its first capture contains 22
+and 127 distinct samples supporting the intended faces, respectively, but the
+whole-profile two-line fit rejects surrounding geometry before ignition.
+
+ProcessKit now explores contiguous measured face traces instead of requiring
+all returns to belong to the joint. CAD still supplies correspondence normals;
+line offsets and the intersection come from measured points. Candidate
+intersections must satisfy the existing transverse correction bound before
+ambiguity selection, so distant structures with matching directions cannot
+compete as local seam observations. Residual, minimum support, face angle,
+extrapolation and ambiguity limits stay unchanged. The focused estimator suite
+passes 55 checks, including clutter, missing-face rejection and two competing
+local intersections. Real rendered execution of this repair remains pending;
+P5 remains open and main has not advanced.
+
+The compiler-only capture replay accepts the exact new-mount packet with a
+0.056467 mm transverse correction and 0.067564 mm maximum residual, while the
+old cross-section packet still fails two-face correspondence. The replay takes
+an explicit diagnostic file and does not supply a nominal observation to the
+runner. A new full focused rendered execution is still required after this
+estimator change.
+
+The rebuilt focused six-axis application now accepts the measurement and reaches
+the first live alignment servo chunk at 415.65 simulated seconds. Before
+ignition, the existing rejecting PlanCheck stops it: j2 asks for 41.644 N m
+against 1.91 N m available (0.637 N m continuous); j3 asks for 11.852 against
+1.91 N m, and j4–j6 also exceed their drive limits. This is a new drive-feasibility
+failure, not successful deposition. The tracked runner already supplies the
+PlanningLimits velocity/acceleration caps to ServoPlanOptions and uses the
+model-derived PlanCheck. Investigate the streamed chunk's actual acceleration
+and reflected drive loads; do not disable rejection, enlarge motor ratings or
+edit RobotArm to make the gate pass. Complete physical station coverage and all
+P5 milestone gates remain open.

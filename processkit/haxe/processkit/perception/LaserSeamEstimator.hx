@@ -6,6 +6,7 @@ import robotkit.spatial.Vec3;
 import robotkit.spatial.Transform3;
 
 private typedef ProfileLine = {var u:Float; var v:Float; var offset:Float; var residual:Float;}
+private typedef FaceTrace = {var line:ProfileLine; var start:Int; var end:Int;}
 private typedef ProfilePoint = {var u:Float; var v:Float;}
 
 /** Acceptance limits for measured two-face correspondence, in metres and radians. */
@@ -72,19 +73,21 @@ class LaserSeamEstimator {
     }
     measured.sort((a,b)-> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
     var candidates:Array<{point:Vec3,residual:Float}> = [];
-    for (split in limits.minFaceSamples...(measured.length-limits.minFaceSamples+1)) {
-      var left = fit(measured,0,split), right = fit(measured,split,measured.length);
-      if (left == null || right == null || left.residual > limits.maxResidualMeters || right.residual > limits.maxResidualMeters) continue;
-      var matched = matches(left,expectedA) && matches(right,expectedB) || matches(left,expectedB) && matches(right,expectedA);
-      if (!matched) continue;
+    var tracesA = traces(measured,expectedA), tracesB = traces(measured,expectedB);
+    for (traceA in tracesA) for (traceB in tracesB) {
+      if (traceA.start < traceB.end && traceB.start < traceA.end) continue;
+      var left = traceA.line, right = traceB.line;
       var determinant = left.u*right.v-left.v*right.u;
       if (Math.abs(determinant) < 0.2) continue;
       var u = (left.offset*right.v-left.v*right.offset)/determinant;
       var v = (left.u*right.offset-left.offset*right.u)/determinant;
-      if (nearest(measured,0,split,u,v) > limits.maxFaceExtrapolationMeters ||
-          nearest(measured,split,measured.length,u,v) > limits.maxFaceExtrapolationMeters) continue;
+      if (nearest(measured,traceA.start,traceA.end,u,v) > limits.maxFaceExtrapolationMeters ||
+          nearest(measured,traceB.start,traceB.end,u,v) > limits.maxFaceExtrapolationMeters) continue;
       var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
-      candidates.push({point:captureToWork.transformPoint(cameraPoint),residual:Math.max(left.residual,right.residual)});
+      var workPoint = captureToWork.transformPoint(cameraPoint);
+      var delta = workPoint.sub(nominalPoint);
+      if (delta.sub(direction.scale(delta.dot(direction))).norm() > limits.maxCorrectionMeters) continue;
+      candidates.push({point:workPoint,residual:Math.max(left.residual,right.residual)});
     }
     if (candidates.length == 0) throw "Measured laser faces do not match the CAD seam";
     candidates.sort((a,b)->a.residual < b.residual ? -1 : a.residual > b.residual ? 1 : 0);
@@ -95,6 +98,23 @@ class LaserSeamEstimator {
     var correction = displacement.sub(direction.scale(displacement.dot(direction)));
     if (correction.norm() > limits.maxCorrectionMeters) throw "Measured seam correction exceeds its transverse bound";
     return new LaserSeamObservation(profile,best.point,correction,best.residual);
+  }
+
+  /** Contiguous measured support separates face traces from surrounding geometry. */
+  function traces(points:Array<ProfilePoint>,expected:ProfilePoint):Array<FaceTrace> {
+    var result:Array<FaceTrace> = [];
+    for (start in 0...(points.length-limits.minFaceSamples+1)) {
+      var end = start+limits.minFaceSamples;
+      var line = fit(points,start,end);
+      if (line == null || line.residual > limits.maxResidualMeters || !matches(line,expected)) continue;
+      while (end < points.length) {
+        var extended = fit(points,start,end+1);
+        if (extended == null || extended.residual > limits.maxResidualMeters || !matches(extended,expected)) break;
+        line = extended; end++;
+      }
+      result.push({line:line,start:start,end:end});
+    }
+    return result;
   }
 
   static function projected(normal:Vec3,uAxis:Vec3,vAxis:Vec3):ProfilePoint {

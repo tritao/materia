@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "package": {
+    "name": "processkit-laser-capture-replay"
+  },
+  "entry": "LaserCaptureReplay",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "processkit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "../build/laser-replay"
+}
