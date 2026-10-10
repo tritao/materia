@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "package": {
+    "name": "machinekit-station-view-tests"
+  },
+  "entry": "StationViewTests",
+  "sourceRoots": [
+    ".",
+    "../../examples/robot-welder",
+    "../../examples/mobile-base",
+    "../../examples/robot-arm"
+  ],
+  "dependencies": {
+    "machinekit": {
+      "path": "../.."
+    },
+    "machinekit-robot": {
+      "path": "../../robot"
+    },
+    "processkit": {
+      "path": "../../../processkit"
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    },
+    "machinekit-process": {
+      "path": "../../process"
+    },
+    "cadbridge": {
+      "path": "../../../robotkit/cadbridge"
+    }
+  },
+  "target": "host",
+  "outputDir": "../build/station-views"
+}

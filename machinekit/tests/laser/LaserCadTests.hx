@@ -20,6 +20,13 @@ class LaserCadTests {
     var body=profiler.geometry();
     check(Math.abs(body.shape.volume()-LaserLineProfiler.LENGTH*LaserLineProfiler.WIDTH*LaserLineProfiler.HEIGHT)<0.01,
       "Profiler housing is derived from its declared CAD dimensions");
+    var bounds=body.shape.bounds();
+    var minY=bounds.get_min().get_y(),maxY=bounds.get_max().get_y();
+    check(Math.abs(minY+LaserLineProfiler.WINDOW_INSET)<1e-5 &&
+      Math.abs(maxY-minY-LaserLineProfiler.WIDTH)<1e-5,
+      "Full CAD housing sits behind its explicitly inset optical window");
+    check(Math.abs(profiler.massProperties().centreOfMass.y-(minY+maxY)/2)<1e-5,
+      "Declared mass centre follows the actual housing around the offset window");
     body.close();
     var tracking=new ArmWeldingTool(45,true).build(new RobotFlange(50));
     var sensors=RobotScene.robotSensors(tracking,"tool/");

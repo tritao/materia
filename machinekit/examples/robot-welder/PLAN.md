@@ -3928,3 +3928,26 @@ allows subsequent generator failures to name their real rejection without
 replaying the entire generator solely to recover its error heading. The
 compiler-only application build passes with 2,100 sources. P5 remains open;
 main is still the completed P4 commit.
+
+
+### P5 optical window and full housing clearance (2026-10-10)
+
+The compact mount exposed the next actual station-cover rejection: the
+basePlate +Z / upright +Y fillet. An isolated CAD station fixture at `9:2:3`
+checked the complete approach, deposit and exit with native IK, drive limits
+and collision geometry. All six diagnostic roll trials failed with the centred
+housing; adding oblique roll choices did not repair the physical installation.
+
+The profiler now models a window 3 mm inside the housing edge. Its full
+25 x 25 x 40 mm body lies toward camera +Y, away from the nearer fillet face.
+The optical connector, calibrated sheet, installation ray, mass, hull size and
+collision margins stay fixed. The declared centre of mass follows the translated
+CAD body. This is an explicit physical window location, rather than a reduced
+collision envelope. Focused CAD checks pass 15 assertions, including actual
+bounds, matching mass centre and nozzle/contact-tip optical ray clearances.
+
+With this geometry, both production views (0 and pi) pass the complete checked
+fillet route, with sheet transversality 0.984808. The retained station regression
+requires both CAD-calibrated production views; exploratory oblique trials are
+not production policy. Whole-cell station cover and real six-axis deposition
+remain pending. P5 is open and main has not advanced.

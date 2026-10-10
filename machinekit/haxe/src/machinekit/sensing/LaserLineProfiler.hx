@@ -9,12 +9,14 @@ import materia.assembly.AssemblyFrames;
 import sensorkit.LaserCalibration;
 import sensorkit.LaserProfile.LaserPoint;
 
-/** Compact camera/laser head. Window at x=0, body behind it; +X forward, +Z up. */
+/** Camera window at the origin, near the housing edge; +X forward, +Z up. */
 class LaserLineProfiler extends MachineComponent {
   public static inline var LENGTH:Float=25;
   public static inline var WIDTH:Float=25;
   public static inline var HEIGHT:Float=40;
   public static inline var MASS:Float=0.15;
+  /** Window centre inset from the housing's -Y edge, millimetres. */
+  public static inline var WINDOW_INSET:Float=3;
   /** Installation clearance between the central optical ray and the gas nozzle, millimetres. */
   public static inline var OPTICAL_CLEARANCE:Float=3;
   public function new() {
@@ -23,9 +25,10 @@ class LaserLineProfiler extends MachineComponent {
     addConnector("camera",Mount,AssemblyFrames.identity());
     addFacet(new LaserLineProfilerFacet("camera",new LaserCalibration(256,64,0.4,0.02,0.25,
       new LaserPoint(0,0,1),0,new LaserPoint(0,-1,0),0.01),50,0.02));
-    declareMass(MASS,new Vector(-LENGTH/2,0,0));
+    declareMass(MASS,new Vector(-LENGTH/2,WIDTH/2-WINDOW_INSET,0));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail=Preview):Part
-    return Solids.named(Part.box(LENGTH,WIDTH,HEIGHT,cadkit.modeling.Align.Max,cadkit.modeling.Align.Center,cadkit.modeling.Align.Center),"housing");
+    return Solids.named(Part.box(LENGTH,WIDTH,HEIGHT,cadkit.modeling.Align.Max,cadkit.modeling.Align.Center,cadkit.modeling.Align.Center)
+      .translated(new Vector(0,WIDTH/2-WINDOW_INSET,0)),"housing");
 }
