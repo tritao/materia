@@ -58,6 +58,8 @@ class WeldTrackingGpuTests {
     model.addFrame(new Frame("tcp",parent));
     var blueprint=RobotRuntimeCompiler.compile(model,new robotkit.profile.RobotProfile());
     blueprint.addChannel(new ProcessChannelDeclaration("fixture.arc",ProcessEventValue.Digital(false)));
+    blueprint.addChannel(new ProcessChannelDeclaration("fixture.wire",ProcessEventValue.Analog(0.0)));
+    blueprint.addChannel(new ProcessChannelDeclaration("fixture.voltage",ProcessEventValue.Analog(0.0)));
     var harness=new SimulationHarness(0.01),runtime=harness.simulation.addRobot(blueprint),tick=0;
     for(_ in 0...20)harness.step(Int64.ofInt(++tick));
     var robot=new SimulatedRobot("observed",runtime,model.name,[for(link in model.links)link.id],[for(joint in model.joints)joint.id]);
@@ -115,7 +117,60 @@ class WeldTrackingGpuTests {
     check(aligned && pose().translation.sub(new Vec3(0.202,0.001,0)).norm()<0.0001,
       "Executed pre-alignment must reach the measured rendered corner");
     var alignmentError=pose().translation.sub(new Vec3(0.202,0.001,0)).norm();
-    servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0),"fixture.arc",ProcessEventValue.Digital(true))]);
+    var channels={arc:"fixture.arc",wireSpeed:"fixture.wire",voltage:"fixture.voltage"};
+    var parameters:processkit.skill.WeldPlan.WeldParameters={wireSpeed:8.0,voltage:24.0,travelSpeed:0.005,
+      approach:0.02,startDwell:0.15,craterDwell:0.10,burnback:0.05};
+    var engagement=new processkit.WeldServoSequence(servo,channel -> channel==processkit.WeldEngagementPolicy.ARC_ESTABLISHED
+      ? switch runtime.channelValue("fixture.arc") {
+        case Digital(value):motionkit.event.EventValue.Digital(value);
+        default:null;
+      } : null);
+    function runEngagement(ops:Array<motionkit.program.MotionOp>,z:Float):Void {
+      runtime.pollEvents();engagement.start(ops);
+      for(_ in 0...100) {
+        var applied=runtime.pollEvents();check(!applied.overflow,"Servo engagement event records must not overflow");
+        engagement.update(applied);advance(z,0);
+        if(engagement.completed)break;
+      }
+      check(engagement.completed,"Shared servo engagement must complete its acknowledged operations");
+    }
+    runEngagement(processkit.WeldEngagementPolicy.preparation(parameters,channels),0);
+    check(switch runtime.channelValue("fixture.voltage") {case Analog(value):value==24.0;default:false;},
+      "Preparation must execute the voltage setpoint with arc off");
+    check(switch runtime.channelValue("fixture.arc") {case Digital(value):!value;default:false;},
+      "Preparation must leave the physical arc off");
+    engagement.start([motionkit.program.MotionOp.WaitInput("unavailable.input",
+      motionkit.program.InputPredicate.Equals(motionkit.event.EventValue.Digital(true)),0.03)]);
+    var timedOut=false;
+    for(_ in 0...10) {
+      try engagement.update(runtime.pollEvents()) catch(_:Dynamic) {timedOut=true;break;}
+      advance(0,0);
+    }
+    check(timedOut && engagement.failure!=null && engagement.failure.indexOf("unavailable.input")>=0,
+      "Servo engagement must enforce the authored input timeout");
+    engagement.start([motionkit.program.MotionOp.Dwell(0.1)]);
+    var lostRecords=false;
+    try engagement.update({events:[],overflow:true}) catch(_:Dynamic)lostRecords=true;
+    check(lostRecords && engagement.failure!=null,"Lost output acknowledgments must fail the servo engagement");
+    runtime.pollEvents();
+    engagement.start(processkit.WeldEngagementPolicy.ignition(parameters,channels));
+    var ignitionStart=Int64.toFloat(servo.nowNs())*1e-9;
+    var firstArc:Null<Float> = null;
+    for(_ in 0...100) {
+      var records=runtime.pollEvents();
+      engagement.update(records);
+      advance(0,0);
+      if(firstArc==null && switch runtime.channelValue("fixture.arc") {case Digital(value):value;default:false;})
+        firstArc=Int64.toFloat(servo.nowNs())*1e-9;
+      if(engagement.completed)break;
+    }
+    check(engagement.completed && firstArc!=null,'Shared servo ignition sequence must execute its output and finish pooling: complete=${engagement.completed}, firstArc=$firstArc, failure=${engagement.failure}');
+    check(Int64.toFloat(servo.nowNs())*1e-9-cast(firstArc,Float)>=parameters.startDwell-0.01,
+      "Servo pooling must count from actual output acknowledgment");
+    check(switch runtime.channelValue("fixture.wire") {case Analog(value):value==8.0;default:false;},
+      "Shared servo ignition must execute the wire setpoint");
+    check(Int64.toFloat(servo.nowNs())*1e-9-ignitionStart>parameters.startDwell,
+      "Queued lead time must not shorten the authored pooling dwell");
     var progress=0.0;
     for(i in 0...200) {
       if(i==60) {
@@ -129,6 +184,14 @@ class WeldTrackingGpuTests {
     check(Math.abs(pose().translation.z-progress)<0.0001,"Measured correction must preserve authored along-seam progress");
     var trackingError=pose().translation.sub(new Vec3(0.203,0.001,progress)).norm();
     check(switch runtime.channelValue("fixture.arc") {case Digital(value):value;case _:false;},"Outputs must execute in the tracking owner's stream");
+    var craterStart=Int64.toFloat(servo.nowNs())*1e-9;
+    runEngagement(processkit.WeldEngagementPolicy.crater(parameters,channels),progress);
+    check(Int64.toFloat(servo.nowNs())*1e-9-craterStart>=parameters.craterDwell,
+      "Shared servo crater fill must keep its authored dwell");
+    check(switch runtime.channelValue("fixture.wire") {case Analog(value):value==0.0;default:false;},
+      "Crater exit must execute wire stop");
+    check(switch runtime.channelValue("fixture.arc") {case Digital(value):value;default:false;},
+      "Crater wire stop must leave the arc up for the motion owner's burnback");
     available=false;
     owner.update(new Transform3(new Vec3(0.2,0,progress),Quat.identity()),tangent,a,b,new Vec3(0,0,0.005),Vec3.zero());
     check(owner.failure!=null,"Missing observation must fail active tracking");
@@ -141,7 +204,13 @@ class WeldTrackingGpuTests {
     var reacquired=false;
     for(_ in 0...50)if(advance(progress,0)!=null) {reacquired=true;break;}
     check(reacquired,"A new motion acquisition must receive a capture from its own epoch");
-    servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0),"fixture.arc",ProcessEventValue.Digital(true))]);
+    var recoveryIgnitionStart=Int64.toFloat(servo.nowNs())*1e-9;
+    runEngagement(processkit.WeldEngagementPolicy.ignition(parameters,channels,true),progress);
+    check(Int64.toFloat(servo.nowNs())*1e-9-recoveryIgnitionStart<parameters.startDwell,
+      "Shared recovery ignition must omit another pooling dwell");
+    check(switch runtime.channelValue("fixture.wire") {
+      case Analog(value):value==processkit.tool.WeldArcModel.MIN_WIRE_SPEED;default:false;
+    },"Recovery ignition must execute the shared minimum wire feed");
     for(_ in 0...10)advance(progress,0);
     check(switch runtime.channelValue("fixture.arc") {case Digital(value):value;case _:false;},"Stale-data trial must begin with an executed arc output");
     // Keep returning the same delivered packet while control commands remain live.
@@ -174,6 +243,7 @@ class WeldTrackingGpuTests {
     }
     check(owner.atRest(),"Clearance rejection must reach observed rest");
     check(minimumGap>=0.003-0.000001,'Native braking must preserve the three millimetre clearance margin: ${minimumGap*1000} mm');
+    Sys.println('Shared servo engagement: preparation, acknowledged ignition/pooling, input timeout/lost acknowledgments, crater wire-stop and recovery ignition passed');
     Sys.println('Continuous servo clearance: minimum gap ${minimumGap*1000} mm; arc-off/rest passed');
     Sys.println('Rendered observed motion: alignment ${alignmentError*1000} mm, live displacement tracking ${trackingError*1000} mm with 20 micrometre noise; missing/stale arc-off/rest passed');
     servo.dispose();harness.dispose();snapshot.dispose();renderer.dispose();scene.dispose();

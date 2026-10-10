@@ -3660,3 +3660,38 @@ shared engagement operations and actual output execution/feedback. Checked
 approach/retreat handoffs, observable orientation, actual CAD face correspondence
 and full six-axis welding/deposition/fault gates still remain. P5 is open; main
 remains at the completed P4 SHA.
+
+
+### P5 shared engagement executed on the servo stream (2026-10-10)
+
+`WeldServoSequence` executes the existing shared engagement operations through
+the active ServoSession: consecutive outputs become an ordered event batch;
+input waits and dwells follow acknowledged execution. It accepts only outputs,
+finite dwells and bounded input waits. Geometry stays with the motion owner.
+The caller drains old records before acquisition and supplies newly drained,
+exclusive-owner event batches; overflow and missing acknowledgments fail the
+sequence and propagate to the coordinator for native abort.
+
+Clock choice is explicit: applied runtime owner timestamps can differ from the
+robot/device source clock. The barrier starts conservatively on the source
+snapshot that observes the output acknowledgment; it never compares those two
+clocks or subtracts queued lead time from the pooling dwell. Normal ignition,
+minimum-feed recovery without pooling, and crater dwell/wire-stop all consume
+`WeldEngagementPolicy`, rather than duplicating its constants or operations.
+
+The real-GPU/native-runtime tracking fixture executes preparation voltage with
+arc off, wire/arc ignition and the full pooling dwell after output execution,
+input timeout, lost acknowledgment rejection, crater wire-stop while arc remains
+up, and recovery minimum feed without another pooling dwell. Its input reader
+uses the fixture's executed digital arc channel as the established-input stand-in;
+this is engagement/stream evidence, not actual welder sensor or deposition proof.
+`p5-servo-engagement-runtime.log` passes. Tracking still aligns to 0.044561 mm
+and follows live displacement to 0.050003 mm; missing/stale stops pass. With the
+added engagement dwells, the executed wall trial now bottoms at 3.050058 mm,
+above its unchanged 3 mm margin. No native rebuild.
+
+Next combine these checked components in the actual tracked welding runner:
+approach/retreat owner handoffs, measured alignment, distance/derivative feed,
+crater/burnback and ProcessRun interruption/restart. Then connect the application
+mission and prove real six-axis rendered welding/deposition and perception fault
+gates. P5 remains open and main is not advanced.
