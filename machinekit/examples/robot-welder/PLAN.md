@@ -4017,3 +4017,43 @@ from that station, including all six exploratory oblique roll trials for
 post-left segment 0; no new oblique production policy is justified by this
 evidence. Whole-cell cover and rendered six-axis execution still require a
 new application gate. P5 is open and main has not advanced.
+
+
+### P5 actual six-axis cover and rejected optical capture (2026-10-10)
+
+The application rebuilt successfully with 2,096 sources. Whole-cell generation
+now succeeds with checked run partitioning and returns a 2,862,195-byte binary
+geometry artifact (`p5-partition-app-runtime.log`). Real six-axis execution
+reaches the first tracked weld, run 1 of 2, and completes its approach. At
+414.71 simulated seconds, before ignition, alignment correctly fails with
+`Measured laser faces do not match the CAD seam`. This is coverage progress,
+not successful tracked deposition.
+
+The application integration uses the common WeldRunner interface, builds the
+tracked ProcessKit runner from declared CAD calibration, supplies synchronized
+capture-time encoder/wheel context, and releases native resources before reset
+or robot replacement. Energy reservation includes the worst-case per-segment
+ignition count for a tracked pass; ordinary welding keeps its previous reserve.
+Planning diagnostics now show the checked run index/count.
+
+A diagnostic-only replay reused the generated artifact and preserved the exact
+rejected packet and intended root/face priors in
+`app/build/p5-cad-laser-failure.json` (`p5-profile-diagnostic-app-runtime.log`).
+The delivered capture has 256 measured points at 414.67 seconds. Its intended
+post-left segment-2 root is approximately 56.125775 mm from the camera. Only
+ten distinct samples lie within 0.15 mm of one intended face (excluding samples
+near both nominal planes); only one lies on the other. The nearest sample is
+0.180006 mm from the nominal root, but the large traces have directions differing
+from the intended faces and include the torch envelope. This is not a complete
+two-face observation. The estimator must continue rejecting it rather than fit
+clutter or infer the missing face from CAD.
+
+Next repair: change the physical viewing geometry so the camera observes both
+fillet faces without its nozzle/contact wire occluding the weaker face. The
+current cross-section camera direction is nearly grazing that face. Investigate
+an aft-of-travel installation and its oblique sheet, derived from torch geometry
+and checked against the same transversality/face-observability requirements.
+Any change must retain the full physical housing, its matching mass centre,
+calibration, complete station coverage and native drive/clearance checks. Real
+six-axis bead, displacement/noise/fault, full-mission and final milestone gates
+remain open; main stays at the completed P4 commit.

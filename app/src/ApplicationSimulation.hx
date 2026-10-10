@@ -516,6 +516,7 @@ class ApplicationSimulation {
       machineProgram = candidateProgram;
       cnc = candidateCnc;
       mobile = candidateMobile;
+      if(mission!=null)mission.dispose();
       mission = candidateMission;
       cellSignals = candidateSignals;
       if(laserProfiles!=null)laserProfiles.dispose();
@@ -830,6 +831,7 @@ class ApplicationSimulation {
     beltVisuals = [];
     if (machineProgram != null) machineProgram.beforeReset();
     machineProgram = null;
+    if(mission!=null)mission.dispose();
     cnc = null; mobile = null; mission = null; beads = null; cellSignals = null; refreshMembers();
     // A mission's programs are planned on worker threads that finish the plan they are on after they are cancelled; the
     // world they plan for goes now, so wait for them (see ProgramPlanner).

@@ -2081,7 +2081,7 @@ class ProjectSourceTests {
         if (failure != null) throw 'run $run: the weld failed after ${simulation.activeSession().simulationTime()} s: $failure';
         var reading = welder.reading();
         // Observe the actual host barriers, after their native plans finish, rather than inferring dwell from cycle time.
-        var active = @:privateAccess mission.welding;
+        var active:processkit.WeldingPlanRunner = cast @:privateAccess mission.welding;
         if (active != null) {
           var planning = @:privateAccess active.motion.planner;
           var progress = active.motion.progress();
@@ -4794,7 +4794,7 @@ class ProjectSourceTests {
     Sys.setCwd(root);
     // PROJECT_SOURCE_ONLY=mobile, =arm or =welder runs just those example's checks, for iterating on them.
     if(Sys.getEnv("PROJECT_SOURCE_ONLY")=="project-command") {ProjectCommandTests.run();return 0;}
-    if (Sys.getEnv("PROJECT_SOURCE_ONLY") == "laser-source") {
+    if (Sys.getEnv("PROJECT_SOURCE_ONLY") == "laser-source" || Sys.getEnv("PROJECT_SOURCE_ONLY") == "laser-weld") {
       LaserSourceTests.run(root);
       return 0;
     }

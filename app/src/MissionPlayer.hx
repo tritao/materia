@@ -52,6 +52,8 @@ import motionkit.robot.StepperSlip;
 import robotkit.runtime.EncoderMonitor;
 import motionkit.robot.PlanningLimits;
 import processkit.WeldingPlanRunner;
+import processkit.TrackedWeldingRunner;
+import processkit.skill.WeldRunner;
 import processkit.WeldStowPlanner;
 import processkit.skill.WeldPlan;
 import processkit.skill.WeldSeam;
@@ -346,7 +348,9 @@ class MissionPlayer implements SessionMember {
   final newHandlingByChannel:Map<String, Void->HandlingPlanRunner> = new Map();
   final toolKinematics:Map<String, HandlingToolKinematics> = new Map();
   /** The arm and its torch, when the mission welds; and the torch's weld sensor. */
-  var welding:Null<WeldingPlanRunner>;
+  var welding:Null<WeldRunner>;
+  var trackedWelding:Null<TrackedWeldingRunner> = null;
+  final newTrackedWelding:Null<String->TrackedWeldingRunner>;
   final newWelding:Null<Void->WeldingPlanRunner>;
   final weldSensor:Null<String>;
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
@@ -522,6 +526,7 @@ class MissionPlayer implements SessionMember {
     if (!welds) {
       welding = null;
       newWelding = null;
+      newTrackedWelding = null;
       weldSensor = null;
       newRegistration = null;
     } else {
@@ -549,6 +554,31 @@ class MissionPlayer implements SessionMember {
         clearance = planned;
         return WeldingPlanRunner.create(robot.robot, arm, () -> robot.runtime.pollEvents(), channels,
           PlanningLimits.ofGroup(arm, new SteadyLoads(), weldAcceleration, null, state.modelRevision, state.calibrationRevision), 3, planned);
+      };
+      newTrackedWelding = (sensor) -> {
+        if(wheels==null)throw "Tracked welding requires wheel localization";
+        if(robot.sensorFrames.get(sensor)==null)throw 'The robot has no tracking sensor "$sensor"';
+        var sensors=[for(candidate in project.robotSensors)if(candidate.id==sensor && candidate.kind=="laser")candidate];
+        if(sensors.length!=1 || placement==null)throw "Tracked welding requires its CAD optical mount";
+        var configured=sensors[0];
+        var calibration:materia.project.SceneArtifact.SceneArtifactLaser=cast configured.laser;
+        var placed:AssemblyState=cast placement;
+        var camera=AssemblyFrames.compose(AssemblyFrames.inverse(placed.worldConnector(tool.contact.occurrence,tool.contact.connector)),
+          placed.worldConnector(configured.mount.occurrence,configured.mount.connector));
+        var tcpCamera=new Transform3(new Vec3(camera.x*metres,camera.y*metres,camera.z*metres),
+          new Quat(camera.qx,camera.qy,camera.qz,camera.qw));
+        var viewRolls=processkit.WeldLaserView.rolls(tcpCamera,Vec3.fromArray(calibration.sheetNormal),calibration.sheetOffsetMeters);
+        var state=robot.runtime.snapshot();
+        var planned=weldClearance(arm,tool.contact.occurrence,metal);
+        clearance=planned;
+        return new TrackedWeldingRunner(robot.robot,arm,sensor,() -> {
+          var host=laserProfiles;
+          if(host==null)throw "Tracked welding has no laser source";
+          var estimate=trackingRootEstimate(robot.robot.snapshot());
+          if(estimate==null)throw "Tracked welding has no synchronized wheel estimate";
+          return host.latestObservation(sensor,WeldingPlanRunner.FRAME,estimate);
+        },() -> robot.runtime.pollEvents(),channels,
+          PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),planned,3,viewRolls);
       };
       welding = newWelding();
       newRegistration = (job) -> {
@@ -1259,10 +1289,13 @@ class MissionPlayer implements SessionMember {
     var armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
     var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     var wattHours = 0.0;
+    // A tracked pass may require a checked release/re-alignment between CAD
+    // segments; reserve the worst possible ignition count before starting it.
+    var ignitions=weld.trackingSensor==null ? 1 : weld.path.length;
     for (pass in weld.passes) {
       var weaveFactor = pass.weave == null ? 1.0 : 1.0 + 2.0 * pass.weave.amplitude * pass.weave.cyclesPerMetre;
-      var seconds = length * weaveFactor / pass.process.travelSpeed + pass.process.startDwell +
-        pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY;
+      var seconds = length * weaveFactor / pass.process.travelSpeed + ignitions*(pass.process.startDwell +
+        pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY);
       var current = arc.currentFor(pass.process.wireSpeed);
       var volts = WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH);
       var mainsWatts = current * volts / torch.efficiency;
@@ -1337,11 +1370,13 @@ class MissionPlayer implements SessionMember {
     deenergizeMissionOutputs();
     if (homing != null && homing.isMoving()) homing.abort();
     clearJointMotions();
+    releaseTrackedWelding();
   }
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
     deenergizeMissionOutputs();
+    releaseTrackedWelding();
     runner = new SkillRunner();
     clearJointMotions();
     registeredWorkWorld = new Map<String, Transform3>();
@@ -1397,6 +1432,8 @@ class MissionPlayer implements SessionMember {
   /** The last weld planned: how long it took, and how the torch comes in. */
   public function planReport():String {
     if (welding == null) return "";
+    var tracked=trackedWelding;
+    if(tracked!=null)return '${Math.round(tracked.planningSeconds * 100) / 100} s, tracked ${tracked.phaseName()} ${tracked.runIndex}/${tracked.runCount}, ${tracked.planningIkSolves} IK solves';
     var active = cast(welding, WeldingPlanRunner);
     var plan = active.lastPlan();
     if (plan == null) return "";
@@ -1655,7 +1692,6 @@ class MissionPlayer implements SessionMember {
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
-        if (weld.trackingSensor != null) throw "Laser seam tracking is unavailable for this mission";
         return new processkit.skill.WeldPasses([for (pass in weld.passes)
           () -> weldPassSkill(weld, pass,configurationFor(step))],
           [for (pass in weld.passes) pass.interpassDwell]);
@@ -1942,19 +1978,31 @@ class MissionPlayer implements SessionMember {
 
   /** Builds one weld pass using the shared welding runner. */
   function weldPassSkill(weld:SceneArtifactWeld, pass:materia.project.SceneArtifact.SceneArtifactWeldPass,?configuration:motionkit.kinematics.SixAxisConfiguration):Skill {
-    var factory = newWelding;
-    if (factory == null) throw "Weld mission has no welding runner";
-    welding = factory();
-    var active:Null<WeldingPlanRunner> = welding;
-    var sensor = weldSensor;
-    if (active == null || sensor == null) throw "Weld mission has no active welding runner or sensor";
-    active.configuration = configuration;
-    if (requiresRegistration(weld)) {
-      if (wheels == null) throw "Registered welding has no wheel pose estimate";
-      return new WeldSeam(active, localization, () -> weldPlan(weld, pass), sensor);
+    releaseTrackedWelding();
+    if (weldSensor == null) throw "Weld mission has no weld sensor";
+    if (requiresRegistration(weld) && wheels == null) throw "Registered welding has no wheel pose estimate";
+    if(weld.trackingSensor!=null) {
+      var factory=newTrackedWelding;
+      if(factory==null)throw "Weld mission has no tracked welding runner";
+      var tracked=factory(cast weld.trackingSensor);
+      tracked.configuration=configuration;
+      trackedWelding=tracked;welding=tracked;
+      return new WeldSeam(tracked,cast wheels,() -> weldPlan(weld,pass),cast weldSensor);
     }
-    return new WeldSeam(active, localization, () -> weldPlan(weld, pass), sensor);
+    var factory=newWelding;
+    if(factory==null)throw "Weld mission has no welding runner";
+    var planned=factory();planned.configuration=configuration;welding=planned;
+    return new WeldSeam(planned,localization,() -> weldPlan(weld,pass),cast weldSensor);
   }
+
+  function releaseTrackedWelding():Void {
+    var active=trackedWelding;
+    if(active!=null){active.dispose();welding=null;}
+    trackedWelding=null;
+  }
+
+  /** Release native servo resources before the simulation closes its robot. */
+  public function dispose():Void {beforeReset();}
 
   function requiresRegistration(weld:SceneArtifactWeld):Bool {
     for (step in mission.steps) if (step.kind == "findWork" && step.contactWork != null && step.contactWork.frame == weld.frame) return true;

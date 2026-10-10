@@ -104,15 +104,22 @@ class SimulatedLaserProfiles implements SessionMember {
     }
   }
 
-  /** Work placement is the registered estimate, never the plant's workpiece pose. */
-  public function observation(id:String,workFrame:String,mapToWork:Transform3):LaserProfileCapture {
+  /** A configured source can have no delivered packet during initial acquisition. */
+  public function latestObservation(id:String,workFrame:String,mapToWork:Transform3):Null<LaserProfileCapture> {
     if(failure!=null)throw 'Laser source failed: $failure';
     var found=latest.get(id),configured=sources.get(id);
-    if(found==null || configured==null)throw 'Missing laser observation "$id"';
+    if(configured==null)throw 'Unknown laser source "$id"';
+    if(found==null)return null;
     var packet:LaserDeliverySample<Transform3> = cast found;
     var source:SceneLaserSource<Transform3> = cast configured;
     return new LaserProfileCapture(packet.profile,source.sensor.profiler.calibration,
       mapToWork.inverse().compose(packet.context),workFrame,packet.profile.captureTime,packet.profile.clock);
+  }
+  /** Work placement is the registered estimate, never the plant's workpiece pose. */
+  public function observation(id:String,workFrame:String,mapToWork:Transform3):LaserProfileCapture {
+    var packet=latestObservation(id,workFrame,mapToWork);
+    if(packet==null)throw 'Missing laser observation "$id"';
+    return cast packet;
   }
   static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0],values[1],values[2]);
   static function renderTransform(pose:Transform3):Transform {
