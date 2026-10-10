@@ -2,7 +2,7 @@
   "version": 1,
   "package": {"name": "machinekit-laser-tests"},
   "entry": "LaserCadTests",
-  "sourceRoots": [".","../../examples/robot-welder"],
+  "sourceRoots": [".","../../examples/robot-welder","../../examples/mobile-base","../../examples/robot-arm"],
   "dependencies": {
     "machinekit": {"path": "../.."},
     "machinekit-robot": {"path": "../../robot"}

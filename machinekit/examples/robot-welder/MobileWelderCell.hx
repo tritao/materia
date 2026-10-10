@@ -14,9 +14,9 @@ class MobileWelderCell extends MachineAssembly {
   public final work:WeldingWorkpiece;
   public final charger:BatteryCharger;
   public final tableTop:Float;
-  public function new() {
+  public function new(tracking:Bool=false) {
     super();
-    robot = new MobileWeldingRobot();
+    robot = new MobileWeldingRobot(null,null,null,tracking);
     work = new WeldingWorkpiece();
     var carrierRadius = Math.sqrt(Math.pow(robot.length, 2) + Math.pow(robot.width, 2)) / 2;
     var chargerRadius = Math.sqrt(Math.pow(BatteryCharger.DEFAULT_LENGTH, 2) +

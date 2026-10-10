@@ -36,6 +36,13 @@ class LaserCadTests {
       Math.abs(sheetNormal.z-relative.z)<1e-8,"Calibrated sheet normal follows the authored TCP travel axis");
     check(RobotScene.robotSensors(new ArmWeldingTool().build(new RobotFlange(50)),"tool/").length==0,
       "Ordinary torch does not acquire an undeclared optical device");
+    var mobile=new MobileWeldingRobot(null,null,null,true);
+    var mobileSensors=RobotScene.robotSensors(mobile,"robot/");
+    var laserSensors=[for(sensor in mobileSensors)if(sensor.kind=="laser")sensor];
+    check(mobile.tracking && laserSensors.length==1 && laserSensors[0].mount.occurrence=="robot/arm/tool/profiler",
+      "Mobile tracking configuration carries and exports its physical torch profiler");
+    check([for(sensor in mobileSensors)if(sensor.kind=="lidar")sensor].length==1,
+      "Torch profiling and base lidar retain distinct CAD-mounted devices");
     Sys.println('CAD laser profiler: $checks checks passed');
     return 0;
   }

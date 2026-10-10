@@ -3480,3 +3480,14 @@ also travels through the source and ProcessKit tracker with a translated
 capture-time camera, recovering the same 2/1 mm work-frame correction; it is
 rejected as stale after 100 ms. `p5-laser-source-render.log` passes. These are
 observation-pipeline checks, not proof of executed alignment or live welding.
+
+The mobile welding robot and cell now accept a tracking configuration that
+carries the CAD profiler on the torch. The tracked preview derives the sensor
+binding from exported CAD facets and attaches its ID to every generated weld;
+`materia.tracking.project.json` selects this preview. Ordinary previews retain
+their original configuration. The focused CAD suite passes 11 checks including
+the mobile profiler occurrence and the separate base lidar
+(`p5-laser-mobile-cad-unit.log`). Runtime tracking is still explicitly guarded
+until the application producer and single motion owner are connected. The
+tracked preview's complete station planning and executed mission gates remain
+to be run; the focused CAD test proves device construction/export only.
