@@ -41,10 +41,14 @@ class ArmWeldingTool implements ArmTool {
 		if (tracking) {
 			result.addComponent("profiler",new machinekit.sensing.LaserLineProfiler());
 			var tcp=result.memberConnectorFrame("torch","tcp");
-			// Camera points from 40 mm beside the torch and 80 mm behind the wire tip
-			// toward that tip. Its +Z sheet normal follows the TCP's travel (+X) axis.
-			var length=Math.sqrt(40*40+80*80),side=40/length,forward=80/length;
-			var optical=materia.assembly.AssemblyFrames.fromRotationMatrix(0,40,-80,
+			// Put the window beside the middle of the gas nozzle. The central ray
+			// clears its front rim by the profiler's declared installation margin.
+			var exposed=WeldingTorch.STICKOUT+WeldingTorch.TIP_PROTRUSION;
+			var axial=exposed+0.5*WeldingTorch.NOZZLE_LENGTH;
+			var lateral=axial*(WeldingTorch.NOZZLE_R+machinekit.sensing.LaserLineProfiler.OPTICAL_CLEARANCE)/exposed;
+			var length=Math.sqrt(lateral*lateral+axial*axial),side=lateral/length,forward=axial/length;
+			// Its +Z sheet normal follows the TCP travel (+X) axis.
+			var optical=materia.assembly.AssemblyFrames.fromRotationMatrix(0,lateral,-axial,
 				[0,0,1,-side,-forward,0,forward,-side,0]);
 			result.addMemberConnector("torch","profilerMount",materia.assembly.AssemblyFrames.compose(tcp,optical));
 			result.addMate("profiler-mate","fixed","torch","profilerMount","profiler","mount");

@@ -3887,3 +3887,44 @@ compiled generator is recording its untruncated rejection in
 resolved before the real six-axis welding/deposition gates can proceed. No
 clearance margin or sheet observability threshold has been relaxed, no seam is
 skipped, and main has not advanced.
+
+
+### P5 generator diagnostics and physical optical mount repair (2026-10-10)
+
+The second untruncated station-cover rejection still names
+`work/beam:side(seg.2)@0|work/postLeft:side(seg.1)@0`. At usable station `9:2:3`
+the opposite camera view collides with `work/postRight` during approach at
+multiple refined samples. These are CAD profiler/nozzle clearances, before
+ignition, rather than controller or welder failures. The other available
+stations reject the fixed full pose or their contact registration.
+
+The old camera placement also fails a direct optical geometry check. Its
+40/80 lateral/axial ratio puts the central ray 9 mm off the wire axis at the
+nozzle front (15 mm wire stickout plus 3 mm contact-tip protrusion), inside the
+10 mm gas-nozzle radius. A rendered root observation cannot be assumed from
+that mount.
+
+The CAD installation now locates the optical window beside the midpoint of
+the gas nozzle: 45.5 mm behind the TCP, derived from wire reach and nozzle
+length. Its lateral position is 32.861111 mm, chosen so the central ray clears
+the nozzle front by the profiler's declared 3 mm optical installation margin.
+The direction still aims at the TCP and preserves the transverse sheet normal.
+This shortens the physical head's approach envelope without changing the head
+housing, collision margins, work geometry or saved schema. Both permitted
+camera-side alternatives are still checked for complete reach/clearance.
+
+Focused CAD profiler checks pass 13 assertions, including independent rim and
+contact-tip optical clearances and the mounted sheet orientation. A new real
+CAD application generation/run is pending in
+`app/build/p5-compact-profiler-app-runtime.log`; station coverage and actual
+six-axis bead gates remain unproven.
+
+The application helper's old bounded report discarded stderr when verbose
+stdout followed it. MateriaProjectRunner now reserves error heading/stack
+space before adding bounded progress. A real failing child with both streams
+larger than the report limit passes the focused `project-command` check: exit
+19, primary constraint, final stack and bounded stdout all survive. This
+allows subsequent generator failures to name their real rejection without
+replaying the entire generator solely to recover its error heading. The
+compiler-only application build passes with 2,100 sources. P5 remains open;
+main is still the completed P4 commit.

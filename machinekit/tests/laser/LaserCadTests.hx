@@ -29,8 +29,16 @@ class LaserCadTests {
     var camera=AssemblyFrames.compose(poses.get("profiler"),tracking.memberConnectorFrame("profiler","camera"));
     var tcp=AssemblyFrames.compose(poses.get("torch"),tracking.memberConnectorFrame("torch","tcp"));
     var relative=AssemblyFrames.compose(AssemblyFrames.inverse(tcp),camera);
-    check(Math.abs(relative.x)<1e-8 && Math.abs(relative.y-40)<1e-8 && Math.abs(relative.z+80)<1e-8,
-      "CAD mates retain the physical optical standoff beside the nozzle");
+    var exposed=machinekit.welding.WeldingTorch.STICKOUT+machinekit.welding.WeldingTorch.TIP_PROTRUSION;
+    check(Math.abs(relative.x)<1e-8 && relative.y>0 && -relative.z>exposed &&
+      -relative.z<exposed+machinekit.welding.WeldingTorch.NOZZLE_LENGTH,
+      "Physical optical window is beside the nozzle rather than behind its neck");
+    var rimDistance=relative.y*exposed/(-relative.z);
+    check(rimDistance>=machinekit.welding.WeldingTorch.NOZZLE_R+LaserLineProfiler.OPTICAL_CLEARANCE-1e-8,
+      "CAD optical ray reaches the wire tip without passing through the nozzle rim");
+    var tipDistance=relative.y*machinekit.welding.WeldingTorch.STICKOUT/(-relative.z);
+    check(tipDistance>=machinekit.welding.WeldingTorch.TIP_R+LaserLineProfiler.OPTICAL_CLEARANCE,
+      "CAD optical ray also clears the exposed contact tip");
     var sheetNormal=AssemblyFrames.transformPoint(relative,0,0,1);
     check(Math.abs(sheetNormal.x-relative.x-1)<1e-8 && Math.abs(sheetNormal.y-relative.y)<1e-8 &&
       Math.abs(sheetNormal.z-relative.z)<1e-8,"Calibrated sheet normal follows the authored TCP travel axis");

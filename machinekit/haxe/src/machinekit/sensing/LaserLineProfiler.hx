@@ -15,6 +15,8 @@ class LaserLineProfiler extends MachineComponent {
   public static inline var WIDTH:Float=25;
   public static inline var HEIGHT:Float=40;
   public static inline var MASS:Float=0.15;
+  /** Installation clearance between the central optical ray and the gas nozzle, millimetres. */
+  public static inline var OPTICAL_CLEARANCE:Float=3;
   public function new() {
     super("LASER-PROFILER-256X64","Calibrated laser line profiler","aluminium 6061",true);
     addConnector("mount",Mount,AssemblyFrames.identity());
