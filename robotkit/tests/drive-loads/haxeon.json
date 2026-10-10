@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "robotkit-drive-load-tests"},
+  "entry": "DriveLoadTests",
+  "sourceRoots": ["."],
+  "dependencies": {"robotkit-core": {"path": "../../core"}},
+  "target": "host",
+  "outputDir": "../build/drive-loads"
+}

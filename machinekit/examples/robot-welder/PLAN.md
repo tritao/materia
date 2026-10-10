@@ -4151,3 +4151,21 @@ needs investigation against the rebased CAD; runtime integration is not yet
 proven. No native libraries or OCCT were rebuilt. The uncommitted physical
 prototype is preserved. No milestone is claimed complete, main has not been
 advanced and nothing has been pushed. The shared drive-load blocker remains.
+
+### P5 authorized drive-inertia prerequisite repair (2026-10-11)
+
+The user authorized completing all remaining P5 items, including the shared
+load-model prerequisite. DriveLoads now distinguishes the output axis from a
+separately coupled motor shaft. The output link and reflected armature already
+belong to AxisLoad.mass, so a motor driving that same joint adds no duplicate
+rotor term. A separately coupled shaft remains additional inertia, converted
+from shaft coordinates to actuator coordinates by transmissionRatio squared.
+This retains Joint.armature's existing physical meaning and saved schema;
+ratings, rejection and RobotArm are unchanged.
+
+The new focused regression fails on the previous model (0.25003 kg m^2 wrongly
+assigned as a separate rotor) and passes 15 checks after repair. Cases include
+unity/100:1/reversed gears, once-counted reflected armature and separate shaft
+gearing. The existing MotionKit plan-check focus passes 3,294 assertions,
+including direct and streamed rejecting drive checks. Actual six-axis alignment
+and deposition remain unproven until the CAD diagnostic is repaired and run.
