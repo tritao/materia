@@ -4,6 +4,7 @@
 	"sourceRoots": ["haxe/src"],
 	"scopeSourceRoots": false,
 	"dependencies": {
+		"sensorkit": { "path": "../sensorkit" },
 		"projectkit": { "path": "../projectkit" },
 		"cadkit": { "path": "../cadkit" }
 	},

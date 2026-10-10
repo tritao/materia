@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "package": {"name": "machinekit-laser-tests"},
+  "entry": "LaserCadTests",
+  "sourceRoots": [".","../../examples/robot-welder"],
+  "dependencies": {
+    "machinekit": {"path": "../.."},
+    "machinekit-robot": {"path": "../../robot"}
+  },
+  "target": "host",
+  "outputDir": "../build/laser"
+}

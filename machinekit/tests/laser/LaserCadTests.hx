@@ -1,0 +1,42 @@
+import machinekit.sensing.LaserLineProfiler;
+import machinekit.sensing.LaserLineProfilerFacet;
+import machinekit.robotics.RobotFlange;
+import machinekit.robot.RobotScene;
+import materia.assembly.AssemblyFrames;
+
+class LaserCadTests {
+  static var checks=0;
+  static function check(value:Bool,message:String):Void {checks++;if(!value)throw message;}
+  static function main():Int {
+    var profiler=new LaserLineProfiler();
+    var facet=LaserLineProfilerFacet.of(profiler);
+    check(facet!=null,"Physical profiler declares its optical calibration");
+    var config=facet.configuration();
+    check(config.width==256 && config.height==64 && config.nearMeters==0.02 && config.sheetNormal[2]==1 &&
+      config.transverseAxis[1]==-1 && config.deliveryLatencySeconds==0.02,"CAD calibration preserves camera axes, metric units and timing");
+    config.sheetNormal[2]=0;
+    check(facet.configuration().sheetNormal[2]==1,"Export cannot mutate physical optical calibration");
+    check(Math.abs(profiler.massProperties().mass-LaserLineProfiler.MASS)<1e-9,"Profiler has declared physical mass");
+    var body=profiler.geometry();
+    check(Math.abs(body.shape.volume()-LaserLineProfiler.LENGTH*LaserLineProfiler.WIDTH*LaserLineProfiler.HEIGHT)<0.01,
+      "Profiler housing is derived from its declared CAD dimensions");
+    body.close();
+    var tracking=new ArmWeldingTool(45,true).build(new RobotFlange(50));
+    var sensors=RobotScene.robotSensors(tracking,"tool/");
+    check(sensors.length==1 && sensors[0].kind=="laser" && sensors[0].mount.occurrence=="tool/profiler" &&
+      sensors[0].mount.connector=="camera","Tracking tool exports its mounted sensor from CAD facets");
+    var poses=tracking.solvedPoses();
+    var camera=AssemblyFrames.compose(poses.get("profiler"),tracking.memberConnectorFrame("profiler","camera"));
+    var tcp=AssemblyFrames.compose(poses.get("torch"),tracking.memberConnectorFrame("torch","tcp"));
+    var relative=AssemblyFrames.compose(AssemblyFrames.inverse(tcp),camera);
+    check(Math.abs(relative.x)<1e-8 && Math.abs(relative.y-40)<1e-8 && Math.abs(relative.z+80)<1e-8,
+      "CAD mates retain the physical optical standoff beside the nozzle");
+    var sheetNormal=AssemblyFrames.transformPoint(relative,0,0,1);
+    check(Math.abs(sheetNormal.x-relative.x-1)<1e-8 && Math.abs(sheetNormal.y-relative.y)<1e-8 &&
+      Math.abs(sheetNormal.z-relative.z)<1e-8,"Calibrated sheet normal follows the authored TCP travel axis");
+    check(RobotScene.robotSensors(new ArmWeldingTool().build(new RobotFlange(50)),"tool/").length==0,
+      "Ordinary torch does not acquire an undeclared optical device");
+    Sys.println('CAD laser profiler: $checks checks passed');
+    return 0;
+  }
+}

@@ -20,9 +20,10 @@ class ArmWeldingTool implements ArmTool {
 		{tool: "wire", arm: "torchWire"}, {tool: "control", arm: "torchControl"}];
 
 	public final bendDegrees:Float;
+	public final tracking:Bool;
 
-	public function new(bendDegrees:Float = 45) {
-		this.bendDegrees = bendDegrees;
+	public function new(bendDegrees:Float = 45, tracking:Bool = false) {
+		this.bendDegrees = bendDegrees; this.tracking = tracking;
 	}
 
 	public function build(flange:RobotFlange):EndEffector {
@@ -37,6 +38,17 @@ class ArmWeldingTool implements ArmTool {
 		result.addMate("nozzle-mate", "fixed", "neck", "nozzle", "nozzle", "base");
 		for (inlet in INLETS) result.exposePort(inlet.tool, "torch", inlet.tool);
 		result.workingFrame("tcp", "torch", "tcp", true);
+		if (tracking) {
+			result.addComponent("profiler",new machinekit.sensing.LaserLineProfiler());
+			var tcp=result.memberConnectorFrame("torch","tcp");
+			// Camera points from 40 mm beside the torch and 80 mm behind the wire tip
+			// toward that tip. Its +Z sheet normal follows the TCP's travel (+X) axis.
+			var length=Math.sqrt(40*40+80*80),side=40/length,forward=80/length;
+			var optical=materia.assembly.AssemblyFrames.fromRotationMatrix(0,40,-80,
+				[0,0,1,-side,-forward,0,forward,-side,0]);
+			result.addMemberConnector("torch","profilerMount",materia.assembly.AssemblyFrames.compose(tcp,optical));
+			result.addMate("profiler-mate","fixed","torch","profilerMount","profiler","mount");
+		}
 		return result;
 	}
 

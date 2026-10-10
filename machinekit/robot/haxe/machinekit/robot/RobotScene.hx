@@ -75,6 +75,10 @@ class RobotScene {
 			if (scanner != null) result.push({kind: "lidar", id: prefix + entry.id,
 				mount: {occurrence: prefix + entry.id, connector: scanner.scanConnector},
 				lidar: {rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters}, updateRate: scanner.rateHz});
+			var profiler = machinekit.sensing.LaserLineProfilerFacet.of(entry.component);
+			if (profiler != null) result.push({kind:"laser",id:prefix+entry.id,
+				mount:{occurrence:prefix+entry.id,connector:profiler.cameraConnector},
+				updateRate:profiler.rateHz,laser:profiler.configuration()});
 		}
 		return result;
 	}
