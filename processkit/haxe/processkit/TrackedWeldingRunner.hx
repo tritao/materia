@@ -48,6 +48,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   public var distance(default,null):Float = 0.0;
   public var planningSeconds(default,null):Float = 0.0;
   public var planningIkSolves(default,null):Int = 0;
+  public var runCount(default,null):Int = 0;
+  public var runIndex(default,null):Int = 0;
   final group:Manipulator;
   final checked:processkit.WeldingPlanRunner.WeldPlanning;
   final clearance:Null<ClearanceWorld>;
@@ -67,6 +69,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   var lastCorrection:Vec3=Vec3.zero();
   var overlapEnd:Float = 0.0;
   var normalFeedRestored:Bool = true;
+  var pendingRuns:Array<WeldPlan> = [];
   var recoveringEntry:Bool = false;
   public static inline var ALIGNMENT_TIMEOUT:Float = 5.0;
   /** The mounted profiler must retain its authored transverse sheet orientation. */
@@ -103,11 +106,23 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     if(running() || motion.running || !tracking.atRest())throw "Tracked welding requires a stopped, released arm";
     for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
     var began=Sys.time(),before=group.numericSolveCount();
-    // CAD station selection and runtime retain the same fully checked viewing alternative.
+    var parts=checked.checkedRuns(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);
+    pendingRuns=[for(part in parts)plan.portion(part.from,part.to)];
+    runCount=pendingRuns.length;runIndex=0;restartCount=0;failureMessage=null;
+    planningSeconds=0.0;planningIkSolves=0;
+    beginRun();
+    planningSeconds=Sys.time()-began;planningIkSolves=group.numericSolveCount()-before;
+  }
+
+  /** One owner survives the pass; each checked run releases at native idle,
+   * then replans from the observed posture before another measured alignment. */
+  function beginRun():Void {
+    var plan:WeldPlan=cast pendingRuns.shift();runIndex++;
+    var began=Sys.time(),before=group.numericSolveCount();
     var selection=checked.checked(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);
     original=selection.problem;problem=selection.problem;
     var program=new WeldPathProgram(selection.problem,selection.curves,channels);
-    distance=0.0;restartCount=0;failureMessage=null;lastCorrection=Vec3.zero();
+    distance=0.0;lastCorrection=Vec3.zero();
     var parameters=selection.problem.plan.parameters,travel=parameters.travelSpeed;
     var exit=WeldEngagementPolicy.crater(parameters,channels);
     exit.push(MotionOp.SetOutput(channels.arc,EventValue.Digital(false)));
@@ -121,7 +136,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
       new ProcessMotionState(()->!motion.running && trackedState.readyForRecovery()));
     cast(current,ProcessRun).start();phase=Preparing;waiting=0.0;
     pendingApproach=program;
-    planningSeconds=Sys.time()-began;planningIkSolves=group.numericSolveCount()-before;
+    planningSeconds+=Sys.time()-began;planningIkSolves+=group.numericSolveCount()-before;
   }
   var pendingApproach:Null<WeldPathProgram> = null;
 
@@ -189,7 +204,10 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
         case Exiting:
           motion.update(dtSeconds);
           if(motion.failure!=null)throw motion.failure;
-          if(motion.completed && tracking.atRest()){process.finish();outputs.drain();phase=Done;}
+          if(motion.completed && tracking.atRest()) {
+            process.finish();outputs.drain();
+            if(pendingRuns.length>0)beginRun();else phase=Done;
+          }
         case Recovering:
           if(motion.running)motion.update(dtSeconds);
           waiting+=dtSeconds;process.update(process.interruptedAt);

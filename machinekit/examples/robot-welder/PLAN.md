@@ -3972,3 +3972,48 @@ joined run. Rejecting a joined run currently removes its member coverage edges,
 so the reported uncovered seam does not establish that the individual seam is
 unreachable. P5 remains open; all rendered six-axis execution/deposition and
 final milestone gates are still required.
+
+
+### P5 checked run partitioning without changing saved CAD paths (2026-10-10)
+
+Correction to the previous diagnostic scope: `schedule` assigned all ten seams
+to station `9:2:3`, unlike the actual cover, which can distribute seams between
+stations. Its failed four-sided run and the failed cyclic-start trials therefore
+do not by themselves prove the real cover's assigned ordered group is impossible.
+The new `reachable-schedule` diagnostic first proves registration and individual
+seam access, then checks only that station's reachable group.
+
+ProcessKit now owns `WeldRunPlanner`: check the complete continuous run first,
+then search contiguous partitions in increasing ignition count. Each candidate
+includes its checked approach, deposition and retreat, and each successor starts
+from the preceding candidate's checked exit joints. A dead-end successor triggers
+backtracking; an individually unreachable segment still rejects the complete
+pass. This minimum is relative to the supplied deterministic motion checker,
+not an exhaustive claim over every IK branch or optical installation.
+
+Partitioning saved CAD paths would recompute face-offset mitres at the cuts.
+Instead, `WeldPlan.portion` partitions the already derived pass geometry and
+retains the original root/face priors. Whole-pass weave coordinates survive cuts,
+viewing rolls, transforms and reversal. The saved scene remains version 21 with
+the same CAD paths and recipes. Continuous runs remain intact when they pass.
+The tracked runner preflights every portion before the first ignition, retains
+one servo owner, and releases arc and motion at native idle between portions.
+It then rechecks the next run from observed joints and aligns from fresh
+measurements. Planned ignitions do not consume the fault-restart budget.
+
+Focused checks pass 21 run-planning assertions, 29 pass-path assertions and
+106 weave assertions, including actual phase-preserving forward/reversed
+geometry. The rendered native coordinator executes two physically reachable
+viewing portions of a run whose continuous roll is unavailable to its Cartesian
+arm: two ignitions, zero restarts, exclusive ownership and native arc-off/rest at
+the handoff. Existing rendered 20 micrometre noise, live displacement, arc-loss,
+crater dropout, missing/stale, offset, weave and moving-clearance checks pass.
+These remain Cartesian phase/controller evidence, not six-axis CAD deposition.
+
+The real CAD `reachable-schedule` at `9:2:3` proves seven individually reachable
+seams and their complete schedule/stow. The two near post-side joins each need
+two checked deposition runs. The far-side segment-0 seams are not reachable
+from that station, including all six exploratory oblique roll trials for
+post-left segment 0; no new oblique production policy is justified by this
+evidence. Whole-cell cover and rendered six-axis execution still require a
+new application gate. P5 is open and main has not advanced.

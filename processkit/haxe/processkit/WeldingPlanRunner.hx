@@ -86,6 +86,17 @@ class WeldPlanning {
     throw 'No checked welding view: ${reasons.join("; ")}';
   }
 
+  /** Prove the whole pass and its run-to-run handoffs before any ignition.
+   * Partition the derived geometry, so cuts cannot regenerate pass offsets. */
+  public function checkedRuns(requested:WeldPlan,start:Array<Float>,?orientationPolicy:OrientationPolicy,
+      ?viewRolls:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration):Array<processkit.WeldRunPlanner.CheckedWeldRun> {
+    return WeldRunPlanner.partition(requested.segments.length,start,(from,to,entry) -> {
+      var selection=checked(requested.portion(from,to),entry,orientationPolicy,viewRolls,configuration);
+      var last=selection.curves[selection.curves.length-1];
+      return last.q[last.q.length-1];
+    });
+  }
+
 }
 
 /**
@@ -619,7 +630,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           from.add(to.sub(from).scale(f1)), WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * f1, travelA, travelB, style));
       }
     }
-    var progress = 0.0;
+    var progress = plan.weaveStart;
     for (index in 0...segments.length) {
       var firstPrimitive = primitives.length;
       var segment = segments[index];

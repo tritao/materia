@@ -141,9 +141,20 @@ class TrackedWeldingGpuTests {
           ()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005):null;
       var minimumGap=1.0;
       var trial=new TrackedWeldingRunner(robot,arm,"camera",()->flags.missing?null:latest,
-        ()->runtime.pollEvents(),channels,limits,obstacle);
+        ()->runtime.pollEvents(),channels,limits,obstacle,3,mode=="partition"?[0.0,Math.PI]:null);
       var device=new WeldArcModel({maxCurrentA:350.0,efficiency:0.88,wireDiameterMm:1.2,stickoutMm:15.0});
       var variant=plan;
+      if(mode=="partition") {
+        // This Cartesian arm cannot roll. Each half has an allowed physical
+        // sheet view, while a continuous roll turn between them is unreachable.
+        var middle=new Vec3(0.2,0.0,0.005);
+        var other=torchRotation.multiply(Quat.fromAxisAngle(new Vec3(0.0,0.0,1.0),Math.PI));
+        variant=new WeldPlan([
+          new WeldSegment(start,new Transform3(middle,torchRotation),"first view",new Vec3(1.0,0.0,0.0),
+            new WeldJointGeometry(start.translation,middle,joint.faceA,joint.faceB)),
+          new WeldSegment(new Transform3(middle,other),new Transform3(stop.translation,other),"opposite view",new Vec3(1.0,0.0,0.0),
+            new WeldJointGeometry(middle,stop.translation,joint.faceA,joint.faceB))],parameters);
+      }
       if(mode=="offset")variant=new WeldPlan(processkit.WeldPassPath.offset(plan.segments,[[joint.faceA,joint.faceB]],
         0.0005,0.0005),parameters);
       if(mode=="weave") {
@@ -154,6 +165,7 @@ class TrackedWeldingGpuTests {
       }
       var minimumY=Math.POSITIVE_INFINITY,maximumY=Math.NEGATIVE_INFINITY,offsetError=0.0;
       trial.run(variant);
+      var seenRun=trial.runIndex,ignitions=0,previousArc=false;
       for(_ in 0...2500) {
         var now=Int64.toFloat(robot.snapshot().sourceTimestampNs)*1e-9;
         if(!flags.stale && source.captureDue(now)) {
@@ -162,6 +174,7 @@ class TrackedWeldingGpuTests {
         }
         if(!flags.stale)for(packet in source.deliver(now))latest=measured(packet);
         var arc=switch runtime.channelValue(channels.arc) {case Digital(value):value;default:false;};
+        if(arc && !previousArc)ignitions++;previousArc=arc;
         var wire=switch runtime.channelValue(channels.wireSpeed) {case Analog(value):value;default:0.0;};
         var voltage=switch runtime.channelValue(channels.voltage) {case Analog(value):value;default:0.0;};
         var drop=false;
@@ -180,6 +193,11 @@ class TrackedWeldingGpuTests {
         device.step(0.01,{arcCommanded:arc,wireSpeed:wire,voltageSet:voltage,
           supplyReady:mode!="no-arc" && !drop && !flags.dropout,tipDistance:0.002,wireDistance:0.002});
         trial.update(0.01,device.reading);
+        if(trial.runIndex>seenRun) {
+          check(!arc && trial.tracking.atRest() && !trial.motion.running,
+            "A partition handoff must leave the native arc off and release both motion owners");
+          seenRun=trial.runIndex;
+        }
         check(!(trial.motion.running && trial.tracking.ownsMotion()),'Motion owners overlap during $mode');
         harness.step(Int64.ofInt(++tick));
         if(mode=="clearance" && flags.injected)minimumGap=Math.min(minimumGap,0.0095-(pose().translation.z+0.001));
@@ -210,6 +228,10 @@ class TrackedWeldingGpuTests {
       }else if(mode=="crater-dropout") {
         check(flags.injected && trial.completed() && trial.restarts()==0,
           'Crater supply dropout must finish without another weld restart: ${trial.failure()}');
+      }else if(mode=="partition") {
+        check(trial.completed() && trial.restarts()==0 && trial.runCount==2 && trial.runIndex==2 && ignitions==2,
+          'Both checked rendered runs must complete with two ignitions and no fault restart: ${trial.failure()}');
+        Sys.println('Tracked checked run handoff: ${trial.runCount} runs, $ignitions ignitions, native arc-off/rest and exclusive ownership passed');
       }else if(mode=="offset" || mode=="weave") {
         check(trial.completed() && trial.restarts()==0,'Tracked $mode must execute its complete pass: ${trial.failure()}');
         if(mode=="offset")check(offsetError<0.0001,'Measured root correction must preserve the authored face offset: ${offsetError*1000} mm');
@@ -228,7 +250,7 @@ class TrackedWeldingGpuTests {
       Sys.println('Tracked welding $mode: ${trial.completed()?"completed":"controlled failure"}, ${trial.restarts()} restart attempts; arc-off/rest passed');
       trial.dispose();
     }
-    for(mode in ["arc-loss","crater-dropout","missing","stale","no-arc","offset","weave","clearance"])faultTrial(mode);
+    for(mode in ["arc-loss","crater-dropout","missing","stale","no-arc","offset","weave","clearance","partition"])faultTrial(mode);
     harness.dispose();snapshot.dispose();renderer.dispose();scene.dispose();
   }
 }
