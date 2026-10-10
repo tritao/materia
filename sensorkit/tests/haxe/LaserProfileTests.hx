@@ -3,6 +3,7 @@ import sensorkit.LaserCalibration;
 import sensorkit.DepthLaserProfiler;
 import sensorkit.LaserProfile;
 import sensorkit.LaserProfile.LaserPoint;
+import sensorkit.LaserDeliveryQueue;
 
 class LaserProfileTests {
   static var checks = 0;
@@ -45,7 +46,38 @@ class LaserProfileTests {
     rejected=false;
     try new LaserCalibration(64,32,0.6,0.01,1,new LaserPoint(0,0,1),0,new LaserPoint(0,0,1),0.01) catch (_:Dynamic) rejected=true;
     check(rejected,"Sheet axis must lie in the calibrated plane");
-    Sys.println('Laser profiles: $checks checks passed');
+    var queue = new LaserDeliveryQueue<LaserPoint>("simulation",2);
+    var pose1=new LaserPoint(0.1,0,0),pose2=new LaserPoint(0.2,0,0);
+    queue.enqueue(new LaserProfile("camera",1,1,1.04,"simulation",[]),pose1);
+    queue.enqueue(new LaserProfile("camera",2,1.02,1.03,"simulation",[]),pose2);
+    check(queue.deliver(1.025).length==0,"Capture is not observable before its delivery deadline");
+    var ready=queue.deliver(1.03);
+    check(ready.length==1 && ready[0].profile.sequence==2 && ready[0].context.x==0.2,
+      "Delivery jitter preserves the earlier-delivered observation's capture pose");
+    ready=queue.deliver(1.04);
+    check(ready.length==1 && ready[0].profile.sequence==1 && ready[0].context.x==0.1,
+      "Delayed observation retains the original capture context");
+    check(queue.length==0 && queue.deliver(1.05).length==0,"Delivered samples cannot replay");
+    rejected=false;
+    try queue.enqueue(new LaserProfile("camera",2,1.02,1.06,"simulation",[]),pose2) catch (_:Dynamic) rejected=true;
+    check(rejected,"Replayed captures cannot reenter the queue");
+    queue.enqueue(new LaserProfile("camera",3,1.06,1.2,"simulation",[]),pose1);
+    queue.enqueue(new LaserProfile("camera",4,1.08,1.2,"simulation",[]),pose2);
+    rejected=false;
+    try queue.enqueue(new LaserProfile("camera",5,1.1,1.2,"simulation",[]),pose1) catch (_:Dynamic) rejected=true;
+    check(rejected,"A blocked consumer fails bounded overflow instead of losing observations silently");
+    queue.clear();
+    check(queue.length==0,"Leaving a run clears queued observations");
+    rejected=false;
+    try queue.enqueue(new LaserProfile("camera",4,1.08,1.2,"simulation",[]),pose2) catch (_:Dynamic) rejected=true;
+    check(rejected,"Clearing a queue cannot replay an old capture");
+    rejected=false;
+    try queue.deliver(1.04) catch (_:Dynamic) rejected=true;
+    check(rejected,"Delivery cannot move the source clock backwards");
+    rejected=false;
+    try queue.enqueue(new LaserProfile("camera",5,1.1,1.2,"host",[]),pose1) catch (_:Dynamic) rejected=true;
+    check(rejected,"Queue cannot mix capture clocks");
+    Sys.println('Laser profiles and delivery: $checks checks passed');
     return 0;
   }
 }
