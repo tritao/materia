@@ -227,7 +227,10 @@ class AssemblyRobot {
     var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
-    var free = unownedOccurrences(scene, session, assembly);
+    var unowned = unownedOccurrences(scene, session, assembly);
+    // External stationary assemblies are unowned, but their fixed mates remain
+    // valid. Only genuinely dynamic parts are free in the CAD bridge.
+    var dynamicParts = freeOccurrences(scene, assembly);
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     var physicalParts = new Map<String, cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart>();
@@ -237,7 +240,7 @@ class AssemblyRobot {
     // A part the user gave another material keeps its volume and takes that material's density.
     var masses = new Map<String, Float>();
     for (occurrence in assembly.occurrences) {
-      if (free.exists(occurrence.id)) continue;
+      if (unowned.exists(occurrence.id)) continue;
       var record = sceneParts.get("project:" + occurrence.id);
       var part = physicalParts.get(occurrence.definition);
       if (record == null || part == null)
@@ -265,7 +268,7 @@ class AssemblyRobot {
       if (movable.length == ownedJoints.length) ownedJoints = null;
     }
     var converted = AssemblySimulationBridge.toRobotModel(assembly, physical,
-      session.projectAssemblyState, [for (id in free.keys()) id], id -> masses.get(id),
+      session.projectAssemblyState, [for (id in dynamicParts.keys()) id], id -> masses.get(id),
       control == null ? session.mobileBase : null,
       ownedJoints, control == null || ownedJoints == null ? null : control.sensors);
     // Link collision geometry is installed with generated-part hulls in the
@@ -521,7 +524,7 @@ class AssemblyRobot {
         odometry.wheelRadius, odometry.trackWidth, odometry.leftDirection, odometry.rightDirection);
     }
     for (occurrence in assembly.occurrences) {
-      if (free.exists(occurrence.id)) continue;
+      if (unowned.exists(occurrence.id)) continue;
       var placed = converted.partLinks.get(occurrence.id);
       if (control != null && placed == null) continue;
       var center = session.assemblyPreviewCenter(occurrence.definition);

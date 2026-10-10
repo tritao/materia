@@ -4189,3 +4189,24 @@ dynamic parts. Compilation passes; execution reaches robot creation but reports
 backend status -8 with the pre-rebase host libraries. A worktree-local native
 runtime refresh is underway with 47 GB available; no OCCT or shared CadKit
 build is touched. Actual tracked deposition is still unproven.
+
+### P5 first real six-axis tracked deposition (2026-10-11)
+
+After refreshing the affected worktree-local native host libraries (81 build
+steps, no OCCT/CadKit rebuild), robot creation succeeds. The focused six-axis
+application executes approach, measured alignment, ignition and deposition.
+The previous motor feasibility failure is gone with checks still rejecting
+infeasible chunks. At 420.83 simulated seconds, 39.424223 mm into the actual
+40 mm CAD seam, tracking stops before the endpoint because two-face
+correspondence is lost. The exact rejected packet has 19 distinct samples on
+one intended face but only two on the other; nearest root return is 1.537 mm
+away. This is real deposition progress, not a completed bead or P5 gate.
+
+The adapter ownership fix is now exercised through live tracked deposition:
+stationary external weldment members keep their fixed mates and only genuinely
+dynamic parts are passed as free occurrences to CAD bridge. Optical endpoint
+visibility remains the next physical problem. Investigate a triangulating
+camera/projector installation with a transverse sheet and separate CAD optical
+frames, rather than extrapolating the absent face or weakening support limits.
+Complete station coverage, both-backend deposition, displacement/noise/fault
+and full-mission gates remain open.
