@@ -3,6 +3,6 @@
   "package": {"name": "scene-depth-tests"},
   "entry": "DepthCaptureTests",
   "sourceRoots": ["."],
-  "dependencies": {"scenekit": {"path": "../../.."}},
+  "dependencies": {"scenekit": {"path": "../../.."}, "sensorkit-render": {"path": "../../../../sensorkit/render"}},
   "target": "host"
 }

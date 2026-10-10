@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "package": {"name": "sensor-laser-tests"},
+  "entry": "LaserProfileTests",
+  "sourceRoots": ["."],
+  "dependencies": {"sensorkit": {"path": "../.."}},
+  "target": "host"
+}

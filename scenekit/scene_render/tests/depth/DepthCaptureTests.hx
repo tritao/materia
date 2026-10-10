@@ -8,9 +8,62 @@ import nativekit.scene.GeometryData;
 import nativekit.scene.MaterialData;
 import nativekit.scene.Transform;
 
+import sensorkit.LaserCalibration;
+import sensorkit.LaserProfile.LaserPoint;
+import sensorkit.render.SceneLaserProfiler;
+
 class DepthCaptureTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
+  }
+
+  static function renderedProfile(gpu:haxeon.gpu.Renderer, scale:Float):Void {
+    var renderer = SceneRenderer.create(gpu.nativeHandle());
+    var scene = Scene.create();
+    var geometry = scene.createGeometry();
+    var mesh = new GeometryData();
+    mesh.addVertex(0.2*scale,0.1*scale,-0.1*scale);
+    mesh.addVertex(0.2*scale,-0.1*scale,-0.1*scale);
+    mesh.addVertex(0.2*scale,-0.1*scale,0.1*scale);
+    mesh.addVertex(0.2*scale,0.1*scale,0.1*scale);
+    mesh.addTriangle(0,1,2); mesh.addTriangle(0,2,3);
+    mesh.setBounds(0.2*scale,-0.1*scale,-0.1*scale,0.2*scale,0.1*scale,0.1*scale);
+    scene.setGeometryData(geometry,mesh);
+    var material = scene.createMaterial();
+    scene.setMaterialData(material,MaterialData.opaque(0.5,0.5,0.5));
+    var transaction = scene.beginTransaction();
+    var node = transaction.createNode();
+    transaction.setGeometry(node,geometry); transaction.setMaterial(node,material); transaction.commit();
+    var snapshot = scene.snapshot();
+    var calibration = new LaserCalibration(64,64,0.6,0.01,1,
+      new LaserPoint(0,0,1),0,new LaserPoint(0,-1,0),0.01);
+    var sensor = new SceneLaserProfiler(calibration,scale);
+    var pose = Transform.identity();
+    var profile = sensor.capture(renderer,snapshot,pose,"camera",1,1,1.02,"simulation");
+    var raw = renderer.captureDepth(snapshot,new SceneView().setViewProjection(sensor.viewProjection(pose)),64,64);
+    var minimum=1.0,maximum=0.0;
+    for (index in 0...64*64) { var d=raw.getFloat(index*4); minimum=Math.min(minimum,d); maximum=Math.max(maximum,d); }
+    Sys.println('Rendered profile diagnostic: ${profile.points.length} points, raw $minimum/$maximum, center ${raw.getFloat((32*64+32)*4)}');
+    check(profile.points.length==64,"Rendered laser sheet must cross the plane in every column");
+    for (point in profile.points) check(Math.abs(point.x-0.2)<1e-6 && Math.abs(point.z)<1e-10,
+      "Rendered metric profile must follow camera +X and calibrated +Z sheet normal");
+    var translatedPose = Transform.identity().translated(-0.01*scale,0,0);
+    var shifted = sensor.capture(renderer,snapshot,translatedPose,"camera",2,2,2.02,"simulation");
+    check(shifted.points.length==64,"Translated camera lost its measured plane");
+    for (point in shifted.points) check(Math.abs(point.x-0.21)<1e-6,"Capture must use the supplied capture-time camera pose");
+    var rotatedPose = Transform.identity();
+    var angle = Math.PI/4;
+    rotatedPose.set(5,Math.cos(angle)).set(6,Math.sin(angle)).set(9,-Math.sin(angle)).set(10,Math.cos(angle));
+    var rotated = sensor.capture(renderer,snapshot,rotatedPose,"camera",3,3,3.02,"simulation");
+    check(rotated.points.length==64,"Rotated camera lost its measured sheet");
+    for (point in rotated.points) check(Math.abs(point.x-0.2)<1e-6 && Math.abs(point.z)<1e-10,
+      "Camera rotation must preserve metric capture-frame coordinates");
+    var reflected = Transform.identity().set(5,-1);
+    var rejected=false;
+    try sensor.viewProjection(reflected) catch (_:Dynamic) rejected=true;
+    check(rejected,"Reflection is not a rigid camera orientation");
+    snapshot.dispose(); renderer.dispose(); scene.dispose();
+    Sys.println('Rendered laser profile: $scale scene units/m, 64 points at 0.2 m and translated camera at 0.21 m; passed');
   }
 
   static function main():Int {
@@ -57,6 +110,8 @@ class DepthCaptureTests {
     var farther = renderer.captureDepth(movedSnapshot, view, 64, 64);
     check(Math.abs(farther.getFloat((32 * 64 + 32) * 4) - 0.7) < 1e-5,
       "Depth capture did not follow the rendered geometry displacement");
+    renderedProfile(gpu,1);
+    renderedProfile(gpu,1000);
     movedSnapshot.dispose(); snapshot.dispose(); renderer.dispose(); scene.dispose();
     subscription.dispose(); gpu.dispose(); surface.dispose(); runtime.dispose();
     Sys.println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "package": {"name": "sensorkit"},
+  "sourceRoots": ["haxe"],
+  "target": "host"
+}

@@ -44,3 +44,6 @@
 /app/web/examples/build/
 /projectkit/tests/*/build/
 __pycache__/
+
+/scenekit/scene_render/tests/depth/build/
+/sensorkit/tests/haxe/build/
