@@ -57,6 +57,7 @@ class WeldTrackingMotion {
     failure=null;observed=false;tracker.reset();active=true;
     startedAt=Int64.toFloat(servo.nowNs())*1e-9;
   }
+  public function ownsMotion():Bool return active;
   /** The process can recover only after this logical owner released the arm and it is observed stopped. */
   public function processMotionState():ProcessMotionState
     return new ProcessMotionState(()->!active && atRest());
@@ -64,6 +65,18 @@ class WeldTrackingMotion {
   /** Release after process shutdown; the same native owner cuts outputs and brakes. */
   public function stop():Void {
     active=false;servo.stop();servo.robot.submit(RobotCommand.Abort);
+  }
+  /** Normal wire-off handoff: finish certified servo braking without issuing a
+   * stop command that would cut the arc before the checked burnback motion. */
+  public function beginRelease():Void {
+    if(!active || failure!=null)throw "Only healthy tracking motion can release normally";
+    servo.stop();
+  }
+  public function releaseUpdate():Bool {
+    if(!active || failure!=null)throw "Tracking release has no healthy motion owner";
+    servo.update();
+    if(!atRest())return false;
+    active=false;return true;
   }
   public function atRest():Bool {
     var snapshot=servo.robot.snapshot();
@@ -76,7 +89,7 @@ class WeldTrackingMotion {
   /** Zero feed aligns the measured start; deposition supplies the intended
    * feed and full orientation. MotionKit enforces joint velocity/acceleration. */
   public function update(reference:Transform3,tangent:Vec3,faceA:Vec3,faceB:Vec3,
-      linearFeed:Vec3,angularFeed:Vec3):Null<WeldTrackingTick> {
+      linearFeed:Vec3,angularFeed:Vec3,?jointReference:Vec3):Null<WeldTrackingTick> {
     if(failure!=null)return null;
     if(!active)throw "Tracking motion has not acquired the arm";
     try {
@@ -88,7 +101,7 @@ class WeldTrackingMotion {
         return null;
       }
       tracker.receive(packet,now);
-      var measured=tracker.measure(now,reference.translation,tangent,faceA,faceB);
+      var measured=tracker.measure(now,jointReference==null?reference.translation:jointReference,tangent,faceA,faceB);
       observed=true;
       var snapshot=servo.robot.snapshot();
       var q=[for(index in indices)snapshot.positions.get(index)];

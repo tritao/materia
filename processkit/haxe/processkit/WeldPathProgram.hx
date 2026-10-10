@@ -114,7 +114,18 @@ class WeldPathProgram {
   /** One compiler pass, including generated entry, drive/task/clearance checks
    * and rates derived from the final timed deposition sections. */
   public function compile(compiler:ProgramCompiler,group:KinematicGroup,start:Array<Float>,planId:Int64,
-      ?clearance:ClearanceWorld,?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram {
+      ?clearance:ClearanceWorld,?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram
+    return compileProgram(compiler,group,start,planId,clearance,configuration,program);
+
+  /** Retain the checked selection through the approach, ending at rest before
+   * ignition so measured tracking can acquire the arm exclusively. */
+  public function compileApproach(compiler:ProgramCompiler,group:KinematicGroup,start:Array<Float>,planId:Int64,
+      ?clearance:ClearanceWorld,?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram
+    return compileProgram(compiler,group,start,planId,clearance,configuration,
+      new MotionProgram(program.ops.slice(0,ignitionOp-2)));
+
+  function compileProgram(compiler:ProgramCompiler,group:KinematicGroup,start:Array<Float>,planId:Int64,
+      clearance:Null<ClearanceWorld>,configuration:Null<motionkit.kinematics.SixAxisConfiguration>,source:MotionProgram):CompiledProgram {
     var checking=new StructuredJointPathPlanner(group,null,null,clearance,8,false,
       null,null,null,0,null,problem.contact,problem.contactNeighborhood);
     var selected=new SelectedJointPathPlanner(compiler.solver,checking,problem.sections,curves);
@@ -134,7 +145,7 @@ class WeldPathProgram {
           processkit.tool.WeldArcModel.MIN_WIRE_SPEED);
     };
     var began=Sys.time();
-    var compiled=execution.compile(configuration==null ? program : new MotionProgram(program.ops,configuration),start,planId);
+    var compiled=execution.compile(configuration==null ? source : new MotionProgram(source.ops,configuration),start,planId);
     if(Sys.getEnv("PROCESS_PATH_PROFILE")=="1"){
       var rows:Array<Dynamic> = [];
       for(block in compiled.blocks)for(i in 0...block.plans.length){

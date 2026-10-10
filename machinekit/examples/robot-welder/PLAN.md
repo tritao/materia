@@ -3748,3 +3748,45 @@ native RK_SESSION_IDLE observation. There is no guessed delay or retry of a
 rejected plan. The existing tracking component gates and the complete tracked
 phase/recovery fixture pass with this readiness rule
 (`p5-tracked-runner-runtime.log`).
+
+
+### P5 executed tracked welding phase coordinator (2026-10-10)
+
+TrackedWeldingRunner now implements the existing WeldRunner boundary. Its full
+CAD route is selected and checked before device preparation; the retained
+selection compiles an approach-only program ending at rest before ignition.
+After logical and native owner release, measured alignment acquires the servo.
+The shared engagement sequence supplies ignition/pooling; exact path derivatives
+supply linear/angular feed while measured correction uses the independent CAD
+root prior. Intentional weave and pass offsets are not interpreted as errors.
+
+Crater fill ignores supply faults after the deposited path, as the planned
+runner does. After acknowledged wire stop, normal certified servo braking ends
+at native idle without issuing an abort that would cut the burnback arc early.
+A checked program then burns back, schedules arc-off at the actual lifted path's
+end and retreats from the observed state. Any controller, perception, clearance
+or record failure instead requests native abort immediately. Process faults
+reuse ProcessRun's stopped-state recovery boundary/backoff and shared gentle
+re-ignition; three allowed restarts bound persistent ignition failure.
+There are no simultaneous queued-weld and servo owners.
+
+The focused real-GPU/native-runtime Cartesian fixture executes every phase with
+20 micrometre profile noise and a WeldArcModel supply stand-in. Live rendered
+work displacement is tracked to 0.020522 mm. Arc loss completes through one
+restart at the shared backoff boundary; crater dropout finishes with no restart.
+Missing/stale profiles, persistent supply failure and a wall entering the future
+path fail safely. Perception/failure output cutoff is checked on the first native
+control cycle, and all cases reach observed rest. The moving-wall gate retains
+3.100054 mm through braking against 3 mm. Pass-offset error is 0.000131 mm;
+the authored 1 mm-amplitude weave remains present (2.194930 mm peak-to-peak).
+Normal release keeps the native arc up for checked burnback. Every tick checks
+that the two motion owners do not overlap. `p5-tracked-runner-runtime.log` passes.
+
+This fixture proves process phases and measured motion, not six-axis CAD welding
+or deposited leg/length quality: the supply stand-in uses a fixed arc-distance
+input. Next wire the runner to MissionPlayer's rendered observations and actual
+welder reading, resolve measured face correspondence on real CAD/bead profiles,
+and execute the six-axis displacement/noise/missing/stale and deposition gates.
+The application's explicit tracking guard remains in place until that wiring.
+All affected milestone application/MachineKit gates and the P5 main sync remain
+open. P4 remains complete on main; this is P5 progress, not milestone closeout.

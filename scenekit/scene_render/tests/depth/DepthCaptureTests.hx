@@ -186,6 +186,7 @@ class DepthCaptureTests {
     renderedProfile(gpu,1000);
     renderedCorner(gpu);
     WeldTrackingGpuTests.run(gpu);
+    TrackedWeldingGpuTests.run(gpu);
     movedSnapshot.dispose(); snapshot.dispose(); renderer.dispose(); scene.dispose();
     subscription.dispose(); gpu.dispose(); surface.dispose(); runtime.dispose();
     Sys.println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");

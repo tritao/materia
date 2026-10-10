@@ -42,6 +42,10 @@ class WeldServoSequence {
     ops=operations.copy();cursor=0;pending=[];pendingCursor=0;
     completed=false;failure=null;active=true;boundary=now();
   }
+  /** An interrupted motion owner has already discarded unsent events and
+   * requested native cutoff. Drop this sequence before recovery acquisition. */
+  public function cancel():Void {active=false;completed=false;ops=[];pending=[];pendingCursor=0;}
+
   /** Drain records before acquisition, then supply this exclusive owner's
    * newly drained batches. Failure propagates to the owner for native abort. */
   public function update(batch:{events:Array<FiredProcessEvent>,overflow:Bool}):Void {

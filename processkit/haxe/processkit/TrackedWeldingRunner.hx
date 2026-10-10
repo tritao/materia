@@ -1,0 +1,290 @@
+package processkit;
+
+import haxe.Int64;
+import motionkit.event.EventValue;
+import motionkit.event.PathEvent;
+import motionkit.kinematics.Pose3;
+import motionkit.path.OrientationPolicy;
+import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
+import motionkit.path.PoseWaypoint;
+import motionkit.program.MotionOp;
+import motionkit.program.MotionProgram;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.PlanningLimits;
+import motionkit.robot.ServoSession;
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import motionkit.robot.StructuredJointPathPlanner;
+import processkit.perception.LaserSeamTracker;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
+import processkit.skill.WeldPlan;
+import processkit.skill.WeldPlan.WeldSegment;
+import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor.WeldReading;
+import processkit.WelderProcessDevice.WelderChannels;
+import robotkit.core.Robot;
+import robotkit.execution.FiredProcessEvent;
+import robotkit.manipulation.ClearanceWorld;
+import robotkit.manipulation.Manipulator;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Quat;
+
+private enum TrackingPhase {Idle;Preparing;Approaching;Aligning;Igniting;Depositing;Crater;Releasing;Exiting;Recovering;Done;Failed;}
+private class TrackingFeedback implements WelderFeedback {
+  public var value:WeldReading={arc:false,currentA:0.0,voltageV:0.0,touch:false,fault:WeldFault.None,powerW:0.0};
+  public function new() {}
+  public function reading():WeldReading return value;
+}
+
+/** Checked air motion and measured welding share one exclusive arm owner.
+ * The process lifecycle is ProcessRun's; laser failures fail safely, while arc
+ * interruptions use its ordinary stopped-state backoff and re-engagement. */
+class TrackedWeldingRunner implements processkit.skill.WeldRunner {
+  public final motion:ManipulatorMotion;
+  public final tracking:WeldTrackingMotion;
+  public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
+  public var current(default,null):Null<ProcessRun> = null;
+  public var distance(default,null):Float = 0.0;
+  public var planningSeconds(default,null):Float = 0.0;
+  public var planningIkSolves(default,null):Int = 0;
+  final group:Manipulator;
+  final checked:processkit.WeldingPlanRunner.WeldPlanning;
+  final clearance:Null<ClearanceWorld>;
+  final channels:WelderChannels;
+  final eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool};
+  final feedback=new TrackingFeedback();
+  final outputs:ChannelWelderOutputs;
+  final sequence:WeldServoSequence;
+  final maxRestarts:Int;
+  var phase:TrackingPhase=Idle;
+  var problem:Null<WeldPathProblem> = null;
+  var original:Null<WeldPathProblem> = null;
+  var failureMessage:Null<String> = null;
+  var restartCount:Int = 0;
+  var waiting:Float = 0.0;
+  var lastCorrection:Vec3=Vec3.zero();
+  var overlapEnd:Float = 0.0;
+  var normalFeedRestored:Bool = true;
+  var recoveringEntry:Bool = false;
+  public static inline var ALIGNMENT_TIMEOUT:Float = 5.0;
+
+  public function new(robot:Robot,group:Manipulator,sensorFrame:String,
+      capture:Void->Null<LaserProfileCapture>,eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool},
+      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3) {
+    if(robot==null || group==null || eventSource==null || channels==null || limits==null || maxRestarts<0)
+      throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
+    limits.requireGroup(group);this.group=group;this.channels=channels;this.eventSource=eventSource;
+    this.clearance=clearance;this.maxRestarts=maxRestarts;
+    checked=WeldingPlanRunner.planningWithLimits(group,limits,clearance);
+    motion=new ManipulatorMotion(robot,checked.compiler,input,eventSource,group.jointIndices());
+    var servo=new ServoSession(robot,group,0.01,1e-3,1e-4,
+      new ServoPlanOptions(limits.modelRevision,limits.calibrationRevision,0.02,limits.velocity,limits.acceleration));
+    var driveCheck:motionkit.robot.PlanCheck=cast servo.planCheck;driveCheck.options.rejects=true;
+    servo.clearance=clearance;
+    servo.clearanceContactAt=(q,bound)->problem!=null && cast(problem,WeldPathProblem).contactNeighborhood(checked.compiler.solver.forward(q),bound);
+    tracking=new WeldTrackingMotion(servo,new LaserSeamTracker(sensorFrame,WeldingPlanRunner.FRAME,
+      robot.snapshot().sourceClockId,0.1),capture);
+    outputs=new ChannelWelderOutputs(channels);sequence=new WeldServoSequence(servo,input);
+  }
+  function input(channel:String):Null<EventValue>
+    return channel==WeldEngagementPolicy.ARC_ESTABLISHED?EventValue.Digital(feedback.value.arc):null;
+  public function running():Bool return phase!=Idle && phase!=Done && phase!=Failed;
+  public function completed():Bool return phase==Done;
+  public function failure():Null<String> return failureMessage;
+  public function restarts():Int return restartCount;
+  public function phaseName():String return Std.string(phase);
+
+  public function run(plan:WeldPlan):Void {
+    if(running() || motion.running || !tracking.atRest())throw "Tracked welding requires a stopped, released arm";
+    for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
+    var began=Sys.time(),before=group.numericSolveCount();
+    var selection=WeldingPlanRunner.selectWeld(checked.compiler,checked.wrist,clearance,plan,positions(),configuration,
+      OrientationPolicy.Interpolated);
+    original=selection.problem;problem=selection.problem;
+    // Retained full-route checks prove reach, drives and clearance before preparing the device.
+    var program=new WeldPathProgram(selection.problem,selection.curves,channels);
+    var full=program.compile(checked.compiler,group,positions(),motion.compilationPlanId(),clearance,configuration);
+    full.dispose();
+    distance=0.0;restartCount=0;failureMessage=null;lastCorrection=Vec3.zero();
+    var parameters=selection.problem.plan.parameters,travel=parameters.travelSpeed;
+    var exit=WeldEngagementPolicy.crater(parameters,channels);
+    exit.push(MotionOp.SetOutput(channels.arc,EventValue.Digital(false)));
+    var recipe=new ProcessRecipe(travel*0.5,travel*2,travel,0.0,OrientationPolicy.Interpolated,0.001,
+      parameters.wireSpeed/travel,0.0,WeldingPlanRunner.BACKOFF,FeedChangePolicy.Reject,
+      new ProcessEngagement(WeldEngagementPolicy.ignition(parameters,channels),exit,
+        WeldEngagementPolicy.ignition(parameters,channels,true)),WeldingPlanRunner.APPROACH_SPEED,WeldingPlanRunner.PREPARE_TIMEOUT);
+    var trackedState=tracking.processMotionState();
+    current=new ProcessRun(recipe,selection.problem.seam,
+      new WelderProcessDevice(outputs,feedback,channels,{voltage:parameters.voltage}),channels.wireSpeed,
+      new ProcessMotionState(()->!motion.running && trackedState.readyForRecovery()));
+    cast(current,ProcessRun).start();phase=Preparing;waiting=0.0;
+    pendingApproach=program;
+    planningSeconds=Sys.time()-began;planningIkSolves=group.numericSolveCount()-before;
+  }
+  var pendingApproach:Null<WeldPathProgram> = null;
+
+  public function update(dtSeconds:Float,reading:WeldReading):Void {
+    if(!running())return;
+    feedback.value=reading;
+    var process:ProcessRun=cast current,selected:WeldPathProblem=cast problem;
+    try {
+      if(!Math.isFinite(dtSeconds) || dtSeconds<=0)throw "Tracked welding update needs a positive duration";
+      switch phase {
+        case Preparing:
+          process.update(distance,dtSeconds);
+          if(process.state==ProcessRunState.Failed)throw process.failure;
+          if(process.state==ProcessRunState.Ready)launchApproach();
+        case Approaching:
+          motion.update(dtSeconds);
+          if(motion.failure!=null)throw motion.failure;
+          process.update(distance);
+          if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
+          if(motion.completed && tracking.atRest()) {
+            var batch=eventSource();if(batch.overflow)throw "Tracked welding output records were lost at handoff";
+            tracking.start();waiting=0.0;phase=Aligning;
+          }
+        case Aligning:
+          process.update(distance);
+          if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
+          var aligned=track(distance,0.0);
+          waiting+=dtSeconds;
+          if(aligned!=null && aligned.atTarget) {
+            sequence.start(WeldEngagementPolicy.ignition(selected.plan.parameters,channels,recoveringEntry));phase=Igniting;
+          }else if(waiting>ALIGNMENT_TIMEOUT)throw "Measured welding start did not align within its deadline";
+        case Igniting:
+          track(distance,0.0);
+          try sequence.update(eventSource()) catch(error:Dynamic) {
+            if(Std.string(error).indexOf(WeldEngagementPolicy.ARC_ESTABLISHED)>=0) {
+              process.interruptNow(distance,"the arc did not establish");interrupt();return;
+            }
+            throw error;
+          }
+          process.update(distance);
+          if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
+          if(sequence.completed){phase=Depositing;normalFeedRestored=!recoveringEntry;}
+        case Depositing:
+          process.update(distance);
+          if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
+          if(!normalFeedRestored && distance>=overlapEnd) {
+            tracking.servo.queueEvents([new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),channels.wireSpeed,
+              robotkit.execution.ProcessEventValue.Analog(selected.plan.parameters.wireSpeed))]);normalFeedRestored=true;
+          }
+          var atEnd=distance>=selected.fullSeamLength;
+          var result=track(distance,atEnd?0.0:selected.plan.parameters.travelSpeed);
+          var batch=eventSource();if(batch.overflow)throw "Tracked welding output records were lost";
+          if(atEnd) {
+            if(result!=null && result.atTarget){sequence.start(WeldEngagementPolicy.crater(selected.plan.parameters,channels));phase=Crater;}
+          }else distance=Math.min(selected.fullSeamLength,distance+selected.plan.parameters.travelSpeed*dtSeconds);
+        case Crater:
+          // A supply fault after the deposited path does not travel the seam again.
+          track(distance,0.0);sequence.update(eventSource());
+          if(sequence.completed){tracking.beginRelease();waiting=0.0;phase=Releasing;}
+        case Releasing:
+          waiting+=dtSeconds;
+          if(tracking.releaseUpdate())launchExit();
+          else if(waiting>WeldingPlanRunner.CLEAR_TIMEOUT)throw "Tracking motion did not release at native idle";
+          var batch=eventSource();if(batch.overflow)throw "Tracked welding output records were lost during release";
+        case Exiting:
+          motion.update(dtSeconds);
+          if(motion.failure!=null)throw motion.failure;
+          if(motion.completed && tracking.atRest()){process.finish();outputs.drain();phase=Done;}
+        case Recovering:
+          if(motion.running)motion.update(dtSeconds);
+          waiting+=dtSeconds;process.update(process.interruptedAt);
+          if(process.state==ProcessRunState.Recovery && tracking.atRest() && !motion.running) {
+            var resumed=cast(original,WeldPathProblem).recovery(process.preparedStart());
+            var began=Sys.time(),before=group.numericSolveCount();
+            var choice=WeldingPlanRunner.selectProblem(checked.compiler,clearance,resumed,positions(),configuration);
+            problem=resumed;distance=resumed.startDistance;overlapEnd=process.interruptedAt;
+            pendingApproach=new WeldPathProgram(resumed,choice.curves,channels,process.interruptedAt);
+            planningSeconds+=Sys.time()-began;planningIkSolves+=group.numericSolveCount()-before;
+            launchApproach();
+          }else if(waiting>WeldingPlanRunner.CLEAR_TIMEOUT)throw "the welder did not clear after tracked interruption";
+        case Idle | Done | Failed:
+      }
+    }catch(error:Dynamic){fail(Std.string(error));}
+  }
+  function launchApproach():Void {
+    var source:WeldPathProgram=cast pendingApproach;
+    var compiled=source.compileApproach(checked.compiler,group,positions(),motion.compilationPlanId(),clearance,configuration);
+    var process:ProcessRun=cast current;
+    recoveringEntry=process.state==ProcessRunState.Recovery;
+    process.activatePrepared(cast(problem,WeldPathProblem).startDistance);outputs.drain();
+    pendingApproach=null;motion.runCompiled(compiled);phase=Approaching;
+  }
+  function track(at:Float,feed:Float):Null<processkit.WeldTrackingMotion.WeldTrackingTick> {
+    var selected:WeldPathProblem=cast problem;
+    var local=Math.max(0.0,Math.min(selected.seam.length(),at-selected.startDistance));
+    var point=selected.seam.poseAt(local),reference=transform(point);
+    var nearest:Null<WeldSegment> = null,best=Math.POSITIVE_INFINITY,fraction=0.0;
+    for(segment in selected.plan.segments) {
+      var delta=segment.stop.translation.sub(segment.start.translation),length2=delta.dot(delta);
+      var along=Math.max(0.0,Math.min(1.0,reference.translation.sub(segment.start.translation).dot(delta)/length2));
+      var error=reference.translation.sub(segment.start.translation.add(delta.scale(along))).norm();
+      if(error<best){nearest=segment;best=error;fraction=along;}
+    }
+    var joint:WeldJointGeometry=cast cast(nearest,WeldSegment).joint;
+    var tangent=joint.stop.sub(joint.start).normalized();
+    var root=joint.start.add(joint.stop.sub(joint.start).scale(fraction));
+    var offset=0.0,linear=Vec3.zero(),angular=Vec3.zero();
+    for(primitive in selected.seam.primitives) {
+      if(local<=offset+primitive.length()+1e-12) {
+        var derivatives=primitive.derivativesAt(Math.max(0.0,Math.min(primitive.length(),local-offset)));
+        linear=vector(derivatives.linear).scale(feed);angular=vector(derivatives.angular).scale(feed);break;
+      }
+      offset+=primitive.length();
+    }
+    var result=tracking.update(reference,tangent,joint.faceA,joint.faceB,linear,angular,root);
+    if(tracking.failure!=null)throw tracking.failure;
+    if(result!=null)lastCorrection=result.correction;
+    return result;
+  }
+  function launchExit():Void {
+    var selected:WeldPathProblem=cast problem;
+    var start=checked.compiler.solver.forward(positions()),frame=transform(start);
+    var lifted=frame.translation.sub(frame.rotation.rotate(new Vec3(0,0,1)).scale(WeldingPlanRunner.LIFT));
+    var lift=new Pose3(lifted.x,lifted.y,lifted.z,start.qx,start.qy,start.qz,start.qw);
+    var burnbackLine=line(start,lift,Math.max(WeldingPlanRunner.LIFT/selected.plan.parameters.burnback,0.01));
+    var burnback=new PosePath(WeldingPlanRunner.FRAME,[burnbackLine],
+      [new PathEvent(burnbackLine.length(),channels.arc,EventValue.Digital(false))]);
+    var ops:Array<MotionOp> = [MotionOp.FollowPath(burnback,burnback.frameId,burnback.primitives[0].speedLimit(),burnback.events)];
+    var retreat=selected.retreat;
+    var target=new Pose3(retreat.x+lastCorrection.x,retreat.y+lastCorrection.y,retreat.z+lastCorrection.z,
+      retreat.qx,retreat.qy,retreat.qz,retreat.qw);
+    if(motionkit.path.PoseMath.distance(lift,target)>1e-10)
+      ops.push(MotionOp.FollowPath(new PosePath(WeldingPlanRunner.FRAME,[line(lift,target,WeldingPlanRunner.APPROACH_SPEED)]),
+        WeldingPlanRunner.FRAME,WeldingPlanRunner.APPROACH_SPEED,[]));
+    var planner=new StructuredJointPathPlanner(group,null,null,clearance,8,false,
+      null,null,null,0,null,selected.contact,selected.contactNeighborhood);
+    var compiler=checked.compiler.withJointPathPlanner(planner);
+    var program=new MotionProgram(ops,configuration);
+    var compiled=compiler.compile(program,positions(),motion.compilationPlanId());
+    motion.runCompiled(compiled);phase=Exiting;
+  }
+  function interrupt():Void {
+    restartCount++;
+    if(restartCount>maxRestarts){fail('the arc could not be held in $maxRestarts restarts');return;}
+    sequence.cancel();tracking.stop();if(motion.running)motion.abort();
+    outputs.drain();waiting=0.0;phase=Recovering;
+  }
+  public function abort():Void {
+    if(!running())return;
+    sequence.cancel();tracking.stop();if(motion.running)motion.abort();phase=Idle;
+  }
+  function fail(message:String):Void {
+    sequence.cancel();try tracking.abort(message) catch(_:Dynamic) {}
+    try motion.abort() catch(_:Dynamic) {}
+    failureMessage=message;phase=Failed;
+  }
+  public function dispose():Void {abort();tracking.servo.dispose();}
+  function positions():Array<Float> {
+    var values=motion.robot.snapshot().positions;return [for(index in group.jointIndices())values.get(index)];
+  }
+  static function vector(values:Array<Float>):Vec3 return new Vec3(values[0],values[1],values[2]);
+  static function transform(pose:Pose3):Transform3
+    return new Transform3(new Vec3(pose.x,pose.y,pose.z),new Quat(pose.qx,pose.qy,pose.qz,pose.qw));
+  static function line(from:Pose3,to:Pose3,feed:Float):PoseLine
+    return new PoseLine(new PoseWaypoint(from,0.00005,0.002),new PoseWaypoint(to,0.00005,0.002),
+      OrientationPolicy.Interpolated,0.1,feed);
+}
