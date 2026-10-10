@@ -67,7 +67,8 @@ class WeldTrackingMotion {
   }
   public function atRest():Bool {
     var snapshot=servo.robot.snapshot();
-    if(snapshot.trajectoryActive)return false;
+    if(snapshot.trajectoryActive || snapshot.trajectoryQueueDepth>0 ||
+        snapshot.sessionState!=RobotKitRuntimeConstants.RK_SESSION_IDLE)return false;
     for(index in indices)if(Math.abs(snapshot.velocities.get(index))>1e-4)return false;
     return true;
   }

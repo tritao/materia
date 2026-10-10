@@ -3736,3 +3736,15 @@ assertions (`p5-tracked-pass-path-runtime.log`), including transformed saved CAD
 interpretation with its torch offset kept separate from the root. The planning
 entrypoint accepts PROCESSKIT_PASS_PATH_ONLY=1 for that focused subset. No
 application execution or six-axis tracking claim follows from these checks.
+
+
+### P5 native-idle tracking handoff repair (2026-10-10)
+
+The executed arc-loss recovery trial exposed a gap in the tracking component's
+rest check: joint velocity can be zero while the native stop ramp still owns
+the arm. Beginning the checked recovery then failed with RK_ERROR_INVALID_STATE
+(-2). Tracking handoffs now also require an empty trajectory queue and the
+native RK_SESSION_IDLE observation. There is no guessed delay or retry of a
+rejected plan. The existing tracking component gates and the complete tracked
+phase/recovery fixture pass with this readiness rule
+(`p5-tracked-runner-runtime.log`).
