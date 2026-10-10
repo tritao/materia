@@ -4102,3 +4102,25 @@ model-derived PlanCheck. Investigate the streamed chunk's actual acceleration
 and reflected drive loads; do not disable rejection, enlarge motor ratings or
 edit RobotArm to make the gate pass. Complete physical station coverage and all
 P5 milestone gates remain open.
+
+### P5 external drive-load blocker (2026-10-10)
+
+Read-only investigation locates a shared RobotKit accounting error:
+`DriveLoads.axisLoad` sets MotorLoad.rotorInertia to
+`model.turningInertia(reached[index])`. For the CAD arm's geared actuator whose
+transmission target is the output joint itself, this is the output link inertia
+plus joint armature, not the rotor inertia. The same output quantity is also
+used as AxisLoad.mass. `motorTorqueWithoutDrag` then adds
+`motor.rotorInertia * motor.ratio * acceleration` to the output load reflected
+back through that ratio. AssemblySimulationBridge already reflects the declared
+rotor inertia into joint armature as rotorInertia * gear^2. These quantities
+must not be treated as a separate physical rotor turning at motor speed.
+
+The new rejecting servo gate exposes this shared accounting problem before
+ignition. The observed first chunk fails j2 at 41.644 N m against 1.91 N m
+peak, and 41.644 N m RMS against 0.637 N m continuous. Investigating the actual
+chunk and verifying corrected physical accounting remain necessary; no claim
+is made that a corrected model will complete the weld. The brief requires
+stopping for problems outside welding scope. RobotKit, CAD bridge, RobotArm,
+ratings and rejection policy have not been changed. P5 remains active/incomplete
+pending repair of the shared load model or explicit authorization to repair it.
