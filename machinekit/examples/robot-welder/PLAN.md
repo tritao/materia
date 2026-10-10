@@ -3297,3 +3297,106 @@ measured seam alignment and bounded live correction, and single-owner
 MotionKit servo execution. Prove real rendered-depth geometry,
 pre-weld alignment, displacement during welding, and controlled
 arc-off stops for stale, missing, noisy or ambiguous observations.
+
+P4 is synced to local main at
+`249ebcea262591fad66e93815ab5671939a82ab1`. Milestone commits:
+
+- `27866c5a540a09c30831433fe2d11749b0efdd52` ProjectKit: preserve declared assembly mass and inertia
+- `2100b62762fdf034cece70f0e7b79d6647836cb7` Merge branch 'main' into mobile-welder
+- `1878168c11887b11356939c56fb0cef7b57f93ce` Merge main into mobile-welder
+- `4c795c3fd824c82987c7e390a2969f0f328b0330` ProjectKit: encode mobile energy profiles in scene schema 20
+- `1444d80af0a4f350caa07706ee7a3ac915f47bd0` MachineKit: model loaded battery voltage and dock charging
+- `d349ab4b57d43beab145801d45c727d96199b4ff` MotionKit: preserve local IK branches before global discovery
+- `8cea9e49b0d153242d1cfb63993392b642e7bdd4` RobotKit: retain covariance when rebasing wheel localization
+- `b21f1ddebf354bba23bd830ac5e6ff9db83381e8` ProcessKit: prepare contact registration from measured stage poses
+- `8071cdd159ff72860d037e4c721bdeb01955db6d` ProcessKit: verify complete station schedules before accepting coverage
+- `188c35e171c034dadc7f081c741fa670cb58d83e` MachineKit: select contact probes within the measured uncertainty envelope
+- `a0ef99403bcb080e96bbdace546fa0d848b07f01` ProcessKit: bound weld entry discovery to distinct IK branches
+- `8a6eca8b3dc41b18f5cc3ebc479717ba17979132` MachineKit: align router acceleration checks with declared CAD mass
+- `3f8385233aba32ac0befce5889ae18ba33695836` MachineKit: declare the process dependency in smoke tests
+- `1766e95a4a45b53a5b0fc04949341bb2fd14dc5e` MachineKit: derive powered mobile weld schedules and charging docks
+- `b1eda90e90e64bb1082a9abbb3dc8c098d16c127` App: anchor contact-registered work in the map frame
+- `b1f0339953431e520757b319e7f37a22b10d0878` App: reserve seam energy and execute dock charging transfers
+- `f2aecdc532dfd6739060d4561c3d0f7b670a724a` App: verify powered mobile welding and charge resume gates
+- `249ebcea262591fad66e93815ab5671939a82ab1` MachineKit: record validated P4 energy and registration milestone
+
+### P5 generic depth capture begins (2026-10-10)
+
+Merged local main before P5 (already up to date). Added a generic
+normalized R32F depth capture to SceneKit's public C/Haxe renderer boundary,
+using the existing GPU depth pass. SensorKit will own metric conversion
+and laser calibration; this API knows no weld or CAD seam coordinates.
+Regenerated the canonical HXI through the four-target portable ABI audit,
+which passes. Native build is running; actual rendered-depth and wrapper
+tests are still required before committing this P5 feature.
+
+The P5 SceneKit native depth API build passes
+(`app/build/p5-depth-native-build.log`, exit 0), using only the existing
+app native build and prebuilt OCCT. The focused C API suite passes
+(`app/build/p5-depth-c-api.log`, exit 0), including dimensions, byte length,
+null buffer and rejection of a command-only executor without a GPU.
+Added real-GPU Haxe wrapper coverage for two triangle pixels at depth 0.5
+and background at depth 1; that executed wrapper check is still pending.
+
+### P5 rendered laser-profile foundation passes (2026-10-10)
+
+`8d1362c0c` exposes normalized R32F depth through the existing SceneKit
+GPU pass and its C/Haxe boundary. Four-target portable ABI regeneration,
+the native SceneKit build, focused C API validation and real-GPU Haxe
+capture all pass. The GPU fixture measures triangle depth 0.5, background
+1 and depth 0.7 after geometry displacement; it does not substitute CAD
+coordinates for a rendered measurement.
+
+`c4ab4f5fe` adds a backend-independent SensorKit Haxe package with immutable
+laser points/observations and pinhole/sheet calibration. Capture and delivery
+seconds, sequence, frame and clock remain explicit. The profiler unprojects
+normalized depth in camera +X-forward/+Z-up coordinates and intersects the
+measured surface edges with the calibrated sheet. It rejects interpolation
+across excessive surface gaps and excludes background/invalid pixels.
+SensorKit's optional rendering adapter owns SceneKit projection construction
+and the metre/scene-unit conversion, with rigid capture-time camera poses.
+The caller must retain that exact pose with the observation for later
+ProcessKit alignment; the latest pose is not a substitute.
+
+Focused laser unit checks pass 201 assertions (`app/build/p5-laser-unit.log`).
+The real GPU fixture passes (`app/build/p5-laser-render.log`) with 64
+measured plane points at 0.2 m in both metre and millimetre scenes; moving
+the camera back 10 mm yields 0.21 m. Rotated camera coverage also passes,
+and reflected camera matrices are rejected. The initial rendered-profile
+failure was a fixture ownership error: one renderer was reused across
+separate scenes whose resource IDs overlapped. Each scene now owns its
+renderer; no synthetic sensor fallback or tolerance change was introduced.
+
+This is a foundation, not P5 completion. Still required: declare the physical
+profiler mount/calibration in CAD and the scene schema; estimate and match
+two measured face traces to the intended CAD seam in ProcessKit; retain
+capture-time poses through delayed delivery; perform pre-weld alignment and
+bounded transverse correction through one MotionKit servo owner; execute
+controlled arc-off stops for stale/missing/ambiguous observations. Add real
+rendered corner and noise checks, then execute displacement during welding
+and all affected milestone gates before syncing P5 to main.
+
+### P5 measured two-face correspondence passes (2026-10-10)
+
+ProcessKit now owns `LaserSeamEstimator`, with a SensorKit core dependency
+rather than a rendering dependency. It fits two measured profile traces by
+total least squares, matches their directions to the intended CAD faces and
+intersects the fitted lines. CAD supplies nominal correspondence directions;
+the measured line offsets determine the intersection. The explicit
+capture-to-work transform maps the observation into the task frame. The
+correction discards along-seam displacement, leaving travel progress with
+the motion owner. Limits bound residual, face angle, transverse displacement,
+ambiguity and extrapolation from observed face samples; an obscured joint
+cannot be reconstructed from arbitrarily distant traces.
+
+The focused ProcessKit laser suite passes 38 checks
+(`app/build/p5-laser-seam-unit.log`), covering displacement/rotation,
+20 micrometre noise, transformed camera captures, transverse-only correction,
+missing/single-face sections, excessive noise/correction, parallel faces,
+ambiguity and hidden-joint rejection. The rendered corner fixture passes
+(`app/build/p5-laser-corner-render.log`): 104 actual GPU-derived sheet points
+recover a 2 mm/1 mm displacement as 2.000084245/0.999945269 mm, with
+0.000284109 mm maximum residual. This proves rendered measurement and
+correspondence, not executed weld tracking. CAD mount/schema integration,
+capture-pose retention through delivery, pre-alignment, single-owner servo
+execution and controlled arc-off fault gates remain required.
