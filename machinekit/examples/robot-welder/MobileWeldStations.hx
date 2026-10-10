@@ -367,11 +367,16 @@ class MobileWeldStations {
         var runNames:Array<String> = [];
         for (segment in weld.path) if (runNames.indexOf(segment.seam) < 0) runNames.push(segment.seam);
         try {
-          for (pass in weld.passes) {
-            var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q,
-              cell.robot.tracking ? processkit.TrackedWeldingRunner.ORIENTATION_POLICY : null,viewRolls);
-            var last = selection.curves[selection.curves.length - 1];
-            q = last.q[last.q.length - 1];
+          for(pass in weld.passes) {
+            var requested=WeldScenePlan.pass(weld,pass,where);
+            if(cell.robot.tracking) {
+              var parts=selected.checkedRuns(requested,q,processkit.TrackedWeldingRunner.ORIENTATION_POLICY,viewRolls);
+              q=parts[parts.length-1].endJoints.copy();
+              if(parts.length>1)Sys.println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
+            }else {
+              var selection=selected.checked(requested,q,null,viewRolls);
+              var last=selection.curves[selection.curves.length-1];q=last.q[last.q.length-1];
+            }
           }
         } catch (error:Dynamic) {
           return new WeldStationPlanFailure(station.id, runNames,

@@ -11,7 +11,7 @@ class StationViewTests {
     var cell=new MobileWelderCell(true);
     var stations=new MobileWeldStations(cell,MobileWelderPreview.design(cell));
     var args=Sys.args();
-    if(args.length!=0 && args.length!=2 && args.length!=3)throw "Usage: StationViewTests [station-id CAD-seam-name [schedule]]";
+    if(args.length!=0 && args.length!=2 && args.length!=3)throw "Usage: StationViewTests [station-id CAD-seam-name [schedule|reachable-schedule|oblique]]";
     var diagnostic=args.length>=2;
     var id=diagnostic ? args[0] : "station:9:2:3";
     var name=diagnostic ? args[1] : "work/basePlate:box.+z|work/upright:box.+y";
@@ -25,7 +25,9 @@ class StationViewTests {
     var weld:materia.project.SceneArtifact.SceneArtifactWeld=cast step.weld;
     var plan=WeldScenePlan.pass(weld,weld.passes[0],where);
     var found=0;
-    for(roll in stations.viewRolls) {
+    var rolls=args.length==3 && args[2]=="oblique" ?
+      [0.0,Math.PI,Math.PI/6,-Math.PI/6,5*Math.PI/6,-5*Math.PI/6] : stations.viewRolls;
+    for(roll in rolls) {
       try {
         var selected=planning.checked(plan,stations.ready,TrackedWeldingRunner.ORIENTATION_POLICY,[roll]);
         var joint:processkit.WeldJointGeometry=cast selected.problem.plan.segments[0].joint;
@@ -43,9 +45,16 @@ class StationViewTests {
     if(found==0)throw "No checked production viewing pose for the CAD fillet";
     if(!diagnostic && found!=stations.viewRolls.length)
       throw "Expected every calibrated camera-side view for the CAD regression fillet";
-    if(args.length==3) {
-      if(args[2]!="schedule")throw "The optional diagnostic mode is schedule";
-      var names=[for(item in stations.seams)item.name()];
+    if(args.length==3 && args[2]!="oblique") {
+      if(args[2]!="schedule" && args[2]!="reachable-schedule")throw "Unknown station schedule diagnostic";
+      var names:Array<String> = [];
+      for(item in stations.seams) {
+        var reason=args[2]=="reachable-schedule" ? stations.verify(station,item.name()) : null;
+        if(reason==null)names.push(item.name());
+        else Sys.println('CAD station cannot assign ${item.name()}: $reason');
+      }
+      if(names.length==0)throw "Station has no individually checked seams";
+      Sys.println('CAD station checks its reachable group: ${names.join(", ")}');
       var failure=stations.verifySchedule(new processkit.WeldStationPlanner.WeldStationPlan([station],[names],0.0));
       if(failure!=null)throw failure.reason;
       Sys.println("Complete CAD station schedule passed");
