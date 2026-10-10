@@ -3573,3 +3573,32 @@ on a tracking failure the owner must abort the native motion, applying the
 tool's stop policy, and observe braking/rest before changing motion owners.
 Pre-weld alignment, observed live correction, orientation/clearance constraints,
 executed displacement and perception-fault gates remain required. P5 is open.
+
+### P5 executed observed-motion component (2026-10-10)
+
+`WeldTrackingMotion` now consumes retained laser captures and drives a single
+ServoSession with intended feed plus bounded positional/full-orientation
+feedback. Zero feed performs pre-alignment. The component requires an
+observed-rest acquisition, waits only a bounded interval for a capture made
+after acquisition, and never replaces missing/stale measurements with nominal
+corrections. Failure discards unsubmitted servo events and requests native
+abort; safe outputs apply on the first native control cycle, before braking.
+The component does not append further servo chunks during that abort brake.
+
+A focused real-GPU/native-runtime Cartesian fixture now executes the component,
+rather than testing only fitted coordinates. With 20 micrometre profile noise it
+aligns an initial 2/1 mm rendered displacement to 0.044561 mm, then follows another
+1 mm displacement during executed 5 mm/s travel with 0.050003 mm total position
+error. Along-seam progress remains authored. Both missing observations and
+repeatedly polled stale observations cut the executed output on the first owner
+cycle and reach observed rest. The fresh-acquisition check also passes after
+abort. `p5-tracking-motion-runtime.log` passes; no native/OCCT build was needed.
+
+This fixture uses a Cartesian arm and a generic arc output; it does not prove
+welder ignition, deposition, restart or the real six-axis mission. Next integrate
+the component into the welding phase coordinator using the shared engagement
+policy, checked approach/retreat and logical-owner release plus observed-rest
+handoffs. The real controller still needs CAD-face correspondence, observable
+torch orientation, online clearance/drive constraints and complete application
+execution gates. The mission's explicit tracking guard remains until those
+connections are made. P5 and its milestone main sync remain open.
