@@ -3525,3 +3525,24 @@ implement pre-weld measured alignment and a single motion owner for live Lane D
 correction, sharing the existing ignition/crater/burnback/fault/restart policies.
 Rendered displacement during a live weld, noisy/missing/stale execution cases,
 and all affected milestone gates remain required before P5 main sync.
+
+### P5 shared process engagement policy (2026-10-10)
+
+`WeldEngagementPolicy` now owns preparation output ordering, ignition wait and
+pooling dwell, minimum-feed recovery ignition without another pooling dwell,
+and crater fill followed by wire stop. Both the selected `WeldPathProgram` and
+the `ProcessRun` recipe used by `WeldingPlanRunner` consume this same policy.
+This removes their duplicate process sequences before introducing a tracked
+motion owner; geometry and motion-specific burnback lift remain with the owner.
+The values and operation ordering are preserved, including ignition/progress
+indices. Focused planning checks pass: 609 planning assertions, 19 pass-path
+assertions and the complete shared motion factory check
+(`p5-weld-engagement-planning.log`).
+
+The next motion integration must also respect channel ownership: robot process
+outputs are execution-plan events, not independent host writes. Lane D's short
+plan chunks must carry those generic events on the same stream as arm motion.
+Use an observed-rest handoff between checked approach/retreat plans and the
+servo stream, never simultaneous arm owners. This interface work and the
+tracked controller are still required; no executed alignment/tracking gate has
+passed yet, and main remains at P4.

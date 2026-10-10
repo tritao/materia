@@ -13,7 +13,6 @@ import motionkit.path.FixedWeaveFrame;
 import robotkit.spatial.Quat;
 import motionkit.path.PoseWaypoint;
 import motionkit.program.Blend;
-import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
@@ -29,7 +28,6 @@ import processkit.skill.WeldPlan;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import processkit.tool.WeldFault;
-import processkit.tool.WeldArcModel;
 import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.FiredProcessEvent;
@@ -102,9 +100,9 @@ class WeldPlanning {
 class WeldingPlanRunner implements processkit.skill.WeldRunner {
   public static inline var FRAME:String = "arm-base";
   /** The name the program's input wait reads the established arc under. */
-  public static inline var ARC_ESTABLISHED:String = "weld.arc_established";
+  public static inline var ARC_ESTABLISHED:String = WeldEngagementPolicy.ARC_ESTABLISHED;
   /** How long the program waits for the arc to establish, in seconds. */
-  public static inline var IGNITION_TIMEOUT:Float = 2.0;
+  public static inline var IGNITION_TIMEOUT:Float = WeldEngagementPolicy.IGNITION_TIMEOUT;
   /** How far before the stop a restart begins, in metres. */
   public static inline var BACKOFF:Float = 0.002;
   /** How far the torch lifts while the arc burns back, in metres. */
@@ -434,22 +432,11 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var parameters=plan.parameters,stop=pose(plan.stop()),travel=parameters.travelSpeed;
     seam=path;
     // Arc on with the wire at the weld speed, held until the arc is established, then the start dwell.
-    var entry:Array<MotionOp> = [
-      MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(parameters.wireSpeed)),
-      MotionOp.SetOutput(channels.arc, EventValue.Digital(true)),
-      MotionOp.WaitInput(ARC_ESTABLISHED, InputPredicate.Equals(EventValue.Digital(true)), IGNITION_TIMEOUT)
-    ];
-    if (parameters.startDwell > 0) entry.push(MotionOp.Dwell(parameters.startDwell));
+    var entry = WeldEngagementPolicy.ignition(parameters,channels);
     // A re-strike is over an existing bead: light at the stable minimum and omit the pooling dwell.
-    var recoveryEntry:Array<MotionOp> = [
-      MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(WeldArcModel.MIN_WIRE_SPEED)),
-      MotionOp.SetOutput(channels.arc, EventValue.Digital(true)),
-      MotionOp.WaitInput(ARC_ESTABLISHED, InputPredicate.Equals(EventValue.Digital(true)), IGNITION_TIMEOUT)
-    ];
+    var recoveryEntry = WeldEngagementPolicy.ignition(parameters,channels,true);
     // Crater fill with the arc up, then the wire stops; the torch lifts while the arc burns back, and the command ends.
-    var exit:Array<MotionOp> = [];
-    if (parameters.craterDwell > 0) exit.push(MotionOp.Dwell(parameters.craterDwell));
-    exit.push(MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)));
+    var exit = WeldEngagementPolicy.crater(parameters,channels);
     if (parameters.burnback > 0) {
       exit.push(MotionOp.MoveL(along(stop, plan.stop(), -LIFT), FRAME, Math.max(LIFT / parameters.burnback, 0.01), Blend.ExactStop, OrientationPolicy.FreeAboutTool));
     }
