@@ -3875,3 +3875,15 @@ missing/stale and moving-clearance arc-off/rest, preserved pass offset and
 six-axis CAD welding/deposition gate. Application regeneration and execution
 with both physical viewing alternatives remain pending; P5 is open. The latest
 compiler-only application build passes with 2,099 sources.
+
+
+The application retry with CAD-derived viewing alternatives also fails station
+cover generation before ignition (`p5-optical-views-app-runtime.log`). The
+opposite view additionally proves
+`work/beam:side(seg.2)@0|work/postRight:side(seg.1)@0` at station `9:2:3`, but that
+individual improvement is not complete coverage. A direct run of the matching
+compiled generator is recording its untruncated rejection in
+`app/build/p5-optical-views-generator-full.log`; the failing constraint must be
+resolved before the real six-axis welding/deposition gates can proceed. No
+clearance margin or sheet observability threshold has been relaxed, no seam is
+skipped, and main has not advanced.
