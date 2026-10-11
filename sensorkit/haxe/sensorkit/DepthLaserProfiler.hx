@@ -67,12 +67,12 @@ class DepthLaserProfiler {
     // Nearly coplanar illumination cannot define a well-conditioned stripe.
     if(denominator<1/(MAX_NORMAL_AMPLIFICATION*MAX_NORMAL_AMPLIFICATION))return null;
     var distance=(LaserCalibration.dot(normal,p)-c.offsetMeters)/denominator;
-    var point=new LaserPoint(p.x-distance*gx,p.y-distance*gy,p.z-distance*gz);
-    if(point.x<c.nearMeters || point.x>c.farMeters)return null;
-    var projectedColumn=(1-point.y/(tangent*aspect*point.x))*c.width/2-0.5;
-    var projectedRow=(1-point.z/(tangent*point.x))*c.height/2-0.5;
+    var x=p.x-distance*gx,y=p.y-distance*gy,z=p.z-distance*gz;
+    if(x<c.nearMeters || x>c.farMeters)return null;
+    var projectedColumn=(1-y/(tangent*aspect*x))*c.width/2-0.5;
+    var projectedRow=(1-z/(tangent*x))*c.height/2-0.5;
     if(Math.abs(projectedColumn-column)>0.5+1e-8 || Math.abs(projectedRow-row)>0.5+1e-8)return null;
-    return point;
+    return new LaserPoint(x,y,z);
   }
 
   function nearest(p:LaserPoint,a:Null<LaserPoint>,b:Null<LaserPoint>):Null<LaserPoint> {
