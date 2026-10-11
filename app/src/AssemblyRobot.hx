@@ -462,8 +462,20 @@ class AssemblyRobot {
       sensor.frame = mountFrame(scanner.id + " mount", scanner.mount);
     }
     if (control != null) for (wire in session.signals)
-      if (wire.to.controller == control.id)
-        converted.model.addSensor(new robotkit.model.Sensor(wire.name, "digital_input", 0.0, wire.name));
+      if (wire.to.controller == control.id) {
+        var kind = "digital_input";
+        var press = session.machineMotion == null ? null : session.machineMotion.pressBrake;
+        if (press != null && (wire.from.controller == press.controllerId || wire.to.controller == press.controllerId)) {
+          var declaration = processkit.pressbrake.PressBrakeChannels.declaration(wire.name);
+          if (declaration == null) throw 'Press cabinet wire "${wire.name}" has no protocol declaration';
+          kind = switch declaration.safeValue {
+            case Analog(_): "analog_input";
+            case Digital(_): "digital_input";
+            case Process(_, _): throw 'Press cabinet wire "${wire.name}" is not a scalar input';
+          };
+        }
+        converted.model.addSensor(new robotkit.model.Sensor(wire.name, kind, 0.0, wire.name));
+      }
     var missionFrames = new Map<String, robotkit.model.Frame>();
     var program = programOf(session, control);
     if (program != null)
@@ -506,14 +518,14 @@ class AssemblyRobot {
     var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, revision);
     blueprint.linkCollisionShapes.resize(0);
     for (source in simulationShapes) blueprint.linkCollisionShapes.push(source);
+    // Process declarations own their value types and stop policies before remaining cabinet outputs
+    // receive a digital declaration.
+    if (channels != null) for (channel in channels) blueprint.addChannel(channel);
     if (control != null) for (name in control.channels) {
       var found = false;
       for (entry in blueprint.channels) if (entry.id == name) found = true;
       if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
     }
-    // Process channels (a machine's spindle and coolant, a tool's vacuum) must be declared before the
-    // robot is added.
-    if (channels != null) for (channel in channels) blueprint.addChannel(channel);
     // Each robot tool brings its own channels with the stop policy it needs (RobotKit's `ToolChannels`): a suction tool
     // keeps holding through a commanded stop, as when its base arrives somewhere carrying a part; a torch's arc and wire
     // go off on any stop. A declaration made above that disagrees with the tool is refused.

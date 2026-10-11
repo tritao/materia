@@ -7,28 +7,27 @@ import motionkit.event.EventValue;
 /** Carries cabinet outputs to the other controller on the next simulation tick. */
 class CellSignals implements SessionMember {
   final wires:Array<SceneArtifactCellSignal>;
-  final readOutput:String->String->Bool;
-  final publishInput:String->String->Bool->Int64->Int64->Void;
-  final writeOutput:Null<String->String->Bool->Void>;
+  final readOutput:String->String->EventValue;
+  final publishInput:String->String->EventValue->Int64->Int64->Void;
+  final writeOutput:Null<String->String->EventValue->Void>;
   final simulationTime:Void->Float;
-  var values = new Map<String, Bool>();
+  var values = new Map<String, EventValue>();
   var sequence = 0;
 
   public function new(wires:Array<SceneArtifactCellSignal>,
-      simulationTime:Void->Float, readOutput:String->String->Bool,
-      publishInput:String->String->Bool->Int64->Int64->Void,
-      ?writeOutput:String->String->Bool->Void) {
+      simulationTime:Void->Float, readOutput:String->String->EventValue,
+      publishInput:String->String->EventValue->Int64->Int64->Void,
+      ?writeOutput:String->String->EventValue->Void) {
     this.wires = wires.copy();
     this.simulationTime = simulationTime; this.readOutput = readOutput;
     this.publishInput = publishInput;
     this.writeOutput = writeOutput;
-    for (wire in wires) values.set(wire.name, false);
   }
 
   public function input(controller:String, channel:String):Null<EventValue> {
     for (wire in wires)
       if (wire.to.controller == controller && (wire.name == channel || wire.to.port == channel))
-        return EventValue.Digital(values.get(wire.name) == true);
+        return values.get(wire.name);
     return null;
   }
 
@@ -40,7 +39,7 @@ class CellSignals implements SessionMember {
     var writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
     for (wire in wires) if (wire.name == name) {
-      writer(wire.from.controller, wire.name, value);
+      writer(wire.from.controller, wire.name, EventValue.Digital(value));
       return;
     }
     throw 'Unknown cell signal "$name"';
@@ -50,7 +49,16 @@ class CellSignals implements SessionMember {
   public function outputFor(controller:String):String->Bool->Void
     return (name, value) -> writeControllerSignal(controller, name, value);
 
-  public function writeControllerSignal(controller:String, name:String, value:Bool):Void {
+  /** Typed output callback for devices with measured values or numeric program selection. */
+  public function valueOutputFor(controller:String):String->EventValue->Void
+    return (name, value) -> writeControllerValue(controller, name, value);
+
+  public function writeControllerSignal(controller:String, name:String, value:Bool):Void
+    writeControllerValue(controller, name, EventValue.Digital(value));
+
+  /** Writes a typed process value through the cabinet that owns its wire. */
+  public function writeControllerValue(controller:String, name:String, value:EventValue):Void {
+    validateValue(name, value);
     var writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
     for (wire in wires) if (wire.name == name) {
@@ -66,17 +74,32 @@ class CellSignals implements SessionMember {
     sequence++;
     var stamp = Int64.fromFloat(simulationTime() * 1e9);
     var number = Int64.ofInt(sequence);
+    var image:Array<EventValue> = [];
     for (wire in wires) {
-      var on = readOutput(wire.from.controller, wire.name);
-      values.set(wire.name, on);
-      publishInput(wire.to.controller, wire.name, on, number, stamp);
+      var value = readOutput(wire.from.controller, wire.name);
+      validateValue(wire.name, value);
+      image.push(value);
+    }
+    for (index in 0...wires.length) {
+      var wire = wires[index], value = image[index];
+      values.set(wire.name, value);
+      publishInput(wire.to.controller, wire.name, value, number, stamp);
+    }
+  }
+
+  static function validateValue(name:String, value:EventValue):Void {
+    switch value {
+      case Digital(_):
+      case Analog(number):
+        if (!Math.isFinite(number)) throw 'Cell signal "$name" has a non-finite analog value';
+      case Process(_, _): throw 'Cell signal "$name" requires a digital or analog value';
     }
   }
 
   public function beforeReset():Void {}
   public function reset():Void {
     sequence = 0;
-    for (wire in wires) values.set(wire.name, false);
+    values.clear();
   }
   public function present():Void {}
 }

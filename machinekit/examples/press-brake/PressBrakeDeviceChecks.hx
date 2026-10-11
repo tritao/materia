@@ -1,0 +1,43 @@
+/** Checked cabinet images preserve measurements and reject missing or mistyped wires. */
+class PressBrakeDeviceChecks {
+	public static function run():Void {
+		var values = new Map<String, motionkit.event.EventValue>();
+		for (channel in processkit.pressbrake.PressBrakeChannels.declarations()) {
+			var safe = switch channel.safeValue {
+				case Digital(on): motionkit.event.EventValue.Digital(on);
+				case Analog(number): motionkit.event.EventValue.Analog(number);
+				case _: throw "Press output declaration is not scalar";
+			};
+			values.set(channel.id, safe);
+		}
+		values.set(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM, Analog(182.25));
+		var requests = new Map<String, motionkit.event.EventValue>();
+		var device = new processkit.tool.PressBrakeDevice(channel -> values.get(channel),
+			(channel, value) -> requests.set(channel, value));
+		var feedback = device.feedback();
+		if (feedback.ramPositionMm != 182.25 || !feedback.alarm || feedback.alarmCode != 19)
+			throw "Press device did not preserve measured travel and safe runtime alarm";
+		device.request(new processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));
+		if (requests.get(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP) != Analog(3) ||
+			requests.get(processkit.pressbrake.PressBrakeChannels.REQUEST_STROKE) != Digital(true) ||
+			requests.get(processkit.pressbrake.PressBrakeChannels.HOLDING) != Digital(true))
+			throw "Press device lost the selected bend or robot hold request";
+		var sampled = processkit.tool.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel));
+		if (!sampled.requestStroke || !sampled.holding || sampled.clear || sampled.programStep != 3)
+			throw "Press request wire round-trip changed the robot image";
+		requests.set(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP, Analog(1.5));
+		var invalidStep = false;
+		try processkit.tool.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel))
+		catch (_:Dynamic) invalidStep = true;
+		if (!invalidStep) throw "Press accepted a fractional program index";
+
+		values.remove(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM);
+		var rejected = false;
+		try device.feedback() catch (_:Dynamic) rejected = true;
+		if (!rejected) throw "Press device fabricated missing ram feedback";
+		values.set(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM, Digital(true));
+		rejected = false;
+		try device.feedback() catch (_:Dynamic) rejected = true;
+		if (!rejected) throw "Press device accepted a digital ram-position wire";
+	}
+}

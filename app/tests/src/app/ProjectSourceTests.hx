@@ -4053,6 +4053,7 @@ class ProjectSourceTests {
 
   /** One cell assembly produces independent CNC and cobot runtimes. */
   static function checkTendingControllers(root:String):Void {
+    CellSignalsChecks.run();
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.controllers.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.controllers != null && generated.controllers.length == 2 &&
@@ -4066,9 +4067,9 @@ class ProjectSourceTests {
       "the robot cabinet owns every robot request output");
     var first = robotSignals[0], output = false, published = false, now = 0.0;
     var bus = new CellSignals(wires, () -> now,
-      (controller, channel) -> channel == first.name && output,
+      (controller, channel) -> motionkit.event.EventValue.Digital(channel == first.name && output),
       (controller, channel, on, sequence, stamp) -> {
-        if (channel == first.name) published = on;
+        if (channel == first.name) published = switch on {case Digital(value): value; case _: false;};
       });
     bus.feed();
     var initial = bus.input(first.to.controller, first.name);
@@ -4088,7 +4089,7 @@ class ProjectSourceTests {
     check(alarmWire.length == 1, "the CNC alarm code has a declared cell output");
     var alarmOutput = false;
     var alarmBus = new CellSignals(wires, () -> now,
-      (controller, channel) -> channel == alarmBit && alarmOutput,
+      (controller, channel) -> motionkit.event.EventValue.Digital(channel == alarmBit && alarmOutput),
       (_controller, _channel, _on, _sequence, _stamp) -> {});
     alarmBus.feed();
     alarmOutput = true;
@@ -4101,9 +4102,9 @@ class ProjectSourceTests {
     check(alarmNextTick != null && switch alarmNextTick {case Digital(on): on; case _: false;},
       "the declared alarm-code wire publishes its digital input on the next signal image");
     var writtenController:Null<String> = null, writtenName:Null<String> = null, writtenValue = false;
-    var writerBus = new CellSignals(wires, () -> now, (_controller, _channel) -> false,
+    var writerBus = new CellSignals(wires, () -> now, (_controller, _channel) -> motionkit.event.EventValue.Digital(false),
       (_controller, _channel, _on, _sequence, _stamp) -> {},
-      (controller, channel, on) -> {writtenController = controller; writtenName = channel; writtenValue = on;});
+      (controller, channel, on) -> {writtenController = controller; writtenName = channel; writtenValue = switch on {case Digital(value): value; case _: false;};});
     var writeRobotOutput = writerBus.outputFor(first.from.controller);
     writeRobotOutput(first.name, true);
     check(writtenController == first.from.controller && writtenName == first.name && writtenValue,
@@ -4227,7 +4228,7 @@ class ProjectSourceTests {
       var fired = false;
       for (_ in 0...100) {
         simulation.step();
-        if (signals.readOutput(first.from.controller, first.name)) {
+        if (switch signals.readOutput(first.from.controller, first.name) {case Digital(on): on; case _: false;}) {
           fired = true;
           var input = signals.input(first.to.controller, first.name);
           check(input != null && switch input {case Digital(on): !on; case _: false;},

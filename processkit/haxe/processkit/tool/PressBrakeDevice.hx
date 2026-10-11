@@ -1,0 +1,87 @@
+package processkit.tool;
+
+import motionkit.event.EventValue;
+import processkit.pressbrake.PressBrakeChannels;
+import processkit.pressbrake.PressBrakeRobotRequest;
+
+/** The wired press image, without an inferred PLC phase or a fabricated ram reading. */
+class PressBrakeFeedback {
+	public final ready:Bool;
+	public final backgaugeInPosition:Bool;
+	public final atTop:Bool;
+	public final clamping:Bool;
+	public final atBottom:Bool;
+	public final decompressed:Bool;
+	public final alarm:Bool;
+	public final alarmCode:Int;
+	public final ramPositionMm:Float;
+
+	public function new(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool,
+		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float) {
+		this.ready = ready; this.backgaugeInPosition = backgaugeInPosition;
+		this.atTop = atTop; this.clamping = clamping; this.atBottom = atBottom;
+		this.decompressed = decompressed; this.alarm = alarm; this.alarmCode = alarmCode;
+		this.ramPositionMm = ramPositionMm;
+	}
+}
+
+/** Works the press through its declared cabinet wires, never through ram actuator commands. */
+class PressBrakeDevice {
+	final input:String->Null<EventValue>;
+	final output:String->EventValue->Void;
+
+	public function new(input:String->Null<EventValue>, output:String->EventValue->Void) {
+		if (input == null || output == null) throw "Press handshake needs wired input and output callbacks";
+		this.input = input; this.output = output;
+	}
+
+	public function feedback():PressBrakeFeedback {
+		var code = analog(input, PressBrakeChannels.ALARM_CODE);
+		if (code < 0 || code != Math.floor(code) || code > PressBrakeChannels.alarmCode(EventOverflow))
+			throw "Press handshake has an invalid alarm code";
+		var ram = analog(input, PressBrakeChannels.RAM_POSITION_MM);
+		return new PressBrakeFeedback(digital(input, PressBrakeChannels.READY),
+			digital(input, PressBrakeChannels.BACKGAUGE_IN_POSITION), digital(input, PressBrakeChannels.AT_TOP),
+			digital(input, PressBrakeChannels.CLAMPING), digital(input, PressBrakeChannels.AT_BOTTOM),
+			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), Std.int(code), ram);
+	}
+
+	public function request(image:PressBrakeRobotRequest):Void {
+		if (image == null || image.programStep < 0) throw "Press handshake needs a valid program step";
+		output(PressBrakeChannels.PROGRAM_STEP, Analog(image.programStep));
+		output(PressBrakeChannels.CLEAR, Digital(image.clear));
+		output(PressBrakeChannels.HOLDING, Digital(image.holding));
+		output(PressBrakeChannels.SAFETY_READY, Digital(image.safetyReady));
+		output(PressBrakeChannels.FAULT_RESET, Digital(image.faultReset));
+		output(PressBrakeChannels.REQUEST_CLAMP_ONLY, Digital(image.requestClampOnly));
+		output(PressBrakeChannels.REQUEST_OPEN, Digital(image.requestOpen));
+		output(PressBrakeChannels.REQUEST_STROKE, Digital(image.requestStroke));
+	}
+
+	/** Samples the robot-owned cabinet image for the press PLC, with the same strict wire types. */
+	public static function requestFromInputs(input:String->Null<EventValue>):PressBrakeRobotRequest {
+		var step = analog(input, PressBrakeChannels.PROGRAM_STEP);
+		if (step < 0 || step > 2147483647 || step != Math.floor(step))
+			throw "Press handshake has an invalid program step";
+		return new PressBrakeRobotRequest(digital(input, PressBrakeChannels.REQUEST_STROKE),
+			digital(input, PressBrakeChannels.REQUEST_CLAMP_ONLY), digital(input, PressBrakeChannels.REQUEST_OPEN),
+			Std.int(step), digital(input, PressBrakeChannels.CLEAR), digital(input, PressBrakeChannels.HOLDING),
+			digital(input, PressBrakeChannels.FAULT_RESET), digital(input, PressBrakeChannels.SAFETY_READY));
+	}
+
+	static function digital(input:String->Null<EventValue>, channel:String):Bool {
+		return switch input(channel) {
+			case Digital(value): value;
+			case _: throw 'Press handshake input "$channel" needs a sampled digital value';
+		};
+	}
+
+	static function analog(input:String->Null<EventValue>, channel:String):Float {
+		return switch input(channel) {
+			case Analog(value):
+				if (!Math.isFinite(value)) throw 'Press handshake input "$channel" is not finite';
+				value;
+			case _: throw 'Press handshake input "$channel" needs a sampled analog value';
+		};
+	}
+}

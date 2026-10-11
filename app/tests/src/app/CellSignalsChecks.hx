@@ -1,0 +1,58 @@
+package app;
+
+import haxe.Int64;
+import motionkit.event.EventValue;
+import materia.project.SceneArtifact.SceneArtifactCellSignal;
+
+/** Digital handshakes and measured analog values cross the same controller tick boundary. */
+class CellSignalsChecks {
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw message;
+  }
+
+  public static function main():Void run();
+
+  public static function run():Void {
+    var wires:Array<SceneArtifactCellSignal> = [
+      {name: "press.ready", from: {controller: "press", port: "ready"},
+        to: {controller: "robot", port: "ready"}},
+      {name: "press.ram_mm", from: {controller: "press", port: "ram"},
+        to: {controller: "robot", port: "ram"}}
+    ];
+    var now = 0.0, ready = false, ram = 210.0;
+    var samples:Array<EventValue> = [], sequences:Array<Int64> = [], stamps:Array<Int64> = [];
+    var writes:Array<EventValue> = [];
+    var bus = new CellSignals(wires, () -> now,
+      (_controller, name) -> name == "press.ready" ? Digital(ready) : Analog(ram),
+      (_controller, _channel, value, sequence, stamp) -> {
+        samples.push(value); sequences.push(sequence); stamps.push(stamp);
+      }, (_controller, _channel, value) -> writes.push(value));
+    check(bus.input("robot", "ram") == null, "no ram measurement is invented before the first tick");
+    bus.feed();
+    ready = true; ram = 198.25; now = 0.01;
+    check(bus.input("robot", "press.ram_mm") == Analog(210), "ram changes wait for the next controller tick");
+    bus.feed();
+    check(bus.input("robot", "ready") == Digital(true) && bus.input("robot", "ram") == Analog(198.25),
+      "digital and analog wire values retain their types and units");
+    check(sequences[2] == sequences[3] && stamps[2] == stamps[3] && stamps[3] == Int64.ofInt(10000000),
+      "one controller image publishes coherent sequence and timestamp metadata");
+    bus.writeControllerValue("press", "press.ram_mm", Analog(199.5));
+    check(writes.length == 1 && writes[0] == Analog(199.5), "typed analog outputs reach their owning controller");
+    var rejected = false;
+    try bus.writeControllerValue("robot", "press.ram_mm", Analog(1)) catch (_:Dynamic) rejected = true;
+    check(rejected && writes.length == 1, "a robot cannot overwrite the press ram output");
+    ram = Math.NaN;
+    rejected = false;
+    try bus.feed() catch (_:Dynamic) rejected = true;
+    check(rejected && samples.length == 4 && bus.input("robot", "ram") == Analog(198.25),
+      "a malformed measurement rejects the whole image before any wire is published");
+    rejected = false;
+    try bus.writeControllerValue("press", "press.ram_mm", Process("stroke", 1)) catch (_:Dynamic) rejected = true;
+    check(rejected && writes.length == 1, "process commands are not scalar cell signals");
+    bus.reset();
+    check(bus.input("robot", "ram") == null, "reset discards the previous measured ram image");
+    ram = 210; bus.feed();
+    check(sequences[4] == Int64.ofInt(1), "reset starts a fresh signal sequence");
+    trace("Cell signal checks passed");
+  }
+}

@@ -14,6 +14,29 @@ class PressBrakeChannels {
 	public static inline final ALARM = "press.alarm";
 	public static inline final ALARM_CODE = "press.alarm_code";
 	public static inline final RAM_POSITION_MM = "press.ram_position_mm";
+	public static inline final REQUEST_STROKE = "robot.request_stroke";
+	public static inline final REQUEST_CLAMP_ONLY = "robot.request_clamp_only";
+	public static inline final REQUEST_OPEN = "robot.request_open";
+	public static inline final PROGRAM_STEP = "robot.program_step";
+	public static inline final CLEAR = "robot.clear";
+	public static inline final HOLDING = "robot.holding";
+	public static inline final FAULT_RESET = "robot.fault_reset";
+	public static inline final SAFETY_READY = "robot.safety_ready";
+
+	/** The robot requests a stroke; only the press controller commands the hydraulic valve. */
+	public static function requestDeclarations():Array<ProcessChannelDeclaration> {
+		var result = [for (id in [REQUEST_STROKE, REQUEST_CLAMP_ONLY, REQUEST_OPEN, CLEAR,
+			HOLDING, FAULT_RESET, SAFETY_READY]) new ProcessChannelDeclaration(id, Digital(false), true)];
+		result.push(new ProcessChannelDeclaration(PROGRAM_STEP, Analog(0), true));
+		return result;
+	}
+
+	/** The wire's value type comes from the same protocol declaration as its safe output. */
+	public static function declaration(id:String):Null<ProcessChannelDeclaration> {
+		for (channel in declarations()) if (channel.id == id) return channel;
+		for (channel in requestDeclarations()) if (channel.id == id) return channel;
+		return null;
+	}
 
 	public static function declarations():Array<ProcessChannelDeclaration> {
 		var result = [for (id in [READY, BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED])

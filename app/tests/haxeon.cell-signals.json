@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "package": {
+    "name": "scene-editing-tests"
+  },
+  "entry": "app.CellSignalsChecks",
+  "sourceRoots": [
+    "src"
+  ],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "app": {
+      "path": ".."
+    },
+    "processkit": {
+      "path": "../../processkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build/cell-signals"
+}

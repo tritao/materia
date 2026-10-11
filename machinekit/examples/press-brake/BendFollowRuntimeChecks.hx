@@ -33,6 +33,7 @@ class BendFollowRuntimeChecks {
 	public static function main():Void {
 		BendFollowChecks.run();
 		checkTool();
+		PressBrakeDeviceChecks.run();
 		var source = new CobotArm(Reach1300);
 		var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(
 			AssemblyPreview.scene(source, "follow-arm")));
@@ -46,6 +47,7 @@ class BendFollowRuntimeChecks {
 		frame.rotation = [tip.offset.qx, tip.offset.qy, tip.offset.qz, tip.offset.qw];
 		var arm = new Manipulator(converted.model, converted.model.links[root.link].id, frame.id,
 			null, null, null, converted.profile);
+		converted.model.addSensor(new robotkit.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
 		var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile);
 		var harness = new SimulationHarness(0.01);
 		var runtime = harness.simulation.addRobot(blueprint);
@@ -53,6 +55,8 @@ class BendFollowRuntimeChecks {
 			[for (link in converted.model.links) link.name], [for (joint in converted.model.joints) joint.name]);
 		var tick = 0;
 		for (_ in 0...20) harness.step(Int64.ofInt(++tick));
+		runtime.publishSensorFrame("measured-ram", [182.25], Int64.ofInt(1),
+			robot.snapshot().sourceTimestampNs, "cell.controller.tick");
 		var from = [for (i in 0...6) robot.snapshot().positions.get(i)], start = source.ready();
 		var span = 4.0;
 		var coefficients = [for (j in 0...6) {
@@ -65,6 +69,14 @@ class BendFollowRuntimeChecks {
 			Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 1,
 			from, zero, zero, [new TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
 		for (_ in 0...450) harness.step(Int64.ofInt(++tick));
+		var measured = false;
+		var snapshot = robot.snapshot();
+		for (index in 0...snapshot.sensors.length) {
+			var sensor = snapshot.sensors.get(index);
+			if (sensor.sensorId == "measured-ram" && sensor.values.length == 1 && sensor.values.get(0) == 182.25)
+				measured = true;
+		}
+		if (!measured) throw "Native analog wire changed the measured ram value";
 		var follow = new BendFollow(robot, arm, new ReachableFollowTarget(arm, start),
 			new ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision)),
 			0.01, 20, 0.1, 0.5);

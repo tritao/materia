@@ -243,19 +243,30 @@ class ApplicationSimulation {
             var source = candidateByController.get(controller);
             if (source == null) throw 'Signal source controller "$controller" has no runtime';
             return switch source.runtime.channelValue(channel) {
-              case Digital(on): on;
-              case _: throw 'Signal "$channel" is not a digital output';
+              case Digital(on): motionkit.event.EventValue.Digital(on);
+              case Analog(number): motionkit.event.EventValue.Analog(number);
+              case Process(_, _): throw 'Signal "$channel" is not a digital or analog output';
             };
           },
-          (controller, channel, on, sequence, stamp) -> {
+          (controller, channel, value, sequence, stamp) -> {
             var target = candidateByController.get(controller);
             if (target == null) throw 'Signal target controller "$controller" has no runtime';
-            target.runtime.publishSensorFrame(channel, [on ? 1.0 : 0.0], sequence, stamp, "cell.controller.tick");
+            var sample = switch value {
+              case Digital(on): on ? 1.0 : 0.0;
+              case Analog(number): number;
+              case Process(_, _): throw 'Signal "$channel" is not a sensor value';
+            };
+            target.runtime.publishSensorFrame(channel, [sample], sequence, stamp, "cell.controller.tick");
           },
-          (controller, channel, on) -> {
+          (controller, channel, value) -> {
             var source = candidateByController.get(controller);
             if (source == null) throw 'Signal source controller "$controller" has no runtime';
-            source.runtime.writeDigitalOutput(channel, on);
+            var output = switch value {
+              case Digital(on): robotkit.execution.ProcessEventValue.Digital(on);
+              case Analog(number): robotkit.execution.ProcessEventValue.Analog(number);
+              case Process(_, _): throw 'Signal "$channel" is not a controller output';
+            };
+            source.runtime.writeOutput(channel, output);
           });
       }
       for (index in 0...models.length) {
@@ -290,6 +301,14 @@ class ApplicationSimulation {
           if (ownsPress && ownsJob) throw "One controller cannot own both a press and a CNC job";
           var processChannels = ownsPress ? processkit.pressbrake.PressBrakeChannels.declarations()
             : ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
+          if (pressConfig != null && control != null && !ownsPress &&
+              control.channels.indexOf(processkit.pressbrake.PressBrakeChannels.REQUEST_STROKE) >= 0) {
+            if (ownsJob) throw "A CNC controller cannot also own the robot's press requests";
+            var requests = processkit.pressbrake.PressBrakeChannels.requestDeclarations();
+            for (channel in requests) if (control.channels.indexOf(channel.id) < 0)
+              throw 'Press robot cabinet "${control.id}" has no wired output "${channel.id}"';
+            processChannels = requests;
+          }
           var built = AssemblyRobot.add(candidate, scene, session, assembly, backend == MUJOCO,
             appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup, virtualNutrunner);
           candidateRobots.push(built.robot);
@@ -297,7 +316,8 @@ class ApplicationSimulation {
           candidateRobotModels.push(built.model);
           if (ownsPress) {
             if (candidatePress != null || pressConfig == null) throw "Press controller execution ownership is ambiguous";
-            candidatePress = new PressBrakeControllerPlayer(pressConfig, built, createdSpace.session);
+            candidatePress = new PressBrakeControllerPlayer(pressConfig, built, createdSpace.session,
+              candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id));
           }
           candidateRuntimes.push(built.runtime);
           candidateBlueprints.push(built.blueprint);

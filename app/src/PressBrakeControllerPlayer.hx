@@ -20,6 +20,7 @@ class PressBrakeControllerPlayer implements SessionMember {
   final authored:SceneArtifactPressBrake;
   final robot:AssemblyRobot;
   final session:SimSession;
+  final wiredInput:Null<String->Null<motionkit.event.EventValue>>;
   final ram:Int;
   final depth:Int;
   final gaugeX:Int;
@@ -37,7 +38,9 @@ class PressBrakeControllerPlayer implements SessionMember {
   public var outputs(default, null):Null<PressBrakeOutputs>;
   public var failure(default, null):Null<String>;
 
-  public function new(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession) {
+  public function new(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession,
+      ?wiredInput:String->Null<motionkit.event.EventValue>) {
+    this.wiredInput = wiredInput;
     this.authored = JsonWire.decode(JsonWire.encode(authored));
     this.robot = robot; this.session = session;
     readyAt = session.simulationTime() + session.fixedTimestep();
@@ -87,6 +90,7 @@ class PressBrakeControllerPlayer implements SessionMember {
 
   /** A request is sampled unchanged until the robot or script publishes a fresh image. */
   public function setRobotInput(image:PressBrakeRobotRequest):Void {
+    if (wiredInput != null) throw "A wired press controller takes requests from its robot cabinet";
     if (image == null) throw "Press controller needs a robot request image";
     request = image;
   }
@@ -120,6 +124,11 @@ class PressBrakeControllerPlayer implements SessionMember {
 
   public function feed():Void {
     if (failure != null) return;
+    var sampledInput = wiredInput;
+    if (sampledInput != null) {
+      try request = processkit.tool.PressBrakeDevice.requestFromInputs(sampledInput)
+      catch (error:Dynamic) { fail(InvalidFeedback, 'Press robot request image: $error'); return; }
+    }
     var snapshot = robot.robot.snapshot();
     if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY) {
       fail(RuntimeFailure, 'Press runtime fault ${snapshot.faultCode}, safety ${snapshot.safety}');
