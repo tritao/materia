@@ -4651,3 +4651,27 @@ arm-root seam-frame error is 0.002588 mm and plant-tip error 0.002565 mm;
 MuJoCo errors are 0.001746 mm and 0.026925 mm respectively. The independent
 plant comparisons retain their existing thresholds. The coordinate repair
 also preserves untracked registered welding.
+
+### P5 latest-main integration blocker (2026-10-11)
+
+Local main 0650f8ee4b022c46ab28a0daca336db8a082f0b5 is merged in
+398e8ee419d67f2a8e2decd0c87ff298b3a73568. Its clearance refactors replace
+the old body arrays with CollisionDescription, move motion bounds to
+KinematicsKit and select native broadphase from a measured pair threshold.
+The affected native collision library builds successfully. The two welding
+GPU fixtures are migrated in c3e70167afd0b0bc8b14c9e7e9379c7d45a1138b;
+the complete rendered-depth suite passes with unchanged clearance and fault
+outcomes, wire-feed witness and 0.002419 mm centre-stop overshoot.
+
+The app compiler then fails in an unrelated machine-tending payload fixture:
+`app/tests/src/app/ProjectSourceTests.hx:3290:21: E1007: Unknown instance method
+"collisionkit.CollisionDescription.iterator"`. checkTendingPayloadCarriers
+still iterates cellCollisionBodies as an array and reads each item's link;
+main now returns CollisionDescription. The unchanged fixture originates in
+81f5563f7f. Under the user's explicit rule for unrelated main build failures,
+stop here rather than modify the tending fixture. The failing log is
+`app/build/p5-current-clearance-app-compile.log`.
+
+The full production ten-seam tracking mission, current deterministic retry,
+actual-cell fault matrix and final milestone suites remain pending. P5 is
+not complete and main has not been advanced to the welding branch.
