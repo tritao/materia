@@ -2,6 +2,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.Solids;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
+import machinekit.pneumatic.VacuumControlValve;
 import machinekit.robotics.ArmTool;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorPlate;
@@ -25,36 +26,59 @@ class BendingVacuumManifold extends machinekit.component.MachineComponent {
 		return cadkit.modeling.Part.box(20, 14, 20);
 }
 
-/** Compact four-cup tool for the reference parts; the contact footprint is independent of the flange adapter. */
+/** Offset four-cup tool for the reference parts; the contact footprint is independent of the flange adapter. */
 class BendingVacuumTool implements ArmTool {
-	public static inline var CUP_DIAMETER:Float = 10;
-	public static inline var CUP_HEIGHT:Float = 12;
-	public static inline var PITCH_X:Float = 20;
-	public static inline var PITCH_Y:Float = 50;
-	public static inline var BAR_HEIGHT:Float = 40;
+	public static inline var CUP_DIAMETER:Float = 8;
+	public static inline var CUP_HEIGHT:Float = 8;
+	public static inline var PITCH_X:Float = 10;
+	public static inline var PITCH_Y:Float = 10;
+	public static inline var BAR_HEIGHT:Float = 5;
+	public static inline var SUPPORT_THICKNESS:Float = 5;
+	/** Assumed offset keeps the flange toward the free wall edge, away from the tool line. */
+	public static inline var FLANGE_OFFSET:Float = 200;
 
-	public function new() {}
+	public final flangeOffset:Float;
+	public function new(flangeOffset:Float = FLANGE_OFFSET) {
+		if (!Math.isFinite(flangeOffset) || flangeOffset < 0) throw "Vacuum flange offset must be finite nonnegative mm";
+		this.flangeOffset = flangeOffset;
+	}
 	public function expose(arm:MachineAssembly):Void {
 		arm.exposeConnector("toolContact", "tool/bar", "contact");
 		arm.exposePort("compressedAir", "tool/ejector", "air");
+		arm.exposePort("vacuumControl", "tool/valve", "control");
 	}
 	public function build(flange:RobotFlange):EndEffector {
 		var tool = new EndEffector();
-		tool.addComponent("plate", new EndEffectorPlate(flange));
+		var plate = new EndEffectorPlate(flange);
+		tool.addComponent("plate", plate);
 		tool.mount("plate", "robot");
 		tool.addComponent("bar", new PressBlock("Four-cup carrier", PITCH_X + CUP_DIAMETER,
 			PITCH_Y + CUP_DIAMETER, BAR_HEIGHT));
-		tool.addMate("bar-mount", "fixed", "plate", "tool", "bar", "mount");
+		// Service bodies sit along the bridge axis, outside the flange adapter.
+		// Quarter-turn grips put this axis along the bend, rather than swinging
+		// a transverse service body down toward the bed as the wall folds.
+		tool.addComponent("servicePlate", new PressBlock("Vacuum service plate", 180, plate.diameter, SUPPORT_THICKNESS));
+		tool.addMate("service-plate-mount", "fixed", "plate", "tool", "servicePlate", "mount");
+		tool.addComponent("bridge", new PressBlock("Offset vacuum bridge", flangeOffset +
+			PITCH_X + CUP_DIAMETER, 20, SUPPORT_THICKNESS));
+		tool.addMemberConnector("servicePlate", "bridgeSeat", Solids.axial(flangeOffset / 2, 0, SUPPORT_THICKNESS));
+		tool.addMate("bridge-mount", "fixed", "servicePlate", "bridgeSeat", "bridge", "mount");
+		tool.addMemberConnector("bridge", "barSeat", Solids.axial(flangeOffset / 2, 0, SUPPORT_THICKNESS));
+		tool.addMate("bar-mount", "fixed", "bridge", "barSeat", "bar", "mount");
 		tool.addMemberConnector("bar", "contact", Solids.axial(0, 0, BAR_HEIGHT + CUP_HEIGHT));
 		tool.workingFrame("contact", "bar", "contact", true);
 		// Assumed ejector rating; no cup holding force or moment rating is inferred.
 		tool.addComponent("ejector", new VacuumGenerator(60));
-		tool.addMemberConnector("bar", "ejectorSeat", Solids.axial(0, 0, 5));
-		tool.addMate("ejector-mount", "fixed", "bar", "ejectorSeat", "ejector", "mount");
+		tool.addMemberConnector("servicePlate", "ejectorSeat", materia.assembly.AssemblyFrames.alongY(-55, 0, 0, 0, 0, -1));
+		tool.addMate("ejector-mount", "fixed", "servicePlate", "ejectorSeat", "ejector", "mount");
 		tool.addComponent("manifold", new BendingVacuumManifold());
-		tool.addMemberConnector("bar", "manifoldSeat", Solids.axial(0, 0, 20));
-		tool.addMate("manifold-mount", "fixed", "bar", "manifoldSeat", "manifold", "mount");
-		tool.connectPorts("ejector-manifold", "ejector", "vacuum", "manifold", "input");
+		tool.addMemberConnector("servicePlate", "manifoldSeat", materia.assembly.AssemblyFrames.alongY(55, 0, 0, 0, 0, -1));
+		tool.addMate("manifold-mount", "fixed", "servicePlate", "manifoldSeat", "manifold", "mount");
+		tool.addComponent("valve", new VacuumControlValve(6));
+		tool.addMemberConnector("servicePlate", "valveSeat", materia.assembly.AssemblyFrames.alongY(80, 0, 0, 0, 0, -1));
+		tool.addMate("valve-mount", "fixed", "servicePlate", "valveSeat", "valve", "mount");
+		tool.connectPorts("ejector-valve", "ejector", "vacuum", "valve", "vacuumIn");
+		tool.connectPorts("valve-manifold", "valve", "vacuumOut", "manifold", "input");
 		var index = 0;
 		for (x in [-PITCH_X / 2, PITCH_X / 2]) for (y in [-PITCH_Y / 2, PITCH_Y / 2]) {
 			var id = "cup" + (++index), seat = id + "Seat";
@@ -64,6 +88,7 @@ class BendingVacuumTool implements ArmTool {
 			tool.connectPorts(id + "-vacuum", "manifold", "out" + index, id, "vacuum");
 		}
 		tool.exposePort("compressedAir", "ejector", "air");
+		tool.exposePort("vacuumControl", "valve", "control");
 		return tool;
 	}
 }

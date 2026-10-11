@@ -12,13 +12,16 @@ class SheetGrip {
 	public final wall:Int;
 	public final center:Point2;
 	public final faceA:Bool;
-	public function new(wall:Int, center:Point2, faceA:Bool) {
-		if (wall <= 0 || center == null)
+	/** In-plane rotation about the outward stock normal, in radians. */
+	public final rotation:Float;
+	public function new(wall:Int, center:Point2, faceA:Bool, rotation:Float = 0) {
+		if (wall <= 0 || center == null || !Math.isFinite(rotation))
 			throw new SheetDiagnosis("press.grip", "A grip needs an authored wall and finite local center");
-		this.wall = wall; this.center = center; this.faceA = faceA;
+		this.wall = wall; this.center = center; this.faceA = faceA; this.rotation = rotation;
 	}
 	/** The grip frame follows wall FK; its normal always points away from stock material. */
 	public function frame(sheet:Sheet, pose:PressSheetPose):Location
 		return pose.wall(wall).compose(new Location(new Plane(new Vector(center.x,center.y,faceA ? 0 : -sheet.thickness()),
-			Vector.X(),faceA ? Vector.Z() : Vector.Z().scale(-1))));
+			new Vector(Math.cos(rotation), (faceA ? 1 : -1) * Math.sin(rotation), 0),
+			faceA ? Vector.Z() : Vector.Z().scale(-1))));
 }

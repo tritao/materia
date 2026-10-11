@@ -14,7 +14,8 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 class RobotScene {
 	/**
 	 * A robot's tools as its end effector `tool` declares them, its members' occurrences under
-	 * `prefix`: each suction cup's contact, worked by the effector's vacuum control channel and
+	 * `prefix`: a suction contact, or a multi-cup tool's explicit primary working frame,
+	 * worked by the effector's vacuum control channel and
 	 * reporting on its pressure sensor when it has one.
 	 */
 	public static function robotTools(tool:EndEffector, prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool> {
@@ -48,6 +49,15 @@ class RobotScene {
 		}
 		var channel = controls.vacuumChannel();
 		if (channel == null) throw "The suction tool has no vacuum control";
+		if (controls.suctions.length > 1) {
+			var primary = tool.primaryFrame;
+			if (primary == null) throw "A multi-cup suction tool needs an explicit primary working frame";
+			var contact = tool.workingFrameReference(primary);
+			var group:SceneArtifactRobotTool = {kind: "suction",
+				contact: {occurrence: prefix + "/" + contact.instanceId, connector: contact.connectorName}, channel: channel};
+			if (controls.vacuumSensor != null) group.sensor = controls.vacuumSensor;
+			return [group];
+		}
 		return [for (suction in controls.suctions) {
 			var entry:SceneArtifactRobotTool = {kind: "suction", members: members.copy(),
 				contact: {occurrence: prefix + "/" + suction.member, connector: suction.connector}, channel: channel};

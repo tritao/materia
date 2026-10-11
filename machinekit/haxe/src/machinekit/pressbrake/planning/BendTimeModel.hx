@@ -46,5 +46,5 @@ class BendTimeModel {
 		return new BendTimeBreakdown(handlingSec+(turn ? turnSec : 0),flip ? flipSec : 0,regrip ? regripSec : 0,station,backgauge,bend);
 	}
 	public static function sameGrip(a:SheetGrip,b:SheetGrip):Bool
-		return a.wall == b.wall && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA;
+		return a.wall == b.wall && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA && a.rotation == b.rotation;
 }

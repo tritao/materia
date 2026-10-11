@@ -20,15 +20,17 @@ class GripperBox {
 	}
 	public function patch(grip:SheetGrip):WallOutline {
 		var x = grip.center.x, y = grip.center.y;
-		return WallOutline.polygon([new Point2(x-width/2,y-length/2),new Point2(x+width/2,y-length/2),
-			new Point2(x+width/2,y+length/2),new Point2(x-width/2,y+length/2)]);
+		var cosine = Math.cos(grip.rotation), sine = (grip.faceA ? 1 : -1) * Math.sin(grip.rotation);
+		return WallOutline.polygon([for (point in corners())
+			new Point2(x + cosine * point.x - sine * point.y, y + sine * point.x + cosine * point.y)]);
 	}
 	/** The complete patch must be supported; checking its center would miss holes and notches. */
 	public function supported(sheet:Sheet, grip:SheetGrip):Bool
 		return OutlineBoolean.regions(patch(grip), sheet.wall(grip.wall).outline, "grip-patch").length == 0;
 	public function at(sheet:Sheet, pose:PressSheetPose, grip:SheetGrip):ConvexPrism {
-		var outline = patch(grip);
-		var points = [for (segment in outline.loops()[0]) new Vector(segment.start.x-grip.center.x, segment.start.y-grip.center.y, 0)];
+		var points = [for (point in corners()) new Vector(point.x, point.y, 0)];
 		return new ConvexPrism("gripper", points, new Vector(0,0,height)).placed(grip.frame(sheet,pose));
 	}
+	function corners():Array<Point2> return [new Point2(-width/2,-length/2),new Point2(width/2,-length/2),
+		new Point2(width/2,length/2),new Point2(-width/2,length/2)];
 }

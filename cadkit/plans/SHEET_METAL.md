@@ -488,6 +488,10 @@ table in `tools/README.md`.
   transition. It charges the preparation and retains its markers in `BendProgram`; handling
   between setups is assumed free of motion constraints at this stage. Phase C must validate
   the actual handling paths and regrip support through its robot/process adapters.
+- A grip's in-plane rotation belongs to its stock attachment, about the outward stock normal.
+  Rotate both the supported footprint and its frame; candidate bounds follow the rotated
+  footprint. A different attachment rotation requires regripping and participates in the time
+  comparison. Never hide an offset tool's roll in a robot target or infer it from a collision.
 - The finite setup domain uses installed segment/material-seam endpoint and horn-relief events, finger datums
   and the midpoints between adjacent events. Search exhaustion proves no sequence in that
   explicit domain, not infeasibility over continuous placements. Node/setup budget exhaustion
@@ -661,7 +665,7 @@ table in `tools/README.md`.
 | Tooling | Promecam style; punches straight 88° R0.6, gooseneck 88° R0.6, acute 30°; dies V8/V12/V16/V22 (single) and a 4V block; segments 10, 15, 20, 40, 50, 100, 200, 300 mm plus horns |
 | Material A | 1.5 mm mild steel, UTS 400 MPa, yield 250 MPa, E 205 GPa, density 7850 kg/m³ |
 | Material B | 1.0 mm 5052-H32 aluminium, UTS 228 MPa, yield 193 MPa, E 70 GPa (springback contrast) |
-| Cell | cobot class picked by the SM13 reach study (start `Reach1300`), vacuum gripper 200 × 100 mm with 4 cups, blank stack table, centring (squaring) table, regrip table, outfeed table, fence |
+| Cell | cobot class picked by the SM13 reach study (start `Reach1300`), provisional 18 × 18 mm contact footprint with four 8 mm cups and 200 mm flange offset, blank stack table, centring (squaring) table, regrip table, outfeed table, fence; tool dimensions assumed, holding capacity not inferred |
 
 Demo parts (all in material A unless noted):
 - **P1** L-bracket 100 × 60 × 40, one 90° bend.
@@ -1066,7 +1070,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM10 | done: typed convex-prism data and narrow collision interface; interim exact SAT checks face normals and every edge-cross-product axis. Focused collision checks pass 24 assertions; quick gate `sm10a-prism-collision` passes all five suites with unchanged engineering results. SM10b wall decomposition preserves holes/concavity and explicit arc chord error; focused checks pass 19 assertions, quick gate `sm10b-sheet-prisms` passes all five suites. SM10c bend decomposition preserves developed holes through flat, partial, loaded and zero-radius hem states with explicit mapping error; focused checks pass 66 assertions; quick gate `sm10c-bend-prisms` passes all five suites with unchanged engineering results. SM10d press-frame collision assembly derives all installed tool rows, moving machine boxes and exact open frame volumes, retaining typed owners and approximation errors; focused checks pass 73 assertions; quick gate `sm10d-collision-geometry` passes all five suites with unchanged engineering results. SM10e analytic tool-contact refinement distinguishes material overlap from tip/shoulder tangency; focused checks pass 786 assertions; serial full gate `sm10e-exact-contact-full` passes every stage, including all five quick suites, workspace, app build and project-source runtime. SM10f exact uncut bend/prism refinement supports arbitrary axes, finite widths and hollow interiors; maintained contact checks pass 1082 assertions; quick gate `sm10f-bend-obstacles` passes all five suites with unchanged original engineering results. SM10g typed material query combines exact refinement, support-gap clearance and face-inset collision certificates; sampled stroke checks every installed tool and machine volume, including clamps and explicit backgauge withdrawal; maintained checks pass 50 prism, 1748 contact and 76 geometry assertions plus checked P2 withdrawal/collision/travel outcomes. Quick gate `sm10g-stroke-material` passes all five suites with unchanged engineering results. SM10h exact wall/prism refinement retains curved boundaries, holes and finite thickness at arbitrary orientation; typed GripCheck with an explicit gripper box checks full patch support and physical clearance through withdrawal/stroke, without exempting the gripped wall; 160 maintained grip assertions pass. Quick gate `sm10h-grip-geometry` passes all five suites with unchanged engineering results (52 prism, 1748 contact, 76 geometry assertions). SM10i: finite event candidates include seam and tool ends, horn transitions and finger datums; typed best-first search uses admissible bend/flip time bounds, explicit node/setup budgets and retained physical failure witnesses. Immutable `BendPreparation` derives each program step, checked withdrawal/regrip/flip cost and fresh final state. `GripCheck` returns ordered typed candidate outcomes, and the geometric checker shares per-setup stroke geometry across grips. Maintained checks plan P1-P5: P3 flips, P4 ends on gooseneck, P5 uses gapped V12 rows without horns in order 2,4,1,3 (22.0915 s); both orders of the negative fixture report physical collision witnesses. Final quick gate `sm10i-sequence-search-own-cadkit` passes all five suites: 7602 sheet assertions, ProjectKit 215, ManufacturingKit 54; press-brake checks include 101355 tool-support, 1751 contact, 76 collision-geometry and 164 grip assertions. All 11 original MachineKit engineering/diagnostic rows match baseline. No casts or saved-format changes. SM10j backend catch-up done: local main CL2–CL4 picked up; Coal replaces the interim SAT, returning certified directional clearance and validated signed penetration in mm. The maintained prism fixtures pass 58 assertions; final quick gate `sm10-coal-certificate-quick` passes all five kits, with P1–P5 times unchanged. Full gate and corrected world/press rechecks are recorded below, including upstream failures. | eeda1886e; cc0545645; 720ca4b49; 8d7b48ea6; 67c493959; 5067f196a; 9b7bcea80; 71f1d7fec; 0fd9ea94e |
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
-| SM13 | in progress: prerequisites SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7` after the explicitly authorised fast-forward. Development stays in the sheet-metal worktree. Typed measured-ram follow targets pass 296 signed/reversed/stock-face poses; the execution-plan stream tracks the assembled cobot with 0.07558 mm maximum deviation in the isolated reachable-target fixture. Quick gate `sm13-follow-groundwork` passes all five kits with P1–P5 and compared router/CoreXY summaries unchanged. Typed cabinet wiring and native analog delivery now pass focused checks; full gate `sm13-wired-follow-full` passes its quick suites and retains documented workspace/app baseline failures. Both measured finger contacts are exposed independently; full cell reach, registration motion/startup, mission and MuJoCo cycle acceptance remain pending | follow, wired-image and registration-feedback checkpoints |
+| SM13 | in progress: prerequisites SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7` after the explicitly authorised fast-forward. Development stays in the sheet-metal worktree. Typed measured-ram follow targets pass 296 signed/reversed/stock-face poses; the execution-plan stream tracks the assembled cobot with 0.07558 mm maximum deviation in the isolated reachable-target fixture. Quick gate `sm13-follow-groundwork` passes all five kits with P1–P5 and compared router/CoreXY summaries unchanged. Typed cabinet wiring and native analog delivery now pass focused checks; full gate `sm13-wired-follow-full` passes its quick suites and retains documented workspace/app baseline failures. Both measured finger contacts are exposed independently. The mounted four-cup tool passes saved-scene and exact component-volume checks; explicit grip rotation and conservative tool hulls admit all nine P1–P4 bends. The selected geometry-only P1 program fails the arm screen near the torsion bar, so robot reach must participate in grip selection. Full cell reach, registration motion/startup, mission and MuJoCo cycle acceptance remain pending | follow, wired-image, registration-feedback and mounted-tool checkpoints |
 | SM14 | blocked: requires the SM13 one-bend cell | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
@@ -2358,3 +2362,41 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   output channels against the sampled PLC image; all bend, return and fault assertions pass
   with unchanged 54 samples, released angle and timing results. This is an intermediate
   checkpoint; final SM13 still requires the full gate and all RobotKit restructure stages.
+
+- SM13 mounted-tool checkpoint: the four physical cups share an explicit central working
+  frame and one valve channel. `RobotScene` requires that frame for a multi-cup suction group;
+  a single cup retains its existing contact. `sm13-tool-scene-roundtrip.log` passes the saved
+  scene round trip, cup-plane and exact OCCT component-volume checks, 296 follow target poses,
+  112 PLC assertions and the unchanged 0.0755775424 mm isolated runtime deviation.
+- The original assumed 200 x 100 mm gripper cannot fit the reference parts' usable walls.
+  The current study uses four assumed 8 x 8 mm cups at 10 mm pitch in both directions, an
+  18 x 18 mm contact footprint, a 5 mm carrier, 5 mm bridge and 200 mm flange offset. The
+  service plate's transverse dimension derives from the actual flange adapter. Service hardware
+  runs along the bridge axis: a transverse service layout swung the valve/ejector toward the
+  bed during folding. These are simulation design assumptions, not inferred holding ratings.
+- The cell study checks every mounted tool component with enclosing CAD-mesh hulls and an
+  explicit 0.1 mm tessellation error, before the bend sequencer accepts a grip. Press clearance
+  is the ordinary 5 mm margin; stock retains half the explicit 1 mm suction gap, with all
+  component/stock pairs participating. The first sample includes the backgauge withdrawal
+  positions. Grip rotation is part of the typed attachment and its supported footprint,
+  candidate bounds, follow frame and regrip comparison; the finite cell domain tests quarter
+  turns. Native object IDs are mapped explicitly to diagnoses, including the failed component
+  pair and rotation; they are not array indexes.
+- `sm13-reach-axial-services.log` plans all nine bends of P1-P4 with the mounted tool. P1 uses
+  the standard station; P2 uses the existing raised V12 block; P3/P4 use the gooseneck with an
+  assumed 75 mm V12 block. Phase-B reference fixtures are unchanged. The subsequent arm screen
+  rejects the selected P1 top-face program against the torsion bar for both cobot classes in
+  the declared grid. It does not prove that other grips are unreachable: robot reach must
+  participate through `GripCheck`, rather than selecting a geometry-only program first.
+  Tables, fence, riser, registration/handling paths and the complete cell cycle remain pending.
+- Haxeon issue at pin `8521d494`: `PackageResolver.resolveDirectory` accepts an absolute
+  `native.cmake.source`, but `src/build/native/NativeCMakeProvider.hx` lines 26 and 151 prefix
+  the package root unconditionally. The initial diagnostic manifest consequently configured
+  a nonexistent doubled path. The maintained `machinekit/tests/haxeon.bending-reach.json`
+  uses relative paths; no compiler or submodule change was made.
+
+- Mounted-tool quick gate `sm13-tool-reach-checkpoint` passes all five kits: SheetMetalSmoke
+  7619 assertions, ProjectKit 275, ManufacturingKit 54 and MachineKit smoke. P1–P5 predicted
+  times and the compared router/CoreXY summaries match `sm13-follow-groundwork`. This is a
+  checkpoint, not full SM13 cell acceptance; final SM13 still needs the full gate and all
+  RobotKit restructure stages.

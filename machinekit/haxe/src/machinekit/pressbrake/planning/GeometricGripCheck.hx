@@ -18,8 +18,11 @@ class GeometricGripCheck implements GripCheck {
 		material = new PressMaterialQuery(prisms); contact = new PressContactQuery();
 	}
 	/** Deterministic finite candidates are filtered by full patch support, including interior holes. */
-	public function candidates(sheet:Sheet):Array<SheetGrip> {
+	public function candidates(sheet:Sheet, ?rotations:Array<Float>):Array<SheetGrip> {
 		var result:Array<SheetGrip> = [];
+		var angles = rotations == null ? [0.0] : rotations;
+		for (angle in angles) if (!Math.isFinite(angle))
+			throw new SheetDiagnosis("press.grip-rotation", "Grip candidate rotations must be finite radians");
 		for (wall in sheet.walls()) {
 			var lowX = Math.POSITIVE_INFINITY, lowY = Math.POSITIVE_INFINITY;
 			var highX = Math.NEGATIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
@@ -27,13 +30,16 @@ class GeometricGripCheck implements GripCheck {
 				lowX = Math.min(lowX,point.x); highX = Math.max(highX,point.x);
 				lowY = Math.min(lowY,point.y); highY = Math.max(highY,point.y);
 			}
-			lowX += envelope.width/2; highX -= envelope.width/2;
-			lowY += envelope.length/2; highY -= envelope.length/2;
-			if (highX < lowX || highY < lowY) continue;
-			var xs = coordinates(lowX,highX), ys = coordinates(lowY,highY);
-			for (x in xs) for (y in ys) for (face in [true,false]) {
-				var grip = new SheetGrip(wall.id,new Point2(x,y),face);
-				if (envelope.supported(sheet,grip)) result.push(grip);
+			for (angle in angles) {
+				var cosine = Math.abs(Math.cos(angle)), sine = Math.abs(Math.sin(angle));
+				var halfX = (envelope.width * cosine + envelope.length * sine) / 2;
+				var halfY = (envelope.width * sine + envelope.length * cosine) / 2;
+				if (highX - halfX < lowX + halfX || highY - halfY < lowY + halfY) continue;
+				var xs = coordinates(lowX + halfX,highX - halfX), ys = coordinates(lowY + halfY,highY - halfY);
+				for (x in xs) for (y in ys) for (face in [true,false]) {
+					var grip = new SheetGrip(wall.id,new Point2(x,y),face,angle);
+					if (envelope.supported(sheet,grip)) result.push(grip);
+				}
 			}
 		}
 		return result;

@@ -32,7 +32,7 @@ private class ReachableFollowTarget implements BendFollowTarget {
 class BendFollowRuntimeChecks {
 	public static function main():Void {
 		BendFollowChecks.run();
-		checkTool();
+		BendingVacuumToolChecks.run();
 		PressBrakeDeviceChecks.run();
 		PressBrakeInterfaceTests.run();
 		var source = new CobotArm(Reach1300);
@@ -101,25 +101,5 @@ class BendFollowRuntimeChecks {
 		follow.dispose();
 		harness.dispose();
 		trace('Bend follow runtime passed: maximum deviation ${worst * 1000} mm');
-	}
-	static function checkTool():Void {
-		var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
-		var warnings = tool.validate();
-		var controls = machinekit.robot.EndEffectorControls.derive(tool, "arm/tool");
-		if (controls.suctions.length != 4 || controls.vacuumChannel() != "arm/tool/ejector.enable")
-			throw "Bending tool must derive its four cup contacts and shared vacuum channel";
-		var solved = tool.solvedPoses();
-		var contact = tool.mountTFrame("contact").raw();
-		for (cup in controls.suctions) {
-			var pose = solved.get(cup.member);
-			if (pose == null) throw "Bending tool lost a cup placement";
-			var local = materia.assembly.AssemblyFrames.compose(pose,
-				tool.memberConnectorFrame(cup.member, cup.connector));
-			var mount = tool.solve().mountWorld;
-			var frame = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(mount), local);
-			var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(contact), frame);
-			if (Math.abs(relative.y) > 1e-9)
-				throw "Four cup contacts must share the central TCP contact plane";
-		}
 	}
 }
