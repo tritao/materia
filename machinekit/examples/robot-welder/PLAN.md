@@ -4442,3 +4442,25 @@ one arc-loss restart, no crater-dropout restart, controlled missing/stale/no-arc
 and clearance failures ending at observed native rest with the arc off,
 3.100055 mm minimum clearance, and two checked runs with two ignitions.
 Real six-axis completion and the remaining milestone gates are pending.
+
+### P5 measured support cannot bridge unobserved gaps (2026-10-11)
+
+The same-surface derivative retry reaches 39.883 mm, then safely rejects a
+1.110 mm competing root. The diagnostic now preserves the exact R32F depth
+bytes, camera pose, calibration and delivered stripe packet. The replay tool
+accepts only diagnostic format version 1 and verifies that those depth bytes
+reproduce every recorded stripe sample before estimating the root.
+
+The raw replay isolates the cause in ProcessKit, rather than depth extraction:
+one legitimate bead-surface return was connected to five beam-face returns
+more than 40 mm away. Their near-collinear directions manufactured a six-sample
+face with a 43 mm span. Spatial connectivity must require both direction and
+bounded distance. Face-support edges now obey the sensor calibration's declared
+surface-step bound; distant returns cannot establish local measured support.
+The correction, ambiguity, residual and hidden-root limits remain unchanged.
+
+A small pure regression reproduces the 1.110 mm false root before the repair
+and passes afterward. All 71 ProcessKit estimation/clock checks pass, including
+genuine competing-root rejection. Exact replay of the 758-point live packet
+now returns one root with 0.009761 mm correction and 0.001113 mm residual.
+The next six-axis completion retry and the remaining P5 gates are pending.

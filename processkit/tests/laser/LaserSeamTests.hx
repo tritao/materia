@@ -126,6 +126,19 @@ class LaserSeamTests {
         ordering,identity,nominal,tangent,a,b).correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00005,
         "Spatial face support survives interleaved parallel clutter and changes of ordering axis");
     }
+    var disconnected:Array<LaserPoint> = [];
+    for(index in 0...80) {
+      disconnected.push(new LaserPoint(0.2,0.0045+index*0.00015,0));
+      disconnected.push(new LaserPoint(0.2065+index*0.0001,0,0));
+    }
+    // A bead return and five distant face returns must not manufacture a
+    // six-sample face across an unobserved 40 mm gap.
+    disconnected.push(new LaserPoint(0.201188,0.002894,0));
+    for(y in [-0.04095,-0.04120,-0.04151,-0.04176,-0.04233])
+      disconnected.push(new LaserPoint(0.2,y,0));
+    check(fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",disconnected),
+      calibration,identity,nominal,tangent,new Vec3(1,0,0),new Vec3(0,1,0)).correction.norm()<0.0001,
+      "Disconnected bead and surrounding-face returns cannot manufacture continuous face support");
     rejected=false;
     try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",[for(point in deposited)if(point.y>0)point]),
       calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;

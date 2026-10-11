@@ -91,7 +91,7 @@ class LaserSeamEstimator {
     var rejectedUncertainty=Math.POSITIVE_INFINITY;
     var cameraNominal=captureToWork.inverse().transformPoint(nominalPoint);
     var association={u:cameraNominal.dot(uAxis),v:cameraNominal.dot(vAxis)};
-    var supports=faceSupports(measured,expectedA,expectedB);
+    var supports=faceSupports(measured,expectedA,expectedB,calibration.maxSurfaceStepMeters);
     var tracesA:Array<FaceTrace> = [],tracesB:Array<FaceTrace> = [];
     for(points in supports.a)for(trace in traces(points,expectedA,association))tracesA.push(trace);
     for(points in supports.b)for(trace in traces(points,expectedB,association))tracesB.push(trace);
@@ -138,18 +138,19 @@ class LaserSeamEstimator {
 
   /** Spatial neighbours supply face direction evidence, independently of the
    * camera's ordering axis. Each sample belongs to at most one face family.
-   * Local connected support keeps parallel surrounding surfaces separate. */
-  function faceSupports(points:Array<ProfilePoint>,a:ProfilePoint,b:ProfilePoint):{
+   * Connections obey the sensor's declared surface-step bound: direction
+   * agreement alone cannot bridge unobserved gaps in surrounding geometry. */
+  function faceSupports(points:Array<ProfilePoint>,a:ProfilePoint,b:ProfilePoint,maxSurfaceStep:Float):{
       a:Array<Array<ProfilePoint>>,b:Array<Array<ProfilePoint>>} {
     var labels=[for(_ in points)-1],parents=[for(index in 0...points.length)index];
     var neighbours:Array<Array<Int>> = [],cosine=Math.cos(limits.maxNormalAngle);
-    var threshold=cosine*cosine,count=limits.minFaceSamples-1;
+    var threshold=cosine*cosine,count=limits.minFaceSamples-1,maximum=maxSurfaceStep*maxSurfaceStep;
     for(index in 0...points.length) {
       var left:Array<{index:Int,distance:Float}> = [],right:Array<{index:Int,distance:Float}> = [];
       for(other in 0...points.length) {
         if(index==other)continue;
         var du=points[other].u-points[index].u,dv=points[other].v-points[index].v,squared=du*du+dv*dv;
-        if(squared<1e-10)continue;
+        if(squared<1e-10 || squared>maximum)continue;
         var na=dv*a.u-du*a.v,nb=dv*b.u-du*b.v;
         if(na*na>=threshold*squared)insertNeighbour(left,other,squared,count);
         else if(nb*nb>=threshold*squared)insertNeighbour(right,other,squared,count);

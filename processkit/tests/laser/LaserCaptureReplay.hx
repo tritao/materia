@@ -13,14 +13,25 @@ class LaserCaptureReplay {
   static function main():Int {
     if (Sys.args().length != 1 && Sys.args().length != 2) throw "Supply a recorded CAD laser capture and optional requested leg in metres";
     var data:Dynamic = haxe.Json.parse(sys.io.File.getContent(Sys.args()[0]));
+    if(data.format!="materia.laser-diagnostic" || data.version!=1)throw "Unsupported laser diagnostic format";
     var values:Array<Array<Float>> = cast data.points;
     var position:Array<Float> = cast data.cameraPosition;
     var rotation:Array<Float> = cast data.cameraRotation;
     var camera = new Transform3(vector(position),new Quat(rotation[0],rotation[1],rotation[2],rotation[3]));
     var normal:Array<Float> = cast data.calibration.normal;
     var axis:Array<Float> = cast data.calibration.axis;
-    var calibration = new LaserCalibration(256,64,0.4,0.02,0.25,point(normal),
-      cast data.calibration.offset,point(axis),0.01);
+    var calibration = new LaserCalibration(cast data.calibration.width,cast data.calibration.height,
+      cast data.calibration.fovY,cast data.calibration.nearMeters,cast data.calibration.farMeters,point(normal),
+      cast data.calibration.offset,point(axis),cast data.calibration.maxSurfaceStepMeters);
+    var reconstructed=new sensorkit.DepthLaserProfiler(calibration).observe(sys.io.File.getBytes(cast data.rawDepth),
+      "replay",cast data.sequence,cast data.captureTime,cast data.deliveryTime,cast data.clock).points;
+    if(reconstructed.length!=values.length)throw "Recorded depth does not reproduce the rejected profile";
+    for(index in 0...values.length) {
+      var expected=values[index],actual=reconstructed[index];
+      if(Math.abs(actual.x-expected[0])+Math.abs(actual.y-expected[1])+Math.abs(actual.z-expected[2])>1e-12)
+        throw "Recorded depth does not reproduce the rejected profile";
+    }
+    Sys.println('Raw depth reproduces ${reconstructed.length} measured stripe points');
     var profile = new LaserProfile("replay",cast data.sequence,cast data.captureTime,
       cast data.deliveryTime,cast data.clock,[for (value in values) point(value)]);
     var segments:Array<Dynamic> = cast data.segments;
