@@ -102,7 +102,7 @@ class PressBrakeInterface {
 			alarm == None && phase == Idle && input.atTop && input.decompressed &&
 				input.axesInPosition && input.depthStopInPosition && input.programStep == input.configuredStep,
 			input.axesInPosition, input.atTop, owned, input.atBottom, input.decompressed,
-			owned || phase == Opening, input.ramPositionMm);
+			owned || phase == Opening, input.ramPositionMm, input.fingerLeft, input.fingerRight);
 	}
 
 	/** Hosting faults enter the same latched hold state as an interlock failure. */

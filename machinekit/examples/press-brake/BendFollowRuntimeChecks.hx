@@ -34,6 +34,7 @@ class BendFollowRuntimeChecks {
 		BendFollowChecks.run();
 		checkTool();
 		PressBrakeDeviceChecks.run();
+		PressBrakeInterfaceTests.run();
 		var source = new CobotArm(Reach1300);
 		var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(
 			AssemblyPreview.scene(source, "follow-arm")));

@@ -13,6 +13,8 @@ class PressBrakeOutputs {
 	public final decompressed:Bool;
 	public final retractBackgauge:Bool;
 	public final ramPositionMm:Float;
+	public final fingerLeft:Bool;
+	public final fingerRight:Bool;
 
 	public function new(phase:PressBrakePhase,
 		alarm:PressBrakeAlarm,
@@ -24,7 +26,9 @@ class PressBrakeOutputs {
 		atBottom:Bool,
 		decompressed:Bool,
 		retractBackgauge:Bool,
-		ramPositionMm:Float) {
+		ramPositionMm:Float,
+		fingerLeft:Bool,
+		fingerRight:Bool) {
 		this.phase = phase;
 		this.alarm = alarm;
 		this.command = command;
@@ -36,5 +40,6 @@ class PressBrakeOutputs {
 		this.decompressed = decompressed;
 		this.retractBackgauge = retractBackgauge;
 		this.ramPositionMm = ramPositionMm;
+		this.fingerLeft = fingerLeft; this.fingerRight = fingerRight;
 	}
 }

@@ -219,6 +219,8 @@ class PressBrakeControllerPlayer implements SessionMember {
   }
 
   function publish(image:PressBrakeOutputs):Void {
+    robot.runtime.writeDigitalOutput(PressBrakeChannels.FINGER_LEFT, image.fingerLeft);
+    robot.runtime.writeDigitalOutput(PressBrakeChannels.FINGER_RIGHT, image.fingerRight);
     robot.runtime.writeDigitalOutput(PressBrakeChannels.READY, image.ready);
     robot.runtime.writeDigitalOutput(PressBrakeChannels.BACKGAUGE_IN_POSITION, image.backgaugeInPosition);
     robot.runtime.writeDigitalOutput(PressBrakeChannels.AT_TOP, image.atTop);
@@ -240,7 +242,7 @@ class PressBrakeControllerPlayer implements SessionMember {
     if (measured != null) {
       outputs = new PressBrakeOutputs(Fault, logic.alarm, Hold, false,
         measured.backgaugeInPosition, measured.atTop, false, measured.atBottom,
-        measured.decompressed, false, measured.ramPositionMm);
+        measured.decompressed, false, measured.ramPositionMm, measured.fingerLeft, measured.fingerRight);
       if (nativeReady) publish(outputs);
     }
     if (measured == null || !nativeReady) {

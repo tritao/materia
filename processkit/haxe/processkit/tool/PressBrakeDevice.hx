@@ -6,6 +6,8 @@ import processkit.pressbrake.PressBrakeRobotRequest;
 
 /** The wired press image, without an inferred PLC phase or a fabricated ram reading. */
 class PressBrakeFeedback {
+	public final fingerLeft:Bool;
+	public final fingerRight:Bool;
 	public final ready:Bool;
 	public final backgaugeInPosition:Bool;
 	public final atTop:Bool;
@@ -17,7 +19,8 @@ class PressBrakeFeedback {
 	public final ramPositionMm:Float;
 
 	public function new(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool,
-		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float) {
+		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool) {
+		this.fingerLeft = fingerLeft; this.fingerRight = fingerRight;
 		this.ready = ready; this.backgaugeInPosition = backgaugeInPosition;
 		this.atTop = atTop; this.clamping = clamping; this.atBottom = atBottom;
 		this.decompressed = decompressed; this.alarm = alarm; this.alarmCode = alarmCode;
@@ -43,7 +46,8 @@ class PressBrakeDevice {
 		return new PressBrakeFeedback(digital(input, PressBrakeChannels.READY),
 			digital(input, PressBrakeChannels.BACKGAUGE_IN_POSITION), digital(input, PressBrakeChannels.AT_TOP),
 			digital(input, PressBrakeChannels.CLAMPING), digital(input, PressBrakeChannels.AT_BOTTOM),
-			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), Std.int(code), ram);
+			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), Std.int(code), ram,
+			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT));
 	}
 
 	public function request(image:PressBrakeRobotRequest):Void {

@@ -5,6 +5,8 @@ import robotkit.execution.ProcessEventValue;
 
 /** Press-side process outputs. Ram travel is millimetres downward from measured top. */
 class PressBrakeChannels {
+	public static inline final FINGER_LEFT = "press.finger_left";
+	public static inline final FINGER_RIGHT = "press.finger_right";
 	public static inline final READY = "press.ready";
 	public static inline final BACKGAUGE_IN_POSITION = "press.backgauge_in_position";
 	public static inline final AT_TOP = "press.at_top";
@@ -39,7 +41,7 @@ class PressBrakeChannels {
 	}
 
 	public static function declarations():Array<ProcessChannelDeclaration> {
-		var result = [for (id in [READY, BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED])
+		var result = [for (id in [READY, BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED, FINGER_LEFT, FINGER_RIGHT])
 			new ProcessChannelDeclaration(id, Digital(false), true)];
 		// A stopped controller reports a runtime alarm through the native safe-output image.
 		result.push(new ProcessChannelDeclaration(ALARM, Digital(true), true));

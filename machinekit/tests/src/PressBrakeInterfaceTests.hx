@@ -55,6 +55,14 @@ class PressBrakeInterfaceTests {
 		var output = tick(fsm, image);
 		check(output.ready && output.atTop && output.backgaugeInPosition && output.ramPositionMm == 0,
 			"idle publishes the complete observed image");
+		image.fingerLeft = true; image.fingerRight = false;
+		output = tick(fsm, image);
+		check(output.ready && output.fingerLeft && !output.fingerRight,
+			"machine readiness does not fabricate both registration contacts");
+		image.fingerLeft = false; image.fingerRight = true;
+		output = tick(fsm, image);
+		check(output.ready && !output.fingerLeft && output.fingerRight,
+			"the controller preserves each measured finger independently");
 		for (condition in 0...9) {
 			image = new PressImage(); fsm = fresh(); image.requestStroke = true;
 			switch condition {
