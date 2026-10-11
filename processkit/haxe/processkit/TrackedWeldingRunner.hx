@@ -71,6 +71,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   var normalFeedRestored:Bool = true;
   var pendingRuns:Array<WeldPlan> = [];
   var recoveringEntry:Bool = false;
+  var schedule:Null<WeldTrackingSchedule> = null;
+  var depositionEpoch:Float = 0.0;
   public static inline var ALIGNMENT_TIMEOUT:Float = 5.0;
   /** The mounted profiler must retain its authored transverse sheet orientation. */
   public static final ORIENTATION_POLICY:OrientationPolicy = OrientationPolicy.Interpolated;
@@ -122,6 +124,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     var began=Sys.time(),before=group.numericSolveCount();
     var selection=checked.checked(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);
     original=selection.problem;problem=selection.problem;
+    replaceSchedule(selection.problem,selection.curves);
     var program=new WeldPathProgram(selection.problem,selection.curves,channels);
     distance=0.0;lastCorrection=Vec3.zero();
     var parameters=selection.problem.plan.parameters,travel=parameters.travelSpeed;
@@ -179,20 +182,23 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
           }
           process.update(distance);
           if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
-          if(sequence.completed){phase=Depositing;normalFeedRestored=!recoveringEntry;}
+          if(sequence.completed){depositionEpoch=Int64.toFloat(tracking.servo.nowNs())*1e-9;phase=Depositing;normalFeedRestored=!recoveringEntry;}
         case Depositing:
+          var timed:WeldTrackingSchedule=cast schedule;
+          var elapsed=Int64.toFloat(tracking.servo.nowNs())*1e-9-depositionEpoch;
+          distance=timed.distanceAt(elapsed);
           process.update(distance);
           if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
           if(!normalFeedRestored && distance>=overlapEnd) {
             tracking.servo.queueEvents([new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),channels.wireSpeed,
               robotkit.execution.ProcessEventValue.Analog(selected.plan.parameters.wireSpeed))]);normalFeedRestored=true;
           }
-          var atEnd=distance>=selected.fullSeamLength;
+          var atEnd=elapsed>=timed.durationSeconds;
           var result=track(distance,atEnd?0.0:selected.plan.parameters.travelSpeed);
           var batch=eventSource();if(batch.overflow)throw "Tracked welding output records were lost";
           if(atEnd) {
             if(result!=null && result.atTarget){sequence.start(WeldEngagementPolicy.crater(selected.plan.parameters,channels));phase=Crater;}
-          }else distance=Math.min(selected.fullSeamLength,distance+selected.plan.parameters.travelSpeed*dtSeconds);
+          }
         case Crater:
           // A supply fault after the deposited path does not travel the seam again.
           track(distance,0.0);sequence.update(eventSource());
@@ -217,6 +223,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
             var began=Sys.time(),before=group.numericSolveCount();
             var choice=WeldingPlanRunner.selectProblem(checked.compiler,clearance,resumed,positions(),configuration);
             problem=resumed;distance=resumed.startDistance;overlapEnd=process.interruptedAt;
+            replaceSchedule(resumed,choice.curves);
             pendingApproach=new WeldPathProgram(resumed,choice.curves,channels,process.interruptedAt);
             planningSeconds+=Sys.time()-began;planningIkSolves+=group.numericSolveCount()-before;
             launchApproach();
@@ -255,7 +262,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
       }
       offset+=primitive.length();
     }
-    var result=tracking.update(reference,tangent,joint.faceA,joint.faceB,linear,angular,root);
+    var timed=schedule;
+    var following=phase==Depositing;
+    var elapsed=Int64.toFloat(tracking.servo.nowNs())*1e-9-depositionEpoch;
+    var future:Float->processkit.WeldTrackingMotion.WeldTrackingReference=following && timed!=null ?
+      (advance->timed.referenceAt(elapsed+advance)) : (advance->({pose:reference,linear:linear,angular:angular}));
+    var result=tracking.update(reference,tangent,joint.faceA,joint.faceB,linear,angular,root,future);
     if(tracking.failure!=null)throw tracking.failure;
     if(result!=null)lastCorrection=result.correction;
     return result;
@@ -297,7 +309,13 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     try motion.abort() catch(_:Dynamic) {}
     failureMessage=message;phase=Failed;
   }
-  public function dispose():Void {abort();tracking.servo.dispose();}
+  function replaceSchedule(problem:WeldPathProblem,curves:Array<motionkit.planner.JointPathSamples>):Void {
+    var old=schedule;if(old!=null)old.dispose();schedule=null;
+    schedule=new WeldTrackingSchedule(problem,curves,checked.compiler,group);
+  }
+  public function dispose():Void {
+    abort();tracking.servo.dispose();var old=schedule;if(old!=null)old.dispose();schedule=null;
+  }
   function positions():Array<Float> {
     var values=motion.robot.snapshot().positions;return [for(index in group.jointIndices())values.get(index)];
   }

@@ -10,6 +10,8 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
 
+typedef WeldTrackingReference={pose:Transform3,linear:Vec3,angular:Vec3};
+
 class WeldTrackingTick {
   public final capture:LaserProfileCapture;
   public final correction:Vec3;
@@ -89,7 +91,8 @@ class WeldTrackingMotion {
   /** Zero feed aligns the measured start; deposition supplies the intended
    * feed and full orientation. MotionKit enforces joint velocity/acceleration. */
   public function update(reference:Transform3,tangent:Vec3,faceA:Vec3,faceB:Vec3,
-      linearFeed:Vec3,angularFeed:Vec3,?jointReference:Vec3):Null<WeldTrackingTick> {
+      linearFeed:Vec3,angularFeed:Vec3,?jointReference:Vec3,
+      ?plannedReference:Float->WeldTrackingReference):Null<WeldTrackingTick> {
     if(failure!=null)return null;
     if(!active)throw "Tracking motion has not acquired the arm";
     try {
@@ -112,8 +115,22 @@ class WeldTrackingMotion {
       var rotation=rotationError(reference.rotation,actual.rotation);
       var linear=linearFeed.add(bounded(error.scale(POSITION_GAIN),MAX_FEEDBACK_SPEED));
       var angular=angularFeed.add(bounded(rotation.scale(ORIENTATION_GAIN),MAX_FEEDBACK_ANGULAR_SPEED));
-      var rejected=servo.command(new Twist6(linear.x,linear.y,linear.z,angular.x,angular.y,angular.z),
-        ++sequence,nowNs+Int64.fromFloat(COMMAND_LIFETIME*1e9));
+      var deadline=nowNs+Int64.fromFloat(COMMAND_LIFETIME*1e9);
+      var future=plannedReference;
+      var correction=measured.correction;
+      var followingError=[for(i in 0...indices.length)q[i]-snapshot.setpointPositions.get(indices[i])];
+      var rejected=future==null ? servo.command(new Twist6(linear.x,linear.y,linear.z,angular.x,angular.y,angular.z),
+        ++sequence,deadline) : servo.follow((planned,advance,period)-> {
+          var desired=future(advance);
+          // ServoPlan ramps from the queued velocity to the requested velocity
+          // over this period. Its target feed belongs to the interval's end.
+          var endFeed=future(advance+period);
+          var predicted=servo.manipulator.tcpPose([for(i in 0...planned.length)planned[i]+followingError[i]]);
+          var feedback=bounded(desired.pose.translation.add(correction).sub(predicted.translation).scale(POSITION_GAIN),MAX_FEEDBACK_SPEED);
+          var spin=bounded(rotationError(desired.pose.rotation,predicted.rotation).scale(ORIENTATION_GAIN),MAX_FEEDBACK_ANGULAR_SPEED);
+          var move=endFeed.linear.add(feedback),turn=endFeed.angular.add(spin);
+          return new Twist6(move.x,move.y,move.z,turn.x,turn.y,turn.z);
+        },++sequence,deadline);
       if(rejected!=null)throw 'Tracking servo command rejected: $rejected';
       servo.update();
       return new WeldTrackingTick(packet,measured.correction,error.norm(),rotation.norm(),

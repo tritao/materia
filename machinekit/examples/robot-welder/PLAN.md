@@ -4464,3 +4464,38 @@ and passes afterward. All 71 ProcessKit estimation/clock checks pass, including
 genuine competing-root rejection. Exact replay of the 758-point live packet
 now returns one root with 0.009761 mm correction and 0.001113 mm residual.
 The next six-axis completion retry and the remaining P5 gates are pending.
+
+### P5 endpoint timing and queued-state feedback (2026-10-11)
+
+With bounded spatial support, the six-axis retry deposits the full 40 mm.
+At 418.37 seconds it rejects missing original faces: the exact delivered depth
+capture places its sheet 40.227 mm along a seam ending at 40 mm. This is a
+motion endpoint failure, not grounds for weaker measured face acceptance.
+
+The old controller advanced a constant-speed reference until the endpoint,
+then dropped feed abruptly. It also appended feedback derived from the current
+posture to a stream already queued two periods ahead. MotionKit now offers a
+generic state-aware servo command: each chunk evaluates its controller with
+that chunk's arm posture, execution lead and control period. Constant twists,
+deadlines, certified braking, drive checks and exclusive output ownership retain
+their existing contracts.
+
+ProcessKit retains MotionKit timing of the already checked weld sections,
+including exact stops and authored speed caps, joint and coupled motor limits.
+Distance uses that time law; queued references and their feed come from its
+lowered joint trajectory and encoder kinematics. The feedback includes the
+observed joint following error. Because each streamed chunk ramps to its target
+velocity, feed is evaluated at the interval end, while position feedback uses
+the interval-start reference. Transverse root correction still comes exclusively
+from fresh measured laser profiles. Recovery retimes its checked remaining path;
+retained native timing maps and trajectories are disposed with their owner.
+
+Validation: the focused MotionKit servo suite passes 1,981 assertions on runtime
+and virtual-device streams. Rendered-depth integration passes all tracking,
+fault, clearance and checked-run handoff cases. Endpoint overshoot is 0.002499 mm
+(previous start-of-interval feed sampling produced 0.048737 mm). Live 20 micrometre
+noise error is 0.027242 mm, offset error 0.000309 mm, weave peak-to-peak 2.003120 mm,
+and minimum clearance 3.062565 mm. Arc loss has one restart; crater dropout has
+none. This changes tracked acceleration/deceleration timing by design rather
+than imposing a constant-speed endpoint step. The next actual six-axis retry
+and the remaining P5 milestone gates are pending.

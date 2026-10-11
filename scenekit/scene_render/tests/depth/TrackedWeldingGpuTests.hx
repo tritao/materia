@@ -84,7 +84,7 @@ class TrackedWeldingGpuTests {
       startDwell:0.15,craterDwell:0.10,burnback:0.05};
     var plan=new WeldPlan([new WeldSegment(start,stop,"rendered joint",new Vec3(1,0,0),joint)],parameters);
     var supply=new WeldArcModel({maxCurrentA:350.0,efficiency:0.88,wireDiameterMm:1.2,stickoutMm:15.0});
-    var phases=new Map<String,Bool>(),moved=false,maximumError=0.0,sawArcDuringRelease=false;
+    var phases=new Map<String,Bool>(),moved=false,maximumError=0.0,endpointOvershoot=0.0,sawArcDuringRelease=false;
     function pose():Transform3 return arm.tcpPose([for(i in 0...3)robot.snapshot().positions.get(i)]);
     runner.run(plan);
     for(_ in 0...2000) {
@@ -104,6 +104,8 @@ class TrackedWeldingGpuTests {
       check(!(runner.motion.running && runner.tracking.ownsMotion()),"Checked and tracking motion owners must never overlap");
       if(runner.phaseName()=="Releasing" && commandedArc && wire==0.0)sawArcDuringRelease=true;
       harness.step(Int64.ofInt(++tick));
+      if(["Depositing","Crater","Releasing"].indexOf(runner.phaseName())>=0)
+        endpointOvershoot=Math.max(endpointOvershoot,pose().translation.z-stop.translation.z);
       if(runner.phaseName()=="Depositing") {
         if(runner.distance>0.004 && !moved) {
           var change=scene.beginTransaction();change.setTransform(node,Transform.identity().translated(0.001,0,0));change.commit();
@@ -118,6 +120,9 @@ class TrackedWeldingGpuTests {
     for(phase in ["Approaching","Aligning","Igniting","Depositing","Crater","Releasing","Exiting","Done"])
       check(phases.exists(phase),'Tracked welding must execute phase $phase');
     check(moved && maximumError<0.0001,'Tracked welding must follow the live rendered displacement: ${maximumError*1000} mm');
+    check(endpointOvershoot<processkit.WeldTrackingMotion.POSITION_TOLERANCE,
+      'Tracked endpoint must settle within its declared position tolerance: ${endpointOvershoot*1000} mm');
+    Sys.println('Tracked timed endpoint overshoot: ${endpointOvershoot*1000} mm');
     check(!switch runtime.channelValue(channels.arc) {case Digital(value):value;default:false;},
       "Completed tracked welding must leave the native arc command off");
     check(runner.tracking.atRest() && runner.restarts()==0,"Completed tracked welding must be clear, stopped and without unnecessary restart");
