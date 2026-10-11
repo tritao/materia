@@ -4349,3 +4349,22 @@ window's roll. It changes neither rendered depths nor measured surface offsets.
 Replaying the exact saved point cloud with that axis gives one root with
 0.001021 mm correction and 0.0000065 mm residual. All 24 CAD laser checks pass,
 including the mounted lateral-axis declaration. Real execution is pending.
+
+The live lateral-axis run aligns and reaches ignition, then safely stops at
+414.79 simulated seconds. The stationary pool hides the original faces to
+5.35 mm, exceeding the requested travelling leg's 5.05 mm observation radius.
+Replaying those measured faces with a sufficient footprint recovers the root
+within 0.00311 mm. Requested mean bead size is not an upper bound on a stationary
+ignition or crater pool, so increasing camera resolution cannot fix this.
+
+ProcessKit now declares a separate finite transient pool-area allowance in
+`forFillet`: four times the travelling cross-section by default, configurable
+by the caller. Equal-leg area is proportional to leg squared, giving twice
+the requested leg as the observation footprint. This is an explicit conservative
+process budget, not a prediction of actual pool size. Both measured original
+faces, finite extrapolation, freshness, correction/ambiguity limits and the
+same 0.1 mm root-fit gate remain required. Completed mean bead size retains its
+own quality checks. A pool beyond the declared budget still stops tracking.
+All 64 focused estimation/clock checks pass, including bounded larger pools,
+a stricter caller-supplied pool budget and rejection of unbounded allowances.
+Actual completed-bead and milestone validation remain pending.

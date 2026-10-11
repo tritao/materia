@@ -96,6 +96,18 @@ class LaserSeamTests {
     var fillet=new LaserSeamEstimator(LaserSeamLimits.forFillet(0.005));
     check(fillet.estimate(depositedProfile,calibration,identity,nominal,tangent,a,b).correction.norm()<0.0001,
       "Requested fillet footprint permits measured original faces beyond its deposited toes");
+    var pool=[for(point in cloud(0,0,0.00002,0,256).points)
+      if(Math.abs(point.y)>0.0045 && Math.abs(point.y)<0.012)point];
+    var poolProfile=new LaserProfile("camera",4,4,4.02,"simulation",pool);
+    check(fillet.estimate(poolProfile,calibration,identity,nominal,tangent,a,b).correction.norm()<0.0001,
+      "Bounded stationary pools retain accurate roots from both original faces");
+    rejected=false;
+    try new LaserSeamEstimator(LaserSeamLimits.forFillet(0.005,1)).estimate(poolProfile,
+      calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;
+    check(rejected,"The declared pool area ratio bounds the hidden-root footprint");
+    rejected=false;
+    try LaserSeamLimits.forFillet(0.005,Math.POSITIVE_INFINITY)catch(_:Dynamic)rejected=true;
+    check(rejected,"Pool occlusion limits cannot be unbounded");
     rejected=false;
     try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",[for(point in deposited)if(point.y>0)point]),
       calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;

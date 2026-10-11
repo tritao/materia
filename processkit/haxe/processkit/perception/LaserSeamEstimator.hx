@@ -34,12 +34,15 @@ class LaserSeamLimits {
     this.maxIntersectionUncertaintyMeters = maxIntersectionUncertaintyMeters;
   }
 
-  /** A requested fillet hides its root; both original faces remain required.
-   * Longer toe-to-root fits must pass the tighter uncertainty gate. */
-  public static function forFillet(legMeters:Float):LaserSeamLimits {
-    if(!Math.isFinite(legMeters) || legMeters<=0)throw "Tracked fillet needs its requested leg";
+  /** Stationary ignition/crater pools can exceed the travelling cross-section.
+   * Bound their hidden-root footprint by an explicit area ratio; both original
+   * faces and the same root-fit quality remain required. */
+  public static function forFillet(legMeters:Float,maxPoolAreaRatio:Float=4):LaserSeamLimits {
+    if(!Math.isFinite(legMeters) || legMeters<=0 || !Math.isFinite(maxPoolAreaRatio) || maxPoolAreaRatio<1)
+      throw "Tracked fillet needs its requested leg and bounded pool area";
     var rootBudget=0.0001,faceBudget=rootBudget/2;
-    return new LaserSeamLimits(6,faceBudget,0.12,0.005,0.0005,Math.max(0.003,legMeters+faceBudget),rootBudget);
+    var poolLeg=legMeters*Math.sqrt(maxPoolAreaRatio);
+    return new LaserSeamLimits(6,faceBudget,0.12,0.005,0.0005,Math.max(0.003,poolLeg+faceBudget),rootBudget);
   }
 }
 
