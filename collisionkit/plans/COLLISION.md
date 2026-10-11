@@ -940,6 +940,79 @@ Order: CL9a, CL9b, CL9c, CL9d, CL9e. Each step is one commit.
 - No new dependencies, forks, simulation mission behaviour changes, pushes
   or OCCT rebuilds.
 
+### CL9c: one clearance engine (2026-10-11)
+
+- Surface placement, reachability, Paint, Sand and FinishSurface now query
+  CollisionClearance. Authored obstacles are Box objects; carried geometry
+  uses CollisionDescription bodies and link/tool shapes, preserving poses,
+  inflation and pair rules. Shapes already owned by the robot are replaced
+  by name when prepared, rather than added twice. The obsolete SAT checker
+  and clearance records are deleted and their names are absent from code.
+- Changed assertions: PlacementTests' preparation counter was
+  `preparationCount == preparedBefore + 1`; it is now `worlds == 1` for the
+  one candidate. ConstructionSkillTests' context-reuse counter was
+  `preparationCount == preparedBeforeSkill`; it now checks
+  `cell.obstacles.objects.length == preparedBeforeSkill && worlds > 0`.
+  These check backend preparation and description preservation. No existing
+  distance, reachability or simulation expectation was rebaselined.
+- All required gates pass (standalone C++ 3 + 16, native kit, collisionkit,
+  MotionKit, RobotKit 5,473, processkit and full app missions), with only the
+  known pure-kit DLS -40.8-byte allocation failure. CAD cell, MuJoCo,
+  CadBridge, clearance-validation (23) and planner checks pass too. RobotKit
+  and the app were rerun after the final shape-preservation audit.
+- No new dependencies, forks, simulation mission behaviour changes, pushes
+  or OCCT rebuilds.
+
+### CL9d: kit motion bounds (2026-10-11)
+
+- ClearanceMotionBounds and ClearanceMotionEnvelope now live in pure
+  kinematicskit on KinematicModel, KinematicState, DOF/body/frame indices
+  and kit Transform. RobotKit's files are gone; the kit has no RobotKit
+  types. CollisionClearance, JointCurveClearance and JointCurveTask use
+  them. MotionKit retains the bisection and continuous-motion proof.
+- No existing assertion or expected value changed. All required gates and
+  the CAD cell, MuJoCo, CadBridge, clearance-validation and planner checks
+  pass. The 23 clearance-validation assertions retain their reported
+  distances. A new kit test checks actual body/TCP displacement with held
+  prismatic travel, a root override and a moving work frame.
+- The pure kit still fails only its known DLS allocation assertion (now
+  40.96 bytes after the additional test; previously -40.8). It is recorded,
+  not changed. No new dependencies, forks, simulation mission behaviour
+  changes, pushes or OCCT rebuilds.
+
+### CL9e: measured broadphase (2026-10-11)
+
+- World uses coal's DynamicAABBTreeCollisionManager above **512 checked
+  candidate pairs**, retaining the original allocation-free pair/AABB loop
+  below it. Trees separate moving and fixed objects, update changed poses,
+  preserve explicit static Check rules, and keep infinite shapes outside
+  the finite tree. Candidates return in ID order; narrow-phase queries and
+  first-violation/closest ordering retain their previous semantics.
+- Release C++ benchmark `ck_broadphase_benchmark` on an i5-13600K: six
+  rotary joints/capsule links against N boxes, FK/pose updates plus violation,
+  50 warmups and median of five 3,000-query runs (microseconds per query):
+
+  | N boxes | Checked pairs | Pair loop | Tree |
+  | ---: | ---: | ---: | ---: |
+  | 10 | 70 | 0.767 | 1.480 |
+  | 100 | 610 | 3.569 | 1.504 |
+  | 1000 | 6010 | 15.326 | 6.384 |
+
+  512 keeps the small cell on the faster loop and selects the tree before
+  the first measured winning case (610 pairs). Build/run the standalone
+  `ck_broadphase_benchmark` target to reproduce the measurement.
+- The new C++ same-scene test compares every result field exactly across
+  both policies, including rules, inflation, reference overlaps, attach/
+  remove, fixed-body updates, height fields, infinite shapes, boundary
+  contact, and crossing the production threshold in both directions.
+- All gates pass: standalone C++ (4 + 16, plus MuJoCo), native kit,
+  collisionkit, MotionKit, RobotKit, processkit and app missions. CAD cell,
+  collision/MuJoCo, CadBridge, clearance-validation and planner also pass.
+  Pure kit retains only the known DLS allocation failure (40.96 bytes).
+  No existing assertions changed, new dependencies, forks, simulation
+  mission behaviour changes, pushes or OCCT rebuilds.
+- **CL9 is done:** CL9a–CL9e, one commit each, synced onto local main.
+
 ### Plan revision (2026-10-01, after CL1)
 
 A review of the plan against CL1 and the code around it changed:
