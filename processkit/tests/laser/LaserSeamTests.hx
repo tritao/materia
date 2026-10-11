@@ -114,6 +114,18 @@ class LaserSeamTests {
     check(fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",edged),
       calibration,identity,nominal,tangent,a,b).correction.norm()<0.0001,
       "A bead-edge return must not erase sufficient accurate original-face support");
+    var interleaved=cloud(0.002,0.001,0.00002).points.copy(),diagonal=Math.sqrt(0.5);
+    for(index in 0...96) {
+      var along=-0.04+0.08*index/95;
+      interleaved.push(new LaserPoint(0.2+diagonal*(0.02+along),diagonal*(-0.02+along),0));
+    }
+    for(turn in [0.0,0.4,Math.PI/4,1.1,Math.PI/2]) {
+      var ordering=new LaserCalibration(64,64,0.6,0.01,1,new LaserPoint(0,0,1),0,
+        new LaserPoint(-Math.sin(turn),-Math.cos(turn),0),0.01);
+      check(fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",interleaved),
+        ordering,identity,nominal,tangent,a,b).correction.sub(new Vec3(0.002,0.001,0)).norm()<0.00005,
+        "Spatial face support survives interleaved parallel clutter and changes of ordering axis");
+    }
     rejected=false;
     try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",[for(point in deposited)if(point.y>0)point]),
       calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;

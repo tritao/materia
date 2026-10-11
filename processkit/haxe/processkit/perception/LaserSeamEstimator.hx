@@ -6,7 +6,7 @@ import robotkit.spatial.Vec3;
 import robotkit.spatial.Transform3;
 
 private typedef ProfileLine = {var u:Float; var v:Float; var offset:Float; var residual:Float;}
-private typedef FaceTrace = {var line:ProfileLine; var start:Int; var end:Int;}
+private typedef FaceTrace = {var line:ProfileLine; var points:Array<ProfilePoint>; var start:Int; var end:Int;}
 private typedef ProfilePoint = {var u:Float; var v:Float;}
 
 /** Acceptance limits for measured two-face correspondence, in metres and radians. */
@@ -91,19 +91,21 @@ class LaserSeamEstimator {
     var rejectedUncertainty=Math.POSITIVE_INFINITY;
     var cameraNominal=captureToWork.inverse().transformPoint(nominalPoint);
     var association={u:cameraNominal.dot(uAxis),v:cameraNominal.dot(vAxis)};
-    var tracesA = traces(measured,expectedA,association), tracesB = traces(measured,expectedB,association);
+    var supports=faceSupports(measured,expectedA,expectedB);
+    var tracesA:Array<FaceTrace> = [],tracesB:Array<FaceTrace> = [];
+    for(points in supports.a)for(trace in traces(points,expectedA,association))tracesA.push(trace);
+    for(points in supports.b)for(trace in traces(points,expectedB,association))tracesB.push(trace);
     for (traceA in tracesA) for (traceB in tracesB) {
-      if (traceA.start < traceB.end && traceB.start < traceA.end) continue;
       var left = traceA.line, right = traceB.line;
       var determinant = left.u*right.v-left.v*right.u;
       if (Math.abs(determinant) < 0.2) continue;
       var u = (left.offset*right.v-left.v*right.offset)/determinant;
       var v = (left.u*right.offset-left.offset*right.u)/determinant;
-      if (nearest(measured,traceA.start,traceA.end,u,v) > limits.maxFaceExtrapolationMeters ||
-          nearest(measured,traceB.start,traceB.end,u,v) > limits.maxFaceExtrapolationMeters) continue;
+      if (nearest(traceA.points,traceA.start,traceA.end,u,v) > limits.maxFaceExtrapolationMeters ||
+          nearest(traceB.points,traceB.start,traceB.end,u,v) > limits.maxFaceExtrapolationMeters) continue;
       var uncertainty=limits.maxIntersectionUncertaintyMeters;
       if(uncertainty!=null) {
-        var fitUncertainty=(uncertaintyAt(measured,traceA,u,v)+uncertaintyAt(measured,traceB,u,v))/Math.abs(determinant);
+        var fitUncertainty=(uncertaintyAt(traceA.points,traceA,u,v)+uncertaintyAt(traceB.points,traceB,u,v))/Math.abs(determinant);
         if(fitUncertainty>uncertainty){rejectedUncertainty=Math.min(rejectedUncertainty,fitUncertainty);continue;}
       }
       var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
@@ -126,25 +128,85 @@ class LaserSeamEstimator {
     return new LaserSeamObservation(profile,best.point,correction,best.residual);
   }
 
-  /** Contiguous measured support separates face traces from surrounding geometry. */
+  /** Spatial neighbours supply face direction evidence, independently of the
+   * camera's ordering axis. Each sample belongs to at most one face family.
+   * Local connected support keeps parallel surrounding surfaces separate. */
+  function faceSupports(points:Array<ProfilePoint>,a:ProfilePoint,b:ProfilePoint):{
+      a:Array<Array<ProfilePoint>>,b:Array<Array<ProfilePoint>>} {
+    var labels=[for(_ in points)-1],parents=[for(index in 0...points.length)index];
+    var neighbours:Array<Array<Int>> = [],cosine=Math.cos(limits.maxNormalAngle);
+    var threshold=cosine*cosine,count=limits.minFaceSamples-1;
+    for(index in 0...points.length) {
+      var left:Array<{index:Int,distance:Float}> = [],right:Array<{index:Int,distance:Float}> = [];
+      for(other in 0...points.length) {
+        if(index==other)continue;
+        var du=points[other].u-points[index].u,dv=points[other].v-points[index].v,squared=du*du+dv*dv;
+        if(squared<1e-10)continue;
+        var na=dv*a.u-du*a.v,nb=dv*b.u-du*b.v;
+        if(na*na>=threshold*squared)insertNeighbour(left,other,squared,count);
+        else if(nb*nb>=threshold*squared)insertNeighbour(right,other,squared,count);
+      }
+      var family=left.length==0 ? (right.length==0 ? -1 : 1) :
+        right.length==0 || left[0].distance<=right[0].distance ? 0 : 1;
+      labels[index]=family;
+      neighbours.push(family<0 ? [] : [for(value in family==0?left:right)value.index]);
+    }
+    for(index in 0...points.length)for(other in neighbours[index])if(labels[index]==labels[other]) {
+      var first=supportRoot(parents,index),second=supportRoot(parents,other);
+      if(first!=second)parents[second]=first;
+    }
+    var leftGroups=new Map<Int,Array<ProfilePoint>>(),rightGroups=new Map<Int,Array<ProfilePoint>>();
+    for(index in 0...points.length)if(labels[index]>=0) {
+      var groups=labels[index]==0?leftGroups:rightGroups,key=supportRoot(parents,index),group=groups.get(key);
+      if(group==null){group=[];groups.set(key,group);}
+      group.push(points[index]);
+    }
+    return {a:orderedSupports(leftGroups,a),b:orderedSupports(rightGroups,b)};
+  }
+  static function insertNeighbour(values:Array<{index:Int,distance:Float}>,index:Int,distance:Float,count:Int):Void {
+    var position=0;
+    while(position<values.length && values[position].distance<=distance)position++;
+    if(position>=count)return;
+    values.insert(position,{index:index,distance:distance});
+    if(values.length>count)values.pop();
+  }
+  static function supportRoot(parents:Array<Int>,index:Int):Int {
+    var root=index;
+    while(parents[root]!=root)root=parents[root];
+    while(parents[index]!=index){var next=parents[index];parents[index]=root;index=next;}
+    return root;
+  }
+  function orderedSupports(groups:Map<Int,Array<ProfilePoint>>,normal:ProfilePoint):Array<Array<ProfilePoint>> {
+    var result:Array<Array<ProfilePoint>> = [];
+    for(group in groups)if(group.length>=limits.minFaceSamples) {
+      group.sort((a,b)-> {
+        var left=-normal.v*a.u+normal.u*a.v,right=-normal.v*b.u+normal.u*b.v;
+        return left<right?-1:left>right?1:0;
+      });
+      result.push(group);
+    }
+    return result;
+  }
+
+  /** Contiguous support within a spatial face component bounds fitted traces. */
   function traces(points:Array<ProfilePoint>,expected:ProfilePoint,association:ProfilePoint):Array<FaceTrace> {
     var result:Array<FaceTrace> = [];
     for (start in 0...(points.length-limits.minFaceSamples+1)) {
       var end = start+limits.minFaceSamples;
       var line = fit(points,start,end);
       if (line == null || line.residual > limits.maxResidualMeters || !matches(line,expected)) continue;
-      var qualified=qualifiedAt(points,{line:line,start:start,end:end},association);
+      var qualified=qualifiedAt(points,{line:line,points:points,start:start,end:end},association);
       while (end < points.length) {
         var extended = fit(points,start,end+1);
         if (extended == null || extended.residual > limits.maxResidualMeters || !matches(extended,expected)) break;
-        var nextQualified=qualifiedAt(points,{line:extended,start:start,end:end+1},association);
+        var nextQualified=qualifiedAt(points,{line:extended,points:points,start:start,end:end+1},association);
         // Once support resolves the associated root, do not grow through an
         // edge that destroys that quality merely to maximize sample count.
         if(qualified && !nextQualified)break;
         line = extended; end++;
         qualified=nextQualified;
       }
-      result.push({line:line,start:start,end:end});
+      result.push({line:line,points:points,start:start,end:end});
     }
     return result;
   }

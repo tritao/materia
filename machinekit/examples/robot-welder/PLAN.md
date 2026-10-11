@@ -4385,3 +4385,32 @@ exact rejected CAD packet recovers one root with 0.001154 mm correction and
 0.0000078 mm residual. The application diagnostic now also measures the tip
 against the plant's real seam as a test witness and has explicit missing,
 stale, arc-loss and crater-dropout scenarios. Their live validation is pending.
+
+### P5 measured spatial support at finite endpoints (2026-10-11)
+
+The quality-preserving run deposits the full 40 mm path, then safely rejects
+its endpoint observation at 418.35 seconds (0.317453 mm root-fit metric).
+The 990-point capture still contains both original faces. Other visible
+surfaces interleave with them under any single global profile-order assumption,
+fragmenting the correct post-face support into fewer than six consecutive
+samples. Changing the mount's ordering axis alone cannot solve this generally.
+
+ProcessKit now extracts spatial face support before line-region fitting.
+Measured point-pair directions supply evidence for the two CAD direction
+families. Each sample belongs to at most one family; nearby direction-supported
+neighbours connect local components, keeping parallel surrounding surfaces
+separate. Each component is ordered along its own face tangent for bounded
+line fitting. This uses measured geometry and CAD directions, never nominal
+offsets as measured roots. The same final fit-quality, proximity, correction,
+ambiguity and freshness gates remain in force.
+
+All 70 estimation/clock checks pass. The new interleaved-parallel-clutter
+regression fails with the old global ordering and passes with spatial support
+under five ordering axes. Exact Haxe replay of the real endpoint capture
+accepts one root with 0.038497 mm correction and 0.042843 mm residual. The app
+compiles all 2,168 sources and the actual six-axis diagnostic is rerunning.
+Its fault harness also includes a 1 mm work-assembly shift after registration
+and 20 micrometre in-sheet measurement noise. Noise may either preserve the
+tip/bead quality gate or produce an observed-rest, arc-off quality rejection;
+insufficient measurement quality is not accepted by relaxing the fit limit.
+These actual-motion gates and complete-mission validation remain pending.
