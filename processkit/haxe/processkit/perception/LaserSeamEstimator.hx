@@ -89,7 +89,9 @@ class LaserSeamEstimator {
     measured.sort((a,b)-> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
     var candidates:Array<{point:Vec3,residual:Float}> = [];
     var rejectedUncertainty=Math.POSITIVE_INFINITY;
-    var tracesA = traces(measured,expectedA), tracesB = traces(measured,expectedB);
+    var cameraNominal=captureToWork.inverse().transformPoint(nominalPoint);
+    var association={u:cameraNominal.dot(uAxis),v:cameraNominal.dot(vAxis)};
+    var tracesA = traces(measured,expectedA,association), tracesB = traces(measured,expectedB,association);
     for (traceA in tracesA) for (traceB in tracesB) {
       if (traceA.start < traceB.end && traceB.start < traceA.end) continue;
       var left = traceA.line, right = traceB.line;
@@ -125,20 +127,31 @@ class LaserSeamEstimator {
   }
 
   /** Contiguous measured support separates face traces from surrounding geometry. */
-  function traces(points:Array<ProfilePoint>,expected:ProfilePoint):Array<FaceTrace> {
+  function traces(points:Array<ProfilePoint>,expected:ProfilePoint,association:ProfilePoint):Array<FaceTrace> {
     var result:Array<FaceTrace> = [];
     for (start in 0...(points.length-limits.minFaceSamples+1)) {
       var end = start+limits.minFaceSamples;
       var line = fit(points,start,end);
       if (line == null || line.residual > limits.maxResidualMeters || !matches(line,expected)) continue;
+      var qualified=qualifiedAt(points,{line:line,start:start,end:end},association);
       while (end < points.length) {
         var extended = fit(points,start,end+1);
         if (extended == null || extended.residual > limits.maxResidualMeters || !matches(extended,expected)) break;
+        var nextQualified=qualifiedAt(points,{line:extended,start:start,end:end+1},association);
+        // Once support resolves the associated root, do not grow through an
+        // edge that destroys that quality merely to maximize sample count.
+        if(qualified && !nextQualified)break;
         line = extended; end++;
+        qualified=nextQualified;
       }
       result.push({line:line,start:start,end:end});
     }
     return result;
+  }
+
+  function qualifiedAt(points:Array<ProfilePoint>,trace:FaceTrace,association:ProfilePoint):Bool {
+    var budget=limits.maxIntersectionUncertaintyMeters;
+    return budget==null || uncertaintyAt(points,trace,association.u,association.v)<=budget/2;
   }
 
   static function projected(normal:Vec3,uAxis:Vec3,vAxis:Vec3):ProfilePoint {

@@ -108,6 +108,12 @@ class LaserSeamTests {
     rejected=false;
     try LaserSeamLimits.forFillet(0.005,Math.POSITIVE_INFINITY)catch(_:Dynamic)rejected=true;
     check(rejected,"Pool occlusion limits cannot be unbounded");
+    var edged=[for(point in cloud(0,0,0,0,512).points)
+      if(Math.abs(point.y)>0.004 && Math.abs(point.y)<0.006)point];
+    for(y in [-0.0038,0.0038])edged.push(new LaserPoint(0.2+Math.abs(y)+0.00006,y,0));
+    check(fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",edged),
+      calibration,identity,nominal,tangent,a,b).correction.norm()<0.0001,
+      "A bead-edge return must not erase sufficient accurate original-face support");
     rejected=false;
     try fillet.estimate(new LaserProfile("camera",4,4,4.02,"simulation",[for(point in deposited)if(point.y>0)point]),
       calibration,identity,nominal,tangent,a,b)catch(_:Dynamic)rejected=true;

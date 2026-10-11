@@ -4368,3 +4368,20 @@ own quality checks. A pool beyond the declared budget still stops tracking.
 All 64 focused estimation/clock checks pass, including bounded larger pools,
 a stricter caller-supplied pool budget and rejection of unbounded allowances.
 Actual completed-bead and milestone validation remain pending.
+
+The finite-pool retry safely stops two ticks later at 414.81 seconds with a
+0.100443 mm root-fit metric. Its original faces still support an accurate
+root, but maximal line-region growth includes a bead-edge return within the
+per-face residual allowance, degrading the extrapolated intersection.
+ProcessKit now stops region growth when an already qualified associated-root
+fit would lose its per-face quality budget. Initially short/noisy support may
+still grow until it becomes qualified. CAD supplies the association point for
+this support-selection check, while offsets remain measured and the final
+intersection still passes its independent unchanged quality/ambiguity gates.
+
+A focused boundary-return regression fails before this repair at 0.138798 mm
+and passes afterwards. All 65 estimation/clock checks pass. Haxe replay of the
+exact rejected CAD packet recovers one root with 0.001154 mm correction and
+0.0000078 mm residual. The application diagnostic now also measures the tip
+against the plant's real seam as a test witness and has explicit missing,
+stale, arc-loss and crater-dropout scenarios. Their live validation is pending.
