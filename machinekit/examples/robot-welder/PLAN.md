@@ -4331,3 +4331,21 @@ give sheet/surface cross magnitude at least 0.7, comfortably inside this limit.
 The focused SensorKit suite passes 406 checks, including nearly coplanar
 illumination. Actual diagnostic execution with the conditioning gate remains
 pending.
+
+### P5 profile ordering follows the torch cross-section (2026-10-11)
+
+The conditioning gate does not resolve the real diagnostic's ambiguity: it
+retains the same 638 points. Inspection in the capture frame shows both original
+faces at sub-micrometre offsets, but the projector-window transverse axis is
+almost normal to one face trace. Sorting on that axis interleaves measured
+points from different surfaces, splitting correct contiguous support into
+short fragments. The two accepted false roots lie 0.216 and 0.984 mm away.
+This capture does not establish a renderer culling or seam-endpoint defect.
+
+The physical calibration now derives its ordering axis from the torch's lateral
+axis expressed in the camera frame. That axis lies in the projector sheet and
+orders the two fillet traces across the corner independently of the projector
+window's roll. It changes neither rendered depths nor measured surface offsets.
+Replaying the exact saved point cloud with that axis gives one root with
+0.001021 mm correction and 0.0000065 mm residual. All 24 CAD laser checks pass,
+including the mounted lateral-axis declaration. Real execution is pending.

@@ -37,18 +37,51 @@ class LaserCadTests {
     var tcp=AssemblyFrames.compose(poses.get("torch"),tracking.memberConnectorFrame("torch","tcp"));
     var relative=AssemblyFrames.compose(AssemblyFrames.inverse(tcp),camera);
     var exposed=machinekit.welding.WeldingTorch.STICKOUT+machinekit.welding.WeldingTorch.TIP_PROTRUSION;
-    check(Math.abs(relative.x)<1e-8 && relative.y>0 && -relative.z>exposed &&
+    check(relative.x>0 && Math.abs(relative.y)<1e-8 && -relative.z>exposed &&
       -relative.z<exposed+machinekit.welding.WeldingTorch.NOZZLE_LENGTH,
       "Physical optical window is beside the nozzle rather than behind its neck");
-    var rimDistance=relative.y*exposed/(-relative.z);
+    var rimDistance=relative.x*exposed/(-relative.z);
     check(rimDistance>=machinekit.welding.WeldingTorch.NOZZLE_R+LaserLineProfiler.OPTICAL_CLEARANCE-1e-8,
       "CAD optical ray reaches the wire tip without passing through the nozzle rim");
-    var tipDistance=relative.y*machinekit.welding.WeldingTorch.STICKOUT/(-relative.z);
+    check(rimDistance-(1-exposed/(-relative.z))*machinekit.welding.WeldingRecipe.MAX_LEG>=
+      machinekit.welding.WeldingTorch.NOZZLE_R+LaserLineProfiler.OPTICAL_CLEARANCE-1e-8,
+      "Camera rays clear the nozzle across the entire recipe-sized profile section");
+    var tipDistance=relative.x*machinekit.welding.WeldingTorch.STICKOUT/(-relative.z);
     check(tipDistance>=machinekit.welding.WeldingTorch.TIP_R+LaserLineProfiler.OPTICAL_CLEARANCE,
       "CAD optical ray also clears the exposed contact tip");
-    var sheetNormal=AssemblyFrames.transformPoint(relative,0,0,1);
-    check(Math.abs(sheetNormal.x-relative.x-1)<1e-8 && Math.abs(sheetNormal.y-relative.y)<1e-8 &&
-      Math.abs(sheetNormal.z-relative.z)<1e-8,"Calibrated sheet normal follows the authored TCP travel axis");
+    var laser:materia.project.SceneArtifact.SceneArtifactLaser=cast sensors[0].laser;
+    check(laser.width==1024 && laser.height==256,
+      "Tracking camera declares the endpoint sampling resolution in its CAD calibration");
+    var sheetNormal=AssemblyFrames.transformVector(relative,laser.sheetNormal[0],laser.sheetNormal[1],laser.sheetNormal[2]);
+    var transverse=AssemblyFrames.transformVector(relative,laser.transverseAxis[0],laser.transverseAxis[1],laser.transverseAxis[2]);
+    check(Math.abs(transverse.x)<1e-8 && Math.abs(transverse.y-1)<1e-8 && Math.abs(transverse.z)<1e-8,
+      "Profile ordering follows the torch's lateral axis across both fillet faces");
+    var sheetOffset=laser.sheetOffsetMeters*1000+sheetNormal.x*relative.x+sheetNormal.y*relative.y+sheetNormal.z*relative.z;
+    var push=machinekit.welding.WeldSeam.PUSH_ANGLE;
+    check(Math.abs(sheetOffset)<1e-8 && Math.abs(sheetNormal.x-Math.cos(push))<1e-8 &&
+      Math.abs(sheetNormal.z-Math.sin(push))<1e-8,
+      "CAD projector defines the recipe's exact cross-section through the nominal wire tip");
+    check(Math.abs(laser.sheetOffsetMeters)>0.02,
+      "Triangulating camera is physically outside the projector plane");
+    var emitter=AssemblyFrames.compose(poses.get("projector"),tracking.memberConnectorFrame("projector","emitter"));
+    var projected=AssemblyFrames.compose(AssemblyFrames.inverse(tcp),emitter);
+    check(projected.x>0 && projected.y>0 && Math.abs(projected.z-relative.z)<1e-8,
+      "Camera and laser have distinct CAD optical windows");
+    check(projected.y*exposed/(-projected.z)>=machinekit.welding.WeldingTorch.NOZZLE_R+LaserLineProfiler.OPTICAL_CLEARANCE-1e-8,
+      "Projector central ray clears the complete gas nozzle rim");
+    check(Math.abs(sheetNormal.x*projected.x+sheetNormal.y*projected.y+sheetNormal.z*projected.z-sheetOffset)<1e-8,
+      "Calibrated sheet is derived from the physical emitter window");
+    var seam=new machinekit.welding.WeldSeam({member:"base",face:"top"},{member:"post",face:"side"},
+      machinekit.welding.WeldSeam.JointType.Fillet,new cadkit.modeling.Vector(0,0,0),new cadkit.modeling.Vector(0,40,0),
+      new cadkit.modeling.Vector(0,0,1),new cadkit.modeling.Vector(1,0,0),5.0,1,
+      machinekit.welding.WeldSeam.PUSH_ANGLE,0.0);
+    var seamFrame=seam.frameAtParameter(0.0).toAssemblyFrame();
+    var section=AssemblyFrames.transformVector(seamFrame,sheetNormal.x,sheetNormal.y,sheetNormal.z);
+    check(Math.abs(Math.abs(section.x*seam.tangent().x+section.y*seam.tangent().y+section.z*seam.tangent().z)-1)<1e-8,
+      "The mounted projector observes a perpendicular section at the CAD push angle");
+    var view=AssemblyFrames.compose(seamFrame,relative),look=AssemblyFrames.transformVector(view,1,0,0);
+    check(Math.abs(look.x)>0.5 && Math.abs(look.z)>0.5,
+      "Both CAD fillet faces have a nongrazing view from the physical camera");
     check(RobotScene.robotSensors(new ArmWeldingTool().build(new RobotFlange(50)),"tool/").length==0,
       "Ordinary torch does not acquire an undeclared optical device");
     var mobile=new MobileWeldingRobot(null,null,null,true);

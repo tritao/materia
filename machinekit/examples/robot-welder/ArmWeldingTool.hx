@@ -39,19 +39,45 @@ class ArmWeldingTool implements ArmTool {
 		for (inlet in INLETS) result.exposePort(inlet.tool, "torch", inlet.tool);
 		result.workingFrame("tcp", "torch", "tcp", true);
 		if (tracking) {
-			result.addComponent("profiler",new machinekit.sensing.LaserLineProfiler());
 			var tcp=result.memberConnectorFrame("torch","tcp");
 			// Put the window beside the middle of the gas nozzle. The central ray
 			// clears its front rim by the profiler's declared installation margin.
 			var exposed=WeldingTorch.STICKOUT+WeldingTorch.TIP_PROTRUSION;
 			var axial=exposed+0.5*WeldingTorch.NOZZLE_LENGTH;
-			var lateral=axial*(WeldingTorch.NOZZLE_R+machinekit.sensing.LaserLineProfiler.OPTICAL_CLEARANCE)/exposed;
+			// Rays to the whole recipe-sized section must clear the nozzle,
+			// including the original face traces beyond the deposited toes.
+			var section=machinekit.welding.WeldingRecipe.MAX_LEG;
+			var lateral=(axial*(WeldingTorch.NOZZLE_R+machinekit.sensing.LaserLineProfiler.OPTICAL_CLEARANCE)+
+				(axial-exposed)*section)/exposed;
 			var length=Math.sqrt(lateral*lateral+axial*axial),side=lateral/length,forward=axial/length;
-			// Its +Z sheet normal follows the TCP travel (+X) axis.
-			var optical=materia.assembly.AssemblyFrames.fromRotationMatrix(0,lateral,-axial,
-				[0,0,1,-side,-forward,0,forward,-side,0]);
+			// Separate camera and projector windows provide triangulation: the
+			// camera sees both faces and the projector defines a transverse sheet.
+			var optical=materia.assembly.AssemblyFrames.fromRotationMatrix(lateral,0,-axial,
+				[-side,0,forward,0,-1,0,forward,0,side]);
+			// Align the sheet with the CAD recipe's push angle, so finite seam
+			// endpoints retain a true cross-section rather than an oblique cut.
+			var push=machinekit.welding.WeldSeam.PUSH_ANGLE;
+			var nx=Math.cos(push),nz=Math.sin(push),emitterX=axial*nz/nx;
+			var emitterLength=Math.sqrt(emitterX*emitterX+lateral*lateral+axial*axial);
+			var rx=-emitterX/emitterLength,ry=-lateral/emitterLength,rz=axial/emitterLength;
+			var projector=materia.assembly.AssemblyFrames.fromRotationMatrix(emitterX,lateral,-axial,
+				[rx,-nz*ry,nx,ry,nz*rx-nx*rz,0,rz,nx*ry,nz]);
+			var cameraProjector=materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(optical),projector);
+			var normal=materia.assembly.AssemblyFrames.transformVector(cameraProjector,0,0,1);
+			// Order the section across the corner, along the torch's lateral axis.
+			// A projector-window axis can run almost normal to one face trace,
+			// interleaving its samples with unrelated surfaces in the profile.
+			var axis=materia.assembly.AssemblyFrames.transformVector(materia.assembly.AssemblyFrames.inverse(optical),0,1,0);
+			var offset=(normal.x*cameraProjector.x+normal.y*cameraProjector.y+normal.z*cameraProjector.z)/1000;
+			var calibration=new sensorkit.LaserCalibration(1024,256,0.4,0.02,0.25,
+				new sensorkit.LaserProfile.LaserPoint(normal.x,normal.y,normal.z),offset,
+				new sensorkit.LaserProfile.LaserPoint(axis.x,axis.y,axis.z),0.01);
+			result.addComponent("profiler",new machinekit.sensing.LaserLineProfiler(calibration));
+			result.addComponent("projector",new machinekit.sensing.LaserLineProjector());
 			result.addMemberConnector("torch","profilerMount",materia.assembly.AssemblyFrames.compose(tcp,optical));
+			result.addMemberConnector("torch","projectorMount",materia.assembly.AssemblyFrames.compose(tcp,projector));
 			result.addMate("profiler-mate","fixed","torch","profilerMount","profiler","mount");
+			result.addMate("projector-mate","fixed","torch","projectorMount","projector","mount");
 		}
 		return result;
 	}
