@@ -27,6 +27,7 @@ import robotkit.spatial.Vec3;
 import motionkit.robot.ServoSession;
 
 @:access(WeldPlanningTests)
+@:access(processkit.ContactRegistrationRunner)
 class ContactSearchMotionTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void { checks++; if (!ok) throw message; }
@@ -429,18 +430,19 @@ class ContactSearchMotionTests {
     fiveAxisPreparation();
     checkedJointRetreatFallback();
     run(false, false); run(true, false); run(false, true); completeProbe(); completeProbe(true); completeProbe(false, true);
-    registrationReturnsToStart(); sixAxisPreparation(); resetEpochs();
+    registrationReturnsToStart(); registrationReturnsToStart(false,true); registrationReturnsToStart(true,true);
+    sixAxisPreparation(); resetEpochs();
     Sys.println('Contact search native motion: $checks assertions passed');
   }
 
-  static function registrationReturnsToStart():Void {
+  static function registrationReturnsToStart(neverSettles:Bool=false,explicitReturn:Bool=false):Void {
     var fixture = axis();
     var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
     var channels = {arc: "torch.arc", wireSpeed: "torch.wire", voltage: "torch.voltage"};
     blueprint.addTool(new processkit.tool.WeldChannels(channels.arc, channels.wireSpeed, channels.voltage));
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("registration-return", runtime, fixture.model.name, ["base", "tool"], ["probe"]);
+    var robot = new SettlingRegistrationRobot("registration-return", runtime, fixture.model.name, ["base", "tool"], ["probe"]);
     var planning = WeldingPlanRunner.planning(fixture.arm, 1.0);
     var motion = new ManipulatorMotion(robot, planning.compiler, (_) -> null, () -> runtime.pollEvents(), [0]);
     var probe = new RegistrationReturnProbe(motion, new ProbeMotionPlanner(fixture.arm, planning.compiler), channels,
@@ -458,16 +460,31 @@ class ContactSearchMotionTests {
           return new processkit.perception.ContactRegistrationSequence.ContactRegistrationStage(normal,
             normal.dot(points[first]), [for (index in first...first + count)
               new ContactProbeRequest(new Transform3(points[index], Quat.identity()), new Vec3(0, 0, -1), 0.1)],
-            count == 2 ? [0.03] : null);
+            count == 2 ? [0.03] : count==1 && explicitReturn ? [0.02] : null);
         });
     var registration = new ContactRegistrationRunner(probe, sequence);
     var initial = robot.snapshot().positions.get(0);
     registration.start();
-    var tick = 0;
+    var tick = 0,injected=0;
     while (registration.running() && tick < 12000) {
       harness.step(Int64.ofInt(tick++));
+      robot.settlingVelocity=null;
+      if((registration.returning && registration.acceptedFrame!=null ||
+          !registration.betweenStages && probe.requests==6 && probe.completed()) && (neverSettles || injected<3)) {
+        robot.settlingVelocity=0.001;
+        if(!robot.snapshot().trajectoryActive)injected++;
+      }
       registration.update(0.01);
+      if(robot.settlingVelocity!=null)check(!registration.completed() && registration.workFrame==null,
+        "Registration cannot publish a work frame while its final return is still physically settling");
     }
+    if(neverSettles) {
+      check(registration.failure=="Contact registration return did not reach observed rest" && registration.workFrame==null,
+        'An unsettled registration return fails within its source-clock bound: ${registration.failure}');
+      check(injected>=3 && injected<250,"Final return settling cannot wait indefinitely");
+      harness.dispose();return;
+    }
+    check(injected==3,"Final registration handoff waits for all transient velocity observations");
     check(registration.completed() && registration.failure == null && registration.workFrame != null,
       'Accepted registration completes only after returning to its start: ${registration.failure}');
     check(probe.requests == 6, "Registration executes all 3–2–1 contacts before restoring the arm");
@@ -475,7 +492,7 @@ class ContactSearchMotionTests {
       Math.abs(selectionStarts[1] - 0.03) < 0.005 && Math.abs(selectionStarts[2] - 0.03) < 0.005,
       "Each next plane is selected from completed measurements before moving to its selected entry");
     check(probe.starts.length == 6 && Math.abs(probe.starts[0]) < 0.005 &&
-      Math.abs(probe.starts[3] - 0.03) < 0.005 && Math.abs(probe.starts[5]) < 0.005,
+      Math.abs(probe.starts[3] - 0.03) < 0.005 && Math.abs(probe.starts[5]-(explicitReturn?0.02:0.0)) < 0.005,
       "Probes begin only after their checked stage entry, including return to the saved start");
     check(Math.abs(robot.snapshot().positions.get(0) - initial) < 0.005 &&
       Math.abs(robot.snapshot().velocities.get(0)) < 1e-5,
@@ -549,6 +566,21 @@ class ContactSearchMotionTests {
     }, "A checked joint retreat replaces a Cartesian path that the solver cannot compile");
     check(Math.abs(returned.endJoints[0] - goal[0]) < 5e-5,
       "The fallback restores the checked air configuration after sweeping the contact-aware joint path");
+  }
+}
+
+/** Report a physical settling interval while preserving the endpoint's idle
+ * state and all other immutable feedback. No plant pose enters registration. */
+private class SettlingRegistrationRobot extends SimulatedRobot {
+  public var settlingVelocity:Null<Float> = null;
+  override public function snapshot():robotkit.core.RobotSnapshot {
+    var s=super.snapshot(),speed=settlingVelocity;
+    if(speed==null)return s;
+    var velocities=s.velocities.toArray();velocities[0]=speed;
+    return new robotkit.core.RobotSnapshot(s.id,s.sourceSequence,s.sourceTimestampNs,s.positions.toArray(),velocities,
+      s.efforts.toArray(),s.mode,s.faultCode,s.receivedTimestampNs,s.sensors.toArray(),s.sourceClockId,s.receivedClockId,
+      s.safety,s.trajectoryQueueDepth,s.trajectoryActive,s.trajectoryTimeNs,s.trajectoryDurationNs,s.trajectoryTag,
+      s.trajectoryTagTimeNs,s.sessionState,s.activePlanId,s.committedUntilNs,s.queueEndTimeNs,s.setpointPositions.toArray(),s.streamSequences);
   }
 }
 

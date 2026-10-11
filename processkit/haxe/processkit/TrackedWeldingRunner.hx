@@ -106,7 +106,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   public function phaseName():String return Std.string(phase);
 
   public function run(plan:WeldPlan):Void {
-    if(running() || motion.running || !tracking.atRest())throw "Tracked welding requires a stopped, released arm";
+    if(running() || motion.running || !tracking.atRest()) {
+      var snapshot=motion.robot.snapshot();
+      throw 'Tracked welding requires a stopped, released arm: session=${snapshot.sessionState}, '
+        +'trajectory=${snapshot.trajectoryActive}/${snapshot.trajectoryQueueDepth}, '
+        +'joint velocities=${[for(index in group.jointIndices())snapshot.velocities.get(index)]}';
+    }
     for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
     var began=Sys.time(),before=group.numericSolveCount();
     var parts=checked.checkedRuns(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);

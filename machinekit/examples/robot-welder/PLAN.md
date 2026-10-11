@@ -4523,3 +4523,27 @@ The application diagnostic also supplies full-mission and actual-cell offset,
 noise, missing/stale capture, arc-loss and crater-dropout scenarios. They are
 compiled; execution on both backends and complete production station coverage
 are still pending. The one-seam diagnostic is not a full-weldment P5 closeout.
+
+### P5 registration hands off measured rest (2026-10-11)
+
+The first actual-cell MuJoCo retry rejects welding before ignition at 349.49
+seconds. Added handoff diagnostics confirm session idle, no active trajectory
+and an empty queue, but encoder velocities remain about +/-0.0086 rad/s.
+Registration published its frame at the return program's setpoint completion;
+that is not proof of physical rest. Contact probing already waits for encoder
+settling before each sensing handoff.
+
+ContactRegistrationRunner now retains its owner after return completion until
+a fresh source-clock sample confirms native idle and measured joint speeds
+below the existing contact-rest threshold (1e-5). It then checks the restored
+posture before publishing the accepted frame. The same guarantee applies when
+the posture already equals the saved start and no return program is needed.
+A source-clock deadline allows the observed braking time plus the contact
+owner's existing two-second settling allowance; failure publishes no frame.
+No tracking rest threshold, actuator rating or welding acceptance limit changes.
+
+Validation: 429 native contact-motion assertions pass. A focused regression
+fails with the prior registration owner because it publishes while measured
+velocity remains nonzero. Tests cover three transient velocity observations,
+an explicit checked return, and a return that never settles and fails within
+its bound. The next actual-cell MuJoCo retry is pending; P5 remains incomplete.
