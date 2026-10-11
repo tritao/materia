@@ -11,7 +11,7 @@ class LaserCaptureReplay {
   static function vector(values:Array<Float>):Vec3 return new Vec3(values[0],values[1],values[2]);
   static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0],values[1],values[2]);
   static function main():Int {
-    if (Sys.args().length != 1) throw "Supply one recorded CAD laser capture";
+    if (Sys.args().length != 1 && Sys.args().length != 2) throw "Supply a recorded CAD laser capture and optional requested leg in metres";
     var data:Dynamic = haxe.Json.parse(sys.io.File.getContent(Sys.args()[0]));
     var values:Array<Array<Float>> = cast data.points;
     var position:Array<Float> = cast data.cameraPosition;
@@ -28,7 +28,8 @@ class LaserCaptureReplay {
     var start:Array<Float> = cast segment.start, stop:Array<Float> = cast segment.stop;
     var a:Array<Float> = cast segment.faceA, b:Array<Float> = cast segment.faceB;
     var nominal = vector(start), tangent = vector(stop).sub(nominal).normalized();
-    var result = new LaserSeamEstimator().estimate(profile,calibration,camera,nominal,tangent,vector(a),vector(b));
+    var limits=Sys.args().length==2 ? processkit.perception.LaserSeamEstimator.LaserSeamLimits.forFillet(Std.parseFloat(Sys.args()[1])) : null;
+    var result = new LaserSeamEstimator(limits).estimate(profile,calibration,camera,nominal,tangent,vector(a),vector(b));
     Sys.println('Recorded CAD capture: correction ${result.correction.norm()*1000} mm, residual ${result.maxResidualMeters*1000} mm');
     return 0;
   }

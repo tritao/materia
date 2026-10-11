@@ -38,7 +38,8 @@ class LaserSeamLimits {
    * Longer toe-to-root fits must pass the tighter uncertainty gate. */
   public static function forFillet(legMeters:Float):LaserSeamLimits {
     if(!Math.isFinite(legMeters) || legMeters<=0)throw "Tracked fillet needs its requested leg";
-    return new LaserSeamLimits(6,0.00015,0.12,0.005,0.0005,Math.max(0.003,legMeters+0.00015),0.0001);
+    var rootBudget=0.0001,faceBudget=rootBudget/2;
+    return new LaserSeamLimits(6,faceBudget,0.12,0.005,0.0005,Math.max(0.003,legMeters+faceBudget),rootBudget);
   }
 }
 
@@ -84,6 +85,7 @@ class LaserSeamEstimator {
     }
     measured.sort((a,b)-> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
     var candidates:Array<{point:Vec3,residual:Float}> = [];
+    var rejectedUncertainty=Math.POSITIVE_INFINITY;
     var tracesA = traces(measured,expectedA), tracesB = traces(measured,expectedB);
     for (traceA in tracesA) for (traceB in tracesB) {
       if (traceA.start < traceB.end && traceB.start < traceA.end) continue;
@@ -95,14 +97,20 @@ class LaserSeamEstimator {
       if (nearest(measured,traceA.start,traceA.end,u,v) > limits.maxFaceExtrapolationMeters ||
           nearest(measured,traceB.start,traceB.end,u,v) > limits.maxFaceExtrapolationMeters) continue;
       var uncertainty=limits.maxIntersectionUncertaintyMeters;
-      if(uncertainty!=null && (uncertaintyAt(measured,traceA,u,v)+uncertaintyAt(measured,traceB,u,v))/Math.abs(determinant)>uncertainty)continue;
+      if(uncertainty!=null) {
+        var fitUncertainty=(uncertaintyAt(measured,traceA,u,v)+uncertaintyAt(measured,traceB,u,v))/Math.abs(determinant);
+        if(fitUncertainty>uncertainty){rejectedUncertainty=Math.min(rejectedUncertainty,fitUncertainty);continue;}
+      }
       var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
       var workPoint = captureToWork.transformPoint(cameraPoint);
       var delta = workPoint.sub(nominalPoint);
       if (delta.sub(direction.scale(delta.dot(direction))).norm() > limits.maxCorrectionMeters) continue;
       candidates.push({point:workPoint,residual:Math.max(left.residual,right.residual)});
     }
-    if (candidates.length == 0) throw "Measured laser faces do not match the CAD seam";
+    if (candidates.length == 0) {
+      if(Math.isFinite(rejectedUncertainty))throw 'Measured laser root fit uncertainty ${rejectedUncertainty*1000} mm exceeds its declared limit';
+      throw "Measured laser faces do not match the CAD seam";
+    }
     candidates.sort((a,b)->a.residual < b.residual ? -1 : a.residual > b.residual ? 1 : 0);
     var best = candidates[0];
     for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters)
