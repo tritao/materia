@@ -2490,6 +2490,25 @@ class KinematicsTests extends MotionKitTestSupport {
       return result;
     }
     var hold=new motionkit.kinematics.Twist6(0,0,0,0,0,0);
+    var controlledStart=positions();
+    var evaluated:Array<{q:Array<Float>,ahead:Float,period:Float}> = [];
+    check(session.follow((q,ahead,period)-> {
+      evaluated.push({q:q.copy(),ahead:ahead,period:period});
+      q[0]=999;
+      return hold;
+    },++sequence,session.nowNs()+ms*100)==null,'$label: a fresh state-aware controller is accepted');
+    session.update();advance();
+    check(evaluated.length>=2,'$label: each queued chunk evaluates its own controller');
+    var firstControlled=evaluated[0],lastControlled=evaluated[evaluated.length-1];
+    check(firstControlled.ahead==0 && lastControlled.ahead>=dt,
+      '$label: queued controller references account for execution lead');
+    for(joint in 0...6)near(lastControlled.q[joint],controlledStart[joint],
+      '$label: callback state copies preserve the queued arm state (joint $joint)',2.0*quantumStart);
+    check(lastControlled.period==dt,'$label: callbacks receive the bounded control period');
+    var evaluatedBeforeStop=evaluated.length;
+    session.stop();
+    for(_ in 0...10){session.update();advance();}
+    check(evaluated.length==evaluatedBeforeStop,'$label: stopping releases the controller before braking');
     function boardReading():processkit.tool.WeldSensor.WeldReading {
       var sample=harness.simulation.virtualDeviceSensor(0,0);
       var header=sample.get_sample();

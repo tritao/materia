@@ -82,6 +82,7 @@ class ServoSession {
   var commanded:Array<Float>;
   final plan:Null<ServoPlan>;
   var pendingEvents:Array<ProcessTimedEvent> = [];
+  var controller:Null<(Array<Float>,Float,Float)->Twist6> = null;
 
   /**
    * `controlPeriod` is the interval `update` is meant to run at (the robot's
@@ -124,13 +125,25 @@ class ServoSession {
     lastSequence = sequence;
     this.deadlineNs = deadlineNs;
     twist = values;
+    controller=null;
     live = true;
     return null;
+  }
+
+  /** Evaluate feedback at the state where its command will execute. The
+   * callback receives arm positions, seconds ahead of the current snapshot,
+   * and the control period. Streamed chunks each receive their own state. */
+  public function follow(value:(Array<Float>,Float,Float)->Twist6,sequence:Int,deadlineNs:Int64):Null<CommandRejection> {
+    if(value==null)return NotFinite;
+    var rejected=command(new Twist6(0,0,0,0,0,0),sequence,deadlineNs);
+    if(rejected==null)controller=value;
+    return rejected;
   }
 
   /** Drops the live command: the arm brakes to rest from the next tick. */
   public function stop():Void {
     live = false;
+    controller=null;
     twist = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     pendingEvents=[];
   }
@@ -170,6 +183,8 @@ class ServoSession {
       return new ServoTick(commanded.copy(), !live, isAtRest(commanded), null);
     }
     var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
+    var controlled=controller;
+    if(live && controlled!=null)requested=controlled(q.copy(),0,dt);
     var step = servo.step(q, requested, dt, null, 1000, 1.0, commanded);
     commanded = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
@@ -205,6 +220,8 @@ class ServoSession {
     var chunks = 0;
     while (chunks < 4 && !plan.endedAtRest && (!plan.streaming || plan.endNs - executed < leadNs)) {
       var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
+      var controlled=controller;
+      if(live && controlled!=null)requested=controlled(plan.armPosition(),Math.max(0.0,Int64.toFloat(plan.endNs-executed)*1e-9),controlPeriod);
       var armV = plan.armVelocity();
       step = servo.step(plan.armPosition(), requested, controlPeriod, plan.velocityLimits, 1000, 1.0, armV,
         plan.accelerationLimits, true);
