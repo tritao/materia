@@ -73,10 +73,10 @@ class WeldTrackingGpuTests {
       }
       return vertices;
     }
-    var clearance=new robotkit.collision.CollisionClearance(arm,[
-      {name:"head",link:parent.id,vertices:box(-0.001,0.001,0.001),tool:false},
-      {name:"wall",link:base.id,vertices:box(0.020,0.021,1.0),tool:false}
-    ],[0.0,0.0,0.0],()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005);
+    var clearance=new robotkit.collision.CollisionClearance(arm,robotkit.collision.CollisionClearance.combine([
+      robotkit.collision.CollisionClearance.convex("head",parent.id,box(-0.001,0.001,0.001)),
+      robotkit.collision.CollisionClearance.convex("wall",base.id,box(0.020,0.021,1.0))
+    ]),[0.0,0.0,0.0],()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005);
     servo.clearance=clearance;
     var calibration=new LaserCalibration(128,64,0.4,0.01,1,new LaserPoint(0,0,1),0,new LaserPoint(0,-1,0),0.01);
     var clock=robot.snapshot().sourceClockId;

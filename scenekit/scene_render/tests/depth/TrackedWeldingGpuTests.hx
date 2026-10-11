@@ -145,9 +145,9 @@ class TrackedWeldingGpuTests {
         }
         return vertices;
       }
-      var bodies:Array<robotkit.manipulation.ClearanceBodyData> = [
-        {name:"head",link:parent.id,vertices:box(-0.001,0.001,0.001),tool:false},
-        {name:"wall",link:base.id,vertices:box(0.05,0.051,1.0),tool:false}];
+      var bodies=robotkit.collision.CollisionClearance.combine([
+        robotkit.collision.CollisionClearance.convex("head",parent.id,box(-0.001,0.001,0.001)),
+        robotkit.collision.CollisionClearance.convex("wall",base.id,box(0.05,0.051,1.0))]);
       var obstacle:Null<robotkit.collision.CollisionClearance> = mode=="clearance"?
         new robotkit.collision.CollisionClearance(arm,bodies,[0.0,0.0,0.0],
           ()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005):null;
@@ -198,7 +198,9 @@ class TrackedWeldingGpuTests {
           if(mode=="stale")flags.stale=true;
           if(mode=="crater-dropout")flags.dropout=true;
           if(mode=="clearance") {
-            bodies[1].vertices=box(0.0095,0.0105,1.0);
+            var wall=bodies.objects[1];
+            bodies.objects[1]=new collisionkit.DescribedObject(wall.name,wall.body,wall.offset,
+              collisionkit.CollisionGeometry.Convex(box(0.0095,0.0105,1.0)),wall.inflation,wall.source);
             cast(obstacle,robotkit.collision.CollisionClearance).reset();
           }
         }
