@@ -7,6 +7,9 @@ import sensorkit.LaserProfile.LaserPoint;
 class DepthLaserProfiler {
   /** Bound the amplification of local surface-normal error at the stripe. */
   public static inline var MAX_NORMAL_AMPLIFICATION:Float=5;
+  /** A local tangent needs smooth direction evidence from three pixels. */
+  public static inline var MAX_PATCH_TURN_RADIANS:Float=0.08726646259971647;
+  static final MIN_PATCH_DIRECTION_DOT_SQUARED=Math.cos(MAX_PATCH_TURN_RADIANS)*Math.cos(MAX_PATCH_TURN_RADIANS);
   public final calibration:LaserCalibration;
   public function new(calibration:LaserCalibration) {
     if (calibration == null) throw "Laser profiler needs calibration";
@@ -52,8 +55,10 @@ class DepthLaserProfiler {
   function surfacePoint(vertices:Array<Null<LaserPoint>>,row:Int,column:Int,tangent:Float,aspect:Float):Null<LaserPoint> {
     var c=calibration,index=row*c.width+column,p=vertices[index];
     if(p==null)return null;
-    var h=nearest(p,column>0?vertices[index-1]:null,column+1<c.width?vertices[index+1]:null);
-    var v=nearest(p,row>0?vertices[index-c.width]:null,row+1<c.height?vertices[index+c.width]:null);
+    var h=nearest(p,column>1?supported(p,vertices[index-1],vertices[index-2]):null,
+      column+2<c.width?supported(p,vertices[index+1],vertices[index+2]):null);
+    var v=nearest(p,row>1?supported(p,vertices[index-c.width],vertices[index-2*c.width]):null,
+      row+2<c.height?supported(p,vertices[index+c.width],vertices[index+2*c.width]):null);
     if(h==null || v==null)return null;
     var hx=h.x-p.x,hy=h.y-p.y,hz=h.z-p.z;
     var vx=v.x-p.x,vy=v.y-p.y,vz=v.z-p.z;
@@ -73,6 +78,20 @@ class DepthLaserProfiler {
     var projectedRow=(1-z/(tangent*x))*c.height/2-0.5;
     if(Math.abs(projectedColumn-column)>0.5+1e-8 || Math.abs(projectedRow-row)>0.5+1e-8)return null;
     return new LaserPoint(x,y,z);
+  }
+
+  /** A nearby pixel on another surface cannot establish a derivative. Require
+   * a second adjacent step with consistent direction before using the first. */
+  function supported(p:LaserPoint,first:Null<LaserPoint>,second:Null<LaserPoint>):Null<LaserPoint> {
+    if(first==null || second==null)return null;
+    var maximum=calibration.maxSurfaceStepMeters*calibration.maxSurfaceStepMeters;
+    var a=squaredDistance(p,first),b=squaredDistance(first,second);
+    if(a<1e-24 || b<1e-24 || a>maximum || b>maximum)return null;
+    var ax=first.x-p.x,ay=first.y-p.y,az=first.z-p.z;
+    var bx=second.x-first.x,by=second.y-first.y,bz=second.z-first.z;
+    var dot=ax*bx+ay*by+az*bz;
+    if(dot<=0 || dot*dot<MIN_PATCH_DIRECTION_DOT_SQUARED*a*b)return null;
+    return first;
   }
 
   function nearest(p:LaserPoint,a:Null<LaserPoint>,b:Null<LaserPoint>):Null<LaserPoint> {

@@ -4414,3 +4414,31 @@ and 20 micrometre in-sheet measurement noise. Noise may either preserve the
 tip/bead quality gate or produce an observed-rest, arc-off quality rejection;
 insufficient measurement quality is not accepted by relaxing the fit limit.
 These actual-motion gates and complete-mission validation remain pending.
+
+### P5 local depth derivatives need same-surface evidence (2026-10-11)
+
+The spatial-support live retry reaches 39.65 mm, then rejects competing roots
+at 418.29 seconds. Replay diagnostics now report their measured support:
+the first root is 0.0294 mm off the beam face (7/199 samples), while another is
+0.7391 mm off that face (6/20 samples). The estimator continues to reject this
+ambiguity rather than choosing a root by sample count.
+
+SensorKit's nearest-pixel tangents can still cross a very narrow depth island:
+neither immediate vertical neighbour need belong to the centre pixel's
+surface. A one-pixel-island regression reproduces an invented tilted patch.
+Each tangent now requires a second adjacent step whose direction agrees
+within five degrees, with both steps inside the declared surface-step limit.
+Either one-sided direction may provide this evidence. Unsupported edge patches
+produce no stripe; smoothly changing surfaces remain observable. The angular
+continuity rule bounds this local reconstruction assumption and has no CAD or
+welding inputs.
+
+All 536 SensorKit profile/delivery checks pass, including the failing narrow
+island regression and bounded reconstruction on a smooth curved surface.
+All 70 ProcessKit estimation/clock checks pass. The rendered-depth integration
+suite passes after both repairs: measured alignment 0.046546 mm, 20 micrometre
+noisy live correction error 0.049999 mm, tracked-phase live error 0.020623 mm,
+one arc-loss restart, no crater-dropout restart, controlled missing/stale/no-arc
+and clearance failures ending at observed native rest with the arc off,
+3.100055 mm minimum clearance, and two checked runs with two ignitions.
+Real six-axis completion and the remaining milestone gates are pending.

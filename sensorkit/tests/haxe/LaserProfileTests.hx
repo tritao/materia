@@ -45,6 +45,20 @@ class LaserProfileTests {
     var silhouette=profiler.observe(depth,"camera",10,4,4.02,"simulation");
     check(silhouette.points.length==c.width,"A silhouette retains its one-sided measured surface at the sheet boundary");
     for(point in silhouette.points)check(Math.abs(point.x-0.2)<1e-6,"Silhouette reconstruction stays on its measured face");
+    for(row in 0...c.height)for(column in 0...c.width)
+      depth.setFloat((row*c.width+column)*4,normalized(row==Std.int(c.height/2)-1?0.2:0.204));
+    var thin=profiler.observe(depth,"camera",11,5,5.02,"simulation");
+    check(thin.points.length>0,"A thin depth island retains the independently supported background stripe");
+    for(point in thin.points)check(Math.abs(point.x-0.204)<1e-6,
+      "An unsupported one-pixel island cannot manufacture a tilted surface patch");
+    for(row in 0...c.height)for(column in 0...c.width) {
+      var offset=(row+0.5)/c.height-0.5;
+      depth.setFloat((row*c.width+column)*4,normalized(0.2+0.01*offset*offset));
+    }
+    var curved=profiler.observe(depth,"camera",12,6,6.02,"simulation");
+    check(curved.points.length==c.width,"Smoothly changing surface tangents retain a measured stripe");
+    for(point in curved.points)check(Math.abs(point.x-0.2)<0.000005,
+      "Supported curved patches retain bounded sub-pixel reconstruction error");
     for(index in 0...c.width*c.height)depth.setFloat(index*4,normalized(0.2));
     var grazing=new LaserCalibration(c.width,c.height,c.fovY,c.nearMeters,c.farMeters,
       new LaserPoint(Math.cos(0.01),0,Math.sin(0.01)),0.2*Math.cos(0.01),c.axis,c.maxSurfaceStepMeters);
