@@ -4319,3 +4319,15 @@ suite passes with both scene-unit scales, measured corner displacement,
 crater dropout, controlled missing/stale/no-arc failures, face offsets, weave,
 clearance (3.100054 mm minimum), and two fully checked run handoffs. Real
 six-axis bead completion and the full P5 milestone gates remain pending.
+
+The first real diagnostic with local patches exposes a second endpoint issue:
+its sheet is parallel to the post's adjacent end face (cross-normal magnitude
+1.35e-14). Nearly coplanar illumination is a patch rather than a well-conditioned
+stripe; finite depth-normal error can otherwise emit false line samples there.
+SensorKit now limits surface-normal amplification to five, rejecting those
+patches. The intended seam faces remain observable: for a transverse sheet
+with normal dot tangent at least 0.7, normals perpendicular to that tangent
+give sheet/surface cross magnitude at least 0.7, comfortably inside this limit.
+The focused SensorKit suite passes 406 checks, including nearly coplanar
+illumination. Actual diagnostic execution with the conditioning gate remains
+pending.

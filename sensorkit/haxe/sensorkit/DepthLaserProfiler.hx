@@ -5,6 +5,8 @@ import sensorkit.LaserProfile.LaserPoint;
 
 /** Intersects the calibrated laser sheet with the measured depth surface. */
 class DepthLaserProfiler {
+  /** Bound the amplification of local surface-normal error at the stripe. */
+  public static inline var MAX_NORMAL_AMPLIFICATION:Float=5;
   public final calibration:LaserCalibration;
   public function new(calibration:LaserCalibration) {
     if (calibration == null) throw "Laser profiler needs calibration";
@@ -62,8 +64,8 @@ class DepthLaserProfiler {
     var normal=c.normal,along=normal.x*sx+normal.y*sy+normal.z*sz;
     var gx=normal.x-along*sx,gy=normal.y-along*sy,gz=normal.z-along*sz;
     var denominator=gx*gx+gy*gy+gz*gz;
-    // A coplanar illuminated patch does not define a one-dimensional stripe.
-    if(denominator<1e-10)return null;
+    // Nearly coplanar illumination cannot define a well-conditioned stripe.
+    if(denominator<1/(MAX_NORMAL_AMPLIFICATION*MAX_NORMAL_AMPLIFICATION))return null;
     var distance=(LaserCalibration.dot(normal,p)-c.offsetMeters)/denominator;
     var point=new LaserPoint(p.x-distance*gx,p.y-distance*gy,p.z-distance*gz);
     if(point.x<c.nearMeters || point.x>c.farMeters)return null;

@@ -45,6 +45,11 @@ class LaserProfileTests {
     var silhouette=profiler.observe(depth,"camera",10,4,4.02,"simulation");
     check(silhouette.points.length==c.width,"A silhouette retains its one-sided measured surface at the sheet boundary");
     for(point in silhouette.points)check(Math.abs(point.x-0.2)<1e-6,"Silhouette reconstruction stays on its measured face");
+    for(index in 0...c.width*c.height)depth.setFloat(index*4,normalized(0.2));
+    var grazing=new LaserCalibration(c.width,c.height,c.fovY,c.nearMeters,c.farMeters,
+      new LaserPoint(Math.cos(0.01),0,Math.sin(0.01)),0.2*Math.cos(0.01),c.axis,c.maxSurfaceStepMeters);
+    check(new DepthLaserProfiler(grazing).observe(depth,"camera",11,5,5.02,"simulation").points.length==0,
+      "Nearly coplanar illumination cannot produce a reliable laser stripe");
     for (index in 0...c.width*c.height) depth.setFloat(index*4,1);
     check(profiler.observe(depth,"camera",9,3,3.02,"simulation").points.length==0,"Background is a missing observation");
     depth.setFloat(0,Math.NaN); depth.setFloat(4,-1);
