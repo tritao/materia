@@ -4499,3 +4499,27 @@ and minimum clearance 3.062565 mm. Arc loss has one restart; crater dropout has
 none. This changes tracked acceleration/deceleration timing by design rather
 than imposing a constant-speed endpoint step. The next actual six-axis retry
 and the remaining P5 milestone gates are pending.
+
+### P5 first actual six-axis bead and stow completion (2026-10-11)
+
+The timed-controller diagnostic passes on the deterministic backend against the
+full CAD cell: checked navigation, six-contact registration, measured alignment,
+ignition, the complete 40 mm seam, crater, wire-off release, checked burnback/
+retract and final stow. Completion is at 421.88 simulation seconds, with one
+40 mm bead, mean leg 5.005407 mm, no gap and no restart. An independent plant-tip
+witness reports maximum transverse error 0.014353 mm over 383 arc-on samples;
+plant truth is used only by that test, never by the estimator/controller.
+
+Application optical acquisition now belongs to explicit disposable consumer
+subscriptions. The welding owner acquires after its motion owner is constructed
+and releases after weld completion, on failure, reset or disposal. A viewer can
+remain subscribed independently; releasing one consumer does not cancel another,
+and final release clears queued and delivered captures. This avoids rendering
+unused profiles during navigation and stow while preserving source epochs.
+The real application gate passes shared-consumer isolation, advancing delayed
+captures, completion-time release and reset to sequence 1 in a new clock epoch.
+
+The application diagnostic also supplies full-mission and actual-cell offset,
+noise, missing/stale capture, arc-loss and crater-dropout scenarios. They are
+compiled; execution on both backends and complete production station coverage
+are still pending. The one-seam diagnostic is not a full-weldment P5 closeout.

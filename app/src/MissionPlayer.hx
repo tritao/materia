@@ -351,6 +351,7 @@ class MissionPlayer implements SessionMember {
   var welding:Null<WeldRunner>;
   var trackedWelding:Null<TrackedWeldingRunner> = null;
   final newTrackedWelding:Null<SceneArtifactWeld->TrackedWeldingRunner>;
+  var trackingLaserSubscription:Null<app.SimulatedLaserProfiles.LaserProfileSubscription> = null;
   final newWelding:Null<Void->WeldingPlanRunner>;
   final weldSensor:Null<String>;
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
@@ -572,7 +573,9 @@ class MissionPlayer implements SessionMember {
         var state=robot.runtime.snapshot();
         var planned=weldClearance(arm,tool.contact.occurrence,metal);
         clearance=planned;
-        return new TrackedWeldingRunner(robot.robot,arm,sensor,() -> {
+        var source=laserProfiles;
+        if(source==null)throw "Tracked welding has no laser source";
+        var tracked=new TrackedWeldingRunner(robot.robot,arm,sensor,() -> {
           var host=laserProfiles;
           if(host==null)throw "Tracked welding has no laser source";
           var estimate=trackingRootEstimate(robot.robot.snapshot());
@@ -581,6 +584,8 @@ class MissionPlayer implements SessionMember {
         },() -> robot.runtime.pollEvents(),channels,
           PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),planned,3,viewRolls,
           processkit.perception.LaserSeamEstimator.LaserSeamLimits.forFillet(weld.legSize));
+        trackingLaserSubscription=source.acquire(sensor);
+        return tracked;
       };
       welding = newWelding();
       newRegistration = (job) -> {
@@ -1465,6 +1470,7 @@ class MissionPlayer implements SessionMember {
     // a stopped mission.
     runner.cancel();
     deenergizeMissionOutputs();
+    releaseTrackingLaser();
   }
 
   function alarmForFailure(step:SceneArtifactMissionStep, message:String):MissionAlarmCode {
@@ -1583,6 +1589,7 @@ class MissionPlayer implements SessionMember {
   function settle():Void switch runner.status() {
     case Succeeded:
       var completedStep = mission.steps[stepIndex];
+      if(completedStep.kind=="weld")releaseTrackingLaser();
       if (completedStep.kind == "pick" || completedStep.kind == "place") {
         var channel = handlingToolChannel(completedStep);
         if (completedStep.kind == "pick") {
@@ -2000,7 +2007,12 @@ class MissionPlayer implements SessionMember {
   function releaseTrackedWelding():Void {
     var active=trackedWelding;
     if(active!=null){active.dispose();welding=null;}
+    releaseTrackingLaser();
     trackedWelding=null;
+  }
+  function releaseTrackingLaser():Void {
+    var subscription=trackingLaserSubscription;
+    if(subscription!=null){subscription.dispose();trackingLaserSubscription=null;}
   }
 
   /** Release native servo resources before the simulation closes its robot. */

@@ -20,6 +20,18 @@ import sensorkit.render.SceneLaserProfiler;
 import sensorkit.render.SceneLaserSource;
 import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 
+class LaserProfileSubscription {
+  final source:SimulatedLaserProfiles;
+  final id:String;
+  var active:Bool=true;
+  @:allow(app.SimulatedLaserProfiles)
+  function new(source:SimulatedLaserProfiles,id:String){this.source=source;this.id=id;}
+  public function dispose():Void {
+    if(!active)return;
+    active=false;source.release(id);
+  }
+}
+
 /** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
 class SimulatedLaserProfiles implements SessionMember {
   public var failure(default,null):Null<String> = null;
@@ -36,6 +48,25 @@ class SimulatedLaserProfiles implements SessionMember {
   final jointIndices:Array<Int>;
   var sources = new Map<String,SceneLaserSource<Transform3>>();
   var latest = new Map<String,LaserDeliverySample<Transform3>>();
+  final subscribers = new Map<String,Int>();
+
+  /** Optical acquisition runs only while a controller or viewer consumes it. */
+  public function acquire(id:String):LaserProfileSubscription {
+    var source=sources.get(id);
+    if(source==null)throw 'Unknown laser source "$id"';
+    var count=subscribers.get(id);
+    if(count==null || count==0){source.clear();latest.remove(id);subscribers.set(id,1);}
+    else subscribers.set(id,count+1);
+    return new LaserProfileSubscription(this,id);
+  }
+  @:allow(app.LaserProfileSubscription)
+  function release(id:String):Void {
+    var count=subscribers.get(id);
+    if(count==null || count<=0)return;
+    if(count>1){subscribers.set(id,count-1);return;}
+    subscribers.remove(id);latest.remove(id);
+    var source=sources.get(id);if(source!=null)source.clear();
+  }
 
   public function new(robot:AssemblyRobot,simulation:Simulation,robotIndex:Int,scene:EditorScene,
       renderer:SceneRenderer,configurations:Array<SceneArtifactRobotSensor>,
@@ -65,7 +96,7 @@ class SimulatedLaserProfiles implements SessionMember {
   }
   public function beforeReset():Void {for(source in sources)source.clear();latest=new Map();}
   public function present():Void {}
-  public function dispose():Void {beforeReset();renderer.dispose();}
+  public function dispose():Void {beforeReset();subscribers.clear();renderer.dispose();}
 
   public function feed():Void {
     if(failure!=null)return;
@@ -80,6 +111,7 @@ class SimulatedLaserProfiles implements SessionMember {
       var root=kinematics.bodyPose(model.bodyIndex(robot.rootLink));
       var plant:Null<Array<SimulationPoseVisual>> = null;
       for(configuration in configurations) {
+        if(!subscribers.exists(configuration.id))continue;
         var source:SceneLaserSource<Transform3> = cast sources.get(configuration.id);
         if(source.captureDue(now)) {
           if(plant==null)plant=poses();
