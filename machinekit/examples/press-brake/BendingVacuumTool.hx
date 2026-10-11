@@ -28,6 +28,11 @@ class BendingVacuumManifold extends machinekit.component.MachineComponent {
 
 /** Offset four-cup tool for the reference parts; the contact footprint is independent of the flange adapter. */
 class BendingVacuumTool implements ArmTool {
+	/** Suction contact uses the cup axis (+Y); the stock grip uses its outward normal (+Z). */
+	public static function gripFromTcp():robotkit.spatial.Transform3
+		return new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(0, 0, robotkit.runtime.SimulatedSuctionTool.CLEARANCE),
+			robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(1, 0, 0), -Math.PI / 2));
+
 	public static inline var CUP_DIAMETER:Float = 8;
 	public static inline var CUP_HEIGHT:Float = 8;
 	public static inline var PITCH_X:Float = 10;

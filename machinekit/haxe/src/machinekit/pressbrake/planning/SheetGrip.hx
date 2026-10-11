@@ -15,8 +15,10 @@ class SheetGrip {
 	/** In-plane rotation about the outward stock normal, in radians. */
 	public final rotation:Float;
 	public function new(wall:Int, center:Point2, faceA:Bool, rotation:Float = 0) {
-		if (wall <= 0 || center == null || !Math.isFinite(rotation))
+		if (wall <= 0 || center == null)
 			throw new SheetDiagnosis("press.grip", "A grip needs an authored wall and finite local center");
+		if (!Math.isFinite(rotation))
+			throw new SheetDiagnosis("press.grip-rotation", "Grip rotation must be finite radians");
 		this.wall = wall; this.center = center; this.faceA = faceA; this.rotation = rotation;
 	}
 	/** The grip frame follows wall FK; its normal always points away from stock material. */

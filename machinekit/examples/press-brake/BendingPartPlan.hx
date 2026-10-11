@@ -10,7 +10,7 @@ import machinekit.pressbrake.ToolSegment;
 import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.DieProfile;
-import machinekit.pressbrake.planning.BendProgram;
+import machinekit.pressbrake.planning.BendSearchResult;
 import machinekit.pressbrake.planning.BendSequencer;
 import machinekit.pressbrake.planning.BendTimeModel;
 import machinekit.pressbrake.planning.CoalPrismQuery;
@@ -22,10 +22,11 @@ import machinekit.pressbrake.planning.PressGeometry;
 class BendingPartPlan {
 	public final press:PressBrake;
 	public final sheet:Sheet;
-	public final program:BendProgram;
+	public final part:Int;
 
 	public function new(part:Int) {
 		if (part < 1 || part > 4) throw "Bending cell reach supports reference parts P1 through P4";
+		this.part = part;
 		if (part == 1) press = new PressBrake(true, null, null, 30);
 		else {
 			var punch = part >= 3 ? ToolingCatalogue.gooseneck() : ToolingCatalogue.straight();
@@ -49,20 +50,19 @@ class BendingPartPlan {
 			case 3: SheetDemoParts.p3(stock);
 			case _: SheetDemoParts.p4(stock);
 		};
+	}
+
+	/** Derive a program with the current cell placement participating in grip choice. */
+	public function plan(?factory:BendingGripCheckFactory):BendSearchResult {
 		var geometry = PressGeometry.of(press), query = new CoalPrismQuery();
 		var grip = new GeometricGripCheck(geometry, new GripperBox(
 			BendingVacuumTool.PITCH_X + BendingVacuumTool.CUP_DIAMETER,
 			BendingVacuumTool.PITCH_Y + BendingVacuumTool.CUP_DIAMETER,
 			BendingVacuumTool.BAR_HEIGHT + BendingVacuumTool.CUP_HEIGHT + BendingVacuumTool.SUPPORT_THICKNESS), query);
 		var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
-		var planner = new BendSequencer(geometry, new AirBending(), timing, new BendingToolGripCheck(geometry, grip), query);
+		var checker = factory == null ? new BendingToolGripCheck(geometry, grip) : factory.create(geometry, grip);
+		var planner = new BendSequencer(geometry, new AirBending(), timing, checker, query);
 		var candidates = grip.candidates(sheet, [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]);
-		switch planner.plan(sheet, candidates, 20, null, 100000) {
-			case Planned(result): program = result;
-			case NoSequence(failures):
-				var named = [for (failure in failures) failure.diagnosis.toString()];
-				throw 'P$part has no checked sequence for the mounted tool in the declared grip/setup domain: ' + named.join("; ");
-			case SearchLimit(_, reason): throw reason;
-		}
+		return planner.plan(sheet, candidates, 20, null, 100000);
 	}
 }

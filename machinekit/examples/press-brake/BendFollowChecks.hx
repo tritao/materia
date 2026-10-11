@@ -32,7 +32,7 @@ class BendFollowChecks {
 		var reference = SheetDemoParts.materialA();
 		var stock = new SheetMaterial(reference.id, reference.thickness,
 			BendRule.Process(new ProcessBendRule(tooling)), reference.mechanical);
-		var planner = new BendSetup(geometry), count = 0;
+		var planner = new BendSetup(geometry), count = 0, rotatedCount = 0;
 		var baseFromPress = new Transform3(new Vec3(0.3, -0.5, 0.2),
 			Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.7));
 		var gripFromTcp = new Transform3(new Vec3(0.01, -0.02, 0.04),
@@ -51,39 +51,41 @@ class BendFollowChecks {
 				}
 			}
 			if (setup == null) throw "Follow fixture has no physically registered gauge edge";
-			var grip = new SheetGrip(bend.wallB, new Point2(10, 60), faceA);
-			var target:BendFollowTarget = new PressBendFollowTarget(sheet, initial, setup, grip,
-				geometry, baseFromPress, gripFromTcp);
-			for (pose in setup.stroke()) {
-				var ram = station.openTipHeight - station.dieTopHeight + pose.depth;
-				var actual = target.atRamPosition(ram);
-				var local = baseFromPress.inverse().compose(actual).compose(gripFromTcp.inverse());
-				var frame = grip.frame(sheet, pose).plane;
-				if (local.translation.sub(new Vec3(frame.origin.x * 0.001,
-					frame.origin.y * 0.001, frame.origin.z * 0.001)).norm() > 1e-9)
-					throw "Follow target lost its wall-local grip or explicit metre conversion";
-				for (axis in [new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)]) {
-					var expected = grip.frame(sheet, pose).direction(new cadkit.modeling.Vector(axis.x, axis.y, axis.z));
-					if (local.rotation.rotate(axis).sub(new Vec3(expected.x, expected.y, expected.z)).norm() > 1e-8)
-						throw "Follow target changed the selected face or tool alignment";
+			for (rotation in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+				var grip = new SheetGrip(bend.wallB, new Point2(10, 60), faceA, rotation);
+				var target:BendFollowTarget = new PressBendFollowTarget(sheet, initial, setup, grip,
+					geometry, baseFromPress, gripFromTcp);
+				for (pose in setup.stroke()) {
+					var ram = station.openTipHeight - station.dieTopHeight + pose.depth;
+					var actual = target.atRamPosition(ram);
+					var local = baseFromPress.inverse().compose(actual).compose(gripFromTcp.inverse());
+					var frame = grip.frame(sheet, pose).plane;
+					if (local.translation.sub(new Vec3(frame.origin.x * 0.001,
+						frame.origin.y * 0.001, frame.origin.z * 0.001)).norm() > 1e-9)
+						throw "Follow target lost its wall-local grip or explicit metre conversion";
+					for (axis in [new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)]) {
+						var expected = grip.frame(sheet, pose).direction(new cadkit.modeling.Vector(axis.x, axis.y, axis.z));
+						if (local.rotation.rotate(axis).sub(new Vec3(expected.x, expected.y, expected.z)).norm() > 1e-8)
+							throw "Follow target changed the selected face or tool alignment";
+					}
+					var repeated = target.atRamPosition(ram);
+					if (repeated.translation.sub(actual.translation).norm() > 1e-12 ||
+						repeated.rotation.angularDistance(actual.rotation) > 1e-7)
+						throw "The same measured ram input must not advance a time-driven trajectory";
+					if (rotation == 0) count++; else rotatedCount++;
 				}
-				var repeated = target.atRamPosition(ram);
-				if (repeated.translation.sub(actual.translation).norm() > 1e-12 ||
-					repeated.rotation.angularDistance(actual.rotation) > 1e-7)
-					throw "The same measured ram input must not advance a time-driven trajectory";
-				count++;
-			}
-			for (ram in [0.0, setup.ramTravel + 1, Math.NaN]) {
-				var refused = false;
-				try { var invalid = target.atRamPosition(ram); }
-				catch (failure:SheetDiagnosis) {
-					if (failure.code != "press.measured-depth") throw failure;
-					refused = true;
+				for (ram in [0.0, setup.ramTravel + 1, Math.NaN]) {
+					var refused = false;
+					try { var invalid = target.atRamPosition(ram); }
+					catch (failure:SheetDiagnosis) {
+						if (failure.code != "press.measured-depth") throw failure;
+						refused = true;
+					}
+					if (!refused) throw "Following outside tool contact must name the invalid measured depth";
 				}
-				if (!refused) throw "Following outside tool contact must name the invalid measured depth";
 			}
 			if (initial.angle(bend.id) != 0) throw "Following changed the caller's sheet state";
 		}
-		trace("Measured bend follow target checks passed (" + count + " poses)");
+		trace("Measured bend follow target checks passed (" + count + " poses, " + rotatedCount + " rotated poses)");
 	}
 }

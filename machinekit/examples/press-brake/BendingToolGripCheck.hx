@@ -6,6 +6,8 @@ import collisionkit.CollisionMargins;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.pressbrake.planning.BackgaugeStroke;
+import machinekit.pressbrake.PressBendFollowTarget;
+import machinekit.robotics.EndEffector;
 import machinekit.pressbrake.planning.BendSetupResult;
 import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripCandidateResult;
@@ -21,18 +23,19 @@ import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 
-/** Mounted tool hulls filter supported grips before bend-order search; arm IK is checked separately. */
+/** Mounted tool hulls filter supported grips before bend-order search; the robot filter extends this check. */
 class BendingToolGripCheck implements GripCheck {
 	static inline var MESH_ERROR_MM:Float = 0.1;
 	final patch:GeometricGripCheck;
 	final press:PressGeometry;
 	final hulls:Array<Array<Float>> = [];
 	final names:Array<String> = [];
-	public function new(press:PressGeometry, patch:GeometricGripCheck) {
+	public function new(press:PressGeometry, patch:GeometricGripCheck, ?mounted:EndEffector) {
 		this.press = press; this.patch = patch;
-		var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
+		var tool = mounted == null ? new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50)) : mounted;
+		if (tool.primaryFrame == null) throw "Tool grip checking needs an explicit primary contact frame";
 		var solved = tool.solve();
-		var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame("contact").raw());
+		var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(tool.primaryFrame).raw());
 		for (member in tool.components()) if (member.component.hasGeometry()) {
 			var frame = solved.poses.get(member.id);
 			if (frame == null) throw 'Tool grip check lost ${member.id}';
@@ -62,8 +65,7 @@ class BendingToolGripCheck implements GripCheck {
 			gauge:BackgaugeStroke):Array<GripCandidateResult> {
 		var result = patch.checkCandidates(sheet, setup, grips, gauge);
 		var station = press.station(setup.station), stroke = setup.stroke();
-		var gripFromTcp = new Transform3(new Vec3(0, 0, robotkit.runtime.SimulatedSuctionTool.CLEARANCE),
-			Quat.fromAxisAngle(new Vec3(1, 0, 0), -Math.PI / 2));
+		var gripFromTcp = BendingVacuumTool.gripFromTcp();
 		var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
 		var stockMargin = margins.set(0, 2, robotkit.runtime.SimulatedSuctionTool.CLEARANCE / 2);
 		for (sample in 0...stroke.length) {
@@ -88,10 +90,7 @@ class BendingToolGripCheck implements GripCheck {
 				for (i in 0...grips.length) switch result[i] {
 					case GripRejected(_, _):
 					case GripAccepted(grip):
-						var plane = grip.frame(sheet, pose).plane;
-						var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
-						var target = new Transform3(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
-							Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z])).compose(gripFromTcp);
+						var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
 						var t = target.translation, q = target.rotation;
 						world.setBodyPose(carrier, new CollisionPose(t.x, t.y, t.z, q.x, q.y, q.z, q.w));
 						var hit = world.violation(margins);

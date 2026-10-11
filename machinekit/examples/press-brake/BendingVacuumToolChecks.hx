@@ -15,6 +15,15 @@ class BendingVacuumToolChecks {
 		var grip = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true);
 		var halfTurn = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, Math.PI);
 		var quarterTurn = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, Math.PI / 2);
+		for (invalidRotation in [Math.NaN, Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY]) {
+			var refused = false;
+			try { var invalid = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation); }
+			catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
+				if (failure.code != "press.grip-rotation") throw failure;
+				refused = true;
+			}
+			if (!refused) throw "An invalid grip rotation must name the failed rotation";
+		}
 		var patch = new machinekit.pressbrake.planning.GripperBox(20, 60, 22);
 		if (!patch.supported(sheet, grip) || !patch.supported(sheet, halfTurn) || patch.supported(sheet, quarterTurn))
 			throw "Grip rotation must rotate the supported footprint without losing a valid half-turn";

@@ -6,6 +6,7 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.BendSetupResult;
 import machinekit.pressbrake.planning.LoadedSheetMotion;
 import machinekit.pressbrake.planning.PressGeometry;
+import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.SheetGrip;
 import processkit.tool.BendFollowTarget;
 import robotkit.spatial.Transform3;
@@ -43,7 +44,12 @@ class PressBendFollowTarget implements BendFollowTarget {
 		// Subtracting the open gap can lose a few ulps at either exact contact endpoint.
 		if (Math.abs(depth - motion.contactDepth) <= 1e-9) depth = motion.contactDepth;
 		if (Math.abs(depth - motion.loadedDepth) <= 1e-9) depth = motion.loadedDepth;
-		var pose = motion.atDepth(depth);
+		return atPose(sheet, motion.atDepth(depth), grip, baseFromPress, gripFromTcp);
+	}
+
+	/** Canonical sampled and live targets share the same grip frame and unit conversion. */
+	public static function atPose(sheet:Sheet, pose:PressSheetPose, grip:SheetGrip,
+			baseFromPress:Transform3, gripFromTcp:Transform3):Transform3 {
 		var plane = grip.frame(sheet, pose).plane;
 		var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
 		var pressFromGrip = new Transform3(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
