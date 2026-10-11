@@ -29,9 +29,8 @@ class DepthLaserProfiler {
     }
     var points:Array<LaserPoint> = [];
     for (row in 0...c.height) for (column in 0...c.width) {
-      var index = row*c.width+column;
-      if (column+1 < c.width) intersect(vertices[index], vertices[index+1], points);
-      if (row+1 < c.height) intersect(vertices[index], vertices[index+c.width], points);
+      var point=surfacePoint(vertices,row,column,tangent,aspect);
+      if(point!=null)points.push(point);
     }
     points.sort((a,b) -> {
       var aa = LaserCalibration.dot(a,c.axis), bb = LaserCalibration.dot(b,c.axis);
@@ -45,18 +44,41 @@ class DepthLaserProfiler {
     return new LaserProfile(frame, sequence, captureTime, deliveryTime, clock, distinct);
   }
 
-  function intersect(a:Null<LaserPoint>, b:Null<LaserPoint>, out:Array<LaserPoint>):Void {
-    if (a == null || b == null) return;
-    var c = calibration;
-    if (squaredDistance(a,b) > c.maxSurfaceStepMeters*c.maxSurfaceStepMeters) return;
-    var da = LaserCalibration.dot(c.normal,a)-c.offsetMeters;
-    var db = LaserCalibration.dot(c.normal,b)-c.offsetMeters;
-    if (da*db > 0) return;
-    if (Math.abs(da) <= 1e-12) out.push(a);
-    if (Math.abs(db) <= 1e-12) out.push(b);
-    if (Math.abs(da-db) <= 1e-12 || Math.abs(da) <= 1e-12 || Math.abs(db) <= 1e-12) return;
-    var fraction = da/(da-db);
-    out.push(new LaserPoint(a.x+(b.x-a.x)*fraction, a.y+(b.y-a.y)*fraction, a.z+(b.z-a.z)*fraction));
+  /** Reconstruct each pixel's own surface patch. Nearest one-sided tangents
+   * avoid joining unrelated surfaces across a depth edge. The sheet crossing
+   * must project inside that pixel's footprint, including silhouette pixels. */
+  function surfacePoint(vertices:Array<Null<LaserPoint>>,row:Int,column:Int,tangent:Float,aspect:Float):Null<LaserPoint> {
+    var c=calibration,index=row*c.width+column,p=vertices[index];
+    if(p==null)return null;
+    var h=nearest(p,column>0?vertices[index-1]:null,column+1<c.width?vertices[index+1]:null);
+    var v=nearest(p,row>0?vertices[index-c.width]:null,row+1<c.height?vertices[index+c.width]:null);
+    if(h==null || v==null)return null;
+    var hx=h.x-p.x,hy=h.y-p.y,hz=h.z-p.z;
+    var vx=v.x-p.x,vy=v.y-p.y,vz=v.z-p.z;
+    var sx=hy*vz-hz*vy,sy=hz*vx-hx*vz,sz=hx*vy-hy*vx;
+    var length=Math.sqrt(sx*sx+sy*sy+sz*sz);
+    if(length<1e-12)return null;
+    sx/=length;sy/=length;sz/=length;
+    var normal=c.normal,along=normal.x*sx+normal.y*sy+normal.z*sz;
+    var gx=normal.x-along*sx,gy=normal.y-along*sy,gz=normal.z-along*sz;
+    var denominator=gx*gx+gy*gy+gz*gz;
+    // A coplanar illuminated patch does not define a one-dimensional stripe.
+    if(denominator<1e-10)return null;
+    var distance=(LaserCalibration.dot(normal,p)-c.offsetMeters)/denominator;
+    var point=new LaserPoint(p.x-distance*gx,p.y-distance*gy,p.z-distance*gz);
+    if(point.x<c.nearMeters || point.x>c.farMeters)return null;
+    var projectedColumn=(1-point.y/(tangent*aspect*point.x))*c.width/2-0.5;
+    var projectedRow=(1-point.z/(tangent*point.x))*c.height/2-0.5;
+    if(Math.abs(projectedColumn-column)>0.5+1e-8 || Math.abs(projectedRow-row)>0.5+1e-8)return null;
+    return point;
+  }
+
+  function nearest(p:LaserPoint,a:Null<LaserPoint>,b:Null<LaserPoint>):Null<LaserPoint> {
+    var maximum=calibration.maxSurfaceStepMeters*calibration.maxSurfaceStepMeters;
+    var da=a==null?Math.POSITIVE_INFINITY:squaredDistance(p,a);
+    var db=b==null?Math.POSITIVE_INFINITY:squaredDistance(p,b);
+    if(Math.min(da,db)>maximum)return null;
+    return da<=db?a:b;
   }
 
   static function squaredDistance(a:LaserPoint,b:LaserPoint):Float {

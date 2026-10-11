@@ -4210,3 +4210,112 @@ camera/projector installation with a transverse sheet and separate CAD optical
 frames, rather than extrapolating the absent face or weakening support limits.
 Complete station coverage, both-backend deposition, displacement/noise/fault
 and full-mission gates remain open.
+
+### P5 separate optical windows (work in progress, 2026-10-11)
+
+The camera and laser projector now have separate CAD windows and full-size
+25 × 25 × 40 mm housings, each with 0.15 kg declared mass. The camera retains
+the travel-side view of both faces. The projector carries no duplicate sensor;
+its emitter frame defines the camera's measured sheet normal, offset and
+transverse axis. The camera therefore has a nonzero triangulation baseline.
+Window placement derives from nozzle length/radius, exposed wire and the
+declared 3 mm optical clearance. Full collision hulls are retained.
+
+A first transverse-to-wire prototype passed both checked diagnostic viewing
+routes but failed rendered initial alignment: two admissible intersections
+were about 0.56 mm apart. The exact capture is retained in the build directory.
+The current installation instead makes the sheet perpendicular to travel at
+the CAD recipe's nominal push angle. Its emitter position and orthonormal
+frame follow that plane; the generic viewing policy consequently permits only
+the authored roll, while checked planning still considers reversed travel.
+The initial 21 CAD laser checks passed, including exact cross-section orientation,
+distinct optical windows, nozzle clearance, full housing and exported sensor
+calibration. Rendered execution and complete station coverage are pending.
+
+The application test now supports `LASER_WELD_FULL=1` to run every authored
+tracked weld through checked final stow, require a bead for each weld step,
+and check every resulting bead's leg, extent and gaps. This supplements the
+focused diagnostic rather than treating one completed seam as the P5 gate.
+P5 remains open and main has not advanced.
+
+### P5 measured root beneath deposited metal (work in progress, 2026-10-11)
+
+The perpendicular-sheet diagnostic now aligns successfully, but ignition
+deposits metal over the original corner. Its rejected capture has original
+face returns starting 3.5–3.9 mm from the root; the ordinary 3 mm proximity
+limit cannot describe a requested 5 mm fillet. The camera's root-only nozzle
+clearance also leaves too little visible original face beyond the bead toe.
+
+The optical installation now reserves clearance for the complete recipe-sized
+section. The lateral window position includes the worst-case ray displacement
+at the nozzle rim for the recipe's 12 mm maximum leg. Both complete housings
+and their physical masses remain included in checked motion. The recipe's
+maximum is a named constant with its existing numeric value.
+
+ProcessKit owns the deposited-root correspondence policy: `forFillet` derives
+the permitted toe-to-root distance from the requested metric leg plus a
+face-fit allowance. Both original faces still require six measured samples;
+normal-angle, correction, ambiguity and freshness limits remain unchanged.
+The 0.1 mm root-fit budget assigns 0.05 mm to each face's residual, stopping
+region growth before it includes poorly fitting corner/deposit samples.
+Longer hidden-root fits additionally require a 0.1 mm
+residual-amplification metric at the intersection, accounting for the measured
+support span and line-intersection conditioning. This is a fit-quality gate,
+not a certified statistical uncertainty bound or a replacement for measured
+bead/tip validation. The ordinary estimator keeps its 3 mm proximity limit.
+The app supplies the saved requested leg when constructing its tracked runner;
+no CAD root offsets are supplied as measured intersections.
+
+Focused validation passes: 61 laser estimation/clock checks, including bounded
+noise across a deposited-root footprint, missing faces, unrelated distant
+traces and insufficient noisy support; 22 CAD checks, including nozzle
+clearance across the complete observation section; and the application
+compiler build. Actual diagnostic execution, full station coverage, bead
+quality and remaining P5 milestone gates are pending.
+
+The endpoint depth silhouette also exposes raster sampling error: at 256×64,
+the ordinary replay accepts a 0.126 mm correction with 0.098 mm residual,
+while the tighter deposited-root fit correctly rejects it. At 512×128 the
+actual diagnostic aligns, but the intersection quality gate rejects a profile
+during ignition. It contains 49 samples on one original face and 14 on the
+other, so the issue is fit quality rather than missing support. The current
+camera is declared as 1024×256 in CAD calibration and its component designation
+follows that calibration. All 23 current CAD checks pass. Acceptance limits
+have not been relaxed to accommodate the raster edge.
+
+Optical acquisition now has explicit consumers in the application. A tracked
+runner acquires a source subscription, retaining it through process shutdown
+and releasing it with its native motion owner. Viewer subscriptions are
+independent and idempotent. With no subscribers the source skips capture;
+it clears queued/delivered observations at the final release and resumes with
+new captures rather than presenting the previous consumer's packet. Clock
+reset still constructs a new source epoch. The focused runtime checks exercise
+concurrent consumers and release; the rejected 512×128 ignition packet is
+sequence 187 at 414.71 s, instead of more than 20,000 unused navigation captures.
+Reset and completed-bead validation remain part of the pending diagnostic.
+
+### P5 depth silhouettes belong to SensorKit (2026-10-11)
+
+The 1024×256 ignition capture still fails the root-quality gate: its best
+amplified residual is 0.108567 mm. Increasing sampling alone is insufficient.
+The underlying depth reconstruction interpolates between pixels on distinct
+surfaces whenever their separation is below the declared 10 mm step limit.
+At a silhouette this invents profile points between the visible faces; higher
+resolution makes the error smaller without removing it. Fitting those points
+more permissively would conceal a sensor modelling error.
+
+SensorKit now reconstructs each pixel's local surface patch using the nearest
+valid one-sided horizontal/vertical tangents. It intersects that measured
+patch with the calibrated sheet, accepting only crossings projected inside
+the pixel footprint. A coplanar illuminated patch does not manufacture a
+one-dimensional stripe. The reconstruction has no CAD seam, welding process
+or nominal-root input. Small discontinuities retain their independently
+measured surfaces and silhouette pixels retain one-sided surface support.
+
+Validation: 405 SensorKit profile/delivery checks pass, including a 4 mm depth
+gap below the step limit and a sheet exactly on a silhouette. The GPU depth
+suite passes with both scene-unit scales, measured corner displacement,
+20 micrometre noisy servo tracking (0.020670 mm live error), arc-loss restart,
+crater dropout, controlled missing/stale/no-arc failures, face offsets, weave,
+clearance (3.100054 mm minimum), and two fully checked run handoffs. Real
+six-axis bead completion and the full P5 milestone gates remain pending.
