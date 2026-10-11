@@ -83,8 +83,10 @@ class TrackedWeldingGpuTests {
     var parameters:WeldParameters={wireSpeed:8.0,voltage:24.0,travelSpeed:0.005,approach:0.02,
       startDwell:0.15,craterDwell:0.10,burnback:0.05};
     var plan=new WeldPlan([new WeldSegment(start,stop,"rendered joint",new Vec3(1,0,0),joint)],parameters);
+    var contactStop=processkit.WeldContactPath.interiorEnds(plan,0.0012).stop().translation.z;
     var supply=new WeldArcModel({maxCurrentA:350.0,efficiency:0.88,wireDiameterMm:1.2,stickoutMm:15.0});
     var phases=new Map<String,Bool>(),moved=false,maximumError=0.0,endpointOvershoot=0.0,sawArcDuringRelease=false;
+    var sawReducedDepositionFeed=false,sawRecipeCraterFeed=false;
     function pose():Transform3 return arm.tcpPose([for(i in 0...3)robot.snapshot().positions.get(i)]);
     runner.run(plan);
     for(_ in 0...2000) {
@@ -96,6 +98,9 @@ class TrackedWeldingGpuTests {
       for(packet in source.deliver(now))latest=measured(packet);
       var commandedArc=switch runtime.channelValue(channels.arc) {case Digital(value):value;default:false;};
       var wire=switch runtime.channelValue(channels.wireSpeed) {case Analog(value):value;default:0.0;};
+      if(runner.phaseName()=="Depositing" && commandedArc && wire>=WeldArcModel.MIN_WIRE_SPEED && wire<parameters.wireSpeed-1e-6)
+        sawReducedDepositionFeed=true;
+      if(runner.phaseName()=="Crater" && commandedArc && Math.abs(wire-parameters.wireSpeed)<1e-12)sawRecipeCraterFeed=true;
       var voltage=switch runtime.channelValue(channels.voltage) {case Analog(value):value;default:0.0;};
       // A physical supply model stands in for the device; no nominal seam observations enter the controller.
       supply.step(0.01,{arcCommanded:commandedArc,wireSpeed:wire,voltageSet:voltage,supplyReady:true,
@@ -105,7 +110,7 @@ class TrackedWeldingGpuTests {
       if(runner.phaseName()=="Releasing" && commandedArc && wire==0.0)sawArcDuringRelease=true;
       harness.step(Int64.ofInt(++tick));
       if(["Depositing","Crater","Releasing"].indexOf(runner.phaseName())>=0)
-        endpointOvershoot=Math.max(endpointOvershoot,pose().translation.z-stop.translation.z);
+        endpointOvershoot=Math.max(endpointOvershoot,pose().translation.z-contactStop);
       if(runner.phaseName()=="Depositing") {
         if(runner.distance>0.004 && !moved) {
           var change=scene.beginTransaction();change.setTransform(node,Transform.identity().translated(0.001,0,0));change.commit();
@@ -117,6 +122,8 @@ class TrackedWeldingGpuTests {
       if(!runner.running())break;
     }
     check(runner.completed(),'Tracked welding phase runner failed: ${runner.failure()} at ${runner.phaseName()}');
+    check(sawReducedDepositionFeed && sawRecipeCraterFeed,
+      "Native deposition feed follows checked progress and restores the recipe for crater dwell");
     for(phase in ["Approaching","Aligning","Igniting","Depositing","Crater","Releasing","Exiting","Done"])
       check(phases.exists(phase),'Tracked welding must execute phase $phase');
     check(moved && maximumError<0.0001,'Tracked welding must follow the live rendered displacement: ${maximumError*1000} mm');

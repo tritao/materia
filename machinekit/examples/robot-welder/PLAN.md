@@ -4580,3 +4580,74 @@ before the visible post wall. Registration currently anchors its measured
 arm-root frame through simulation-truth localization, while tracked welding
 and capture context use wheel odometry. That inconsistent map anchor must be
 repaired; optical fitting must not conceal it. P5 remains incomplete.
+
+### P5 registration and welding share their map gauge (2026-10-11)
+
+The application anchored a contact-measured arm-root work frame through
+SimulationTruthLocalization, then transformed that map frame into the tracked
+arm through WheelOdometryLocalization. MuJoCo's wheel estimate differs from
+the plant, so this inserted the difference into otherwise measured geometry.
+Registration now anchors through the same synchronized wheel estimate used
+by registered welding and optical capture context. Untracked registered
+welds also use that estimate, preserving one coordinate contract.
+
+The anchor requires matching source sequence, timestamp and clock, valid
+reference/body frames and non-invalid localization quality. The contact
+sequence still bounds its local search and validates measured fit residuals
+and correction. Absolute wheel-map covariance is not compared with that local
+contact envelope: the map gauge is common to the work frame and arm transform.
+An intermediate retry exposed this misplaced comparison (0.517 m global
+three-sigma uncertainty against a 0.02 m local search bound). Neither contact
+fit limits nor optical quality thresholds are widened.
+
+The injected-parking test compares accepted geometry in the arm-root frame
+with independently observed plant geometry, retaining its 0.1 mm acceptance
+and independent plant-tip witness. Comparing wheel-map coordinates directly
+with simulation-world coordinates would repeat the same gauge mistake.
+Compilation passes; actual-cell and injected-parking retries are pending.
+
+### P5 wire delivery follows checked seam progress (2026-10-11)
+
+With the common map gauge, MuJoCo passes alignment, ignition and traversal.
+A late packet near the stop still rejects face support: the sheet remains
+0.235668 mm inside the registered joint, but only three nearby samples of one
+original face survive the deposited pool. The estimator correctly refuses
+to fit that face from fewer than its six required samples.
+
+Tracked deposition previously retained full recipe wire feed while the checked
+distance law decelerated to zero and the physical endpoint settled. ProcessKit
+now derives wire delivery from the exact distance increment of each future
+servo interval. Events are attached to that same accepted motion chunk, rather
+than sampled at the application's present time. Feed remains at least the
+existing arc-sustaining minimum; recovery overlap retains that minimum. The
+explicit crater sequence restores recipe feed for its bounded dwell, then
+turns wire off. This corrects the deposited-area policy during acceleration
+and settling without changing optical acceptance or motion tolerances.
+
+The focused pure suite passes 33 run-planning, 29 pass-path and 106 weave
+assertions, including nominal/half-speed deposition, endpoint minimum feed,
+recovery overlap and rejected reversed progress. Rendered-depth tracking and
+fault integration passes; an added native output witness and actual-cell
+retries remain pending. P5 is still incomplete.
+
+The native output witness passes, including reduced deposition feed and recipe
+feed restored in crater. Overshoot measured against the prepared centre stop
+is 0.002419 mm; live noise error is 0.026795 mm, offset error 0.000490 mm,
+weave peak-to-peak 2.003337 mm and minimum clearance 3.058852 mm. Arc loss has
+one restart; crater dropout has none; all controlled faults finish arc-off
+and at observed rest.
+
+The actual MuJoCo diagnostic now completes all phases and checked stow at
+361.05 simulation seconds: full 40 mm bead, mean leg 4.987256 mm, no gap or
+restart, and maximum transverse plant-tip error 0.011513 mm over 410 arc-on
+samples. Optical acquisition release and reset epoch checks pass. This proves
+the one-seam repair, not the production ten-seam cover. The injected-parking
+regression, current deterministic retry, actual-cell fault scenarios and
+remaining milestone gates are pending.
+
+The 20 mm/2-degree injected-parking regression passes on both backends with
+all 12 coarse/fine touch episodes and a complete first weld. Deterministic
+arm-root seam-frame error is 0.002588 mm and plant-tip error 0.002565 mm;
+MuJoCo errors are 0.001746 mm and 0.026925 mm respectively. The independent
+plant comparisons retain their existing thresholds. The coordinate repair
+also preserves untracked registered welding.

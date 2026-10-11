@@ -32,7 +32,10 @@ class WeldEngagementPolicy {
   /** Fill the crater with the arc up, then stop wire before the motion owner's burnback lift. */
   public static function crater(parameters:WeldParameters,channels:WelderChannels):Array<MotionOp> {
     var result:Array<MotionOp> = [];
-    if(parameters.craterDwell>0)result.push(MotionOp.Dwell(parameters.craterDwell));
+    if(parameters.craterDwell>0) {
+      result.push(MotionOp.SetOutput(channels.wireSpeed,EventValue.Analog(parameters.wireSpeed)));
+      result.push(MotionOp.Dwell(parameters.craterDwell));
+    }
     result.push(MotionOp.SetOutput(channels.wireSpeed,EventValue.Analog(0)));
     return result;
   }

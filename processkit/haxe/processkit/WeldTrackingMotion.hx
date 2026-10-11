@@ -92,7 +92,8 @@ class WeldTrackingMotion {
    * feed and full orientation. MotionKit enforces joint velocity/acceleration. */
   public function update(reference:Transform3,tangent:Vec3,faceA:Vec3,faceB:Vec3,
       linearFeed:Vec3,angularFeed:Vec3,?jointReference:Vec3,
-      ?plannedReference:Float->WeldTrackingReference):Null<WeldTrackingTick> {
+      ?plannedReference:Float->WeldTrackingReference,
+      ?queuedEvents:(Float,Float)->Array<robotkit.execution.ProcessTimedEvent>):Null<WeldTrackingTick> {
     if(failure!=null)return null;
     if(!active)throw "Tracking motion has not acquired the arm";
     try {
@@ -117,10 +118,12 @@ class WeldTrackingMotion {
       var angular=angularFeed.add(bounded(rotation.scale(ORIENTATION_GAIN),MAX_FEEDBACK_ANGULAR_SPEED));
       var deadline=nowNs+Int64.fromFloat(COMMAND_LIFETIME*1e9);
       var future=plannedReference;
+      var events=queuedEvents;
       var correction=measured.correction;
       var followingError=[for(i in 0...indices.length)q[i]-snapshot.setpointPositions.get(indices[i])];
       var rejected=future==null ? servo.command(new Twist6(linear.x,linear.y,linear.z,angular.x,angular.y,angular.z),
         ++sequence,deadline) : servo.follow((planned,advance,period)-> {
+          if(events!=null)servo.queueEvents(events(advance,period));
           var desired=future(advance);
           // ServoPlan ramps from the queued velocity to the requested velocity
           // over this period. Its target feed belongs to the interval's end.

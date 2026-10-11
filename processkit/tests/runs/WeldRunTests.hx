@@ -55,6 +55,17 @@ class WeldRunTests {
       approach:0.02,startDwell:0.15,craterDwell:0.1,burnback:0.05,
       weave:new motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine,0.001,70.0,0.01)};
     var pass=new WeldPlan(offset,parameters);
+    check(Math.abs(processkit.WeldWireRate.forProgress(parameters,0,parameters.travelSpeed,1,0)-parameters.wireSpeed)<1e-12,
+      "Nominal seam progress retains the recipe's deposited area per length");
+    check(Math.abs(processkit.WeldWireRate.forProgress(parameters,0,parameters.travelSpeed/2,1,0)-
+      Math.max(processkit.tool.WeldArcModel.MIN_WIRE_SPEED,parameters.wireSpeed/2))<1e-12,
+      "Checked deceleration reduces wire delivery with seam progress");
+    check(processkit.WeldWireRate.forProgress(parameters,0.01,0.01,0.01,0)==processkit.tool.WeldArcModel.MIN_WIRE_SPEED,
+      "Endpoint settling retains only the sustainable arc feed rather than full deposition");
+    check(processkit.WeldWireRate.forProgress(parameters,0,parameters.travelSpeed,1,1)==processkit.tool.WeldArcModel.MIN_WIRE_SPEED,
+      "Recovery overlap retains minimum feed independently of the acceleration law");
+    check(rejected(()->{processkit.WeldWireRate.forProgress(parameters,0.01,0,0.01,0);}),
+      "Deposition rate rejects reversed seam progress");
     var contact=processkit.WeldContactPath.interiorEnds(pass,0.0012);
     check(contact.segments[0].joint==pass.segments[0].joint && contact.parameters==pass.parameters,
       "Interior wire centres retain the whole CAD joint and process recipe");

@@ -69,7 +69,6 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   var waiting:Float = 0.0;
   var lastCorrection:Vec3=Vec3.zero();
   var overlapEnd:Float = 0.0;
-  var normalFeedRestored:Bool = true;
   var pendingRuns:Array<WeldPlan> = [];
   var recoveringEntry:Bool = false;
   var schedule:Null<WeldTrackingSchedule> = null;
@@ -191,17 +190,13 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
           }
           process.update(distance);
           if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
-          if(sequence.completed){depositionEpoch=Int64.toFloat(tracking.servo.nowNs())*1e-9;phase=Depositing;normalFeedRestored=!recoveringEntry;}
+          if(sequence.completed){depositionEpoch=Int64.toFloat(tracking.servo.nowNs())*1e-9;phase=Depositing;}
         case Depositing:
           var timed:WeldTrackingSchedule=cast schedule;
           var elapsed=Int64.toFloat(tracking.servo.nowNs())*1e-9-depositionEpoch;
           distance=timed.distanceAt(elapsed);
           process.update(distance);
           if(process.state==ProcessRunState.ControlledInterruption){interrupt();return;}
-          if(!normalFeedRestored && distance>=overlapEnd) {
-            tracking.servo.queueEvents([new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),channels.wireSpeed,
-              robotkit.execution.ProcessEventValue.Analog(selected.plan.parameters.wireSpeed))]);normalFeedRestored=true;
-          }
           var atEnd=elapsed>=timed.durationSeconds;
           var result=track(distance,atEnd?0.0:selected.plan.parameters.travelSpeed);
           var batch=eventSource();if(batch.overflow)throw "Tracked welding output records were lost";
@@ -276,7 +271,11 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     var elapsed=Int64.toFloat(tracking.servo.nowNs())*1e-9-depositionEpoch;
     var future:Float->processkit.WeldTrackingMotion.WeldTrackingReference=following && timed!=null ?
       (advance->timed.referenceAt(elapsed+advance)) : (advance->({pose:reference,linear:linear,angular:angular}));
-    var result=tracking.update(reference,tangent,joint.faceA,joint.faceB,linear,angular,root,future);
+    var events:(Float,Float)->Array<robotkit.execution.ProcessTimedEvent> = following && timed!=null ?
+      ((advance,period)->[new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0),channels.wireSpeed,
+        robotkit.execution.ProcessEventValue.Analog(WeldWireRate.forProgress(selected.plan.parameters,
+          timed.distanceAt(elapsed+advance),timed.distanceAt(elapsed+advance+period),period,recoveringEntry?overlapEnd:0.0)))]) : null;
+    var result=tracking.update(reference,tangent,joint.faceA,joint.faceB,linear,angular,root,future,events);
     if(tracking.failure!=null)throw tracking.failure;
     if(result!=null)lastCorrection=result.correction;
     return result;
