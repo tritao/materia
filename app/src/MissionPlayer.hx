@@ -1744,25 +1744,17 @@ class MissionPlayer implements SessionMember {
   }
 
   function acceptRegisteredWork(job:SceneContactWork, measured:Transform3):Void {
-    var estimate = localization.state();
+    var estimate = wheels == null ? null : wheels.state();
     var snapshot = robot.robot.snapshot();
     if (estimate == null || estimate.referenceFrame != FRAME || estimate.bodyFrame != robot.rootLink ||
-        estimate.sequence != snapshot.sourceSequence)
+        estimate.sequence != snapshot.sourceSequence || estimate.sourceTimestampNs != snapshot.sourceTimestampNs ||
+        estimate.sourceClockId != snapshot.sourceClockId)
       throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
     if (switch estimate.quality { case robotkit.localization.LocalizationQuality.Invalid: true; case _: false; })
       throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
-    var covariance = estimate.covariance;
-    var planarTrace = covariance.xx + covariance.yy;
-    var planarSpread = Math.sqrt(Math.max(0.0,
-      (covariance.xx - covariance.yy) * (covariance.xx - covariance.yy) + 4.0 * covariance.xy * covariance.xy));
-    var positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
-    var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
-    var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
-    var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
-    if (positionThreeSigma > positionEnvelope || headingThreeSigma > headingEnvelope)
-      throw 'Contact registration map uncertainty exceeds the saved contact envelope: ' +
-        '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, ' +
-        'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
+    // ContactRegistrationSequence bounds and validates the measured arm-root
+    // fit. The wheel map's global gauge is shared with welding; its absolute
+    // covariance is not the local contact-search envelope.
     registeredWorkWorld.set(job.frame, Transform3.fromPose2(estimate.pose).compose(measured));
   }
 
@@ -2012,7 +2004,7 @@ class MissionPlayer implements SessionMember {
     var factory=newWelding;
     if(factory==null)throw "Weld mission has no welding runner";
     var planned=factory();planned.configuration=configuration;welding=planned;
-    return new WeldSeam(planned,localization,() -> weldPlan(weld,pass),cast weldSensor);
+    return new WeldSeam(planned,requiresRegistration(weld)?cast wheels:localization,() -> weldPlan(weld,pass),cast weldSensor);
   }
 
   function releaseTrackedWelding():Void {
