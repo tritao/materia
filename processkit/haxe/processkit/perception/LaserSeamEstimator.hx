@@ -87,7 +87,7 @@ class LaserSeamEstimator {
       measured.push({u:value.dot(uAxis),v:value.dot(vAxis)});
     }
     measured.sort((a,b)-> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
-    var candidates:Array<{point:Vec3,residual:Float}> = [];
+    var candidates:Array<{point:Vec3,residual:Float,supportA:Int,supportB:Int}> = [];
     var rejectedUncertainty=Math.POSITIVE_INFINITY;
     var cameraNominal=captureToWork.inverse().transformPoint(nominalPoint);
     var association={u:cameraNominal.dot(uAxis),v:cameraNominal.dot(vAxis)};
@@ -112,7 +112,8 @@ class LaserSeamEstimator {
       var workPoint = captureToWork.transformPoint(cameraPoint);
       var delta = workPoint.sub(nominalPoint);
       if (delta.sub(direction.scale(delta.dot(direction))).norm() > limits.maxCorrectionMeters) continue;
-      candidates.push({point:workPoint,residual:Math.max(left.residual,right.residual)});
+      candidates.push({point:workPoint,residual:Math.max(left.residual,right.residual),
+        supportA:traceA.end-traceA.start,supportB:traceB.end-traceB.start});
     }
     if (candidates.length == 0) {
       if(Math.isFinite(rejectedUncertainty))throw 'Measured laser root fit uncertainty ${rejectedUncertainty*1000} mm exceeds its declared limit';
@@ -120,8 +121,15 @@ class LaserSeamEstimator {
     }
     candidates.sort((a,b)->a.residual < b.residual ? -1 : a.residual > b.residual ? 1 : 0);
     var best = candidates[0];
-    for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters)
-      throw "Ambiguous measured laser seam intersection";
+    for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters) {
+      var first=best.point.sub(nominalPoint),second=candidate.point.sub(nominalPoint);
+      var normalA=faceA.normalized(),normalB=faceB.normalized();
+      throw 'Ambiguous measured laser seam intersection: face offsets '
+        +'${first.dot(normalA)*1000}/${first.dot(normalB)*1000} mm versus '
+        +'${second.dot(normalA)*1000}/${second.dot(normalB)*1000} mm; residuals '
+        +'${best.residual*1000}/${candidate.residual*1000} mm; support '
+        +'${best.supportA}/${best.supportB} versus ${candidate.supportA}/${candidate.supportB} samples';
+    }
     var displacement = best.point.sub(nominalPoint);
     var correction = displacement.sub(direction.scale(displacement.dot(direction)));
     if (correction.norm() > limits.maxCorrectionMeters) throw "Measured seam correction exceeds its transverse bound";
