@@ -4547,3 +4547,36 @@ fails with the prior registration owner because it publishes while measured
 velocity remains nonzero. Tests cover three transient velocity observations,
 an explicit checked return, and a return that never settles and fails within
 its bound. The next actual-cell MuJoCo retry is pending; P5 remains incomplete.
+
+### P5 finite-joint observation margin (2026-10-11)
+
+The observed-rest repair reaches measured alignment on MuJoCo. Its first
+laser sheet lies 0.000121 mm before the finite joint boundary, however, so
+one joint face is absent. An exact boundary has no observation margin;
+accepting a nominal root or relaxing face validation would hide that absence.
+
+ProcessKit now prepares each tracked run with its wire centres half a
+projected contact radius inside the original endpoints. The radius comes
+from the CAD wire diameter and actual wire inclination to travel. A 1.2 mm
+wire at ten degrees gives a 0.295442 mm centre inset. Original CAD roots,
+intermediate corners and full-pass weave coordinates remain intact. Both
+station preflight and runtime partitioning check these prepared paths and
+their handoffs before ignition. No saved geometry or schema changes.
+
+Focused validation passes 28 run-planning, 29 pass-path and 106 weave
+assertions. Rendered-depth integration passes with 0.026795 mm live error
+under 20 micrometre noise, 0.000288 mm offset error, one arc-loss restart and
+no crater-dropout restart. Full material coverage still requires the actual
+cell bead checks; projected wire footprint alone is not that proof. The
+actual-cell retry and the remaining P5 gates are pending.
+
+The deterministic actual-cell retry passes: 40 mm extent, mean leg 4.987256 mm,
+no gap or restart, maximum transverse plant-tip error 0.014410 mm over 378
+arc-on samples, and checked stow completion at 421.84 seconds. MuJoCo still
+rejects alignment before ignition. Its recorded sheet is 0.295322 mm inside
+the registered joint, confirming the prepared path is used. Mapping the
+recorded prior back through the rendered camera places its start about 6.66 mm
+before the visible post wall. Registration currently anchors its measured
+arm-root frame through simulation-truth localization, while tracked welding
+and capture context use wheel odometry. That inconsistent map anchor must be
+repaired; optical fitting must not conceal it. P5 remains incomplete.

@@ -77,7 +77,7 @@ class TrackedWeldingGpuTests {
     }
     var limits=motionkit.robot.PlanningLimits.ofGroup(arm,null,1.0,null,
       Int64.ofInt(blueprint.revision),Int64.ofInt(blueprint.calibrationRevision));
-    var runner=new TrackedWeldingRunner(robot,arm,"camera",()->latest,()->runtime.pollEvents(),channels,limits);
+    var runner=new TrackedWeldingRunner(robot,arm,"camera",()->latest,()->runtime.pollEvents(),channels,limits,0.0012);
     var start=new Transform3(new Vec3(0.2,0,0),torchRotation),stop=new Transform3(new Vec3(0.2,0,0.01),torchRotation);
     var joint=new WeldJointGeometry(start.translation,stop.translation,new Vec3(1,-1,0),new Vec3(1,1,0));
     var parameters:WeldParameters={wireSpeed:8.0,voltage:24.0,travelSpeed:0.005,approach:0.02,
@@ -146,7 +146,7 @@ class TrackedWeldingGpuTests {
           ()->new collisionkit.native.NativeCollisionWorld(),0.003,0.0005):null;
       var minimumGap=1.0;
       var trial=new TrackedWeldingRunner(robot,arm,"camera",()->flags.missing?null:latest,
-        ()->runtime.pollEvents(),channels,limits,obstacle,3,mode=="partition"?[0.0,Math.PI]:null);
+        ()->runtime.pollEvents(),channels,limits,0.0012,obstacle,3,mode=="partition"?[0.0,Math.PI]:null);
       var device=new WeldArcModel({maxCurrentA:350.0,efficiency:0.88,wireDiameterMm:1.2,stickoutMm:15.0});
       var variant=plan;
       if(mode=="partition") {

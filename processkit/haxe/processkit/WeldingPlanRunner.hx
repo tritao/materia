@@ -89,9 +89,11 @@ class WeldPlanning {
   /** Prove the whole pass and its run-to-run handoffs before any ignition.
    * Partition the derived geometry, so cuts cannot regenerate pass offsets. */
   public function checkedRuns(requested:WeldPlan,start:Array<Float>,?orientationPolicy:OrientationPolicy,
-      ?viewRolls:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration):Array<processkit.WeldRunPlanner.CheckedWeldRun> {
+      ?viewRolls:Array<Float>,?configuration:motionkit.kinematics.SixAxisConfiguration,
+      ?prepareRun:WeldPlan->WeldPlan):Array<processkit.WeldRunPlanner.CheckedWeldRun> {
     return WeldRunPlanner.partition(requested.segments.length,start,(from,to,entry) -> {
-      var selection=checked(requested.portion(from,to),entry,orientationPolicy,viewRolls,configuration);
+      var portion=requested.portion(from,to);
+      var selection=checked(prepareRun==null?portion:prepareRun(portion),entry,orientationPolicy,viewRolls,configuration);
       var last=selection.curves[selection.curves.length-1];
       return last.q[last.q.length-1];
     });

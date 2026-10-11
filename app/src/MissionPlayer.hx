@@ -582,7 +582,7 @@ class MissionPlayer implements SessionMember {
           if(estimate==null)throw "Tracked welding has no synchronized wheel estimate";
           return host.latestObservation(sensor,WeldingPlanRunner.FRAME,estimate);
         },() -> robot.runtime.pollEvents(),channels,
-          PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),planned,3,viewRolls,
+          PlanningLimits.ofGroup(arm,new SteadyLoads(),weldAcceleration,null,state.modelRevision,state.calibrationRevision),torch.wireDiameterMm*0.001,planned,3,viewRolls,
           processkit.perception.LaserSeamEstimator.LaserSeamLimits.forFillet(weld.legSize));
         trackingLaserSubscription=source.acquire(sensor);
         return tracked;

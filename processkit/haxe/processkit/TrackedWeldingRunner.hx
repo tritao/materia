@@ -60,6 +60,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   final sequence:WeldServoSequence;
   final maxRestarts:Int;
   final viewRolls:Array<Float>;
+  final wireDiameterMeters:Float;
   var phase:TrackingPhase=Idle;
   var problem:Null<WeldPathProblem> = null;
   var original:Null<WeldPathProblem> = null;
@@ -79,10 +80,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
 
   public function new(robot:Robot,group:Manipulator,sensorFrame:String,
       capture:Void->Null<LaserProfileCapture>,eventSource:Void->{events:Array<FiredProcessEvent>,overflow:Bool},
-      channels:WelderChannels,limits:PlanningLimits,?clearance:ClearanceWorld,maxRestarts:Int=3,?viewRolls:Array<Float>,
+      channels:WelderChannels,limits:PlanningLimits,wireDiameterMeters:Float,?clearance:ClearanceWorld,maxRestarts:Int=3,?viewRolls:Array<Float>,
       ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits) {
     if(robot==null || group==null || eventSource==null || channels==null || limits==null || maxRestarts<0)
       throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
+    if(!Math.isFinite(wireDiameterMeters) || wireDiameterMeters<=0)throw "Tracked welding needs its CAD wire diameter";
+    this.wireDiameterMeters=wireDiameterMeters;
     limits.requireGroup(group);this.group=group;this.channels=channels;this.eventSource=eventSource;
     this.clearance=clearance;this.maxRestarts=maxRestarts;
     this.viewRolls=viewRolls==null ? [0.0] : viewRolls.copy();
@@ -114,8 +117,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     }
     for(segment in plan.segments)if(segment.joint==null)throw "Tracked welding requires the CAD joint's two faces and root line";
     var began=Sys.time(),before=group.numericSolveCount();
-    var parts=checked.checkedRuns(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration);
-    pendingRuns=[for(part in parts)plan.portion(part.from,part.to)];
+    var parts=checked.checkedRuns(plan,positions(),ORIENTATION_POLICY,viewRolls,configuration,
+      portion->WeldContactPath.interiorEnds(portion,wireDiameterMeters));
+    pendingRuns=[for(part in parts)WeldContactPath.interiorEnds(plan.portion(part.from,part.to),wireDiameterMeters)];
     runCount=pendingRuns.length;runIndex=0;restartCount=0;failureMessage=null;
     planningSeconds=0.0;planningIkSolves=0;
     beginRun();

@@ -55,6 +55,29 @@ class WeldRunTests {
       approach:0.02,startDwell:0.15,craterDwell:0.1,burnback:0.05,
       weave:new motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine,0.001,70.0,0.01)};
     var pass=new WeldPlan(offset,parameters);
+    var contact=processkit.WeldContactPath.interiorEnds(pass,0.0012);
+    check(contact.segments[0].joint==pass.segments[0].joint && contact.parameters==pass.parameters,
+      "Interior wire centres retain the whole CAD joint and process recipe");
+    var firstDirection=offset[0].stop.translation.sub(offset[0].start.translation).normalized();
+    var startInset=contact.start().translation.sub(pass.start().translation).dot(firstDirection);
+    check(startInset>0 && startInset<=0.0003 && Math.abs(contact.weaveStart-pass.weaveStart-startInset)<1e-12,
+      "Tracked entry inset comes from the projected CAD wire radius and preserves spatial weave phase");
+    check(contact.weaveTotal==pass.weaveTotal && contact.segments[1].start.translation.sub(pass.segments[1].start.translation).norm()<1e-12,
+      "Interior centre paths leave intermediate corners and complete-pass coordinates intact");
+    check(contact.start().translation.sub(pass.start().translation).norm()<0.0006 &&
+      contact.stop().translation.sub(pass.stop().translation).norm()<0.0006,
+      "The projected wire contact footprint still covers both authored joint boundaries");
+    check(rejected(()->{processkit.WeldContactPath.interiorEnds(pass,0);}),
+      "Tracked wire contact paths reject a missing physical diameter");
+    var tiny=WeldPlan.straight(Transform3.identity(),new Transform3(new Vec3(0.0002,0,0),Quat.identity()),parameters);
+    check(rejected(()->{processkit.WeldContactPath.interiorEnds(tiny,0.0012);}),
+      "A joint too short for interior contact centres is rejected explicitly");
+    var push=10*Math.PI/180,rotation=Quat.fromAxisAngle(new Vec3(0,1,0),push);
+    var angled=WeldPlan.straight(new Transform3(new Vec3(),rotation),new Transform3(new Vec3(0.04,0,0),rotation),parameters);
+    var centred=processkit.WeldContactPath.interiorEnds(angled,0.0012);
+    check(Math.abs(centred.start().translation.x-0.0003*Math.cos(push))<1e-12 &&
+      Math.abs(centred.stop().translation.x-(0.04-0.0003*Math.cos(push)))<1e-12,
+      "Endpoint contact margins use the wire's actual inclination to the CAD travel direction");
     var portion=pass.portion(1,3);
     check(portion.segments[0]==offset[1] && portion.segments[1]==offset[2],
       "Run cuts retain the original derived offset mitres exactly");

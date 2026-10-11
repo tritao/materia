@@ -372,7 +372,8 @@ class MobileWeldStations {
           for(pass in weld.passes) {
             var requested=WeldScenePlan.pass(weld,pass,where);
             if(cell.robot.tracking) {
-              var parts=selected.checkedRuns(requested,q,processkit.TrackedWeldingRunner.ORIENTATION_POLICY,viewRolls);
+              var parts=selected.checkedRuns(requested,q,processkit.TrackedWeldingRunner.ORIENTATION_POLICY,viewRolls,null,
+                portion->processkit.WeldContactPath.interiorEnds(portion,probeWireDiameter));
               q=parts[parts.length-1].endJoints.copy();
               if(parts.length>1)Sys.println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
             }else {
