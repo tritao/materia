@@ -2,6 +2,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import machinekit.pneumatic.AirSupply;
@@ -20,17 +21,53 @@ class BendingReach {
 	public static function main():Void {
 		var parts:Array<BendingPartPlan> = [];
 		var p1Only = Sys.args().indexOf("--p1-only") >= 0;
-		for (part in 1...(p1Only ? 2 : 5)) parts.push(new BendingPartPlan(part));
+		var p4Only = Sys.args().indexOf("--p4-only") >= 0;
+		if (p1Only && p4Only) throw "Choose one focused part domain";
+		for (part in (p4Only ? 4 : 1)...(p1Only ? 2 : 5)) parts.push(new BendingPartPlan(part));
 		var firstLayout = Sys.args().indexOf("--first-layout") >= 0;
+		var heights = dimensions("--height-mm", firstLayout ? [450.0] : [450.0, 550.0, 650.0]);
+		var standOffs = dimensions("--stand-off-mm", firstLayout ? [550.0] : [550.0, 700.0, 850.0]);
+		var maxSetups = budget("--max-setups", 100000);
 		var found = false;
 		for (cls in firstLayout ? [Reach1300] : [Reach1300, Reach850])
 			for (offset in firstLayout ? [BendingVacuumTool.FLANGE_OFFSET] : [BendingVacuumTool.FLANGE_OFFSET, 220.0])
-				if (study(cls, parts, offset, firstLayout)) found = true;
+				if (study(cls, parts, offset, heights, standOffs, maxSetups)) found = true;
 		if (!found && Sys.args().indexOf("--require-candidate") >= 0)
 			throw "No sampled-stroke bending candidate was established in the declared study domain";
 	}
 
-	static function study(cls:CobotClass, parts:Array<BendingPartPlan>, offset:Float, firstLayout:Bool):Bool {
+	/** Focused studies report their explicit placement rather than changing the reference grid. */
+	static function dimensions(flag:String, fallback:Array<Float>):Array<Float> {
+		var args = Sys.args(), at = args.indexOf(flag);
+		if (at < 0) return fallback;
+		if (at + 1 >= args.length) throw '$flag needs a finite positive millimetre value';
+		var token = args[at + 1];
+		var number = new EReg("^[+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$", "");
+		if (!number.match(token)) throw '$flag needs a finite positive millimetre value';
+		var value = Std.parseFloat(token);
+		if (!Math.isFinite(value) || value <= 0) throw '$flag needs a finite positive millimetre value';
+		return [value];
+	}
+
+	static function budget(flag:String, fallback:Int):Int {
+		var args = Sys.args(), at = args.indexOf(flag);
+		if (at < 0) return fallback;
+		if (at + 1 >= args.length) throw '$flag needs a positive integer setup count';
+		var token = args[at + 1], number = new EReg("^[0-9]+$", "");
+		if (!number.match(token)) throw '$flag needs a positive integer setup count';
+		var value = Std.parseFloat(token);
+		if (!Math.isFinite(value) || value < 1 || value > 2147483647 || Math.floor(value) != value)
+			throw '$flag needs a positive integer setup count';
+		return Std.int(value);
+	}
+	static function printFailures(failures:Array<BendSequenceFailure>, factory:BendingRobotGripFactory):Void {
+		for (failure in failures) Sys.println(failure.diagnosis.toString());
+		Sys.println("Additional bounded deepest robot-grip witnesses:");
+		for (failure in factory.reachFailures())
+			Sys.println('Completed ${failure.completed().join(",")}, bend ${failure.bend}: ' + failure.diagnosis.toString());
+	}
+
+	static function study(cls:CobotClass, parts:Array<BendingPartPlan>, offset:Float, heights:Array<Float>, standOffs:Array<Float>, maxSetups:Int):Bool {
 		var source = new CobotArm(cls, new BendingVacuumTool(offset)), assembly = new MachineAssembly();
 		assembly.include("arm", source);
 		assembly.addComponent("air", new AirSupply(), AssemblyFrames.translation(2000, 0, 0));
@@ -54,37 +91,37 @@ class BendingReach {
 			null, null, null, converted.profile);
 		var gripFromTcp = BendingVacuumTool.gripFromTcp();
 		var found = false;
-		for (height in firstLayout ? [450.0] : [450.0, 550.0, 650.0])
-			for (standOff in firstLayout ? [550.0] : [550.0, 700.0, 850.0]) {
-				if (found) continue;
-				var baseFromPress = new Transform3(new Vec3(0, standOff * 0.001, -height * 0.001), Quat.identity());
+		for (height in heights) for (standOff in standOffs) {
+			if (found) continue;
+			var baseFromPress = new Transform3(new Vec3(0, standOff * 0.001, -height * 0.001), Quat.identity());
+			var accepted = true;
+			for (definition in parts) {
+				if (!accepted) break;
 				var factory = new BendingRobotGripFactory(tool, arm, source.ready(), baseFromPress, gripFromTcp);
-				var accepted = true;
-				for (definition in parts) {
-					if (!accepted) break;
-					Sys.println('Bending reach: planning P${definition.part} for $cls/$offset/$height/$standOff with robot reach');
-					Sys.stdout().flush();
-					switch definition.plan(factory) {
-						case Planned(program):
-							for (step in program.steps()) {
-								var stroke = factory.strokeFor(step);
-								Sys.println('P${definition.part} bend ${step.setup.bend}: reachable grip wall ${step.grip.wall} at ${step.grip.center.x}/${step.grip.center.y}, faceA ${step.grip.faceA}, rotation ${step.grip.rotation}, reverse ${step.setup.orientation.reverse}; ${stroke.samples().length} joint samples, joint margin ${stroke.jointMargin}, wrist sine ${stroke.wristSine}');
-							}
-						case NoSequence(failures):
-							accepted = false;
-							Sys.println('Bending reach rejected P${definition.part} in the declared grip/setup/IK domain');
-							for (failure in failures) Sys.println(failure.diagnosis.toString());
-						case SearchLimit(_, reason):
-							accepted = false;
-							Sys.println('Bending reach search incomplete for P${definition.part}: ' + reason.toString());
-					}
-					Sys.stdout().flush();
+				Sys.println('Bending reach: planning P${definition.part} for $cls/$offset/$height/$standOff with robot reach, setup budget $maxSetups');
+				Sys.stdout().flush();
+				switch definition.plan(factory, maxSetups) {
+					case Planned(program):
+						for (step in program.steps()) {
+							var stroke = factory.strokeFor(step);
+							Sys.println('P${definition.part} bend ${step.setup.bend}: reachable grip wall ${step.grip.wall} at ${step.grip.center.x}/${step.grip.center.y}, faceA ${step.grip.faceA}, rotation ${step.grip.rotation}, reverse ${step.setup.orientation.reverse}; ${stroke.samples().length} joint samples, joint margin ${stroke.jointMargin}, wrist sine ${stroke.wristSine}');
+						}
+					case NoSequence(failures):
+						accepted = false;
+						Sys.println('Bending reach rejected P${definition.part} in the declared grip/setup/IK domain');
+						printFailures(failures, factory);
+					case SearchLimit(failures, reason):
+						accepted = false;
+						Sys.println('Bending reach search incomplete for P${definition.part}: ' + reason.toString());
+						printFailures(failures, factory);
 				}
-				if (accepted) {
-					found = true;
-					Sys.println('Bending reach sampled-stroke candidate: $cls, offset $offset mm, riser $height mm, stand-off $standOff mm; every selected grip clears a complete sampled stroke with 10% joint margin; tables, fence, riser and continuous transit certification pending');
-				}
+				Sys.stdout().flush();
 			}
+			if (accepted) {
+				found = true;
+				Sys.println('Bending reach sampled-stroke candidate: $cls, offset $offset mm, riser $height mm, stand-off $standOff mm; every selected grip clears a complete sampled stroke with 10% joint margin; tables, fence, riser and continuous transit certification pending');
+			}
+		}
 		if (!found) Sys.println('Bending reach: no sampled-stroke candidate established for $cls with $offset mm tool offset in the declared layout grid');
 		return found;
 	}

@@ -188,7 +188,7 @@ class SimulatedTools implements SessionMember {
 			if (held != null) for (entry in objects) if (entry.object == held) result.push(entry.id);
 		}
 		for (tool in tools) {
-			var held = tool.held;
+			var held = tool.carriedObject();
 			if (held != null) for (entry in objects) if (entry.object == held) result.push(entry.id);
 		}
 		var runtimes:Array<robotkit.runtime.RobotRuntime> = [];

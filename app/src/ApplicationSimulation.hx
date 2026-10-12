@@ -9,6 +9,8 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulatedPresenceInputAdapter;
 import robotkit.runtime.SimulatedRobotZoneAdapter;
+import robotkit.runtime.SimulatedSuctionPayload;
+import robotkit.runtime.SimulatedSuctionPayload.RigidSuctionPayload;
 import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationSpace;
 import robotkit.runtime.SimulationPresentationSnapshot;
@@ -472,6 +474,7 @@ class ApplicationSimulation {
         }
       }
       var freeObjects = [for (entry in candidateObjects) entry.object];
+      var suctionPayloads:Array<SimulatedSuctionPayload> = [for (object in freeObjects) new RigidSuctionPayload(object)];
       for (index in 0...candidateBlueprints.length) {
         var hasPresenceInput = false;
         for (sensor in candidateBlueprints[index].externalSensorLayout())
@@ -529,7 +532,7 @@ class ApplicationSimulation {
         }
         var carrier = toolRobot.part("project:" + tool.contact.occurrence);
         candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
-          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, freeObjects, tool.sensor)));
+          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, suctionPayloads, tool.sensor)));
       }
       var programs = session == null || session.missions == null ? [] : session.missions;
       var cellTools = session == null ? [] : session.robotTools;

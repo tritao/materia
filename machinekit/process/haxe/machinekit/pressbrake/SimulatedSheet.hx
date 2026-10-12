@@ -82,6 +82,11 @@ class SimulatedSheet {
 		connect();
 	}
 
+	/** Current sealable wall bodies; springback may replace every child handle. */
+	public function wallBodies():Array<SimObject> {
+		ensureLive();
+		return [for (body in bodies) if (body.geometry.bend == 0) body.object];
+	}
 	public function state():ManufacturedSheetState return new ManufacturedSheetState(actual);
 	public function wallObject(id:Int):SimObject {
 		for (body in bodies) if (body.geometry.wall == id) return body.object;

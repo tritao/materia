@@ -2,6 +2,7 @@ import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripCheck;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.BendProgramStep;
+import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.robotics.EndEffector;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Transform3;
@@ -24,6 +25,11 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 			press, arm, ready, baseFromPress, gripFromTcp);
 		checks.push(check);
 		return check;
+	}
+	public function reachFailures():Array<BendSequenceFailure> {
+		var result:Array<BendSequenceFailure> = [];
+		for (check in checks) for (failure in check.reachFailures()) result.push(failure);
+		return result;
 	}
 	/** A selected program must retain its actual sampled branch, not a later fresh IK result. */
 	public function strokeFor(step:BendProgramStep):BendingReachStroke {

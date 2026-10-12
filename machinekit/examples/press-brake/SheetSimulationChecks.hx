@@ -7,6 +7,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.SimulatedSheet;
+import machinekit.pressbrake.SheetSuctionPayload;
 import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.ToolProfiles;
 import machinekit.pressbrake.ToolProfile;
@@ -83,6 +84,10 @@ class SheetSimulationChecks {
 		var part = new SimulatedSheet(session, sheet, sheet.flat(),
 			new Transform3(new Vec3(0, 0, 0.4), Quat.identity()), density);
 		var root = part.root.handle, area = 0.0;
+		var suction = new SheetSuctionPayload(part), contactBodies = suction.contactObjects();
+		checks++;
+		if (contactBodies.length != sheet.walls().length)
+			throw "Suction must expose the current sealable walls, excluding bend patches";
 		for (wall in sheet.walls()) area += wall.outline.area();
 		var developed = sheet.evaluate(sheet.flat());
 		for (record in sheet.bends()) for (region in record.materialRegions(developed.bend(record.id).allowance)) area += region.area();
@@ -107,6 +112,13 @@ class SheetSimulationChecks {
 		}
 		var clock = session.stepIndex(), loaded = part.measuredAngle(bend.id);
 		var released = part.release();
+		var releasedContacts = suction.contactObjects();
+		checks++;
+		if (suction.rootObject() != part.root || releasedContacts[0] != contactBodies[0])
+			throw "Suction must retain the public root through physical springback";
+		checks++;
+		if (releasedContacts[1] == contactBodies[1])
+			throw "Suction must resolve rebuilt child contacts instead of retaining removed bodies";
 		checks++;
 		if (part.root.handle != root || haxe.Int64.compare(session.stepIndex(), clock) != 0)
 			throw "Springback must preserve the root object and shared clock";

@@ -3,6 +3,7 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.PressBendFollowTarget;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendSetupResult;
+import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.pressbrake.planning.GripCandidateResult;
 import machinekit.pressbrake.planning.GripCheck;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
@@ -22,6 +23,8 @@ class BendingRobotGripCheck implements GripCheck {
 	final gripFromTcp:Transform3;
 	final options:IkOptions;
 	final checked:Array<BendingReachStroke> = [];
+	final witnesses:Array<BendSequenceFailure> = [];
+	var failureDepth:Int = -1;
 
 	public function new(tool:GripCheck, press:PressGeometry, arm:Manipulator, ready:Array<Float>,
 			baseFromPress:Transform3, gripFromTcp:Transform3) {
@@ -105,9 +108,13 @@ class BendingRobotGripCheck implements GripCheck {
 							accepted = true;
 						}
 					}
-					if (!accepted) result[i] = GripRejected(grip, new SheetDiagnosis("press.robot-grip-reach",
-						'No declared starting IK branch clears the sampled stroke: ' + failures.join("; "),
-						["wall:" + grip.wall, 'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}']));
+					if (!accepted) {
+						var diagnosis = new SheetDiagnosis("press.robot-grip-reach",
+							'No declared starting IK branch clears the sampled stroke: ' + failures.join("; "),
+							["wall:" + grip.wall, 'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}']);
+						result[i] = GripRejected(grip, diagnosis);
+						recordFailure(sheet, setup, grip, diagnosis);
+					}
 			}
 		} catch (error:Dynamic) {
 			for (clearance in clearances) if (clearance != null) clearance.dispose();
@@ -121,6 +128,26 @@ class BendingRobotGripCheck implements GripCheck {
 	public function strokeFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<BendingReachStroke> {
 		for (stroke in checked) if (stroke.setup == setup && stroke.grip == grip && stroke.gauge == gauge) return stroke;
 		return null;
+	}
+
+	/** Keep bounded deepest reach witnesses even when the sequencer fails later on press geometry. */
+	public function reachFailures():Array<BendSequenceFailure> return witnesses.copy();
+	function recordFailure(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, diagnosis:SheetDiagnosis):Void {
+		var initial = setup.stroke()[0].evaluation;
+		var done = [for (bend in sheet.bends()) if (bend.id != setup.bend && initial.bend(bend.id).angle != 0) bend.id];
+		done.sort((a:Int, b:Int) -> a < b ? -1 : (a > b ? 1 : 0));
+		if (done.length < failureDepth) return;
+		if (done.length > failureDepth) { failureDepth = done.length; witnesses.resize(0); }
+		var candidate = new BendSequenceFailure(done, setup.bend, setup.station, diagnosis,
+			setup.orientation, setup.gaugeEdge, grip);
+		for (stored in witnesses) {
+			var held = stored.grip, orientation = stored.orientation;
+			if (stored.sameReason(candidate) && held != null && orientation != null &&
+				held.wall == grip.wall && held.faceA == grip.faceA && held.rotation == grip.rotation &&
+				orientation.faceAUp == setup.orientation.faceAUp && orientation.reverse == setup.orientation.reverse &&
+				orientation.bedCenter == setup.orientation.bedCenter) return;
+		}
+		if (witnesses.length < 64) witnesses.push(candidate);
 	}
 
 	static function sameBranch(a:Array<Float>, b:Array<Float>):Bool {

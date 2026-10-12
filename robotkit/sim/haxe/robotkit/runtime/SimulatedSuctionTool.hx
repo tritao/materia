@@ -9,8 +9,8 @@ import robotkit.execution.ProcessEventValue;
 
 /**
  * A suction tool on one link of a simulated robot, worked by its control channel as the valve of a
- * real ejector is: once the channel is on, it seals on the free object touching the link and the
- * simulation carries that object on the link; once it is off, it lets go. With nothing under it the
+ * real ejector is: once the channel is on, it seals on a free payload touching the link and the
+ * simulation carries its root on the link; once it is off, it lets go. With nothing under it the
  * vacuum finds no seal and holds nothing. A tool with a vacuum sensor publishes the vacuum it pulls
  * there, `sealedKpa` while it holds and none otherwise, so skills tell a grip as they would on a real
  * robot. Add it to the simulation as a step observer; it acts after each step.
@@ -35,26 +35,33 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   public final channel:Null<String>;
   public final sensorId:Null<String>;
   public final sealedKpa:Float;
-  /** What the tool holds, or null. */
+  /** Root under a retained suction seal, or null; the press may own its motion. */
   public var held(default, null):Null<SimObject> = null;
 
-  final objects:Array<SimObject>;
+  final payloads:Array<SimulatedSuctionPayload>;
   var sequence:Int = 0;
   var scripted = false;
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>,
-      objects:Array<SimObject>, ?sensorId:String, sealedKpa:Float = 80.0) {
-    if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || objects == null ||
+      payloads:Array<SimulatedSuctionPayload>, ?sensorId:String, sealedKpa:Float = 80.0) {
+    if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null ||
         !(sealedKpa > 0))
-      throw "Simulated suction tool needs a simulation, robot, link, channel, objects and a positive vacuum";
+      throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
     this.linkIndex = linkIndex;
     this.channel = channel;
-    this.objects = objects;
+    this.payloads = payloads;
     this.sensorId = sensorId;
     this.sealedKpa = sealedKpa;
+  }
+
+  /** Root whose motion this tool currently owns, or null during another carrier's hold. */
+  public function carriedObject():Null<SimObject> {
+    var object = held;
+    return object != null && simulation.objectCarrier(object).rawValue() ==
+      simulation.linkBody(robotIndex, linkIndex).rawValue() ? object : null;
   }
 
   /** Turns a tool with no channel on or off; it seals or lets go after the next step. */
@@ -71,6 +78,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     };
     if (on && held == null) seal();
     else if (!on && held != null) release();
+    var object = held;
+    if (on && object != null && simulation.objectCarrier(object).rawValue() == 0)
+      carry(object, simulation.objectPose(object));
     var sensor = sensorId;
     if (sensor != null)
       runtime.publishSensorFrame(sensor, [held == null ? 0.0 : sealedKpa], Int64.ofInt(++sequence), sourceTimestampNs,
@@ -89,16 +99,24 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     var touched = candidate();
     if (touched == null) return;
     var link = simulation.linkPose(robotIndex, linkIndex);
-    var pose = simulation.objectPose(touched.object);
+    var object = touched.payload.rootObject();
+    var pose = simulation.objectPose(object);
+    var contactPose = simulation.objectPose(touched.contactObject);
     // Ease the object to the clearance along the contact normal, away from the cup.
     var away = touched.normal;
-    var toObject = new Vec3(pose.x - link.position[0], pose.y - link.position[1], pose.z - link.position[2]);
+    var toObject = new Vec3(contactPose.x - link.position[0], contactPose.y - link.position[1], contactPose.z - link.position[2]);
     if (away.dot(toObject) < 0.0) away = new Vec3(-away.x, -away.y, -away.z);
     var shift = Math.max(0.0, CLEARANCE - touched.distance);
     var seated = new SimPose(pose.x + away.x * shift, pose.y + away.y * shift, pose.z + away.z * shift,
       pose.qx, pose.qy, pose.qz, pose.qw);
-    simulation.holdObjectOnLink(touched.object, robotIndex, linkIndex, relativePose(link.position, link.rotation, seated));
-    held = touched.object;
+    carry(object, seated);
+    held = object;
+  }
+
+  /** Resume an existing seal when a press lets go, using the measured root pose. */
+  function carry(object:SimObject, pose:SimPose):Void {
+    var link = simulation.linkPose(robotIndex, linkIndex);
+    simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, pose));
   }
 
   /** Attaches an explicitly identified screw or part using the same holding path as contact sealing. */
@@ -118,22 +136,26 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   public function release():Void {
-    var object = held;
+    var object = carriedObject();
     held = null;
     if (object != null) simulation.releaseObject(object);
   }
 
-  /** The free object nearest the link within reach. */
-  function candidate():Null<{object:SimObject, normal:Vec3, distance:Float}> {
-    var best:Null<{object:SimObject, normal:Vec3, distance:Float}> = null;
+  /** The nearest sealable contact belonging to a free payload root. */
+  function candidate():Null<{payload:SimulatedSuctionPayload, contactObject:SimObject, normal:Vec3, distance:Float}> {
+    var best:Null<{payload:SimulatedSuctionPayload, contactObject:SimObject, normal:Vec3, distance:Float}> = null;
     var bestDistance = REACH;
     for (contact in simulation.robotContacts(runtime)) {
       if (contact.linkIndex != linkIndex || contact.otherKind != RobotContactOtherKind.Object ||
           contact.distance > bestDistance) continue;
-      for (object in objects) {
-        if (object.handle.rawValue() != contact.otherObject || object.motion != MotionType.Dynamic) continue;
-        best = {object: object, normal: contact.normal, distance: contact.distance};
-        bestDistance = contact.distance;
+      for (payload in payloads) {
+        var root = payload.rootObject();
+        if (root.motion != MotionType.Dynamic || simulation.objectCarrier(root).rawValue() != 0) continue;
+        for (object in payload.contactObjects()) {
+          if (object.handle.rawValue() != contact.otherObject) continue;
+          best = {payload: payload, contactObject: object, normal: contact.normal, distance: contact.distance};
+          bestDistance = contact.distance;
+        }
       }
     }
     return best;
