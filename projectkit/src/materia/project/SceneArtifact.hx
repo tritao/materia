@@ -1277,7 +1277,7 @@ class SceneArtifact {
 		var outputs = new Map<String, Array<String>>();
 		for (cabinet in controllers) {
 			if (cabinet == null || cabinet.id == null || cabinet.id.length == 0 || cabinetIds.exists(cabinet.id) ||
-				(cabinet.kind != "cnc" && cabinet.kind != "robot") || cabinet.joints == null ||
+				(cabinet.kind != "cnc" && cabinet.kind != "robot" && cabinet.kind != "pressBrake") || cabinet.joints == null ||
 				cabinet.sensors == null || cabinet.channels == null)
 				throw "Scene artifact cell has an invalid controller";
 			cabinetIds.set(cabinet.id, true);
@@ -1347,6 +1347,12 @@ class SceneArtifact {
 			if (owners.get(axis) != machining.controllerId)
 				throw 'Scene artifact CNC axis "$axis" belongs to a different controller';
 		var motion = data.machineMotion;
+		if (motion != null && motion.pressBrake != null) {
+			var press = motion.pressBrake;
+			if (press.controllerId == null ||
+				[for (c in controllers) if (c.id == press.controllerId && c.kind == "pressBrake") c].length != 1)
+				throw 'Scene artifact press program controller "${press.controllerId}" must name its press-brake cabinet';
+		}
 		if (motion != null && motion.program != null) {
 			var axes = motion.program.axes;
 			if (axes.length == 0 || !owners.exists(axes[0])) throw "Scene artifact axis program has no controller";

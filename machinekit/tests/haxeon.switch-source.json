@@ -1,0 +1,73 @@
+{
+	"version": 1,
+	"package": {
+		"name": "machinekit-tests"
+	},
+	"entry": "SwitchSourceChecks",
+	"sourceRoots": [
+		"src",
+		"../examples/press-brake",
+		"../examples",
+		"../examples/robot-arm",
+		"../examples/cnc-router",
+		"../examples/mobile-base",
+		"../examples/robot-welder",
+		"../examples/corexy",
+		"../examples/bench-mill",
+		"../examples/cobot-arm",
+		"../examples/machine-tending",
+		"mobile-welder/src",
+		"../examples/gantry-picker",
+		"../examples/track-arm",
+		"../examples/overhead-arm"
+	],
+	"dependencies": {
+		"collisionkit-native": {
+			"path": "../../collisionkit/native"
+		},
+		"motionkit-robot": {
+			"path": "../../motionkit/robot"
+		},
+		"processkit": {
+			"path": "../../processkit"
+		},
+		"machinekit-process": {
+			"path": "../process"
+		},
+		"projectkit": {
+			"path": "../../projectkit"
+		},
+		"manufacturingkit": {
+			"path": "../../manufacturingkit"
+		},
+		"cadkit": {
+			"path": "../../cadkit"
+		},
+		"machinekit": {
+			"path": ".."
+		},
+		"machinekit-robot": {
+			"path": "../robot"
+		},
+		"machinekit-picking-station-example": {
+			"path": "../examples/picking-station"
+		},
+		"robotkit": {
+			"path": "../../robotkit"
+		},
+		"cadbridge": {
+			"path": "../../robotkit/cadbridge"
+		},
+		"toolpathkit": {
+			"path": "../../toolpathkit"
+		},
+		"camkit": {
+			"path": "../../camkit"
+		},
+		"cnckit": {
+			"path": "../../cnckit"
+		}
+	},
+	"target": "host",
+	"outputDir": "build/switch-source"
+}

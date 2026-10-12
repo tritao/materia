@@ -115,6 +115,7 @@ class MachineAssembly {
 		for (entry in drives.encoders) target.drives.encoders.push(DriveSystem.copyEncoder(entry, same));
 		for (entry in drives.cylinders) target.drives.cylinders.push(DriveSystem.copyCylinder(entry, same));
 		for (entry in drives.sensors) target.drives.sensors.push(DriveSystem.copySensor(entry, same));
+		for (entry in drives.switchSources) target.drives.switchSources.push(DriveSystem.copySwitchSource(entry, same));
 		for (entry in drives.switches) target.drives.switches.push(DriveSystem.copySwitch(entry, same));
 		for (entry in inventory.items) target.inventory.items.push({item: copyBomItem(entry.item),
 			quantity: entry.quantity, mass: entry.mass});
@@ -623,6 +624,15 @@ class MachineAssembly {
 			windowUpper: window.upper, hysteresis: hysteresis});
 	}
 
+	/** The physical output terminal of a joint switch, including a switch on a passive hinge. */
+	public function bindSwitchSource(sensor:String, instanceId:String, portName:String):Void {
+		var record:machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord =
+			{sensor: sensor, instanceId: instanceId, portName: portName};
+		DriveSystem.checkSwitchSource(flat(), record);
+		drives.switchSources.push(record);
+		changed();
+	}
+
 	/** Digital speed agreement with the current commanded joint speed, using relative error. */
 	public function addAtSpeed(id:String, joint:String, tolerance:Float = 0.02,
 			hysteresis:Float = 0.01):Void {
@@ -879,6 +889,7 @@ class MachineAssembly {
 		for (entry in drives.encoders) flat.encoders.push(DriveSystem.copyEncoder(entry, map));
 		for (entry in drives.cylinders) flat.cylinders.push(DriveSystem.copyCylinder(entry, map));
 		for (entry in drives.sensors) flat.sensors.push(DriveSystem.copySensor(entry, map));
+		for (entry in drives.switchSources) flat.switchSources.push(DriveSystem.copySwitchSource(entry, map));
 		for (entry in drives.switches) flat.switches.push(DriveSystem.copySwitch(entry, map));
 		for (entry in inventory.items) flat.bomItems.push({item: entry.item, quantity: entry.quantity,
 			mass: switch entry.mass {

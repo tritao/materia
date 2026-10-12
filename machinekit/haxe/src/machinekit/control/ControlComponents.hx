@@ -7,6 +7,7 @@ class ControlComponents {
 	public static function register(registry:ComponentRegistry):Void {
 		registry.register(CncController.recipeType());
 		registry.register(RobotController.recipeType());
+		registry.register(PressBrakeController.recipeType());
 		registry.register(DigitalSensor.recipeType());
 	}
 }

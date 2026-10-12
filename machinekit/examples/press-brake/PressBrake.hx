@@ -273,6 +273,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 			addSwitch('$id-contact', joint,
 				{lower: -GaugeFinger.SWITCH_WINDOW, upper: 0,
 					velocity: null, effort: null}, GaugeFinger.SWITCH_HYSTERESIS);
+			bindSwitchSource('$id-contact', id, "contact");
 		}
 	}
 

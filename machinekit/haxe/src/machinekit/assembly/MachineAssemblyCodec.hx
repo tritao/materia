@@ -262,6 +262,11 @@ class MachineAssemblyCodec {
 				saved.sort((a, b) -> Reflect.compare(a.id, b.id));
 				saved;
 			},
+			switchSources: {
+				var saved = [for (entry in assembly.drives.switchSources) DriveSystem.copySwitchSource(entry, id -> id)];
+				saved.sort((a, b) -> Reflect.compare(a.sensor, b.sensor));
+				saved;
+			},
 			switches: [for (entry in assembly.drives.switches) DriveSystem.copySwitch(entry, id -> id)],
 			bomExtras: [for (entry in assembly.inventory.items) {item: {partNumber: entry.item.partNumber,
 				description: entry.item.description, quantity: entry.item.quantity, material: entry.item.material,
@@ -418,6 +423,7 @@ class MachineAssemblyCodec {
 		for (motor in machine.motors) target.addMotorRecord(motor);
 		for (cylinder in machine.cylinders) target.addCylinderRecord(cylinder);
 		for (sensor in machine.sensors) target.addSensorRecord(sensor);
+		for (source in machine.switchSources) target.bindSwitchSource(source.sensor, source.instanceId, source.portName);
 		for (contact in machine.switches) target.addTripSwitch(contact.id, contact.joint, contact.part,
 			{instanceId: contact.trigger, connectorName: contact.triggerConnector}, contact.side, contact.role, contact.seed, contact.driveJoint);
 		for (contact in machine.switches) if (contact.homeAfter != null && contact.homeAfter.length > 0)

@@ -72,6 +72,33 @@ class ControllerWiring {
 			owned(cabinet).channels.push(cylinder.valve + "/coilA");
 			if (other != null) owned(cabinet).channels.push(cylinder.valve + "/coilB");
 		}
+		// A passive coordinate is observed by its wired switch head; it needs no invented actuator.
+		var sourceSensors = new Map<String, Bool>();
+		for (source in flat.switchSources) {
+			if (sourceSensors.exists(source.sensor)) throw 'Joint switch "${source.sensor}" has multiple physical sources';
+			sourceSensors.set(source.sensor, true);
+			var port = flat.member(source.instanceId).port(source.portName);
+			if (port.kind != machinekit.component.PortKind.Signal || port.role != machinekit.component.PortRole.Supply)
+				throw 'Joint switch "${source.sensor}" has no signal output at "${source.instanceId}/${source.portName}"';
+			var cabinet:Null<String> = null;
+			for (wire in flat.connections) if (wire.fromInstance == source.instanceId &&
+				wire.fromPort == source.portName && cabinets.exists(wire.toInstance)) {
+				var input = cabinets.get(wire.toInstance).port(wire.toPort);
+				if (input.kind != machinekit.component.PortKind.Signal || input.role != machinekit.component.PortRole.Consumer)
+					throw 'Joint switch "${source.sensor}" is not wired to a controller input';
+				if (cabinet != null && cabinet != wire.toInstance)
+					throw 'Joint switch "${source.sensor}" is wired to multiple controllers';
+				cabinet = wire.toInstance;
+			}
+			if (cabinet == null) throw 'Joint switch "${source.sensor}" has no controller input wire';
+			var sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> =
+				definition.sensors == null ? [] : definition.sensors;
+			var matches = [for (sensor in sensors) if (sensor.id == source.sensor && sensor.kind == "joint_switch") sensor];
+			var joint = matches.length == 1 ? matches[0].joint : null;
+			if (joint == null)
+				throw 'Physical source "${source.instanceId}/${source.portName}" does not name one measured joint switch';
+			claim(joint, cabinet);
+		}
 		// A transmission follower is part of the same motion domain as its leader.
 		var changed = true;
 		while (changed) {

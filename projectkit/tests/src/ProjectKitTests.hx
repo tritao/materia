@@ -632,9 +632,12 @@ class ProjectKitTests {
     press.controllerId = null; press.steps[0].gaugeXmm = 290;
     rejects(function() SceneArtifact.encode(data), "press withdrawal must fit bounded backgauge travel");
     press.steps[0].gaugeXmm = 150; press.controllerId = "press";
-    data.controllers = [{id: "press", kind: "cnc", joints: ["hinge", "depth", "X"],
+    data.controllers = [{id: "press", kind: "pressBrake", joints: ["hinge", "depth", "X"],
       sensors: ["top", "left", "right"], channels: []}];
     data.signals = [];
+    data.controllers[0].kind = "cnc";
+    rejects(function() SceneArtifact.encode(data), "press program requires its press-brake cabinet kind");
+    data.controllers[0].kind = "pressBrake";
     var cabinetPress = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     check(cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
       "press controller ownership round trip");

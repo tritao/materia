@@ -34,6 +34,7 @@ class FlatAssembly {
 	public final encoders:Array<EncoderRecord> = [];
 	public final cylinders:Array<machinekit.assembly.MachineAssemblyDescription.CylinderRecord> = [];
 	public final sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = [];
+	public final switchSources:Array<machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord> = [];
 	public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
 	public final bomItems:Array<BomEntry> = [];
 	/** Findings from working the transmission couplings out from their parts. */
