@@ -12,7 +12,7 @@ namespace {
 constexpr std::uint32_t default_command_capacity = 256;
 
 struct Command {
-    enum class Kind { Forces, JointTargets, BodyStates, BodyDrives, BodyMotionType, BodyMass, BrakeOutputs };
+    enum class Kind { Forces, JointTargets, BodyStates, BodyDrives, BodyMotionType, BodyCarrier, BodyMass, BrakeOutputs };
 
     Kind kind = Kind::Forces;
     std::vector<nksim_body_force> forces;
@@ -20,6 +20,8 @@ struct Command {
     std::vector<nksim_brake_output> brake_outputs;
     std::vector<nksim_body_state> body_states;
     nksim_body body = 0;
+    nksim_body carrier = 0;
+    BackendBodyCarrier offset{};
     std::uint32_t motion_type = 0;
     double mass = 0.0;
 };
@@ -236,6 +238,15 @@ public:
         return enqueue(std::move(command));
     }
 
+    nksim_result submit_body_carrier(nksim_body body, nksim_body carrier, const BackendBodyCarrier &offset) {
+        Command command;
+        command.kind = Command::Kind::BodyCarrier;
+        command.body = body;
+        command.carrier = carrier;
+        command.offset = offset;
+        return enqueue(std::move(command));
+    }
+
     nksim_result submit_body_mass(nksim_body body, double mass) {
         if (!std::isfinite(mass) || mass <= 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
         Command command;
@@ -300,7 +311,7 @@ public:
 
 private:
     nksim_result enqueue(Command command) {
-        if (command.kind != Command::Kind::BodyMotionType && command.kind != Command::Kind::BodyMass && command.forces.empty() &&
+        if (command.kind != Command::Kind::BodyMotionType && command.kind != Command::Kind::BodyCarrier && command.kind != Command::Kind::BodyMass && command.forces.empty() &&
             command.joint_targets.empty() && command.brake_outputs.empty() && command.body_states.empty())
             return NKSIM_OK;
         std::lock_guard lock(mutex);
@@ -347,6 +358,8 @@ private:
                     static_cast<uint32_t>(command.brake_outputs.size()));
             } else if (command.kind == Command::Kind::BodyMotionType) {
                 result = world->set_body_motion_type(command.body, command.motion_type);
+            } else if (command.kind == Command::Kind::BodyCarrier) {
+                result = world->set_body_carrier(command.body, command.carrier, command.offset);
             } else if (command.kind == Command::Kind::BodyMass) {
                 result = world->set_body_mass(command.body, command.mass);
             } else {
@@ -490,6 +503,12 @@ nksim_result host_submit_body_motion_type(nksim_host host, nksim_body body,
     const auto value = resolve_host(host);
     return value ? value->submit_body_motion_type(body, motion_type)
                  : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result host_submit_body_carrier(nksim_host host, nksim_body body,
+                                      nksim_body carrier, const BackendBodyCarrier &offset) {
+    const auto value = resolve_host(host);
+    return value ? value->submit_body_carrier(body, carrier, offset) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result host_submit_body_mass(nksim_host host, nksim_body body, double mass) {

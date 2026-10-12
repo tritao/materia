@@ -105,6 +105,13 @@ class BendSequenceChecks {
 		}
 	}
 	static function checkPreparation(previous:BendProgramStep,timing:BendTimeModel):Void {
+		var initialFace = previous.setup.orientation.faceAUp;
+		var matching = new BendPreparation(null, previous.setup, previous.gauge, timing, initialFace);
+		var opposite = new BendPreparation(null, previous.setup, previous.gauge, timing, !initialFace);
+		if (matching.flip || !opposite.flip)
+			throw "Initial stock face determines the first preparation flip";
+		near(opposite.time(previous.grip).total - matching.time(previous.grip).total, 3,
+			"Turning the source stock adds the authored flip time");
 		var preparation = new BendPreparation(previous,previous.setup,previous.gauge,timing);
 		var held = new BendProgramStep(preparation,previous.grip);
 		var other = new SheetGrip(previous.grip.wall,previous.grip.center,!previous.grip.faceA);

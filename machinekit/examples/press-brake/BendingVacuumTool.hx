@@ -43,6 +43,8 @@ class BendingVacuumTool implements ArmTool {
 	public static inline var PITCH_Y:Float = 10;
 	public static inline var BAR_HEIGHT:Float = 5;
 	public static inline var SUPPORT_THICKNESS:Float = 5;
+	/** Explicit simulation allowance for support settling and endpoint error, not a cup compression rating. */
+	public static inline var PICKUP_CONTACT_ALLOWANCE_METRES:Float = 0.0001;
 	/** Assumed offset keeps the flange toward the free wall edge, away from the tool line. */
 	public static inline var FLANGE_OFFSET:Float = 200;
 
@@ -118,8 +120,8 @@ class BendingVacuumTool implements ArmTool {
 		var rated = sources[0].ratedVacuumKpa;
 		if (rated == null) throw "The installed bending ejector has no maximum vacuum value";
 		var model = SuctionModels.ideal(rated);
-		// The bending grasp datum includes its nominal clearance; do not press through it.
-		model.pickupPressDepthMetres = 0;
+		// Reach the physical cup surface from the authored holding-clearance datum.
+		model.pickupPressDepthMetres = robotkit.runtime.SimulatedSuctionTool.CLEARANCE + PICKUP_CONTACT_ALLOWANCE_METRES;
 		return model;
 	}
 }

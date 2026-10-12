@@ -713,6 +713,13 @@ public:
                       object.part.body, NKSIM_MOTION_KINEMATIC);
             if (result != NKSIM_OK) return result;
         }
+        BackendBodyCarrier relation;
+        std::copy_n(offset.position, 3, relation.position.begin());
+        std::copy_n(offset.rotation, 4, relation.rotation.begin());
+        const auto attached = host_ != 0
+            ? host_submit_body_carrier(host_, object.part.body, carrier, relation)
+            : nksim::resolve_world(world_)->set_body_carrier(object.part.body, carrier, relation);
+        if (attached != NKSIM_OK) return attached;
         object.carrier = carrier;
         object.offset = offset;
         return NKSIM_OK;

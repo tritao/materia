@@ -23,7 +23,11 @@ class SheetGrip {
 	}
 	/** The grip frame follows wall FK; its normal always points away from stock material. */
 	public function frame(sheet:Sheet, pose:PressSheetPose):Location
-		return pose.wall(wall).compose(new Location(new Plane(new Vector(center.x,center.y,faceA ? 0 : -sheet.thickness()),
+		return pose.wall(wall).compose(localFrame(sheet));
+
+	/** Stock-local contact geometry, shared by table pickup and press targets. */
+	public function localFrame(sheet:Sheet):Location
+		return new Location(new Plane(new Vector(center.x,center.y,faceA ? 0 : -sheet.thickness()),
 			new Vector(Math.cos(rotation), (faceA ? 1 : -1) * Math.sin(rotation), 0),
-			faceA ? Vector.Z() : Vector.Z().scale(-1))));
+			faceA ? Vector.Z() : Vector.Z().scale(-1)));
 }

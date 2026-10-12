@@ -21,13 +21,14 @@ class BendingReachClearance {
 	final space:ManipulatorPlannerSpace;
 
 	public function new(arm:Manipulator, reference:Array<Float>, baseFromPress:Transform3,
-			press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>) {
+			press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>, ?fixtures:CollisionDescription) {
 		description = new CollisionDescription();
 		var options = new RobotCollisionOptions("bending-arm");
 		options.reference = arm.stateOf(reference).q;
 		var robot = RobotCollision.describe(description, arm.robot, options);
 		addFixtures(press, baseFromPress, 1);
 		addFixtures(sheet, baseFromPress, 2);
+		if (fixtures != null) description.append(fixtures);
 		var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
 		// The nominal suction gap is smaller than the ordinary obstacle margin. Require
 		// half that explicit gap to stock, with every tool component still participating.

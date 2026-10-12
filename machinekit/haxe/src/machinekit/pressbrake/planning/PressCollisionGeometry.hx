@@ -9,16 +9,22 @@ import machinekit.pressbrake.ToolContactPrism;
 /** Rebuild material collision geometry at each evaluated stroke pose, in press-frame mm. */
 class PressCollisionGeometry {
 	public static function sheet(source:Sheet, pose:PressSheetPose, maximumError:Float = 0.01):Array<PressCollisionBody> {
+		return placed(source, pose.evaluation, pose.placement, maximumError);
+	}
+
+	/** Rebuild the same material pieces at an arbitrary evaluated sheet placement. */
+	public static function placed(source:Sheet, evaluation:cadkit.sheetmetal.SheetEvaluation,
+			placement:cadkit.modeling.Location, maximumError:Float = 0.01):Array<PressCollisionBody> {
 		var result:Array<PressCollisionBody> = [];
 		for (wall in source.walls()) {
 			var profile = SheetPrismProfile.of("wall:" + wall.id, wall.outline, source.thickness(), maximumError);
 			result.push(new PressCollisionBody(SheetWall(wall.id),
-				[for (piece in profile.pieces()) piece.placed(pose.wall(wall.id))], profile.curveError));
+				[for (piece in profile.pieces()) piece.placed(placement.compose(evaluation.wall(wall.id)))], profile.curveError));
 		}
 		for (bend in source.bends()) {
-			var profile = BendPrismProfile.of(bend, pose.evaluation.bend(bend.id), maximumError);
+			var profile = BendPrismProfile.of(bend, evaluation.bend(bend.id), maximumError);
 			result.push(new PressCollisionBody(SheetBend(bend.id),
-				[for (piece in profile.pieces()) piece.placed(pose.placement)], profile.error));
+				[for (piece in profile.pieces()) piece.placed(placement)], profile.error));
 		}
 		return result;
 	}

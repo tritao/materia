@@ -53,7 +53,7 @@ class BendingPartPlan {
 	}
 
 	/** Derive a program with the current cell placement participating in grip choice. */
-	public function plan(?factory:BendingGripCheckFactory, maxSetups:Int = 100000):BendSearchResult {
+	public function plan(?factory:BendingGripCheckFactory, maxSetups:Int = 100000, initialFaceAUp:Bool = true):BendSearchResult {
 		var geometry = PressGeometry.of(press), query = new CoalPrismQuery();
 		var grip = new GeometricGripCheck(geometry, new GripperBox(
 			BendingVacuumTool.PITCH_X + BendingVacuumTool.CUP_DIAMETER,
@@ -63,6 +63,6 @@ class BendingPartPlan {
 		var checker = factory == null ? new BendingToolGripCheck(geometry, grip) : factory.create(geometry, grip);
 		var planner = new BendSequencer(geometry, new AirBending(), timing, checker, query);
 		var candidates = grip.candidates(sheet, [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]);
-		return planner.plan(sheet, candidates, 20, null, 100000, maxSetups);
+		return planner.plan(sheet, candidates, 20, null, 100000, maxSetups, initialFaceAUp);
 	}
 }

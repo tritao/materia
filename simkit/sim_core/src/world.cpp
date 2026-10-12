@@ -339,12 +339,12 @@ nksim_result World::refresh_kinematic_bodies() {
     return result;
 }
 
-// A kinematic body's authoritative state is the pose it was driven to and the
-// twist that took it there; backends that pin it without degrees of freedom
-// report no velocity for it.
+// Scene-driven kinematic bodies retain their prescribed pose and twist.
+// Carrier-owned bodies instead retain the measured pose and point velocity
+// reported by physics.
 void World::commit_kinematic_targets() noexcept {
     bodies.for_each([&](nksim_body, Body &body) {
-        if (body.desc.motion_type != NKSIM_MOTION_KINEMATIC)
+        if (body.desc.motion_type != NKSIM_MOTION_KINEMATIC || body.kinematic_carrier != 0)
             return;
         body.state = body.kinematic_target;
         body.kinematic_continuous = true;
@@ -376,9 +376,9 @@ nksim_result World::read_backend_state() {
             std::copy(std::begin(state.rotation), std::end(state.rotation),
                       std::begin(body.state.rotation));
             body.state.sleeping = state.sleeping;
-            // A kinematic body's twist is prescribed, not simulated: keep the
-            // one it was given (backends pinning it report none).
-            if (body.desc.motion_type == NKSIM_MOTION_KINEMATIC)
+            // A scene-driven kinematic twist is prescribed. Carrier-owned
+            // bodies report the current measured carrier twist instead.
+            if (body.desc.motion_type == NKSIM_MOTION_KINEMATIC && body.kinematic_carrier == 0)
                 return;
             std::copy(std::begin(state.linear_velocity), std::end(state.linear_velocity),
                       std::begin(body.state.linear_velocity));
@@ -459,7 +459,7 @@ void World::carry_kinematic_root_twists() noexcept {
             }
             current = parent;
         }
-        if (!root)
+        if (!root || root->kinematic_carrier != 0)
             return;
         const auto &w = root->state.angular_velocity;
         double r[3];
@@ -989,9 +989,26 @@ nksim_result World::set_body_motion_type(nksim_body body, std::uint32_t motion_t
                                                        value->desc.mass);
     if (result != NKSIM_OK) return result;
     value->desc.motion_type = motion_type;
+    if (motion_type != NKSIM_MOTION_KINEMATIC) value->kinematic_carrier = 0;
     value->kinematic_continuous = false;
     value->kinematic_drive_pending = false;
     return NKSIM_OK;
+}
+
+nksim_result World::set_body_carrier(nksim_body body, nksim_body carrier, const BackendBodyCarrier &offset) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    auto *value = bodies.get(body);
+    const auto *parent = bodies.get(carrier);
+    if (!value || !parent) return NKSIM_ERROR_INVALID_HANDLE;
+    if (body == carrier || value->desc.motion_type != NKSIM_MOTION_KINEMATIC)
+        return NKSIM_ERROR_INVALID_STATE;
+    BackendBodyCarrier relation;
+    relation.carrier = parent->backend_body;
+    relation.position = offset.position;
+    relation.rotation = offset.rotation;
+    const auto result = backend->body_set_carrier(value->backend_body, relation);
+    if (result == NKSIM_OK) value->kinematic_carrier = carrier;
+    return result;
 }
 
 nksim_result World::set_joint_state(nksim_joint joint, double position, double velocity) {

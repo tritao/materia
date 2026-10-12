@@ -25,14 +25,14 @@ class BendSequencer {
 		collision = new PressStrokeCollision(press,prisms); setup = new BendSetup(press);
 		failures = []; deepest = -1; attempts = 0; limited = false;
 	}
-	public function plan(sheet:Sheet,grips:Array<SheetGrip>,retract:Float,?lot:String,maxNodes:Int = 10000,maxSetups:Int = 100000):BendSearchResult {
+	public function plan(sheet:Sheet,grips:Array<SheetGrip>,retract:Float,?lot:String,maxNodes:Int = 10000,maxSetups:Int = 100000,initialFaceAUp:Bool = true):BendSearchResult {
 		if (grips == null || !Math.isFinite(retract) || retract < 0 || maxNodes < 1 || maxSetups < 1)
 			throw new SheetDiagnosis("press.sequence-input","Sequence search needs finite withdrawal, grips and positive budgets");
 		var validated = sheet.evaluate(sheet.flat());
 		failures = []; deepest = -1; attempts = 0; limited = false;
 		var count = sheet.bends().length, serial = 0, expanded = 0;
 		var minimumTimes = minimumActions(sheet,retract,lot);
-		var queue = new BendSearchQueue(); queue.push(new BendSearchNode([],[],0,remainingTime(sheet,[],true,minimumTimes),serial));
+		var queue = new BendSearchQueue(); queue.push(new BendSearchNode([],[],0,remainingTime(sheet,[],initialFaceAUp,minimumTimes),serial));
 		var best:Map<String,Float> = new Map(), cache:Map<String,Array<BendSearchAction>> = new Map();
 		while (!queue.empty()) {
 			var node = queue.take(); if (node == null) throw new SheetDiagnosis("press.sequence-queue","Search queue lost its minimum state");
@@ -52,7 +52,7 @@ class BendSequencer {
 				var completed = node.completed.copy(); completed.push(action.setup.bend); completed.sort(compareInt);
 				var nextCompletedKey = completed.join(",");
 				var remaining = remainingTime(sheet,completed,action.setup.orientation.faceAUp,minimumTimes);
-				var preparation = new BendPreparation(node.last(),action.setup,action.gauge,timing);
+				var preparation = new BendPreparation(node.last(),action.setup,action.gauge,timing,initialFaceAUp);
 				for (gripIndex in 0...action.grips.length) {
 					var grip = action.grips[gripIndex];
 					var seconds = node.seconds+preparation.time(grip).total; serial++;

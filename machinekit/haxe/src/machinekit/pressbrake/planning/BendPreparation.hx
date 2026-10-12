@@ -8,9 +8,9 @@ class BendPreparation {
 	final previousGrip:Null<SheetGrip>;
 	final heldTime:BendTimeBreakdown;
 	final changedTime:BendTimeBreakdown;
-	public function new(previous:Null<BendProgramStep>,setup:BendSetupResult,gauge:BackgaugeStroke,timing:BendTimeModel) {
+	public function new(previous:Null<BendProgramStep>,setup:BendSetupResult,gauge:BackgaugeStroke,timing:BendTimeModel,initialFaceAUp:Bool = true) {
 		this.setup = setup; this.gauge = gauge;
-		flip = previous == null ? !setup.orientation.faceAUp : previous.setup.orientation.faceAUp != setup.orientation.faceAUp;
+		flip = previous == null ? initialFaceAUp != setup.orientation.faceAUp : previous.setup.orientation.faceAUp != setup.orientation.faceAUp;
 		previousGrip = previous == null ? null : previous.grip;
 		heldTime = timing.measure(previous,setup,gauge,flip,false);
 		changedTime = previous == null ? heldTime : timing.measure(previous,setup,gauge,flip,true);

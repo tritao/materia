@@ -581,7 +581,8 @@ class MissionPlayer implements SessionMember {
             PlanningLimits.ofGroup(selectedArm, new SteadyLoads(), ARM_ACCELERATION, null,
               state.modelRevision, state.calibrationRevision),
             HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT, 0.3, 0.08, 0.4, isGripper ? 0.0 : suctionPickupDepth(selectedTool), isGripper,
-            isGripper ? HandlingPlanRunner.gripperTolerance() : null);
+            isGripper ? HandlingPlanRunner.gripperTolerance()
+              : orientedHandlingTool(selectedTool.channel) ? new IkTolerance(0.0001, 0.0001, 300, 0.03) : null);
         };
         handlingTools.set(selectedTool.channel, selectedTool);
         if (isGripper) gripperTools.set(selectedTool.channel, selectedTool);
@@ -2105,6 +2106,13 @@ class MissionPlayer implements SessionMember {
     return selected;
   }
 
+  /** Explicit tool rotations need accurate seating, including on thin stock. */
+  function orientedHandlingTool(channel:String):Bool {
+    for (step in mission.steps)
+      if (step.toolRotation != null && (step.tool == null || step.tool == channel)) return true;
+    return false;
+  }
+
   static function suctionPickupDepth(tool:SceneArtifactRobotTool):Float {
     var model = tool.suction;
     if (model == null) throw 'Suction tool "${tool.channel}" has no pickup penetration assumption';
@@ -2191,7 +2199,7 @@ class MissionPlayer implements SessionMember {
         var pose = waypoint.pose;
         if (pose == null) throw "Via waypoint has no target";
         ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(Pose3.fromArrays(pose.position, pose.rotation), FRAME, null),
-          new MotionOptions(), Blend.ExactStop));
+          new MotionOptions(0, 0, 0, true), Blend.ExactStop));
       }
     }
     return new MotionProgramSkill(context.motion, new MotionProgram(ops));

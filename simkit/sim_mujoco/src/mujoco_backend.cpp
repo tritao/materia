@@ -1,6 +1,7 @@
 #include "nativekit_sim_mujoco.h"
 
 #include "PhysicsBackend.hpp"
+#include "KinematicCarrier.hpp"
 #include "internal.hpp"
 #include "servo_feedforward.hpp"
 
@@ -21,6 +22,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include <functional>
 
 namespace nksim_mujoco {
 namespace {
@@ -62,6 +64,7 @@ struct BodyRecord {
     std::array<double, 3> free_center{};
     std::array<double, 4> free_rotation{};
     bool free_inertia_saved = false;
+    nksim::KinematicCarrier carrier;
 };
 
 // A held free body may become dynamic again without another rebuild, so it keeps its contacts with static bodies.
@@ -664,7 +667,18 @@ public:
         std::copy(qvel.begin(), qvel.end(), data->qvel);
         mj_forward(model, data);
         record.desc.motion_type = motion_type;
+        if (motion_type != NKSIM_MOTION_KINEMATIC) record.carrier.clear();
         mark_geoms(id);
+        return NKSIM_OK;
+    }
+
+    nksim_result body_set_carrier(std::uint64_t id, const nksim::BackendBodyCarrier &relation) override {
+        auto child = bodies.find(id), parent = bodies.find(relation.carrier);
+        if (child == bodies.end() || parent == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
+        if (!free_kinematic_root(id) || id == relation.carrier) return NKSIM_ERROR_INVALID_STATE;
+        if (model_body_id(id) < 0 || model_body_id(relation.carrier) < 0) return NKSIM_ERROR_INVALID_STATE;
+        refresh_derived();
+        child->second.carrier.bind(relation, actual_body_state(id), actual_body_state(relation.carrier));
         return NKSIM_OK;
     }
 
@@ -949,11 +963,84 @@ public:
         Vec3 local_angular_velocity{};
     };
 
+    nksim::BackendBodyState actual_body_state(std::uint64_t id) const {
+        nksim::BackendBodyState state;
+        state.backend_body = id;
+        const auto native = model_body_id(id);
+        std::copy_n(data->xpos + 3 * native, 3, state.position.begin());
+        state.rotation = {data->xquat[4*native+1], data->xquat[4*native+2],
+            data->xquat[4*native+3], data->xquat[4*native]};
+        mjtNum velocity[6];
+        mj_objectVelocity(model, data, mjOBJ_XBODY, native, velocity, 0);
+        std::copy_n(velocity, 3, state.angular_velocity.begin());
+        std::copy_n(velocity + 3, 3, state.linear_velocity.begin());
+        // A pinned robot base has no DOFs: include its externally prescribed
+        // twist, which MuJoCo omits from the articulated body's velocity.
+        const auto owner = body_ids.find(model->body_rootid[native]);
+        if (owner != body_ids.end()) {
+            const auto &root = bodies.at(owner->second);
+            if (root.desc.motion_type == NKSIM_MOTION_KINEMATIC && !free_kinematic_root(owner->second)) {
+                const Vec3 offset{state.position[0]-root.state.position[0], state.position[1]-root.state.position[1],
+                    state.position[2]-root.state.position[2]};
+                const auto transport = cross(root.state.angular_velocity, offset);
+                for (int axis = 0; axis < 3; ++axis) {
+                    state.linear_velocity[axis] += root.state.linear_velocity[axis] + transport[axis];
+                    state.angular_velocity[axis] += root.state.angular_velocity[axis];
+                }
+            }
+        }
+        return state;
+    }
+
+    /** Follow current articulated carriers, including nested held rigid trees. */
+    nksim_result place_carriers(double phase, double dt) {
+        if (std::none_of(body_order.begin(), body_order.end(), [&](auto id) { return bodies.at(id).carrier.target.carrier != 0; }))
+            return NKSIM_OK;
+        mj_kinematics(model, data);
+        mj_comPos(model, data);
+        mj_comVel(model, data);
+        std::map<std::uint64_t, nksim::BackendBodyState> placed;
+        std::set<std::uint64_t> visiting;
+        nksim_result status = NKSIM_OK;
+        std::function<nksim::BackendBodyState(std::uint64_t)> resolve;
+        resolve = [&](std::uint64_t id) -> nksim::BackendBodyState {
+            const auto found = placed.find(id);
+            if (found != placed.end()) return found->second;
+            if (bodies.find(id) == bodies.end() || model_body_id(id) < 0 || !visiting.insert(id).second) {
+                status = NKSIM_ERROR_INVALID_STATE; return {};
+            }
+            const auto &body = bodies.at(id);
+            auto value = actual_body_state(id);
+            if (body.carrier.target.carrier != 0)
+                value = body.carrier.at(resolve(body.carrier.target.carrier), phase, dt);
+            else {
+                const auto root = body_ids.find(model->body_rootid[model_body_id(id)]);
+                if (root != body_ids.end() && bodies.at(root->second).carrier.target.carrier != 0) {
+                    const auto original = actual_body_state(root->second);
+                    const auto local = nksim::KinematicCarrier::relative(original, value);
+                    Vec3 linear{}, angular{};
+                    nksim::KinematicCarrier::relative_twist(original, value, linear, angular);
+                    value = nksim::KinematicCarrier::compose(resolve(root->second), local, linear, angular);
+                }
+            }
+            value.backend_body = id;
+            visiting.erase(id);
+            placed.emplace(id, value);
+            return value;
+        };
+        for (const auto id : body_order) if (bodies.at(id).carrier.target.carrier != 0) resolve(id);
+        if (status != NKSIM_OK) return status;
+        for (const auto id : body_order) if (bodies.at(id).carrier.target.carrier != 0)
+            set_free_body_state(model_body_id(id), placed.at(id));
+        derived_stale = true;
+        return NKSIM_OK;
+    }
+
     std::vector<KinematicDrive> kinematic_drives() const {
         std::vector<KinematicDrive> drives;
         for (const auto body_id : body_order) {
             const auto &record = bodies.at(body_id);
-            if (!free_kinematic_root(body_id))
+            if (!free_kinematic_root(body_id) || record.carrier.target.carrier != 0)
                 continue;
             const auto model_id = model_body_id(body_id);
             if (model_id < 0)
@@ -1047,6 +1134,8 @@ public:
             if (!drives.empty())
                 place_kinematic_drives(drives,
                     static_cast<double>(substeps - index) * model->opt.timestep);
+            const auto carried = place_carriers(index * 1.0 / substeps, dt);
+            if (carried != NKSIM_OK) return carried;
             apply_joint_targets();
             mj_step(model, data);
         }
@@ -1056,6 +1145,9 @@ public:
         // authored trajectory regardless of what physics did to it.
         if (!drives.empty())
             place_kinematic_drives(drives, 0.0);
+        const auto carried = place_carriers(1.0, dt);
+        if (carried != NKSIM_OK) return carried;
+        for (auto &[id, body] : bodies) body.carrier.finish();
         // mj_step integrates qpos/qvel after computing derived body quantities.
         // Refresh them so snapshots contain pose and velocity at the same time,
         // and so read_contacts() sees contacts recomputed from the final,
@@ -1584,6 +1676,8 @@ private:
         mj_forward(model, data);
         rebuild_coupling_responses();
         rebuild_brake_responses();
+        body_ids.clear();
+        for (const auto id : body_order) body_ids.emplace(model_body_id(id), id);
         return NKSIM_OK;
     }
 
@@ -2576,6 +2670,7 @@ private:
     mjModel *model = nullptr;
     mjData *data = nullptr;
     std::unordered_map<std::uint64_t, BodyRecord> bodies;
+    std::map<int, std::uint64_t> body_ids;
     std::unordered_map<int, std::pair<std::uint64_t, std::int32_t>> geom_owner;
     struct ProximityCandidate { int first; int second; double detection; };
     std::vector<ProximityCandidate> proximity_candidates;
