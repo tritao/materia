@@ -1098,10 +1098,20 @@ update the decision text in the same commit.
   machine; backgauge carriage, screw and motor below the bed top and overlapping the bed at X = 0;
   depth stop, screw and motor floating behind the ram; hydraulic supply, valve and manifolds, power
   supply and drivers floating behind the bed; light-curtain posts standing in mid-air.
-  - Add the missing structure: a backgauge frame (cross beam plus brackets bolted to both side
-    frames) carrying the X rails; a hydraulic power unit (tank, pump, motor) mounted on the frame with
-    the valve block on it; an electrical cabinet holding the power supply and drivers; curtain
-    brackets on the side frames; a depth-stop mount on the frame top (WC67Y style).
+  - **The frame is one weldment**, as on real monoblock press brakes: two C-shaped side plates with
+    the throat, a thick vertical **bed plate** running the full width and welded into both side
+    plates (its top edge is the die seat, replacing today's 1600 × 180 × 200 solid bed block), a
+    **top cross-member** tying the side plates at the rear top, and rear tie plates. Machined pads on
+    the side plates carry the cylinder mounts and the ram guide ways. Seams come from
+    `machinekit.welding.Weldment` (`join`, `findIn`) so they are real weld seams (if MK8 has moved
+    `Weldment` to ProcessKit, use it from there). The frame provides the seats for everything else.
+  - **The ram is a vertical plate** sliding in the guide ways on the side-plate pads (not a beam
+    between floating guide blocks); the punch clamps seat on its lower edge.
+  - Add the missing structure, each mounted on a frame seat: a backgauge frame (cross beam plus
+    brackets on the bed plate's rear face or the side plates) carrying the X rails; a hydraulic power
+    unit (tank, pump, motor) on a side plate with the valve block on it; an electrical cabinet holding
+    the power supply and drivers; curtain brackets on the side plates; the depth-stop mount on the top
+    cross-member (WC67Y style).
   - Mate every member through real connectors/seats declared by the parts that carry them (bed and
     frame faces, beam seats, cabinet mounting plate); delete `meeting()` and pose-derived connectors.
     This is the same rule the mobile base follows (plates own the layout as named seats).
@@ -1141,6 +1151,15 @@ update the decision text in the same commit.
   e-stop. Each ends in the safe state with a named mission failure; resume at the failed step after
   `robot.fault_reset`.
 
+**SM19. Frame and ram deflection, crowning (later).**
+- Under tonnage the bed and ram bow, so long parts come out more open in the middle; WC67Y-class
+  machines compensate with manual crowning wedges. The bend process model (SM6) assumes rigid tooling.
+- Add a beam-deflection model of bed plate and ram from the R12 weldment's section stiffness and the
+  load distribution of the bend (no FEA), giving angle error along the bend; add a crowning device
+  (manual wedge profile first, powered later) as a part with its setting; the planner and calibration
+  (SM15) account for both, and measured angles along a bend can fit the stiffness.
+- After SM15, since it needs angle measurements along the bend.
+
 **SM17. Robot tool changing (later).**
 - Powered tool clamps, safety-tang segments that lift out vertically, a tool gripper on the robot
   tool changer, a tool rack, `changeTooling(layout)` mission step, layout verification, and batch
@@ -1162,7 +1181,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
                                          └─ SM8a (agrees with SM9's PressGeometry)
                               (MT5 on main) ── SM8b
    (SM8b + MT6, MT7 on main) ── SM11 ── SM12 ── SM13 (MT3, MT8, MT10 on main) ── SM13R ── SM14 ── SM15 ── SM16
-                                                       SM17, SM18 later
+                                                       SM17, SM18, SM19 later
 ```
 
 - 2026-10-12: SM0–SM12 done; SM13 in progress. SM13R (review fixes) comes next: R0 before any
@@ -1218,6 +1237,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
+| SM19 | later: deflection and crowning, after SM15 | |
 | SM18 | blocked: requires SM11–SM16 simulated press/cell foundation; external tending dependencies are on local main `e6fc61d58` | |
 
 ### Implementation notes
