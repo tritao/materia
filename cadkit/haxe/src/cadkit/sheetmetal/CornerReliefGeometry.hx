@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** One relief in the parent blank trims every adjoining developed wall and bend material patch. */
 class CornerReliefGeometry {
 	public static function apply(source:Sheet, firstBend:Int, secondBend:Int, type:CornerRelief,

@@ -79,6 +79,7 @@ class SheetMetalSmoke {
 		diagnosis("sheet.invalid-mechanical-data", function() { var value = new SheetMaterial("bad", 1, rule, {uts: 200, yield: 300, youngs: 70000}); });
 		diagnosis("sheet.invalid-grain", function() { var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, Math.NaN); });
 		assertions += SheetCoreSmoke.run();
+		assertions += SheetDefinitionSmoke.run();
 		assertions += SheetSolidSmoke.run();
 		assertions += SheetFeatureStagingSmoke.run();
 		assertions += SheetBaseSmoke.run();

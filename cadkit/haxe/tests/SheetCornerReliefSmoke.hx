@@ -1,5 +1,5 @@
 import CadKit;
-import cadkit.sheetmetal.BoundaryOrigin;
+import materia.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.CornerReliefGeometry;
 import cadkit.sheetmetal.FlatPattern;

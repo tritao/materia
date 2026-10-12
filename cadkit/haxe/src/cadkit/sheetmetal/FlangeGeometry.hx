@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** Exact parent attachment and child outline; end gaps and extensions do not alter bend width implicitly. */
 class FlangeGeometry {
 	public static function span(outline:WallOutline, selected:WallEdge, gap1:Float, gap2:Float):FlangeBoundary {

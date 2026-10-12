@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 import cadkit.sheetmetal.OutlineBoolean.OutlineMode;
 
 /** Analytic line/arc region booleans; callers choose whether disconnected components are valid. */

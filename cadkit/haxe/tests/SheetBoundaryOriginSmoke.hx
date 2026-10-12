@@ -1,6 +1,6 @@
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BoundaryOrigin;
+import materia.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.FlangeGeometry;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;

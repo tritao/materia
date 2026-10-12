@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -36,6 +38,15 @@ class Sheet {
 		result.nextBend = nextBend;
 		return result;
 	}
+	/** Allocator state survives a portable graph snapshot independently of contour order. */
+	public function nextWallIdentity():Int return nextWall;
+	public function nextBendIdentity():Int return nextBend;
+	public function reserveIdentities(wall:Int, bend:Int):Void {
+		if (wall < nextWall || bend < nextBend)
+			throw new SheetDiagnosis("sheet.invalid-identity-state", "Saved counters cannot reuse existing graph identities",
+				["nextWall:" + wall, "nextBend:" + bend]);
+		nextWall = wall; nextBend = bend;
+	}
 	public function walls():Array<Wall> { return wallData.copy(); }
 	public function bends():Array<Bend> { return bendData.copy(); }
 	public function rips():Array<Rip> { return ripData.copy(); }
@@ -70,17 +81,29 @@ class Sheet {
 	}
 	/** Restore one feature-owned bend identity without deriving it from upstream output count. */
 	public function insertBend(id:Int, wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
+		validateNewBendIdentity(id);
+		return appendConnection(new Bend(id, wallA, BendAttachment.fromOutline(wall(wallA).outline, edgeA),
+			wallB, BendAttachment.fromOutline(wall(wallB).outline, edgeB), angle, radius));
+	}
+	/** Restore nominal seams directly: cuts may have replaced their original contour indexes. */
+	public function insertConnection(connection:Bend):Bend {
+		if (connection == null)
+			throw new SheetDiagnosis("sheet.invalid-bend", "A nominal bend connection is required");
+		validateNewBendIdentity(connection.id);
+		return appendConnection(connection);
+	}
+	function validateNewBendIdentity(id:Int):Void {
 		if (id <= 0 || id == 2147483647)
 			throw new SheetDiagnosis("sheet.invalid-bend-identity", "Bend identity is outside the supported range");
 		for (bend in bendData) if (bend.id == id)
 			throw new SheetDiagnosis("sheet.duplicate-bend-identity", "Bend identity already belongs to this sheet", ["bend:" + id]);
-		var result = new Bend(id, wallA, BendAttachment.fromOutline(wall(wallA).outline, edgeA),
-			wallB, BendAttachment.fromOutline(wall(wallB).outline, edgeB), angle, radius);
+	}
+	function appendConnection(result:Bend):Bend {
 		validateBend(result);
 		for (b in bendData)
-			if (uses(b, wallA, result.edgeA.identity) || uses(b, wallB, result.edgeB.identity))
+			if (uses(b, result.wallA, result.edgeA.identity) || uses(b, result.wallB, result.edgeB.identity))
 				throw new SheetDiagnosis("sheet.bend-edge-in-use", "A boundary segment can belong to only one bend", ["bend:" + b.id]);
-		if (id >= nextBend) nextBend = id + 1;
+		if (result.id >= nextBend) nextBend = result.id + 1;
 		bendData.push(result);
 		return result;
 	}

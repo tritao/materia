@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** Exact slots into the parent material at either end of a flange attachment. */
 class ReliefGeometry {
 	public static function cut(outline:WallOutline, boundary:Segment, gap1:Float, gap2:Float,

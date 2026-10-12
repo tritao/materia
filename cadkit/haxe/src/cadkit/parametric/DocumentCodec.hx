@@ -32,14 +32,9 @@ import cadkit.sheetmetal.SheetFeatureRecord.SheetHemRecord;
 import cadkit.sheetmetal.SheetIdentityLedger;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetBaseRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetFlangeRecord;
-import cadkit.sheetmetal.SheetFeatureRecord.SheetStockRecord;
-import cadkit.sheetmetal.SheetFeatureRecord.SheetSavedBendRule;
+import cadkit.sheetmetal.SheetStockCodec;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetFaceRecord;
 import haxeon.wire.JsonWire;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.KFactorTable;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchEntity;
@@ -291,7 +286,7 @@ class DocumentCodec {
 					var data:SheetBaseRecord = JsonWire.decode(Json.stringify(requiredField(record, "sheet")));
 					var source = Std.downcast(requiredFeature(document, data.source), ConstrainedSketchFeature);
 					if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
-					feature = document.add(new SheetBaseFeature(source, decodeSheetStock(data.material, data.thickness), data.side,
+					feature = document.add(new SheetBaseFeature(source, SheetStockCodec.restore(data.material, data.thickness), data.side,
 						new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend)));
 				} else if (featureType == "sheet-edge-flange") {
 					var data:SheetFlangeRecord = JsonWire.decode(Json.stringify(requiredField(record, "sheet")));
@@ -592,7 +587,7 @@ class DocumentCodec {
 			var base = Std.downcast(feature, SheetBaseFeature);
 			if (base == null) throw new ParametricError("sheet-base has the wrong feature class");
 			var data:SheetBaseRecord = {source: base.source.id.toInt(), thickness: base.thickness.value, side: base.side,
-				material: encodeSheetStock(base.stock()),
+				material: SheetStockCodec.describe(base.stock()),
 				identities: {nextWall: base.identityLedger().wallCounter(), nextBend: base.identityLedger().bendCounter()}};
 			return {id: feature.id.toInt(), type: featureType, sheet: Json.parse(JsonWire.encode(data)), references: references};
 		}
@@ -887,26 +882,6 @@ class DocumentCodec {
 		return TopologyFingerprint.fromData(CadKit.ShapeKind.Face, CadKit.SurfaceKind.Plane, CadKit.CurveKind.Unknown,
 			face.x, face.y, face.z, face.dx, face.dy, face.dz, face.measure, false, name);
 	}
-	private static function encodeSheetStock(stock:SheetMaterial):SheetStockRecord {
-		var rule:Null<SheetSavedBendRule> = null;
-		if (stock.bendRule != null)
-			switch (stock.bendRule) {
-				case KFactor(table): rule = SheetSavedBendRule.KFactor(table.rows());
-				case Process(setup): rule = SheetSavedBendRule.Process(setup.record());
-			}
-		return {id: stock.id, rule: rule, mechanical: stock.mechanical,
-			defaultRadiusRatio: stock.defaultRadiusRatio, minRadiusRatio: stock.minRadiusRatio, grainAngle: stock.grainAngle};
-	}
-	private static function decodeSheetStock(record:SheetStockRecord, thickness:Float):SheetMaterial {
-		var rule:Null<BendRule> = null;
-		if (record.rule != null)
-			switch (record.rule) {
-				case KFactor(rows): rule = BendRule.KFactor(new KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]));
-				case Process(setup): rule = BendRule.Process(ProcessBendRule.fromRecord(setup));
-			}
-		return new SheetMaterial(record.id, thickness, rule, record.mechanical, record.defaultRadiusRatio, record.minRadiusRatio, record.grainAngle);
-	}
-
 	private static function encodeProperties(values:Array<TypedProperty>):Array<Dynamic> {
 		var result:Array<Dynamic> = [];
 		for (property in values) {

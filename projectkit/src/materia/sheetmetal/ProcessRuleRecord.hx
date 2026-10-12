@@ -1,4 +1,4 @@
-package cadkit.sheetmetal.process;
+package materia.sheetmetal;
 
 /** Authored tooling and measurements only; predictions are derived on every rebuild. */
 @:wire typedef ProcessRuleRecord = {

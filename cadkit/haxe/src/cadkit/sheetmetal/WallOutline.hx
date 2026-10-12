@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** Exact loops with authored segment order: outer CCW, holes CW. No implicit reversal renames edges. */
 class WallOutline {
 	final boundaries:Array<Array<Segment>>;

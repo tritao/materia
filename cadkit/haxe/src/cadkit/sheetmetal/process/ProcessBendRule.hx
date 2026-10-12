@@ -1,6 +1,7 @@
 package cadkit.sheetmetal.process;
 
 import cadkit.sheetmetal.SheetDiagnosis;
+import materia.sheetmetal.ProcessRuleRecord;
 import cadkit.sheetmetal.SheetMaterial;
 
 /** Immutable air-bending setup; geometry and allowances follow its current stock and measurements. */
