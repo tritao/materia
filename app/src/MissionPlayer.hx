@@ -1589,7 +1589,7 @@ class MissionPlayer implements SessionMember {
 
   function toolSensorActive(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool {
     var sensor = tool.sensor;
-    var threshold = tool.kind == "gripper" ? 0.5 : 40.0;
+    var threshold = graspThreshold(tool);
     if (sensor == null) return false;
     for (index in 0...snapshot.sensors.length) {
       var frame = snapshot.sensors.get(index);
