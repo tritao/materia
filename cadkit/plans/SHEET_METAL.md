@@ -1107,9 +1107,16 @@ update the decision text in the same commit.
     This is the same rule the mobile base follows (plates own the layout as named seats).
   - Backgauge geometry: X = 0 means fingers at the punch line; the carriage, screw and rails stay
     clear of the bed and tooling over the whole X and R travel.
-  - `PressBrakeChecks` gains a support check: every fixed member touches the member it is mated to
-    (CAD solids, small gap tolerance), and no two members overlap except declared contacts. The check
-    runs over all press-brake example assemblies (press alone, controller, cell).
+  - The support check is **generic**: `machinekit.assembly.AssemblyIntegrity`, usable on any
+    `MachineAssembly` (built on `PosedParts`), not press code in `PressBrakeChecks`. It checks that
+    every fixed mate's two members touch (CAD solids, small gap tolerance) and every member is
+    reachable from the ground through touching mates; that no two members overlap at rest except
+    declared interfaces; and that moving bodies stay clear through their travel. Allowed contacts are
+    derived from the model (shaft-in-journal from continuous joints, meshes and nut-on-screw from
+    transmissions, fastener seats from connectors), never listed by hand; `GantryClearanceChecks`'
+    allowance logic is the starting point. R12 runs it over every press-brake example assembly
+    (press alone, controller, cell); rolling it out to the other machines and deleting their
+    per-machine clearance checks is MachineKit restructure MK10 (`machinekit/RESTRUCTURE_PLAN.md`).
   - Re-run SM8a/SM9/SM10 checks; changed numbers (gauge distances, collision outcomes) are recorded
     with a reason.
 - Acceptance: every gate passes with unchanged engineering numbers except where R1 or R9 change them
