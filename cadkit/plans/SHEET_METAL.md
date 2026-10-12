@@ -1160,6 +1160,29 @@ update the decision text in the same commit.
   (SM15) account for both, and measured angles along a bend can fit the stiffness.
 - After SM15, since it needs angle measurements along the bend.
 
+**SM20. Electric servo presses and controllers driven over a protocol (later).**
+Added 2026-10-12 after comparing commercial classes (WC67Y NC, WC67K CNC with servo backgauge, WE67K
+electro-hydraulic Y1/Y2, full electric servo). The reference stays the torsion-bar class (SM-D9,
+SM-D14 Level 2); this keeps the electric route open without changing current work.
+- **`ElectricServo` press profile:** the ram driven by servo motors through screws or belts
+  (X7 transmissions, X6 drive kinds), Y1/Y2 closed-loop on their own scales with no torsion bar, no
+  hydraulic phases; speeds and accuracy from the profile (reference: 0.5–150 mm/s approach, up to
+  50 mm/s bending, Y ±0.01 mm, 390 mm open height, 150 mm stroke at 40 t / 1600 mm, assumed until a
+  datasheet is in hand). `ClosedLoopY1Y2` (electro-hydraulic) shares everything but the actuator.
+  Planner, process model and simulation read the profile; no profile-specific branches outside it.
+- **Controller over protocol:** a press whose own certified controller keeps the ram and its safety,
+  driven by our stack through its communication interface (Modbus TCP on ESA/Cybelec class
+  controllers; Delem's sensor-bending/correction interface for angle feedback). The press side of
+  `PressBrakeInterface` gets a second implementation behind the same interface: bend program
+  download (steps from `BendProgram`: depth or angle, X/R/Z, dwell), step select, start, status and
+  alarm mapping, measured angle when the controller provides it. The robot side and the planner do
+  not change. This is the preferred integration for presses we do not retrofit: nothing
+  safety-critical is replaced (complements SM-D14, which covers retrofitted presses).
+- Acceptance: the SM13/SM14 cell runs unchanged on a simulated `ElectricServo` press behind a
+  simulated protocol endpoint; the program download round-trips; cycle time is reported against
+  the torsion-bar press.
+- After SM14; independent of SM18.
+
 **SM17. Robot tool changing (later).**
 - Powered tool clamps, safety-tang segments that lift out vertically, a tool gripper on the robot
   tool changer, a tool rack, `changeTooling(layout)` mission step, layout verification, and batch
@@ -1181,7 +1204,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
                                          └─ SM8a (agrees with SM9's PressGeometry)
                               (MT5 on main) ── SM8b
    (SM8b + MT6, MT7 on main) ── SM11 ── SM12 ── SM13 (MT3, MT8, MT10 on main) ── SM13R ── SM14 ── SM15 ── SM16
-                                                       SM17, SM18, SM19 later
+                                                       SM17, SM18, SM19, SM20 later
 ```
 
 - 2026-10-12: SM0–SM12 done; SM13 in progress. SM13R (review fixes) comes next: R0 before any
@@ -1238,6 +1261,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
 | SM19 | later: deflection and crowning, after SM15 | |
+| SM20 | later: ElectricServo profile and controller-over-protocol press interface, after SM14 | |
 | SM18 | blocked: requires SM11–SM16 simulated press/cell foundation; external tending dependencies are on local main `e6fc61d58` | |
 
 ### Implementation notes
