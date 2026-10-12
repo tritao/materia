@@ -1540,6 +1540,9 @@ class MissionPlayer implements SessionMember {
 
   public function robotId():robotkit.core.RobotId return robot.robot.id();
 
+  /** The controlled assembly supplies the mission's measured runtime and mounted tool frames. */
+  public function assemblyRobot():AssemblyRobot return robot;
+
   /** The index of the weld step the robot is welding now, or -1 when it is not welding. */
   public function weldingStep():Int {
     if (failure != null || runner.status() != Running || mission.steps[stepIndex].kind != "weld") return -1;
