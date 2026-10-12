@@ -1091,8 +1091,29 @@ update the decision text in the same commit.
   interface; delete dead SAT leftovers (`ConvexPrism.edgeDirections`, fixture-only `faceNormals`),
   unused locals in `ToolProfiles`; merge `ToolClampMode`/`ToolClampControl`; one of
   `GripCheck.check`/`checkCandidates`; fold trivial single-type files where a type has one user.
+- **R12. Physically supported press assembly (do before R6; R6 then derives motion groups from the
+  real mate tree).** The press currently places members at world coordinates, and `meeting()` invents
+  a connector on the parent wherever the child happens to be, so "fixed to the bed" holds for parts
+  half a metre away. Seen in the app (2026-10-12): backgauge rails at y = 600 hanging behind the
+  machine; backgauge carriage, screw and motor below the bed top and overlapping the bed at X = 0;
+  depth stop, screw and motor floating behind the ram; hydraulic supply, valve and manifolds, power
+  supply and drivers floating behind the bed; light-curtain posts standing in mid-air.
+  - Add the missing structure: a backgauge frame (cross beam plus brackets bolted to both side
+    frames) carrying the X rails; a hydraulic power unit (tank, pump, motor) mounted on the frame with
+    the valve block on it; an electrical cabinet holding the power supply and drivers; curtain
+    brackets on the side frames; a depth-stop mount on the frame top (WC67Y style).
+  - Mate every member through real connectors/seats declared by the parts that carry them (bed and
+    frame faces, beam seats, cabinet mounting plate); delete `meeting()` and pose-derived connectors.
+    This is the same rule the mobile base follows (plates own the layout as named seats).
+  - Backgauge geometry: X = 0 means fingers at the punch line; the carriage, screw and rails stay
+    clear of the bed and tooling over the whole X and R travel.
+  - `PressBrakeChecks` gains a support check: every fixed member touches the member it is mated to
+    (CAD solids, small gap tolerance), and no two members overlap except declared contacts. The check
+    runs over all press-brake example assemblies (press alone, controller, cell).
+  - Re-run SM8a/SM9/SM10 checks; changed numbers (gauge distances, collision outcomes) are recorded
+    with a reason.
 - Acceptance: every gate passes with unchanged engineering numbers except where R1 or R9 change them
-  on purpose (record each change with a one-line reason); no new parallel mechanism introduced.
+  on purpose, or R12 moves parts (record each change with a one-line reason); no new parallel mechanism introduced.
 
 **SM14. Multi-bend parts, regrip and flip.**
 - Regrip on the regrip table and in the press at the clamping point; flips through the wrist or
@@ -1138,7 +1159,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 ```
 
 - 2026-10-12: SM0–SM12 done; SM13 in progress. SM13R (review fixes) comes next: R0 before any
-  further SM13 commit, R1–R11 before SM13 is closed and before SM14 starts.
+  further SM13 commit, R1–R12 before SM13 is closed and before SM14 starts (R12 before R6).
 
 ## Working rules
 
@@ -1185,7 +1206,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: prerequisites SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7` after the explicitly authorised fast-forward. Development stays in the sheet-metal worktree. Typed measured-ram follow targets pass 296 signed/reversed/stock-face poses; the execution-plan stream tracks the assembled cobot with 0.07558 mm maximum deviation in the isolated reachable-target fixture. Quick gate `sm13-follow-groundwork` passes all five kits with P1–P5 and compared router/CoreXY summaries unchanged. Typed cabinet wiring and native analog delivery now pass focused checks; full gate `sm13-wired-follow-full` passes its quick suites and retains documented workspace/app baseline failures. Both measured finger contacts are exposed independently. The mounted four-cup tool passes saved-scene and exact component-volume checks; explicit grip rotation and conservative tool hulls admit all nine P1–P4 bends. Robot reach now participates in grip selection through a typed factory and retains the accepted sampled joint branch. P1–P3 pass at the first trial layout; P4 has no program in that tested domain. The updated P1 check retains 37 joint samples, minimum joint margin 0.29540 and wrist sine 0.84543. Typed portable sheet graphs now retain nominal seams, cut/relief origins, process stock and identity counters; the focused native round trip passes 769 assertions. Gate `sm13-sheet-graph` passes all five quick suites and retains the documented workspace/app baseline failures in its full run. Typed compound-stock suction now retains its seal through press ownership and reacquires the stable root after release; focused native checks pass ten handoff assertions and 467 physical-sheet assertions. Gate `sm13-suction-handoff` passes all five quick suites, with unchanged P1–P5/router/CoreXY engineering summaries; its full run retains the same six workspace failures and app compile error. The bounded P4 trial remains incomplete at 64 setups. The typed app payload-carrier assertion now compiles and passes the physical tending startup route; the feedback-driven press and 54-sample hydraulic-sheet app checks pass. Full app execution newly exposes the older timed-preview home failure, recorded below without relaxing its switch or physics. Explicit physical switch sources now scope and round-trip through machine schema 19; a distinct press-brake cabinet owns the observed passive coordinates through actual input wires. Focused `sm13-switch-source.log` passes 38 assertions, including the installed press with and without R. Scene version 30 rejects press programs assigned to a CNC cabinet. Gate `sm13-passive-cabinet` passes all five quick suites with unchanged compared engineering summaries; its full run retains the same six workspace failures and exactly reproduces the timed-preview home failure. The actual two-controller assembly now derives all nineteen protocol wires and the grouped vacuum output from physical terminals. Its source project opens in Materia; focused checks pass 23 assembly assertions and native unarmed startup/commanded-stop/emergency-stop vacuum checks. All five quick stages of `sm13-two-controllers` pass with unchanged compared engineering summaries; its full gate retains the recorded six workspace failures and timed-preview home failure. Typed source stock now loads as a physical sheet, renders its measured patches and supplies live manufactured clearance; native reset retains its root and restores flat children. Focused MuJoCo checks pass 13 assertions. All five quick stages of `sm13-physical-stock` pass with unchanged compared engineering summaries; its full run retains the recorded six workspace failures and timed-preview home failure. Full cell reach, registration motion, mission and MuJoCo cycle acceptance remain pending. Vacuum sensing and explicit handling orientation are now implemented: the inline physical sensor is wired to robot input 12; scene version 32 carries typed tool/mission records, ideal seal pressure, pickup penetration, quaternion and approach direction. Focused mounted-tool, suction handoff and P1 stroke reach checks pass. All five quick stages of `sm13-vacuum-oriented` pass with unchanged compared engineering summaries; the workspace retains six baseline failures, the corrected app builds and passes native pressure/startup checks, and its full source run reproduces the existing timed-preview home failure. | follow, wired-image, registration-feedback, mounted-tool, robot-grip, portable-graph, suction-handoff, app-source, cabinet-ownership and two-controller checkpoints |
-| SM13R | planned (2026-10-12 review): R0 before the next SM13 commit, R1–R11 before SM14 | |
+| SM13R | planned (2026-10-12 review): R0 before the next SM13 commit, R1–R12 before SM14 (R12 before R6) | |
 | SM14 | blocked: requires the SM13 one-bend cell and SM13R | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
