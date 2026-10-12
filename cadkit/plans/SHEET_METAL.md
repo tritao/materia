@@ -1008,6 +1008,92 @@ This changes the implementation order, not the required correctness of a future 
   angle within ±0.5° after one calibration pass; follow deviation below 1 mm; 0 collisions;
   0 interlock alarms; cycle time reported.
 
+**SM13R. Design review fixes (before SM13's next commit and before SM14).**
+A read-only review on 2026-10-12 (three reviewers: CadKit sheet model, press and planner, simulation
+and cell) found the core decisions sound but these departures from the long-term clean design. Fix
+them in this order; each item is its own commit with its gate. Where an item changes a decision,
+update the decision text in the same commit.
+
+- **R0. Clean the uncommitted SM13 diff first** (it must not be committed as it stands):
+  - remove the debug `trace` of every planned path in MotionKit `ProgramCompiler.hx` (~line 710);
+  - `ProjectSourceTests.checkBendingHandling`: no diagnostic traces, no `@:privateAccess` into the
+    simulation, no `PROJECT_SOURCE_ONLY` environment switch; test through public surfaces;
+  - `BendingCellMotion.tune`: critical damping is a generic derivation, not press-example code, and it
+    must not write derived damping back into authored actuators or rely on `prefix + "j"` names and a
+    joint count of 6. Derive it where actuators are compiled (or drop it), from the model's joints;
+  - `ARM_ACCELERATION` 2.0 → 0.2: find and record the root cause, or revert.
+- **R1. Neutral axis from the K table under the process rule** (`process/AirBending.hx`,
+  `process/ProcessBendRule.hx`, `BendRule.hx`). The process supplies the real inner radius `Rf` (and
+  calibration); the material's K table supplies the neutral axis: `BA = θ·(Rf + K(Rf/T)·T)`. `T/2`
+  stays only inside the springback relation. Flat/solid generation must not run `predict()`:
+  machine feasibility (tonnage, contact, tool angle) is a separate check, so a feasibility failure
+  never blocks the flat pattern and hems stay possible. Amend SM-D3/SM-D8 accordingly.
+- **R2. One edge-selection mechanism.** Flange and hem store graph identities `(wall id, segment
+  identity)` like `SheetCornerEdge`; the native face is used only at pick time to find that identity.
+  Remove the per-rebuild `TopologyResolver` round trip and fingerprint scoring in
+  `SheetEdgeSelection`, and `SheetFaceRecord` plus its duplicated fingerprint encoding in
+  `DocumentCodec`. Amend SM-D5 (edge references are graph identities, not resolved native faces).
+  Bump the document version and regenerate fixtures (no compat).
+- **R3. One id allocator.** The `Sheet` graph never allocates: remove `nextWall`/`nextBend`,
+  `addWall`/`addBend` auto-ids, `reserveIdentities` and the `wallId == 0` sentinel in `SheetFlange`.
+  All ids come from `SheetIdentityLedger` explicitly (no hard-coded root id 1); tests use a small
+  builder that wraps a ledger. Remove the throwaway-ledger-plus-override pattern in Rip/Cut/Corner
+  features; make `SheetFeature.buildSheet` a real abstract (interface) contract.
+- **R4. One sheet evaluation entry point.** Replace the flag-driven `evaluateAngles(…, activeBend,
+  loadedAngle, manufactured)` and the `ManufacturedSheetState` wrapper with one `evaluate(angles)`
+  that checks physical limits only; range-against-target checks belong to callers. Split
+  `sheet.stroke-process-mismatch` into one named diagnosis per condition. The follow target
+  (`PressBendFollowTarget`) and the physical sheet then use the same as-manufactured stroke model, so
+  follow respects the measured angles of earlier bends.
+- **R5. Springback in one place.** `SimulatedSheet.release()` uses one `AirBending` function that
+  returns the released angle (no inline neutral offset or `< 0.5` check); deduplicate the child
+  rebuild loop shared by `release()`/`reset()`; replace the raw `nksim_body` in `beginStroke` with a
+  typed handle.
+- **R6. Press machine facts derived from the assembly.**
+  - Member motion groups and axes come from the mate tree and joint axes (or FK at ram, X, R) in
+    `PressGeometry.of`; delete the hard-coded −Z / +Y / +Z axes in `PressMachineMember` and
+    `PressCollisionGeometry` and the string-ID member lists in `PressBrake`. Members opt out of
+    collision explicitly; nothing is silently omitted (depth stop, cylinders, curtains, gauge
+    screws and motors must be checked).
+  - `PressSideFrame` collision boxes derive from its geometry (or both from one profile).
+  - Ram travel (`openTipHeight − dieTopHeight + depth`) is one `PressStationGeometry` method; the
+    80 mm open tool gap is one named constant. `PressGeometry.reference()` moves to the checks.
+- **R7. Press hosting through the generic controller program interface.** The cabinet kind selects
+  one hosted controller program behind an interface shared with CNC and axis programs; no
+  `REQUEST_STROKE` channel sniffing or press-vs-CNC exclusion branches in `ApplicationSimulation`.
+  Press roles (ram cylinders, depth stop, gauges, switches) come from the `PressBrake` component and
+  its wiring, not hand-listed joint names in `BendingControllers` or coupling scans. The press
+  adapter (`PressBrakeControllerPlayer` logic, decompression model) moves out of `app/` into
+  MachineKit's process layer; test input goes through the signal bus, not a second
+  `setRobotInput` path. The cabinet kind becomes a typed enum. Alarm codes match the CNC interface's
+  encoding.
+- **R8. Sheet carriers without null-field branches.** `SimulationAssemblyParts` uses a carrier
+  interface (rigid object / articulated part / multi-body stock) instead of `if (stock != null)`
+  branches; reuse the existing mesher instead of a second one in `SimulatedSheetStock`.
+  `SimulatedSuctionTool` re-holds only with contact (cup within seal distance), never at an arbitrary
+  offset after release.
+- **R9. Collision and search efficiency.** One CollisionKit world per setup (sheet pieces, tools,
+  members) with poses moved per stroke sample and batched pair queries; exact line/arc refinement
+  only for pairs inside the error band (replace per-pair worlds in `CoalPrismQuery`). In
+  `BendSequencer.actionsFor`, hoist per-(bend, station) and per-centre checks out of the inner loop,
+  deduplicate setups on a registration key before stroke/collision work (not O(n²) float compares),
+  count attempts after cheap rejection, and generate successors lazily. Acceptance: P4 plans within
+  the SM13 trial budget or the budget is justified in the plan.
+- **R10. Fluid components generic.** One fluid rod and manifold parametrised by port kind, replacing
+  the near-identical `Hydraulic*`/`Pneumatic*` pairs; hydraulic parts move to `machinekit.hydraulic`;
+  one cylinder record with a kind variant (no parallel `AssemblyPneumaticDrive`/
+  `AssemblyHydraulicDrive` field sets, one codec shape in `RobotModelCodec`); fix the stale
+  "already has a pneumatic drive" message. Schema bumps as needed, fixtures regenerated.
+- **R11. Small duplicates and leftovers.** One `insideSetback` (`BendDimensions`/`SheetFlange`);
+  `SheetChecks` reuses `FlatPattern`'s fold guides; one owner for K-table/mechanical validation
+  (CadKit types; projectkit validates by constructing them, with named diagnoses); `SheetBaseFeature`
+  keeps a `SheetMaterial` instead of 7 split fields; `ProcessBendRule` goes through the `BendProcess`
+  interface; delete dead SAT leftovers (`ConvexPrism.edgeDirections`, fixture-only `faceNormals`),
+  unused locals in `ToolProfiles`; merge `ToolClampMode`/`ToolClampControl`; one of
+  `GripCheck.check`/`checkCandidates`; fold trivial single-type files where a type has one user.
+- Acceptance: every gate passes with unchanged engineering numbers except where R1 or R9 change them
+  on purpose (record each change with a one-line reason); no new parallel mechanism introduced.
+
 **SM14. Multi-bend parts, regrip and flip.**
 - Regrip on the regrip table and in the press at the clamping point; flips through the wrist or
   the regrip table, as the program says.
@@ -1047,12 +1133,12 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
                           └─ SM6 ── SM7 ─┬─ SM9 ── SM10
                                          └─ SM8a (agrees with SM9's PressGeometry)
                               (MT5 on main) ── SM8b
-   (SM8b + MT6, MT7 on main) ── SM11 ── SM12 ── SM13 (MT3, MT8, MT10 on main) ── SM14 ── SM15 ── SM16
+   (SM8b + MT6, MT7 on main) ── SM11 ── SM12 ── SM13 (MT3, MT8, MT10 on main) ── SM13R ── SM14 ── SM15 ── SM16
                                                        SM17, SM18 later
 ```
 
-- Unblocked now (2026-10-04): SM0–SM7, SM8a, SM9, SM10.
-- SM8b waits for MT5 on main; phase C waits for MT6–MT8 and MT10 on main.
+- 2026-10-12: SM0–SM12 done; SM13 in progress. SM13R (review fixes) comes next: R0 before any
+  further SM13 commit, R1–R11 before SM13 is closed and before SM14 starts.
 
 ## Working rules
 
@@ -1099,7 +1185,8 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: prerequisites SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7` after the explicitly authorised fast-forward. Development stays in the sheet-metal worktree. Typed measured-ram follow targets pass 296 signed/reversed/stock-face poses; the execution-plan stream tracks the assembled cobot with 0.07558 mm maximum deviation in the isolated reachable-target fixture. Quick gate `sm13-follow-groundwork` passes all five kits with P1–P5 and compared router/CoreXY summaries unchanged. Typed cabinet wiring and native analog delivery now pass focused checks; full gate `sm13-wired-follow-full` passes its quick suites and retains documented workspace/app baseline failures. Both measured finger contacts are exposed independently. The mounted four-cup tool passes saved-scene and exact component-volume checks; explicit grip rotation and conservative tool hulls admit all nine P1–P4 bends. Robot reach now participates in grip selection through a typed factory and retains the accepted sampled joint branch. P1–P3 pass at the first trial layout; P4 has no program in that tested domain. The updated P1 check retains 37 joint samples, minimum joint margin 0.29540 and wrist sine 0.84543. Typed portable sheet graphs now retain nominal seams, cut/relief origins, process stock and identity counters; the focused native round trip passes 769 assertions. Gate `sm13-sheet-graph` passes all five quick suites and retains the documented workspace/app baseline failures in its full run. Typed compound-stock suction now retains its seal through press ownership and reacquires the stable root after release; focused native checks pass ten handoff assertions and 467 physical-sheet assertions. Gate `sm13-suction-handoff` passes all five quick suites, with unchanged P1–P5/router/CoreXY engineering summaries; its full run retains the same six workspace failures and app compile error. The bounded P4 trial remains incomplete at 64 setups. The typed app payload-carrier assertion now compiles and passes the physical tending startup route; the feedback-driven press and 54-sample hydraulic-sheet app checks pass. Full app execution newly exposes the older timed-preview home failure, recorded below without relaxing its switch or physics. Explicit physical switch sources now scope and round-trip through machine schema 19; a distinct press-brake cabinet owns the observed passive coordinates through actual input wires. Focused `sm13-switch-source.log` passes 38 assertions, including the installed press with and without R. Scene version 30 rejects press programs assigned to a CNC cabinet. Gate `sm13-passive-cabinet` passes all five quick suites with unchanged compared engineering summaries; its full run retains the same six workspace failures and exactly reproduces the timed-preview home failure. The actual two-controller assembly now derives all nineteen protocol wires and the grouped vacuum output from physical terminals. Its source project opens in Materia; focused checks pass 23 assembly assertions and native unarmed startup/commanded-stop/emergency-stop vacuum checks. All five quick stages of `sm13-two-controllers` pass with unchanged compared engineering summaries; its full gate retains the recorded six workspace failures and timed-preview home failure. Typed source stock now loads as a physical sheet, renders its measured patches and supplies live manufactured clearance; native reset retains its root and restores flat children. Focused MuJoCo checks pass 13 assertions. All five quick stages of `sm13-physical-stock` pass with unchanged compared engineering summaries; its full run retains the recorded six workspace failures and timed-preview home failure. Full cell reach, registration motion, mission and MuJoCo cycle acceptance remain pending. Vacuum sensing and explicit handling orientation are now implemented: the inline physical sensor is wired to robot input 12; scene version 32 carries typed tool/mission records, ideal seal pressure, pickup penetration, quaternion and approach direction. Focused mounted-tool, suction handoff and P1 stroke reach checks pass. All five quick stages of `sm13-vacuum-oriented` pass with unchanged compared engineering summaries; the workspace retains six baseline failures, the corrected app builds and passes native pressure/startup checks, and its full source run reproduces the existing timed-preview home failure. | follow, wired-image, registration-feedback, mounted-tool, robot-grip, portable-graph, suction-handoff, app-source, cabinet-ownership and two-controller checkpoints |
-| SM14 | blocked: requires the SM13 one-bend cell | |
+| SM13R | planned (2026-10-12 review): R0 before the next SM13 commit, R1–R11 before SM14 | |
+| SM14 | blocked: requires the SM13 one-bend cell and SM13R | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
