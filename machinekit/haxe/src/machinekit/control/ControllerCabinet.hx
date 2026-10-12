@@ -12,6 +12,7 @@ class ControllerCabinet extends MachineComponent {
 	public final inputs:Int;
 	public final outputs:Int;
 	public final valves:Int;
+	final generalOutputs:Array<String> = [];
 
 	function new(kind:String, axes:Int, inputs:Int, outputs:Int, valves:Int) {
 		if (axes < 0 || axes > 16 || inputs < 0 || inputs > 64 || outputs < 0 || outputs > 64 ||
@@ -28,11 +29,17 @@ class ControllerCabinet extends MachineComponent {
 			iface: Unspecified, required: false});
 		for (i in 0...inputs) addPort({name: 'input${i + 1}', kind: Signal, role: Consumer,
 			iface: Unspecified, required: false});
-		for (i in 0...outputs) addPort({name: 'output${i + 1}', kind: Signal, role: Supply,
-			iface: Unspecified, required: false});
+		for (i in 0...outputs) {
+			var name = 'output${i + 1}';
+			generalOutputs.push(name);
+			addPort({name: name, kind: Signal, role: Supply, iface: Unspecified, required: false});
+		}
 		for (i in 0...valves) addPort({name: 'valve${i + 1}', kind: Signal, role: Supply,
 			iface: Unspecified, required: false});
 	}
+
+	/** General signal terminals, distinct from drive references and valve coil outputs. */
+	public function signalOutputs():Array<String> return generalOutputs.copy();
 
 	override public function hasGeometry():Bool return true;
 	override public function geometry(detail:ComponentDetail = Preview):Part

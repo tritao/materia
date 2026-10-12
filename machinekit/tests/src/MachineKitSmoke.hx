@@ -2603,6 +2603,7 @@ class MachineKitSmoke {
 			{name: "PressBrakeChecks.run", run: () -> PressBrakeChecks.run(), weight: 1.0},
 			{name: "BendFollowChecks.run", run: () -> BendFollowChecks.run(), weight: 0.1},
 			{name: "BendingVacuumToolChecks.run", run: () -> BendingVacuumToolChecks.run(), weight: 0.1},
+			{name: "BendingControllersChecks.run", run: () -> BendingControllersChecks.run(), weight: 0.1},
 			{name: "SwitchSourceChecks.run", run: () -> SwitchSourceChecks.run(), weight: 0.1},
 			{name: "PressBrakeDeviceChecks.run", run: () -> PressBrakeDeviceChecks.run(), weight: 0.1},
 			{name: "namedStepperFaces", run: namedStepperFaces, weight: 0.1},

@@ -33,9 +33,11 @@ class PressBrakePreview {
 			// Registration fixture stays behind the tool line; deforming stock belongs to SM12.
 			steps: [{gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: gap - stock.thickness,
 				depthTravelMm: gap + prediction.depth, withdrawalMm: 20}],
-			positionToleranceMm: 0.05, requestTimeoutSeconds: 20,
+			positionToleranceMm: PressBrakeControlSettings.POSITION_TOLERANCE_MM,
+			requestTimeoutSeconds: PressBrakeControlSettings.REQUEST_TIMEOUT_SECONDS,
 			// Assumed simulation unloading limits, independent of real hydraulic safety feedback.
-			releaseTravelMm: 0.5, releaseClosingForceN: 5000
+			releaseTravelMm: PressBrakeControlSettings.RELEASE_TRAVEL_MM,
+			releaseClosingForceN: PressBrakeControlSettings.RELEASE_CLOSING_FORCE_N
 		};
 		return SceneArtifact.encode(scene);
 	}

@@ -6718,6 +6718,45 @@ class ProjectSourceTests {
     check(refused, 'Machine digital program rejects $label');
   }
 
+
+  /** Both real controller runtimes receive their own channels and safe startup image. */
+  static function checkBendingControllers(root:String):Void {
+    var manifest = root + "/machinekit/examples/press-brake/materia.controllers.project.json";
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false), world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    try {
+      session.openGeneratedProject(generated, manifest);
+      simulation.setBackend(ApplicationSimulation.MUJOCO);
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'Bending controller probe builds both native runtimes: ${simulation.error}');
+      check(simulation.simulatedRobotIds().length == 2 && simulation.pressBrakePlayer() != null,
+        "The press and robot run independently with the measured press controller");
+      var tools = @:privateAccess simulation.tools;
+      if (tools == null || tools.tools.length != 1) throw "The robot lost its grouped suction tool";
+      var vacuum = tools.tools[0], channel = vacuum.channel;
+      if (channel == null) throw "The vacuum tool lost its wired output";
+      for (_ in 0...20) simulation.step();
+      check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
+        case Digital(value): !value;
+        case _: false;
+      }, "Native startup keeps the robot's press safety request unarmed");
+      vacuum.runtime.writeDigitalOutput(channel, true);
+      vacuum.runtime.submitStop(1, false);
+      for (_ in 0...5) simulation.step();
+      check(switch vacuum.runtime.channelValue(channel) {case Digital(value): value; case _: false;},
+        "A commanded stop retains the physically wired vacuum output");
+      vacuum.runtime.submitStop(2, true);
+      for (_ in 0...5) simulation.step();
+      check(switch vacuum.runtime.channelValue(channel) {case Digital(value): !value; case _: false;},
+        "An emergency stop applies the vacuum tool's safe output");
+      trace("Bending controller native startup and vacuum stop policies passed");
+    } catch (error:Dynamic) {
+      simulation.dispose(); session.dispose(); throw error;
+    }
+    simulation.dispose(); session.dispose();
+  }
+
   static function pressSignal(snapshot:robotkit.core.RobotSnapshot, id:String):Float {
     if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
       throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
@@ -6779,6 +6818,7 @@ class ProjectSourceTests {
     var suite = ProjectSourceCase.suite, focused = ProjectSourceCase.focused, group = ProjectSourceCase.group;
     return [
       suite("core", checkCore),
+      suite("bending-controllers", checkBendingControllers),
       suite("press-brake", checkPressBrake),
       suite("press-controller", checkPressController),
       suite("sheet-press", root -> PressBrakeSimulationChecks.run(root, true)),

@@ -1,0 +1,17 @@
+{
+	"format": "materia.project",
+	"version": 1,
+	"name": "Press and robot controllers",
+	"defaultEntrypoint": "bending-controllers",
+	"build": {
+		"system": "haxeon",
+		"manifest": "haxeon.controllers.json"
+	},
+	"entrypoints": {
+		"bending-controllers": {
+			"kind": "cad-preview",
+			"module": "BendingControllers",
+			"function": "preview"
+		}
+	}
+}

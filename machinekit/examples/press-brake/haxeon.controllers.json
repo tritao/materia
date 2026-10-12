@@ -1,0 +1,65 @@
+{
+	"version": 1,
+	"package": {
+		"name": "machinekit-bending-controllers-example"
+	},
+	"entry": "BendingControllers",
+	"sources": [
+		"BendingControllers.hx",
+		"BendingPartPlan.hx",
+		"BendingVacuumTool.hx",
+		"BendingCellMotion.hx",
+		"BendingToolGripCheck.hx",
+		"BendingGripCheckFactory.hx",
+		"PressBrake.hx",
+		"../machine-tending/TendingCellRiser.hx",
+		"PressBrakeControlSettings.hx"
+	],
+	"sourceRoots": [
+		".",
+		"../machine-tending"
+	],
+	"dependencies": {
+		"collisionkit-native": {
+			"path": "../../../collisionkit/native"
+		},
+		"projectkit": {
+			"path": "../../../projectkit"
+		},
+		"cadkit": {
+			"path": "../../../cadkit"
+		},
+		"machinekit": {
+			"path": "../../"
+		},
+		"robotkit": {
+			"path": "../../../robotkit"
+		},
+		"motionkit-robot": {
+			"path": "../../../motionkit/robot"
+		},
+		"cadbridge": {
+			"path": "../../../robotkit/cadbridge"
+		},
+		"toolpathkit": {
+			"path": "../../../toolpathkit"
+		},
+		"camkit": {
+			"path": "../../../camkit"
+		},
+		"cnckit": {
+			"path": "../../../cnckit"
+		},
+		"machinekit-robot": {
+			"path": "../../robot"
+		},
+		"processkit": {
+			"path": "../../../processkit"
+		},
+		"machinekit-process": {
+			"path": "../../process"
+		}
+	},
+	"target": "host",
+	"outputDir": "build/controllers"
+}

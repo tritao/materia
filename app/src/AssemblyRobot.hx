@@ -521,14 +521,9 @@ class AssemblyRobot {
     // Process declarations own their value types and stop policies before remaining cabinet outputs
     // receive a digital declaration.
     if (channels != null) for (channel in channels) blueprint.addChannel(channel);
-    if (control != null) for (name in control.channels) {
-      var found = false;
-      for (entry in blueprint.channels) if (entry.id == name) found = true;
-      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
-    }
     // Each robot tool brings its own channels with the stop policy it needs (RobotKit's `ToolChannels`): a suction tool
     // keeps holding through a commanded stop, as when its base arrives somewhere carrying a part; a torch's arc and wire
-    // go off on any stop. A declaration made above that disagrees with the tool is refused.
+    // go off on any stop. An explicit process declaration that disagrees with the tool is refused.
     for (tool in session.robotTools) {
       if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
       var driver = tool.screwdriver;
@@ -554,6 +549,11 @@ class AssemblyRobot {
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
       robotkit.runtime.VirtualHeaters.configure(device, blueprint, heaterSetups);
+    }
+    if (control != null) for (name in control.channels) {
+      var found = false;
+      for (entry in blueprint.channels) if (entry.id == name) found = true;
+      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
     }
     if (virtualWelder) {
       var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];

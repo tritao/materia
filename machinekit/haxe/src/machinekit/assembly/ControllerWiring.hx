@@ -137,6 +137,12 @@ class ControllerWiring {
 					+ 'but is wired to "$cabinet"; wire its field head to the joint owner and route a cell signal to the other controller';
 			owned(cabinet).sensors.push(sensor.id);
 		}
+		// Tool and field commands belong to the cabinet's actual general output terminal.
+		for (wire in flat.connections) if (!cabinets.exists(wire.toInstance)) {
+			var cabinet = cabinets.get(wire.fromInstance);
+			if (cabinet != null && cabinet.signalOutputs().indexOf(wire.fromPort) >= 0)
+				owned(wire.fromInstance).channels.push(wire.id);
+		}
 		var signals:Array<SceneArtifactCellSignal> = [];
 		for (wire in flat.connections)
 			if (cabinets.exists(wire.fromInstance) && cabinets.exists(wire.toInstance))

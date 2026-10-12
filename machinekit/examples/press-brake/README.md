@@ -4,6 +4,16 @@ Open `materia.project.json` from Materia's Start page. The preview shows the ass
 40 t, 1600 mm WC67Y-style machine alone. Its ram, tooling and backgauge are ordinary
 assembly members; edit joint coordinates to inspect their motion.
 
+Open `materia.controllers.project.json` to inspect the SM13 controller assembly: the press,
+a cobot with the mounted four-cup vacuum tool, its pedestal, air supply and separate press/robot
+cabinets. Simulation starts with safety unarmed. The cabinets exchange the measured press image
+and robot requests through physical signal wires. The tool keeps vacuum through a commanded
+stop and clears it on emergency stop.
+
+This controller probe has no blank or handling mission. Its Reach1300 arm, 450 mm riser and
+550 mm stand-off are a provisional study placement; full cell reach, registration and a
+stack-to-outfeed bend cycle remain under development.
+
 - `Y1` is downward ram travel, 0–100 mm. The torsion bar couples `Y2 = Y1`.
 - `depth` positions the independent mechanical depth stop, 0–100 mm downward.
 - `X` is backgauge distance behind the punch line, 0–500 mm.
