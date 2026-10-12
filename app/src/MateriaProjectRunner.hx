@@ -533,7 +533,8 @@ class MateriaProjectRunner {
       recipeDocument: generated.recipeDocument, recipeDiagnostics: generated.recipeDiagnostics,
       robotMotions: generated.robotMotions, cncJob: generated.cncJob,
       mobileBase: generated.mobileBase, missions: generated.missions, robotTools: generated.robotTools,
-      robotSensors: generated.robotSensors, machineMotion: generated.machineMotion, printJob: generated.printJob};
+      robotSensors: generated.robotSensors, machineMotion: generated.machineMotion, printJob: generated.printJob,
+      controllers: generated.controllers, signals: generated.signals, sheets: generated.sheets};
   }
 
   static function projectToolsDirectory():String {

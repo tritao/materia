@@ -58,6 +58,8 @@ typedef SceneArtifactPart = {
 }
 
 typedef SceneArtifactData = {
+	/** Authored sheet stock bound to free assembly occurrences. */
+	@:optional var sheets:Array<SceneArtifactSheet>;
 	@:optional var lengthUnit:String;
 	/** Metres represented by one coordinate in every mesh stream. */
 	var metresPerUnit:Float;
@@ -860,12 +862,14 @@ class SceneArtifact {
 		var controllers = data.controllers == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.controllers));
 		var signals = data.signals == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.signals));
 		if (controllers.length > 100000 || signals.length > 100000) throw "Scene artifact cell wiring is too large";
+		var sheets = data.sheets == null ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(data.sheets));
+		if (sheets.length > 2000000) throw "Scene artifact sheet stock is too large";
 		var printing = data.printing == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.printing));
 		if (printing.length > 40000000) throw "Scene artifact print job is too large";
 		var length = 36 + unitText.length + assemblyDefinition.length + assemblyState.length + recipeDocument.length + recipeDiagnostics.length + 4
 			+ machining.length + 4 + mobileBase.length + 4 + mission.length + 4 + robotTools.length + 4 + robotSensors.length + 4 + machineMotion.length + 4
 			+ controllers.length + 4 + signals.length + 4 + project.length + 4
-			+ printing.length + 4;
+			+ sheets.length + 4 + printing.length + 4;
 		for (part in data.parts) {
 			validatePart(part, true);
 			var id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
@@ -986,6 +990,8 @@ class SceneArtifact {
 		result.blit(offset, signals, 0, signals.length); offset += signals.length;
     offset = putInt(result, offset, project.length);
     result.blit(offset, project, 0, project.length); offset += project.length;
+		offset = putInt(result, offset, sheets.length);
+		result.blit(offset, sheets, 0, sheets.length); offset += sheets.length;
 		offset = putInt(result, offset, printing.length);
 		result.blit(offset, printing, 0, printing.length); offset += printing.length;
 		if (offset != result.length) throw "Scene artifact size mismatch";
@@ -1231,6 +1237,7 @@ class SceneArtifact {
 				AssemblyDefinitionCodec.validateState(assemblyDefinition, data.assemblyState);
 		}
 		if (data.project != null) validateProject(data.project, data);
+		if (data.sheets != null) validateSheets(data);
 		var missions = data.missions;
 		if (data.machining != null && missions != null) for (program in missions)
 			if (data.machining.controllerId == null || program.controllerId == null ||
@@ -1257,6 +1264,32 @@ class SceneArtifact {
 					throw 'Scene artifact missions need one program per robot controller, not "$owner" again';
 				if (owner != null) owners.set(owner, true);
 				validateMission(program, data);
+			}
+		}
+	}
+
+	static function validateSheets(data:SceneArtifactData):Void {
+		var stocks = data.sheets, assembly = data.assemblyDefinition, project = data.project;
+		if (stocks == null || stocks.length == 0 || stocks.length > 1000 || assembly == null || project == null)
+			throw "Scene sheet stock needs an assembly and dynamic project occurrences";
+		var flat = AssemblyDefinitionFlattener.flatten(assembly), seen = new Map<String, Bool>();
+		for (stock in stocks) {
+			if (stock.occurrence == null || seen.exists(stock.occurrence) ||
+				project.dynamicParts.indexOf(stock.occurrence) < 0 ||
+				[for (item in flat.occurrences) if (item.id == stock.occurrence) item].length != 1)
+				throw "Scene sheet stock needs one distinct dynamic occurrence";
+			seen.set(stock.occurrence, true);
+			for (joint in flat.joints) if (joint.parent == stock.occurrence || joint.child == stock.occurrence)
+				throw "Scene sheet stock cannot be a joint member";
+			if (stock.graph == null || stock.initialAngles == null || !finite(stock.maximumErrorMm) || stock.maximumErrorMm <= 0)
+				throw "Scene sheet stock needs a graph, actual angles and positive patch resolution";
+			materia.sheetmetal.SheetDefinition.SheetDefinitions.validateVersion(stock.graph);
+			var bends = new Map<Int, Bool>();
+			for (entry in stock.initialAngles) {
+				if (bends.exists(entry.bend) || !finite(entry.angle) || Math.abs(entry.angle) > Math.PI ||
+					[for (bend in stock.graph.bends) if (bend.id == entry.bend) bend].length != 1)
+					throw "Scene sheet stock has a duplicate, unknown or invalid actual bend angle";
+				bends.set(entry.bend, true);
 			}
 		}
 	}
@@ -3215,6 +3248,10 @@ private class SceneArtifactReader {
 		var projectLength = readInt();
 		if (projectLength < 0 || projectLength > 2000000) throw "Scene artifact project settings are too large";
 		if (projectLength > 0) project = @:privateAccess SceneArtifact.decodeProject(haxe.Json.parse(readString(projectLength)));
+		var sheets:Null<Array<SceneArtifactSheet>> = null;
+		var sheetLength = readInt();
+		if (sheetLength < 0 || sheetLength > 2000000) throw "Scene artifact sheet stock is too large";
+		if (sheetLength > 0) sheets = JsonWire.decode(readString(sheetLength));
 		var printing:Null<SceneArtifactPrinting> = null;
 		var printingLength = readInt();
 		if (printingLength < 0 || printingLength > 40000000) throw "Scene artifact print job is too large";
@@ -3225,7 +3262,7 @@ private class SceneArtifactReader {
 			assemblyDefinition: assemblyDefinition, assemblyState: assemblyState, recipeDocument: recipeDocument,
 			recipeDiagnostics: recipeDiagnostics, machining: machining, mobileBase: mobileBase, missions: missions,
 			robotTools: robotTools, robotSensors: robotSensors, machineMotion: machineMotion,
-			controllers: controllers, signals: signals, project: project,
+			controllers: controllers, signals: signals, project: project, sheets: sheets,
 			printing: printing};
 		@:privateAccess SceneArtifact.validateHeader(result);
 		return result;

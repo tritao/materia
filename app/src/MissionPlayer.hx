@@ -453,7 +453,7 @@ class MissionPlayer implements SessionMember {
   public var energyChargeSeconds(default, null):Float = 0.0;
 
   public function new(mission:SceneArtifactMission, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int,
-      timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:ProjectDocumentSession, cellRobots:Array<AssemblyRobot>, ?cellInput:String->Null<EventValue>, ?cellOutput:String->Bool->Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:SimulatedMobilePower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>) {
+      timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:ProjectDocumentSession, cellRobots:Array<AssemblyRobot>, ?cellInput:String->Null<EventValue>, ?cellOutput:String->Bool->Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:SimulatedMobilePower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>, ?sheetStocks:Array<SimulatedSheetStock>) {
     if (!Math.isFinite(weldAcceleration) || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION)
       throw "Invalid welding planning acceleration";
     if (mission.steps.length == 0) throw "A mission needs steps";
@@ -497,7 +497,7 @@ class MissionPlayer implements SessionMember {
       if (capacity == null || tcp == null) throw "Screw mission lost its declared tool joints or TCP";
       screwArm = ScrewdriverArmKinematics.create(robot.model,robot.rootLink,tcp.id,capacity.feedJoint,capacity.spindleJoint);
     }
-    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project);
+    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project, sheetStocks);
     var physical = project.projectPhysical;
     metres = physical == null ? 1.0 : physical.metresPerUnit;
     var definition = project.projectAssemblyDefinition;

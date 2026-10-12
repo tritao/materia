@@ -7,6 +7,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
 
 typedef GeneratedAssemblyScene = {
+  @:optional var sheets:Array<materia.project.SceneArtifactSheet>;
   @:optional var projectJob:String;
   var objects:Array<SceneObjectData>;
   var geometryBySnapshot:Map<String, GeometryData>;

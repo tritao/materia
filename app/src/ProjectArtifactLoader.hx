@@ -142,7 +142,7 @@ class ProjectArtifactLoader {
       recipeDocument: artifact.recipeDocument, recipeDiagnostics: artifact.recipeDiagnostics,
       cncJob: machiningJob(artifact, records, scale), mobileBase: artifact.mobileBase, missions: artifact.missions,
       robotTools: artifact.robotTools, robotSensors: artifact.robotSensors, machineMotion: artifact.machineMotion,
-      controllers: artifact.controllers, signals: artifact.signals, printJob: artifact.printing};
+      controllers: artifact.controllers, signals: artifact.signals, sheets: artifact.sheets, printJob: artifact.printing};
   }
 
   /**

@@ -14,6 +14,11 @@ This controller probe has no blank or handling mission. Its Reach1300 arm, 450 m
 550 mm stand-off are a provisional study placement; full cell reach, registration and a
 stack-to-outfeed bend cycle remain under development.
 
+Open `materia.stock.project.json` to inspect an authored P1 blank resting on a trial support
+table. Simulation loads the sheet graph as physical wall/bend bodies; display and clearance
+follow their measured geometry, and reset restores flat stock while retaining its root identity.
+The blank starts side A up. Automatic pickup, registration and bending are still under development.
+
 - `Y1` is downward ram travel, 0–100 mm. The torsion bar couples `Y2 = Y1`.
 - `depth` positions the independent mechanical depth stop, 0–100 mm downward.
 - `X` is backgauge distance behind the punch line, 0–500 mm.

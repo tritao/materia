@@ -37,6 +37,7 @@ class SimulatedSheet {
 	final bodies:Array<SheetBody> = [];
 	final joints:Array<SimFixedJoint> = [];
 	final reference:Transform3;
+	final initial:ManufacturedSheetState;
 	var actual:ManufacturedSheetState;
 	var stroke:Null<SheetStroke> = null;
 	var disposed:Bool = false;
@@ -63,6 +64,7 @@ class SimulatedSheet {
 			|| selected.yield <= 0 || selected.uts < selected.yield || selected.youngs <= selected.yield)
 			throw new SheetDiagnosis("sheet.invalid-mechanical-data", "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
 		mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
+		this.initial = new ManufacturedSheetState(initial);
 		actual = new ManufacturedSheetState(initial);
 		var evaluation = this.sheet.evaluateManufactured(actual);
 		var total = 0.0;
@@ -86,6 +88,11 @@ class SimulatedSheet {
 	public function wallBodies():Array<SimObject> {
 		ensureLive();
 		return [for (body in bodies) if (body.geometry.bend == 0) body.object];
+	}
+	/** Resolve current physical patches afresh; child handles may have changed on release or reset. */
+	public function physicalParts():Array<SimulatedSheetPart> {
+		ensureLive();
+		return [for (body in bodies) {geometry: body.geometry, object: body.object}];
 	}
 	public function state():ManufacturedSheetState return new ManufacturedSheetState(actual);
 	public function wallObject(id:Int):SimObject {
@@ -178,6 +185,25 @@ class SimulatedSheet {
 		return released;
 	}
 
+	/** After the native session reset, restore child creation frames and actual angles without replacing the root. */
+	public function reset():Void {
+		ensureLive(); session.stop(); disconnect();
+		var restored = new ManufacturedSheetState(initial), evaluation = sheet.evaluateManufactured(restored);
+		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
+		if (session.objectCarrier(root).rawValue() != 0) session.releaseObject(root);
+		editTopology(() -> {
+			for (i in 1...bodies.length) {
+				var body = bodies[i];
+				if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
+				body.remove();
+				var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
+				body.object = createBody(body.geometry, reference.compose(local));
+				joints.push(session.createFixedJoint(root, body.object));
+			}
+		});
+		actual = restored; stroke = null;
+	}
+
 	public function dispose():Void {
 		if (disposed) return;
 		session.stop(); disconnect();
@@ -255,3 +281,6 @@ private class SheetStroke {
 		this.motion = motion; this.pressFrame = pressFrame; this.carrier = carrier;
 	}
 }
+
+/** One current physical patch, with local millimetre geometry and its native carrier. */
+typedef SimulatedSheetPart = {geometry:SheetBodyGeometry, object:SimObject};

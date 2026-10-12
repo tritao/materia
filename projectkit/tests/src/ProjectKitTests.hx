@@ -1,3 +1,6 @@
+import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
+import materia.sheetmetal.SheetStockRecord.SheetSavedBendRule;
+import materia.sheetmetal.BoundaryOrigin;
 import haxe.io.Bytes;
 import haxeon.wire.JsonWire;
 import materia.assembly.AssemblyCodec;
@@ -530,6 +533,39 @@ class ProjectKitTests {
     check(AssemblyDefinitionCodec.encode(nested) == nestedBefore, "nested view leaves its source unchanged");
     nested.assemblies[0].joints[0].parent = "missing";
     rejects(() -> AssemblyDefinitionCodec.validate(nested), "nested views still reject missing joint members");
+
+    var sheetScene = SceneArtifact.decode(encoded);
+    sheetScene.parts[0].id = "body";
+    sheetScene.assemblyDefinition = definition(); sheetScene.assemblyDefinition.joints = [];
+    sheetScene.project = {dynamicParts: ["arm"], motions: []};
+    var points = [{x: 0.0, y: 0.0}, {x: 10.0, y: 0.0}, {x: 10.0, y: 20.0}, {x: 0.0, y: 20.0}];
+    var stock:materia.project.SceneArtifactSheet = {occurrence: "arm", maximumErrorMm: 0.05, initialAngles: [],
+      graph: {version: 1, thickness: 1.0, placement: AssemblyFrames.identity(),
+        material: {id: "steel", rule: KFactor([{ratio: 0.0, k: 0.33}]), mechanical: {uts: 400, yield: 250, youngs: 205000},
+          defaultRadiusRatio: null, minRadiusRatio: null, grainAngle: null},
+        walls: [{id: 1, outline: {loops: [[for (i in 0...4) Line(points[i], points[(i + 1) % 4])]],
+          identities: [["a", "b", "c", "d"]], origins: [[Authored, Authored, Authored, Authored]]}}],
+        bends: [], rips: [], nextWall: 2, nextBend: 1}};
+    sheetScene.sheets = [stock];
+    var sheetBytes = SceneArtifact.encode(sheetScene);
+    var sheetCopy = SceneArtifact.decode(sheetBytes), sheetView = SceneArtifact.decodeView(sheetBytes);
+    check(sheetCopy.sheets != null && sheetCopy.sheets[0].occurrence == "arm" && sheetCopy.sheets[0].graph.thickness == 1,
+      "typed authored sheet metadata round trips with its occurrence");
+    check(sheetView.sheets != null && haxeon.wire.JsonWire.encode(sheetView.sheets) == haxeon.wire.JsonWire.encode(sheetCopy.sheets),
+      "borrowed scene decoding retains the same typed authored sheet records");
+    sheetScene.sheets = [stock, stock]; rejects(() -> SceneArtifact.encode(sheetScene), "duplicate sheet occurrence");
+    sheetScene.sheets = [stock]; stock.occurrence = "missing";
+    rejects(() -> SceneArtifact.encode(sheetScene), "unknown sheet occurrence"); stock.occurrence = "arm";
+    sheetScene.project.dynamicParts = [];
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet stock cannot be static"); sheetScene.project.dynamicParts = ["arm"];
+    sheetScene.assemblyDefinition.joints = definition().joints;
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet stock cannot be a joint member"); sheetScene.assemblyDefinition.joints = [];
+    stock.maximumErrorMm = Math.NaN;
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet patch resolution must be finite"); stock.maximumErrorMm = 0.05;
+    stock.initialAngles = [{bend: 99, angle: 0.2}];
+    rejects(() -> SceneArtifact.encode(sheetScene), "actual sheet angle must name an authored bend"); stock.initialAngles = [];
+    stock.graph.version = 0;
+    rejects(() -> SceneArtifact.encode(sheetScene), "old authored sheet graph format is rejected"); stock.graph.version = 1;
 
     data.parts.push(data.parts[0]);
     rejects(function() SceneArtifact.encode(data), "duplicate scene part ID");

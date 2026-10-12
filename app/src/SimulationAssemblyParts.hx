@@ -15,24 +15,30 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
   /** Preview geometry centre in the occurrence's own frame, in metres. */
   public final center:Array<Float>;
   /** Convex pieces in that same CAD frame, in metres (`AssemblySimulationBridge.collisionPieces`). Contact policy is separate from geometry. */
-  public final pieces:Array<Array<Float>>;
+  public var pieces(get, never):Array<Array<Float>>;
+  final fixedPieces:Array<Array<Float>>;
+  final stock:Null<SimulatedSheetStock>;
   final simulation:Simulation;
   final part:Null<AssemblyPart>;
   final object:Null<SimObject>;
   var fixedFollower:Null<nksim_joint>;
 
   public function new(id:String, simulation:Simulation, center:Array<Float>, pieces:Array<Array<Float>>,
-      part:Null<AssemblyPart>, object:Null<SimObject>) {
+      part:Null<AssemblyPart>, object:Null<SimObject>, ?stock:SimulatedSheetStock) {
     if ((part == null) == (object == null)) throw "A simulated assembly part needs exactly one carrier";
     this.id = id;
     this.simulation = simulation;
     this.center = center.copy();
-    this.pieces = [for (piece in pieces) piece.copy()];
+    this.fixedPieces = [for (piece in pieces) piece.copy()];
+    this.stock = stock;
     this.part = part;
     this.object = object;
   }
 
+  function get_pieces():Array<Array<Float>> return stock == null ? fixedPieces : stock.collisionPieces();
+
   public function pose():{position:Array<Float>, rotation:Array<Float>} {
+    if (stock != null) return stock.occurrencePose();
     if (part != null) return AssemblyRobot.partPose(simulation, part);
     var body = object;
     if (body == null) throw 'Assembly occurrence "$id" lost its free-object carrier';
@@ -43,12 +49,17 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
 
   /** Whether this exact free body overlaps an oriented volume, using SimKit's shape-level test. */
   public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool {
+    if (stock != null) {
+      for (part in stock.sheet.physicalParts()) if (part.object.overlapsVolume(pose, halfExtents)) return true;
+      return false;
+    }
     var body = object;
     return body != null && body.overlapsVolume(pose, halfExtents);
   }
 
   /** Changes the live free body's inertial mass after machining changes its material volume. */
   public function setMass(mass:Float):Void {
+    if (stock != null) throw "Authored sheet mass comes from its developed graph and material";
     var body = object;
     if (body == null) throw 'Assembly occurrence "$id" is carried by the robot and has no free mass';
     body.setMass(mass);
@@ -127,16 +138,18 @@ class SimulationAssemblyParts {
   final simulation:Simulation;
   final robots:Array<AssemblyRobot>;
   final objects:Array<GripObject>;
+  final stocks:Array<SimulatedSheetStock>;
   final project:ProjectDocumentSession;
   final definitions:Map<String, String> = new Map();
   final components:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = new Map();
   final cache:Map<String, SimulationAssemblyPart> = new Map();
 
-  public function new(simulation:Simulation, robots:Array<AssemblyRobot>, objects:Array<GripObject>, project:ProjectDocumentSession) {
+  public function new(simulation:Simulation, robots:Array<AssemblyRobot>, objects:Array<GripObject>, project:ProjectDocumentSession, ?stocks:Array<SimulatedSheetStock>) {
     this.simulation = simulation;
     this.robots = robots.copy();
     this.objects = objects;
     this.project = project;
+    this.stocks = stocks == null ? [] : stocks.copy();
     var assembly = project.projectAssemblyDefinition;
     if (assembly == null) throw "Simulated assembly parts require an assembly";
     var flat = AssemblyDefinitionFlattener.flatten(assembly);
@@ -168,14 +181,20 @@ class SimulationAssemblyParts {
     var found = [for (body in physical.parts) if (body.id == definition) body];
     var component = components.get(definition);
     if (found.length != 1 || component == null) throw 'No CAD physical part for "$id"';
-    var source = cadbridge.AssemblySimulationBridge.collisionPieces(id, component, found[0]);
-    if (source.length == 0) throw 'No CAD collision hull for "$id"';
-    var pieces = [for (piece in source) [for (value in piece) value * physical.metresPerUnit]];
+    var liveStock:Null<SimulatedSheetStock> = null;
+    for (stock in stocks) if (stock.id == id) liveStock = stock;
+    var pieces:Array<Array<Float>> = [];
+    if (liveStock == null) {
+      var source = cadbridge.AssemblySimulationBridge.collisionPieces(id, component, found[0]);
+      if (source.length == 0) throw 'No CAD collision hull for "$id"';
+      pieces = [for (piece in source) [for (value in piece) value * physical.metresPerUnit]];
+    }
     var parts = [for (robot in robots) for (part in robot.parts) if (part.id == id) part];
     var bodies = [for (entry in objects) if (entry.id == id) entry.object];
     if (parts.length + bodies.length != 1) throw 'No unique simulation carrier for "$id"';
     var result = new SimulationAssemblyPart(id, simulation, [for (value in centre) value * physical.metresPerUnit],
-      pieces, parts.length == 1 ? parts[0] : null, bodies.length == 1 ? bodies[0] : null);
+      pieces, parts.length == 1 ? parts[0] : null, bodies.length == 1 ? bodies[0] : null,
+      liveStock);
     cache.set(id, result);
     return result;
   }

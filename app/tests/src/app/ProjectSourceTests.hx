@@ -3,6 +3,8 @@ package app;
 import haxeon.ui.Path;
 
 import RobotKitRuntime;
+import NativeKitSim;
+import BendingPartPlan;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -6719,6 +6721,73 @@ class ProjectSourceTests {
   }
 
 
+  /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
+  static function checkBendingStock(root:String):Void {
+    var manifest = root + "/machinekit/examples/press-brake/materia.stock.project.json";
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    check(generated.sheets != null && generated.sheets.length == 1, "The source project retains one authored sheet graph");
+    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    try {
+      project.openGeneratedProject(generated, manifest); simulation.setBackend(ApplicationSimulation.MUJOCO);
+      check(simulation.rebuild(project.sensors, project.scene, project), 'Physical stock builds: ${simulation.error}');
+      var stock = simulation.sheetStock("project:blank");
+      if (stock == null) throw "The generated stock lost its physical sheet adapter";
+      var graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
+      var bend = graph.bends()[0], rootObject = stock.sheet.root;
+      var originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
+      check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
+        "Actual sheet walls and bend patches replace the generic one-hull stock body");
+      check(Math.abs(stock.sheet.mass - 0.1146580327603625) < 1e-10, "Source stock preserves reference P1 steel mass");
+      check(Math.abs(start.translation.x + 1) < 1e-7 && Math.abs(start.translation.y + 1) < 1e-7 &&
+        Math.abs(start.translation.z - 0.8015) < 1e-7, 'Authored wall placement is applied once in metres: ${start.translation.x},${start.translation.y},${start.translation.z}');
+      var active = @:privateAccess simulation.simulation;
+      var space = @:privateAccess simulation.space;
+      if (active == null || space == null) throw "Physical stock lost its shared native world";
+      var resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}], project, [stock]);
+      var part = resolver.get(stock.id), initialPieces = part.pieces;
+      for (_ in 0...300) simulation.step();
+      var rest = stock.sheet.wallFrame(bend.wallA);
+      check(Math.abs(rest.translation.z - start.translation.z) < 0.0001,
+        "The free sheet rests on its authored table with ordinary native contacts");
+      var visuals = @:privateAccess project.scene.runtimeParts;
+      check(visuals.exists(stock.id) && visuals.get(stock.id).count == stock.sheet.physicalParts().length,
+        "The stock scene renders every actual physical patch");
+      var geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
+      var station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
+      var orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
+      var frame = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(-3, -3, 2), robotkit.spatial.Quat.identity());
+      space.session.stop();
+      var carrier = space.session.createObject(nativekit.sim.MotionType.Static, nativekit.sim.SimShape.box(0.01, 0.01, 0.01),
+        new nativekit.sim.SimPose(-3, -3, 0));
+      var body = NativeKitSim.nksim_session_get_object_body(space.session.nativeHandle(), carrier.handle);
+      if (body.status != 0) throw "The isolated stock-reset carrier has no native body";
+      var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle, bend.edgeA.span.length());
+      stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame, body.out_body);
+      for (i in 0...21) {
+        var state = new cadkit.sheetmetal.ManufacturedSheetState(graph.flat()).set(bend.id, process.loadedAngle * i / 20);
+        var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station, orientation);
+        stock.sheet.driveAtDepth(pose.depth); simulation.step();
+      }
+      var released = stock.sheet.release(); simulation.step(); stock.present();
+      check(Math.abs(stock.sheet.measuredAngle(bend.id) - released) < Math.PI / 1800,
+        "Source stock carries the measured manufactured angle after rebuilding its physical children");
+      var pieces = part.pieces, difference = 0.0;
+      for (i in 0...pieces.length) for (j in 0...pieces[i].length)
+        difference = Math.max(difference, Math.abs(pieces[i][j] - initialPieces[i][j]));
+      check(difference > 0.01, "Mission clearance reads actual bent geometry instead of the flat preview");
+      space.session.stop(); carrier.dispose();
+      check(simulation.reset(), "The complete application stock session resets");
+      check(stock.sheet.root == rootObject && stock.sheet.wallBodies()[0] == originalWalls[0] &&
+        stock.sheet.wallBodies()[1] != originalWalls[1], "Reset preserves the root and refreshes physical child handles");
+      check(Math.abs(stock.sheet.state().angle(bend.id)) < 1e-12 && Math.abs(stock.sheet.measuredAngle(bend.id)) < 1e-6,
+        "Reset restores actual flat angles and native wall creation frames");
+      check(stock.sheet.wallFrame(bend.wallA).translation.sub(start.translation).norm() < 1e-7,
+        "Reset returns the root to the source stock placement");
+      trace('Physical bending stock loading, display, clearance and reset passed: mass=${stock.sheet.mass}, released=$released, patches=${stock.sheet.physicalParts().length}');
+    } catch (failure:Dynamic) { simulation.dispose(); project.dispose(); throw failure; }
+    simulation.dispose(); project.dispose();
+  }
+
   /** Both real controller runtimes receive their own channels and safe startup image. */
   static function checkBendingControllers(root:String):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.controllers.project.json";
@@ -6819,6 +6888,7 @@ class ProjectSourceTests {
     return [
       suite("core", checkCore),
       suite("bending-controllers", checkBendingControllers),
+      suite("bending-stock", checkBendingStock),
       suite("press-brake", checkPressBrake),
       suite("press-controller", checkPressController),
       suite("sheet-press", root -> PressBrakeSimulationChecks.run(root, true)),

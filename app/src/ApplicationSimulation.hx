@@ -102,6 +102,7 @@ class ApplicationSimulation {
   var cellSignals:Null<CellSignals> = null;
   /** The weld metal the mission's welds lay, when it welds. */
   var beads:Null<WeldBeads> = null;
+  var sheetStocks:Array<SimulatedSheetStock> = [];
   var workforce:Null<HumanWorkforce> = null;
   /** Everything that follows the session's lifecycle, in the order it is fed. */
   var members:Array<SessionMember> = [];
@@ -174,6 +175,7 @@ class ApplicationSimulation {
     if (cellSignals != null) members.push(cellSignals);
     if (motions != null) members.push(motions);
     if (tools != null) members.push(tools);
+    for (stock in sheetStocks) members.push(stock);
     if (power != null) members.push(power);
     if (cnc != null) members.push(cnc);
     if (print != null) members.push(print);
@@ -199,6 +201,7 @@ class ApplicationSimulation {
     var candidateBlueprints:Array<RobotRuntimeBlueprint> = [];
     var candidateZones:Array<SimulatedRobotZoneAdapter> = [];
     var candidateObjects:Array<{id:String,object:SimObject}> = [];
+    var candidateSheets:Array<SimulatedSheetStock> = [];
     var candidateWorkforce:Null<HumanWorkforce> = null;
     var candidateAssemblyParts:Array<AssemblyVisual> = [];
     var candidateWarnings:Array<String> = [];
@@ -403,6 +406,15 @@ class ApplicationSimulation {
       environmentTopologyOpen = true;
       for (object in environmentRecords) if ((object.collisionEnabled || object.dynamicBody) && !assemblyOwned.exists(object.id)) {
         if (control != null) control.throwIfCancelled();
+        var authoredSheets = session == null ? [] : [for (stock in session.sheets)
+          if (object.id == "project:" + stock.occurrence) stock];
+        if (authoredSheets.length > 0) {
+          if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
+          var stock = new SimulatedSheetStock(authoredSheets[0], object, session, createdSpace.session, scene);
+          candidateSheets.push(stock);
+          candidateObjects.push({id: object.id, object: stock.sheet.root});
+          continue;
+        }
         var centerX=object.x,centerY=object.y,centerZ=object.z;
         var halfX=object.width/2.0,halfY=object.height/2.0,halfZ=object.depth/2.0;
         var shape = SimShape.box(halfX, halfY, halfZ);
@@ -462,7 +474,7 @@ class ApplicationSimulation {
       var cncToBuild = pendingCnc;
       if (cncToBuild != null) {
         var cncParts = new SimulationAssemblyParts(candidate, [cncToBuild.robot],
-          candidateTools.objectsByScene(), session);
+          candidateTools.objectsByScene(), session, candidateSheets);
         candidateCnc = new CncProgramPlayer(cncToBuild.job, cncToBuild.robot, candidate,
           session, createdSpace.session, cncParts, cncToBuild.input, null, cncToBuild.interfaceManaged);
         if (cncToBuild.interfaceManaged) {
@@ -474,7 +486,12 @@ class ApplicationSimulation {
         }
       }
       var freeObjects = [for (entry in candidateObjects) entry.object];
-      var suctionPayloads:Array<SimulatedSuctionPayload> = [for (object in freeObjects) new RigidSuctionPayload(object)];
+      var suctionPayloads:Array<SimulatedSuctionPayload> = [];
+      for (entry in candidateObjects) {
+        var sheets = [for (stock in candidateSheets) if (stock.id == entry.id) stock];
+        if (sheets.length == 1) suctionPayloads.push(new machinekit.pressbrake.SheetSuctionPayload(sheets[0].sheet));
+        else suctionPayloads.push(new RigidSuctionPayload(entry.object));
+      }
       for (index in 0...candidateBlueprints.length) {
         var hasPresenceInput = false;
         for (sensor in candidateBlueprints[index].externalSensorLayout())
@@ -603,7 +620,7 @@ class ApplicationSimulation {
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.inputFor(work.controllerId),
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId), null,
           virtualWelder || virtualNutrunner ? MissionPlayer.ARM_ACCELERATION * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE
-            : MissionPlayer.ARM_ACCELERATION, candidatePower, drivers, feeders, deliveries);
+            : MissionPlayer.ARM_ACCELERATION, candidatePower, drivers, feeders, deliveries, candidateSheets);
         candidateMissions.push(player);
         // A program that welds lays the weld metal as its welder deposits it.
         if (welds) {
@@ -652,6 +669,8 @@ class ApplicationSimulation {
       ownedRobots = [for (robot in candidateRobots) (robot:Robot)];
       simulatedLinks = candidateLinks;
       simulatedObjects = candidateObjects;
+      for (stock in sheetStocks) stock.dispose();
+      sheetStocks = candidateSheets;
       motions = resolvedMotions.length == 0 ? null :
         new RobotMotionPlayer(world, createdSpace.session, resolvedMotions);
       tools = candidateTools;
@@ -698,6 +717,7 @@ class ApplicationSimulation {
       error = Std.string(failure);
       if (environmentTopologyOpen && candidateSpace != null)
         try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
+      for (stock in candidateSheets) stock.dispose();
       if (candidateWorkforce != null) candidateWorkforce.dispose();
       if (candidateSpace != null && candidateSpace != space)
         releaseSpace(candidateSpace, candidate);
@@ -961,6 +981,10 @@ class ApplicationSimulation {
 
   public function digitalProgramPlayer():Null<MachineDigitalProgramPlayer> return digitalProgram;
   public function pressBrakePlayer():Null<PressBrakeControllerPlayer> return pressBrake;
+  public function sheetStock(id:String):Null<SimulatedSheetStock> {
+    for (stock in sheetStocks) if (stock.id == id) return stock;
+    return null;
+  }
   public function beltDisplayUpdates():Int {
     var count = 0;
     for (visual in beltVisuals) count += visual.updates;
@@ -1207,8 +1231,10 @@ class ApplicationSimulation {
     if (frame != null) {
       for (object in simulatedObjects) {
         var pose = frame.objectPose(object.object);
-        orderedEnvironment.push({id:object.id,position:[pose.x,pose.y,pose.z],
-          rotation:[pose.qx,pose.qy,pose.qz,pose.qw]});
+        var stocks = [for (stock in sheetStocks) if (stock.id == object.id) stock];
+        var visual = stocks.length == 1 ? stocks[0].visualPose(pose) :
+          {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
+        orderedEnvironment.push({id: object.id, position: visual.position, rotation: visual.rotation});
       }
       frame.dispose();
     }
@@ -1263,6 +1289,8 @@ class ApplicationSimulation {
       retired.dispose();
       retired.scene.setWorkerVisualsVisible(true);
     }
+    for (stock in sheetStocks) stock.dispose();
+    sheetStocks = [];
     workforce = null; motions = null; tools = null; power = null;
     if (cnc != null) cnc.dispose();
     if (print != null) print.dispose();

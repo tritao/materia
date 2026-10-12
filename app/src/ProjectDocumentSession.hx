@@ -108,6 +108,7 @@ class ProjectDocumentSession {
   public var robotSensors(default, null):Array<SceneArtifactRobotSensor> = [];
   public var machineMotion(default, null):Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
   public var controllers(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
+  public var sheets(default, null):Array<materia.project.SceneArtifactSheet> = [];
   public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
   public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
@@ -269,7 +270,7 @@ class ProjectDocumentSession {
       generated.localCentersByDefinition, generated.metresPerUnit,
       generated.physical, generated.recipeDocument, generated.robotMotions,
       generated.faceDescriptorsByDefinition, generated.cncJob, generated.mobileBase, generated.missions, generated.robotTools,
-      generated.robotSensors, generated.machineMotion, generated.assemblyModel, generated.controllers, generated.signals,
+      generated.robotSensors, generated.machineMotion, generated.assemblyModel, generated.controllers, generated.signals, generated.sheets,
       generated.printJob);
     projectJob = generated.projectJob;
   }
@@ -286,6 +287,7 @@ class ProjectDocumentSession {
       ?model:cadkit.modeling.CompiledAssembly,
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+      ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
       ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
     if (data == null || data.length == 0)
       throw "Generated project preview contains no scene objects";
@@ -329,6 +331,7 @@ class ProjectDocumentSession {
     machineMotion = machine;
     controllers = cellControllers == null ? [] : cellControllers.copy();
     signals = cellSignals == null ? [] : cellSignals.copy();
+    sheets = sheetStocks == null ? [] : sheetStocks.copy();
     printJob = print;
     if (reference != null) {
       projectReference = reference;
@@ -421,6 +424,7 @@ class ProjectDocumentSession {
     machineMotion = generated.machineMotion;
     controllers = generated.controllers == null ? [] : generated.controllers.copy();
     signals = generated.signals == null ? [] : generated.signals.copy();
+    sheets = generated.sheets == null ? [] : generated.sheets.copy();
     printJob = generated.printJob;
   }
 
@@ -1047,6 +1051,7 @@ class ProjectDocumentSession {
     machineMotion = null;
     controllers = [];
     signals = [];
+    sheets = [];
     printJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
