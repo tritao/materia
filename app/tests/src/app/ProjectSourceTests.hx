@@ -6810,6 +6810,14 @@ class ProjectSourceTests {
         case Digital(value): !value;
         case _: false;
       }, "Native startup keeps the robot's press safety request unarmed");
+      var description = session.robotTools;
+      if (description == null || description.length != 1 || description[0].sensor == null || description[0].suction == null)
+        throw "Bending controller source lost its pressure sensor or ideal seal assumptions";
+      var sensor = description[0].sensor;
+      check(description[0].suction.sealedVacuumKpa == 60.0 && description[0].suction.pickupPressDepthMetres == 0.0,
+        "The mounted bending tool uses its explicit installed-source ideal vacuum and grasp clearance");
+      check(switch vacuum.runtime.channelValue(sensor) {case Analog(value): Math.abs(value) < 1e-9; case _: false;},
+        "The physical vacuum sensor reports zero pressure without a sealed stock contact");
       vacuum.runtime.writeDigitalOutput(channel, true);
       vacuum.runtime.submitStop(1, false);
       for (_ in 0...5) simulation.step();

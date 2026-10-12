@@ -13,6 +13,7 @@ import materia.project.Appearance.Appearances;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.units.LengthUnit;
+import materia.project.SceneArtifactSuction.SuctionModels;
 
 typedef SceneArtifactFaceRange = {
 	var faceIndex:Int;
@@ -237,54 +238,54 @@ typedef SceneArtifactRobotSensor = {
  * its process sensor and tightening observer are supplied by the driving process. Tool data requires
  * the current scene schema; older versions are rejected.
  */
-typedef SceneArtifactRobotTool = {
-	var kind:String;
+@:wire typedef SceneArtifactRobotTool = {
+	@:id(1) var kind:String;
 	/**
 	 * The robot controller whose arm carries the tool; only that controller's program uses it. A scene without
 	 * modelled controllers is one robot with an implicit controller, and its tools name none.
 	 */
-	@:optional var controller:String;
+	@:id(10) @:optional var controller:String;
 	/** Exact CAD members of the complete mounted tool, including its plate and services. */
-	var members:Array<String>;
-	var contact:SceneArtifactPlace;
-	var channel:String;
-	@:optional var sensor:String;
-	@:optional var gripper:SceneArtifactGripper;
-	@:optional var torch:SceneArtifactTorch;
-	@:optional var screwdriver:SceneArtifactScrewdriver;
+	@:id(8) var members:Array<String>;
+	@:id(2) var contact:SceneArtifactPlace;
+	@:id(3) var channel:String;
+	@:id(4) @:optional var sensor:String;
+	@:id(5) @:optional var gripper:SceneArtifactGripper;
+	@:id(6) @:optional var torch:SceneArtifactTorch;
+	@:id(11) @:optional var screwdriver:SceneArtifactScrewdriver;
+	@:id(7) @:optional var suction:SceneArtifactSuction;
+	@:id(9) @:optional var suctionContacts:Array<SceneArtifactPlace>;
 }
 
 /** Nominal bit identity, portable without a dependency on MachineKit. */
-typedef SceneArtifactScrewdriverBit = {var kind:String; var size:String;}
+@:wire typedef SceneArtifactScrewdriverBit = {@:id(1) var kind:String; @:id(2) var size:String;}
 /** Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion. */
-typedef SceneArtifactScrewdriver = {
-	var bit:SceneArtifactScrewdriverBit;
+@:wire typedef SceneArtifactScrewdriver = {
+	@:id(1) var bit:SceneArtifactScrewdriverBit;
 	/** Exact CAD occurrence of the replaceable bit, derived from the mounted spindle assembly. */
-	var bitMember:String;
-	var directionChannel:String;
-	var programChannel:String;
-	var vacuumChannel:String;
-	var feedJoint:String;
-	var spindleJoint:String;
-	var strokeEncoder:String;
-	var maxTorque:Float;
-	var maxSpeed:Float;
-	var strokeMm:Float;
-	var springRate:Float;
+	@:id(2) var bitMember:String;
+	@:id(3) var directionChannel:String;
+	@:id(4) var programChannel:String;
+	@:id(5) var vacuumChannel:String;
+	@:id(6) var feedJoint:String;
+	@:id(7) var spindleJoint:String;
+	@:id(8) var strokeEncoder:String;
+	@:id(9) var maxTorque:Float;
+	@:id(10) var maxSpeed:Float;
+	@:id(11) var strokeMm:Float;
+	@:id(12) var springRate:Float;
 }
 
 /** Assumed physical limits used to choose and orient a grasp from the blank's planar faces. */
-typedef SceneArtifactGripper = {
-	/** Exact CAD members which may contact held stock. */
-	var padMembers:Array<String>;
-	/** Exact CAD members of this gripper's mechanical envelope. */
-	var envelopeMembers:Array<String>;
-	var minimumPartWidthMm:Float;
-	var nominalPartWidthMm:Float;
-	var maximumPartWidthMm:Float;
-	var fingerLengthMm:Float;
+@:wire typedef SceneArtifactGripper = {
+	@:id(6) var padMembers:Array<String>;
+	@:id(7) var envelopeMembers:Array<String>;
+	@:id(1) var minimumPartWidthMm:Float;
+	@:id(2) var nominalPartWidthMm:Float;
+	@:id(3) var maximumPartWidthMm:Float;
+	@:id(4) var fingerLengthMm:Float;
 	/** Assumed sliding coefficient of the physical finger pads. */
-	var fingerPadFrictionCoefficient:Float;
+	@:id(5) var fingerPadFrictionCoefficient:Float;
 }
 
 /**
@@ -296,16 +297,16 @@ typedef SceneArtifactGripper = {
  * wire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes
  * were made for this wire, and the simulated weld deposits with the same figure.
  */
-typedef SceneArtifactTorch = {
-	var wireSpeedChannel:String;
-	var voltageChannel:String;
-	var groundedWork:Array<String>;
-	var maxCurrentA:Float;
-	var efficiency:Float;
-	var wireDiameterMm:Float;
-	var stickoutMm:Float;
-	var maxWireSpeedMPerMin:Float;
-	var depositionEfficiency:Float;
+@:wire typedef SceneArtifactTorch = {
+	@:id(1) var wireSpeedChannel:String;
+	@:id(2) var voltageChannel:String;
+	@:id(3) var groundedWork:Array<String>;
+	@:id(4) var maxCurrentA:Float;
+	@:id(5) var efficiency:Float;
+	@:id(6) var wireDiameterMm:Float;
+	@:id(7) var stickoutMm:Float;
+	@:id(8) var maxWireSpeedMPerMin:Float;
+	@:id(9) var depositionEfficiency:Float;
 }
 
 /**
@@ -376,62 +377,62 @@ typedef SceneArtifactMobileEnergy = {
  * tool (see SceneArtifactRobotTool).
  */
 /** Physical initial displacement in SI units from the saved pose of a home-monitored joint. */
-typedef SceneArtifactPowerUpOffset = {
-	var joint:String;
-	var offset:Float;
+@:wire typedef SceneArtifactPowerUpOffset = {
+	@:id(1) var joint:String;
+	@:id(2) var offset:Float;
 }
 
 /** Startup racking in axis SI units, identified by the physical side home switch. */
-typedef SceneArtifactPowerUpSideOffset = {
-	var homeSwitch:String;
-	var offset:Float;
+@:wire typedef SceneArtifactPowerUpSideOffset = {
+	@:id(1) var homeSwitch:String;
+	@:id(2) var offset:Float;
 }
 
-typedef SceneArtifactMission = {
+@:wire typedef SceneArtifactMission = {
 	/** Optional replenishing screw supplies, each declared once for its pickup nest. */
-	@:optional var screwFeeders:Array<materia.project.SceneScrewFeeder>;
-	@:optional var blowFeeds:Array<materia.project.SceneBlowFeed>;
+	@:id(6) @:optional var screwFeeders:Array<materia.project.SceneScrewFeeder>;
+	@:id(7) @:optional var blowFeeds:Array<materia.project.SceneBlowFeed>;
 	/** Optional simulated screw/thread reaction; absence keeps the qualified process model. */
-	@:optional var screwEngagement:SceneArtifactScrewEngagement;
+	@:id(8) @:optional var screwEngagement:SceneArtifactScrewEngagement;
 	/** Physical changer identity, dock and feedback contract for missions that swap tools. */
-	@:optional var toolChanger:SceneArtifactToolChanger;
+	@:id(9) @:optional var toolChanger:SceneArtifactToolChanger;
 	/** Explicit commissioned force/spiral profile shared by the mission's CAD fastenings. */
-	@:optional var screwEntrySearch:SceneArtifactScrewEntrySearch;
-	var steps:Array<SceneArtifactMissionStep>;
-	@:optional var loop:Bool;
-	@:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
-	@:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
-	@:optional var controllerId:String;
+	@:id(10) @:optional var screwEntrySearch:SceneArtifactScrewEntrySearch;
+	@:id(1) var steps:Array<SceneArtifactMissionStep>;
+	@:id(2) @:optional var loop:Bool;
+	@:id(3) @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
+	@:id(4) @:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
+	@:id(5) @:optional var controllerId:String;
 }
 
 /** One interchangeable physical end effector and its CAD docking interface. */
-typedef SceneArtifactToolChangerTool = {
-	var id:String;
+@:wire typedef SceneArtifactToolChangerTool = {
+	@:id(1) var id:String;
 	/** Channel of the corresponding robotTools capability record. */
-	var channel:String;
+	@:id(2) var channel:String;
 	/** Root CAD occurrence of the removable articulated tool subtree; it is fixed to a dock or changer at runtime. */
-	var occurrence:String;
+	@:id(3) var occurrence:String;
 	/** Tool-side connector mated to the changer master or the matching dock connector. */
-	var connector:String;
-	var dock:SceneArtifactPlace;
+	@:id(4) var connector:String;
+	@:id(5) var dock:SceneArtifactPlace;
 	/** Positive measured identity code; zero is reserved for an empty changer. */
-	var identityCode:Int;
+	@:id(6) var identityCode:Int;
 }
 
 /** Commissioned changer I/O and the CAD interfaces of every interchangeable tool. */
-typedef SceneArtifactToolChanger = {
+@:wire typedef SceneArtifactToolChanger = {
 	/** Changer master connector on the robot. */
-	var master:SceneArtifactPlace;
+	@:id(1) var master:SceneArtifactPlace;
 	/** Digital command: true requests the engaged lock. */
-	var lockOutput:String;
+	@:id(2) var lockOutput:String;
 	/** Digital feedback: true confirms the engaged lock. */
-	var lockedInput:String;
+	@:id(3) var lockedInput:String;
 	/** Measured tool identity bits, least-significant bit first; all-zero means empty. */
-	var identityInputs:Array<String>;
-	var initialToolId:String;
+	@:id(4) var identityInputs:Array<String>;
+	@:id(5) var initialToolId:String;
 	/** Maximum age of lock and identity feedback, in seconds. */
-	var maximumObservationAgeSeconds:Float;
-	var tools:Array<SceneArtifactToolChangerTool>;
+	@:id(6) var maximumObservationAgeSeconds:Float;
+	@:id(7) var tools:Array<SceneArtifactToolChangerTool>;
 }
 
 /** Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint. */
@@ -441,12 +442,12 @@ enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 }
 
 /** Mission-level thread-reaction selection, independent of hole-search sensing. */
-typedef SceneArtifactScrewEngagement = {
-	var mode:SceneArtifactScrewEngagementMode;
+@:wire typedef SceneArtifactScrewEngagement = {
+	@:id(1) var mode:SceneArtifactScrewEngagementMode;
 	/** Required axial constraint-force cap for the physical simulation mode. */
-	@:optional var maximumAxialForceN:Float;
+	@:id(2) @:optional var maximumAxialForceN:Float;
 	/** Required axial stiffness of the engaged thread for the physical simulation mode, in N/m. */
-	@:optional var threadStiffnessNPerM:Float;
+	@:id(3) @:optional var threadStiffnessNPerM:Float;
 }
 
 /**
@@ -454,70 +455,70 @@ typedef SceneArtifactScrewEngagement = {
  * hole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.
  * Lengths are metres, speeds m/s, forces N.
  */
-typedef SceneArtifactScrewEntrySearch = {
-	var sensor:String;
-	var maximumAgeSeconds:Float;
+@:wire typedef SceneArtifactScrewEntrySearch = {
+	@:id(1) var sensor:String;
+	@:id(2) var maximumAgeSeconds:Float;
 	/** Axial force regulated while the screw touches a surface. */
-	var contactForceN:Float;
+	@:id(3) var contactForceN:Float;
 	/** Compression that, held for `confirmationSamples`, confirms contact. */
-	var contactThresholdN:Float;
-	var confirmationSamples:Int;
-	var virtualMass:Array<Float>;
-	var damping:Array<Float>;
-	var maximumLinearSpeed:Float;
-	var maximumAngularSpeed:Float;
-	var maximumStepSeconds:Float;
+	@:id(4) var contactThresholdN:Float;
+	@:id(5) var confirmationSamples:Int;
+	@:id(6) var virtualMass:Array<Float>;
+	@:id(7) var damping:Array<Float>;
+	@:id(8) var maximumLinearSpeed:Float;
+	@:id(9) var maximumAngularSpeed:Float;
+	@:id(10) var maximumStepSeconds:Float;
 	/** Free-space descent speed before and between contacts. */
-	var approachSpeed:Float;
+	@:id(11) var approachSpeed:Float;
 	/** Hard stops; the regulation never uses them. */
-	var maximumForceN:Float;
-	var maximumTorqueNm:Float;
+	@:id(12) var maximumForceN:Float;
+	@:id(13) var maximumTorqueNm:Float;
 	/** Maximum TCP displacement from the approach pose. */
-	var maximumTravelMeters:Float;
-	var maximumTravelRadians:Float;
-	var maximumRunSeconds:Float;
-	var regionHalfUMeters:Float;
-	var regionHalfVMeters:Float;
-	var spiralRadiusMeters:Float;
+	@:id(14) var maximumTravelMeters:Float;
+	@:id(15) var maximumTravelRadians:Float;
+	@:id(16) var maximumRunSeconds:Float;
+	@:id(17) var regionHalfUMeters:Float;
+	@:id(18) var regionHalfVMeters:Float;
+	@:id(19) var spiralRadiusMeters:Float;
 	/** Radial spacing of spiral turns, below the hole's capture diameter. */
-	var spiralPitchMeters:Float;
-	var spiralSpeed:Float;
-	var spiralTrackingGainPerSecond:Float;
+	@:id(20) var spiralPitchMeters:Float;
+	@:id(21) var spiralSpeed:Float;
+	@:id(22) var spiralTrackingGainPerSecond:Float;
 	/** Lag beyond the commanded compliance inside which the spiral advances. */
-	var spiralTrackingToleranceMeters:Float;
+	@:id(23) var spiralTrackingToleranceMeters:Float;
 	/** Depth past a touched surface, or past the CAD entry plane, that shows the screw is in a hole. */
-	var entryAdvanceMeters:Float;
+	@:id(24) var entryAdvanceMeters:Float;
 	/** Time the spiral may make no progress before the search fails. */
-	var stallSeconds:Float;
+	@:id(25) var stallSeconds:Float;
 }
 
 /** Generic geometric labels, with optional physical arm turn counts. */
-typedef SceneArtifactArmConfiguration = {
-	var shoulder:String;
-	var elbow:String;
-	var wrist:String;
-	@:optional var turns:Array<Int>;
+@:wire typedef SceneArtifactArmConfiguration = {
+	@:id(1) var shoulder:String;
+	@:id(2) var elbow:String;
+	@:id(3) var wrist:String;
+	@:id(4) @:optional var turns:Array<Int>;
 }
 
 /** One digital output command owned by a cell controller. */
-typedef SceneArtifactMissionSignal = {
-	var name:String;
-	var value:Bool;
+@:wire typedef SceneArtifactMissionSignal = {
+	@:id(1) var name:String;
+	@:id(2) var value:Bool;
 }
 
 /** A controller input condition with a simulation-time deadline. */
-typedef SceneArtifactMissionWait = {
-	var name:String;
-	var value:Bool;
-	var timeout:Float;
+@:wire typedef SceneArtifactMissionWait = {
+	@:id(1) var name:String;
+	@:id(2) var value:Bool;
+	@:id(3) var timeout:Float;
 	/** Earlier output step to repeat after an operator removes the cause and resets the fault. */
-	@:optional var retryStep:Int;
+	@:id(4) @:optional var retryStep:Int;
 }
 
 /** A waypoint is exactly one of a joint target or a robot-root-frame Cartesian pose. */
-typedef SceneArtifactMissionWaypoint = {
-	@:optional var joints:Array<SceneArtifactJointTarget>;
-	@:optional var pose:SceneArtifactTorchPose;
+@:wire typedef SceneArtifactMissionWaypoint = {
+	@:id(1) @:optional var joints:Array<SceneArtifactJointTarget>;
+	@:id(2) @:optional var pose:SceneArtifactTorchPose;
 }
 
 /**
@@ -537,37 +538,41 @@ typedef SceneArtifactMissionWaypoint = {
  * - `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.
  * - `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance.
  */
-typedef SceneArtifactMissionStep = {
-	var kind:String;
+@:wire typedef SceneArtifactMissionStep = {
+	@:id(1) var kind:String;
 	/** Hard pin for all arm motion in this step, including entry and return. */
-	@:optional var configuration:SceneArtifactArmConfiguration;
-	@:optional var pose:SceneArtifactFloorPose;
-	@:optional var at:SceneArtifactPlace;
+	@:id(2) @:optional var configuration:SceneArtifactArmConfiguration;
+	@:id(3) @:optional var pose:SceneArtifactFloorPose;
+	@:id(4) @:optional var at:SceneArtifactPlace;
 	/** Requested part heading in world radians; omission leaves tool spin free. */
-	@:optional var yaw:Float;
+	@:id(5) @:optional var yaw:Float;
 	/** Requested handling-tool roll about world +Z in radians; independent of part heading. */
 	@:optional var toolYaw:Float;
 	@:optional var weld:SceneArtifactWeld;
-	@:optional var screw:SceneScrewInvocation.ScrewInvocation;
+	@:id(18) @:optional var screw:SceneScrewInvocation.ScrewInvocation;
 	@:optional var joints:Array<SceneArtifactJointTarget>;
 	@:optional var contactWork:SceneContactRegistration.SceneContactWork;
 	@:optional var signal:SceneArtifactMissionSignal;
 	@:optional var waitFor:SceneArtifactMissionWait;
 	@:optional var poses:Array<SceneArtifactMissionWaypoint>;
 	/** Simulation-time deadline for an asynchronous handling or motion step. */
-	@:optional var timeoutSeconds:Float;
+	@:id(13) @:optional var timeoutSeconds:Float;
 	/** Cartesian pickup/place approach height in metres. */
-	@:optional var approachDistance:Float;
+	@:id(14) @:optional var approachDistance:Float;
 	/** Logical tool channel used when a robot has more than one handling tool. */
 	@:optional var tool:String;
 	/** Physical changer identity selected by a `changeTool` step. */
-	@:optional var targetToolId:String;
+	@:id(19) @:optional var targetToolId:String;
+	/** Tool rotation in the robot-root frame, as an explicit xyzw quaternion. */
+	@:id(16) @:optional var toolRotation:Array<Float>;
+	/** Pickup/place approach in the robot-root frame, as a unit vector. */
+	@:id(17) @:optional var approachAxis:Array<Float>;
 }
 
 /** Absolute mechanical joint position, in radians or metres. */
-typedef SceneArtifactJointTarget = {
-	var joint:String;
-	var position:Float;
+@:wire typedef SceneArtifactJointTarget = {
+	@:id(1) var joint:String;
+	@:id(2) var position:Float;
 }
 
 /**
@@ -589,35 +594,35 @@ typedef SceneArtifactJointTarget = {
  *   their deposited areas from the target leg; the measured final leg is checked against that target.
  *
  */
-typedef SceneArtifactWeld = {
-	@:optional var frame:String;
-	var metal:String;
-	var path:Array<SceneArtifactWeldSegment>;
-	var legSize:Float;
-	var passes:Array<SceneArtifactWeldPass>;
+@:wire typedef SceneArtifactWeld = {
+	@:id(1) @:optional var frame:String;
+	@:id(2) var metal:String;
+	@:id(3) var path:Array<SceneArtifactWeldSegment>;
+	@:id(4) var legSize:Float;
+	@:id(5) var passes:Array<SceneArtifactWeldPass>;
 }
 
 /** Ordered passes over the CAD path. Offsets are metres along its two outward face normals. */
-typedef SceneArtifactWeldPass = {
-	var name:String;
-	var offset:Array<Float>;
-	var process:SceneArtifactWeldProcess;
-	@:optional var weave:SceneArtifactWeldWeave;
-	var interpassDwell:Float;
+@:wire typedef SceneArtifactWeldPass = {
+	@:id(1) var name:String;
+	@:id(2) var offset:Array<Float>;
+	@:id(3) var process:SceneArtifactWeldProcess;
+	@:id(4) @:optional var weave:SceneArtifactWeldWeave;
+	@:id(5) var interpassDwell:Float;
 }
 
 /** Frequency is spatial, so timing changes never change the authored weave. */
-typedef SceneArtifactWeldWeave = {
-	var pattern:String;
-	var amplitude:Float;
-	var cyclesPerMetre:Float;
-	var edgeDwell:Float;
+@:wire typedef SceneArtifactWeldWeave = {
+	@:id(1) var pattern:String;
+	@:id(2) var amplitude:Float;
+	@:id(3) var cyclesPerMetre:Float;
+	@:id(4) var edgeDwell:Float;
 }
 
 /** Physical CAD identity is separate from a seam's display name. */
-typedef SceneArtifactWeldFace = {
-	var member:String;
-	var face:String;
+@:wire typedef SceneArtifactWeldFace = {
+	@:id(1) var member:String;
+	@:id(2) var face:String;
 }
 
 /**
@@ -633,20 +638,20 @@ typedef SceneArtifactWeldFace = {
  * - `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet
  *   fills the corner they leave open).
  */
-typedef SceneArtifactWeldSegment = {
-	var kind:String;
-	var seam:String;
-	var faces:Array<SceneArtifactWeldFace>;
-	var joint:String;
-	var start:SceneArtifactTorchPose;
-	var stop:SceneArtifactTorchPose;
-	var normals:Array<Array<Float>>;
+@:wire typedef SceneArtifactWeldSegment = {
+	@:id(7) var faces:Array<SceneArtifactWeldFace>;
+	@:id(1) var kind:String;
+	@:id(2) var seam:String;
+	@:id(3) var joint:String;
+	@:id(4) var start:SceneArtifactTorchPose;
+	@:id(5) var stop:SceneArtifactTorchPose;
+	@:id(6) var normals:Array<Array<Float>>;
 }
 
 /** A pose in the assembly frame: position in metres and an xyzw rotation. */
-typedef SceneArtifactTorchPose = {
-	var position:Array<Float>;
-	var rotation:Array<Float>;
+@:wire typedef SceneArtifactTorchPose = {
+	@:id(1) var position:Array<Float>;
+	@:id(2) var rotation:Array<Float>;
 }
 
 /**
@@ -656,27 +661,27 @@ typedef SceneArtifactTorchPose = {
  * `startDwell` seconds, travels the seam, dwells `craterDwell` seconds at its end to fill the crater, stops the
  * wire, lets the arc burn back for `burnback` seconds, and retracts.
  */
-typedef SceneArtifactWeldProcess = {
-	var wireSpeed:Float;
-	var voltage:Float;
-	var travelSpeed:Float;
-	var approach:Float;
-	var startDwell:Float;
-	var craterDwell:Float;
-	var burnback:Float;
+@:wire typedef SceneArtifactWeldProcess = {
+	@:id(1) var wireSpeed:Float;
+	@:id(2) var voltage:Float;
+	@:id(3) var travelSpeed:Float;
+	@:id(4) var approach:Float;
+	@:id(5) var startDwell:Float;
+	@:id(6) var craterDwell:Float;
+	@:id(7) var burnback:Float;
 }
 
 /** A connector of an occurrence in the assembly. */
-typedef SceneArtifactPlace = {
-	var occurrence:String;
-	var connector:String;
+@:wire typedef SceneArtifactPlace = {
+	@:id(1) var occurrence:String;
+	@:id(2) var connector:String;
 }
 
 /** A pose on the floor: x and y in metres and the heading `yaw` in radians about +Z. */
-typedef SceneArtifactFloorPose = {
-	var x:Float;
-	var y:Float;
-	var yaw:Float;
+@:wire typedef SceneArtifactFloorPose = {
+	@:id(1) var x:Float;
+	@:id(2) var y:Float;
+	@:id(3) var yaw:Float;
 }
 
 /**
@@ -847,10 +852,9 @@ class SceneArtifact {
 		var machining = data.machining == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.machining));
 		if (machining.length > 8000000) throw "Scene artifact machining job is too large";
 		var mobileBase = data.mobileBase == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.mobileBase));
-		var mission = data.missions == null ? Bytes.alloc(0)
-			: Bytes.ofString("[" + [for (program in data.missions) encodeMission(program)].join(",") + "]");
+		var mission = data.missions == null ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(data.missions));
 		if (mission.length > 1000000) throw "Scene artifact mission is too large";
-		var robotTools = data.robotTools == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.robotTools));
+		var robotTools = data.robotTools == null ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(data.robotTools));
 		if (robotTools.length > 100000) throw "Scene artifact robot tools are too large";
 		var robotSensors = data.robotSensors == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.robotSensors));
 		if (robotSensors.length > 100000) throw "Scene artifact robot sensors are too large";
@@ -1559,9 +1563,11 @@ class SceneArtifact {
 				continue;
 			}
 			if (tool.kind == "suction") {
-				if (tool.torch != null) fail("is a suction tool with a torch description");
+				if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
+				SuctionModels.validate(tool.suction);
 				continue;
 			}
+			if (tool.suction != null) fail("has suction assumptions on another tool kind");
 			if (tool.kind == "gripper") {
 				if (tool.torch != null) fail("is a gripper with a torch description");
 				if (tool.sensor == null) fail("has no jaw-state sensor");
@@ -2092,6 +2098,23 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		for (index in 0...mission.steps.length) {
 			var step = mission.steps[index];
 			if (step == null) fail('step $index is empty');
+			if ((step.toolRotation != null || step.approachAxis != null) && step.kind != "pick" && step.kind != "place")
+				fail('step $index has handling orientation on another step kind');
+			var rotation = step.toolRotation;
+			if (rotation != null) {
+				if (rotation.length != 4 || step.yaw != null || step.toolYaw != null)
+					fail('step $index needs one explicit handling quaternion without yaw overrides');
+				var norm = 0.0;
+				for (value in rotation) { if (!finite(value)) fail('step $index has a non-finite handling quaternion'); norm += value * value; }
+				if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling quaternion');
+			}
+			var axis = step.approachAxis;
+			if (axis != null) {
+				if (axis.length != 3) fail('step $index needs three handling approach values');
+				var norm = 0.0;
+				for (value in axis) { if (!finite(value)) fail('step $index has a non-finite handling approach'); norm += value * value; }
+				if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling approach');
+			}
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
 				if (step.kind != "pick" && step.kind != "place" && step.kind != "weld" && step.kind != "screw" &&
@@ -2449,63 +2472,7 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 	}
 
 	/** A weld from its JSON section, typed field by field. */
-	static function decodeWeld(raw:Dynamic):SceneArtifactWeld {
-		function fail():Dynamic throw "Scene artifact weld is invalid";
-		function number(value:Dynamic, name:String):Float {
-			var item:Dynamic = Reflect.field(value, name);
-			return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-		}
-		function numbers(value:Dynamic, count:Int):Array<Float> {
-			if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != count) fail();
-			return [for (item in (cast value:Array<Dynamic>)) Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail()];
-		}
-		function pose(value:Dynamic):SceneArtifactTorchPose {
-			if (value == null) fail();
-			return {position: numbers(Reflect.field(value, "position"), 3), rotation: numbers(Reflect.field(value, "rotation"), 4)};
-		}
-		function seamFaces(value:Dynamic):Array<SceneArtifactWeldFace> {
-			if (!Std.isOfType(value, Array)) return fail();
-			var result:Array<SceneArtifactWeldFace> = [];
-			for (item in (cast value:Array<Dynamic>)) {
-				var member:Dynamic = Reflect.field(item, "member"), face:Dynamic = Reflect.field(item, "face");
-				if (!Std.isOfType(member, String) || !Std.isOfType(face, String)) return fail();
-				result.push({member: member, face: face});
-			}
-			return result;
-		}
-		function segment(item:Dynamic):SceneArtifactWeldSegment {
-			var kind:Dynamic = Reflect.field(item, "kind"), seam:Dynamic = Reflect.field(item, "seam"), joint:Dynamic = Reflect.field(item, "joint");
-			var normals:Dynamic = Reflect.field(item, "normals");
-			if (!Std.isOfType(kind, String) || !Std.isOfType(seam, String) || !Std.isOfType(joint, String) || !Std.isOfType(normals, Array)) fail();
-			return {kind: kind, seam: seam, faces: seamFaces(Reflect.field(item, "faces")), joint: joint, start: pose(Reflect.field(item, "start")), stop: pose(Reflect.field(item, "stop")),
-				normals: [for (normal in (cast normals:Array<Dynamic>)) numbers(normal, 3)]};
-		}
-		var metal:Dynamic = Reflect.field(raw, "metal"), path:Dynamic = Reflect.field(raw, "path"), passes:Dynamic = Reflect.field(raw, "passes");
-		if (!Std.isOfType(metal, String) || !Std.isOfType(passes, Array) || Reflect.hasField(raw, "process")) fail();
-		if (!Std.isOfType(path, Array)) fail();
-		var segments:Array<SceneArtifactWeldSegment> = [for (item in (cast path:Array<Dynamic>)) segment(item)];
-		var frame:Dynamic = Reflect.field(raw, "frame");
-		if (frame != null && !Std.isOfType(frame, String)) fail();
-		var decodedPasses:Array<SceneArtifactWeldPass> = [for (item in (cast passes:Array<Dynamic>)) {
-			var name:Dynamic = Reflect.field(item, "name"), process:Dynamic = Reflect.field(item, "process");
-			if (!Std.isOfType(name, String) || process == null) fail();
-			var pass:SceneArtifactWeldPass = {name: name, offset: numbers(Reflect.field(item, "offset"), 2),
-				interpassDwell: number(item, "interpassDwell"),
-				process: {wireSpeed: number(process, "wireSpeed"), voltage: number(process, "voltage"),
-					travelSpeed: number(process, "travelSpeed"), approach: number(process, "approach"),
-					startDwell: number(process, "startDwell"), craterDwell: number(process, "craterDwell"), burnback: number(process, "burnback")}};
-			var weave:Dynamic = Reflect.field(item, "weave");
-			if (weave != null) {
-				var pattern:Dynamic = Reflect.field(weave, "pattern");
-				if (!Std.isOfType(pattern, String)) fail();
-				pass.weave = {pattern: pattern, amplitude: number(weave, "amplitude"), cyclesPerMetre: number(weave, "cyclesPerMetre"), edgeDwell: number(weave, "edgeDwell")};
-			}
-			pass;
-		}];
-		var weld:SceneArtifactWeld = {metal: metal, path: segments, legSize: number(raw, "legSize"), passes: decodedPasses};
-		if (frame != null) weld.frame = frame;
-		return weld;
-	}
+
 
 	/** A mission from its JSON section, typed field by field. */
 	static function decodePowerUpOffsets(decoded:Dynamic):Array<SceneArtifactPowerUpOffset> {
@@ -3212,16 +3179,12 @@ private class SceneArtifactReader {
 		var missions:Null<Array<SceneArtifactMission>> = null;
 		var missionLength = readInt();
 		if (missionLength < 0 || missionLength > 1000000) throw "Scene artifact mission is too large";
-		if (missionLength > 0) {
-			var programs:Dynamic = haxe.Json.parse(SceneWireJson.preserveNumbers(readString(missionLength)));
-			if (!Std.isOfType(programs, Array)) throw "Scene artifact missions are invalid";
-			missions = [for (program in (cast programs:Array<Dynamic>)) @:privateAccess SceneArtifact.decodeMission(program)];
-		}
+		if (missionLength > 0) missions = JsonWire.decode(readString(missionLength));
 		var robotTools:Null<Array<SceneArtifactRobotTool>> = null;
 		var toolsLength = readInt();
 		if (toolsLength < 0 || toolsLength > 100000) throw "Scene artifact robot tools are too large";
 		if (toolsLength > 0)
-			robotTools = @:privateAccess SceneArtifact.decodeRobotTools(haxe.Json.parse(readString(toolsLength)));
+			robotTools = JsonWire.decode(readString(toolsLength));
 		var robotSensors:Null<Array<SceneArtifactRobotSensor>> = null;
 		var sensorsLength = readInt();
 		if (sensorsLength < 0 || sensorsLength > 100000) throw "Scene artifact robot sensors are too large";

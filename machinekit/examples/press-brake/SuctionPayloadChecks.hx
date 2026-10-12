@@ -39,7 +39,7 @@ class SuctionPayloadChecks {
 			var joint = harness.space.session.createFixedJoint(root, child);
 			var payload = new TestSuctionPayload(root, []);
 			var payloads:Array<SimulatedSuctionPayload> = [payload];
-			var tool = new SimulatedSuctionTool(simulation, runtime, 0, 0, null, payloads);
+			var tool = new SimulatedSuctionTool(simulation, runtime, 0, 0, null, payloads, 80);
 			simulation.addStepObserver(tool); tool.actuate(true);
 			harness.step(Int64.ofInt(1000000));
 			check(tool.held == null, "A payload with no current contact bodies cannot seal");

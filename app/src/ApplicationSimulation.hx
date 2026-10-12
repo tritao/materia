@@ -548,8 +548,10 @@ class ApplicationSimulation {
           continue;
         }
         var carrier = toolRobot.part("project:" + tool.contact.occurrence);
+        var suction = tool.suction;
+        if (suction == null) throw 'Suction tool "${tool.channel}" has no explicit simulation model';
         candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
-          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, suctionPayloads, tool.sensor)));
+          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, suctionPayloads, suction.sealedVacuumKpa, tool.sensor)));
       }
       var programs = session == null || session.missions == null ? [] : session.missions;
       var cellTools = session == null ? [] : session.robotTools;

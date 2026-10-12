@@ -33,7 +33,7 @@ class BendingControllers extends MachineAssembly {
 		var drives = press.withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
 		addComponent("pressController", new PressBrakeController(drives.length, requests.length + 2,
 			feedback.length, 2), AssemblyFrames.translation(1200, 350, 0));
-		addComponent("robotController", new RobotController(arm.modules.length, feedback.length,
+		addComponent("robotController", new RobotController(arm.modules.length, feedback.length + 1,
 			requests.length + 1, 0), AssemblyFrames.translation(1200, -350, 0));
 		for (i in 0...drives.length) connectPorts('press-axis${i + 1}', "pressController", 'axis${i + 1}',
 			'press/${drives[i]}-driver', "bus");
@@ -47,8 +47,10 @@ class BendingControllers extends MachineAssembly {
 		addComponent("air", new AirSupply(), AssemblyFrames.translation(1500, 350, 0));
 		connectPorts("robot-air", "air", "air", "arm", "compressedAir");
 		if (arm.tool == null) throw "Bending controllers need their mounted vacuum tool";
-		var tools = RobotScene.robotTools(arm.tool, "arm/tool");
+		var tools = RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool));
 		if (tools.length != 1) throw "Bending controllers need one grouped vacuum output";
+		if (tools[0].sensor == null) throw "Bending controllers need their physical vacuum pressure sensor";
+		connectPorts(tools[0].sensor, "arm", "vacuumPressure", "robotController", 'input${feedback.length + 1}');
 		connectPorts(tools[0].channel, "robotController", 'output${requests.length + 1}', "arm", "vacuumControl");
 		for (i in 0...feedback.length) connectPorts(feedback[i].id, "pressController", 'output${i + 1}',
 			"robotController", 'input${i + 1}');
@@ -71,7 +73,7 @@ class BendingControllers extends MachineAssembly {
 	public function scene(program:machinekit.pressbrake.planning.BendProgram):SceneArtifactData {
 		var scene = AssemblyPreview.scene(this, "bending-controllers");
 		if (arm.tool == null || scene.assemblyDefinition == null) throw "Bending controllers lost their arm/tool assembly";
-		scene.robotTools = RobotScene.robotTools(arm.tool, "arm/tool");
+		scene.robotTools = RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool));
 		BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
 		var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
 		var ready = arm.ready();

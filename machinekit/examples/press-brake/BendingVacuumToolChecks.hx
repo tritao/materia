@@ -43,7 +43,7 @@ class BendingVacuumToolChecks {
 		var controls = machinekit.robot.EndEffectorControls.derive(tool, "arm/tool");
 		if (controls.suctions.length != 4 || controls.vacuumChannel() != "arm/tool/valve.enable")
 			throw "Bending tool must derive its four cup contacts and shared vacuum channel";
-		var records = machinekit.robot.RobotScene.robotTools(tool, "arm/tool");
+		var records = machinekit.robot.RobotScene.robotTools(tool, "arm/tool", null, BendingVacuumTool.idealSimulation(tool));
 		if (records.length != 1 || records[0].channel != controls.vacuumChannel() ||
 			records[0].contact.occurrence != "arm/tool/bar" || records[0].contact.connector != "contact")
 			throw "The four-cup vacuum tool must export one valve-controlled central working frame";

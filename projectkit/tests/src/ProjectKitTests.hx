@@ -803,7 +803,7 @@ class ProjectKitTests {
     mission.steps.push({kind: "pick", at: {occurrence: "mast", connector: "pin"},
       yaw: 0.3, toolYaw: Math.PI / 2});
     rejects(function() SceneArtifact.encode(data), "picking mission without a suction tool");
-    data.robotTools = [{kind: "suction", members: ["chassis"], contact: {occurrence: "chassis", connector: "pin"}, channel: "tool/cup.enable",
+    data.robotTools = [{kind: "suction", members: ["chassis"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "chassis", connector: "pin"}, suctionContacts: [{occurrence: "chassis", connector: "pin"}], channel: "tool/cup.enable",
       sensor: "tool/sensor.pressureSignal"}];
     var picked = SceneArtifact.decode(SceneArtifact.encode(data));
     var picking = picked.missions[0], tools = picked.robotTools;
@@ -812,7 +812,32 @@ class ProjectKitTests {
     check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3 && picking.steps[2].toolYaw == Math.PI / 2 &&
       tools.length == 1 && tools[0].channel == "tool/cup.enable" &&
       tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal", "picking mission and tool round trip");
-    data.robotTools.push({kind: "suction", members: ["mast"], contact: {occurrence: "mast", connector: "pin"}, channel: "tool/cup2.enable"});
+    var model = data.robotTools[0].suction;
+    if (model == null) throw "suction fixture lost its ideal pressure model";
+    model.sealedVacuumKpa = 60.0; model.pickupPressDepthMetres = 0.0;
+    mission.steps[2].yaw = null; mission.steps[2].toolYaw = null;
+    mission.steps[2].toolRotation = [1.0, 0.0, 0.0, 0.0];
+    mission.steps[2].approachAxis = [0.0, 0.0, -1.0];
+    var oriented = SceneArtifact.decode(SceneArtifact.encode(data));
+    if (oriented.missions[0] == null || oriented.robotTools == null || oriented.robotTools[0].suction == null)
+      throw "oriented handling round trip lost its model";
+    check(oriented.missions[0].steps[2].toolRotation[0] == 1.0 && oriented.missions[0].steps[2].approachAxis[2] == -1.0 &&
+      oriented.robotTools[0].suction.sealedVacuumKpa == 60.0 && oriented.robotTools[0].suction.pickupPressDepthMetres == 0.0,
+      "oriented handling retains its explicit seal model and approach");
+    mission.steps[2].toolYaw = 0.0;
+    rejects(function() SceneArtifact.encode(data), "quaternion handling cannot also override yaw");
+    mission.steps[2].toolYaw = null; mission.steps[2].toolRotation = [0.0, 0.0, 0.0, 2.0];
+    rejects(function() SceneArtifact.encode(data), "handling quaternion must be unit length");
+    mission.steps[2].toolRotation = [1.0, 0.0, 0.0, 0.0]; mission.steps[2].approachAxis = [0.0, 0.0, 0.0];
+    rejects(function() SceneArtifact.encode(data), "handling approach must be unit length");
+    mission.steps[2].approachAxis = null; mission.steps[2].toolRotation = null;
+    model.graspThresholdKpa = 60.0;
+    rejects(function() SceneArtifact.encode(data), "grasp threshold must be below sealed pressure");
+    model.graspThresholdKpa = 40.0; model.pickupPressDepthMetres = -0.001;
+    rejects(function() SceneArtifact.encode(data), "pickup penetration cannot be negative");
+    model.pickupPressDepthMetres = 0.0;
+    mission.steps[2].yaw = 0.3; mission.steps[2].toolYaw = Math.PI / 2;
+    data.robotTools.push({kind: "suction", members: ["mast"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "mast", connector: "pin"}, suctionContacts: [{occurrence: "mast", connector: "pin"}], channel: "tool/cup2.enable"});
     mission.steps[2].tool = "tool/cup2.enable";
     var selectedTool = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
@@ -832,7 +857,7 @@ class ProjectKitTests {
     data.robotTools[0].contact.connector = "nowhere";
     rejects(function() SceneArtifact.encode(data), "suction tool touching with a missing connector");
     data.robotTools[0].contact.connector = "pin";
-    data.robotTools.push({kind: "suction", members: ["mast"], contact: {occurrence: "mast", connector: "pin"}, channel: "tool/cup.enable"});
+    data.robotTools.push({kind: "suction", members: ["mast"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "mast", connector: "pin"}, suctionContacts: [{occurrence: "mast", connector: "pin"}], channel: "tool/cup.enable"});
     rejects(function() SceneArtifact.encode(data), "two tools on one channel");
     data.robotTools.pop(); mission.steps.pop(); data.robotTools = null;
     // Sensors name the connector they scan from.
@@ -1038,7 +1063,7 @@ class ProjectKitTests {
       back.voltageChannel == "tool/torch.voltage" && back.groundedWork.join(",") == "plate,upright" && back.maxCurrentA == 350.0 &&
       back.efficiency == 0.88 && back.wireDiameterMm == 1.2 && back.stickoutMm == 15.0, "torch tool round trip");
     // A suction tool beside it keeps working, and the torch's channels may not collide with it.
-    data.robotTools = [torch(), {kind: "suction", members: ["plate"], contact: {occurrence: "plate", connector: "tcp"}, channel: "cup.enable"}];
+    data.robotTools = [torch(), {kind: "suction", members: ["plate"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "plate", connector: "tcp"}, suctionContacts: [{occurrence: "plate", connector: "tcp"}], channel: "cup.enable"}];
     var both = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
     data.robotTools = [torch()];
@@ -1070,7 +1095,7 @@ class ProjectKitTests {
     data.robotTools[1].torch = {wireSpeedChannel: "w2", voltageChannel: "v2", groundedWork: ["plate"], maxCurrentA: 350.0,
       efficiency: 0.88, wireDiameterMm: 1.2, stickoutMm: 15.0, maxWireSpeedMPerMin: 20.0, depositionEfficiency: 0.95};
     rejects(function() SceneArtifact.encode(data), "a second torch");
-    data.robotTools = [{kind: "suction", members: ["plate"], contact: {occurrence: "plate", connector: "tcp"}, channel: "cup.enable", torch: welder()}];
+    data.robotTools = [{kind: "suction", members: ["plate"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "plate", connector: "tcp"}, suctionContacts: [{occurrence: "plate", connector: "tcp"}], channel: "cup.enable", torch: welder()}];
     rejects(function() SceneArtifact.encode(data), "a suction tool with a welder");
     ContactWorkTests.run(data, torch());
     weldMission(data, torch);
@@ -1126,7 +1151,7 @@ class ProjectKitTests {
     var legacy = haxe.Json.parse('{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},' +
       '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,' +
       '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}');
-    rejects(function() { @:privateAccess SceneArtifact.decodeMission({steps: [{kind: "weld", weld: legacy}]}); },
+    rejects(function() { var invalid:materia.project.SceneArtifact.SceneArtifactMission = haxeon.wire.JsonWire.decode(haxe.Json.stringify({steps: [{kind: "weld", weld: legacy}]})); },
       "a weld without a path");
     function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact.SceneArtifactWeldSegment return w.path[0];
     function bad(change:materia.project.SceneArtifact.SceneArtifactWeld -> Void, message:String):Void {
@@ -1178,7 +1203,7 @@ class ProjectKitTests {
     data.missions = [mission(seam())];
     // The robot's arm carries one tool: a mission cannot both pick and weld.
     data.missions = [{steps: [{kind: "weld", weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]}];
-    data.robotTools = [torch(), {kind: "suction", members: ["upright"], contact: {occurrence: "upright", connector: "tcp"}, channel: "cup.enable"}];
+    data.robotTools = [torch(), {kind: "suction", members: ["upright"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), contact: {occurrence: "upright", connector: "tcp"}, suctionContacts: [{occurrence: "upright", connector: "tcp"}], channel: "cup.enable"}];
     rejects(function() SceneArtifact.encode(data), "a mission that picks and welds");
     data.missions = [mission(seam())];
     data.robotTools = null;

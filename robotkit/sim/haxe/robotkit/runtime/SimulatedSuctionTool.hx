@@ -43,9 +43,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   var scripted = false;
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>,
-      payloads:Array<SimulatedSuctionPayload>, ?sensorId:String, sealedKpa:Float = 80.0) {
+      payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float, ?sensorId:String) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null ||
-        !(sealedKpa > 0))
+        (!Math.isFinite(sealedKpa) || !(sealedKpa > 0)))
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
     this.simulation = simulation;
     this.runtime = runtime;

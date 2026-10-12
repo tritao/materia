@@ -3,6 +3,10 @@ import machinekit.component.Solids;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumControlValve;
+import machinekit.pneumatic.VacuumPressureSensor;
+import machinekit.pneumatic.VacuumSourceFacet;
+import materia.project.SceneArtifactSuction;
+import materia.project.SceneArtifactSuction.SuctionModels;
 import machinekit.robotics.ArmTool;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorPlate;
@@ -51,6 +55,7 @@ class BendingVacuumTool implements ArmTool {
 		arm.exposeConnector("toolContact", "tool/bar", "contact");
 		arm.exposePort("compressedAir", "tool/ejector", "air");
 		arm.exposePort("vacuumControl", "tool/valve", "control");
+		arm.exposePort("vacuumPressure", "tool/pressureSensor", "pressureSignal");
 	}
 	public function build(flange:RobotFlange):EndEffector {
 		var tool = new EndEffector();
@@ -83,7 +88,11 @@ class BendingVacuumTool implements ArmTool {
 		tool.addMemberConnector("servicePlate", "valveSeat", materia.assembly.AssemblyFrames.alongY(80, 0, 0, 0, 0, -1));
 		tool.addMate("valve-mount", "fixed", "servicePlate", "valveSeat", "valve", "mount");
 		tool.connectPorts("ejector-valve", "ejector", "vacuum", "valve", "vacuumIn");
-		tool.connectPorts("valve-manifold", "valve", "vacuumOut", "manifold", "input");
+		tool.addComponent("pressureSensor", new VacuumPressureSensor(6));
+		tool.addMemberConnector("servicePlate", "pressureSeat", materia.assembly.AssemblyFrames.alongY(-80, 0, 0, 0, 0, -1));
+		tool.addMate("pressure-mount", "fixed", "servicePlate", "pressureSeat", "pressureSensor", "mount");
+		tool.connectPorts("valve-pressure", "valve", "vacuumOut", "pressureSensor", "vacuumIn");
+		tool.connectPorts("pressure-manifold", "pressureSensor", "vacuumOut", "manifold", "input");
 		var index = 0;
 		for (x in [-PITCH_X / 2, PITCH_X / 2]) for (y in [-PITCH_Y / 2, PITCH_Y / 2]) {
 			var id = "cup" + (++index), seat = id + "Seat";
@@ -94,6 +103,23 @@ class BendingVacuumTool implements ArmTool {
 		}
 		tool.exposePort("compressedAir", "ejector", "air");
 		tool.exposePort("vacuumControl", "valve", "control");
+		tool.exposePort("vacuumPressure", "pressureSensor", "pressureSignal");
 		return tool;
+	}
+
+	/** Explicit ideal zero-leak model of the installed source; the maximum is not guaranteed cup pressure. */
+	public static function idealSimulation(tool:EndEffector):SceneArtifactSuction {
+		var sources:Array<VacuumSourceFacet> = [];
+		for (member in tool.components()) {
+			var source = VacuumSourceFacet.of(member.component);
+			if (source != null) sources.push(source);
+		}
+		if (sources.length != 1) throw "Bending vacuum model needs exactly one installed source";
+		var rated = sources[0].ratedVacuumKpa;
+		if (rated == null) throw "The installed bending ejector has no maximum vacuum value";
+		var model = SuctionModels.ideal(rated);
+		// The bending grasp datum includes its nominal clearance; do not press through it.
+		model.pickupPressDepthMetres = 0;
+		return model;
 	}
 }
