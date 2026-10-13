@@ -1231,7 +1231,9 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `Sheet metal: fold sheets as forward kinematics (SM1)`, and update the Progress table below in
   the same commit.
 - Keep every existing suite you touch passing; report pre-existing failures instead of fixing
-  unrelated code.
+  unrelated code. A new gate failure must be fixed in its causing step or marked blocked with
+  its diagnosed cause. Never carry a new failure forward as merely recorded. An uncaught
+  exception makes that gate fail and leaves every subsequent check unverified.
 - Diagnose before working around: when the compiler or a native call behaves unexpectedly, read
   its source to find the cause first.
 - Each fact lives in one place: geometry in the sheet, conventions derived, numbers from catalogues
@@ -1258,8 +1260,8 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM10 | done: typed convex-prism data and narrow collision interface; interim exact SAT checks face normals and every edge-cross-product axis. Focused collision checks pass 24 assertions; quick gate `sm10a-prism-collision` passes all five suites with unchanged engineering results. SM10b wall decomposition preserves holes/concavity and explicit arc chord error; focused checks pass 19 assertions, quick gate `sm10b-sheet-prisms` passes all five suites. SM10c bend decomposition preserves developed holes through flat, partial, loaded and zero-radius hem states with explicit mapping error; focused checks pass 66 assertions; quick gate `sm10c-bend-prisms` passes all five suites with unchanged engineering results. SM10d press-frame collision assembly derives all installed tool rows, moving machine boxes and exact open frame volumes, retaining typed owners and approximation errors; focused checks pass 73 assertions; quick gate `sm10d-collision-geometry` passes all five suites with unchanged engineering results. SM10e analytic tool-contact refinement distinguishes material overlap from tip/shoulder tangency; focused checks pass 786 assertions; serial full gate `sm10e-exact-contact-full` passes every stage, including all five quick suites, workspace, app build and project-source runtime. SM10f exact uncut bend/prism refinement supports arbitrary axes, finite widths and hollow interiors; maintained contact checks pass 1082 assertions; quick gate `sm10f-bend-obstacles` passes all five suites with unchanged original engineering results. SM10g typed material query combines exact refinement, support-gap clearance and face-inset collision certificates; sampled stroke checks every installed tool and machine volume, including clamps and explicit backgauge withdrawal; maintained checks pass 50 prism, 1748 contact and 76 geometry assertions plus checked P2 withdrawal/collision/travel outcomes. Quick gate `sm10g-stroke-material` passes all five suites with unchanged engineering results. SM10h exact wall/prism refinement retains curved boundaries, holes and finite thickness at arbitrary orientation; typed GripCheck with an explicit gripper box checks full patch support and physical clearance through withdrawal/stroke, without exempting the gripped wall; 160 maintained grip assertions pass. Quick gate `sm10h-grip-geometry` passes all five suites with unchanged engineering results (52 prism, 1748 contact, 76 geometry assertions). SM10i: finite event candidates include seam and tool ends, horn transitions and finger datums; typed best-first search uses admissible bend/flip time bounds, explicit node/setup budgets and retained physical failure witnesses. Immutable `BendPreparation` derives each program step, checked withdrawal/regrip/flip cost and fresh final state. `GripCheck` returns ordered typed candidate outcomes, and the geometric checker shares per-setup stroke geometry across grips. Maintained checks plan P1-P5: P3 flips, P4 ends on gooseneck, P5 uses gapped V12 rows without horns in order 2,4,1,3 (22.0915 s); both orders of the negative fixture report physical collision witnesses. Final quick gate `sm10i-sequence-search-own-cadkit` passes all five suites: 7602 sheet assertions, ProjectKit 215, ManufacturingKit 54; press-brake checks include 101355 tool-support, 1751 contact, 76 collision-geometry and 164 grip assertions. All 11 original MachineKit engineering/diagnostic rows match baseline. No casts or saved-format changes. SM10j backend catch-up done: local main CL2–CL4 picked up; Coal replaces the interim SAT, returning certified directional clearance and validated signed penetration in mm. The maintained prism fixtures pass 58 assertions; final quick gate `sm10-coal-certificate-quick` passes all five kits, with P1–P5 times unchanged. Full gate and corrected world/press rechecks are recorded below, including upstream failures. | eeda1886e; cc0545645; 720ca4b49; 8d7b48ea6; 67c493959; 5067f196a; 9b7bcea80; 71f1d7fec; 0fd9ea94e |
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
-| SM13 | in progress: prerequisites SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7` after the explicitly authorised fast-forward. Development stays in the sheet-metal worktree. Typed measured-ram follow targets pass 296 signed/reversed/stock-face poses; the execution-plan stream tracks the assembled cobot with 0.07558 mm maximum deviation in the isolated reachable-target fixture. Quick gate `sm13-follow-groundwork` passes all five kits with P1–P5 and compared router/CoreXY summaries unchanged. Typed cabinet wiring and native analog delivery now pass focused checks; full gate `sm13-wired-follow-full` passes its quick suites and retains documented workspace/app baseline failures. Both measured finger contacts are exposed independently. The mounted four-cup tool passes saved-scene and exact component-volume checks; explicit grip rotation and conservative tool hulls admit all nine P1–P4 bends. Robot reach now participates in grip selection through a typed factory and retains the accepted sampled joint branch. P1–P3 pass at the first trial layout; P4 has no program in that tested domain. The updated P1 check retains 37 joint samples, minimum joint margin 0.29540 and wrist sine 0.84543. Typed portable sheet graphs now retain nominal seams, cut/relief origins, process stock and identity counters; the focused native round trip passes 769 assertions. Gate `sm13-sheet-graph` passes all five quick suites and retains the documented workspace/app baseline failures in its full run. Typed compound-stock suction now retains its seal through press ownership and reacquires the stable root after release; focused native checks pass ten handoff assertions and 467 physical-sheet assertions. Gate `sm13-suction-handoff` passes all five quick suites, with unchanged P1–P5/router/CoreXY engineering summaries; its full run retains the same six workspace failures and app compile error. The bounded P4 trial remains incomplete at 64 setups. The typed app payload-carrier assertion now compiles and passes the physical tending startup route; the feedback-driven press and 54-sample hydraulic-sheet app checks pass. Full app execution newly exposes the older timed-preview home failure, recorded below without relaxing its switch or physics. Explicit physical switch sources now scope and round-trip through machine schema 19; a distinct press-brake cabinet owns the observed passive coordinates through actual input wires. Focused `sm13-switch-source.log` passes 38 assertions, including the installed press with and without R. Scene version 30 rejects press programs assigned to a CNC cabinet. Gate `sm13-passive-cabinet` passes all five quick suites with unchanged compared engineering summaries; its full run retains the same six workspace failures and exactly reproduces the timed-preview home failure. The actual two-controller assembly now derives all nineteen protocol wires and the grouped vacuum output from physical terminals. Its source project opens in Materia; focused checks pass 23 assembly assertions and native unarmed startup/commanded-stop/emergency-stop vacuum checks. All five quick stages of `sm13-two-controllers` pass with unchanged compared engineering summaries; its full gate retains the recorded six workspace failures and timed-preview home failure. Typed source stock now loads as a physical sheet, renders its measured patches and supplies live manufactured clearance; native reset retains its root and restores flat children. Focused MuJoCo checks pass 13 assertions. All five quick stages of `sm13-physical-stock` pass with unchanged compared engineering summaries; its full run retains the recorded six workspace failures and timed-preview home failure. Full cell reach, registration motion, mission and MuJoCo cycle acceptance remain pending. Vacuum sensing and explicit handling orientation are now implemented: the inline physical sensor is wired to robot input 12; scene version 32 carries typed tool/mission records, ideal seal pressure, pickup penetration, quaternion and approach direction. Focused mounted-tool, suction handoff and P1 stroke reach checks pass. All five quick stages of `sm13-vacuum-oriented` pass with unchanged compared engineering summaries; the workspace retains six baseline failures, the corrected app builds and passes native pressure/startup checks, and its full source run reproduces the existing timed-preview home failure. The flat-stock handling project now passes its native pickup, planned transfer, pressure-confirmed release and outfeed placement check: 14.61 s including one second of landing verification, minimum joint margin 0.23590 and zero unintended contacts. Dynamic-carrier holds now follow measured physics substeps; the isolated 19.252125 mm lag is eliminated and the native session tests pass. Gate `sm13-handling-carrier` is running; automatic registration and the one-bend mission remain pending. | follow, wired-image, registration-feedback, mounted-tool, robot-grip, portable-graph, suction-handoff, app-source, cabinet-ownership and two-controller checkpoints |
-| SM13R | in progress: R0 removes private simulation access, diagnostic output and the new environment selector from the pending handling check; a dedicated public-surface test entry and default-suite coverage replace the selector. Path logging and example tuning are absent, and the original 2 rad/s² cap is restored. R0 is complete, including the public-isolation correction: quick gate `sm13-handling-carrier` passes, its full gate reproduces the six recorded workspace failures and identical timed-preview home failure, and the dedicated public handling entry passes (exit 0). Follow-up full gate `sm13-r0-public-isolation` also passes public handling and reproduces those same recorded failures; the check now compiles outside all access overrides. After SM13 implementation, run R1–R5, R12 and R6–R11, each with its own commit and gate. | |
+| SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Automatic registration, physical one-bend follow, outfeed and final full/restructuring acceptance remain pending. | existing foundation checkpoints |
+| SM13R | in progress: R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up corrects the timed preview neutral dwell after SM12 changed hydraulic closure: measured top-stop recovery exceeds the old 0.2 s dwell. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. After SM13, run R1–R5, R12 and R6–R11, each with its own commit and gate. | 73f06fc26, f718efd5c; home follow-up verified |
 | SM14 | blocked: requires the SM13 one-bend cell and SM13R | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
@@ -2696,8 +2698,8 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   -0.10760531204600721 mm, top switch false, simulation time 3.10 s. Its position is within
   the test's 0.2 mm endpoint bound but outside the switch's authored ±0.1 mm activation window.
   No switch window, hysteresis, pressure, speed or timing bound was changed. The diagnostic
-  now names the measured position, switch and time. The clock-driven preview's home behavior
-  remains unresolved; it is not a failure of the feedback-driven cell controller.
+  now names the measured position, switch and time. This was a failed gate, not baseline
+  behavior; checks after it did not run. The R0 follow-up below corrects its schedule.
 - Focused current-source `press-controller` and `sheet-press` app stages both pass. The latter
   reproduces `sm13-finger-hydraulic.log` exactly: 54 samples, released angle
   1.5747493789739504 rad, minimum ram -0.3930741624020777 mm, and home acknowledgement at
@@ -2732,7 +2734,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   Humankit-sim/VisionKit native outputs and their dependent actions, RobotKit-core's missing
   `libnativekit.so`, and RobotKit-MuJoCo's posed-tool-piece identity assertion. All MachineKit,
   MotionKit and StockKit shards pass, as do ProcessKit and ProjectKit. App compilation passes;
-  current-source app execution reproduces the timed-preview home failure exactly: ram
+  current-source app execution failed and stopped at the timed home assertion: ram
   -0.10760531204600721 mm, top switch false at 3.099999999999978 s. Physics and switch limits
   are unchanged. Logs use `sm13-passive-cabinet-<kit>.log`; the summary is
   `sm-suite-sm13-passive-cabinet.txt`. This remains an intermediate SM13 checkpoint.
@@ -2762,8 +2764,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   predicted times, router assembly/BOM/belts/masses, folded-Z results and both CoreXY summaries
   exactly match `sm13-app-source-unblocked`. Quick logs use `sm13-two-controllers-<kit>.log`.
   Full workspace finishes in 1,909 s with the same six recorded failures. App compilation
-  passes and the new native controller startup/stop checks pass before the existing timed-preview
-  home failure: ram -0.10760531204600721 mm, top false at 3.099999999999978 s. Full logs
+  passes and the new native controller startup/stop checks pass before the timed home regression stopped the suite: ram -0.10760531204600721 mm, top false at 3.099999999999978 s. Full logs
   use `sm13-two-controllers-<kit>.log`; no new haxeon issue was found.
 
 - SM13 physical-stock checkpoint: scene version 31 adds typed authored stock metadata and rejects
@@ -2797,8 +2798,8 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   exactly. Logs use `sm13-physical-stock-<kit>.log`. The full workspace finishes in 2,040 s with the
   same six recorded failures. App compilation passes; its current-source stock probe passes
   with 130 patches, the unchanged 0.1146580327603625 kg mass and 1.5707963267951264 rad
-  isolated released angle. Full app execution then reproduces the timed-preview home failure
-  exactly (-0.10760531204600721 mm, top false at 3.099999999999978 s); final SM13 cell acceptance and all final RobotKit
+  isolated released angle. Full app execution failed and stopped at the timed home assertion
+  (-0.10760531204600721 mm, top false at 3.099999999999978 s); final SM13 cell acceptance and all final RobotKit
   restructure stages remain required.
 
 - SM13 vacuum and oriented-handling checkpoint: the four-cup service gallery now runs through an
@@ -2827,15 +2828,14 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   focused native pressure check remain pending; this is an intermediate SM13 checkpoint.
 
 - Vacuum/orientation full gate `sm13-vacuum-oriented`: workspace finishes in 2273 s with the same
-  six baseline actions (Humankit/VisionKit missing native outputs and dependents, RobotKit core
+  six workspace failed/blocked actions (Humankit/VisionKit missing native outputs and dependents, RobotKit core
   missing native library, MuJoCo posed-tool identity). App compilation passes. The first app run
   exposed a new test error: pressure was read through `channelValue` although suction publishes
   typed sensor frames. The corrected check reads the actual snapshot frame, refuses a missing
   sensor, and confirms zero unsealed pressure. The focused native controller probe passes all
   seven checks (`sm13-vacuum-controller-native.log`); recovery also reads the saved model threshold.
   The rebuilt complete app retry (`sm13-vacuum-app-current.log`) passes the controller and physical
-  stock probes, then reproduces the recorded timed-preview home failure without changing physics
-  or switch tolerances. No Haxeon issue was found. Automatic cell acceptance remains pending.
+  stock probes, then failed and stopped at the timed home assertion. Later checks did not run. No Haxeon issue was found. Automatic cell acceptance remains pending.
 
 - SM13 physical handling checkpoint: `materia.handling.project.json` opens a physical flat P1
   with side B upward, using the actual selected press grip and the mounted four-cup tool.
@@ -2879,8 +2879,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   (Humankit/Visionkit missing native outputs and their dependent actions, RobotKit core's
   missing `libnativekit.so`, and RobotKit MuJoCo's posed-tool identity assertion).
   The app builds 2405 current sources. Its default suite passes controller startup,
-  physical stock and the public handling check, then reproduces the exact recorded home
-  failure: q = -0.00010760531204600721 m, top = false at 3.099999999999978 s.
+  physical stock and the public handling check, then failed and stopped at the timed home assertion: q = -0.00010760531204600721 m, top = false at 3.099999999999978 s.
   Dedicated `app/haxeon.bending-handling-tests.json` builds and runs without an environment
   selector, exits 0 and prints `Bending handling tests passed`
   (`build/sm13-r0-public-build.log`, `build/sm13-r0-public-native.log`).
@@ -2899,6 +2898,60 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   exit 0). Full gate `sm13-r0-public-isolation` passes all five quick suites, preserves
   P1–P5/router/CoreXY summaries and reproduces the six recorded workspace failures.
   Its app builds 2415 sources, passes controller startup, physical stock and public
-  handling, then reproduces the identical timed-preview home failure:
+  handling, then failed and stopped at the timed home assertion:
   q = -0.00010760531204600721 m, top = false at 3.099999999999978 s.
   No new implementation beyond this R0 correction is committed at this checkpoint.
+
+- SM13R R0 timed-home regression diagnosis (2026-10-13): the assertion originated in
+  SM8b `6bffdf03c`, but that commit's archived full app log and summary pass it
+  (`sm8b-assembled-press-full-sm-s-app.log`, `sm-suite-sm8b-assembled-press-full.txt`: project-source exit 0).
+  SM10 and SM11 archived app runs also pass. SM12 `f28178ac7` changed hydraulic
+  targets from soft velocity control to flow control, whose zero-flow closure immediately
+  resists displacement. The full SM12 app runtime was skipped after a compilation failure;
+  the old preview schedule was not revalidated. Later SM13 full gates are failed gates,
+  not baseline passes, and do not cover checks after the uncaught home assertion.
+  The measured ram reaches the top stop at about 2.50 s and compresses it to -0.360119 mm.
+  After neutral valve closure it recovers slowly: -0.147073 mm at 2.90 s, -0.107605 mm
+  with top false at the old 3.10 s completion, and -0.092144 mm with top true at 3.20 s.
+  This is finite compliant-stop recovery slowed by closed hydraulic flow, not insufficient
+  return travel, a CAD/switch-coordinate disagreement or a permanent follower/counterbalance hold.
+  `PressBrakePreview` now declares a 0.5 s neutral settling allowance, covering the measured
+  0.30 s recovery with 0.20 s margin. Return flow, pressures, nominal travel, switch window,
+  hysteresis and the 0.2 mm endpoint assertion are unchanged. Only the empty timed preview
+  gains 0.30 s per cycle; the P1–P5 planned cycle times do not change. Investigative extended-dwell
+  run `build/sm13-r0-home-settling.log` passes the original home and lifecycle checks;
+  the final 0.5 s schedule also passes (`build/sm13-r0-home-fixed.log`, exit 0).
+  All five quick stages of `sm13-r0-home-recovery` pass; P1–P5/router/CoreXY
+  engineering summaries are unchanged (`build/sm13-r0-home-engineering-compare.log`).
+  Full workspace exits 1 after 1950 s with six failed/blocked actions: Humankit-sim
+  and VisionKit native builds omit their declared outputs (two dependent tests blocked),
+  RobotKit core cannot load `libnativekit.so`, and RobotKit MuJoCo fails the existing
+  posed-tool-piece identity assertion. These match earlier workspace logs and remain
+  explicitly blocked by those causes; this is a failed full gate. The app build exits 0;
+  complete default project-source execution exits 0 and reaches the final background-launch
+  check. Every check after home ran; no later assertion failed. Temporary traces are removed.
+  The unfinished, uncommitted SM13 cell acceptance invocation is held out of the default
+  suite until SM13 is ready; all committed checks, including those after home, stay enabled.
+
+- R0 follow-up numeric audit: the closed hydraulic-sheet fixture still takes 54 samples and
+  passes its original 0.1 degree native-angle check. Its released angle is now
+  1.5749796574685133 rad (previously 1.5747493789739504), and minimum ram travel is
+  -0.38716364062847103 mm (previously -0.3930741624020777). A controlled native comparison
+  using the exact nine pre-`73f06fc26` SimKit files reproduces both previous values exactly
+  (`build/sm13-r0-sheet-previous-carriers.log`); the current carrier implementation produces
+  both new values (`build/sm13-r0-sheet-current-window.log`). The difference comes from R0's
+  intended per-substep kinematic carrier update: physical sheet patches follow their carriers
+  within each physics step, changing contact loading slightly. An independent old/new finger
+  switch-window comparison gives identical results (`build/sm13-r0-sheet-old-window.log`),
+  ruling that pending SM13 change out. The home dwell affects only the empty timed fixture.
+  The release difference is 0.0132 degrees and the minimum-ram difference is 0.00591 mm;
+  pressure, material model and physical tolerances are unchanged. The current native
+  implementation is restored after comparison; no earlier physics or sensor implementation
+  is retained as a workaround.
+
+- The completed source gate's belt-router diagnosis (1.755 mm, line 252/op 9, 128 plans,
+  56 flagged, 62 accuracy diagnoses and zero stalls) matches the earlier
+  `sm-rebase-app-final-runtime.log` exactly. It also stays identical under the pre-R0
+  native carrier comparison (`build/sm13-r0-belts-previous-carriers.log`), so it is not
+  a new R0 change. The earlier 38601ac61-era 1.758 mm result belongs to the prior main
+  integration. No CNC tolerance or test was changed.
