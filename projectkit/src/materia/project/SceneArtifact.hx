@@ -14,6 +14,9 @@ import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.units.LengthUnit;
 import materia.project.SceneArtifactSuction.SuctionModels;
+import materia.project.SceneArtifactBend;
+import materia.project.SceneArtifactBend.SceneArtifactRegrip;
+import materia.project.SceneArtifactBend.SceneArtifactPressBending;
 
 typedef SceneArtifactFaceRange = {
 	var faceIndex:Int;
@@ -145,6 +148,7 @@ typedef SceneArtifactProjectMotion = {
   @:id(3) var clampTravelMm:Float;
   @:id(4) var depthTravelMm:Float;
   @:id(5) var withdrawalMm:Float;
+  @:id(6) var station:String;
 }
 
 /** Runtime bindings are authored semantic ids; geometry supplies each program step. */
@@ -162,6 +166,7 @@ typedef SceneArtifactProjectMotion = {
   /** Explicit simulation unloading criterion, not a chamber-pressure measurement. */
   @:id(11) var releaseTravelMm:Float;
   @:id(12) var releaseClosingForceN:Float;
+  @:id(13) @:optional var bending:SceneArtifactPressBending;
 }
 
 @:wire typedef SceneArtifactBeltVisual = {
@@ -547,26 +552,28 @@ enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 	/** Requested part heading in world radians; omission leaves tool spin free. */
 	@:id(5) @:optional var yaw:Float;
 	/** Requested handling-tool roll about world +Z in radians; independent of part heading. */
-	@:optional var toolYaw:Float;
-	@:optional var weld:SceneArtifactWeld;
+	@:id(6) @:optional var toolYaw:Float;
+	@:id(7) @:optional var weld:SceneArtifactWeld;
 	@:id(18) @:optional var screw:SceneScrewInvocation.ScrewInvocation;
-	@:optional var joints:Array<SceneArtifactJointTarget>;
-	@:optional var contactWork:SceneContactRegistration.SceneContactWork;
-	@:optional var signal:SceneArtifactMissionSignal;
-	@:optional var waitFor:SceneArtifactMissionWait;
-	@:optional var poses:Array<SceneArtifactMissionWaypoint>;
+	@:id(8) @:optional var joints:Array<SceneArtifactJointTarget>;
+	@:id(9) @:optional var contactWork:SceneContactRegistration.SceneContactWork;
+	@:id(10) @:optional var signal:SceneArtifactMissionSignal;
+	@:id(11) @:optional var waitFor:SceneArtifactMissionWait;
+	@:id(12) @:optional var poses:Array<SceneArtifactMissionWaypoint>;
 	/** Simulation-time deadline for an asynchronous handling or motion step. */
 	@:id(13) @:optional var timeoutSeconds:Float;
 	/** Cartesian pickup/place approach height in metres. */
 	@:id(14) @:optional var approachDistance:Float;
 	/** Logical tool channel used when a robot has more than one handling tool. */
-	@:optional var tool:String;
+	@:id(15) @:optional var tool:String;
 	/** Physical changer identity selected by a `changeTool` step. */
 	@:id(19) @:optional var targetToolId:String;
 	/** Tool rotation in the robot-root frame, as an explicit xyzw quaternion. */
 	@:id(16) @:optional var toolRotation:Array<Float>;
 	/** Pickup/place approach in the robot-root frame, as a unit vector. */
 	@:id(17) @:optional var approachAxis:Array<Float>;
+	@:id(20) @:optional var bend:SceneArtifactBend;
+	@:id(21) @:optional var regrip:SceneArtifactRegrip;
 }
 
 /** Absolute mechanical joint position, in radians or metres. */
@@ -1143,6 +1150,7 @@ class SceneArtifact {
         }
       }
       for (step in press.steps) {
+        if (step.station == null || step.station.length == 0) throw "Press program step needs an installed station identity";
         for (value in [step.gaugeXmm, step.gaugeRmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm])
           if (!finite(value) || value < 0) throw "Press program coordinates must be finite and nonnegative";
         if (step.depthTravelMm <= step.clampTravelMm || step.clampTravelMm <= press.positionToleranceMm ||
@@ -1164,6 +1172,13 @@ class SceneArtifact {
         for (id in [press.topSwitch].concat(press.fingerSwitches))
           if (matches[0].sensors.indexOf(id) < 0) throw 'Press controller does not own switch "$id"';
       } else if (press.controllerId != null) throw "Press controller binding names an absent cabinet";
+      var bending = press.bending;
+      if (bending != null) {
+        SceneBending.validatePress(bending, at -> frameExists(definition, at), id -> occurrences.indexOf(id) >= 0);
+        for (step in press.steps)
+          if ([for (station in bending.stations) if (station.id == step.station) station].length != 1)
+            throw 'Press program station "${step.station}" has no unique installed process binding';
+      }
     }
     var digital = motion.digitalProgram;
     if (digital != null) {
@@ -1965,6 +1980,15 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 			fail("physical screw engagement needs an explicit positive thread stiffness");
 	}
 
+	static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
+		if (place == null || definition == null) return false;
+		var occurrence = [for (item in definition.occurrences) if (item.id == place.occurrence) item];
+		if (occurrence.length != 1) return false;
+		for (component in definition.definitions) if (component.id == occurrence[0].definition)
+			for (connector in component.connectors) if (connector.name == place.connector) return true;
+		return false;
+	}
+
 	static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
 		materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,mission,data);
 		materia.project.SceneBlowFeed.SceneBlowFeeds.validate(mission.blowFeeds,mission,data);
@@ -2098,7 +2122,7 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		for (index in 0...mission.steps.length) {
 			var step = mission.steps[index];
 			if (step == null) fail('step $index is empty');
-			if ((step.toolRotation != null || step.approachAxis != null) && step.kind != "pick" && step.kind != "place")
+			if ((step.toolRotation != null || step.approachAxis != null) && step.kind != "pick" && step.kind != "place" && step.kind != "regrip")
 				fail('step $index has handling orientation on another step kind');
 			var rotation = step.toolRotation;
 			if (rotation != null) {
@@ -2128,22 +2152,24 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 			if (step.timeoutSeconds != null &&
 				(!finite(step.timeoutSeconds) || step.timeoutSeconds <= 0 || step.timeoutSeconds > 3600))
 				fail('step $index needs a finite timeout between 0 and 3600 seconds');
-			if (step.approachDistance != null && step.kind != "pick" && step.kind != "place")
+			if (step.approachDistance != null && step.kind != "pick" && step.kind != "place" && step.kind != "regrip")
 				fail('step $index can set a handling approach only for pick or place');
 			if (step.approachDistance != null &&
 				(!finite(step.approachDistance) || step.approachDistance <= 0 || step.approachDistance > 1))
 				fail('step $index needs a finite handling approach between 0 and 1 metre');
-			if (step.tool != null && step.kind != "pick" && step.kind != "place")
+			if (step.tool != null && step.kind != "pick" && step.kind != "place" && step.kind != "bend" && step.kind != "regrip")
 				fail('step $index can select a tool only for pick or place');
 			if (step.targetToolId != null && step.kind != "changeTool")
 				fail('step $index can select a physical tool identity only with changeTool');
 			if (step.toolYaw != null && step.kind != "pick" && step.kind != "place")
 				fail('step $index can set a tool yaw only for pick or place');
+			if (step.bend != null && step.kind != "bend") fail('step $index has bend data on another step kind');
+			if (step.regrip != null && step.kind != "regrip") fail('step $index has regrip data on another step kind');
 			switch step.kind {
 				case "goTo":
 					if (data.mobileBase == null) fail('step $index drives, but the assembly has no mobile base');
 					if (!finiteFloorPose(step.pose)) fail('step $index needs a finite pose');
-				case "pick" | "place":
+				case "pick" | "place" | "regrip":
 					handles = true;
 					if (step.yaw != null && !finite(step.yaw)) fail('step $index needs a finite yaw');
 					if (step.toolYaw != null && !finite(step.toolYaw)) fail('step $index needs a finite tool yaw');
@@ -2159,6 +2185,37 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 							fail('step $index needs an active changer tool that can handle parts');
 						else if (step.tool != null && step.tool != selected.channel)
 							fail('step $index selects handling channel "${step.tool}" while physical tool "${activeToolId}" exposes "${selected.channel}"');
+					}
+					if (step.kind == "regrip") {
+						var regrip = step.regrip;
+						if (regrip == null || data.sheets == null) fail('step $index needs a physical stock regrip definition');
+						else {
+							if (!exists(regrip.toolFrame)) fail('step $index names no mounted regrip datum');
+							var selected = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+							if (selected.length != 1 || regrip.toolFrame.occurrence != selected[0].contact.occurrence)
+								fail('step $index regrip datum must belong to one selected tool contact carrier');
+							var stocks = [for (stock in data.sheets) if (stock.occurrence == regrip.stock) stock];
+							if (stocks.length != 1) fail('step $index names no unique regrip stock');
+							else SceneBending.validateRegrip(regrip, stocks[0]);
+						}
+					}
+				case "bend":
+					handles = true; requiresRobotController(index);
+					var bend = step.bend, motion = data.machineMotion;
+					var press = motion == null ? null : motion.pressBrake;
+					if (bend == null || data.sheets == null || press == null || press.bending == null)
+						fail('step $index needs physical stock and an installed press process binding');
+					else {
+						if (!exists(step.at)) fail('step $index names no mounted bend tool frame');
+						var tools = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+						if (tools.length != 1) fail('step $index needs one selected handling tool');
+						else if (step.at != null && step.at.occurrence != tools[0].contact.occurrence)
+							fail('step $index bend frame must belong to its selected tool contact carrier');
+						if (press.controllerId == null || press.controllerId == mission.controllerId)
+							fail('step $index needs a distinct press controller');
+						var stocks = [for (stock in data.sheets) if (stock.occurrence == bend.stock) stock];
+						if (stocks.length != 1) fail('step $index names no unique physical bend stock');
+						else SceneBending.validateBend(bend, stocks[0], press.steps.length);
 					}
 				case "moveJoints":
 					if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');

@@ -104,6 +104,10 @@ class PressLightCurtain extends MachineComponent {
  * Joint Y1/Y2 values are downward ram travel; backgauge X is distance behind the punch line.
  */
 class PressBrake extends MachineAssembly implements PressGeometrySource {
+	public static inline final STROKE_MM:Float = 100;
+	/** Reference flow setup: 80 mm tool gap, 1.5 mm stock and 10 mm approach clearance. */
+	public static function referencePhaseSpeeds():CylinderPhaseSpeeds
+		return new CylinderPhaseSpeeds(STROKE_MM, 80, 8, 70, 68.5);
 	/** Assumed hard-cap deflection allowance at maximum no-load flow speed, in millimetres. */
 	public static inline var RAM_STOP_DEFLECTION_MM:Float = 0.05;
 
@@ -115,7 +119,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	public final bedLength:Float = 1600;
 	public final bedHeight:Float = 800;
 	public final openHeight:Float = 320;
-	public final stroke:Float = 100;
+	public final stroke:Float = STROKE_MM;
 	public final throat:Float = 230;
 	public final capacityN:Float = 40 * 1000 * 9.80665;
 	public final gaugeWidth:Float = 800;
@@ -153,9 +157,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 			throw "Manual finger spacing must separate both fingers and keep them on the backgauge carrier";
 		this.fingerHalfSpacing = fingerHalfSpacing;
 		cylinder = new HydraulicCylinder(160, 100, stroke);
-		// Reference setup: 80 mm open tool gap, 1.5 mm blank and 10 mm approach clearance.
-		// Other setups supply their own explicit change travel; thickness is never inferred.
-		phaseSpeeds = phases == null ? new CylinderPhaseSpeeds(stroke, 80, 8, 70, 68.5) : phases;
+		phaseSpeeds = phases == null ? referencePhaseSpeeds() : phases;
 		if (Math.abs(phaseSpeeds.stroke - stroke) > 1e-6) throw "Press flow setup must match the ram stroke";
 		supplyPressurePa = capacityN / (2 * cylinder.pistonArea());
 		var punch = ToolingCatalogue.straight(), die = ToolingCatalogue.dies()[1];
@@ -270,9 +272,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 					overtravel: GaugeFinger.OVERTRAVEL});
 			setPassive(joint);
 			setJointStop(joint, GaugeFinger.stopResponse());
-			addSwitch('$id-contact', joint,
-				{lower: -GaugeFinger.SWITCH_WINDOW, upper: 0,
-					velocity: null, effort: null}, GaugeFinger.SWITCH_HYSTERESIS);
+			addSwitch('$id-contact', joint, GaugeFinger.contactWindow(), GaugeFinger.SWITCH_HYSTERESIS);
 			bindSwitchSource('$id-contact', id, "contact");
 		}
 	}

@@ -88,7 +88,7 @@ class ServoSession {
    * as at rest.
    */
   public function new(robot:Robot, manipulator:Manipulator, ?controlPeriod:Float = 0.01, ?damping:Float = 1e-3,
-      ?restVelocity:Float = 1e-4, ?plans:ServoPlanOptions) {
+      ?restVelocity:Float = 1e-4, ?plans:ServoPlanOptions, ?angularLength:Float = 1.0) {
     if (robot == null || manipulator == null) throw "Servo session requires a robot and a manipulator";
     if (!(controlPeriod > 0.0) || !Math.isFinite(controlPeriod)) throw "Servo control period must be positive";
     this.controlPeriod = controlPeriod;
@@ -96,7 +96,7 @@ class ServoSession {
     this.manipulator = manipulator;
     planCheck = new PlanCheck(manipulator.robot, [for (joint in manipulator.robot.joints) joint.id]);
     this.restVelocity = restVelocity;
-    servo = new ManipulatorServo(manipulator, damping);
+    servo = new ManipulatorServo(manipulator, damping, angularLength);
     indices = manipulator.jointIndices();
     commanded = [for (_ in indices) 0.0];
     if (plans != null && !robot.capabilities().execution.plans)

@@ -21,8 +21,11 @@ struct QpStep::Impl {
         : qp(Eigen::Index(width), 0, 0, true, proxsuite::proxqp::HessianType::Dense,
              proxsuite::proxqp::DenseBackend::PrimalDualLDLT),
           hessian(width, width), gradient(width), lower(width), upper(width) {
-        qp.settings.initial_guess = proxsuite::proxqp::InitialGuessStatus::WARM_START_WITH_PREVIOUS_RESULT;
         qp.settings.verbose = false;
+        // Feasibility and stationarity alone do not establish complementarity.
+        qp.settings.check_duality_gap = true;
+        qp.settings.eps_duality_gap_abs = 1e-12;
+        qp.settings.eps_duality_gap_rel = 0;
     }
 };
 
@@ -38,21 +41,28 @@ struct QpStep::Rows {
         rows = m;
         qp = std::make_unique<dense::QP<double>>(n, 0, m, true, proxsuite::proxqp::HessianType::Dense,
                                                   proxsuite::proxqp::DenseBackend::PrimalDualLDLT);
-        qp->settings.initial_guess = proxsuite::proxqp::InitialGuessStatus::WARM_START_WITH_PREVIOUS_RESULT;
         qp->settings.verbose = false;
+        // Avoid accepting interior steps whose active-bound multipliers remain nonzero.
+        qp->settings.check_duality_gap = true;
+        qp->settings.eps_duality_gap_abs = 1e-12;
+        qp->settings.eps_duality_gap_rel = 0;
         initialized = false;
     }
 
     int32_t run(const Eigen::MatrixXd &h, const Eigen::VectorXd &g, const Eigen::MatrixXd &c,
                 const Eigen::VectorXd &l, const Eigen::VectorXd &u, const Eigen::VectorXd &lbox,
                 const Eigen::VectorXd &ubox, double tolerance, uint32_t max_iterations, uint32_t &iterations) {
+        qp->settings.initial_guess = initialized
+            ? proxsuite::proxqp::InitialGuessStatus::COLD_START_WITH_PREVIOUS_RESULT
+            : proxsuite::proxqp::InitialGuessStatus::EQUALITY_CONSTRAINED_INITIAL_GUESS;
         qp->settings.eps_abs = tolerance;
         qp->settings.max_iter = Eigen::Index(max_iterations);
         if (!initialized) {
             qp->init(h, g, proxsuite::nullopt, proxsuite::nullopt, c, l, u, lbox, ubox);
             initialized = true;
         } else {
-            qp->update(h, g, proxsuite::nullopt, proxsuite::nullopt, c, l, u, lbox, ubox);
+            // The task Hessian and row scaling change with the current configuration.
+            qp->update(h, g, proxsuite::nullopt, proxsuite::nullopt, c, l, u, lbox, ubox, true);
         }
         qp->solve();
         iterations += uint32_t(qp->results.info.iter);
@@ -85,15 +95,20 @@ QpStep::Outcome QpStep::solve(const double *jacobian, uint32_t rows, const doubl
         s.lower[i] = std::isfinite(lower[i]) ? lower[i] : -infinite;
         s.upper[i] = std::isfinite(upper[i]) ? upper[i] : infinite;
     }
+    // A changed task needs fresh factorization and scaling, while retaining the
+    // previous solution as a guess. The first solve has no previous result.
+    s.qp.settings.initial_guess = s.initialized
+        ? proxsuite::proxqp::InitialGuessStatus::COLD_START_WITH_PREVIOUS_RESULT
+        : proxsuite::proxqp::InitialGuessStatus::EQUALITY_CONSTRAINED_INITIAL_GUESS;
     s.qp.settings.eps_abs = tolerance;
     s.qp.settings.max_iter = Eigen::Index(max_iterations);
     if (!s.initialized) {
         s.qp.init(s.hessian, s.gradient, proxsuite::nullopt, proxsuite::nullopt, proxsuite::nullopt,
-                  proxsuite::nullopt, proxsuite::nullopt, s.lower, s.upper);
+                  proxsuite::nullopt, proxsuite::nullopt, s.lower, s.upper, true);
         s.initialized = true;
     } else {
         s.qp.update(s.hessian, s.gradient, proxsuite::nullopt, proxsuite::nullopt, proxsuite::nullopt,
-                    proxsuite::nullopt, proxsuite::nullopt, s.lower, s.upper);
+                    proxsuite::nullopt, proxsuite::nullopt, s.lower, s.upper, true);
     }
     s.qp.solve();
     const auto &results = s.qp.results;

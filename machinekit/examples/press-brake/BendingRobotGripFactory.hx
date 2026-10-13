@@ -14,15 +14,17 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 	final ready:Array<Float>;
 	final baseFromPress:Transform3;
 	final gripFromTcp:Transform3;
+	final fixtures:Null<collisionkit.CollisionDescription>;
 	final checks:Array<BendingRobotGripCheck> = [];
 	public function new(mounted:EndEffector, arm:Manipulator, ready:Array<Float>,
-			baseFromPress:Transform3, gripFromTcp:Transform3) {
+			baseFromPress:Transform3, gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription) {
 		this.mounted = mounted; this.arm = arm; this.ready = ready.copy();
 		this.baseFromPress = baseFromPress; this.gripFromTcp = gripFromTcp;
+		this.fixtures = fixtures;
 	}
 	public function create(press:PressGeometry, patch:GeometricGripCheck):GripCheck {
 		var check = new BendingRobotGripCheck(new BendingToolGripCheck(press, patch, mounted),
-			press, arm, ready, baseFromPress, gripFromTcp);
+			press, arm, ready, baseFromPress, gripFromTcp, fixtures);
 		checks.push(check);
 		return check;
 	}

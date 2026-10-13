@@ -622,7 +622,8 @@ class ApplicationSimulation {
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.inputFor(work.controllerId),
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId), null,
           virtualWelder || virtualNutrunner ? MissionPlayer.ARM_ACCELERATION * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE
-            : MissionPlayer.ARM_ACCELERATION, candidatePower, drivers, feeders, deliveries, candidateSheets);
+            : MissionPlayer.ARM_ACCELERATION, candidatePower, drivers, feeders, deliveries, candidateSheets,
+          candidateSignals == null || work.controllerId == null ? null : candidateSignals.valueOutputFor(work.controllerId));
         candidateMissions.push(player);
         // A program that welds lays the weld metal as its welder deposits it.
         if (welds) {

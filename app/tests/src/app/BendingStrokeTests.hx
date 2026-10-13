@@ -1,0 +1,124 @@
+package app;
+
+import BendingPartPlan;
+import NativeKitSim;
+import cadkit.sheetmetal.ManufacturedSheetState;
+import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.process.AirBending;
+import cadkit.modeling.Location;
+import machinekit.pressbrake.SimulatedSheet;
+import machinekit.pressbrake.SimulatedSheetStroke;
+import machinekit.pressbrake.planning.BendOrientation;
+import machinekit.pressbrake.planning.PressGeometry;
+import machinekit.pressbrake.planning.PressSheetPose;
+import machinekit.pressbrake.planning.SheetGrip;
+import nativekit.scene.Scene;
+import nativekit.sim.MotionType;
+import nativekit.sim.MujocoSimWorld;
+import nativekit.sim.SimPose;
+import nativekit.sim.SimSession;
+import nativekit.sim.SimShape;
+import processkit.tool.PressBrakeDevice.PressBrakeFeedback;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Quat;
+
+/** A scripted contact image isolates stroke ownership and sheet physics from the cell's real registration test. */
+class BendingStrokeTests {
+  public static function main():Void {
+    var reference = new BendingPartPlan(1), source = reference.sheet, bend = source.bends()[0];
+    var press = PressGeometry.of(reference.press), station = press.stations()[0];
+    var tooling = press.installedStation(station.id).processTooling(), orientation = new BendOrientation(true, false, 0);
+    var setup = switch reference.plan() {
+      case Planned(program): program.steps()[0].setup;
+      case _: throw "Contact-frame check needs the reference part's geometric bend program";
+    };
+    var plannedContact = setup.stroke()[0];
+    var physicalContact = PressSheetPose.manufactured(source, new ManufacturedSheetState(source.flat()), bend.id,
+      tooling, press.station(setup.station), setup.orientation);
+    for (wall in source.walls()) {
+      var planned = transform(plannedContact.wall(wall.id)), physical = transform(physicalContact.wall(wall.id));
+      near(planned.translation.sub(physical.translation).norm(), 0, 0.00005,
+        "Planned preparation and physical contact must use the same initial wall pose");
+      near(planned.rotation.angularDistance(physical.rotation), 0, 0.0001,
+        "Planned preparation and physical contact must use the same wall rotation");
+    }
+    var process = new AirBending().predict(source.material, tooling, bend.angle, bend.edgeA.span.length());
+    var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
+    var session = new SimSession(scene, world.nativeHandle());
+    var carrier = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new SimPose(0, 0, -0.1));
+    var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
+    if (found.status != 0) throw "Stroke check lost its physical carrier";
+    var stock = SimulatedSheet.atContact(session, source, new ManufacturedSheetState(source.flat()),
+      bend.id, tooling, station, orientation, Transform3.identity(), 7850);
+    var grip = new SheetGrip(source.walls()[0].id, new Point2(9, 9), true);
+    var gripFromTcp = new Transform3(new Vec3(0.003, -0.007, 0.0001),
+      Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.2));
+    var stroke = new SimulatedSheetStroke(source, stock, bend.id, tooling, station, orientation,
+      Transform3.identity(), Transform3.identity(), found.out_body, grip, gripFromTcp, 0.00005, 0.0001);
+    var initial = PressSheetPose.manufactured(source, stock.state(), bend.id, tooling, station, orientation);
+    var gap = station.openTipHeight - station.dieTopHeight;
+    var waiting = stroke.atRamPosition(gap + initial.depth - 0.05);
+    var contactTcp = stroke.contactGripPose().compose(gripFromTcp);
+    near(waiting.translation.sub(contactTcp.translation).norm(), 0, 0.00005,
+      "Clamp acknowledgement before physical contact keeps the free flat grip target");
+    stroke.update(feedback(gap + initial.depth, false), true, false);
+    if (stroke.heldByPress() || session.objectCarrier(stock.root).rawValue() != 0)
+      throw "Ram travel alone must not transfer the stock without a tool-contact observation";
+    stroke.update(feedback(gap + initial.depth, false), false, true);
+    if (stroke.heldByPress()) throw "Tool contact without an active loading request must not start a stroke";
+    var worst = 0.0;
+    for (i in 0...101) {
+      var angle = process.loadedAngle * i / 100;
+      var actual = new ManufacturedSheetState(source.flat()).set(bend.id, angle);
+      var pose = PressSheetPose.manufactured(source, actual, bend.id, tooling, station, orientation);
+      stroke.update(feedback(gap + pose.depth, false), true, true);
+      var stepped = session.step();
+      if (!stroke.heldByPress() || session.objectCarrier(stock.root).rawValue() != found.out_body.rawValue())
+        throw "A registered contact stroke must retain motion ownership on its press carrier";
+      near(stock.measuredAngle(bend.id), angle, Math.PI / 1800, "Measured depth drives the physical bend within 0.1 degrees");
+      var predicted = stroke.atRamPosition(gap + pose.depth);
+      var measuredTcp = stock.wallFrame(grip.wall).compose(transform(grip.localFrame(source))).compose(gripFromTcp);
+      worst = Math.max(worst, predicted.translation.sub(measuredTcp.translation).norm());
+      near(predicted.rotation.angularDistance(measuredTcp.rotation), 0, 0.0001, "Measured held-tool rotation follows the same physical stock");
+    }
+    if (worst > 0.00005) throw 'Physical stroke and its follow target disagree by $worst m';
+    var loaded = stock.measuredAngle(bend.id);
+    stroke.update(feedback(gap + initial.depth, false), false, true);
+    var held = session.step();
+    near(stock.measuredAngle(bend.id), loaded, Math.PI / 1800, "Opening holds the loaded shape until measured decompression");
+    stroke.update(feedback(gap + initial.depth, true), false, true);
+    var released = stroke.releasedAngle;
+    if (released == null || !stroke.released() || stroke.heldByPress()) throw "Measured decompression must release exactly one stroke";
+    var releasedPose = stroke.releasedGripPose(), afterRelease = session.step();
+    var releasedTcp = stock.wallFrame(grip.wall).compose(transform(grip.localFrame(source))).compose(gripFromTcp);
+    near(releasedPose.translation.sub(releasedTcp.translation).norm(), 0, 0.00005, "Released target follows the actual root and rebuilt stock state");
+    near(stock.measuredAngle(bend.id), released, Math.PI / 1800, "Native stock carries its actual released angle");
+    near(released, bend.angle, Math.PI / 1800, "Nominal unloading agrees with the actual stock's process");
+    stroke.update(feedback(0, true), false, false);
+    if (stroke.releasedAngle != released) throw "A repeated decompression image must not release or rebuild the stock again";
+
+    var displaced = SimulatedSheet.atContact(session, source, new ManufacturedSheetState(source.flat()),
+      bend.id, tooling, station, orientation, new Transform3(new Vec3(0.001, 0, 0), Quat.identity()), 7850);
+    var unregistered = new SimulatedSheetStroke(source, displaced, bend.id, tooling, station, orientation,
+      Transform3.identity(), Transform3.identity(), found.out_body, grip, Transform3.identity(), 0.00005, 0.0001);
+    var rejected = false;
+    try unregistered.update(feedback(gap + initial.depth, false), true, true)
+    catch (error:SheetDiagnosis) { if (error.code != "press.sheet-registration") throw error; rejected = true; }
+    if (!rejected || session.objectCarrier(displaced.root).rawValue() != 0)
+      throw "Misregistered stock must fail without snapping to the press or transferring ownership";
+    displaced.dispose(); stock.dispose(); session.dispose(); world.dispose(); scene.dispose();
+    Sys.println('Physical sheet stroke ownership and shared follow target passed: $worst m');
+  }
+  static function feedback(ram:Float, decompressed:Bool):PressBrakeFeedback
+    return new PressBrakeFeedback(false, true, false, !decompressed, false, decompressed, false, 0, ram, true, true);
+  static function near(actual:Float, expected:Float, tolerance:Float, message:String):Void {
+    if (Math.abs(actual - expected) > tolerance) throw '$message: $actual / $expected';
+  }
+  static function transform(location:Location):Transform3 {
+    var plane = location.plane, p = plane.origin, x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    return new Transform3(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
+      Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
+  }
+}

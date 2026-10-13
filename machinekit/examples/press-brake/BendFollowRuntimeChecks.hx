@@ -16,6 +16,12 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import motionkit.event.EventValue;
+import processkit.pressbrake.PressBrakeChannels;
+import processkit.tool.PressBrakeDevice;
+import processkit.skill.BendRunner;
+import processkit.skill.BendRunner.BendRunnerSettings;
 
 /** Known reachable poses isolate streamed follow control from sheet contact and collision planning. */
 private class ReachableFollowTarget implements BendFollowTarget {
@@ -30,7 +36,9 @@ private class ReachableFollowTarget implements BendFollowTarget {
 
 /** Actual assembled cobot runtime: tracking, stationary readings and a streamed stop. */
 class BendFollowRuntimeChecks {
-	public static function main():Void {
+	public static function main():Void run(false);
+	/** A wire fixture tests the robot-side handshake separately from physical finger contact. */
+	public static function run(withRunner:Bool):Void {
 		BendFollowChecks.run();
 		BendingVacuumToolChecks.run();
 		PressBrakeDeviceChecks.run();
@@ -99,7 +107,100 @@ class BendFollowRuntimeChecks {
 		}
 		if (!stopped) throw "Follow execution stream did not brake to rest";
 		follow.dispose();
+		if (withRunner) checkRunner(robot, arm, harness, tick, blueprint.revision, blueprint.calibrationRevision);
 		harness.dispose();
 		trace('Bend follow runtime passed: maximum deviation ${worst * 1000} mm');
+	}
+
+	static function checkRunner(robot:SimulatedRobot, arm:Manipulator, harness:SimulationHarness,
+			initialTick:Int, revision:Int, calibrationRevision:Int):Void {
+		var input = new Map<String, EventValue>(), output = new Map<String, EventValue>();
+		for (id in [PressBrakeChannels.READY, PressBrakeChannels.BACKGAUGE_IN_POSITION,
+			PressBrakeChannels.AT_TOP, PressBrakeChannels.CLAMPING, PressBrakeChannels.AT_BOTTOM,
+			PressBrakeChannels.DECOMPRESSED, PressBrakeChannels.FINGER_LEFT, PressBrakeChannels.FINGER_RIGHT,
+			PressBrakeChannels.ALARM]) input.set(id, Digital(false));
+		input.set(PressBrakeChannels.ALARM_CODE, Analog(0));
+		input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
+		var device = new PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
+		var measured = robot.snapshot(), q = [for (index in arm.jointIndices()) measured.positions.get(index)];
+		var runner = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
+			new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+			new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.003, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
+			() -> true, () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
+			new Transform3(arm.tcpPose(q).translation.add(new Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation));
+		var clock = [initialTick];
+		function step():Void {
+			var status = runner.update(robot.snapshot(), 0.01);
+			switch status { case Failed(reason): throw 'Bend runner wire fixture: $reason'; case _: }
+			harness.step(Int64.ofInt(++clock[0]));
+		}
+		function digital(id:String):Bool return switch output.get(id) {
+			case Digital(value): value;
+			case _: throw 'Bend runner did not write the declared digital request "$id"';
+		};
+		runner.start();
+		for (_ in 0...5) step();
+		if (runner.registeredTravelMetres != 0 || digital(PressBrakeChannels.REQUEST_STROKE))
+			throw "Bend runner must wait for measured press readiness before creeping";
+		for (id in [PressBrakeChannels.READY, PressBrakeChannels.BACKGAUGE_IN_POSITION,
+			PressBrakeChannels.AT_TOP, PressBrakeChannels.DECOMPRESSED, PressBrakeChannels.FINGER_LEFT]) input.set(id, Digital(true));
+		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true));
+		step(); step();
+		if (digital(PressBrakeChannels.REQUEST_STROKE))
+			throw "Finger feedback must not request a stroke before the measured lowering target settles";
+		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(false));
+		for (_ in 0...50) step();
+		if (runner.registeredTravelMetres <= 0 || digital(PressBrakeChannels.REQUEST_STROKE))
+			throw "One finger contact must keep the robot creeping without requesting a stroke";
+		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true)); step();
+		if (!digital(PressBrakeChannels.REQUEST_STROKE)) throw "Both finger contacts must request the configured stroke";
+		switch output.get(PressBrakeChannels.PROGRAM_STEP) {
+			case Analog(value): if (value != 2) throw "Bend runner changed the configured program step";
+			case _: throw "Bend runner did not write the program-step analog request";
+		}
+		input.set(PressBrakeChannels.READY, Digital(false));
+		input.set(PressBrakeChannels.AT_TOP, Digital(false));
+		input.set(PressBrakeChannels.DECOMPRESSED, Digital(false));
+		input.set(PressBrakeChannels.CLAMPING, Digital(true)); step();
+		if (digital(PressBrakeChannels.REQUEST_STROKE)) throw "Measured clamping must consume the stroke request";
+		for (i in 0...100) { input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(i * 0.02)); step(); }
+		input.set(PressBrakeChannels.AT_BOTTOM, Digital(true)); step();
+		if (!digital(PressBrakeChannels.REQUEST_OPEN)) throw "Measured bottom must request press opening";
+		for (_ in 0...20) step();
+		switch runner.status() { case Running: case _: throw "Bend runner finished before measured decompression"; }
+		input.set(PressBrakeChannels.DECOMPRESSED, Digital(true));
+		input.set(PressBrakeChannels.CLAMPING, Digital(false));
+		input.set(PressBrakeChannels.AT_BOTTOM, Digital(false));
+		for (_ in 0...20) step();
+		switch runner.status() { case Running: case _: throw "Bend runner finished before measured top"; }
+		input.set(PressBrakeChannels.AT_TOP, Digital(true));
+		input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
+		for (_ in 0...200) { step(); switch runner.status() { case Succeeded: break; case _: } }
+		switch runner.status() { case Succeeded: case _: throw "Bend runner did not finish its streamed brake at measured top"; }
+		if (digital(PressBrakeChannels.REQUEST_OPEN) || !digital(PressBrakeChannels.HOLDING)
+			|| !digital(PressBrakeChannels.SAFETY_READY) || runner.maximumDeviationMetres >= 0.001)
+			throw "Bend runner lost its held stock, safe image or submillimetre follow at completion";
+		for (id in [PressBrakeChannels.READY, PressBrakeChannels.BACKGAUGE_IN_POSITION,
+			PressBrakeChannels.AT_TOP, PressBrakeChannels.DECOMPRESSED]) input.set(id, Digital(true));
+		input.set(PressBrakeChannels.FINGER_LEFT, Digital(false));
+		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(false));
+		var missingContact = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
+			new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+			new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.00001, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
+			() -> true, () -> arm.tcpPose(q),
+			arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]));
+		missingContact.start();
+		for (_ in 0...4) {
+			var status = missingContact.update(robot.snapshot(), 0.01);
+			harness.step(Int64.ofInt(++clock[0]));
+		}
+		switch missingContact.status() {
+			case Failed(reason): if (reason.indexOf("creep bound") < 0) throw 'Missing contact failed for the wrong reason: $reason';
+			case _: throw "Missing finger contacts must fail at the explicit creep bound";
+		}
+		if (digital(PressBrakeChannels.REQUEST_STROKE) || digital(PressBrakeChannels.SAFETY_READY)
+			|| !digital(PressBrakeChannels.HOLDING))
+			throw "Registration failure must request a press hold while retaining the tool hold";
+		Sys.println("Bend runner wire fixture and native streamed follow passed");
 	}
 }

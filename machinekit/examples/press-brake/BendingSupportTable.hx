@@ -1,0 +1,39 @@
+import machinekit.assembly.MachineAssembly;
+import machinekit.milling.MillPanel;
+import machinekit.component.Solids;
+import materia.assembly.AssemblyFrames;
+
+/** Fabricated stock support with a clear underside and seats on its actual top plate. */
+class BendingSupportTable extends MachineAssembly {
+	public static inline final TOP_THICKNESS:Float = 10;
+	public static inline final LEG_SIZE:Float = 40;
+	public final width:Float;
+	public final depth:Float;
+	public final height:Float;
+
+	/** Dimensions and the stock-origin seat are table-local millimetres. */
+	public function new(width:Float, depth:Float, height:Float, seatX:Float, seatY:Float) {
+		super();
+		if (!Math.isFinite(width + depth + height + seatX + seatY) || width <= 0 || depth <= 0
+			|| height <= TOP_THICKNESS || Math.abs(seatX) > width / 2 || Math.abs(seatY) > depth / 2)
+			throw "Bending support needs positive dimensions and a stock seat on its top plate";
+		this.width = width; this.depth = depth; this.height = height;
+		var legHeight = height - TOP_THICKNESS;
+		addComponent("top", new MillPanel(width, depth, TOP_THICKNESS),
+			AssemblyFrames.translation(0, 0, legHeight));
+		addMemberConnector("top", "seat", AssemblyFrames.translation(seatX, seatY, TOP_THICKNESS));
+		var legWidth = Math.min(LEG_SIZE, width), legDepth = Math.min(LEG_SIZE, depth);
+		var centres:Array<{x:Float, y:Float}> = [];
+		// A narrow outfeed supports the root wall while the bent flange overhangs it.
+		if (width < 2 * LEG_SIZE || depth < 2 * LEG_SIZE) centres.push({x: 0.0, y: 0.0});
+		else for (x in [-1, 1]) for (y in [-1, 1])
+			centres.push({x: x * (width - legWidth) / 2, y: y * (depth - legDepth) / 2});
+		for (i in 0...centres.length) {
+			var point = centres[i], id = 'leg${i + 1}', seat = 'legSeat${i + 1}';
+			addComponent(id, new MillPanel(legWidth, legDepth, legHeight),
+				AssemblyFrames.translation(point.x, point.y, 0));
+			addMemberConnector("top", seat, Solids.axial(point.x, point.y, 0));
+			addMate('top-$id', "fixed", "top", seat, id, "top");
+		}
+	}
+}

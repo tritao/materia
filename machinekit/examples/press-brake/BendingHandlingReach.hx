@@ -2,6 +2,7 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetEvaluation;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
 import robotkit.manipulation.IkOptions;
@@ -13,9 +14,11 @@ import robotkit.spatial.Vec3;
 /** Select a conditioned table branch with the full mounted tool, carried stock and cell fixtures. */
 class BendingHandlingReach {
 	/** Every installed fixture participates, including curtains, cabinets and services. */
-	public static function fixtures(cell:machinekit.assembly.MachineAssembly, rootFromPress:Transform3):collisionkit.CollisionDescription {
+	public static function fixtures(cell:machinekit.assembly.MachineAssembly, rootFromPress:Transform3,
+			?separatelyChecked:Array<String>):collisionkit.CollisionDescription {
 		var result = new collisionkit.CollisionDescription(), poses = cell.solvedPoses();
 		for (member in cell.components()) {
+			if (separatelyChecked != null && separatelyChecked.indexOf(member.id) >= 0) continue;
 			if (StringTools.startsWith(member.id, "arm/") || member.id == "blank" || !member.component.hasGeometry()) continue;
 			var frame = poses.get(member.id);
 			if (frame == null) throw 'Cell fixture "${member.id}" has no solved pose';
@@ -36,9 +39,11 @@ class BendingHandlingReach {
 	}
 
 	public static function solve(arm:Manipulator, reference:Array<Float>, target:Transform3, rootFromPress:Transform3,
-			fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3):Array<Float> {
+			fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3,
+			?evaluation:SheetEvaluation):Array<Float> {
 		var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
-		var stock = PressCollisionGeometry.placed(sheet, sheet.evaluate(sheet.flat()), millimetres(pressFromBlank));
+		var actual = evaluation == null ? sheet.evaluate(sheet.flat()) : evaluation;
+		var stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
 		var clearance = new BendingReachClearance(arm, reference, rootFromPress, [], stock, fixtures);
 		var starts = [reference.copy()], reasons:Array<String> = [];
 		for (pan in [-Math.PI, -Math.PI / 2, 0.0, Math.PI / 2])
@@ -46,10 +51,13 @@ class BendingHandlingReach {
 				starts.push([pan, -Math.PI / 2, elbow, -elbow, wrist, 0.0]);
 		var options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
 		var chosen:Null<Array<Float>> = null, distance = Math.POSITIVE_INFINITY;
+		var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;
 		try {
 			for (seed in starts) {
 				var result = arm.solve(target, seed, options);
+				if (result.positionError < minimumPosition) { minimumPosition = result.positionError; correspondingAngle = result.orientationError; }
 				if (!result.converged) continue;
+				converged++;
 				var reason = BendingRobotGripCheck.marginFailure(arm, result.q);
 				if (reason == null) reason = clearance.violation(result.q);
 				if (reason != null) { if (reasons.indexOf(reason) < 0) reasons.push(reason); continue; }
@@ -59,7 +67,10 @@ class BendingHandlingReach {
 			}
 		} catch (failure:Dynamic) { clearance.dispose(); throw failure; }
 		clearance.dispose();
-		if (chosen == null) throw "No declared IK branch clears the table approach: " + reasons.join("; ");
+		if (chosen == null) {
+			if (converged == 0) throw 'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad';
+			throw "No converged IK branch clears the target: " + reasons.join("; ");
+		}
 		return chosen;
 	}
 

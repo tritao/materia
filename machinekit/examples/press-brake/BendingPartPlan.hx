@@ -4,6 +4,7 @@ import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessBendRule;
+import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.pressbrake.ToolLayout;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolSegment;
@@ -24,10 +25,10 @@ class BendingPartPlan {
 	public final sheet:Sheet;
 	public final part:Int;
 
-	public function new(part:Int) {
+	public function new(part:Int, ?phases:CylinderPhaseSpeeds) {
 		if (part < 1 || part > 4) throw "Bending cell reach supports reference parts P1 through P4";
 		this.part = part;
-		if (part == 1) press = new PressBrake(true, null, null, 30);
+		if (part == 1) press = new PressBrake(true, null, phases, 30);
 		else {
 			var punch = part >= 3 ? ToolingCatalogue.gooseneck() : ToolingCatalogue.straight();
 			var punches = new ToolRow([new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)], [0]);
@@ -38,7 +39,7 @@ class BendingPartPlan {
 				referenceDie.groove, referenceDie.width, 75) : referenceDie;
 			var dies = new ToolRow([new ToolSegment(SingleV(die), 200)], []);
 			press = new PressBrake(true, new ToolLayout(1600,
-				[new ToolStation(part >= 3 ? "gooseneck-V12" : "raised-V12", punches, dies, 700)]), null, 30);
+				[new ToolStation(part >= 3 ? "gooseneck-V12" : "raised-V12", punches, dies, 700)]), phases, 30);
 		}
 		var tooling = press.toolLayout.stations()[0].processTooling();
 		var reference = SheetDemoParts.materialA();

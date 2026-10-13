@@ -479,8 +479,9 @@ class AssemblyRobot {
     var missionFrames = new Map<String, robotkit.model.Frame>();
     var program = programOf(session, control);
     if (program != null)
-      for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia") {
-      var at:SceneArtifactPlace = cast step.at;
+      for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia" || step.kind == "bend") {
+      var at = step.at;
+      if (at == null) throw "Mission step has no mounted arm frame";
       var name = missionFrameName(at);
       if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
     }

@@ -6791,6 +6791,13 @@ class ProjectSourceTests {
   /** The actual source-picked sheet is carried by the grouped tool, with measured seal feedback. */
   public static function checkBendingHandling(root:String):Void BendingHandlingTests.run(root, check);
 
+  public static function checkPressBrakeCell(root:String):Void {
+    BendingCellServoTests.run(root);
+    BendingCellTests.run(root);
+    BendingRegripTests.run(root);
+    BendingRegripTests.run(root, {occurrence: "centringTable/top", connector: "seat"});
+  }
+
   /** Both real controller runtimes receive their own channels and safe startup image. */
   static function checkBendingControllers(root:String):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.controllers.project.json";
@@ -6922,6 +6929,7 @@ class ProjectSourceTests {
       suite("screwdriver-physical-thread", checkScrewPhysicalThread),
       suite("screwdriver-staged", checkScrewdrivingStaged),
       suite("screwdriver-loss", checkScrewdrivingLoss),
+      suite("press-brake-cell", checkPressBrakeCell),
       suite("arm", checkRobotArm),
       suite("gripper", checkParallelGripperMission),
       suite("cobot", root -> checkCobotArms(root)),

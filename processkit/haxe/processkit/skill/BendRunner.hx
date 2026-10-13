@@ -1,0 +1,232 @@
+package processkit.skill;
+
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import materia.project.SceneBending;
+import materia.project.SceneArtifactBend.SceneArtifactBendControl;
+import processkit.skill.BendFollow.BendFollowObservation;
+import processkit.pressbrake.PressBrakeRobotRequest;
+import processkit.tool.BendFollowTarget;
+import processkit.tool.PressBrakeDevice;
+import robotkit.core.Robot;
+import robotkit.core.RobotCommand;
+import robotkit.core.RobotSnapshot;
+import robotkit.manipulation.Manipulator;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+
+/** Explicit registration bounds and streamed follow settings, in metres and seconds. */
+class BendRunnerSettings {
+	public final registrationAxis:Vec3;
+	public final creepSpeed:Float;
+	public final maximumCreep:Float;
+	public final phaseTimeout:Float;
+	public final period:Float;
+	public final gain:Float;
+	public final maximumLinearSpeed:Float;
+	public final maximumAngularSpeed:Float;
+	public final maximumFollowDeviation:Float;
+	public final registrationDistance:Float;
+	public final registrationAngle:Float;
+
+	public function new(registrationAxis:Vec3, creepSpeed:Float, maximumCreep:Float,
+			phaseTimeout:Float, period:Float, gain:Float, maximumLinearSpeed:Float,
+			maximumAngularSpeed:Float, maximumFollowDeviation:Float, registrationDistance:Float, registrationAngle:Float) {
+		if (registrationAxis == null) throw "Bend registration requires an approach axis in the arm base frame";
+		var control:SceneArtifactBendControl = {creepSpeedMetresPerSecond: creepSpeed,
+			maximumCreepMetres: maximumCreep, phaseTimeoutSeconds: phaseTimeout, gain: gain,
+			maximumLinearSpeed: maximumLinearSpeed, maximumAngularSpeed: maximumAngularSpeed,
+			maximumFollowDeviationMetres: maximumFollowDeviation,
+			registrationDistanceMetres: registrationDistance, registrationAngleRadians: registrationAngle};
+		SceneBending.validateControl(control, [registrationAxis.x, registrationAxis.y, registrationAxis.z]);
+		if (!Math.isFinite(period) || period <= 0) throw "Bend runner period must be finite and positive";
+		this.registrationAxis = registrationAxis;
+		this.creepSpeed = creepSpeed; this.maximumCreep = maximumCreep;
+		this.phaseTimeout = phaseTimeout; this.period = period; this.gain = gain;
+		this.maximumLinearSpeed = maximumLinearSpeed; this.maximumAngularSpeed = maximumAngularSpeed;
+		this.maximumFollowDeviation = maximumFollowDeviation;
+		this.registrationDistance = registrationDistance; this.registrationAngle = registrationAngle;
+	}
+}
+
+private enum BendRunnerPhase {
+	Positioning;
+	Lowering;
+	Registering;
+	Closing;
+	Following;
+	Opening;
+	Braking;
+}
+
+/** Registration and one bend use measured cabinet feedback; no cycle time selects a pose. */
+class BendRunner implements Skill {
+	public var maximumDeviationMetres(default, null):Float = 0;
+	public var registeredTravelMetres(default, null):Float = 0;
+	public var preparationTravelMetres(default, null):Float = 0;
+	public var observation(default, null):Null<BendFollowObservation> = null;
+	final robot:Robot;
+	final arm:Manipulator;
+	final press:PressBrakeDevice;
+	final programStep:Int;
+	final settings:BendRunnerSettings;
+	final holding:Void->Bool;
+	final releasedPose:Void->Transform3;
+	public final registrationEntry:Transform3;
+	final plans:ServoPlanOptions;
+	final target:BendRunnerTarget;
+	final lifecycle:SkillLifecycle = new SkillLifecycle();
+	var follow:Null<BendFollow> = null;
+	var phase:BendRunnerPhase = Positioning;
+	var elapsed:Float = 0;
+	var released:Bool = false;
+	var lastHolding:Bool = false;
+
+	/** The caller supplies actual tool holding feedback and the unloaded stock's grip pose. */
+	public function new(robot:Robot, arm:Manipulator, press:PressBrakeDevice, programStep:Int,
+			target:BendFollowTarget, plans:ServoPlanOptions, settings:BendRunnerSettings,
+			holding:Void->Bool, releasedPose:Void->Transform3, registrationEntry:Transform3) {
+		if (robot == null || arm == null || press == null || target == null || plans == null
+			|| settings == null || holding == null || releasedPose == null || registrationEntry == null || programStep < 0)
+			throw "Bend runner requires a robot, wired press, checked targets and explicit control settings";
+		this.robot = robot; this.arm = arm; this.press = press; this.programStep = programStep;
+		this.plans = plans; this.settings = settings; this.holding = holding;
+		this.releasedPose = releasedPose; this.target = new BendRunnerTarget(target);
+		for (value in [registrationEntry.translation.x, registrationEntry.translation.y, registrationEntry.translation.z])
+			if (!Math.isFinite(value)) throw "Bend registration entry is not finite";
+		this.registrationEntry = registrationEntry;
+	}
+
+	public function start():Void {
+		if (follow != null) throw "A bend runner cannot start a second execution stream";
+		lifecycle.begin(); phase = Positioning; elapsed = 0; released = false;
+		maximumDeviationMetres = 0; registeredTravelMetres = 0; preparationTravelMetres = 0; observation = null;
+		try {
+			lastHolding = holding();
+			if (!lastHolding) throw "Bend registration requires a measured tool hold";
+			var snapshot = robot.snapshot();
+			target.pose = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
+			follow = new BendFollow(robot, arm, target, plans, settings.period, settings.gain,
+				settings.maximumLinearSpeed, settings.maximumAngularSpeed);
+			request(false, false, true);
+		} catch (failure:Dynamic) fail(Std.string(failure));
+	}
+
+	public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
+		if (!lifecycle.isRunning()) return lifecycle.status();
+		try {
+			if (!Math.isFinite(durationSeconds) || durationSeconds <= 0)
+				throw "Bend runner requires finite positive control time";
+			if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
+				throw 'Bend robot runtime fault ${snapshot.faultCode}, safety ${snapshot.safety}';
+			var stream = follow;
+			if (stream == null) throw "Bend runner lost its execution stream";
+			var feedback = press.feedback();
+			if (feedback.alarm) throw 'Bend press alarm ${feedback.alarmCode}';
+			lastHolding = holding();
+			if (!lastHolding) throw "Bend runner lost its measured tool hold";
+			elapsed += durationSeconds;
+			if (elapsed >= settings.phaseTimeout) throw 'Bend phase $phase exceeded its observation deadline';
+			switch phase {
+				case Positioning:
+					if (feedback.ready && feedback.backgaugeInPosition && feedback.atTop && feedback.decompressed) {
+						target.pose = new Transform3(target.pose.translation, registrationEntry.rotation);
+						enter(Lowering);
+					}
+				case Lowering:
+					if (!feedback.ready || !feedback.backgaugeInPosition) throw "Bend lowering lost press readiness";
+					var remaining = registrationEntry.translation.sub(target.pose.translation);
+					var distance = remaining.norm(), increment = settings.creepSpeed * durationSeconds;
+					if (distance > 0) {
+						var advance = Math.min(distance, increment);
+						if (registeredTravelMetres + advance > settings.maximumCreep)
+							throw "Bend lowering exhausted its registration travel bound";
+						registeredTravelMetres += advance;
+						var next = advance == distance ? registrationEntry.translation : target.pose.translation.add(remaining.scale(advance / distance));
+						target.pose = new Transform3(next, target.pose.rotation);
+					} else {
+						var actual = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
+						if (actual.translation.sub(registrationEntry.translation).norm() <= settings.registrationDistance
+							&& actual.rotation.angularDistance(registrationEntry.rotation) <= settings.registrationAngle) enter(Registering);
+					}
+				case Registering:
+					if (!feedback.ready || !feedback.backgaugeInPosition) throw "Bend registration lost press readiness";
+					if (feedback.fingerLeft && feedback.fingerRight) {
+						request(true, false, true); enter(Closing);
+					} else {
+						var advance = settings.creepSpeed * durationSeconds;
+						if (registeredTravelMetres + advance > settings.maximumCreep)
+							throw 'Bend registration exhausted its creep bound: left=${feedback.fingerLeft}, right=${feedback.fingerRight}';
+						registeredTravelMetres += advance;
+						target.pose = new Transform3(target.pose.translation.add(settings.registrationAxis.scale(advance)), target.pose.rotation);
+					}
+				case Closing:
+					if (feedback.clamping) { target.following = true; request(false, false, true); enter(Following); }
+				case Following:
+					if (feedback.atBottom) {
+						target.pose = target.atRamPosition(feedback.ramPositionMm); target.following = false;
+						request(false, true, true); enter(Opening);
+					}
+				case Opening:
+					if (feedback.decompressed && !released) {
+						target.pose = releasedPose(); target.following = false; released = true;
+					}
+					if (released && feedback.atTop) {
+						request(false, false, true); stream.stop(); enter(Braking);
+					}
+				case Braking:
+					if (stream.brake()) { stream.dispose(); follow = null; lifecycle.succeed("bend released and press at top"); }
+			}
+			if (phase != Braking && lifecycle.isRunning()) {
+				stream.update(feedback.ramPositionMm);
+				observation = stream.observation;
+				if (target.following) {
+					maximumDeviationMetres = Math.max(maximumDeviationMetres, stream.deviationMetres);
+					if (stream.deviationMetres > settings.maximumFollowDeviation)
+						throw 'Bend follow deviation ${stream.deviationMetres} m exceeds ${settings.maximumFollowDeviation} m';
+				}
+			}
+		} catch (failure:Dynamic) fail(Std.string(failure));
+		return lifecycle.status();
+	}
+
+	public function cancel():Void {
+		if (!lifecycle.isRunning()) return;
+		stop(); lifecycle.cancel();
+	}
+	public function status():SkillStatus return lifecycle.status();
+	public function result():Null<SkillResult> return lifecycle.result();
+	public function commandedPose():Transform3 return target.pose;
+	/** The physical adapter may load only while this skill owns a requested closing stroke. */
+	public function loading():Bool return lifecycle.isRunning() && (phase == Closing || phase == Following);
+
+	function enter(next:BendRunnerPhase):Void {
+		if (next == Registering) preparationTravelMetres = registeredTravelMetres;
+		phase = next; elapsed = 0;
+	}
+	function request(stroke:Bool, open:Bool, safe:Bool):Void
+		press.request(new PressBrakeRobotRequest(stroke, false, open, programStep, false, lastHolding, false, safe));
+	function stop():Void {
+		// Safety loss asks the press's own interface to hold; the robot never commands a ram actuator.
+		try request(false, false, false) catch (_:Dynamic) {}
+		var stream = follow;
+		if (stream != null) {
+			stream.stop();
+			try robot.submit(RobotCommand.Abort) catch (_:Dynamic) {}
+			stream.dispose(); follow = null;
+		}
+	}
+	function fail(message:String):Void { stop(); lifecycle.fail(message); }
+}
+
+/** Registration holds an explicit TCP target; the stroke uses the process's measured-ram target. */
+private class BendRunnerTarget implements BendFollowTarget {
+	public var pose:Transform3 = Transform3.identity();
+	public var following:Bool = false;
+	final stroke:BendFollowTarget;
+	public function new(stroke:BendFollowTarget) this.stroke = stroke;
+	public function atRamPosition(ramPositionMm:Float):Transform3 return following ? stroke.atRamPosition(ramPositionMm) : pose;
+}

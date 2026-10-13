@@ -20,11 +20,23 @@ class BendingReach {
 		var standOffs = dimensions("--stand-off-mm", firstLayout ? [550.0] : [550.0, 700.0, 850.0]);
 		var maxSetups = budget("--max-setups", 100000);
 		var found = false;
-		for (cls in firstLayout ? [Reach1300] : [Reach1300, Reach850])
+		for (cls in classes(firstLayout))
 			for (offset in firstLayout ? [BendingVacuumTool.FLANGE_OFFSET] : [BendingVacuumTool.FLANGE_OFFSET, 220.0])
 				if (study(cls, parts, offset, heights, standOffs, maxSetups)) found = true;
 		if (!found && Sys.args().indexOf("--require-candidate") >= 0)
 			throw "No sampled-stroke bending candidate was established in the declared study domain";
+	}
+
+	/** A focused class trial avoids repeating an already recorded study domain. */
+	static function classes(firstLayout:Bool):Array<CobotClass> {
+		var args = Sys.args(), at = args.indexOf("--reach-mm");
+		if (at < 0) return firstLayout ? [Reach1300] : [Reach1300, Reach850];
+		if (at + 1 >= args.length) throw "--reach-mm needs 850 or 1300";
+		return switch args[at + 1] {
+			case "850": [Reach850];
+			case "1300": [Reach1300];
+			case _: throw "--reach-mm needs 850 or 1300";
+		};
 	}
 
 	/** Focused studies report their explicit placement rather than changing the reference grid. */

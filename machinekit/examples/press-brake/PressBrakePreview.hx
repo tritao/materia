@@ -33,7 +33,7 @@ class PressBrakePreview {
 			ramJoint: "Y1", depthAxis: "depth", gaugeX: "X", gaugeR: "R",
 			topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"],
 			// Registration fixture stays behind the tool line; deforming stock belongs to SM12.
-			steps: [{gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: gap - stock.thickness,
+			steps: [{station: station.id, gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: gap - stock.thickness,
 				depthTravelMm: gap + prediction.depth, withdrawalMm: 20}],
 			positionToleranceMm: PressBrakeControlSettings.POSITION_TOLERANCE_MM,
 			requestTimeoutSeconds: PressBrakeControlSettings.REQUEST_TIMEOUT_SECONDS,

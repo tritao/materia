@@ -88,7 +88,7 @@ class BendingControllers extends MachineAssembly {
 			topSwitch: "press/ram-top", fingerSwitches: ["press/fingerLeft-contact", "press/fingerRight-contact"],
 			steps: [for (step in program.steps()) {
 				var station = geometry.station(step.setup.station);
-				{gaugeXmm: step.gauge.registeredX, gaugeRmm: step.gauge.r,
+				{station: step.setup.station, gaugeXmm: step.gauge.registeredX, gaugeRmm: step.gauge.r,
 					clampTravelMm: station.openTipHeight - station.dieTopHeight - part.sheet.thickness(),
 					depthTravelMm: step.setup.ramTravel, withdrawalMm: step.gauge.strokeX - step.gauge.registeredX};
 			}],

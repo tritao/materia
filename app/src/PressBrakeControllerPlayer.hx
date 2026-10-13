@@ -36,6 +36,8 @@ class PressBrakeControllerPlayer implements SessionMember {
   var releaseFromMm:Null<Float>;
   var readyAt:Float;
   public var outputs(default, null):Null<PressBrakeOutputs>;
+  /** Last complete measured image submitted to the controller logic. */
+  public var inputs(default, null):Null<PressBrakeInput>;
   public var failure(default, null):Null<String>;
 
   public function new(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession,
@@ -96,6 +98,8 @@ class PressBrakeControllerPlayer implements SessionMember {
   }
 
   public function robotId():String return robot.robot.id();
+  /** The assembly whose drives and measured switches this cabinet owns. */
+  public function assemblyRobot():AssemblyRobot return robot;
 
   function closeTo(actual:Float, targetMm:Float):Bool
     return Math.abs(actual * 1000 - targetMm) <= authored.positionToleranceMm;
@@ -184,7 +188,9 @@ class PressBrakeControllerPlayer implements SessionMember {
     if (fingerLeft == null) return;
     var fingerRight = sensor(snapshot, authored.fingerSwitches[1]);
     if (fingerRight == null) return;
-    var atBottom = travelMm >= step.depthTravelMm - authored.positionToleranceMm;
+    // Loaded depth determines the manufactured angle. Axis positioning tolerance must
+    // not acknowledge the stroke before the ram has reached that programmed depth.
+    var atBottom = travelMm >= step.depthTravelMm;
     var atClamp = !atBottom && travelMm >= step.clampTravelMm - authored.positionToleranceMm;
     // Quasi-static unloading: measured lift plus low net closing actuator load.
     // This is the simulation's declared unloading model, not inferred chamber pressure.
@@ -199,6 +205,7 @@ class PressBrakeControllerPlayer implements SessionMember {
       fingerLeft, fingerRight,
       configured < 0 ? selected : configured, registered, depthInPosition, withdrawn,
       atTop, atClamp, atBottom, unloaded, travelMm);
+    inputs = image;
     var result = logic.update(image, session.fixedTimestep());
     outputs = result;
     if (result.alarm != None && (prior == null || prior.alarm == None)) {
@@ -264,7 +271,7 @@ class PressBrakeControllerPlayer implements SessionMember {
   public function reset():Void {
     logic = new PressBrakeInterface(authored.requestTimeoutSeconds);
     request = new PressBrakeRobotRequest(); selected = 0; configured = -1;
-    axes = null; withdrawing = false; wasClosing = false; releaseFromMm = null; outputs = null; failure = null;
+    axes = null; withdrawing = false; wasClosing = false; releaseFromMm = null; inputs = null; outputs = null; failure = null;
     readyAt = session.simulationTime() + session.fixedTimestep();
   }
   public function present():Void {}

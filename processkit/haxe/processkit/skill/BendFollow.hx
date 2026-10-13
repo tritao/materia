@@ -6,15 +6,36 @@ import motionkit.robot.ServoPlan.ServoPlanOptions;
 import motionkit.robot.ServoSession;
 import processkit.tool.BendFollowTarget;
 import robotkit.core.Robot;
+import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Transform3;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
+
+/** The measured runtime and Cartesian comparison from one follow update, before any stop. */
+typedef BendFollowObservation = {
+	var snapshot:RobotSnapshot;
+	var target:Transform3;
+	var measured:Transform3;
+	var deviationMetres:Float;
+	var angularDeviationRadians:Float;
+	var commandedVelocity:Array<Float>;
+	var limited:Array<Int>;
+	var fallback:Bool;
+	var qpStatus:Null<Int>;
+	var qpIterations:Null<Int>;
+	var qpFailures:Int;
+	var maximumQpIterations:Int;
+}
 
 /** A measured-ram tool follow, streamed as execution plans with bounded Cartesian feedback. */
 class BendFollow {
 	public final session:ServoSession;
+	var qpFailures:Int = 0;
+	var maximumQpIterations:Int = 0;
 	public var deviationMetres(default, null):Float = 0;
 	public var angularDeviationRadians(default, null):Float = 0;
+	public var observation(default, null):Null<BendFollowObservation> = null;
 	final target:BendFollowTarget;
 	final period:Float;
 	final gain:Float;
@@ -32,7 +53,9 @@ class BendFollow {
 			if (!Math.isFinite(value) || value <= 0) throw "Bend follow control settings must be finite and positive";
 		this.target = target; this.period = period; this.gain = gain;
 		this.maximumLinearSpeed = maximumLinearSpeed; this.maximumAngularSpeed = maximumAngularSpeed;
-		session = new ServoSession(robot, arm, period, 1e-3, 1e-4, plans);
+		// Normalize linear and angular tracking by their declared speed caps.
+		// Equal fractional errors then have equal cost instead of mixing metres and radians.
+		session = new ServoSession(robot, arm, period, 1e-3, 1e-4, plans, maximumLinearSpeed / maximumAngularSpeed);
 	}
 
 	/** The robot clock only differentiates measured targets; elapsed time never selects a bend pose. */
@@ -45,13 +68,20 @@ class BendFollow {
 		var error = desired.translation.sub(measured.translation);
 		var rotationError = angularDifference(desired, measured);
 		deviationMetres = error.norm(); angularDeviationRadians = rotationError.norm();
-		var linear = error.scale(gain), angular = rotationError.scale(gain);
+		var sampled:BendFollowObservation = {snapshot: snapshot, target: desired, measured: measured,
+			deviationMetres: deviationMetres, angularDeviationRadians: angularDeviationRadians,
+			commandedVelocity: [], limited: [], fallback: false, qpStatus: null, qpIterations: null, qpFailures: qpFailures, maximumQpIterations: maximumQpIterations};
+		observation = sampled;
+		var targetLinear = Vec3.zero(), targetAngular = Vec3.zero();
 		var last = previous, lastTime = previousTime;
 		if (last != null && lastTime != null) {
 			var dt = Int64.toFloat(now - lastTime) * 1e-9;
-			linear = linear.add(desired.translation.sub(last.translation).scale(1 / dt));
-			angular = angular.add(angularDifference(desired, last).scale(1 / dt));
+			targetLinear = desired.translation.sub(last.translation).scale(1 / dt);
+			targetAngular = angularDifference(desired, last).scale(1 / dt);
 		}
+		// Follow measured target velocity and correct the measured TCP error.
+		var linear = targetLinear.add(desired.translation.sub(measured.translation).scale(gain));
+		var angular = targetAngular.add(angularDifference(desired, measured).scale(gain));
 		linear = bounded(linear, maximumLinearSpeed);
 		angular = bounded(angular, maximumAngularSpeed);
 		var rejected = session.command(new Twist6(linear.x, linear.y, linear.z,
@@ -60,6 +90,15 @@ class BendFollow {
 		if (rejected != null) throw 'Bend follow command rejected: $rejected';
 		previous = desired; previousTime = now;
 		var tick = session.update();
+		sampled.commandedVelocity = tick.velocity.copy();
+		var step = tick.step;
+		if (step != null) {
+			sampled.limited = step.limited.copy(); sampled.fallback = step.fallback;
+			sampled.qpStatus = step.qpStatus; sampled.qpIterations = step.iterations;
+			if (step.fallback) qpFailures++;
+			if (step.iterations > maximumQpIterations) maximumQpIterations = step.iterations;
+			sampled.qpFailures = qpFailures; sampled.maximumQpIterations = maximumQpIterations;
+		}
 	}
 
 	/** Keep ticking the stopped session until its execution stream has braked to rest. */

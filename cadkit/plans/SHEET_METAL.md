@@ -586,7 +586,7 @@ table in `tools/README.md`.
   fixing an arbitrary segment count. The fully elastic limit of the recovery relation releases
   to zero angle; an optional actual material lot affects recovery without changing the blank.
   Source scenes bind each authored graph to one free occurrence through typed `SceneArtifactSheet`
-  records (scene version 32), with actual starting angles and an explicit patch-resolution setting.
+  records (scene version 33), with actual starting angles and an explicit patch-resolution setting.
   Physical density comes from the occurrence's existing material record. Joint members, duplicate
   stock identities, invalid actual angle identities and invalid resolution are rejected. The app
   restores graph semantics through CadKit, uses current native patches for display and clearance,
@@ -597,10 +597,24 @@ table in `tools/README.md`.
 **SM-D12. The robot follows the measured ram, through compliance it does not need to control.**
 - Registration: approach the fingers, creep until both finger switches make, then hold. Position
   control plus contact sensing; no robot force control.
+- Registration entry and direction belong to the bound press process frame. Resolve them through
+  the installed press and robot root poses; the reach-study arm origin is not an installed cell
+  root. Lower at an explicit gap before horizontal registration and observe settled translation
+  and rotation before creeping. The 0.05 mm distance limit also governs physical registration
+  before transferring ownership; a displaced sheet fails instead of snapping to the press.
+- Observe the material-grip-to-mounted-tool transform from the held stock's wall and tool poses.
+  Preparation, loaded following and unloaded following use that same transform. The physical
+  sheet and predicted grip target share manufactured motion from the actual starting angles.
 - Follow: the gripped wall's press-frame pose is a function of the measured ram position
-  (`SheetState` with the angle from `BendProcess`). The robot runs it as a streamed servo task (`ServoSession`)
+  (manufactured angles from the fixed blank and process model). The robot runs it as a streamed servo task (`ServoSession`)
   keyed to the ram position input, never to time. The same code drives a real press whose speeds
   drift with oil temperature.
+- The bounded velocity task compares linear and angular errors through an explicit angular
+  length in metres/radian. Bend follow derives it from its declared linear/angular speed caps;
+  do not minimize unscaled metres and radians as if they had the same physical meaning.
+  Feedback uses the measured TCP and measured ram target; queue-extrapolation trials were not
+  retained. The SM13 cell declares 0.5 mm/s metered working flow under its assumed 2 rad/s²
+  arm cap; its planner and exported drive derive from that same phase-speed configuration.
 - The gripper deviation from the gripped wall during the follow is measured in simulation and
   reported. The acceptance limit stands for what a real gripper's passive compliance must absorb.
 - Ownership during a stroke: from the clamping point until the ram opens, the press owns the
@@ -621,7 +635,7 @@ table in `tools/README.md`.
   explicit joint-switch source records naming their actual component output terminals; input
   wires derive the owning cabinet. No actuator is invented for an observed hinge, and neither
   a guessed member name nor an unwired sensor supplies controller ownership. The authored
-  machine description is schema 19 and the scene artifact is version 32; runtime assembly
+  machine description is schema 19 and the scene artifact is version 33; runtime assembly
   schema 10 already expresses joint/sensor ownership and does not change. Older descriptions
   and scenes are rejected; no migration or compatibility alias is provided.
 - The two-controller assembly derives the nineteen protocol wires from the canonical request
@@ -975,6 +989,10 @@ This changes the implementation order, not the required correctness of a future 
   flow-phase durations match the phase speeds with the backend's declared finite velocity response
   within 5 %. Report the physical top-switch settling delay separately (SM-D13).
 
+- Bottom acknowledgement requires measured ram travel to reach programmed loaded depth.
+  Backgauge/depth-axis positioning tolerance must not end the working stroke early: its
+  0.1 mm window caused a 0.746-degree under-bend in the slow SM13 cell.
+
 **SM12. The sheet in simulation.**
 - First verify weld equality relative-pose updates at runtime in SimKit/MuJoCo (SM-D11); record
   the result here and choose the main path or the fallback.
@@ -1083,6 +1101,13 @@ Each review item has its own commit and gate; SM14 waits for the complete review
   deduplicate setups on a registration key before stroke/collision work (not O(n²) float compares),
   count attempts after cheap rejection, and generate successors lazily. Acceptance: P4 plans within
   the SM13 trial budget or the budget is justified in the plan.
+  - Measured input (2026-10-13): unapplied `bend-speed.patch` in the shared scratch cache
+    adds AABB clearance certificates, lazy once-per-action grip checks and per-sample body bounds.
+    BendSequenceChecks alone fell from 968 s to about 260 s with identical P1–P5 programs;
+    approximately 64 million pair queries had only 1,641 overlapping AABBs. Adapt this to R9's
+    world/cache design, verify NoSequence diagnostics (lazy checks report only reached setups),
+    and run all required gates. Remaining cost is mainly stroke geometry construction; making
+    stroke checks lazy alone worsened P4 because invalid setups expanded many grip states.
 - **R10. Fluid components generic.** One fluid rod and manifold parametrised by port kind, replacing
   the near-identical `Hydraulic*`/`Pneumatic*` pairs; hydraulic parts move to `machinekit.hydraulic`;
   one cylinder record with a kind variant (no parallel `AssemblyPneumaticDrive`/
@@ -1260,7 +1285,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM10 | done: typed convex-prism data and narrow collision interface; interim exact SAT checks face normals and every edge-cross-product axis. Focused collision checks pass 24 assertions; quick gate `sm10a-prism-collision` passes all five suites with unchanged engineering results. SM10b wall decomposition preserves holes/concavity and explicit arc chord error; focused checks pass 19 assertions, quick gate `sm10b-sheet-prisms` passes all five suites. SM10c bend decomposition preserves developed holes through flat, partial, loaded and zero-radius hem states with explicit mapping error; focused checks pass 66 assertions; quick gate `sm10c-bend-prisms` passes all five suites with unchanged engineering results. SM10d press-frame collision assembly derives all installed tool rows, moving machine boxes and exact open frame volumes, retaining typed owners and approximation errors; focused checks pass 73 assertions; quick gate `sm10d-collision-geometry` passes all five suites with unchanged engineering results. SM10e analytic tool-contact refinement distinguishes material overlap from tip/shoulder tangency; focused checks pass 786 assertions; serial full gate `sm10e-exact-contact-full` passes every stage, including all five quick suites, workspace, app build and project-source runtime. SM10f exact uncut bend/prism refinement supports arbitrary axes, finite widths and hollow interiors; maintained contact checks pass 1082 assertions; quick gate `sm10f-bend-obstacles` passes all five suites with unchanged original engineering results. SM10g typed material query combines exact refinement, support-gap clearance and face-inset collision certificates; sampled stroke checks every installed tool and machine volume, including clamps and explicit backgauge withdrawal; maintained checks pass 50 prism, 1748 contact and 76 geometry assertions plus checked P2 withdrawal/collision/travel outcomes. Quick gate `sm10g-stroke-material` passes all five suites with unchanged engineering results. SM10h exact wall/prism refinement retains curved boundaries, holes and finite thickness at arbitrary orientation; typed GripCheck with an explicit gripper box checks full patch support and physical clearance through withdrawal/stroke, without exempting the gripped wall; 160 maintained grip assertions pass. Quick gate `sm10h-grip-geometry` passes all five suites with unchanged engineering results (52 prism, 1748 contact, 76 geometry assertions). SM10i: finite event candidates include seam and tool ends, horn transitions and finger datums; typed best-first search uses admissible bend/flip time bounds, explicit node/setup budgets and retained physical failure witnesses. Immutable `BendPreparation` derives each program step, checked withdrawal/regrip/flip cost and fresh final state. `GripCheck` returns ordered typed candidate outcomes, and the geometric checker shares per-setup stroke geometry across grips. Maintained checks plan P1-P5: P3 flips, P4 ends on gooseneck, P5 uses gapped V12 rows without horns in order 2,4,1,3 (22.0915 s); both orders of the negative fixture report physical collision witnesses. Final quick gate `sm10i-sequence-search-own-cadkit` passes all five suites: 7602 sheet assertions, ProjectKit 215, ManufacturingKit 54; press-brake checks include 101355 tool-support, 1751 contact, 76 collision-geometry and 164 grip assertions. All 11 original MachineKit engineering/diagnostic rows match baseline. No casts or saved-format changes. SM10j backend catch-up done: local main CL2–CL4 picked up; Coal replaces the interim SAT, returning certified directional clearance and validated signed penetration in mm. The maintained prism fixtures pass 58 assertions; final quick gate `sm10-coal-certificate-quick` passes all five kits, with P1–P5 times unchanged. Full gate and corrected world/press rechecks are recorded below, including upstream failures. | eeda1886e; cc0545645; 720ca4b49; 8d7b48ea6; 67c493959; 5067f196a; 9b7bcea80; 71f1d7fec; 0fd9ea94e |
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
-| SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Automatic registration, physical one-bend follow, outfeed and final full/restructuring acceptance remain pending. | existing foundation checkpoints |
+| SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Native P1 pickup, automatic finger registration, one-bend follow and outfeed now pass: 64.89 s, 0.693 mm maximum follow error, 90.067-degree released angle, zero unintended contacts and 23.59 percent minimum joint margin. Quick gate and complete default project-source pass (`sm13-cell-complete`); full acceptance is blocked by pre-existing workspace and restructuring failures diagnosed below. | existing foundation checkpoints; implementation verified |
 | SM13R | in progress: R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up corrects the timed preview neutral dwell after SM12 changed hydraulic closure: measured top-stop recovery exceeds the old 0.2 s dwell. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. After SM13, run R1–R5, R12 and R6–R11, each with its own commit and gate. | 73f06fc26, f718efd5c; home follow-up verified |
 | SM14 | blocked: requires the SM13 one-bend cell and SM13R | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
@@ -2888,6 +2913,101 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   object identities; no private simulation access or per-tick diagnostic output remains.
   No cast, submodule-pin change or Haxeon patch was introduced.
 
+- SM13R R0 public-surface follow-up: the existing `ProjectSourceTests` class has
+  broad historical `@:access` annotations. Its first extracted check still read
+  `MissionPlayer.robot`, a private field. The physical handling implementation now
+  lives in `BendingHandlingTests`, which has no access overrides; the default suite
+  delegates with its assertion callback. `MissionPlayer.assemblyRobot()` exposes
+  the controlled assembly explicitly. The standalone entry compiles all observations
+  without access overrides (`build/sm13-r0-public-isolation-build.log`, exit 0).
+  The standalone native run also passes (`build/sm13-r0-public-isolation-native.log`, exit 0).
+  Required full gate `sm13-r0-public-isolation` failed: the timed home regression stopped
+  project-source execution, so checks after it were not verified. No further SM13 implementation
+  was committed at that checkpoint; the required R0 home correction follows below.
+- SM13 one-bend runner work: `processkit.skill.BendRunner` streams registration and
+  follow through `BendFollow`, uses both sampled finger inputs before requesting a
+  stroke, waits for measured clamp/bottom/decompression/top, bounds creep and phase
+  deadlines, retains the tool hold and asks the press to hold on failure. It freezes
+  the loaded target at bottom and observes the released grip pose after decompression.
+  A focused wire fixture with the actual assembled arm runtime passes normal handshake,
+  unilateral contact, missing-contact travel exhaustion and streamed braking
+  (`build/sm13-bend-runner-check-native.log`, exit 0). The existing follow check retains
+  its 0.07557754243372923 mm maximum deviation. This is a robot-side protocol check,
+  not physical finger registration or SM13 cell acceptance; the saved bend/regrip
+  metadata, mission mapping and actual one-bend cell remain to be implemented.
+
+- SM13 cell draft: `BendingCell` adds fabricated stock, centring, regrip and narrow
+  outfeed supports and a perimeter around the existing press and two controllers.
+  Top-to-leg mates meet at the actual plate underside and leg ends. The stock and
+  outfeed seats retain the accepted source and landing origins. A trial 50 mm outfeed
+  top is intended to support P1's root while its downward flange overhangs; physical
+  bent-stock clearance, stability and reach are not yet verified. The press process
+  origin and robot base transform derive from solved assembly placements. A named
+  sheet-grip connector derives from the installed contact datum and the existing
+  declared tool transform, so future saved bend steps can reference that connector
+  instead of copying a tool offset into every step.
+  `BendingCellLayoutTests` checks those interfaces and frames; its build/run is queued
+  behind the live `sm13-r0-public-isolation` full gate (no concurrent suites).
+- Typed bend/regrip records are drafted in `SceneArtifactBend.hx`. Stock, bend, wall
+  grip and press program step are identities; robot registration and follow bounds
+  are explicit. Installed station geometry and tooling live once on the press binding,
+  with tooling using the existing `ProcessToolingRecord`. These records are not yet
+  fields of the saved scene or mission, so the scene schema remains 32. Integrating
+  them requires the scene version bump, current-format fixture regeneration,
+  validation and application mapping; no compatibility reader is planned.
+
+- SM13 process binding draft: `BendingCell.bendingRecord()` derives installed station
+  contact datums through `PressGeometry.of` and references the named process origin and
+  bed carrier. `ProcessTooling` owns the shared record/from-record conversion; material
+  rules reuse it without changing their saved data or formulas. The queued layout check
+  also round-trips the typed binding and checks that its station ids refer to the actual
+  installed punch and die. These additions remain uncommitted and await the queued check
+  plus the final SM13 gates.
+
+- SM13 saved-reference validation draft: `SceneBending` checks installed process frame
+  and carrier references, distinct station ids, contact datums, stock/bend/wall ids,
+  ripped bends, program-step range, registration direction and explicit control bounds.
+  Tool contact validity has one shared `ProcessToolingRecords.invalid` contract used
+  by CadKit construction and scene binding validation; named field diagnoses retain
+  the existing `sheet.invalid-process-tooling` code. `BendRunnerSettings` reuses the
+  control validator. The queued layout entry exercises valid references and rejects
+  unknown stock/wall/program ids, ripped bends, zero directions/gains, invalid die
+  contacts and repeated stations. These checks still need their queued compile/run.
+- Review of the support draft caught a frame convention mismatch: MillPanel's `top`
+  connector has its +Y joint axis along CAD +Z. The plate's leg seats now use the same
+  axial frame; the layout check also requires every leg to remain vertical with its
+  foot on the floor. This is a new fixture correction, not a change to existing press
+  geometry or accepted machine numbers. The running `sm13-r0-public-isolation` quick
+  gate passes all five suites and its P1–P5/router/CoreXY comparison is unchanged;
+  its full workspace stage and the queued cell layout check remain live.
+
+- SM13 physical stroke adapter draft: `SimulatedSheetStroke` shares
+  `ManufacturedSheetMotion` with its streamed follow target. It starts only with an
+  active loading request, measured tool-contact observation and contact depth; every
+  wall's measured placement must match the registered contact construction before
+  motion ownership transfers. It drives measured depth while loading, retains the
+  loaded shape while opening and releases once on measured decompression. Released
+  targets derive from the measured root and actual manufactured angles, avoiding
+  dependence on stale child creation poses immediately after a topology rebuild.
+  `BendRunner.loading()` exposes its current closing intent without guessing a PLC
+  phase from channels. The adapter still uses the existing typed native ABI carrier
+  argument; the higher-level carrier API cleanup remains R5.
+  `BendingStrokeTests` uses an explicit scripted contact image to check contact/command
+  gating, native angle and shared-target agreement, release-once behaviour and rejection
+  of a displaced sheet without transferring or snapping it. That is not physical
+  finger registration or one-bend cell acceptance. Its build/run is queued after
+  the cell layout job, which itself waits for the running R0 full gate.
+
+- SM13 application composition draft: `BendMissionSkill` implements the existing
+  robot skill interface, updates the physical stroke before the streamed robot
+  follow, and obtains tool contact from an explicit observation callback. Robot
+  faults or loss of runtime safety skip the physical update and let `BendRunner`
+  take its normal controlled-stop path. Physical diagnoses propagate through the
+  application's existing skill runner, which cancels the robot process while
+  retaining press-owned stock. Saved mission dispatch and the actual native
+  contact observer are still to be connected after the queued checks; no private
+  access or cast was added.
+
 - SM13R R0 public-isolation correction: `ProjectSourceTests` retains historical broad
   access annotations for older tests. The initial extracted handling check still used
   the private `MissionPlayer.robot` field. Its implementation now lives in
@@ -2901,6 +3021,223 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   handling, then failed and stopped at the timed home assertion:
   q = -0.00010760531204600721 m, top = false at 3.099999999999978 s.
   No new implementation beyond this R0 correction is committed at this checkpoint.
+
+- SM13 checked foundations: corrected cell layout, support interfaces, process frames,
+  typed process-binding round-trip and rejection cases pass
+  (`build/sm13-cell-layout-native.log`, exit 0). The arm placement derives from installed
+  base-flange pose relative to that flange in the original arm assembly; treating the
+  flange's own origin as the arm include origin failed the reference check and was fixed.
+  Physical stroke ownership, contact/command gating, measured angle, shared follow target,
+  decompression release-once and displaced-stock rejection pass
+  (`build/sm13-stroke-native.log`, exit 0; worst target/physical discrepancy
+  2.222613395836815e-16 m). These use scripted contact observations, not cell finger proof.
+- SM13 saved scene integration now uses schema 33: press steps name their installed
+  station, the press binding owns its optional process facet, and mission steps carry
+  typed bend/regrip records. Old scene versions remain rejected. Current fixture builders
+  supply station identities; the ProjectKit suite passes (291 assertions), including its
+  version/refusal and press round-trip checks. SceneCodec's editor document version does
+  not change: it stores project references and authored overrides, not these generated
+  mission/press artifacts. No saved binary scene fixture was found to regenerate.
+- SM13 `bend` dispatch now constructs the process skill from the stock graph, current
+  native stock, mounted sheet-grip frame and installed station. The existing typed
+  `CellSignals.valueOutputFor` callback carries numeric program selection. The binding
+  checks all canonical request/feedback wires and the distinct press runtime before
+  use; native ram-to-stock contacts are constrained to the active bend/tool contact
+  region. No private access or cast was introduced. Dispatch compiles successfully
+  (`build/sm13-bend-dispatch-build.log`, exit 0). Schema-33 physical handling passes (`build/sm13-schema33-handling-native.log`, exit 0);
+  automatic mission generation, regrip dispatch, calibration and full one-bend acceptance
+  still remain, along with final full and RobotKit restructure gates.
+
+- SM13 mission generation: `BendingCellPreview` and `materia.cell.project.json` generate
+  the physical P1 cell from the checked mounted-tool bend program. Cell fixtures
+  participate in stroke IK; press members are evaluated separately through moving
+  stroke samples. The mission checks source pickup, pre-registration, folded-stock
+  retract and outfeed targets. A straight 100 mm retract had no converged IK seed
+  (smallest position residual 2.2316772678560204 mm); the checked 50 mm forward,
+  20 mm upward retract succeeds. The full artifact generates with 76 parts
+  (`build/sm13-cell-preview-native.log`, exit 0). This is reach/scene generation,
+  not a passed physical cell cycle.
+- SM13 regrip dispatch: ProcessKit's `Regrip` confirms supported placement before
+  constructing its pickup child, and confirms pickup before publishing the new hold.
+  The application derives the new contact from the stock's measured wall and an
+  explicit mounted tool datum, retaining the same stock identity and observing
+  fresh held transforms. A deterministic confirmation/cancellation check is added
+  to the focused runner entry and passes (`build/sm13-bend-runner-check-native.log`,
+  exit 0), alongside the 112 press interface assertions and native streamed follow
+  (maximum deviation unchanged at 0.07557754243372923 mm). Physical regrip acceptance remains.
+- SM13 native cycle integration is running through public APIs in `BendingCellTests`.
+  Its first run reported `SafetyInterlock`: the robot-owned request image retained
+  its safe false startup value before the mission reached its bend step. The mission
+  now seeds an idle request image before the first wire sample, using actual runtime
+  safety, and repeats that on reset. A retry's added diagnostic hit the known Haxeon
+  E1005 nullable-field receiver restriction: `typedMember` in
+  `haxeon/src/compiler/types/typing/BodyTyper.hx` rejects `TNullable` receivers; the
+  compound guard on `press.outputs` did not narrow subsequent field reads. A guarded
+  local image works without a cast or compiler patch. The current retry compiles
+  (`build/sm13-cell-check-build.log`) and is executing the cell generator before its
+  physical cycle. Calibration and final full/restructure gates remain outstanding.
+
+- SM13 native cycle moved past the startup image and reached planned press approach.
+  The first goal contacted the die, so the ordinary 5 mm path-planning margin correctly
+  rejected it (`press/V12-die--100 / mission-arm/blank#0`, -0.01937311635439721 mm).
+  The generator now stages 10 mm above the die and 1 mm short of the fingers. Its
+  bounded registration direction descends and advances toward the canonical contact
+  pose; the normal planner retains its margin and physical contact remains measured.
+  That retry reaches bend step 2 but stops at 27.840000000001552 s with press alarm
+  19 (`RuntimeFailure`), before either finger switch makes. The log reports a finger
+  position -0.0098280767286347132 rad against a lower bound -0.0087266462599716477
+  rad and 0.001 rad margin. A diagnostic retry includes the controller's exact fault
+  and observed registration travel to distinguish the cause before changing motion.
+  No contact exclusion or guessed finger input was
+  added. The physical stroke adapter also exposes peak observed depth and loaded
+  angle before release for the forthcoming measured calibration pass; those diagnostic
+  fields await the next compile/run.
+
+- SM13 registration diagnosis: the repeat reports `Press runtime fault 1, safety 3`
+  at the same 27.840000000001552 s, after 0.009459999999999783 m of commanded
+  diagonal registration. The finger exceeds its lower travel margin before contact
+  is registered. The new preparation lowers the stock at a 6 mm gauge gap, waits for
+  measured TCP translation to settle within one creep increment, then creeps horizontally
+  toward the finger faces. The scene's typed `registrationEntry` supplies the lowering
+  target in robot-root metres; both stages share the explicit total travel/deadline bounds.
+  This avoids descending onto the finger tops. Physical confirmation is still pending;
+  hinge limits, stop compliance and contact filtering are unchanged.
+- The separated approach's first native retry still reports finger travel failure at
+  28.640000000001677 s, after 0.014579999999999574 m of registration travel. Inspection
+  found that `BendingMission` authored the lowering translation in the primary cup
+  contact frame while the bend skill drives the mounted sheet-grip frame. The generator
+  now removes `BendingVacuumTool.gripFromTcp()` for the lowering target, retaining the
+  primary contact frame for ordinary approach IK. The next native retry includes measured
+  per-wall displacement and rotation from the canonical contact pose, derived by the
+  same method used for registration acceptance. The focused runner check passes its
+  lowering/contact-order assertion (`build/sm13-bend-runner-check-native.log`, exit 0).
+  The corrected full-cell retry is still pending; SM13 is not complete.
+- The frame-corrected retry still fails at 28.66000000000168 s. Its root wall is
+  displaced [-0.0017212791871001887, 5.207551771665923, 0.6330057239104514] mm
+  from canonical registration, with 0.0009072191066348356 rad rotation error.
+  The application now observes the held material-grip-to-mounted-tool transform from
+  live wall and connector poses when constructing the bend skill. Preparation, loaded
+  following and released following all use this same observed transform. The typed
+  material-grip entry derives its orientation from canonical stock contact, then applies
+  that transform. Registration distance/angle tolerances are explicit shared control
+  fields; physical distance cannot exceed the plan's 0.05 mm limit. Native stroke tests
+  now exercise a translated and rotated held-tool transform and pass
+  (`build/sm13-stroke-check-native.log`, exit 0; 2.225860458774576e-16 m discrepancy).
+  The full cell is being retried; this is not yet acceptance evidence.
+- A dedicated public `BendingRegripTests` entry is prepared: real placement on the
+  cell's regrip table, observed vacuum release, fresh pickup shifted 3 mm in wall
+  material, same native root, changed measured carrier offset, zero unintended contacts
+  and 10 percent joint margin. It has not run yet. The cell's idle startup image now
+  also supports a regrip-only mission using observed robot safety; no ram stroke is
+  requested for handling-only work.
+- The observed-transform retry eliminates the recorded orientation error, but still
+  stops on finger travel at 28.7800000000017 s: wall displacement
+  [-0.0017458578373333311, 5.298241498055092, 0.5479309242931718] mm,
+  angle 0 rad. The runner now reports preparation travel and its explicit entry/current
+  targets separately from the physical contact pose, to localise the displacement.
+  Because constructor signatures changed, the app build is archived outside `app/build/`
+  before a fresh compile, following the documented Haxeon stale-build precaution.
+  This is a diagnostic precaution, not a proven compiler defect. The physical regrip
+  entry runs first after that clean build; native cell acceptance remains open.
+- The fresh physical regrip entry compiles after correcting its joint reads to the
+  native snapshot's `q` array. Its first run observes deliberate vacuum release, then
+  the application stops with `Grasp sensor ... opened while carrying blank`: the old
+  carrying guard exempts `place` steps but not the placement child of a `regrip`.
+  The guard now exempts only that active placement child while its actual tool output
+  is off. A lost seal with the output on still stops the mission. The process skill
+  exposes its placement state explicitly; no holding feedback is fabricated.
+  The physical regrip retry is pending.
+- A new native stroke reference check proves the geometric program's initial wall
+  poses match manufactured contact within the registration distance/angle limits.
+  The translated/rotated held-tool follow checks still pass after the clean build
+  (`build/sm13-stroke-check-native.log`, exit 0).
+- Physical regrip passes after the carrying guard correction
+  (`build/sm13-regrip-check-native.log`, exit 0): 14.75999999999973 s,
+  measured carrier-offset change 0.0029933376851910584 m for a requested 3 mm shift,
+  observed unsupported carrier/vacuum release followed by a fresh hold of the same root,
+  zero unintended robot contacts and at least 10 percent joint margin.
+- The remaining entry-frame error is in the generated coordinates: the reach-study
+  arm is assembled at its own origin, while `AssemblySimulationBridge` frames the
+  installed stationary robot at the cell root (`rootFrame = identity`). The source
+  arm's transformed coordinates are therefore not that installed root's coordinates.
+  Saved registration entry/direction now belong to the bound press process frame.
+  The application derives root-frame targets/directions through measured
+  `baseFromWorld.compose(worldFromPress)` before applying the observed grip transform.
+  This keeps each placement in its owner and avoids packaging-dependent root assumptions.
+  The full native cell retry is pending; no contact compliance or hinge limit was relaxed.
+- The press-frame correction removes the observed finger travel fault and reaches a
+  real stroke request. The PLC rejects it with `StrokeInterlock` at
+  30.080000000001903 s: top, decompression, gauge, depth, selected/configured step and
+  holding are valid, but both measured finger bits are false. The diagnostic retry
+  measures hinge angles +0.0005458239124526494 and +0.0005458246138770952 rad,
+  within the existing 0.001 rad upper-stop compression allowance. Installed switch
+  windows ended at zero; the saved-machine fixture already included that allowance.
+  `GaugeFinger.contactWindow()` now owns the common [-SWITCH_WINDOW, OVERTRAVEL]
+  window used by both the installed press and fixture, with explicit saved-window
+  checks. Mechanical travel, stop compliance and runtime fault margins are unchanged.
+  The corrected full-cell retry is pending. `ProjectSourceTests.checkPressBrakeCell`
+  now delegates to the standalone public cell/regrip checks in the default suite;
+  final gates remain outstanding.
+- The corrected switch window allows real registration and closing with no interlock
+  alarm: at 32.0000000000022 s both fingers remain true, with root displacement
+  [0.000032923586065769506, -0.00998806055867163, 0.00009890556562641706] mm
+  and zero rotation error. Preparation travel is 10.002726573644235 mm and total
+  registration travel 15.992726573643992 mm. The next diagnosis is measured depth
+  -1.5194160583925083 mm, just above the contact interval beginning at -1.5 mm:
+  the PLC acknowledges clamp within its 0.05 mm positioning tolerance before native
+  punch contact. The physical follow adapter now keeps the registered contact pose
+  while waiting for measured contact and stroke ownership; it enters manufactured
+  motion only after that transfer. A focused pre-contact acknowledgement check is
+  added and running. Physical ownership, contact conditions and depth inversion
+  limits are not weakened.
+- The pre-contact acknowledgement check passes
+  (`build/sm13-stroke-check-native.log`, exit 0), retaining shared target/physical
+  agreement of 2.225860458774576e-16 m with the translated/rotated held-tool transform.
+  Updated press-frame records, registration controls and support-layout checks pass
+  (`build/sm13-layout-check-native.log`, exit 0). The complete physical cell is being
+  retried with both corrections and the added whole-mission joint-margin assertion.
+- Native bending reaches working travel after actual contact, but the reference
+  8 mm/s working flow produces 1.369799687010746 mm follow deviation at
+  32.15000000000217 s, exceeding the unchanged 1 mm limit. The complete cell now
+  uses an explicit assumed metered working flow of 1 mm/s, retaining the reference
+  stroke, fast approach, return, phase-change position and the arm's original
+  2 rad/s² limit. `PressBrake.referencePhaseSpeeds()` owns the reference setup;
+  `CylinderPhaseSpeeds.withWorkingSpeed()` produces the cell variant, passed into
+  `BendingPartPlan` and used consistently for physical drives and bend timing.
+  Standalone press and reach-study defaults stay at 8 mm/s. The cell check verifies
+  the installed flow before its cycle; native follow acceptance is still pending.
+- Cell generation also checks the centring/regrip approach poses against the complete
+  fixtures and joint-margin policy. The physical regrip entry additionally exercises
+  the centring support using the same real release/pickup proof as the regrip table;
+  this added support case remains to run.
+- The metered 1 mm/s run also stops shortly after actual contact: follow deviation
+  1.2583871986999043 mm at 39.31000000000075 s, ram 78.61177616874481 mm.
+  The unchanged limit correctly rejects it. `BendFollowObservation` now retains the
+  measured runtime snapshot and compared Cartesian poses from the actual follow
+  update, before the runner aborts; the next retry will distinguish stream execution,
+  commanded/observed motion and contact-transfer effects. Slower flow alone is not
+  established as sufficient.
+- The required smaller-arm trial is now recorded (`build/sm13-reach-check-native.log`,
+  exit 0): Reach850, 200 mm tool offset, 550 mm riser and 550 mm stand-off, P1 and
+  64 setup candidates. It returns `SearchLimit`, with joint-margin and collision
+  witnesses, not a feasible program. This bounded result does not prove infeasibility.
+  `--reach-mm` selects a focused study class without repeating the recorded Reach1300
+  domain. The working cell remains Reach1300 on its 450 mm riser.
+- The follow snapshot confirms an active execution stream (three queued chunks),
+  not a stopped servo, at the 1.2583871986999043 mm failure. Target translation is
+  [0.04099825237910753, -0.04968483949370103, 0.830889443821733] m;
+  measured TCP is [0.04061879154409445, -0.05060466110347378, 0.8301190698717983] m.
+  Angular deviation is 0.014464044499067373 rad and measured joint velocities are
+  approximately ±0.13 rad/s. The next observation also records the servo's requested
+  joint velocities, limited DOFs and fallback status to distinguish solver demand
+  from physical response. Native host stop does not directly issue a robot abort.
+- Both installed service supports now pass physical release/pickup acceptance
+  (`build/sm13-regrip-check-native.log`, exit 0). Regrip table: 14.75999999999973 s,
+  2.9933376851910584 mm measured grip shift, minimum joint margin
+  0.31387850279951734. Centring table: 13.129999999999765 s, 2.9982478280361413 mm
+  measured shift, minimum margin 0.3360041646990767. Both preserve the same root,
+  observe vacuum release and fresh pickup, and report zero unintended contacts.
+  Whole-bend follow, calibration and final gates remain open.
 
 - SM13R R0 timed-home regression diagnosis (2026-10-13): the assertion originated in
   SM8b `6bffdf03c`, but that commit's archived full app log and summary pass it
@@ -2955,3 +3292,82 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   native carrier comparison (`build/sm13-r0-belts-previous-carriers.log`), so it is not
   a new R0 change. The earlier 38601ac61-era 1.758 mm result belongs to the prior main
   integration. No CNC tolerance or test was changed.
+
+- SM13 solver diagnostic (pending final acceptance): assembled TCP Jacobian columns match
+  finite-difference FK within 2.511e-7 m/rad. A standalone ProxQP replay shows that selecting
+  `WARM_START_WITH_PREVIOUS_RESULT` before any result exists can report success with a
+  non-stationary interior solution under offset acceleration bounds. Normal first-solve
+  initialization restores the active bounds and optimality conditions; subsequent solves
+  retain the previous solution with fresh numerical workspace initialization. The wrapper also refreshes preconditioning when task scaling changes.
+  The native optimality suite exposed another premature-solve path: feasibility and dual
+  residual alone allowed non-complementary interior steps. Enabling the duality-gap check
+  fixes it; retaining previous solutions with fresh workspace initialization also passes.
+  A two-variable offset-box regression checks initialization and changing task scales;
+  the native suite passes all 709 assertions, including the physical-unit metric regression
+  (`build/sm13-native-qp-regression.log`).
+  Complete-cell acceptance below validates these changes under the unchanged 1 mm tolerance.
+
+- SM13 onset trace: registration settles the TCP before actual contact. During the first
+  bending samples the target rises, while the unnormalized bounded twist objective commands
+  downward TCP motion to reduce angular error. A trial explicit frame-velocity angular length
+  derives from bend follow's declared linear/angular speed caps (0.1 m/s / 0.5 rad/s = 0.2 m/rad),
+  so equal fractional speed errors carry equal cost. Native cell acceptance of this metric
+  remains pending; no flow, acceleration cap, gain or tracking tolerance is relaxed.
+
+- SM13 measured follow trials: speed-normalized metric with queue extrapolation fails
+  at 1.094470 mm; direct measured feedback fails at 1.105194 mm, both just after contact,
+  with no QP failures. Traces show a settled arm at first contact and active acceleration
+  bounds during the constant-flow onset. Trial an explicitly metered 0.5 mm/s cell setup
+  to allow acceleration from rest under the unchanged 2 rad/s² cap and streamed queue.
+  This changes only the cell's stated flow assumption; standalone press planning numbers,
+  physical stock, registration and the 1 mm tracking tolerance remain unchanged.
+  Complete cell acceptance remains pending; neither failed trial is a passing gate.
+
+- The 0.5 mm/s cell completes physical pickup, registration, bending, return and outfeed;
+  original follow, contact, joint-margin and root-release checks pass. Final angle fails at
+  1.5577846063 rad (89.254 degrees), outside the unchanged +/-0.5 degree tolerance.
+  The press host acknowledges bottom at programmed depth minus the axis positioning
+  tolerance (0.1 mm), stopping closing flow before the required loaded depth. Bottom
+  acknowledgement now requires measured travel to reach the programmed depth; positioning
+  and clamp tolerances remain unchanged. Repeat native cell and hydraulic-host acceptance
+  before declaring the fix complete. The failed angle run is not a passing gate.
+
+- SM13 complete-cell focused acceptance now passes with measured bottom acknowledgement:
+  64.89 s, 0.000693079272 m maximum follow deviation, zero unintended contacts, minimum
+  joint margin 0.23589647, loaded angle 1.57707813335 rad and released angle 1.57196320157 rad
+  (90.067 degrees). Deepest measured loaded depth is 2.71124057976 mm. The earlier 89.254-degree
+  result was premature bottom acknowledgement; no angle, registration, tracking or joint
+  tolerance is loosened. Evidence: `build/sm13-cell-complete-loaded-depth.log`, exit 0.
+  Queue-extrapolation experiments and hardcoded onset/replay traces are removed; default
+  project-source cell acceptance is restored. Hydraulic-host and complete project-source checks
+  pass; the final gate ledger below identifies the remaining acceptance blockers.
+
+
+- SM13 final acceptance ledger (2026-10-13): `sm13-cell-complete` passes CadKit,
+  SheetMetalSmoke (8388 assertions), ProjectKit (291), ManufacturingKit (54), MachineKit,
+  the current-source app build and the complete default project-source suite (exit 0).
+  The installed TCP parity check, physical P1 cell, centring/regrip and every subsequent
+  project-source check execute. Hydraulic-host checks also pass with unchanged 54 samples,
+  release angle 1.57497965747 rad and minimum ram position -0.38716364063 mm.
+  All five planned P1–P5 times and compared router/CoreXY engineering summaries are unchanged.
+  The full gate fails on the same six pre-existing workspace actions documented under R0;
+  it is not a passing full gate. Archived evidence: `build/sm13-cell-complete-evidence/`.
+- SM13 restructuring blockers: the package checker still excludes CollisionKit from the
+  RobotKit core boundary although committed change `9e527c17e` added it. Compile sweep
+  reaches 88/91 projects: the older `app/tests/project-source/haxeon.json` lacks robot-arm
+  source roots needed by the already committed `77f9a12b16` gripper test (the maintained
+  `app/haxeon.project-source.json` passes); mobile-welder and weld-stations manifests omit
+  MachineKit's process package containing `WeldContactSelection`. VisionKit's consumer
+  manifest builds `visionkit_core` but requires a package-named hdll that is not produced.
+  These unchanged manifests/checker block their respective stages; no tests are weakened.
+  The native restructuring stage passes. RobotKit's native runtime test initially exhausts
+  the default 8 MiB stack: main reserves about 7.17 MB and its trajectory helper about
+  1.67 MB. With a 32 MiB stack all 19 native tests pass, followed by CadBridge (178 assertions).
+  The full-stage rerun then stops at the same pre-existing MuJoCo posed-tool-piece identity
+  assertion seen in the workspace gate; subsequent TCP checks remain unexecuted.
+  Logs: `build/sm13-restructure-*.log`. SM13 full acceptance remains blocked by these causes.
+
+- The consumer worker stage skipped after VisionKit's failure was run independently with
+  the original snapshot command and original JSON assertions: app build exits 0;
+  rack-to-table reports jobDone=true and jobFailure=null (`build/sm13-worker-demo.log`).
+  This does not make the failed VisionKit consumer stage pass.

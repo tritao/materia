@@ -39,8 +39,7 @@ class PressBrakeChecks {
 				overtravel: GaugeFinger.OVERTRAVEL});
 		recipeFixture.setPassive("contact-hinge");
 		recipeFixture.setJointStop("contact-hinge", GaugeFinger.stopResponse());
-		recipeFixture.addSwitch("contact-observed", "contact-hinge",
-			{lower: -GaugeFinger.SWITCH_WINDOW, upper: GaugeFinger.OVERTRAVEL, velocity: null, effort: null}, 0);
+		recipeFixture.addSwitch("contact-observed", "contact-hinge", GaugeFinger.contactWindow(), 0);
 		var rebuilt = MachineAssembly.decode(recipeFixture.encode());
 		rebuilt.addTo(new AssemblyModel("mm"), "");
 		var invalidObserved = MachineAssembly.decode(recipeFixture.encode());
@@ -120,6 +119,12 @@ class PressBrakeChecks {
 			for (id in ["ram-top", "ram-speed-change", "ram-bottom", "fingerLeft-contact", "fingerRight-contact"]) {
 				var found = [for (sensor in switches) if (sensor.id == id && sensor.kind == "joint_switch") sensor];
 				if (found.length != 1) throw 'Press lost measured switch "$id"';
+				if (id == "fingerLeft-contact" || id == "fingerRight-contact") {
+					var low = found[0].windowLower, high = found[0].windowUpper;
+					if (low == null || high == null) throw 'Finger switch "$id" lost its coordinate window';
+					near(low, -GaugeFinger.SWITCH_WINDOW, "Finger contact begins near the raised stop");
+					near(high, GaugeFinger.OVERTRAVEL, "Finger contact includes allowed upper-stop compression");
+				}
 			}
 			var hydraulicCount = 0, installedForce = 0.0;
 			if (definition.actuators != null) for (actuator in definition.actuators) {

@@ -5,6 +5,24 @@ import cadbridge.CellCollisionSnapshot;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 
 import collisionkit.native.NativeCollisionWorld;
+import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.SheetDefinitionCodec;
+import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.process.ProcessTooling;
+import machinekit.pressbrake.SimulatedSheetStroke;
+import machinekit.pressbrake.planning.BendOrientation;
+import machinekit.pressbrake.planning.PressStationGeometry;
+import machinekit.pressbrake.planning.SheetGrip;
+import processkit.skill.BendRunner;
+import processkit.skill.BendRunner.BendRunnerSettings;
+import processkit.tool.PressBrakeDevice;
+import processkit.pressbrake.PressBrakeChannels;
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import collisionkit.CollisionDescription;
+import collisionkit.CollisionGeometry;
+import collisionkit.CollisionMargins;
+import robotkit.collision.RobotCollision;
+import robotkit.collision.RobotCollision.RobotCollisionOptions;
 import motionkit.robot.CollisionPlannerSpace;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
@@ -370,6 +388,9 @@ class MissionPlayer implements SessionMember {
   public var alarmCode(default, null):Null<MissionAlarmCode> = null;
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
+  /** Latest physical bend operation, retained for measured process diagnostics. */
+  public var lastBend(default, null):Null<BendMissionSkill> = null;
+  public var lastRegrip(default, null):Null<processkit.skill.Regrip> = null;
 
   final robot:AssemblyRobot;
   var homing:Null<MotionSystem> = null;
@@ -379,6 +400,7 @@ class MissionPlayer implements SessionMember {
   var homingEncoders:Null<EncoderMonitor> = null;
   var homingSlip:Null<StepperSlip> = null;
   final cellRobots:Array<AssemblyRobot>;
+  final sheetStocks:Array<SimulatedSheetStock>;
   var runner = new SkillRunner();
   var jointMotions = new Map<String, CachedJointMotion>();
   /** Handling tool definitions, planning contexts and physical contacts, keyed by their logical channel. */
@@ -431,6 +453,7 @@ class MissionPlayer implements SessionMember {
   final timestep:Float;
   final cellInput:Null<String->Null<EventValue>>;
   final cellOutput:Null<String->Bool->Void>;
+  final cellValueOutput:Null<String->EventValue->Void>;
   var missionOutputs = new Map<String, Bool>();
   var failedStepIndex:Int = -1;
   var recoveryPending:Bool = false;
@@ -453,17 +476,19 @@ class MissionPlayer implements SessionMember {
   public var energyChargeSeconds(default, null):Float = 0.0;
 
   public function new(mission:SceneArtifactMission, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int,
-      timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:ProjectDocumentSession, cellRobots:Array<AssemblyRobot>, ?cellInput:String->Null<EventValue>, ?cellOutput:String->Bool->Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:SimulatedMobilePower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>, ?sheetStocks:Array<SimulatedSheetStock>) {
+      timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:ProjectDocumentSession, cellRobots:Array<AssemblyRobot>, ?cellInput:String->Null<EventValue>, ?cellOutput:String->Bool->Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:SimulatedMobilePower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>, ?sheetStocks:Array<SimulatedSheetStock>, ?cellValueOutput:String->EventValue->Void) {
     if (!Math.isFinite(weldAcceleration) || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION)
       throw "Invalid welding planning acceleration";
     if (mission.steps.length == 0) throw "A mission needs steps";
     this.mission = mission;
     this.robot = robot;
     this.cellRobots = cellRobots.copy();
+    this.sheetStocks = sheetStocks == null ? [] : sheetStocks.copy();
     if (this.cellRobots.indexOf(robot) < 0) this.cellRobots.push(robot);
     this.timestep = timestep;
     this.cellInput = cellInput;
     this.cellOutput = cellOutput;
+    this.cellValueOutput = cellValueOutput;
     this.jointMotionPolicy = jointMotionPolicy == null ? JointMotionPolicy.mission() : jointMotionPolicy;
     this.obstacles = standing(obstacles);
     this.simulation = simulation;
@@ -759,6 +784,28 @@ class MissionPlayer implements SessionMember {
     }
     newRegistration = registrationFactory;
     configureHoming();
+    initializePressMission();
+  }
+
+  /** Seed the robot-owned request image before the first wire sample; safety comes from the actual runtime. */
+  function initializePressMission():Void {
+    var motion = project.machineMotion, configured = motion == null ? null : motion.pressBrake;
+    if (configured == null || configured.bending == null) return;
+    var programStep = 0, active = false;
+    for (step in mission.steps) if (step.kind == "bend") {
+      var job = step.bend;
+      if (job == null) throw "Bending mission has no typed startup request image";
+      programStep = job.programStep; active = true;
+      break;
+    }
+    for (step in mission.steps) if (step.kind == "regrip") active = true;
+    if (!active) return;
+    var write = cellValueOutput;
+    if (write == null) throw "Bending mission has no typed startup request writer";
+    var snapshot = robot.robot.snapshot();
+    var safe = snapshot.faultCode == 0 && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
+    var device = new PressBrakeDevice(missionInput, write);
+    device.request(new processkit.pressbrake.PressBrakeRobotRequest(false, false, false, programStep, false, false, false, safe));
   }
 
   /**
@@ -1002,6 +1049,14 @@ class MissionPlayer implements SessionMember {
     var snapshot = robot.robot.snapshot();
     var activeStep = mission.steps[stepIndex];
     var releasing = activeStep.kind == "place" ? handlingToolChannel(activeStep) : null;
+    var regrip = lastRegrip;
+    if (activeStep.kind == "regrip" && regrip != null && regrip.placingStock()) {
+      var channel = handlingToolChannel(activeStep);
+      switch robot.runtime.channelValue(channel) {
+        case Digital(false): releasing = channel;
+        case _:
+      }
+    }
     for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true && channel != releasing) {
       var tool = handlingTools.get(channel);
       if (tool == null || !toolSensorActive(snapshot, tool)) {
@@ -1499,6 +1554,8 @@ class MissionPlayer implements SessionMember {
     stepIndex = 0;
     completed = 0;
     screwResults.resize(0); screwRuns.resize(0); screwing = null; recordedScrew = null; screwRun = null; recordedScrewRun = null;
+    lastBend = null;
+    lastRegrip = null;
     failure = null;
     alarmCode = null;
     failedStepIndex = -1;
@@ -1534,6 +1591,7 @@ class MissionPlayer implements SessionMember {
     scanned = null;
     sensed = new PerceptionSnapshot();
     configureHoming();
+    initializePressMission();
     var makeWelding = newWelding;
     if (makeWelding != null) welding = makeWelding();
   }
@@ -1809,6 +1867,10 @@ class MissionPlayer implements SessionMember {
         return withTimeout(step, HandlePart.place(placeRunner, localization,
           () -> placeContact(at, step.yaw, channel, step.toolRotation), tool.sensor, graspThreshold(tool),
           handlingOrientation(step, channel), handlingApproach(step, channel)));
+      case "bend":
+        return withTimeout(step, bendSkill(step));
+      case "regrip":
+        return withTimeout(step, regripSkill(step));
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
@@ -2098,6 +2160,93 @@ class MissionPlayer implements SessionMember {
       () -> ScrewScenePlan.plan(job,presenter == null ? null : livePart(presenter),workPose(),finalContact,stopAtSeat,qualifiedSlot),sensor,preparation);
   }
 
+  /** Bind the saved wall grip to actual mounted frames, controller wires and native sheet contact. */
+  function bendSkill(step:SceneArtifactMissionStep):BendMissionSkill {
+    var job = step.bend, at = step.at, motion = project.machineMotion;
+    var configured = motion == null ? null : motion.pressBrake;
+    var binding = configured == null ? null : configured.bending;
+    var write = cellValueOutput;
+    if (job == null || at == null || configured == null || binding == null || write == null || cellInput == null)
+      throw "Bend mission lost its stock definition, mounted frame, installed press or typed wire bus";
+    var controller = configured.controllerId, definition = project.projectAssemblyDefinition;
+    if (controller == null || definition == null || mission.controllerId == null)
+      throw "Bend mission needs explicit robot and press controller owners";
+    var wires = project.signals;
+    for (channel in PressBrakeChannels.requestDeclarations())
+      if ([for (wire in wires) if (wire.name == channel.id && wire.from.controller == mission.controllerId
+        && wire.to.controller == controller) wire].length != 1)
+        throw 'Bend mission has no unique robot-to-press wire "${channel.id}"';
+    for (channel in PressBrakeChannels.declarations())
+      if ([for (wire in wires) if (wire.name == channel.id && wire.from.controller == controller
+        && wire.to.controller == mission.controllerId) wire].length != 1)
+        throw 'Bend mission has no unique press-to-robot wire "${channel.id}"';
+    var pressId = AssemblyRobot.idFor(definition, controller);
+    var presses = [for (candidate in cellRobots) if (candidate.robot.id() == pressId) candidate];
+    if (presses.length != 1) throw "Bend mission has no unique runtime for its press controller";
+    var press = presses[0], ram = [for (joint in press.model.joints) if (joint.id == configured.ramJoint) joint];
+    if (ram.length != 1) throw "Bend mission lost the bound ram joint";
+    var ramLink = press.model.links.indexOf(ram[0].child);
+    if (ramLink < 0) throw "Bend mission lost the ram's child body";
+    var records = [for (record in project.sheets) if (record.occurrence == job.stock) record];
+    var stocks = [for (stock in sheetStocks) if (stock.id == "project:" + job.stock) stock];
+    if (records.length != 1 || stocks.length != 1) throw "Bend mission lost its unique authored physical stock";
+    if (job.programStep < 0 || job.programStep >= configured.steps.length) throw "Bend mission has no configured program step";
+    var selected = configured.steps[job.programStep];
+    var stations = [for (station in binding.stations) if (station.id == selected.station) station];
+    if (stations.length != 1) throw "Bend mission has no unique installed process station";
+    var station = stations[0], tooling = ProcessTooling.fromRecord(station.tooling);
+    var source = SheetDefinitionCodec.restore(records[0].graph), stock = stocks[0];
+    var frame = robot.missionFrames.get(AssemblyRobot.missionFrameName(at));
+    if (frame == null) throw "Bend mission lost its mounted sheet-grip frame";
+    var arm = new Manipulator(robot.model, robot.model.links[0].id, frame.id);
+    var base = simulation.linkPose(robotIndex, 0);
+    var baseFromWorld = new Transform3(new Vec3(base.position[0], base.position[1], base.position[2]),
+      new Quat(base.rotation[0], base.rotation[1], base.rotation[2], base.rotation[3])).inverse();
+    var located = liveConnectorFrame(binding.frame);
+    var worldFromPress = new Transform3(new Vec3(located.x, located.y, located.z), frameRotation(located));
+    var bed = press.part("project:" + binding.carrier), carrier = simulation.linkBody(bed.robotIndex, bed.linkIndex);
+    var grip = new SheetGrip(job.grip.wall, new Point2(job.grip.xMm, job.grip.yMm), job.grip.faceA, job.grip.rotation);
+    var mounted = liveConnectorFrame(at);
+    var worldFromTcp = new Transform3(new Vec3(mounted.x, mounted.y, mounted.z), frameRotation(mounted));
+    var worldFromGrip = stock.sheet.wallFrame(grip.wall).compose(wallGripFrame(source, grip));
+    var gripFromTcp = worldFromGrip.inverse().compose(worldFromTcp), control = job.control;
+    var stroke = new SimulatedSheetStroke(source, stock.sheet, job.bend, tooling,
+      new PressStationGeometry(station.id, station.dieTopHeightMm, station.punchLineYmm, station.openTipHeightMm),
+      new BendOrientation(job.orientation.faceAUp, job.orientation.reverse, job.orientation.bedCenterMm),
+      worldFromPress, baseFromWorld, carrier, grip, gripFromTcp,
+      control.registrationDistanceMetres, control.registrationAngleRadians);
+    var channel = handlingToolChannel(step), tool = handlingTools.get(channel);
+    if (tool == null) throw "Bend mission lost its selected handling tool";
+    var device = new PressBrakeDevice(missionInput, write);
+    var baseFromPress = baseFromWorld.compose(worldFromPress);
+    var registrationAxis = baseFromPress.rotation.rotate(new Vec3(job.registrationAxis[0], job.registrationAxis[1], job.registrationAxis[2]));
+    var settings = new BendRunnerSettings(registrationAxis,
+      control.creepSpeedMetresPerSecond, control.maximumCreepMetres, control.phaseTimeoutSeconds, timestep,
+      control.gain, control.maximumLinearSpeed, control.maximumAngularSpeed, control.maximumFollowDeviationMetres,
+      control.registrationDistanceMetres, control.registrationAngleRadians);
+    var contactGrip = stroke.contactGripPose();
+    var registrationEntry = new Transform3(baseFromPress.transformPoint(new Vec3(job.registrationEntry[0], job.registrationEntry[1], job.registrationEntry[2])),
+      contactGrip.rotation).compose(gripFromTcp);
+    var bendRunner = new BendRunner(robot.robot, arm, device, job.programStep, stroke,
+      new ServoPlanOptions(Int64.ofInt(robot.blueprint.revision), Int64.ofInt(robot.blueprint.calibrationRevision)),
+      settings, () -> carryingTools.get(channel) == true && toolSensorActive(robot.robot.snapshot(), tool), stroke.releasedGripPose,
+      registrationEntry);
+    var length = source.bend(job.bend).edgeA.span.length(), pressFromWorld = worldFromPress.inverse();
+    var operation = new BendMissionSkill(bendRunner, stroke, device, () -> {
+      for (contact in press.runtime.contacts()) {
+        if (!contact.active || contact.distance > 0 || contact.linkIndex != ramLink
+          || contact.otherKind != robotkit.runtime.RobotContactOtherKind.Object) continue;
+        var local = pressFromWorld.transformPoint(contact.position);
+        if (Math.abs(local.x * 1000 - job.orientation.bedCenterMm) > length / 2 + source.thickness()
+          || Math.abs(local.y * 1000 - station.punchLineYmm) > tooling.punchRadius + source.thickness() + records[0].maximumErrorMm) continue;
+        for (part in stock.sheet.physicalParts()) if (part.object.handle.rawValue() == contact.otherObject) return true;
+      }
+      return false;
+    });
+    lastBend = operation;
+    return operation;
+  }
+
   function handlingToolChannel(step:SceneArtifactMissionStep):String {
     if (step.tool != null) return step.tool;
     var selected:Null<String> = null;
@@ -2109,10 +2258,56 @@ class MissionPlayer implements SessionMember {
     return selected;
   }
 
+  static function wallGripFrame(source:Sheet, grip:SheetGrip):Transform3 {
+    var plane = grip.localFrame(source).plane, p = plane.origin, x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    return new Transform3(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
+      Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
+  }
+
+  /** Reacquire a wall-material grip from measured stock geometry after a real supported release. */
+  function regripSkill(step:SceneArtifactMissionStep):Skill {
+    var job = step.regrip, support = step.at, channel = handlingToolChannel(step), tool = handlingTools.get(channel);
+    var reference = heldParts.get(channel);
+    if (job == null || support == null || tool == null || reference == null || reference.occurrence != job.stock)
+      throw "Regrip needs the held stock identity, selected tool and a physical support";
+    var records = [for (record in project.sheets) if (record.occurrence == job.stock) record];
+    var stocks = [for (stock in sheetStocks) if (stock.id == "project:" + job.stock) stock];
+    if (records.length != 1 || stocks.length != 1) throw "Regrip has no unique authored physical stock";
+    var source = SheetDefinitionCodec.restore(records[0].graph), stock = stocks[0];
+    var grip = new SheetGrip(job.grip.wall, new Point2(job.grip.xMm, job.grip.yMm), job.grip.faceA, job.grip.rotation);
+    var datum = liveConnectorFrame(job.toolFrame), contact = liveConnectorFrame(tool.contact);
+    var worldFromGrip = new Transform3(new Vec3(datum.x, datum.y, datum.z), frameRotation(datum));
+    var worldFromTcp = new Transform3(new Vec3(contact.x, contact.y, contact.z), frameRotation(contact));
+    var gripFromTcp = worldFromGrip.inverse().compose(worldFromTcp);
+    var z = grip.localFrame(source).plane.normal, wallFromGrip = wallGripFrame(source, grip);
+    function observedTarget():Transform3 return stock.sheet.wallFrame(grip.wall).compose(wallFromGrip).compose(gripFromTcp);
+    var operation = new processkit.skill.Regrip(() -> {
+      captureHeldTransform(channel);
+      var place = handlingRunner(step, channel);
+      place.configuration = configurationFor(step);
+      return HandlePart.place(place, localization, () -> placeContact(support, step.yaw, channel, step.toolRotation),
+        tool.sensor, graspThreshold(tool), handlingOrientation(step, channel), handlingApproach(step, channel));
+    }, () -> {
+      // The reference identifies the stock; the new contact comes from its current material wall, not that old connector.
+      heldParts.set(channel, reference);
+      var pick = handlingRunner(step, channel);
+      pick.configuration = configurationFor(step);
+      return HandlePart.pick(pick, localization, () -> observedTarget().translation, tool.sensor, graspThreshold(tool),
+        () -> observedTarget().rotation, () -> stock.sheet.wallFrame(grip.wall).rotation.rotate(new Vec3(z.x, z.y, z.z)).normalized());
+    }, () -> {
+      carryingTools.remove(channel); heldParts.remove(channel); currentGrasps.remove(channel);
+      heldToolOffsets.remove(channel); heldToolRotations.remove(channel); heldApproaches.remove(channel);
+    }, () -> {
+      carryingTools.set(channel, true); captureHeldTransform(channel);
+    });
+    lastRegrip = operation;
+    return operation;
+  }
+
   /** Explicit tool rotations need accurate seating, including on thin stock. */
   function orientedHandlingTool(channel:String):Bool {
     for (step in mission.steps)
-      if (step.toolRotation != null && (step.tool == null || step.tool == channel)) return true;
+      if ((step.toolRotation != null || step.kind == "regrip") && (step.tool == null || step.tool == channel)) return true;
     return false;
   }
 

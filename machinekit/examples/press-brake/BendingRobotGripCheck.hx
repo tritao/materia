@@ -21,15 +21,17 @@ class BendingRobotGripCheck implements GripCheck {
 	final ready:Array<Float>;
 	final baseFromPress:Transform3;
 	final gripFromTcp:Transform3;
+	final cellFixtures:Null<collisionkit.CollisionDescription>;
 	final options:IkOptions;
 	final checked:Array<BendingReachStroke> = [];
 	final witnesses:Array<BendSequenceFailure> = [];
 	var failureDepth:Int = -1;
 
 	public function new(tool:GripCheck, press:PressGeometry, arm:Manipulator, ready:Array<Float>,
-			baseFromPress:Transform3, gripFromTcp:Transform3) {
+			baseFromPress:Transform3, gripFromTcp:Transform3, ?cellFixtures:collisionkit.CollisionDescription) {
 		this.tool = tool; this.press = press; this.arm = arm; this.ready = ready.copy();
 		this.baseFromPress = baseFromPress; this.gripFromTcp = gripFromTcp;
+		this.cellFixtures = cellFixtures;
 		options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
 	}
 
@@ -94,7 +96,7 @@ class BendingRobotGripCheck implements GripCheck {
 								for (x in sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
 									for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r)) fixtures.push(body);
 								clearance = new BendingReachClearance(arm, ready, baseFromPress,
-									fixtures, PressCollisionGeometry.sheet(sheet, pose));
+									fixtures, PressCollisionGeometry.sheet(sheet, pose), cellFixtures);
 								clearances[sample] = clearance;
 							}
 							var hit = clearance.violation(seed);

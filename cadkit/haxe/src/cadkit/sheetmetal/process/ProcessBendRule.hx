@@ -31,17 +31,13 @@ class ProcessBendRule {
 		return result.bendAllowance;
 	}
 	public function record():ProcessRuleRecord {
-		return {tooling: {punchId: tooling.punchId, dieId: tooling.dieId,
-			punchRadius: tooling.punchRadius, punchAngle: tooling.punchAngle, vWidth: tooling.vWidth,
-			dieAngle: tooling.dieAngle, shoulderRadius: tooling.shoulderRadius}, lot: lot,
+		return {tooling: tooling.record(), lot: lot,
 			calibration: [for (entry in calibration.entries()) {lot: entry.lot, thickness: entry.thickness,
 				punchId: entry.punchId, dieId: entry.dieId, firstAngle: entry.firstAngle,
 				lastAngle: entry.lastAngle, depthOffset: entry.depthOffset, innerRadius: entry.innerRadius}]};
 	}
 	public static function fromRecord(record:ProcessRuleRecord):ProcessBendRule {
-		var tools = record.tooling;
-		return new ProcessBendRule(new ProcessTooling(tools.punchId, tools.dieId, tools.punchRadius,
-			tools.punchAngle, tools.vWidth, tools.dieAngle, tools.shoulderRadius),
+		return new ProcessBendRule(ProcessTooling.fromRecord(record.tooling),
 			new CalibrationTable([for (entry in record.calibration) new CalibrationEntry(entry.lot,
 				entry.thickness, entry.punchId, entry.dieId, entry.firstAngle, entry.lastAngle,
 				entry.depthOffset, entry.innerRadius)]), record.lot);

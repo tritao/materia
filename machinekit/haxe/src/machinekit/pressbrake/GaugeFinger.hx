@@ -29,6 +29,10 @@ class GaugeFinger extends MachineComponent {
 	public static inline final SWITCH_WINDOW = 0.001;
 	public static inline final SWITCH_HYSTERESIS = 0.0001;
 
+	/** A pressed finger stays registered through its existing elastic upper-stop compression. */
+	public static function contactWindow():materia.assembly.AssemblyDefinition.AssemblyJointLimits
+		return {lower: -SWITCH_WINDOW, upper: OVERTRAVEL, velocity: null, effort: null};
+
 	public function new() {
 		super("PRESS-GAUGE-FINGER", "Assumed gravity-return backgauge contact finger", "steel", true);
 		addConnector("mount", Mount, Solids.axial(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM));

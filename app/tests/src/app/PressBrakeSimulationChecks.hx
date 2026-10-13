@@ -169,6 +169,12 @@ class PressBrakeSimulationChecks {
       }
       check(player.failure == null && player.outputs != null && player.outputs.phase == processkit.pressbrake.PressBrakePhase.Bottom,
         'working stroke reaches measured depth: ${player.failure}; phases=$phases');
+      var bottom = player.outputs, motion = session.machineMotion;
+      if (bottom == null || motion == null) throw "Controlled press lost its bottom image or authored motion";
+      var pressMotion = motion.pressBrake;
+      if (pressMotion == null) throw "Controlled press lost its authored loaded depth";
+      check(bottom.ramPositionMm >= pressMotion.steps[0].depthTravelMm,
+        "Bottom acknowledgement reaches the programmed loaded depth, without the axis positioning tolerance");
       check(phases.length == 4 && phases[0] == processkit.pressbrake.PressBrakePhase.ClosingToClamp &&
         phases[1] == processkit.pressbrake.PressBrakePhase.Withdrawing &&
         phases[2] == processkit.pressbrake.PressBrakePhase.Working &&

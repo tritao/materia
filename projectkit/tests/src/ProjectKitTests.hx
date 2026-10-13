@@ -647,7 +647,7 @@ class ProjectKitTests {
     data.assemblyDefinition = pressAssembly;
     var press:materia.project.SceneArtifact.SceneArtifactPressBrake = {
       ramJoint: "hinge", depthAxis: "depth", gaugeX: "X", topSwitch: "top", fingerSwitches: ["left", "right"],
-      steps: [{gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: 78.5, depthTravelMm: 83, withdrawalMm: 20}],
+      steps: [{station: "V12", gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: 78.5, depthTravelMm: 83, withdrawalMm: 20}],
       positionToleranceMm: 0.05, requestTimeoutSeconds: 20, releaseTravelMm: 0.5, releaseClosingForceN: 5000};
     motion.pressBrake = press;
     var pressSaved = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
