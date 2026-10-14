@@ -85,7 +85,7 @@ class BendingCellLayoutTests {
     var bend:SceneArtifactBend = {stock: "blank", bend: part.sheet.bends()[0].id, programStep: 0,
       orientation: {faceAUp: true, reverse: false, bedCenterMm: 0},
       grip: {wall: part.sheet.walls()[0].id, xMm: 9, yMm: 9, faceA: false, rotation: 0},
-      registrationAxis: [0, 1, 0], registrationEntry: [0, 0, 0], control: {creepSpeedMetresPerSecond: 0.001,
+      registrationAxis: [0, 1, 0], registrationEntry: [0, 0, 0], withdrawalTranslation: [0, -0.05, 0.02], control: {creepSpeedMetresPerSecond: 0.001,
         maximumCreepMetres: 0.003, phaseTimeoutSeconds: 90, gain: 20,
         maximumLinearSpeed: 0.1, maximumAngularSpeed: 0.5, maximumFollowDeviationMetres: 0.001,
         registrationDistanceMetres: 0.00005, registrationAngleRadians: 0.0001}};

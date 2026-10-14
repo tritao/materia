@@ -47,6 +47,10 @@ class SceneBending {
 			throw "Bend registration entry needs three press-frame coordinates";
 		for (value in bend.registrationEntry) if (!Math.isFinite(value))
 			throw "Bend registration entry is not finite";
+		if (bend.withdrawalTranslation == null || bend.withdrawalTranslation.length != 3)
+			throw "Bend withdrawal needs three press-frame coordinates";
+		for (value in bend.withdrawalTranslation) if (!Math.isFinite(value))
+			throw "Bend withdrawal translation is not finite";
 	}
 
 	public static function validateRegrip(regrip:SceneArtifactRegrip, stock:SceneArtifactSheet):Void {

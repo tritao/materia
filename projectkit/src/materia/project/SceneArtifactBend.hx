@@ -15,6 +15,8 @@ import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 	@:id(7) var control:SceneArtifactBendControl;
 	/** Material grip translation at sheet height, clear of the gauge faces, in press-frame metres. */
 	@:id(8) var registrationEntry:Array<Float>;
+	/** Translation from released grip to tooling-clear grip, in press-frame metres. */
+	@:id(9) var withdrawalTranslation:Array<Float>;
 }
 
 /** Stock face, gauge-facing end and lateral bend centre; press dimensions use millimetres. */

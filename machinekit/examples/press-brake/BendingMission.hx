@@ -81,11 +81,12 @@ class BendingMission {
 					grip: {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation},
 					registrationAxis: [registrationAxis.x, registrationAxis.y, registrationAxis.z],
 					registrationEntry: [registrationEntry.x, registrationEntry.y, registrationEntry.z],
+					withdrawalTranslation: [0.0, -RETRACT_FORWARD_METRES, RETRACT_LIFT_METRES],
 					control: {creepSpeedMetresPerSecond: CREEP_SPEED_METRES_PER_SECOND,
 						maximumCreepMetres: MAXIMUM_CREEP_METRES, phaseTimeoutSeconds: DEADLINE_SECONDS,
 						gain: 20.0, maximumLinearSpeed: 0.1, maximumAngularSpeed: 0.5, maximumFollowDeviationMetres: 0.001,
 						registrationDistanceMetres: 0.00005, registrationAngleRadians: 0.0001}}},
-			{kind: "moveVia", at: endpoint, poses: [{joints: joints(exit)}, {joints: joints(outfeed)}], timeoutSeconds: DEADLINE_SECONDS},
+			{kind: "moveVia", at: endpoint, poses: [{joints: joints(outfeed)}], timeoutSeconds: DEADLINE_SECONDS},
 			{kind: "place", tool: channel, at: cell.outfeedSeat, toolRotation: quaternion(landingTool.rotation),
 				approachAxis: [0.0, 0.0, 1.0], approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS}
 		]};

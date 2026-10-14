@@ -59,6 +59,7 @@ private enum BendRunnerPhase {
 	Closing;
 	Following;
 	Opening;
+	Withdrawing;
 	Braking;
 }
 
@@ -75,6 +76,8 @@ class BendRunner implements Skill {
 	final settings:BendRunnerSettings;
 	final holding:Void->Bool;
 	final releasedPose:Void->Transform3;
+	final withdrawalTranslation:Vec3;
+	var withdrawalPose:Null<Transform3> = null;
 	public final registrationEntry:Transform3;
 	final plans:ServoPlanOptions;
 	final target:BendRunnerTarget;
@@ -88,9 +91,9 @@ class BendRunner implements Skill {
 	/** The caller supplies actual tool holding feedback and the unloaded stock's grip pose. */
 	public function new(robot:Robot, arm:Manipulator, press:PressBrakeDevice, programStep:Int,
 			target:BendFollowTarget, plans:ServoPlanOptions, settings:BendRunnerSettings,
-			holding:Void->Bool, releasedPose:Void->Transform3, registrationEntry:Transform3) {
+			holding:Void->Bool, releasedPose:Void->Transform3, registrationEntry:Transform3, withdrawalTranslation:Vec3) {
 		if (robot == null || arm == null || press == null || target == null || plans == null
-			|| settings == null || holding == null || releasedPose == null || registrationEntry == null || programStep < 0)
+			|| settings == null || holding == null || releasedPose == null || registrationEntry == null || withdrawalTranslation == null || programStep < 0)
 			throw "Bend runner requires a robot, wired press, checked targets and explicit control settings";
 		this.robot = robot; this.arm = arm; this.press = press; this.programStep = programStep;
 		this.plans = plans; this.settings = settings; this.holding = holding;
@@ -98,11 +101,14 @@ class BendRunner implements Skill {
 		for (value in [registrationEntry.translation.x, registrationEntry.translation.y, registrationEntry.translation.z])
 			if (!Math.isFinite(value)) throw "Bend registration entry is not finite";
 		this.registrationEntry = registrationEntry;
+		for (value in [withdrawalTranslation.x, withdrawalTranslation.y, withdrawalTranslation.z])
+			if (!Math.isFinite(value)) throw "Bend withdrawal translation is not finite";
+		this.withdrawalTranslation = withdrawalTranslation;
 	}
 
 	public function start():Void {
 		if (follow != null) throw "A bend runner cannot start a second execution stream";
-		lifecycle.begin(); phase = Positioning; elapsed = 0; released = false;
+		lifecycle.begin(); phase = Positioning; elapsed = 0; released = false; withdrawalPose = null;
 		maximumDeviationMetres = 0; registeredTravelMetres = 0; preparationTravelMetres = 0; observation = null;
 		try {
 			lastHolding = holding();
@@ -175,10 +181,28 @@ class BendRunner implements Skill {
 						target.pose = releasedPose(); target.following = false; released = true;
 					}
 					if (released && feedback.atTop) {
-						request(false, false, true); stream.stop(); enter(Braking);
+						request(false, false, true);
+						withdrawalPose = new Transform3(target.pose.translation.add(withdrawalTranslation), target.pose.rotation);
+						enter(Withdrawing);
+					}
+				case Withdrawing:
+					if (!feedback.atTop || !feedback.decompressed) throw "Bend withdrawal lost the open press";
+					var finish = withdrawalPose;
+					if (finish == null) throw "Bend withdrawal lost its tooling-clear target";
+					var remaining = finish.translation.sub(target.pose.translation), distance = remaining.norm();
+					if (distance > 0) {
+						var advance = Math.min(distance, settings.maximumLinearSpeed * durationSeconds);
+						target.pose = new Transform3(advance == distance ? finish.translation
+							: target.pose.translation.add(remaining.scale(advance / distance)), finish.rotation);
+					} else {
+						var actual = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
+						if (actual.translation.sub(finish.translation).norm() <= settings.registrationDistance
+							&& actual.rotation.angularDistance(finish.rotation) <= settings.registrationAngle) {
+							stream.stop(); enter(Braking);
+						}
 					}
 				case Braking:
-					if (stream.brake()) { stream.dispose(); follow = null; lifecycle.succeed("bend released and press at top"); }
+					if (stream.brake()) { stream.dispose(); follow = null; lifecycle.succeed("bend released, press at top and stock withdrawn from tooling"); }
 			}
 			if (phase != Braking && lifecycle.isRunning()) {
 				stream.update(feedback.ramPositionMm);

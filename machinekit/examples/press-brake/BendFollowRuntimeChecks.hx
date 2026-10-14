@@ -127,7 +127,7 @@ class BendFollowRuntimeChecks {
 			new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
 			new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.003, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
 			() -> true, () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
-			new Transform3(arm.tcpPose(q).translation.add(new Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation));
+			new Transform3(arm.tcpPose(q).translation.add(new Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation), new Vec3(0, 0, 0.001));
 		var clock = [initialTick];
 		function step():Void {
 			var status = runner.update(robot.snapshot(), 0.01);
@@ -173,10 +173,14 @@ class BendFollowRuntimeChecks {
 		input.set(PressBrakeChannels.AT_BOTTOM, Digital(false));
 		for (_ in 0...20) step();
 		switch runner.status() { case Running: case _: throw "Bend runner finished before measured top"; }
+		var withdrawalStart = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
 		input.set(PressBrakeChannels.AT_TOP, Digital(true));
 		input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
 		for (_ in 0...200) { step(); switch runner.status() { case Succeeded: break; case _: } }
-		switch runner.status() { case Succeeded: case _: throw "Bend runner did not finish its streamed brake at measured top"; }
+		switch runner.status() { case Succeeded: case _: throw "Bend runner did not finish its withdrawal and streamed brake after measured top"; }
+		var withdrawn = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
+		if (withdrawn.translation.sub(withdrawalStart.translation.add(new Vec3(0, 0, 0.001))).norm() > 0.0001)
+			throw "Bend runner finished before the measured stock withdrawal reached its target";
 		if (digital(PressBrakeChannels.REQUEST_OPEN) || !digital(PressBrakeChannels.HOLDING)
 			|| !digital(PressBrakeChannels.SAFETY_READY) || runner.maximumDeviationMetres >= 0.001)
 			throw "Bend runner lost its held stock, safe image or submillimetre follow at completion";
@@ -188,7 +192,7 @@ class BendFollowRuntimeChecks {
 			new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
 			new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.00001, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
 			() -> true, () -> arm.tcpPose(q),
-			arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]));
+			arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]), Vec3.zero());
 		missingContact.start();
 		for (_ in 0...4) {
 			var status = missingContact.update(robot.snapshot(), 0.01);

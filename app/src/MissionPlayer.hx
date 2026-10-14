@@ -2230,7 +2230,8 @@ class MissionPlayer implements SessionMember {
     var bendRunner = new BendRunner(robot.robot, arm, device, job.programStep, stroke,
       new ServoPlanOptions(Int64.ofInt(robot.blueprint.revision), Int64.ofInt(robot.blueprint.calibrationRevision)),
       settings, () -> carryingTools.get(channel) == true && toolSensorActive(robot.robot.snapshot(), tool), stroke.releasedGripPose,
-      registrationEntry);
+      registrationEntry, baseFromPress.rotation.rotate(new Vec3(job.withdrawalTranslation[0],
+        job.withdrawalTranslation[1], job.withdrawalTranslation[2])));
     var length = source.bend(job.bend).edgeA.span.length(), pressFromWorld = worldFromPress.inverse();
     var operation = new BendMissionSkill(bendRunner, stroke, device, () -> {
       for (contact in press.runtime.contacts()) {
