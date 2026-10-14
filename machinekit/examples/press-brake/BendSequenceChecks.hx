@@ -25,18 +25,29 @@ import machinekit.pressbrake.PunchKind;
 
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {
+	/** Acceptance parts P1-P5; each plans independently, so a test suite can run them as separate groups. */
+	public static inline var PARTS:Int = 5;
 	public static function main():Void run();
 	public static function run():Void {
 		checkTimeBounds();
+		for (part in 0...PARTS) runPart(part);
+	}
+	public static function runPart(part:Int):Void {
 		var press = new PressBrake(true,null,null,30), geometry = PressGeometry.of(press), prisms = new CoalPrismQuery();
 		var tooling = press.toolLayout.stations()[0].processTooling();
 		var stock = new SheetMaterial("sequence-steel",1.5,BendRule.Process(new ProcessBendRule(tooling)),{uts:400,yield:250,youngs:205000});
 		var grips = new GeometricGripCheck(geometry,new GripperBox(10,10,15),prisms);
 		var timing = new BendTimeModel(press.phaseSpeeds,1,3,1,4,2,200,100,0.3);
 		var planner = new BendSequencer(geometry,new AirBending(),timing,grips,prisms);
-		var parts = [SheetDemoParts.p1(stock),SheetDemoParts.p2(stock),SheetDemoParts.p3(stock),SheetDemoParts.p4(stock),SheetDemoParts.p5(stock)];
-		for (part in 0...parts.length) {
-			var sheet = parts[part], label = "P"+(part+1);
+		var sheet = switch part {
+			case 0: SheetDemoParts.p1(stock);
+			case 1: SheetDemoParts.p2(stock);
+			case 2: SheetDemoParts.p3(stock);
+			case 3: SheetDemoParts.p4(stock);
+			case _: SheetDemoParts.p5(stock);
+		};
+		{
+			var label = "P"+(part+1);
 			var activePress = press;
 			if (part >= 2) {
 				var raised = ToolingCatalogue.raisedV12();
@@ -183,7 +194,7 @@ class BendSequenceChecks {
 				|| left.gauge.strokeX != right.gauge.strokeX) throw "Repeat search must retain the same typed actions";
 		}
 	}
-	static function checkTimeBounds():Void {
+	public static function checkTimeBounds():Void {
 		var timing = new BendTimeModel(new CylinderPhaseSpeeds(100,20,5,10,40),1,3,1,4,2,200,100,0.3);
 		near(timing.cycleTime(60),12.3,"Hydraulic timing integrates approach, working, return and dwell");
 		near(timing.cycleTime(20),3.3,"Short stroke never enters the working phase");

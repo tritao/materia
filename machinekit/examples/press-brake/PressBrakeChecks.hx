@@ -14,7 +14,8 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.process.AirBending;
 
-/** Check the installed press's joint tree, coupled ram and physical tool datums. */
+/** Check the installed press's joint tree, coupled ram and physical tool datums. P1-P5 sequence planning
+ * (`BendSequenceChecks`) runs as its own test groups. */
 class PressBrakeChecks {
 	public static function main():Void run();
 	public static function run():Void {
@@ -29,7 +30,6 @@ class PressBrakeChecks {
 		BendToolSupportChecks.run();
 		GripChecks.run();
 		BendSequenceFailureChecks.run();
-		BendSequenceChecks.run();
 		var recipeFixture = new MachineAssembly();
 		recipeFixture.addComponent("finger", new GaugeFinger());
 		recipeFixture.addComponent("base", new GaugeFinger());

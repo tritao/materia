@@ -1105,13 +1105,18 @@ Each review item has its own commit and gate; SM14 waits for the complete review
   deduplicate setups on a registration key before stroke/collision work (not O(n²) float compares),
   count attempts after cheap rejection, and generate successors lazily. Acceptance: P4 plans within
   the SM13 trial budget or the budget is justified in the plan.
-  - Measured input (2026-10-13): unapplied `bend-speed.patch` in the shared scratch cache
-    adds AABB clearance certificates, lazy once-per-action grip checks and per-sample body bounds.
-    BendSequenceChecks alone fell from 968 s to about 260 s with identical P1–P5 programs;
-    approximately 64 million pair queries had only 1,641 overlapping AABBs. Adapt this to R9's
-    world/cache design, verify NoSequence diagnostics (lazy checks report only reached setups),
-    and run all required gates. Remaining cost is mainly stroke geometry construction; making
-    stroke checks lazy alone worsened P4 because invalid setups expanded many grip states.
+  - R9a, done ahead of order on 2026-10-14 so every later gate is faster: bounding-box
+    distance first in `CoalPrismQuery.separation` (a lower bound, exact for aligned boxes, so
+    the documented signed-distance contract and `PrismCollisionChecks` hold; Coal only when the
+    boxes overlap), grips checked once per action when the search first takes one of its states
+    (exact pruning: the state key includes the action and grip index, all the grip outcome
+    depends on), and per-sample machine-body bounds in `GeometricGripCheck`. P1–P5 programs are
+    identical and `BendSequenceFailureChecks` passes with lazy grip diagnostics. P1–P5 planning
+    became separate test groups and the suite's shard weights are measured seconds, so the gate
+    runs MachineKit as four parallel shards: 5610 s in one process down to 1818 s. The floor is
+    now the machine-tending reach study, about 1,500 s in each of three groups (outside this plan).
+    The rest of R9 (one world per setup, cached per-pose sheet pieces, stroke geometry reuse,
+    setup deduplication) remains.
 - **R10. Fluid components generic.** One fluid rod and manifold parametrised by port kind, replacing
   the near-identical `Hydraulic*`/`Pneumatic*` pairs; hydraulic parts move to `machinekit.hydraulic`;
   one cylinder record with a kind variant (no parallel `AssemblyPneumaticDrive`/

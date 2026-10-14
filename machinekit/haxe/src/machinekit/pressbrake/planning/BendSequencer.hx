@@ -37,6 +37,7 @@ class BendSequencer {
 		while (!queue.empty()) {
 			var node = queue.take(); if (node == null) throw new SheetDiagnosis("press.sequence-queue","Search queue lost its minimum state");
 			var known = best.get(node.key()); if (known != null && known < node.seconds) continue;
+			if (node.pending != null && !gripAccepted(sheet,node.pending,node.gripIndex)) continue;
 			if (node.completed.length == count) return Planned(new BendProgram(node.steps));
 			if (expanded >= maxNodes) return SearchLimit(failures.copy(),
 				new SheetDiagnosis("press.sequence-node-budget","Search reached " + expanded + " expanded states",["limit:"+maxNodes]));
@@ -60,7 +61,7 @@ class BendSequencer {
 					if (previous == null || seconds < previous) {
 						var step = new BendProgramStep(preparation,grip);
 						var steps = node.steps.copy(); steps.push(step);
-						var next = new BendSearchNode(steps,completed,seconds,seconds+remaining,serial,action.id,gripIndex);
+						var next = new BendSearchNode(steps,completed,seconds,seconds+remaining,serial,action.id,gripIndex,action);
 						best.set(key,seconds); queue.push(next);
 					}
 				}
@@ -89,17 +90,25 @@ class BendSequencer {
 						seen.push(planned);
 						var gauge = new BackgaugeStroke(planned.registration,retract);
 						checkStroke(sheet,planned,gauge);
-						var accepted:Array<SheetGrip> = [];
-						for (outcome in gripCheck.checkCandidates(sheet,planned,grips,gauge)) switch outcome {
-							case GripAccepted(grip): accepted.push(grip);
-							case GripRejected(grip,failure): record(completed,bend.id,station.id,failure,orientation,edge,grip);
-						}
-						if (accepted.length > 0) result.push(new BendSearchAction(attempts,planned,gauge,accepted));
-						else record(completed,bend.id,station.id,new SheetDiagnosis("press.no-grip-candidate","No supplied wall-grip candidate clears this stroke",["bend:"+bend.id,station.id]),orientation,edge);
+						// Grips are checked when the search first takes one of this action's states.
+						result.push(new BendSearchAction(attempts,planned,gauge,grips,completed));
 					} catch (failure:SheetDiagnosis) record(completed,bend.id,station.id,failure,orientation,edge);
 				}
 			}
 		return result;
+	}
+	/** Checks every grip of an action once, the first time the search takes one of its states. */
+	function gripAccepted(sheet:Sheet,action:BendSearchAction,gripIndex:Int):Bool {
+		if (action.accepted == null) {
+			var accepted:Array<Bool> = [], any = false, setup = action.setup, orientation = setup.orientation;
+			for (outcome in gripCheck.checkCandidates(sheet,setup,action.grips,action.gauge)) switch outcome {
+				case GripAccepted(_): accepted.push(true); any = true;
+				case GripRejected(grip,failure): accepted.push(false); record(action.before,setup.bend,setup.station,failure,orientation,setup.gaugeEdge,grip);
+			}
+			if (!any) record(action.before,setup.bend,setup.station,new SheetDiagnosis("press.no-grip-candidate","No supplied wall-grip candidate clears this stroke",["bend:"+setup.bend,setup.station]),orientation,setup.gaugeEdge);
+			action.accepted = accepted;
+		}
+		return action.accepted[gripIndex];
 	}
 	static function sameSetup(a:BendSetupResult,b:BendSetupResult):Bool {
 		var pa = a.process, pb = b.process;
