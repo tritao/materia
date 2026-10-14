@@ -9,17 +9,19 @@ class SheetFeature extends Feature {
 	var committedSheet:Null<Sheet>;
 	var stagedSheet:Null<Sheet>;
 	var stagedContext:Null<EvaluationContext>;
-	final rootIdentities:SheetIdentityLedger;
+	final evaluator:SheetGraphEvaluator;
+	final identities:SheetIdentityLedger;
 
-	public function new(?identities:SheetIdentityLedger) {
+	/** Concrete features pass themselves and their chain's ledger: the root owns it, chained features share their source's. */
+	function new(evaluator:SheetGraphEvaluator, identities:SheetIdentityLedger) {
 		super();
 		committedSheet = null;
 		stagedSheet = null;
 		stagedContext = null;
-		rootIdentities = identities == null ? new SheetIdentityLedger() : identities;
+		this.evaluator = evaluator;
+		this.identities = identities;
 	}
-	/** Concrete chained features delegate to their source; root features own the saved allocator. */
-	public function identityLedger():SheetIdentityLedger { return rootIdentities; }
+	public function identityLedger():SheetIdentityLedger { return identities; }
 
 	/** An isolated copy of the last committed graph; edits cannot bypass document parameters. */
 	public function sheet():Sheet {
@@ -38,13 +40,8 @@ class SheetFeature extends Feature {
 		return sheet();
 	}
 
-	/** Concrete features derive a fresh graph from authored data and the previous sheet feature. */
-	public function buildSheet(context:EvaluationContext):Sheet {
-		throw new SheetDiagnosis("sheet.feature-no-builder", "Sheet feature has no graph evaluator", ["feature:" + id.toInt()]);
-	}
-
 	override public function evaluate(context:EvaluationContext):EvaluationResult {
-		var graph = buildSheet(context);
+		var graph = evaluator.buildSheet(context);
 		var shape = SheetSolid.build(graph, graph.folded());
 		stagedSheet = graph;
 		stagedContext = context;

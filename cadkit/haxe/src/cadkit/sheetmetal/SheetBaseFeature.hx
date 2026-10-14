@@ -8,14 +8,22 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
-class SheetBaseFeature extends SheetFeature {
+class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
 	public final source:ConstrainedSketchFeature;
 	public final thickness:Parameter;
 	public final side:SheetSide;
 	/** Authored stock; its thickness is the `sheet.thickness` parameter below. */
 	final authoredStock:SheetMaterial;
-	public function new(source:ConstrainedSketchFeature, stock:SheetMaterial, side:SheetSide = A, ?identities:SheetIdentityLedger) {
-		super(identities);
+	var rootWall:Int;
+	final restoreWall:Bool;
+	/** A new chain starts its own ledger; a decoded one passes its saved ledger and root wall identity. */
+	public function new(source:ConstrainedSketchFeature, stock:SheetMaterial, side:SheetSide = A, ?identities:SheetIdentityLedger,
+		?savedWall:Int) {
+		super(this, identities == null ? new SheetIdentityLedger() : identities);
+		if ((identities == null) != (savedWall == null))
+			throw new SheetDiagnosis("sheet.invalid-identity-ledger", "A saved sheet ledger and its root wall identity restore together");
+		restoreWall = savedWall != null;
+		rootWall = savedWall == null ? 0 : savedWall;
 		this.source = source;
 		this.side = side;
 		authoredStock = stock;
@@ -24,10 +32,16 @@ class SheetBaseFeature extends SheetFeature {
 	public function stock():SheetMaterial {
 		return authoredStock.withThickness(thickness.value);
 	}
+	override public function onAttached():Void {
+		var owner = "feature:" + id.toInt();
+		if (restoreWall) identityLedger().claimWalls(owner, [rootWall]);
+		else rootWall = identityLedger().reserveWalls(owner, 1)[0];
+	}
+	public function wallId():Int { return rootWall; }
 	override public function serializationType():String { return "sheet-base"; }
 	override public function dependencies():Array<FeatureId> { return [source.id]; }
 	override public function dependencyFeatures():Array<Feature> { return [source]; }
-	override public function buildSheet(context:EvaluationContext):Sheet {
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var geometry = source.profileForEvaluation(context);
 		var regions = geometry.regions();
 		if (regions.length != 1)
@@ -35,7 +49,7 @@ class SheetBaseFeature extends SheetFeature {
 				["feature:" + source.id.toInt()]);
 		var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
 		var graph = new Sheet(stock(), plane.location());
-		var wall = graph.addWall(SheetProfile.region(regions[0], geometry.plane, geometry.plane));
+		var wall = graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));
 		return graph;
 	}
 }

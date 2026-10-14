@@ -13,8 +13,9 @@ class SheetEdgeFeature extends SheetFeature {
 	var outputBendIds:Array<Int>;
 	final restoreIdentities:Bool;
 
-	public function new(source:SheetFeature, edges:Array<SheetEdgeReference>, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>) {
-		super();
+	function new(evaluator:SheetGraphEvaluator, source:SheetFeature, edges:Array<SheetEdgeReference>, ?savedWallIds:Array<Int>,
+		?savedBendIds:Array<Int>) {
+		super(evaluator, source.identityLedger());
 		if (edges == null || edges.length == 0)
 			throw new ParametricError("sheet edge selection must not be empty");
 		if ((savedWallIds == null) != (savedBendIds == null))
@@ -45,7 +46,6 @@ class SheetEdgeFeature extends SheetFeature {
 			outputBendIds = identities.reserveBends(owner, edgeData.length);
 		}
 	}
-	override public function identityLedger():SheetIdentityLedger { return source.identityLedger(); }
 	public function wallIds():Array<Int> { return outputWallIds.copy(); }
 	public function bendIds():Array<Int> { return outputBendIds.copy(); }
 	public function edges():Array<SheetEdgeReference> { return edgeData.copy(); }

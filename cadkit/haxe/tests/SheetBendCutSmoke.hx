@@ -21,6 +21,7 @@ import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetHem;
 import cadkit.sheetmetal.HemType;
 import cadkit.sheetmetal.HemSpec;
@@ -62,8 +63,8 @@ class SheetBendCutSmoke {
 
 	static function closedHems():Void {
 		for (side in [SheetSide.A, SheetSide.B]) {
-			var source = new Sheet(SheetDemoParts.materialA()); var base = source.addWall(WallOutline.rectangle(30, 100));
-			var hem = SheetHem.add(source, base.id, new WallEdge(1), HemType.Closed, 10, 0, side);
+			var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet; var base = sourcePart.wall(WallOutline.rectangle(30, 100));
+			var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), HemType.Closed, 10, 0, side);
 			var bend = hem.bends()[0]; var allowance = hem.bendAllowance(bend);
 			for (radius in [0.3, 2.0]) {
 				var tool = new WallOutline([Segment.arc(new Point2(30 + allowance / 2, 50), radius, 0, 2 * Math.PI)], [], [["closed-hole"]]);
@@ -85,9 +86,9 @@ class SheetBendCutSmoke {
 
 	static function otherHems():Void {
 		for (type in [HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-			var source = new Sheet(SheetDemoParts.materialA()); var base = source.addWall(WallOutline.rectangle(30, 100));
+			var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet; var base = sourcePart.wall(WallOutline.rectangle(30, 100));
 			var radius:Null<Float> = type == HemType.Open ? null : 1.0;
-			var hem = SheetHem.add(source, base.id, new WallEdge(1), type, 10, type == HemType.Open ? 1 : 0.4, side, radius);
+			var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), type, 10, type == HemType.Open ? 1 : 0.4, side, radius);
 			var bend = hem.bends()[0]; var allowance = hem.bendAllowance(bend);
 			var tool = new WallOutline([Segment.arc(new Point2(30 + allowance / 2, 50), 0.3, 0, 2 * Math.PI)], [], [["hole"]]);
 			var cut = SheetCutGeometry.apply(hem, base.id, tool, "return-hole"); var identity = "";

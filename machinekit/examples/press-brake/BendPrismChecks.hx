@@ -4,6 +4,7 @@ import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
@@ -21,8 +22,8 @@ class BendPrismChecks {
 	static function sheet(angle:Float, radius:Float):Sheet {
 		var stock = new SheetMaterial("bend-collision-steel", 1.5, new KFactorTable([0], [0.5]), null,
 			{uts: 400, yield: 250, youngs: 205000});
-		var result = new Sheet(stock), root = result.addWall(WallOutline.rectangle(50, 100));
-		var child = SheetDemoParts.flange(result, root, 1, 40, angle, radius);
+		var part = new SheetBuilder(stock), result = part.sheet, root = part.wall(WallOutline.rectangle(50, 100));
+		var child = part.flange(root, 1, 40, angle, radius);
 		return result;
 	}
 	static function volume(profile:BendPrismProfile):Float {

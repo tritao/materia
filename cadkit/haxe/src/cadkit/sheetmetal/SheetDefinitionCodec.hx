@@ -27,14 +27,13 @@ class SheetDefinitionCodec {
 				edgeA: attachment(bend.edgeA), wallB: bend.wallB, edgeB: attachment(bend.edgeB),
 				angle: bend.angle, radius: bend.radius, cuts: [for (cut in bend.cutTools())
 					{region: outline(cut.region), owner: cut.owner, origin: cut.origin}]}],
-			rips: [for (rip in sheet.rips()) rip.bend],
-			nextWall: sheet.nextWallIdentity(), nextBend: sheet.nextBendIdentity()};
+			rips: [for (rip in sheet.rips()) rip.bend]};
 	}
 	public static function restore(record:SheetDefinition):Sheet {
 		SheetDefinitions.validateVersion(record);
 		var sheet = new Sheet(SheetStockCodec.restore(record.material, record.thickness), location(record.placement));
 		for (wall in record.walls) {
-			var inserted = sheet.insertWall(wall.id, restoreOutline(wall.outline));
+			var inserted = sheet.addWall(wall.id, restoreOutline(wall.outline));
 		}
 		for (bend in record.bends) {
 			var cuts = [for (cut in bend.cuts) new BendCut(restoreOutline(cut.region), cut.owner, cut.origin)];
@@ -42,7 +41,6 @@ class SheetDefinitionCodec {
 				bend.wallB, restoreAttachment(bend.edgeB), bend.angle, bend.radius, cuts));
 		}
 		for (rip in record.rips) { var inserted = sheet.rip(rip); }
-		sheet.reserveIdentities(record.nextWall, record.nextBend);
 		var checked = sheet.evaluate(sheet.flat());
 		return sheet;
 	}

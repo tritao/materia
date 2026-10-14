@@ -4,6 +4,7 @@ import cadkit.sheetmetal.CornerJoin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetContourEdit;
 import cadkit.sheetmetal.SheetCorner;
 import cadkit.sheetmetal.SheetEdgeReference;
@@ -29,9 +30,9 @@ class SheetCornerSmoke {
 		throw "Expected " + code;
 	}
 	static function source():Sheet {
-		var base = new Sheet(SheetDemoParts.materialA()); var wall = base.addWall(WallOutline.rectangle(80, 100));
-		var first = SheetFlange.add(base, wall.id, new WallEdge(1), 25, Math.PI / 2, 1);
-		return SheetFlange.add(first, wall.id, new WallEdge(2), 25, Math.PI / 2, 1);
+		var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet; var wall = basePart.wall(WallOutline.rectangle(80, 100));
+		var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25, Math.PI / 2, 1);
+		return SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25, Math.PI / 2, 1);
 	}
 	public static function run():Int {
 		checks = 0;

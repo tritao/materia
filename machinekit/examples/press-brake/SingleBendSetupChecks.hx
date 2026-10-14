@@ -1,4 +1,5 @@
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -28,8 +29,8 @@ class SingleBendSetupChecks {
 		throw "Expected " + code;
 	}
 	static function fixture(stock:SheetMaterial, leg:Float, width:Float):Sheet {
-		var sheet = new Sheet(stock), root = sheet.addWall(WallOutline.rectangle(60, width));
-		var child = SheetDemoParts.flange(sheet, root, 1, leg, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+		var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, width));
+		var child = part.flange(root, 1, leg, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
 		return sheet;
 	}
 	public static function run():Void {

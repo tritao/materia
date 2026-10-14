@@ -82,7 +82,7 @@ import cadkit.parametric.RelationshipId;
 /** Versioned JSON persistence for the Haxeon parametric document layer. */
 class DocumentCodec {
 	public static inline var FORMAT:String = "cadkit.document";
-	public static inline var VERSION:Int = 18;
+	public static inline var VERSION:Int = 19;
 	public static function encode(document:Document):String {
 		var encodedFeatures:Array<Dynamic> = [];
 		for (index in 0...document.featureCount()) {
@@ -287,7 +287,7 @@ class DocumentCodec {
 					var source = Std.downcast(requiredFeature(document, data.source), ConstrainedSketchFeature);
 					if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
 					feature = document.add(new SheetBaseFeature(source, SheetStockCodec.restore(data.material, data.thickness), data.side,
-						new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend)));
+						new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend), data.wall));
 				} else if (featureType == "sheet-edge-flange") {
 					var data:SheetFlangeRecord = JsonWire.decode(Json.stringify(requiredField(record, "sheet")));
 					var source = Std.downcast(requiredFeature(document, data.source), SheetFeature);
@@ -584,7 +584,8 @@ class DocumentCodec {
 			if (base == null) throw new ParametricError("sheet-base has the wrong feature class");
 			var data:SheetBaseRecord = {source: base.source.id.toInt(), thickness: base.thickness.value, side: base.side,
 				material: SheetStockCodec.describe(base.stock()),
-				identities: {nextWall: base.identityLedger().wallCounter(), nextBend: base.identityLedger().bendCounter()}};
+				identities: {nextWall: base.identityLedger().wallCounter(), nextBend: base.identityLedger().bendCounter()},
+				wall: base.wallId()};
 			return {id: feature.id.toInt(), type: featureType, sheet: Json.parse(JsonWire.encode(data)), references: references};
 		}
 		if (featureType == "sheet-edge-flange") {

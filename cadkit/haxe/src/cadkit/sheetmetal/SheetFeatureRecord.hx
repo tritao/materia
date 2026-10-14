@@ -9,6 +9,7 @@ import materia.sheetmetal.SheetStockRecord;
 	@:id(3) var side:SheetSide;
 	@:id(4) var material:SheetStockRecord;
 	@:id(5) var identities:SheetIdentityRecord;
+	@:id(6) var wall:Int;
 }
 
 @:wire typedef SheetIdentityRecord = {

@@ -8,6 +8,7 @@ import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
 
@@ -93,9 +94,9 @@ class SheetDrawingSmoke {
 		check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
 		compare(annotated, read(Dxf.write(annotated)));
 		var stock = SheetDemoParts.materialA();
-		var grained = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical,
+		var part = new SheetBuilder(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical,
 			stock.defaultRadiusRatio, stock.minRadiusRatio, Math.PI / 4));
-		var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Point2(10, 10), 2, 0, -2 * Math.PI)]));
+		var grained = part.sheet, wall = part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Point2(10, 10), 2, 0, -2 * Math.PI)]));
 		var pattern = FlatPattern.of(grained); var drawing = Drawing2D.of(pattern); var decoded = read(Dxf.write(drawing)); compare(drawing, decoded);
 		var boundary:Array<Segment> = []; var etches = 0;
 		for (entity in decoded.entities()) switch (entity) {

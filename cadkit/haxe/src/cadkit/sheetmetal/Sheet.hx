@@ -15,8 +15,6 @@ class Sheet {
 	final wallData:Array<Wall>;
 	final bendData:Array<Bend>;
 	final ripData:Array<Rip>;
-	var nextWall:Int = 1;
-	var nextBend:Int = 1;
 
 	public function new(material:SheetMaterial, ?placement:Location) {
 		this.material = material;
@@ -34,33 +32,18 @@ class Sheet {
 		for (wall in wallData) result.wallData.push(wall);
 		for (bend in bendData) result.bendData.push(bend);
 		for (rip in ripData) result.ripData.push(rip);
-		result.nextWall = nextWall;
-		result.nextBend = nextBend;
 		return result;
-	}
-	/** Allocator state survives a portable graph snapshot independently of contour order. */
-	public function nextWallIdentity():Int return nextWall;
-	public function nextBendIdentity():Int return nextBend;
-	public function reserveIdentities(wall:Int, bend:Int):Void {
-		if (wall < nextWall || bend < nextBend)
-			throw new SheetDiagnosis("sheet.invalid-identity-state", "Saved counters cannot reuse existing graph identities",
-				["nextWall:" + wall, "nextBend:" + bend]);
-		nextWall = wall; nextBend = bend;
 	}
 	public function walls():Array<Wall> { return wallData.copy(); }
 	public function bends():Array<Bend> { return bendData.copy(); }
 	public function rips():Array<Rip> { return ripData.copy(); }
-	public function addWall(outline:WallOutline):Wall {
-		return insertWall(nextWall, outline);
-	}
-	/** Restore a feature-owned identity while deriving a fresh graph; allocation belongs to the authoring ledger. */
-	public function insertWall(id:Int, outline:WallOutline):Wall {
+	/** The graph never allocates: every identity comes from the authoring `SheetIdentityLedger`. */
+	public function addWall(id:Int, outline:WallOutline):Wall {
 		if (id <= 0 || id == 2147483647)
 			throw new SheetDiagnosis("sheet.invalid-wall-identity", "Wall identity is outside the supported range");
 		for (wall in wallData) if (wall.id == id)
 			throw new SheetDiagnosis("sheet.duplicate-wall-identity", "Wall identity already belongs to this sheet", ["wall:" + id]);
 		var result = new Wall(id, outline);
-		if (id >= nextWall) nextWall = id + 1;
 		wallData.push(result);
 		return result;
 	}
@@ -76,11 +59,8 @@ class Sheet {
 				return b;
 		throw new SheetDiagnosis("sheet.missing-bend", "Bend does not belong to this sheet", ["bend:" + id]);
 	}
-	public function addBend(wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
-		return insertBend(nextBend, wallA, edgeA, wallB, edgeB, angle, radius);
-	}
-	/** Restore one feature-owned bend identity without deriving it from upstream output count. */
-	public function insertBend(id:Int, wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
+	/** One ledger-owned bend identity, never derived from upstream output count. */
+	public function addBend(id:Int, wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
 		validateNewBendIdentity(id);
 		return appendConnection(new Bend(id, wallA, BendAttachment.fromOutline(wall(wallA).outline, edgeA),
 			wallB, BendAttachment.fromOutline(wall(wallB).outline, edgeB), angle, radius));
@@ -103,7 +83,6 @@ class Sheet {
 		for (b in bendData)
 			if (uses(b, result.wallA, result.edgeA.identity) || uses(b, result.wallB, result.edgeB.identity))
 				throw new SheetDiagnosis("sheet.bend-edge-in-use", "A boundary segment can belong to only one bend", ["bend:" + b.id]);
-		if (result.id >= nextBend) nextBend = result.id + 1;
 		bendData.push(result);
 		return result;
 	}

@@ -5,7 +5,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 
 /** Edge flanges consume persistent wall-side faces and derive their walls and bends on every rebuild. */
-class SheetEdgeFlangeFeature extends SheetEdgeFeature {
+class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
 	public final angle:Parameter;
 	public final length:Parameter;
 	public final radius:Parameter;
@@ -27,7 +27,7 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
 		gap1Value:Float = 0, gap2Value:Float = 0, extend1Value:Float = 0, extend2Value:Float = 0,
 		?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>,
 		reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidthValue:Float = 0, reliefDepthValue:Float = 0) {
-		super(source, edges, savedWallIds, savedBendIds);
+		super(this, source, edges, savedWallIds, savedBendIds);
 		this.lengthSpec = lengthSpec;
 		this.position = position;
 		this.reliefType = reliefType;
@@ -47,7 +47,7 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
 	}
 
 	override public function serializationType():String { return "sheet-edge-flange"; }
-	override public function buildSheet(context:EvaluationContext):Sheet {
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = source.sheetForEvaluation(context);
 		var selected = edges();
 		var walls = wallIds(); var bends = bendIds();
@@ -56,9 +56,8 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
 		for (slot in 0...selected.length) {
 			var selection = selected[slot];
 			var attachment = selection.resolve(graph);
-			graph = SheetFlange.add(graph, selection.wall, attachment, length.value, angle.value, bendRadius,
-				lengthSpec, position, offset.value, gap1.value, gap2.value, extend1.value, extend2.value,
-				walls[slot], bends[slot], reliefType, reliefWidth.value * scale, reliefDepth.value * scale);
+			graph = SheetFlange.add(graph, selection.wall, attachment, walls[slot], bends[slot], length.value, angle.value,
+				bendRadius, lengthSpec, position, offset.value, gap1.value, gap2.value, extend1.value, extend2.value, reliefType, reliefWidth.value * scale, reliefDepth.value * scale);
 		}
 		return graph;
 	}

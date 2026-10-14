@@ -7,6 +7,7 @@ import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -75,7 +76,7 @@ class SheetFlatPatternSmoke {
 			stock.defaultRadiusRatio, stock.minRadiusRatio, -Math.PI / 4);
 		var diagonal = diagonalStock.grainAngle; if (diagonal == null) throw "missing diagonal grain";
 		near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");
-		var diagonalSheet = new Sheet(diagonalStock); var diagonalWall = diagonalSheet.addWall(WallOutline.rectangle(20, 10));
+		var diagonalSheetPart = new SheetBuilder(diagonalStock), diagonalSheet = diagonalSheetPart.sheet; var diagonalWall = diagonalSheetPart.wall(WallOutline.rectangle(20, 10));
 		var diagonalPattern = FlatPattern.of(diagonalSheet); var diagonalBounds = diagonalPattern.bounds();
 		near(diagonalBounds.maxX - diagonalBounds.minX, 30 / Math.sqrt(2), "arbitrary grain blank width");
 		near(diagonalBounds.maxY - diagonalBounds.minY, 30 / Math.sqrt(2), "arbitrary grain blank height");

@@ -12,6 +12,9 @@ import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetIdentityLedger;
+import cadkit.sheetmetal.SheetGraphEvaluator;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -159,9 +162,10 @@ class SheetFlangeSmoke {
 			}
 			loaded.close(); document.close();
 		}
-		var plain = new Sheet(SheetDemoParts.materialA()); var parent = plain.addWall(WallOutline.rectangle(60, 100));
+		var plainPart = new SheetBuilder(SheetDemoParts.materialA()), plain = plainPart.sheet; var parent = plainPart.wall(WallOutline.rectangle(60, 100));
+		var flangeWall = plainPart.nextWall(), flangeBend = plainPart.nextBend();
 		for (ends in [[0.0, 0.0, 0.0, 0.0], [3.0, 4.0, 0.0, 0.0], [3.0, 4.0, 2.0, 5.0], [0.0, 0.0, 2.0, 5.0]]) {
-			var graph = SheetFlange.add(plain, 1, new WallEdge(1), 40, Math.PI / 2, 1, LengthSpec.Leg,
+			var graph = SheetFlange.add(plain, 1, new WallEdge(1), flangeWall, flangeBend, 40, Math.PI / 2, 1, LengthSpec.Leg,
 				FlangePosition.BendOutside, 0, ends[0], ends[1], ends[2], ends[3]);
 			near(graph.wall(2).outline.area(), 40 * (100 - ends[0] - ends[1] + ends[2] + ends[3]), "gap and extension wall area");
 			var bend = graph.bend(1);
@@ -202,12 +206,14 @@ class SheetFlangeSmoke {
 }
 
 /** Test-only authored topology change: its new identities are reserved after the downstream flange already exists. */
-private class SheetVariableTopologySource extends SheetFeature {
+private class SheetVariableTopologySource extends SheetFeature implements SheetGraphEvaluator {
 	final extra:Parameter;
+	final rootWall:Int;
 	var extraWall:Int = 0;
 	var extraBend:Int = 0;
 	public function new() {
-		super();
+		super(this, new SheetIdentityLedger());
+		rootWall = identityLedger().reserveWalls("test-root", 1)[0];
 		extra = new Parameter(this, "extra", 0, -1, true, 1);
 	}
 	public function enableExtraWall():Void {
@@ -217,12 +223,11 @@ private class SheetVariableTopologySource extends SheetFeature {
 		}
 		extra.set(1);
 	}
-	override public function buildSheet(context:EvaluationContext):Sheet {
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = new Sheet(SheetDemoParts.materialA());
-		var root = graph.addWall(WallOutline.rectangle(60, 100));
+		var root = graph.addWall(rootWall, WallOutline.rectangle(60, 100));
 		if (extra.value == 1)
-			graph = SheetFlange.add(graph, root.id, new WallEdge(3), 40, Math.PI / 2, 1, LengthSpec.Leg,
-				FlangePosition.BendOutside, 0, 0, 0, 0, 0, extraWall, extraBend);
+			graph = SheetFlange.add(graph, root.id, new WallEdge(3), extraWall, extraBend, 40, Math.PI / 2, 1);
 		return graph;
 	}
 }

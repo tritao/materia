@@ -1,6 +1,7 @@
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -40,10 +41,10 @@ class SheetStrokeSmoke {
 			}
 		}
 		for (sign in [1.0, -1.0]) {
-			var sheet = new Sheet(stock);
-			var base = sheet.addWall(WallOutline.rectangle(60, 100));
-			var side = SheetDemoParts.flange(sheet, base, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
-			var other = SheetDemoParts.flange(sheet, base, 3, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+			var sheetPart = new SheetBuilder(stock), sheet = sheetPart.sheet;
+			var base = sheetPart.wall(WallOutline.rectangle(60, 100));
+			var side = sheetPart.flange(base, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
+			var other = sheetPart.flange(base, 3, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
 			var bend = sheet.bends()[0];
 			var second = sheet.bends()[1];
 			var process = setup.predict(stock, bend.angle, 100);
@@ -87,9 +88,9 @@ class SheetStrokeSmoke {
 			near(sheet.evaluate(flat).bend(bend.id).allowance, length, "stroke leaves developed blank intact");
 		}
 		var sharpStock = new SheetMaterial("sharp-state", 1, new KFactorTable([0], [0.5]), null);
-		var sharp = new Sheet(sharpStock);
-		var sharpBase = sharp.addWall(WallOutline.rectangle(60, 100));
-		var sharpSide = SheetDemoParts.flange(sharp, sharpBase, 1, 40, Math.PI / 2, 0);
+		var sharpPart = new SheetBuilder(sharpStock), sharp = sharpPart.sheet;
+		var sharpBase = sharpPart.wall(WallOutline.rectangle(60, 100));
+		var sharpSide = sharpPart.flange(sharpBase, 1, 40, Math.PI / 2, 0);
 		var negativeRadius = new ManufacturedSheetState(sharp.folded()).set(sharp.bends()[0].id, Math.PI * 0.6);
 		diagnosis("sheet.invalid-manufactured-angle", function() { var result = sharp.evaluateManufactured(negativeRadius); });
 		return checks;

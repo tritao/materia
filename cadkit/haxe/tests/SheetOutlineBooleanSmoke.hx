@@ -1,5 +1,6 @@
 import CadKit;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.OutlineBoolean;
@@ -52,7 +53,7 @@ class SheetOutlineBooleanSmoke {
 		var movedNotch = OutlineBoolean.subtract(source, box(-2, 3, 5, 3), "notch");
 		check(notch.identities()[0].join("|") == movedNotch.identities()[0].join("|"), "authored notch fragment roles survive depth edits");
 		for (outline in [round, crescent, overlap]) {
-			var graph = new Sheet(SheetDemoParts.materialA()); var wall = graph.addWall(outline);
+			var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet; var wall = graphPart.wall(outline);
 			var solid = SheetSolid.build(graph, graph.folded());
 			check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "subtracted exact region builds a valid native wall");
 			near(solid.volume(), outline.area() * graph.thickness(), "native cut wall volume agrees with exact area"); solid.close();

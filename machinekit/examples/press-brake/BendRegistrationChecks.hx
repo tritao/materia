@@ -1,6 +1,7 @@
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -25,10 +26,10 @@ class BendRegistrationChecks {
 		throw "Expected " + code;
 	}
 	static function shaped(stock:SheetMaterial, outline:WallOutline):Sheet {
-		var sheet = new Sheet(stock);
-		var base = sheet.addWall(WallOutline.rectangle(60, 120));
-		var child = sheet.addWall(outline);
-		var bend = sheet.addBend(base.id, new WallEdge(1), child.id, new WallEdge(3), Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+		var part = new SheetBuilder(stock), sheet = part.sheet;
+		var base = part.wall(WallOutline.rectangle(60, 120));
+		var child = part.wall(outline);
+		var bend = part.bend(base.id, new WallEdge(1), child.id, new WallEdge(3), Math.PI / 2, stock.defaultRadius(Math.PI / 2));
 		return sheet;
 	}
 	public static function run():Void {

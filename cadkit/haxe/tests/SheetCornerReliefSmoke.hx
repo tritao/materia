@@ -5,6 +5,7 @@ import cadkit.sheetmetal.CornerReliefGeometry;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFlange;
@@ -33,9 +34,9 @@ class SheetCornerReliefSmoke {
 		var square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);
 		near(square.area(), 64, "square retains its true area under rotation");
 		diagnosis("sheet.invalid-corner-relief", function() { var invalid = CornerReliefGeometry.tool(center, 1, 0, Round, 0); });
-		var base = new Sheet(SheetDemoParts.materialA()); var wall = base.addWall(WallOutline.rectangle(80, 100));
-		var first = SheetFlange.add(base, wall.id, new WallEdge(1), 25, Math.PI / 2, 1);
-		var source = SheetFlange.add(first, wall.id, new WallEdge(2), 25, Math.PI / 2, 1);
+		var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet; var wall = basePart.wall(WallOutline.rectangle(80, 100));
+		var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25, Math.PI / 2, 1);
+		var source = SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25, Math.PI / 2, 1);
 		for (type in [CornerRelief.Round, CornerRelief.Square]) {
 			var result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");
 			near(source.wall(1).outline.area(), 8000, "relief leaves source wall unchanged");

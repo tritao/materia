@@ -14,6 +14,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchConstraint;
 import CadKit;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetHem;
 import cadkit.sheetmetal.HemType;
 import cadkit.sheetmetal.HemGeometry;
@@ -91,9 +92,9 @@ class SheetHemSmoke {
 	public static function run():Int {
 		assertions = 0;
 		for (type in [HemType.Closed, HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-			var graph = new Sheet(SheetDemoParts.materialA()); var wall = graph.addWall(WallOutline.rectangle(30, 20));
+			var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet; var wall = graphPart.wall(WallOutline.rectangle(30, 20));
 			var gap = type == Open ? 2.0 : 0.0;
-			var hem = SheetHem.add(graph, wall.id, new WallEdge(1), type, 10, gap, side);
+			var hem = SheetHem.add(graph, wall.id, new WallEdge(1), graphPart.nextWall(), graphPart.nextBend(), type, 10, gap, side);
 			var bend = hem.bends()[0];
 			near(bend.radius, type == Closed ? 0 : 1, "hem radius follows its type");
 			check((side == A && bend.angle > 0) || (side == B && bend.angle < 0), "hem side selects the fold sign");

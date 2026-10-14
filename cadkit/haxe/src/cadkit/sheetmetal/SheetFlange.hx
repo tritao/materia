@@ -4,9 +4,10 @@ import cadkit.sheetmetal.FlangeGeometry.FlangeBoundary;
 
 /** Exact edge flange construction; all dimensions edit a fresh graph, never the source solid. */
 class SheetFlange {
-	public static function add(source:Sheet, wall:Int, edge:WallEdge, length:Float, angle:Float, radius:Float,
+	/** `wallId` and `bendId` name the new flange wall and its bend; they come from the chain's ledger. */
+	public static function add(source:Sheet, wall:Int, edge:WallEdge, wallId:Int, bendId:Int, length:Float, angle:Float, radius:Float,
 		lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0,
-		gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, wallId:Int = 0, bendId:Int = 0,
+		gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0,
 		reliefType:ReliefType = None, reliefWidth:Float = 0, reliefDepth:Float = 0):Sheet {
 		var leg = BendDimensions.leg(length, lengthSpec, source.thickness(), radius, angle);
 		if (angle == 0)
@@ -37,9 +38,8 @@ class SheetFlange {
 		var flange = FlangeGeometry.wall(leg, span.outline.segment(span.edge.loop, span.edge.segment).length(), extend1 + relief, extend2 + relief);
 		var result = source.copy();
 		var parent = result.updateWall(wall, span.outline);
-		var child = wallId == 0 ? result.addWall(flange.outline) : result.insertWall(wallId, flange.outline);
-		var bend = bendId == 0 ? result.addBend(wall, span.edge, child.id, flange.edge, angle, radius)
-			: result.insertBend(bendId, wall, span.edge, child.id, flange.edge, angle, radius);
+		var child = result.addWall(wallId, flange.outline);
+		var bend = result.addBend(bendId, wall, span.edge, child.id, flange.edge, angle, radius);
 		return result;
 	}
 }

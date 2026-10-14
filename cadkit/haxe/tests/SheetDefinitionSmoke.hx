@@ -7,6 +7,7 @@ import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetDefinitionCodec;
@@ -74,35 +75,27 @@ class SheetDefinitionSmoke {
 		checks = 0;
 		for (source in [SheetDemoParts.p1(), SheetDemoParts.p2(), SheetDemoParts.p3(), SheetDemoParts.p4()]) compare(source);
 		var placement = new Location(new Plane(new Vector(25, -70, 11), new Vector(0, 1, 0), Vector.Z()));
-		var placed = new Sheet(SheetDemoParts.materialA(), placement);
-		var wall = placed.addWall(WallOutline.rectangle(40, 20));
+		var placedPart = new SheetBuilder(SheetDemoParts.materialA(), placement), placed = placedPart.sheet;
+		var wall = placedPart.wall(WallOutline.rectangle(40, 20));
 		var circle = new WallOutline([Segment.arc(new Point2(20, 10), 2, 0, 2 * Math.PI)]);
 		compare(SheetCutGeometry.apply(placed, wall.id, circle, "round-hole"));
 		var source = SheetDemoParts.p1(), bend = source.bends()[0], allowance = source.bendAllowance(bend);
 		var seamHole = new WallOutline([Segment.arc(new Point2(bend.edgeA.span.start.x + allowance / 2, 50), 4, 0, 2 * Math.PI)]);
 		compare(SheetCutGeometry.apply(source, bend.wallA, seamHole, "seam-hole"));
-		var ripped = new Sheet(SheetDemoParts.materialA());
-		var ring = [for (i in 0...4) ripped.addWall(WallOutline.rectangle(10, 3))];
-		var seams = [for (i in 0...4) ripped.addBend(ring[i].id, new WallEdge(1), ring[(i + 1) % 4].id,
+		var rippedPart = new SheetBuilder(SheetDemoParts.materialA()), ripped = rippedPart.sheet;
+		var ring = [for (i in 0...4) rippedPart.wall(WallOutline.rectangle(10, 3))];
+		var seams = [for (i in 0...4) rippedPart.bend(ring[i].id, new WallEdge(1), ring[(i + 1) % 4].id,
 			new WallEdge(3), Math.PI / 2, 1)];
 		var rip = ripped.rip(seams[3].id); compare(ripped);
 		var outline = WallOutline.rectangle(40, 20);
 		var relief = ReliefGeometry.cut(outline, outline.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
-		var relieved = new Sheet(SheetDemoParts.materialA()); var reliefWall = relieved.addWall(relief); compare(relieved);
+		var relievedPart = new SheetBuilder(SheetDemoParts.materialA()), relieved = relievedPart.sheet; var reliefWall = relievedPart.wall(relief); compare(relieved);
 		var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
 		var table = new CalibrationTable([new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
 		var stock = new SheetMaterial("process-steel", 1.5, SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling, table, "lot-a"),
 			{uts: 400, yield: 250, youngs: 205000}, null, null, 0.7);
 		var calibrated = SheetDemoParts.p3(stock); compare(calibrated);
 		near(restored(calibrated).material.defaultRadius(Math.PI / 2), 2, "Restored measured radius is used by the process rule");
-		var allocated = SheetDemoParts.p1(); allocated.reserveIdentities(20, 40);
-		var copy = restored(allocated), next = copy.addWall(WallOutline.rectangle(5, 5));
-		check(next.id == 20 && copy.nextBendIdentity() == 40, "Reserved identities must not be reused after loading");
-		var invalid = SheetDefinitionCodec.describe(allocated); invalid.nextWall = 1;
-		var refused = false;
-		try { var bad = SheetDefinitionCodec.restore(invalid); }
-		catch (failure:SheetDiagnosis) { if (failure.code != "sheet.invalid-identity-state") throw failure; refused = true; }
-		check(refused, "Malformed saved counters name the failed graph invariant");
 		return checks;
 	}
 	static function main():Void trace("Sheet definition smoke passed (" + run() + " assertions)");

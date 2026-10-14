@@ -1,5 +1,6 @@
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetDemoParts;
 import CadKit;
@@ -68,9 +69,9 @@ class SheetProcessRuleSmoke {
 		near(BendDimensions.allowance(stock, 2, Math.PI / 2), Math.PI / 2 * 2.57, "process radius on the K-table neutral axis");
 		near(BendDimensions.allowance(stock, 2, -Math.PI / 2), Math.PI / 2 * 2.57, "down process neutral length");
 		// An authored radius the tooling cannot produce still develops; the checks report it.
-		var authored = new Sheet(stock);
-		var root = authored.addWall(WallOutline.rectangle(60, 100));
-		var child = SheetDemoParts.flange(authored, root, 1, 40, Math.PI / 2, 1);
+		var part = new SheetBuilder(stock), authored = part.sheet;
+		var root = part.wall(WallOutline.rectangle(60, 100));
+		var child = part.flange(root, 1, 40, Math.PI / 2, 1);
 		near(FlatPattern.of(authored).bends()[0].allowance, Math.PI / 2 * (1 + 0.38 * 1.5), "authored radius develops");
 		var radiusFindings = [for (finding in SheetChecks.of(authored).findings()) if (finding.kind == ProcessRadius) finding];
 		check(radiusFindings.length == 1 && switch radiusFindings[0].measure { case ExpectedMm(actual, expected): actual == 1 && Math.abs(expected - 2) < 1e-12; case _: false; },

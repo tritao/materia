@@ -9,8 +9,8 @@ import robotkit.spatial.Vec3;
 /** Check the logical suction group and the complete physical tool, including its service hardware. */
 class BendingVacuumToolChecks {
 	public static function run():Void {
-		var sheet = new cadkit.sheetmetal.Sheet(cadkit.sheetmetal.SheetDemoParts.materialA());
-		var wall = sheet.addWall(cadkit.sheetmetal.WallOutline.rectangle(28, 70));
+		var part = new cadkit.sheetmetal.SheetBuilder(cadkit.sheetmetal.SheetDemoParts.materialA()), sheet = part.sheet;
+		var wall = part.wall(cadkit.sheetmetal.WallOutline.rectangle(28, 70));
 		var center = new cadkit.sheetmetal.Point2(14, 35);
 		var grip = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true);
 		var halfTurn = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, Math.PI);
@@ -29,7 +29,7 @@ class BendingVacuumToolChecks {
 			throw "Grip rotation must rotate the supported footprint without losing a valid half-turn";
 		if (machinekit.pressbrake.planning.BendTimeModel.sameGrip(grip, halfTurn))
 			throw "Changing the mounted tool's orientation needs a distinct grip attachment";
-		var rotatedWall = sheet.addWall(cadkit.sheetmetal.WallOutline.rectangle(70, 28));
+		var rotatedWall = part.wall(cadkit.sheetmetal.WallOutline.rectangle(70, 28));
 		var generator = new machinekit.pressbrake.planning.GeometricGripCheck(
 			machinekit.pressbrake.planning.PressGeometry.of(new PressBrake()), patch,
 			new machinekit.pressbrake.planning.CoalPrismQuery());

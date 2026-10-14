@@ -11,6 +11,8 @@ import cadkit.parametric.Document;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.RecomputeError;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetIdentityLedger;
+import cadkit.sheetmetal.SheetGraphEvaluator;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetRipFeature;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -70,12 +72,17 @@ class SheetRipSmoke {
 	static function main():Void { trace("Sheet rip smoke passed (" + run() + " assertions)"); }
 }
 
-private class SheetRipRingSource extends SheetFeature {
-	public function new() { super(); }
-	override public function buildSheet(context:EvaluationContext):Sheet {
+private class SheetRipRingSource extends SheetFeature implements SheetGraphEvaluator {
+	final wallIds:Array<Int>;
+	final bendIds:Array<Int>;
+	public function new() {
+		super(this, new SheetIdentityLedger());
+		wallIds = identityLedger().reserveWalls("test-ring", 4); bendIds = identityLedger().reserveBends("test-ring", 4);
+	}
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = new Sheet(SheetDemoParts.materialA());
-		var walls = [for (i in 0...4) graph.addWall(WallOutline.rectangle(10, 3))];
-		for (i in 0...4) { var bend = graph.addBend(walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3), Math.PI / 2, 1); }
+		var walls = [for (i in 0...4) graph.addWall(wallIds[i], WallOutline.rectangle(10, 3))];
+		for (i in 0...4) { var bend = graph.addBend(bendIds[i], walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3), Math.PI / 2, 1); }
 		return graph;
 	}
 }

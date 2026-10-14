@@ -4,6 +4,8 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetIdentityLedger;
+import cadkit.sheetmetal.SheetGraphEvaluator;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFeature;
@@ -26,9 +28,8 @@ class SheetFeatureStagingSmoke {
 		var external = source.sheet();
 		var externalEdit = external.updateWall(2, WallOutline.rectangle(99, 100));
 		near(source.sheet().wall(2).outline.area(), 3750, "committed graph cannot be mutated by a caller");
-		var extra = external.addWall(WallOutline.rectangle(1, 1));
-		near(extra.id, 3, "graph copy preserves next wall id");
-		near(source.sheet().walls().length, 2, "copy allocation does not alter source graph");
+		var extra = external.addWall(3, WallOutline.rectangle(1, 1));
+		near(source.sheet().walls().length, 2, "a wall added to a copy does not alter the source graph");
 		var transaction = document.beginTransaction();
 		source.length.set(42);
 		document.recompute();
@@ -59,26 +60,27 @@ class SheetFeatureStagingSmoke {
 	}
 }
 
-/** Test-only graph builder exercises publication without introducing a saved feature type. */
-private class SheetStagingSource extends SheetFeature {
+/** Test-only graph builder exercises publication without introducing a saved feature type.
+ * Its ledger starts past P1's walls 1–2 and bend 1, which the source graph reuses. */
+private class SheetStagingSource extends SheetFeature implements SheetGraphEvaluator {
 	public final length:Parameter;
-	public function new() { super(); length = new Parameter(this, "test.length", 37.5, 0); }
-	override public function buildSheet(context:EvaluationContext):Sheet {
+	public function new() { super(this, new SheetIdentityLedger(3, 2)); length = new Parameter(this, "test.length", 37.5, 0); }
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = SheetDemoParts.p1();
 		var wall = graph.updateWall(2, WallOutline.rectangle(length.value, 100));
 		return graph;
 	}
 }
 
-private class SheetStagingConsumer extends SheetFeature {
+private class SheetStagingConsumer extends SheetFeature implements SheetGraphEvaluator {
 	final source:SheetFeature;
 	public final limit:Parameter;
 	public function new(source:SheetFeature) {
-		super(); this.source = source; limit = new Parameter(this, "test.limit", 10000, 0);
+		super(this, source.identityLedger()); this.source = source; limit = new Parameter(this, "test.limit", 10000, 0);
 	}
 	override public function dependencies():Array<FeatureId> { return [source.id]; }
 	override public function dependencyFeatures():Array<Feature> { return [source]; }
-	override public function buildSheet(context:EvaluationContext):Sheet {
+	public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = source.sheetForEvaluation(context);
 		if (graph.wall(2).outline.area() > limit.value)
 			throw new SheetDiagnosis("sheet.test-limit", "Injected downstream failure");

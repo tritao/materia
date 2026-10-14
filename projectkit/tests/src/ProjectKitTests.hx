@@ -544,7 +544,7 @@ class ProjectKitTests {
           defaultRadiusRatio: null, minRadiusRatio: null, grainAngle: null},
         walls: [{id: 1, outline: {loops: [[for (i in 0...4) Line(points[i], points[(i + 1) % 4])]],
           identities: [["a", "b", "c", "d"]], origins: [[Authored, Authored, Authored, Authored]]}}],
-        bends: [], rips: [], nextWall: 2, nextBend: 1}};
+        bends: [], rips: []}};
     sheetScene.sheets = [stock];
     var sheetBytes = SceneArtifact.encode(sheetScene);
     var sheetCopy = SceneArtifact.decode(sheetBytes), sheetView = SceneArtifact.decodeView(sheetBytes);
