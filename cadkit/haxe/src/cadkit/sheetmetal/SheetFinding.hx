@@ -17,6 +17,8 @@ class SheetFinding {
 			case MissingRelief: "sheet.missing-relief";
 			case SmallRadius: "sheet.radius-below-minimum";
 			case AlongGrain: "sheet.bend-along-grain";
+			case ProcessRadius: "sheet.process-radius-mismatch";
+			case ProcessLimit: "sheet.process-limit";
 		};
 	}
 	public function geometry():Array<SheetCheckGeometry> { return geometryData.copy(); }

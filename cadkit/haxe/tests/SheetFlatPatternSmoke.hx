@@ -61,7 +61,7 @@ class SheetFlatPatternSmoke {
 		var ring = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)], [[Segment.arc(new Point2(0, 0), 4, 0, -2 * Math.PI)]]);
 		var innerRing = new WallOutline([Segment.arc(new Point2(0, 0), 2, 0, 2 * Math.PI)], [[Segment.arc(new Point2(0, 0), 1, 0, -2 * Math.PI)]]);
 		near(OutlineBoolean.union(ring, innerRing).length, 2, "nested disconnected rings retain the nearest hole owner");
-		var stock = SheetDemoParts.materialA(); var grained = new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical,
+		var stock = SheetDemoParts.materialA(); var grained = new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical,
 			stock.defaultRadiusRatio, stock.minRadiusRatio, Math.PI / 2);
 		var document = new Document(); var profile = document.add(new ConstrainedSketchFeature(rectangle(20, 10)));
 		var base = document.add(new SheetBaseFeature(profile, grained)); document.setOutput(base); document.recompute();
@@ -71,7 +71,7 @@ class SheetFlatPatternSmoke {
 		if (restored == null) throw "unexpected saved grained base";
 		var angle = restored.stock().grainAngle; if (angle == null) throw "lost authored grain";
 		near(angle, Math.PI / 2, "typed grain snapshot round trip");
-		var diagonalStock = new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical,
+		var diagonalStock = new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical,
 			stock.defaultRadiusRatio, stock.minRadiusRatio, -Math.PI / 4);
 		var diagonal = diagonalStock.grainAngle; if (diagonal == null) throw "missing diagonal grain";
 		near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");

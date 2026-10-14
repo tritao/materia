@@ -183,16 +183,24 @@ table in `tools/README.md`.
   connection, while retaining the strip attached to wall A: a zero-gap cut must not delete
   the bend allowance's material. Rips that disconnect a wall from the root are diagnosed.
 
-**SM-D3. Bend allowance comes from a bend rule; there is no silent default.**
-- `BendRule` is one of `KFactor(table)` or `Process(tooling)` (SM-D8). `KFactorTable` maps
+**SM-D3. Bend allowance comes from the stock's K table; there is no silent default.**
+- Stock carries a `KFactorTable` (the neutral axis, for every bend) and optionally a
+  `ProcessBendRule` (SM-D8), which supplies only the inner radius of air bends; hems and other
+  bends of a half turn or more keep authored radii. (R1, 2026-10-14: the earlier
+  `BendRule = KFactor | Process` choice developed process bends at `T/2` and ignored the
+  table.) `KFactorTable` maps
   `R/T` to K (ANSI convention internally, piecewise linear, clamped at the ends); DIN values
   are accepted and halved on input.
 - `BA = θ·(R + K·T)` with θ in radians and `R` always the inner (concave-side) radius, so the
   formula is the same for up and down bends. (FreeCAD measures from a fixed side and writes
   `K − 1` for down bends; measuring from the concave side avoids that sign rule.)
 - `OSSB = (R + T)·tan(θ/2)`, `BD = 2·OSSB − BA`.
-- A sheet without a bend rule fails with `sheet.no-bend-rule` (FreeCAD's "engineering mode",
-  always on). Material library entries carry a default rule, so picking a material is enough.
+- A sheet without a K table fails with `sheet.no-k-table` (FreeCAD's "engineering mode",
+  always on). Material library entries carry a default table, so picking a material is enough.
+- Development never runs the process prediction. An authored radius that differs from the
+  tooling's (`sheet.process-radius-mismatch`) and machine refusals such as the tool included
+  angle (`sheet.process-limit`, carrying the process diagnosis) are `SheetChecks` findings, so
+  the flat pattern and solid always build.
 - SM1a validation: input R/T rows must be nonnegative and strictly increasing, and ANSI K
   must be in [0, 0.5] (DIN [0, 1]); malformed tables are refused rather than reordered or
   repaired. Table inputs are copied. Sheet lengths use mm, angles radians and mechanical
@@ -410,7 +418,8 @@ table in `tools/README.md`.
   - recommended `V` between 6·T and 12·T, default 8·T for `T ≤ 3 mm`;
   - springback from the elastic–plastic bend formula
     `Ri/Rf = 4·(Ri·Y/(E·T))³ − 3·(Ri·Y/(E·T)) + 1`, with neutral length conserved
-    `(Ri + T/2)·αi = (Rf + T/2)·αf`, solved for the loaded angle `αi` that unloads to target;
+    `(Ri + K·T)·αi = (Rf + K·T)·αf`, `K = K(Rf/T)` from the stock's table, solved for the
+    loaded angle `αi` that unloads to target;
   - ram depth from the three-circle construction: punch tip circle (radius `rp`) tangent to the
     inner surface, die shoulder circles (radius `rd`, centres `±V/2` apart) tangent to the outer
     surface, flanges straight and tangent to both. Derive the closed form; test it against a
@@ -418,8 +427,12 @@ table in `tools/README.md`.
 - SM6a distinguishes final inner radius `Rf` from loaded radius `Ri`. The assumed natural
   radius is `Rf`; invert the physical springback branch to obtain `Ri`. If that would lie below
   the punch tip, the punch governs `Ri` and its released radius is derived from the same relation.
-  The neutral-axis assumption for this process is explicitly `T/2`, as in the springback formula;
-  it is distinct from an authored K-factor rule. Signed angles retain their bend direction.
+  R1 (2026-10-14) replaced the process's own `T/2` neutral axis with the stock's K table, in
+  development and in the springback angle relation alike: one neutral fibre, so a loaded
+  stroke conserves exactly the developed length (`Sheet.evaluateStroke` checks it). `T` stays in
+  the radius relation, which is about stress through the thickness. `AirBending.radii` gives
+  the released and loaded radii alone (what development and default radii use); `predict`
+  adds depth, overbend, force and the tool limits. Signed angles retain their bend direction.
 - With `beta = abs(loaded angle)/2`, `a = V/2`, shoulder centre height `-rd`, and loaded
   inner radius `Ri`, the common tangent gives `h*cos(beta) + a*sin(beta) = Ri + T + rd`.
   Punch-bottom depth below the die top is `rd + Ri - h`. For a tip smaller than `Ri`, internal
@@ -434,7 +447,8 @@ table in `tools/README.md`.
   explicit lot. Its measured final radius derives a fresh loaded radius and analytic depth,
   then the measured depth offset is added. A measured radius incompatible with the punch is
   diagnosed rather than clamped. Tables and entries are immutable; no nearest-key fallback.
-- With a `Process` bend rule, the flat pattern is computed for the chosen tooling.
+- With a process, the flat pattern is computed for the radius the chosen tooling produces,
+  on the stock's K-table neutral axis.
 
 **SM-D9. The press brake is an ordinary MachineKit assembly.**
 - Ram on prismatic joints driven by two hydraulic cylinders. The torsion bar of the reference
@@ -1295,7 +1309,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM11 | done: typed measured press handshake and hydraulic adapter; scene schema 29, real registration/clamp/withdrawal/depth/return, flow timings within 5%, fault/reset recovery and convex tooling pieces; final quick gate `sm11-closing-quick` passes all five kits, corrected full app suite and app/worker supplement pass; all restructuring stages run, with recorded baseline manifest failures and native test stack requirement; P1–P5 times unchanged | 8c06e5235; d4f28d1da; 44025b3c9; e32798dd8 |
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Native P1 pickup, automatic finger registration, one-bend follow and outfeed now pass: 64.89 s, 0.693 mm maximum follow error, 90.067-degree released angle, zero unintended contacts and 23.59 percent minimum joint margin. Before the latest main merge, quick gate and complete default project-source pass (`sm13-cell-complete`). After merging main `84cc38d7a`, exact cup-contact permissions and process-owned tooling withdrawal pass the complete default project-source suite: 63.49 s, 0.688 mm maximum follow error, 90.056-degree released angle, zero unintended contacts. Quick gate `sm13-main-cap-reconciled` passes all five suites; complete project-source exits 0. Full acceptance remains blocked by the six diagnosed workspace actions; restructuring results are recorded below. | existing foundation checkpoints; implementation verified |
-| SM13R | in progress: R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up initially extended preview settling after SM12 changed hydraulic closure. Local-main `17908acce` now fixes the missing explicit ram-cap response; the merged model removes the extra dwell and retains the original 0.2 s schedule, with one assumed 50 µm cap allowance and critical response derived from maximum flow speed. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. After SM13, run R1–R5, R12 and R6–R11, each with its own commit and gate. | 73f06fc26, f718efd5c; home follow-up verified |
+| SM13R | in progress: R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up initially extended preview settling after SM12 changed hydraulic closure. Local-main `17908acce` now fixes the missing explicit ram-cap response; the merged model removes the extra dwell and retains the original 0.2 s schedule, with one assumed 50 µm cap allowance and critical response derived from maximum flow speed. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. 2026-10-14: local main merged (`5ec8a39dd`); R9a (bounds-first prism distance, lazy grips, four MachineKit shards) done early; R1 done (gate `sm13r-r1`: P1–P5 1–12 ms shorter, P1 stock 0.11433 kg, cell 63.07 s, 0.677 mm follow, 90.028° released). Next R2–R5, R12, R6–R8, rest of R9, R10, R11. | 73f06fc26, f718efd5c; home follow-up verified |
 | SM14 | blocked: requires the SM13 one-bend cell and SM13R | |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |

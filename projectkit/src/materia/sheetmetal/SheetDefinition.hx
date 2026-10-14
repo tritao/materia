@@ -61,7 +61,7 @@ import materia.sheetmetal.SheetStockRecord;
 
 /** One current graph format; callers rebuild native sheet semantics after typed decoding. */
 class SheetDefinitions {
-	public static inline var VERSION:Int = 1;
+	public static inline var VERSION:Int = 2;
 	public static function validateVersion(value:SheetDefinition):Void {
 		if (value.version != VERSION)
 			throw 'Sheet definition schema v${value.version} is unsupported; expected v$VERSION';

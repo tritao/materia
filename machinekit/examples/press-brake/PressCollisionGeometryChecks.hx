@@ -1,5 +1,4 @@
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -145,7 +144,7 @@ class PressCollisionGeometryChecks {
 		}
 		check(absentR,"Optional R hardware is absent when not installed");
 		refusal(function() { var result = PressCollisionGeometry.machineMembers(withoutR,0,0,1); });
-		var stock = new SheetMaterial("collision-steel",1.5,BendRule.Process(new ProcessBendRule(installed.processTooling())),{uts:400,yield:250,youngs:205000});
+		var stock = new SheetMaterial("collision-steel",1.5,SheetDemoParts.kFactorsA(), new ProcessBendRule(installed.processTooling()),{uts:400,yield:250,youngs:205000});
 		var sheet = SheetDemoParts.p2(stock), root = sheet.walls()[0], bend = sheet.bends()[0];
 		var hole = WallOutline.polygon([new Point2(20,50),new Point2(30,50),new Point2(30,70),new Point2(20,70)]);
 		var cuts = OutlineBoolean.regions(root.outline,hole,"probe-hole");

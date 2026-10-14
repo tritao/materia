@@ -217,7 +217,7 @@ class Sheet {
 	}
 	public function bendAllowance(b:Bend):Float {
 		var current = bend(b.id);
-		return BendDimensions.allowance(material, current.radius, current.angle, current.edgeA.span.length());
+		return BendDimensions.allowance(material, current.radius, current.angle);
 	}
 	public function flat():SheetState {
 		var result = new SheetState();
@@ -270,14 +270,12 @@ class Sheet {
 		var neutralOffset = allowance / Math.abs(active.angle) - active.radius;
 		if (!Math.isFinite(process.targetAngle) || !Math.isFinite(process.loadedAngle)
 			|| !Math.isFinite(process.innerRadius) || !Math.isFinite(process.loadedRadius)
-			|| !Math.isFinite(process.bendAllowance)
 			|| Math.abs(process.targetAngle - active.angle) > 1e-8
 			|| process.loadedAngle * active.angle <= 0
 			|| Math.abs(process.loadedAngle) < Math.abs(active.angle)
 			|| Math.abs(process.loadedAngle) >= 2 * Math.PI
 			|| process.loadedRadius < 0
 			|| Math.abs(process.innerRadius - active.radius) > 1e-8
-			|| Math.abs(process.bendAllowance - allowance) > 1e-8
 			|| Math.abs(allowance / Math.abs(process.loadedAngle) - neutralOffset - process.loadedRadius) > 1e-8)
 			throw new SheetDiagnosis("sheet.stroke-process-mismatch",
 				"Loaded process geometry must conserve this bend's authored neutral length and radii", ["bend:" + activeBend]);
@@ -294,8 +292,8 @@ class Sheet {
 			loadedAngle:Float, manufactured:Bool = false):SheetEvaluation {
 		if (!Math.isFinite(tolerance) || tolerance <= 0)
 			throw new SheetDiagnosis("sheet.invalid-tolerance", "Closure tolerance must be finite and positive");
-		if (material.bendRule == null)
-			throw new SheetDiagnosis("sheet.no-bend-rule", "Choose a bend rule before evaluating a sheet");
+		if (material.kFactors == null)
+			throw new SheetDiagnosis("sheet.no-k-table", "Choose a K table before evaluating a sheet", [material.id]);
 		if (wallData.length == 0)
 			throw new SheetDiagnosis("sheet.empty", "A sheet needs a root wall");
 		if (root == 0)

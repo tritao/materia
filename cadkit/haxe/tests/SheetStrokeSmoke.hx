@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
@@ -26,7 +25,7 @@ class SheetStrokeSmoke {
 	public static function run():Int {
 		checks = 0;
 		var setup = new ProcessBendRule(new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5));
-		var stock = new SheetMaterial("stroke-steel", 1.5, BendRule.Process(setup), {uts: 400, yield: 250, youngs: 205000});
+		var stock = new SheetMaterial("stroke-steel", 1.5, SheetDemoParts.kFactorsA(), setup, {uts: 400, yield: 250, youngs: 205000});
 		for (sheet in [SheetDemoParts.p1(stock), SheetDemoParts.p2(stock), SheetDemoParts.p3(stock),
 				SheetDemoParts.p4(stock), SheetDemoParts.p5(stock)]) {
 			var developed = sheet.evaluate(sheet.flat());
@@ -35,7 +34,8 @@ class SheetStrokeSmoke {
 			for (bend in sheet.bends()) {
 				var process = setup.predict(stock, bend.angle, bend.edgeA.span.length());
 				near(bend.radius, process.innerRadius, "manufacturing radius comes from selected process");
-				near(developed.bend(bend.id).allowance, process.bendAllowance, "manufacturing blank uses process allowance");
+				near(developed.bend(bend.id).allowance, Math.abs(bend.angle) * (process.innerRadius + 0.38 * stock.thickness),
+					"manufacturing blank uses the process radius on the K-table neutral axis");
 				near(folded.bend(bend.id).curvedInnerRadius(), process.innerRadius, "released manufacturing radius");
 			}
 		}
@@ -86,7 +86,7 @@ class SheetStrokeSmoke {
 			near(sheet.bend(bend.id).angle, sign * Math.PI / 2, "stroke leaves authored target intact");
 			near(sheet.evaluate(flat).bend(bend.id).allowance, length, "stroke leaves developed blank intact");
 		}
-		var sharpStock = new SheetMaterial("sharp-state", 1, BendRule.KFactor(new KFactorTable([0], [0.5])));
+		var sharpStock = new SheetMaterial("sharp-state", 1, new KFactorTable([0], [0.5]), null);
 		var sharp = new Sheet(sharpStock);
 		var sharpBase = sharp.addWall(WallOutline.rectangle(60, 100));
 		var sharpSide = SheetDemoParts.flange(sharp, sharpBase, 1, 40, Math.PI / 2, 0);

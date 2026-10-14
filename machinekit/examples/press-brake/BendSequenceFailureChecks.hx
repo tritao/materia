@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -27,7 +26,7 @@ class BendSequenceFailureChecks {
 			new ToolRow([new ToolSegment(SingleV(ToolingCatalogue.raisedV12()),200)],[]),700);
 		var press = new PressBrake(true,new ToolLayout(1600,[station]),null,30);
 		var stock = new SheetMaterial("sequence-steel",1.5,
-			BendRule.Process(new ProcessBendRule(station.processTooling())),{uts:400,yield:250,youngs:205000});
+			SheetDemoParts.kFactorsA(), new ProcessBendRule(station.processTooling()),{uts:400,yield:250,youngs:205000});
 		var sheet = new Sheet(stock), root = sheet.addWall(WallOutline.rectangle(15,120));
 		var radius = stock.defaultRadius(Math.PI/2);
 		var left = SheetDemoParts.flange(sheet,root,1,40,Math.PI/2,radius);

@@ -53,16 +53,16 @@ class SheetChecksSmoke {
 			case _: {}
 		}
 		check(freeStrip, "ripped strip does not borrow the detached wall's return length");
-		var limited = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical, 2, 1));
+		var limited = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical, 2, 1));
 		var root = limited.addWall(WallOutline.rectangle(30, 30)); var flange = SheetDemoParts.flange(limited, root, 1, 20, Math.PI / 2, 1);
 		check(SheetChecks.of(limited).has(SmallRadius), "explicit material radius minimum");
 		var repaired = limited.updateBend(limited.bends()[0].id, Math.PI / 2, 1.5);
 		check(SheetChecks.of(limited).findings().length == 0, "radius equal to the material minimum is accepted");
-		var grained = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical, null, null, Math.PI / 2));
+		var grained = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical, null, null, Math.PI / 2));
 		var grainRoot = grained.addWall(WallOutline.rectangle(30, 30)); var grainFlange = SheetDemoParts.flange(grained, grainRoot, 1, 20, Math.PI / 2);
 		check(SheetChecks.of(grained).has(AlongGrain), "parallel grain finding");
 		for (offset in [0.0, 0.001]) {
-			var angled = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical, null, null, Math.PI / 2 - Math.PI / 12 - offset));
+			var angled = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical, null, null, Math.PI / 2 - Math.PI / 12 - offset));
 			var angledRoot = angled.addWall(WallOutline.rectangle(30, 30)); var angledFlange = SheetDemoParts.flange(angled, angledRoot, 1, 20, Math.PI / 2);
 			check(SheetChecks.of(angled).has(AlongGrain) == (offset == 0), "15-degree grain boundary is inclusive");
 		}

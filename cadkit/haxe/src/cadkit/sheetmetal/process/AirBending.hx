@@ -11,16 +11,19 @@ class AirBending implements BendProcess {
 		this.calibration = calibration == null ? new CalibrationTable([]) : calibration;
 	}
 
-	public function predict(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, length:Float, ?lot:String):BendProcessResult {
+	/**
+	 * Released and loaded inner radii for one air bend: the assumed natural radius, or the
+	 * calibrated one with an explicit lot, and the punch tip whenever it is larger once loaded.
+	 * Development and default radii use only this; machine feasibility is `predict`.
+	 */
+	public function radii(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, ?lot:String):BendRadii {
 		if (!Math.isFinite(targetAngle) || Math.abs(targetAngle) <= 0 || Math.abs(targetAngle) >= Math.PI)
 			throw new SheetDiagnosis("sheet.invalid-process-angle", "Air bending needs a nonzero target below 180 degrees");
-		if (!Math.isFinite(length) || length <= 0)
-			throw new SheetDiagnosis("sheet.invalid-bend-length", "Bend length must be positive mm");
 		var mechanical = material.mechanical;
 		if (mechanical == null)
 			throw new SheetDiagnosis("sheet.no-mechanical-data", "Air bending needs UTS, yield and Young's modulus", [material.id]);
 		var thickness = material.thickness;
-		// Assumed natural final radius and 90-degree minimum flange, pending measured calibration.
+		// Assumed natural final radius, pending measured calibration.
 		var naturalRadius = 0.16 * tooling.vWidth * mechanical.uts / 410;
 		var innerRadius = Math.max(naturalRadius, tooling.punchRadius);
 		var entry:Null<CalibrationEntry> = lot == null ? null : calibration.find(lot, thickness, tooling, targetAngle);
@@ -33,7 +36,22 @@ class AirBending implements BendProcess {
 			loadedRadius = tooling.punchRadius;
 			innerRadius = unloadRadius(loadedRadius, thickness, mechanical);
 		}
-		var magnitude = Math.abs(targetAngle) * (innerRadius + thickness / 2) / (loadedRadius + thickness / 2);
+		return {innerRadius: innerRadius, loadedRadius: loadedRadius, calibration: entry,
+			radiusBend: tooling.punchRadius > naturalRadius};
+	}
+
+	public function predict(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, length:Float, ?lot:String):BendProcessResult {
+		if (!Math.isFinite(length) || length <= 0)
+			throw new SheetDiagnosis("sheet.invalid-bend-length", "Bend length must be positive mm");
+		var bend = radii(material, tooling, targetAngle, lot);
+		var thickness = material.thickness, mechanical = material.mechanical;
+		if (mechanical == null)
+			throw new SheetDiagnosis("sheet.no-mechanical-data", "Air bending needs UTS, yield and Young's modulus", [material.id]);
+		var innerRadius = bend.innerRadius, loadedRadius = bend.loadedRadius, entry = bend.calibration;
+		// The neutral fibre keeps its length while the bend unloads; it lies where the stock's K
+		// table puts it for the released radius, the same offset development uses.
+		var neutral = material.neutralOffset(innerRadius);
+		var magnitude = Math.abs(targetAngle) * (innerRadius + neutral) / (loadedRadius + neutral);
 		var maximum = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle);
 		if (magnitude >= maximum)
 			throw new SheetDiagnosis("sheet.tool-angle-limit", "The loaded bend reaches the punch or die included-angle limit", [tooling.punchId, tooling.dieId]);
@@ -45,13 +63,12 @@ class AirBending implements BendProcess {
 			throw new SheetDiagnosis("sheet.process-range", "Process dimensions exceed the finite calculation range");
 		return {
 			innerRadius: innerRadius, loadedRadius: loadedRadius,
-			bendAllowance: Math.abs(targetAngle) * (innerRadius + thickness / 2),
 			targetAngle: targetAngle, loadedAngle: loadedAngle, overbend: loadedAngle - targetAngle,
 			depth: analyticDepth + depthOffset, analyticDepth: analyticDepth,
 			depthOffset: depthOffset, calibrated: entry != null,
 			force: force,
 			minimumFlange: minimumFlange(tooling.vWidth),
-			radiusBend: tooling.punchRadius > naturalRadius,
+			radiusBend: bend.radiusBend,
 			recommendedOpening: tooling.vWidth >= 6 * thickness && tooling.vWidth <= 12 * thickness
 		};
 	}

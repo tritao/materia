@@ -1,5 +1,4 @@
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Point2;
@@ -20,7 +19,7 @@ class BendPrismChecks {
 	public static function main():Void run();
 	static function check(value:Bool, label:String):Void { checks++; if (!value) throw label; }
 	static function sheet(angle:Float, radius:Float):Sheet {
-		var stock = new SheetMaterial("bend-collision-steel", 1.5, BendRule.KFactor(new KFactorTable([0], [0.5])),
+		var stock = new SheetMaterial("bend-collision-steel", 1.5, new KFactorTable([0], [0.5]), null,
 			{uts: 400, yield: 250, youngs: 205000});
 		var result = new Sheet(stock), root = result.addWall(WallOutline.rectangle(50, 100));
 		var child = SheetDemoParts.flange(result, root, 1, 40, angle, radius);

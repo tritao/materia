@@ -1,5 +1,4 @@
 import NativeKitSim;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -66,7 +65,7 @@ class SheetSimulationChecks {
 		var tooling = new ProcessTooling(punch.id, die.id, punch.tipRadius, punch.includedAngle,
 			die.groove.vWidth, die.groove.includedAngle, die.groove.shoulderRadius);
 		var rule = new ProcessBendRule(tooling);
-		var stock = new SheetMaterial(id, thickness, BendRule.Process(rule), {uts: uts, yield: yield, youngs: youngs});
+		var stock = new SheetMaterial(id, thickness, SheetDemoParts.kFactorsA(), rule, {uts: uts, yield: yield, youngs: youngs});
 		var sheet = SheetDemoParts.p1(stock), bend = sheet.bends()[0];
 		var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
 		var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});

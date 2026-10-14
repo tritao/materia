@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -44,7 +43,7 @@ class SheetMetalSmoke {
 		ratios[1] = 4;
 		factors[0] = 0;
 		near(isolated.at(1), 0.4, "table owns its input values");
-		var rule = BendRule.KFactor(new KFactorTable([0], [0.38]));
+		var rule = new KFactorTable([0], [0.38]);
 		// Hand-computed for T=2, R=1.64, K=.38.
 		var dimensionStock = new SheetMaterial("dimension-stock", 2, rule);
 		var angles = [Math.PI / 6, Math.PI / 2, 3 * Math.PI / 4];
@@ -62,11 +61,11 @@ class SheetMetalSmoke {
 		near(BendDimensions.leg(12, LengthSpec.OuterSharp, 2, 1.64, 3 * Math.PI / 4), 3.212262632961934, "obtuse sharp length");
 		near(BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1.64, -Math.PI / 2), 8.36, "down inner sharp length");
 		near(BendDimensions.leg(10, LengthSpec.Leg, 2, 1.64, Math.PI), 10, "hem straight length");
-		var stock = new SheetMaterial("steel", 1.5, rule, {uts: 400, yield: 250, youngs: 205000});
+		var stock = new SheetMaterial("steel", 1.5, rule, null, {uts: 400, yield: 250, youngs: 205000});
 		near(stock.thickness, 1.5, "sheet stock thickness");
 		var mechanical = stock.mechanical; if (mechanical == null) throw "missing test mechanical data";
 		near(mechanical.youngs, 205000, "modulus in MPa");
-		diagnosis("sheet.no-bend-rule", function() { var value = BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1); });
+		diagnosis("sheet.no-k-table", function() { var value = BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1); });
 		diagnosis("sheet.sharp-length-angle", function() { var value = BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1, Math.PI); });
 		diagnosis("sheet.invalid-k-table", function() { var value = new KFactorTable([1, 1], [0.3, 0.4]); });
 		diagnosis("sheet.invalid-k-table", function() { var value = new KFactorTable([0], [0.6]); });
@@ -76,8 +75,8 @@ class SheetMetalSmoke {
 		diagnosis("sheet.invalid-flange-length", function() { var value = BendDimensions.leg(1, LengthSpec.OuterSharp, 2, 1, Math.PI / 2); });
 		diagnosis("sheet.invalid-k-table", function() { var value = new KFactorTable([], []); });
 		diagnosis("sheet.invalid-radius-ratio", function() { var value = table.at(-1); });
-		diagnosis("sheet.invalid-mechanical-data", function() { var value = new SheetMaterial("bad", 1, rule, {uts: 200, yield: 300, youngs: 70000}); });
-		diagnosis("sheet.invalid-grain", function() { var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, Math.NaN); });
+		diagnosis("sheet.invalid-mechanical-data", function() { var value = new SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000}); });
+		diagnosis("sheet.invalid-grain", function() { var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN); });
 		assertions += SheetCoreSmoke.run();
 		assertions += SheetDefinitionSmoke.run();
 		assertions += SheetSolidSmoke.run();

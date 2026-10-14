@@ -22,13 +22,9 @@ class ProcessBendRule {
 	public function predict(material:SheetMaterial, angle:Float, length:Float):BendProcessResult {
 		return process.predict(material, tooling, angle, length, lot);
 	}
-	public function allowance(material:SheetMaterial, radius:Float, angle:Float, length:Float):Float {
-		if (angle == 0) return 0;
-		var result = predict(material, angle, length);
-		if (Math.abs(radius - result.innerRadius) > 1e-8)
-			throw new SheetDiagnosis("sheet.process-radius-mismatch", "Authored inner radius " + radius
-				+ " differs from the tooling's released radius " + result.innerRadius, [tooling.punchId, tooling.dieId]);
-		return result.bendAllowance;
+	/** Released inner radius this tooling gives an air bend of signed `angle`. */
+	public function innerRadius(material:SheetMaterial, angle:Float):Float {
+		return process.radii(material, tooling, angle, lot).innerRadius;
 	}
 	public function record():ProcessRuleRecord {
 		return {tooling: tooling.record(), lot: lot,

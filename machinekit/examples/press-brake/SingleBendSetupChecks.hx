@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -36,7 +35,7 @@ class SingleBendSetupChecks {
 	public static function run():Void {
 		var press = new PressBrake(true, null, null, 30), geometry = PressGeometry.of(press);
 		var station = press.toolLayout.stations()[0], tooling = station.processTooling();
-		var stock = new SheetMaterial("setup-steel", 1.5, BendRule.Process(new ProcessBendRule(tooling)), {uts: 400, yield: 250, youngs: 205000});
+		var stock = new SheetMaterial("setup-steel", 1.5, SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling), {uts: 400, yield: 250, youngs: 205000});
 		var planner = new BendSetup(geometry), process = new AirBending();
 		var sheet = SheetDemoParts.p2(stock), bend = sheet.bends()[0], state = sheet.flat();
 		var orientation = new BendOrientation(true, false, -10), edge = new GaugeEdge(bend.wallB, new WallEdge(1));
@@ -58,7 +57,7 @@ class SingleBendSetupChecks {
 			var rejected = new BackgaugeStroke(result.registration, -1);
 		});
 		var expected = process.predict(stock, tooling, bend.angle, 120);
-		near(result.registration.x, 40 - bend.radius - stock.thickness + expected.bendAllowance / 2, "Complete setup mould-line distance");
+		near(result.registration.x, 40 - bend.radius - stock.thickness + sheet.bendAllowance(bend) / 2, "Complete setup mould-line distance");
 		near(result.registration.r, 0, "Complete setup flat R datum");
 		near(result.process.depth, expected.depth, "Setup uses process depth");
 		near(result.process.force, expected.force, "Setup uses process force in kN");
@@ -102,7 +101,7 @@ class SingleBendSetupChecks {
 		var calibration = new CalibrationTable([new CalibrationEntry("depth-lot", 1.5,
 			tooling.punchId, tooling.dieId, 1, 2, 25, 2)]);
 		var deepStock = new SheetMaterial("depth-stock", 1.5,
-			BendRule.Process(new ProcessBendRule(tooling, calibration, "depth-lot")), stock.mechanical);
+			SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling, calibration, "depth-lot"), stock.mechanical);
 		var deep = fixture(deepStock, 40, 100), deepBend = deep.bends()[0];
 		var travel = diagnosis("press.ram-travel", function() {
 			var result = planner.plan(deep, deep.flat(), deepBend.id, station, orientation,

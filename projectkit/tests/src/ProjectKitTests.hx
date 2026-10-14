@@ -1,5 +1,4 @@
 import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
-import materia.sheetmetal.SheetStockRecord.SheetSavedBendRule;
 import materia.sheetmetal.BoundaryOrigin;
 import haxe.io.Bytes;
 import haxeon.wire.JsonWire;
@@ -540,8 +539,8 @@ class ProjectKitTests {
     sheetScene.project = {dynamicParts: ["arm"], motions: []};
     var points = [{x: 0.0, y: 0.0}, {x: 10.0, y: 0.0}, {x: 10.0, y: 20.0}, {x: 0.0, y: 20.0}];
     var stock:materia.project.SceneArtifactSheet = {occurrence: "arm", maximumErrorMm: 0.05, initialAngles: [],
-      graph: {version: 1, thickness: 1.0, placement: AssemblyFrames.identity(),
-        material: {id: "steel", rule: KFactor([{ratio: 0.0, k: 0.33}]), mechanical: {uts: 400, yield: 250, youngs: 205000},
+      graph: {version: materia.sheetmetal.SheetDefinition.SheetDefinitions.VERSION, thickness: 1.0, placement: AssemblyFrames.identity(),
+        material: {id: "steel", kFactors: [{ratio: 0.0, k: 0.33}], process: null, mechanical: {uts: 400, yield: 250, youngs: 205000},
           defaultRadiusRatio: null, minRadiusRatio: null, grainAngle: null},
         walls: [{id: 1, outline: {loops: [[for (i in 0...4) Line(points[i], points[(i + 1) % 4])]],
           identities: [["a", "b", "c", "d"]], origins: [[Authored, Authored, Authored, Authored]]}}],

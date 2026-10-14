@@ -6,7 +6,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -60,7 +59,7 @@ class SheetBaseSmoke {
 			var encoded = DocumentCodec.encode(document);
 			var loaded = DocumentCodec.decode(encoded);
 			var decoded = Std.downcast(loaded.featureById(base.id.toInt()), SheetBaseFeature); if (decoded == null) throw "unexpected loaded feature type";
-			check(decoded.side == side && decoded.materialId == "mild-steel", "base side and material identity round trip");
+			check(decoded.side == side && decoded.stock().id == "mild-steel", "base side and material identity round trip");
 			check(decoded.currentShape().elementNames(CadKit.ShapeKind.Face).join("\n")
 				== base.currentShape().elementNames(CadKit.ShapeKind.Face).join("\n"), "base names round trip");
 			near(decoded.sheet().wall(1).outline.area(), graph.wall(1).outline.area(), "exact outline round trip");
@@ -82,7 +81,7 @@ class SheetBaseSmoke {
 		var thickness = builder.length("plate.thickness", 2);
 		var source = builder.constrainedSketch(rectangle(Plane.XY()), new Map());
 		var base = builder.sheetBase(source, new SheetMaterial("unspecified-strength", 1,
-			BendRule.KFactor(new KFactorTable([0], [0.4])), null, null, null, Math.PI / 3), thickness);
+			new KFactorTable([0], [0.4]), null, null, null, null, Math.PI / 3), thickness);
 		builder.output(base);
 		var document = builder.finish();
 		near(base.sheet().thickness(), 2, "builder binds named thickness");

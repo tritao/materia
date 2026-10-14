@@ -1,14 +1,22 @@
 package cadkit.sheetmetal;
 
+import cadkit.sheetmetal.process.ProcessBendRule;
 import materia.project.MaterialDef;
 import materia.project.MaterialDef.MaterialMechanical;
 import materia.project.MaterialLibrary;
 
-/** Sheet stock and its explicit development rule. Strength data is optional until a process needs it. */
+/**
+ * Sheet stock. The K table places the neutral axis for every bend (development); an optional
+ * bend process supplies the inner radius its tooling produces (SM-D3, SM-D8). Strength data is
+ * optional until a process needs it.
+ */
 class SheetMaterial {
 	public final id:String;
 	public final thickness:Float;
-	public final bendRule:Null<BendRule>;
+	/** Neutral-axis position by R/T; a sheet cannot be developed without it. */
+	public final kFactors:Null<KFactorTable>;
+	/** Tooling and calibration that set air-bend radii; null when radii are authored. */
+	public final process:Null<ProcessBendRule>;
 	final mechanicalData:Null<MaterialMechanical>;
 	public var mechanical(get, never):Null<MaterialMechanical>;
 	public final defaultRadiusRatio:Null<Float>;
@@ -30,12 +38,12 @@ class SheetMaterial {
 		var mechanical:Null<MaterialMechanical> = properties == null ? null
 			: {uts: properties.uts, yield: properties.yield, youngs: properties.youngs};
 		return new SheetMaterial(definition.id, thickness,
-			BendRule.KFactor(new KFactorTable([for (row in defaults.kFactorTable) row.ratio], [for (row in defaults.kFactorTable) row.k])),
-			mechanical, defaults.defaultRadiusRatio, defaults.minRadiusRatio, grainAngle);
+			new KFactorTable([for (row in defaults.kFactorTable) row.ratio], [for (row in defaults.kFactorTable) row.k]),
+			null, mechanical, defaults.defaultRadiusRatio, defaults.minRadiusRatio, grainAngle);
 	}
 
-	public function new(id:String, thickness:Float, ?bendRule:BendRule, ?mechanical:MaterialMechanical,
-		?defaultRadiusRatio:Float, ?minRadiusRatio:Float, ?grainAngle:Float) {
+	public function new(id:String, thickness:Float, ?kFactors:KFactorTable, ?process:ProcessBendRule,
+		?mechanical:MaterialMechanical, ?defaultRadiusRatio:Float, ?minRadiusRatio:Float, ?grainAngle:Float) {
 		BendDimensions.validate(thickness, 0, 0);
 		if (id == null || id.length == 0)
 			throw new SheetDiagnosis("sheet.invalid-material", "A material needs an identity");
@@ -48,7 +56,8 @@ class SheetMaterial {
 			this.mechanicalData = null;
 		this.id = id;
 		this.thickness = thickness;
-		this.bendRule = bendRule;
+		this.kFactors = kFactors;
+		this.process = process;
 		if ((defaultRadiusRatio != null && (!Math.isFinite(defaultRadiusRatio) || defaultRadiusRatio < 0))
 			|| (minRadiusRatio != null && (!Math.isFinite(minRadiusRatio) || minRadiusRatio < 0))
 			|| (defaultRadiusRatio != null && minRadiusRatio != null && defaultRadiusRatio < minRadiusRatio))
@@ -66,14 +75,29 @@ class SheetMaterial {
 		var data = mechanicalData;
 		return data == null ? null : {uts: data.uts, yield: data.yield, youngs: data.youngs};
 	}
-	public function defaultRadius(?angle:Float):Float {
-		if (bendRule != null) switch (bendRule) {
-			case Process(setup):
-				if (angle == null)
-					throw new SheetDiagnosis("sheet.process-angle-required", "A tooling-derived radius needs its target bend angle", [id]);
-				return setup.predict(this, angle, 1).innerRadius;
-			case KFactor(_): {}
-		}
+	/** The same stock bent by `process` (null: radii authored again). */
+	public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
+		return new SheetMaterial(id, thickness, kFactors, process, mechanicalData, defaultRadiusRatio, minRadiusRatio, grainAngle);
+	}
+	/** The same stock at another thickness. */
+	public function withThickness(thickness:Float):SheetMaterial {
+		return new SheetMaterial(id, thickness, kFactors, process, mechanicalData, defaultRadiusRatio, minRadiusRatio, grainAngle);
+	}
+	/** Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`. */
+	public function neutralOffset(radius:Float):Float {
+		var table = kFactors;
+		if (table == null)
+			throw new SheetDiagnosis("sheet.no-k-table", "Choose a K table before developing a sheet", [id]);
+		return table.at(radius / thickness) * thickness;
+	}
+	/** Air bends below a half turn take their radius from the process; hems and closed bends are authored. */
+	public function processRadiusApplies(angle:Float):Bool {
+		return process != null && angle != 0 && Math.abs(angle) < Math.PI;
+	}
+	/** Inner radius for a new bend of signed `angle`: the process's for an air bend, else the authored ratio. */
+	public function defaultRadius(angle:Float):Float {
+		var setup = process;
+		if (setup != null && processRadiusApplies(angle)) return setup.innerRadius(this, angle);
 		if (defaultRadiusRatio == null)
 			throw new SheetDiagnosis("sheet.no-default-radius", "Material has no default bend radius; choose a radius explicitly", [id]);
 		return thickness * defaultRadiusRatio;

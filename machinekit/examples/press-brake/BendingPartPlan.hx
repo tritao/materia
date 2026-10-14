@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -43,8 +42,8 @@ class BendingPartPlan {
 		}
 		var tooling = press.toolLayout.stations()[0].processTooling();
 		var reference = SheetDemoParts.materialA();
-		var stock = new SheetMaterial(reference.id, reference.thickness,
-			BendRule.Process(new ProcessBendRule(tooling)), reference.mechanical);
+		// The reference stock keeps its K table; the installed tooling supplies its air-bend radii.
+		var stock = reference.withProcess(new ProcessBendRule(tooling));
 		sheet = switch part {
 			case 1: SheetDemoParts.p1(stock);
 			case 2: SheetDemoParts.p2(stock);

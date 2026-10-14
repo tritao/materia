@@ -1,7 +1,6 @@
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.ReliefGeometry;
@@ -92,7 +91,7 @@ class SheetDefinitionSmoke {
 		var relieved = new Sheet(SheetDemoParts.materialA()); var reliefWall = relieved.addWall(relief); compare(relieved);
 		var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
 		var table = new CalibrationTable([new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
-		var stock = new SheetMaterial("process-steel", 1.5, BendRule.Process(new ProcessBendRule(tooling, table, "lot-a")),
+		var stock = new SheetMaterial("process-steel", 1.5, SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling, table, "lot-a"),
 			{uts: 400, yield: 250, youngs: 205000}, null, null, 0.7);
 		var calibrated = SheetDemoParts.p3(stock); compare(calibrated);
 		near(restored(calibrated).material.defaultRadius(Math.PI / 2), 2, "Restored measured radius is used by the process rule");

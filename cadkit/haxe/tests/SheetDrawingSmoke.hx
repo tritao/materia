@@ -93,7 +93,7 @@ class SheetDrawingSmoke {
 		check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
 		compare(annotated, read(Dxf.write(annotated)));
 		var stock = SheetDemoParts.materialA();
-		var grained = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical,
+		var grained = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process, stock.mechanical,
 			stock.defaultRadiusRatio, stock.minRadiusRatio, Math.PI / 4));
 		var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Point2(10, 10), 2, 0, -2 * Math.PI)]));
 		var pattern = FlatPattern.of(grained); var drawing = Drawing2D.of(pattern); var decoded = read(Dxf.write(drawing)); compare(drawing, decoded);

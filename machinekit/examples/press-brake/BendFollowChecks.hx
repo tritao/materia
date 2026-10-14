@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -31,7 +30,7 @@ class BendFollowChecks {
 		var tooling = installed.processTooling();
 		var reference = SheetDemoParts.materialA();
 		var stock = new SheetMaterial(reference.id, reference.thickness,
-			BendRule.Process(new ProcessBendRule(tooling)), reference.mechanical);
+			SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling), reference.mechanical);
 		var planner = new BendSetup(geometry), count = 0, rotatedCount = 0;
 		var baseFromPress = new Transform3(new Vec3(0.3, -0.5, 0.2),
 			Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.7));

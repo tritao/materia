@@ -10,8 +10,11 @@ class SheetDemoParts {
 	public static inline var RADIUS:Float = 1;
 	public static function materialA():SheetMaterial {
 		var grade = MaterialLibrary.require("mild-steel");
-		return new SheetMaterial(grade.id, 1.5, BendRule.KFactor(new KFactorTable([0], [0.38])),
-			grade.mechanical, RADIUS / 1.5);
+		return new SheetMaterial(grade.id, 1.5, kFactorsA(), null, grade.mechanical, RADIUS / 1.5);
+	}
+	/** Material A's neutral axis, shared by fixtures that bend it with a process (K = 0.38). */
+	public static function kFactorsA():KFactorTable {
+		return new KFactorTable([0], [0.38]);
 	}
 
 	/** 100 along the bend, 60 outside base, 40 outside height. */

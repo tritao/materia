@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
@@ -36,7 +35,7 @@ class BendRegistrationChecks {
 		var press = new PressBrake(true, null, null, 30);
 		var geometry = PressGeometry.of(press), station = press.toolLayout.stations()[0];
 		var tooling = station.processTooling(), rule = new ProcessBendRule(tooling);
-		var stock = new SheetMaterial("registration-steel", 1.5, BendRule.Process(rule), {uts: 400, yield: 250, youngs: 205000});
+		var stock = new SheetMaterial("registration-steel", 1.5, SheetDemoParts.kFactorsA(), rule, {uts: 400, yield: 250, youngs: 205000});
 		var sheet = SheetDemoParts.p2(stock), bends = sheet.bends();
 		var first = bends[0], second = bends[1];
 		var forward = new BendOrientation(true, false, 0);
@@ -44,7 +43,7 @@ class BendRegistrationChecks {
 		var initial = PressSheetPose.at(sheet, sheet.flat(), first.id, firstProcess, tooling, geometry.station(station.id), forward);
 		var edge = new GaugeEdge(first.wallB, new WallEdge(1));
 		var registered = BendRegistration.plan(sheet, initial, edge, forward, geometry);
-		var expected = 40 - first.radius - stock.thickness + firstProcess.bendAllowance / 2;
+		var expected = 40 - first.radius - stock.thickness + sheet.bendAllowance(first) / 2;
 		near(registered.x, expected, "First bend equals mould-line flange distance");
 		near(registered.r, 0, "Flat stock rests at the finger datum");
 		var contacts = registered.contacts();
@@ -81,7 +80,7 @@ class BendRegistrationChecks {
 		var roundedBend = rounded.bends()[0], roundedProcess = rule.predict(stock, roundedBend.angle, 120);
 		var roundedPose = PressSheetPose.at(rounded, rounded.flat(), roundedBend.id, roundedProcess, tooling, geometry.station(station.id), forward);
 		var arc = BendRegistration.plan(rounded, roundedPose, new GaugeEdge(roundedBend.wallB, new WallEdge(1)), forward, geometry);
-		near(arc.x, roundedProcess.bendAllowance / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30), "Arc contacts use exact circle intersections");
+		near(arc.x, rounded.bendAllowance(roundedBend) / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30), "Arc contacts use exact circle intersections");
 		near(arc.r, 0, "Arc boundary remains in the stock plane");
 		trace("Press backgauge registration checks passed");
 	}

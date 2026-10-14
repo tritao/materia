@@ -2,7 +2,6 @@ import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
@@ -85,7 +84,7 @@ class SheetSolidSmoke {
 		near(half.volume(), 50 * Math.PI * 1.5, "partial arc outline volume");
 		names(half);
 		half.close();
-		var centered = new Sheet(new SheetMaterial("neutral-midplane", 1.5, BendRule.KFactor(new KFactorTable([0], [0.5]))));
+		var centered = new Sheet(new SheetMaterial("neutral-midplane", 1.5, new KFactorTable([0], [0.5]), null));
 		var base = centered.addWall(WallOutline.rectangle(30, 20));
 		var flange = SheetDemoParts.flange(centered, base, 1, 15, Math.PI / 2);
 		var flat = SheetSolid.build(centered, centered.flat());

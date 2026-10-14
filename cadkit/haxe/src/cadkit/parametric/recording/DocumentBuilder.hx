@@ -138,8 +138,7 @@ class DocumentBuilder {
 	public function sheetBase(source:ConstrainedSketchFeature, stock:SheetMaterial, ?thickness:NamedParameter,
 		side:SheetSide = A):SheetBaseFeature {
 		check();
-		var selectedStock = thickness == null ? stock
-			: new SheetMaterial(stock.id, thickness.value, stock.bendRule, stock.mechanical, stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
+		var selectedStock = thickness == null ? stock : stock.withThickness(thickness.value);
 		var feature = document.add(new SheetBaseFeature(source, selectedStock, side));
 		if (thickness != null) bind(thickness, feature, "sheet.thickness");
 		return feature;

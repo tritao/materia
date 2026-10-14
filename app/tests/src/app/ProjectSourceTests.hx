@@ -6737,7 +6737,8 @@ class ProjectSourceTests {
       var originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
       check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
         "Actual sheet walls and bend patches replace the generic one-hull stock body");
-      check(Math.abs(stock.sheet.mass - 0.1146580327603625) < 1e-10, "Source stock preserves reference P1 steel mass");
+      // Developed on material A's K = 0.38 neutral axis at the tooling radius (SM13R R1).
+      check(Math.abs(stock.sheet.mass - 0.11432510247889845) < 1e-10, 'Source stock preserves reference P1 steel mass: ${stock.sheet.mass} kg');
       check(Math.abs(start.translation.x + 1) < 1e-7 && Math.abs(start.translation.y + 1) < 1e-7 &&
         Math.abs(start.translation.z - 0.8015) < 1e-7, 'Authored wall placement is applied once in metres: ${start.translation.x},${start.translation.y},${start.translation.z}');
       var active = @:privateAccess simulation.simulation;

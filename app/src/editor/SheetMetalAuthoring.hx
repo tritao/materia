@@ -1,6 +1,5 @@
 package app.editor;
 
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
@@ -53,11 +52,11 @@ class SheetMetalAuthoring {
         defaults.grain ? number(grainDegrees, "Rolling direction") * Math.PI / 180 : null);
       if (StringTools.trim(kFactor).length == 0) return stock;
       return new SheetMaterial(stock.id, stock.thickness,
-        BendRule.KFactor(new KFactorTable([0], [number(kFactor, "ANSI K factor")])),
+        new KFactorTable([0], [number(kFactor, "ANSI K factor")]), null,
         stock.mechanical, stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
     }
     return new SheetMaterial(materialId, number(thickness, "Thickness"),
-      BendRule.KFactor(new KFactorTable([0], [number(kFactor, "ANSI K factor")])),
+      new KFactorTable([0], [number(kFactor, "ANSI K factor")]), null,
       definition == null ? null : definition.mechanical);
   }
 }

@@ -1,6 +1,5 @@
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.OutlineGeometry;
@@ -234,7 +233,7 @@ class SheetCoreSmoke {
 		near(cut.id, 1, "hole cut preserves wall identity");
 		var absent = new Sheet(new SheetMaterial("unknown", 1));
 		var base = absent.addWall(WallOutline.rectangle(2, 2));
-		failure("sheet.no-bend-rule", function() { var value = absent.evaluate(absent.flat()); });
+		failure("sheet.no-k-table", function() { var value = absent.evaluate(absent.flat()); });
 		var circular = new Sheet(SheetDemoParts.materialA());
 		var round = circular.addWall(new WallOutline([Segment.arc(new Point2(0, 0), 3, 0, 2 * Math.PI)]));
 		var other = circular.addWall(WallOutline.rectangle(4, 3));
