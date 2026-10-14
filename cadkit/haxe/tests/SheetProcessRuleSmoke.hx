@@ -13,7 +13,7 @@ import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.CalibrationEntry;
 import cadkit.sheetmetal.process.CalibrationTable;
@@ -41,13 +41,18 @@ class SheetProcessRuleSmoke {
 		}
 		return sketch;
 	}
-	static function pick(base:SheetBaseFeature):Shape {
+	static function pick(base:SheetBaseFeature):SheetEdgeReference {
+		var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+		face.close();
+		return edge;
+	}
+	static function sideFace(base:SheetBaseFeature):Shape {
 		var graph = base.sheet(); var shape = base.currentShape();
 		for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = shape.subshape(CadKit.ShapeKind.Face, i);
 			try {
-				var selected = SheetEdgeSelection.identify(graph, face);
-				if (selected.wall == 1 && graph.wall(1).outline.identity(selected.edge.loop, selected.edge.segment) == "sketch:e1") return face;
+				var selected = SheetEdgeReference.fromFace(graph, face);
+				if (selected.wall == 1 && selected.identity == "sketch:e1") return face;
 			} catch (_:SheetDiagnosis) {}
 			face.close();
 		}
@@ -75,11 +80,8 @@ class SheetProcessRuleSmoke {
 			var source = document.add(new ConstrainedSketchFeature(rectangle()));
 			var base = document.add(new SheetBaseFeature(source, stock));
 			document.recompute();
-			var face = pick(base);
-			var flange:SheetEdgeFlangeFeature;
-			try { flange = document.add(new SheetEdgeFlangeFeature(base, [face], 30, Math.PI / 2)); }
-			catch (error:Dynamic) { face.close(); throw error; }
-			face.close(); document.setOutput(flange); document.recompute();
+			var flange = document.add(new SheetEdgeFlangeFeature(base, [pick(base)], 30, Math.PI / 2));
+			document.setOutput(flange); document.recompute();
 			var graph = flange.sheet(); var bend = graph.bends()[0];
 			near(bend.radius, 2, "feature radius derives from process on rebuild");
 			near(FlatPattern.of(graph).bends()[0].allowance, Math.PI / 2 * 2.57, "flat pattern uses process radius and K table");

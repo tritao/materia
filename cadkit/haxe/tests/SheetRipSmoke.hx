@@ -1,6 +1,6 @@
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;
@@ -34,12 +34,13 @@ class SheetRipSmoke {
 		var shape = base.currentShape(); var selected:Null<cadkit.Shape> = null;
 		for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = shape.subshape(CadKit.ShapeKind.Face, i); var matches = false;
-			try { var edge = SheetEdgeSelection.identify(base.sheet(), face); matches = edge.edge.segment == 1; }
+			try { var edge = SheetEdgeReference.fromFace(base.sheet(), face); matches = edge.identity == "sketch:edge1"; }
 			catch (error:Dynamic) { if (!Std.isOfType(error, SheetDiagnosis)) { face.close(); throw error; } }
 			if (matches) { selected = face; break; } face.close();
 		}
 		if (selected == null) throw "missing saved rip source edge";
-		var length = builder.length("rip.return", 3); var hem = builder.sheetHem(base, [selected], HemSpec.Closed, length); selected.close();
+		var length = builder.length("rip.return", 3); var edge = SheetEdgeReference.fromFace(base.sheet(), selected); selected.close();
+		var hem = builder.sheetHem(base, [edge], HemSpec.Closed, length);
 		var inactive = builder.sheetRip(hem, hem.bendIds()[0]); inactive.restoreActive(false); builder.output(hem); var document = builder.finish();
 		var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
 		var rip = Std.downcast(loaded.featureById(inactive.id.toInt()), SheetRipFeature); if (rip == null) throw "unexpected saved rip type";

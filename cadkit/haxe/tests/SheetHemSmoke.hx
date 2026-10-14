@@ -5,7 +5,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetHemFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sketch.ConstrainedSketch;
@@ -42,12 +42,17 @@ class SheetHemSmoke {
 		}
 		return result;
 	}
-	static function pick(base:SheetBaseFeature):Shape {
+	static function pick(base:SheetBaseFeature):SheetEdgeReference {
+		var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+		face.close();
+		return edge;
+	}
+	static function sideFace(base:SheetBaseFeature):Shape {
 		var graph = base.sheet(); var shape = base.currentShape();
 		for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = shape.subshape(CadKit.ShapeKind.Face, i);
-			try { var edge = SheetEdgeSelection.identify(graph, face);
-				if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge1") return face;
+			try { var edge = SheetEdgeReference.fromFace(graph, face);
+				if (edge.identity == "sketch:edge1") return face;
 			} catch (error:Dynamic) { if (!Std.isOfType(error, SheetDiagnosis)) { face.close(); throw error; } }
 			face.close();
 		}
@@ -60,7 +65,7 @@ class SheetHemSmoke {
 		for (spec in [HemSpec.Closed, HemSpec.Open(2), HemSpec.Teardrop(0, null), HemSpec.Teardrop(0.2, 1.2)]) for (side in [SheetSide.A, SheetSide.B]) {
 			var document = new Document(); var source = document.add(new ConstrainedSketchFeature(sketch()));
 			var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA())); document.recompute();
-			var face = pick(base); var feature = document.add(new SheetHemFeature(base, [face], spec, 10, side)); face.close();
+			var feature = document.add(new SheetHemFeature(base, [pick(base)], spec, 10, side));
 			document.setOutput(feature); document.recompute(); var originalNames = names(feature);
 			check(CadKit.shapeValidChecked(feature.currentShape().borrowHandle()) != 0, "document hem is valid");
 			var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
@@ -80,7 +85,7 @@ class SheetHemSmoke {
 		}
 		var builder = new DocumentBuilder(); var length = builder.length("hem.return", 10);
 		var source = builder.constrainedSketch(sketch(), new Map()); var base = builder.sheetBase(source, SheetDemoParts.materialA()); base.document.recompute();
-		var face = pick(base); var output = builder.sheetHem(base, [face], HemSpec.Open(2), length); face.close(); builder.output(output); var document = builder.finish();
+		var output = builder.sheetHem(base, [pick(base)], HemSpec.Open(2), length); builder.output(output); var document = builder.finish();
 		length.set(12); document.recompute(); near(output.length.value, 12, "hem builder binds the shared return length"); document.close();
 	}
 	public static function run():Int {

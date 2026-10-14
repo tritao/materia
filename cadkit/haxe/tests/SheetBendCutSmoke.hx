@@ -1,3 +1,4 @@
+import cadkit.sheetmetal.SheetEdgeReference;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
@@ -113,7 +114,7 @@ class SheetBendCutSmoke {
 		var base = document.add(new SheetBaseFeature(profile, SheetDemoParts.materialA())); document.recompute();
 		return base;
 	}
-	static function attachment(base:SheetBaseFeature):Shape {
+	static function attachment(base:SheetBaseFeature):SheetEdgeReference {
 		var selected:Null<Shape> = null; var baseShape = base.currentShape();
 		for (i in 0...baseShape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = baseShape.subshape(CadKit.ShapeKind.Face, i);
@@ -121,12 +122,14 @@ class SheetBendCutSmoke {
 			else face.close();
 		}
 		if (selected == null) throw "missing flange attachment";
-		return selected;
+		var edge = SheetEdgeReference.fromFace(base.sheet(), selected);
+		selected.close();
+		return edge;
 	}
 
 	static function documentHemCuts():Void {
 		var document = new Document(); var base = baseFeature(document); var selected = attachment(base);
-		var hem = document.add(new SheetHemFeature(base, [selected], HemSpec.Closed, 10)); selected.close(); document.recompute();
+		var hem = document.add(new SheetHemFeature(base, [selected], HemSpec.Closed, 10)); document.recompute();
 		var graph = hem.sheet(); var bend = graph.bends()[0]; var allowance = graph.bendAllowance(bend);
 		var sketch = new ConstrainedSketch(); var center = sketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
 		var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed", "center")); var circle = sketch.addEntity(SketchEntity.circle("hole", "center", 0.3));
@@ -147,7 +150,7 @@ class SheetBendCutSmoke {
 	}
 	static function documentCuts():Void {
 		var document = new Document(); var base = baseFeature(document); var selected = attachment(base);
-		var flange = document.add(new SheetEdgeFlangeFeature(base, [selected], 30, Math.PI / 2, 1)); selected.close(); document.recompute();
+		var flange = document.add(new SheetEdgeFlangeFeature(base, [selected], 30, Math.PI / 2, 1)); document.recompute();
 		var graph = flange.sheet(); var bend = graph.bends()[0]; var allowance = graph.bendAllowance(bend);
 		var holeSketch = new ConstrainedSketch(); var center = holeSketch.addPoint(new SketchPoint("center", 20 + allowance / 2, 50));
 		var fixed = holeSketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));

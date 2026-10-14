@@ -6,7 +6,7 @@ import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetContourEdit;
 import cadkit.sheetmetal.SheetCorner;
-import cadkit.sheetmetal.SheetCornerEdge;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -36,7 +36,7 @@ class SheetCornerSmoke {
 	public static function run():Int {
 		checks = 0;
 		var graph = source();
-		var first = new SheetCornerEdge(2, "flange:end"); var second = new SheetCornerEdge(3, "flange:start");
+		var first = new SheetEdgeReference(2, "flange:end"); var second = new SheetEdgeReference(3, "flange:start");
 		for (join in [CornerJoin.Gap, CornerJoin.OverlapFirst, CornerJoin.OverlapSecond]) {
 			for (relief in [CornerRelief.Round, CornerRelief.Square]) {
 				var closed = SheetCorner.apply(graph, first, second, join, 0.5, join == Gap ? 0 : 2, relief, 8, "closed-corner");
@@ -71,7 +71,7 @@ class SheetCornerSmoke {
 		check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
 		check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
 		var verified = trimmed.evaluate(trimmed.folded());
-		diagnosis("sheet.corner-selection", function() { var invalid = SheetCorner.apply(graph, new SheetCornerEdge(2, "removed"), second, Gap, 0.5, 0, Round, 8, "invalid"); });
+		diagnosis("sheet.edge-selection", function() { var invalid = SheetCorner.apply(graph, new SheetEdgeReference(2, "removed"), second, Gap, 0.5, 0, Round, 8, "invalid"); });
 		diagnosis("sheet.corner-adjacency", function() { var invalid = SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid"); });
 		diagnosis("sheet.cut-seam-mismatch", function() { var invalid = SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief"); });
 		diagnosis("sheet.duplicate-contour-edit", function() { var invalid = SheetCutGeometry.applyEdits(graph,

@@ -2,7 +2,7 @@ package cadkit.sheetmetal;
 
 /** Close two selected flange ends and cut their relief as one verified material transaction. */
 class SheetCorner {
-	public static function apply(source:Sheet, first:SheetCornerEdge, second:SheetCornerEdge,
+	public static function apply(source:Sheet, first:SheetEdgeReference, second:SheetEdgeReference,
 		join:CornerJoin, gap:Float, overlap:Float, relief:CornerRelief, reliefSize:Float, owner:String):Sheet {
 		if (first.wall == second.wall)
 			throw new SheetDiagnosis("sheet.corner-adjacency", "Corner closure requires different flange walls", ["wall:" + first.wall]);

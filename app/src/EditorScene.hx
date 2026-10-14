@@ -715,12 +715,14 @@ class EditorScene {
       && !requireCadSession(selectedId).sheetFlatView;
   }
 
-  /** Persist the picked wall-side face; graph validation refuses unsuitable faces. */
+  /** Flange the picked wall side; the pick becomes a graph edge identity here, once (refused faces throw their diagnosis). */
   public function createSheetFlange(length:Float, angle:Float, radius:Float):Bool {
     if (!canCreateSheetFlange()) return false;
     var source = selectedSheetFeature();
-    if (source == null) return false;
-    var feature = new SheetEdgeFlangeFeature(source, [selectedCadFace], length, angle, radius);
+    var face = selectedCadFace;
+    if (source == null || face == null) return false;
+    var edge = cadkit.sheetmetal.SheetEdgeReference.fromFace(source.sheet(), face);
+    var feature = new SheetEdgeFlangeFeature(source, [edge], length, angle, radius);
     if (!addCadFeature(selectedId, "Create sheet flange", feature)) return false;
     selectCadFeature(selectedId, feature);
     clearSelectedCadFace();

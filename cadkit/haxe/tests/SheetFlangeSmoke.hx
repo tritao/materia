@@ -4,7 +4,6 @@ import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
-import cadkit.parametric.ReferenceState;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.features.ConstrainedSketchFeature;
@@ -17,7 +16,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
@@ -48,27 +47,29 @@ class SheetFlangeSmoke {
 	static function rectangle(width:Float, height:Float, rename:Bool = false):ConstrainedSketch {
 		return profile([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)], rename);
 	}
-	static function pick(feature:SheetFeature, wall:Int, identity:String):Shape {
+	static function pick(feature:SheetFeature, wall:Int, identity:String):SheetEdgeReference {
+		var face = sideFace(feature, wall, identity), edge = SheetEdgeReference.fromFace(feature.sheet(), face);
+		face.close();
+		return edge;
+	}
+	static function sideFace(feature:SheetFeature, wall:Int, identity:String):Shape {
 		var graph = feature.sheet();
 		var shape = feature.currentShape();
 		for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = shape.subshape(CadKit.ShapeKind.Face, i);
 			try {
-				var edge = SheetEdgeSelection.identify(graph, face);
-				if (edge.wall == wall && graph.wall(wall).outline.identity(edge.edge.loop, edge.edge.segment) == identity) return face;
+				var edge = SheetEdgeReference.fromFace(graph, face);
+				if (edge.wall == wall && edge.identity == identity) return face;
 			} catch (error:Dynamic) { if (!Std.isOfType(error, SheetDiagnosis)) { face.close(); throw error; } }
 			face.close();
 		}
 		throw "missing authored test side " + identity;
 	}
-	static function flange(document:Document, source:SheetFeature, faces:Array<Shape>, length:Float, angle:Float,
+	static function flange(document:Document, source:SheetFeature, edges:Array<SheetEdgeReference>, length:Float, angle:Float,
 		position:FlangePosition = MaterialInside):SheetEdgeFlangeFeature {
-		try {
-			var result = document.add(new SheetEdgeFlangeFeature(source, faces, length, angle, null, LengthSpec.OuterSharp, position));
-			for (face in faces) face.close();
-			document.setOutput(result); document.recompute();
-			return result;
-		} catch (error:Dynamic) { for (face in faces) face.close(); throw error; }
+		var result = document.add(new SheetEdgeFlangeFeature(source, edges, length, angle, null, LengthSpec.OuterSharp, position));
+		document.setOutput(result); document.recompute();
+		return result;
 	}
 	static function names(feature:SheetFeature):String {
 		var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face); result.sort(Reflect.compare); return result.join("\n");
@@ -137,16 +138,24 @@ class SheetFlangeSmoke {
 				check(names(output) == originalNames, "length edit preserves face names");
 				check(document.undo(), "undo flange edit"); document.recompute(); compare(output.sheet(), references[0]);
 				check(document.redo(), "redo flange edit"); document.recompute(); near(output.length.value, 45, "redo flange length");
-				source.replaceSketch(rectangle(60, 100, true)); document.recompute();
-				check(output.faceReferences()[0].isResolved(), "production flange follows a renamed surviving edge");
+				// A re-created sketch entity is a different edge: the flange is refused, never moved by geometry.
+				var committed = output.currentShape().volume(), refused = false;
+				source.replaceSketch(rectangle(60, 100, true));
+				try { document.recompute(); } catch (error:Dynamic) { refused = Std.isOfType(error, RecomputeError); }
+				check(refused, "a flange whose sketch entity was re-created is refused");
+				near(output.currentShape().volume(), committed, "refused flange chain retains the committed solid");
+				source.replaceSketch(rectangle(60, 100)); document.recompute();
 				base.thickness.set(3); document.recompute(); near(output.sheet().bend(1).radius, 2, "default radius derives from current material thickness");
-				var before = output.currentShape().volume();
+				// The same sketch entity moved (e1 is now the hypotenuse): the flange follows its entity.
 				source.replaceSketch(profile([new Point2(0, 0), new Point2(60, 0), new Point2(0, 100)]));
-				var failed = false;
-				try { document.recompute(); } catch (error:Dynamic) { failed = Std.isOfType(error, RecomputeError); }
-				check(failed && output.faceReferences()[0].state == ReferenceState.Unresolved, "removed production flange edge fails unresolved");
-				near(output.currentShape().volume(), before, "failed flange chain retains the committed solid");
-				near(output.sheet().bend(1).radius, 2, "failed flange chain retains the committed graph");
+				document.recompute();
+				var moved = output.sheet().bend(1), at = output.edges()[0].resolve(output.sheet());
+				var hypotenuse = output.sheet().wall(1).outline.segment(at.loop, at.segment);
+				var slope = 60 / Math.sqrt(60 * 60 + 100 * 100);
+				near(Math.abs(hypotenuse.end.x - hypotenuse.start.x) / hypotenuse.length(), slope, "the flange's edge identity now names the hypotenuse");
+				near(Math.abs(moved.edgeA.span.end.x - moved.edgeA.span.start.x) / moved.edgeA.span.length(), slope,
+					"a moved sketch entity carries its flange");
+				near(moved.radius, 2, "the moved flange keeps the stock's default radius");
 			}
 			loaded.close(); document.close();
 		}
@@ -167,9 +176,8 @@ class SheetFlangeSmoke {
 		var radius = builder.length("flange.radius", 1);
 		var sketch = builder.constrainedSketch(rectangle(60, 100), new Map());
 		var base = builder.sheetBase(sketch, SheetDemoParts.materialA()); base.document.recompute();
-		var face = pick(base, 1, "sketch:e1");
-		var output = builder.sheetEdgeFlange(base, [face], length, angle, radius, LengthSpec.OuterSharp, FlangePosition.MaterialInside);
-		face.close(); builder.output(output); var built = builder.finish();
+		var output = builder.sheetEdgeFlange(base, [pick(base, 1, "sketch:e1")], length, angle, radius, LengthSpec.OuterSharp, FlangePosition.MaterialInside);
+		builder.output(output); var built = builder.finish();
 		var saved = DocumentCodec.decode(DocumentCodec.encode(built));
 		saved.parameter("flange.radius").set(1.3); saved.recompute();
 		var restored = Std.downcast(saved.featureById(output.id.toInt()), SheetEdgeFlangeFeature); if (restored == null) throw "unexpected loaded feature type";
@@ -179,14 +187,14 @@ class SheetFlangeSmoke {
 		var changingSource = changingDocument.add(new SheetVariableTopologySource()); changingDocument.recompute();
 		var changingOutput = flange(changingDocument, changingSource, [pick(changingSource, 1, "0:1")], 40, Math.PI / 2);
 		var originalWall = changingOutput.wallIds()[0]; var originalBend = changingOutput.bendIds()[0];
-		var originalTip = pick(changingOutput, originalWall, "flange:tip");
+		var originalTip = sideFace(changingOutput, originalWall, "flange:tip");
 		var originalTipName = originalTip.elementName(CadKit.ShapeKind.Face, 0); originalTip.close();
 		changingSource.enableExtraWall(); changingDocument.recompute();
 		check(changingOutput.wallIds()[0] == originalWall && changingOutput.bendIds()[0] == originalBend,
 			"upstream topology growth cannot renumber a feature's authored output identities");
 		check(changingOutput.sheet().walls().length == 3 && changingOutput.sheet().wall(originalWall).id == originalWall,
 			"upstream and downstream authored identities remain distinct");
-		var currentTip = pick(changingOutput, originalWall, "flange:tip");
+		var currentTip = sideFace(changingOutput, originalWall, "flange:tip");
 		check(currentTip.elementName(CadKit.ShapeKind.Face, 0) == originalTipName, "downstream face name survives upstream output-count changes");
 		currentTip.close(); changingDocument.close();
 		return checks;

@@ -30,25 +30,17 @@ import materia.sheetmetal.SheetStockRecord;
 	@:id(11) var extend2:Float;
 	@:id(12) var walls:Array<Int>;
 	@:id(13) var bends:Array<Int>;
-	@:id(14) var faces:Array<SheetFaceRecord>;
+	@:id(14) var edges:Array<SheetEdgeRecord>;
 	@:id(15) var reliefType:ReliefType;
 	@:id(16) var reliefSizing:ReliefSizing;
 	@:id(17) var reliefWidth:Float;
 	@:id(18) var reliefDepth:Float;
 }
 
-@:wire typedef SheetFaceRecord = {
-	@:id(1) var surface:String;
-	@:id(2) var curve:String;
-	@:id(3) var x:Float;
-	@:id(4) var y:Float;
-	@:id(5) var z:Float;
-	@:id(6) var dx:Float;
-	@:id(7) var dy:Float;
-	@:id(8) var dz:Float;
-	@:id(9) var measure:Float;
-	@:id(10) var name:Null<String>;
-	@:id(11) var naming:Null<Int>;
+/** A wall boundary segment by graph identity (`SheetEdgeReference`). */
+@:wire typedef SheetEdgeRecord = {
+	@:id(1) var wall:Int;
+	@:id(2) var identity:String;
 }
 
 @:wire typedef SheetHemRecord = {
@@ -58,7 +50,7 @@ import materia.sheetmetal.SheetStockRecord;
 	@:id(4) var side:SheetSide;
 	@:id(5) var walls:Array<Int>;
 	@:id(6) var bends:Array<Int>;
-	@:id(7) var faces:Array<SheetFaceRecord>;
+	@:id(7) var edges:Array<SheetEdgeRecord>;
 }
 
 @:wire typedef SheetRipRecord = {
@@ -75,13 +67,11 @@ import materia.sheetmetal.SheetStockRecord;
 
 @:wire typedef SheetCornerRecord = {
 	@:id(1) var source:Int;
-	@:id(2) var firstWall:Int;
-	@:id(3) var firstEdge:String;
-	@:id(4) var secondWall:Int;
-	@:id(5) var secondEdge:String;
-	@:id(6) var join:CornerJoin;
-	@:id(7) var gap:Float;
-	@:id(8) var overlap:Float;
-	@:id(9) var relief:CornerRelief;
-	@:id(10) var reliefSize:Float;
+	@:id(2) var first:SheetEdgeRecord;
+	@:id(3) var second:SheetEdgeRecord;
+	@:id(4) var join:CornerJoin;
+	@:id(5) var gap:Float;
+	@:id(6) var overlap:Float;
+	@:id(7) var relief:CornerRelief;
+	@:id(8) var reliefSize:Float;
 }

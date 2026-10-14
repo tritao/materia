@@ -9,14 +9,14 @@ import cadkit.parametric.ParameterKind;
 /** Authored corner selections and dimensions rebuild one closed, relieved material graph. */
 class SheetCornerFeature extends SheetFeature {
 	public final source:SheetFeature;
-	public final first:SheetCornerEdge;
-	public final second:SheetCornerEdge;
+	public final first:SheetEdgeReference;
+	public final second:SheetEdgeReference;
 	public final join:CornerJoin;
 	public final relief:CornerRelief;
 	public final gap:Parameter;
 	public final overlap:Parameter;
 	public final reliefSize:Parameter;
-	public function new(source:SheetFeature, first:SheetCornerEdge, second:SheetCornerEdge, join:CornerJoin,
+	public function new(source:SheetFeature, first:SheetEdgeReference, second:SheetEdgeReference, join:CornerJoin,
 		gapValue:Float, overlapValue:Float, relief:CornerRelief, reliefSizeValue:Float) {
 		super();
 		this.source = source; this.first = first; this.second = second; this.join = join; this.relief = relief;

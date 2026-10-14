@@ -1,10 +1,8 @@
 package cadkit.sheetmetal;
 
-import cadkit.Shape;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
-import cadkit.parametric.TopologyFingerprint;
 
 /** Edge flanges consume persistent wall-side faces and derive their walls and bends on every rebuild. */
 class SheetEdgeFlangeFeature extends SheetEdgeFeature {
@@ -24,12 +22,12 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
 	public final reliefWidth:Parameter;
 	public final reliefDepth:Parameter;
 
-	public function new(source:SheetFeature, selectedFaces:Null<Array<Shape>>, lengthValue:Float, angleValue:Float,
+	public function new(source:SheetFeature, edges:Array<SheetEdgeReference>, lengthValue:Float, angleValue:Float,
 		?radiusValue:Float, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offsetValue:Float = 0,
 		gap1Value:Float = 0, gap2Value:Float = 0, extend1Value:Float = 0, extend2Value:Float = 0,
-		?savedFingerprints:Array<TopologyFingerprint>, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>,
+		?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>,
 		reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidthValue:Float = 0, reliefDepthValue:Float = 0) {
-		super(source, selectedFaces, savedFingerprints, savedWallIds, savedBendIds);
+		super(source, edges, savedWallIds, savedBendIds);
 		this.lengthSpec = lengthSpec;
 		this.position = position;
 		this.reliefType = reliefType;
@@ -51,13 +49,13 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
 	override public function serializationType():String { return "sheet-edge-flange"; }
 	override public function buildSheet(context:EvaluationContext):Sheet {
 		var graph = source.sheetForEvaluation(context);
-		var selected = selectedEdges(context, graph);
+		var selected = edges();
 		var walls = wallIds(); var bends = bendIds();
 		var bendRadius = useMaterialRadius ? graph.material.defaultRadius(angle.value) : radius.value;
 		var scale = reliefSizing == ThicknessRatio ? graph.thickness() : 1.0;
 		for (slot in 0...selected.length) {
 			var selection = selected[slot];
-			var attachment = SheetEdgeFeature.attachment(graph, selection);
+			var attachment = selection.resolve(graph);
 			graph = SheetFlange.add(graph, selection.wall, attachment, length.value, angle.value, bendRadius,
 				lengthSpec, position, offset.value, gap1.value, gap2.value, extend1.value, extend2.value,
 				walls[slot], bends[slot], reliefType, reliefWidth.value * scale, reliefDepth.value * scale);

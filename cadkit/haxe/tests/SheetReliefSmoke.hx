@@ -7,7 +7,7 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.LengthSpec;
@@ -36,13 +36,18 @@ class SheetReliefSmoke {
 		}
 		return result;
 	}
-	static function pick(base:SheetBaseFeature):Shape {
+	static function pick(base:SheetBaseFeature):SheetEdgeReference {
+		var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+		face.close();
+		return edge;
+	}
+	static function sideFace(base:SheetBaseFeature):Shape {
 		var graph = base.sheet(); var shape = base.currentShape();
 		for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
 			var face = shape.subshape(CadKit.ShapeKind.Face, i);
 			try {
-				var edge = SheetEdgeSelection.identify(graph, face);
-				if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge0") return face;
+				var edge = SheetEdgeReference.fromFace(graph, face);
+				if (edge.identity == "sketch:edge0") return face;
 			} catch (error:Dynamic) { if (!Std.isOfType(error, SheetDiagnosis)) { face.close(); throw error; } }
 			face.close();
 		}
@@ -52,10 +57,9 @@ class SheetReliefSmoke {
 		for (type in [ReliefType.Rectangular, ReliefType.Obround]) for (sizing in [ReliefSizing.Absolute, ReliefSizing.ThicknessRatio]) {
 			var document = new Document(); var source = document.add(new ConstrainedSketchFeature(sketch()));
 			var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA())); document.recompute();
-			var face = pick(base);
-			var flange = document.add(new SheetEdgeFlangeFeature(base, [face], 10, Math.PI / 2, null, Leg, BendOutside,
-				0, 3, 4, 0, 0, null, null, null, type, sizing, sizing == Absolute ? 2 : 1, sizing == Absolute ? 3 : 2));
-			face.close(); document.setOutput(flange); document.recompute();
+			var flange = document.add(new SheetEdgeFlangeFeature(base, [pick(base)], 10, Math.PI / 2, null, Leg, BendOutside,
+				0, 3, 4, 0, 0, null, null, type, sizing, sizing == Absolute ? 2 : 1, sizing == Absolute ? 3 : 2));
+			document.setOutput(flange); document.recompute();
 			var graph = flange.sheet(); var width = sizing == Absolute ? 2.0 : 1.5;
 			var removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
 			near(graph.wall(1).outline.area(), 200 - removed, "document derives exact parent relief area");
@@ -107,8 +111,8 @@ class SheetReliefSmoke {
 		check(invalid, "round cap must fit the explicit depth");
 		var builder = new DocumentBuilder(); var length = builder.length("relief.leg", 10); var angle = builder.angle("relief.angle", Math.PI / 2);
 		var sourceFeature = builder.constrainedSketch(sketch(), new Map()); var base = builder.sheetBase(sourceFeature, SheetDemoParts.materialA()); base.document.recompute();
-		var face = pick(base); var output = builder.sheetEdgeFlange(base, [face], length, angle, null, Leg, BendOutside,
-			0, 3, 4, 0, 0, Obround, ThicknessRatio, 1, 2); face.close(); builder.output(output); var built = builder.finish();
+		var output = builder.sheetEdgeFlange(base, [pick(base)], length, angle, null, Leg, BendOutside,
+			0, 3, 4, 0, 0, Obround, ThicknessRatio, 1, 2); builder.output(output); var built = builder.finish();
 		check(output.reliefType == Obround && output.reliefSizing == ThicknessRatio, "builder keeps typed relief choices");
 		near(output.sheet().evaluate(output.sheet().folded()).bend(output.bendIds()[0]).width, 10, "builder derives attachment from ratio dimensions"); built.close();
 		documentCases();
