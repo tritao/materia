@@ -1,0 +1,9 @@
+{
+	"format": "materia.project",
+	"version": 1,
+	"name": "Cabinet controller placement",
+	"dynamicParts": ["controller"],
+	"defaultEntrypoint": "placement",
+	"build": {"system": "haxeon", "manifest": "haxeon.json"},
+	"entrypoints": {"placement": {"kind": "cad-preview", "module": "CabinetPlacementCell", "function": "preview"}}
+}

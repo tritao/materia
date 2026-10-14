@@ -423,6 +423,18 @@ typedef SceneArtifactMissionStep = {
 	@:optional var approachDistance:Float;
 	/** Logical tool channel used when a robot has more than one handling tool. */
 	@:optional var tool:String;
+	/** Observe a released part seated at its target; all lengths are metres. */
+	@:optional var placement:SceneArtifactPlacementCheck;
+}
+
+typedef SceneArtifactPlacementCheck = {
+	var part:SceneArtifactPlace;
+	var target:SceneArtifactPlace;
+	var positionTolerance:Float;
+	var angleTolerance:Float;
+	var settleSeconds:Float;
+	var maxLinearSpeed:Float;
+	var maxAngularSpeed:Float;
 }
 
 /** Absolute mechanical joint position, in radians or metres. */
@@ -1580,6 +1592,7 @@ class SceneArtifact {
 		for (index in 0...mission.steps.length) {
 			var step = mission.steps[index];
 			if (step == null) fail('step $index is empty');
+			if (step.placement != null && step.kind != "verifyPlacement") fail('step $index cannot carry seating verification');
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
 				if (step.kind != "pick" && step.kind != "place" && step.kind != "weld" &&
@@ -1603,6 +1616,18 @@ class SceneArtifact {
 			if (step.toolYaw != null && step.kind != "pick" && step.kind != "place")
 				fail('step $index can set a tool yaw only for pick or place');
 			switch step.kind {
+				case "verifyPlacement":
+					var check = step.placement;
+					if (check == null || !exists(check.part) || !exists(check.target))
+						fail('step $index needs existing part and target connectors');
+					if (check != null) {
+						for (value in [check.positionTolerance, check.angleTolerance, check.settleSeconds,
+							check.maxLinearSpeed, check.maxAngularSpeed])
+							if (!finite(value) || value <= 0) fail('step $index needs finite positive seating limits');
+						if (check.part.occurrence == check.target.occurrence) fail('step $index cannot verify a part against itself');
+						if (step.timeoutSeconds == null || step.timeoutSeconds <= check.settleSeconds)
+							fail('step $index needs a deadline longer than its seating interval');
+					}
 				case "goTo":
 					if (data.mobileBase == null) fail('step $index drives, but the assembly has no mobile base');
 					if (!finiteFloorPose(step.pose)) fail('step $index needs a finite pose');
@@ -2077,6 +2102,13 @@ class SceneArtifact {
 				step.timeoutSeconds = number(raw, "timeoutSeconds");
 			if (Reflect.field(raw, "approachDistance") != null)
 				step.approachDistance = number(raw, "approachDistance");
+			var placement:Dynamic = Reflect.field(raw, "placement");
+			if (placement != null) step.placement = {
+				part: place(Reflect.field(placement, "part")), target: place(Reflect.field(placement, "target")),
+				positionTolerance: number(placement, "positionTolerance"), angleTolerance: number(placement, "angleTolerance"),
+				settleSeconds: number(placement, "settleSeconds"), maxLinearSpeed: number(placement, "maxLinearSpeed"),
+				maxAngularSpeed: number(placement, "maxAngularSpeed")
+			};
 			var tool:Dynamic = Reflect.field(raw, "tool");
 			if (tool != null) {
 				if (!Std.isOfType(tool, String) || (tool:String).length == 0) fail();

@@ -617,6 +617,37 @@ class ProjectKitTests {
     data.robotTools.push({kind: "suction", members: ["mast"], contact: {occurrence: "mast", connector: "pin"}, channel: "tool/cup.enable"});
     rejects(function() SceneArtifact.encode(data), "two tools on one channel");
     data.robotTools.pop(); mission.steps.pop(); data.robotTools = null;
+    // Seating is a bounded observation against another occurrence, independent of handling tools.
+    var seating:materia.project.SceneArtifact.SceneArtifactPlacementCheck = {
+      part: {occurrence: "mast", connector: "pin"}, target: {occurrence: "chassis", connector: "pin"},
+      positionTolerance: 0.0005, angleTolerance: 0.02, settleSeconds: 0.25,
+      maxLinearSpeed: 0.003, maxAngularSpeed: 0.02};
+    var seatingStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
+      kind: "verifyPlacement", timeoutSeconds: 5.0, placement: seating};
+    data.mission = {steps: [seatingStep]};
+    var seatingBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    if (seatingBack == null || seatingBack.steps[0].placement == null) throw "Seating observation was lost";
+    var limits = seatingBack.steps[0].placement;
+    check(limits.part.occurrence == "mast" && limits.target.occurrence == "chassis" &&
+      limits.positionTolerance == 0.0005 && limits.angleTolerance == 0.02 && limits.settleSeconds == 0.25 &&
+      limits.maxLinearSpeed == 0.003 && limits.maxAngularSpeed == 0.02, "seating observation round trip in SI units");
+    seating.positionTolerance = 0;
+    rejects(function() SceneArtifact.encode(data), "seating needs positive tolerances");
+    seating.positionTolerance = 0.0005; seating.maxLinearSpeed = Math.NaN;
+    rejects(function() SceneArtifact.encode(data), "seating needs finite speed limits");
+    seating.maxLinearSpeed = 0.003; seating.target.connector = "missing";
+    rejects(function() SceneArtifact.encode(data), "seating needs an existing target connector");
+    seating.target.connector = "pin"; seating.target.occurrence = "mast";
+    rejects(function() SceneArtifact.encode(data), "seating cannot compare a part to itself");
+    seating.target.occurrence = "chassis"; seatingStep.timeoutSeconds = 0.25;
+    rejects(function() SceneArtifact.encode(data), "seating deadline must exceed its stable interval");
+    seatingStep.timeoutSeconds = null;
+    rejects(function() SceneArtifact.encode(data), "seating cannot wait indefinitely");
+    seatingStep.timeoutSeconds = 5; seatingStep.kind = "moveJoints";
+    rejects(function() SceneArtifact.encode(data), "another mission step cannot carry seating limits");
+    seatingStep.kind = "verifyPlacement"; seatingStep.placement = null;
+    rejects(function() SceneArtifact.encode(data), "seating needs an observation payload");
+    data.mission = mission;
     // Sensors name the connector they scan from.
     data.robotSensors = [{kind: "lidar", id: "chassis/scanner", mount: {occurrence: "chassis", connector: "pin"},
       rayCount: 64, maxRange: 6.0, updateRate: 10.0}];

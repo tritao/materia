@@ -2,12 +2,13 @@
 	"version": 1,
 	"package": {"name": "machinekit-cabinet-assembly-example"},
 	"entry": "CabinetAssembly",
-	"sources": ["AssemblyRecipe.hx", "CabinetParts.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx"],
-	"sourceRoots": ["."],
+	"sources": ["AssemblyRecipe.hx", "CabinetParts.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "../machine-tending/PartTray.hx"],
+	"sourceRoots": [".", "../machine-tending"],
 	"dependencies": {
 		"projectkit": {"path": "../../../projectkit"},
 		"cadkit": {"path": "../../../cadkit"},
-		"machinekit": {"path": "../.."}
+		"machinekit": {"path": "../.."},
+		"machinekit-robot": {"path": "../../robot"}
 	},
 	"target": "host",
 	"outputDir": "build"

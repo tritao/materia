@@ -2,8 +2,10 @@
 
 This example starts an end-to-end assembly workflow for a three-axis CNC
 controller cabinet. It provides CAD geometry, a BOM, a connection map, a
-validated operation graph, and an Inspector walkthrough. It does not run a robot
-or perform electrical tests.
+validated operation graph, and an Inspector walkthrough. A separate placement
+cell runs the first controller-module operation with a simulated robot and
+contact gripper. Electrical tests and the remaining assembly operations are
+still recipe steps.
 
 ## Product
 
@@ -92,10 +94,58 @@ poses are authored previews, not contact-simulation outcomes. The existing
 single-hull collision approximation must be replaced or decomposed for physical
 insertion experiments.
 
+## Simulated controller placement
+
+```sh
+./app/run-built.sh --project=./machinekit/examples/cabinet-assembly/placement.project.json
+```
+
+Press **Play** to run pickup from the tray, placement on the prepared backplate's
+two standoffs, jaw opening, retreat, and **Verify seating**. The cell reuses the
+850 mm cobot, pneumatic parallel gripper, robot controller, air supply, tray,
+CAD-derived handling frames, motion planner and MuJoCo backend. The loose
+controller is a dynamic rigid body held by jaw contacts. The fixture, backplate
+and installed supports are the declared starting setup.
+
+The `verifyPlacement` mission step reads the live part and target connector
+frames after release. It requires position error at most **0.5 mm**, orientation
+error at most **0.02 rad**, linear speed at most **3 mm/s**, and angular speed at
+most **0.02 rad/s**, continuously for **0.25 s**. A **5 s** deadline refuses an
+unsettled placement. Held parts, stale/missing observations and nonfinite
+measurements cannot earn acceptance. Only measured seating results complete
+`place-controller` in the simulation recipe report.
+
+Run the repeatable evaluation from the workspace root:
+
+```sh
+./haxeon/scripts/haxeon run --project machinekit/tests/cabinet-placement/haxeon.json -- build/evaluation.json
+# Or include the test in the workspace runner:
+./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only cabinet-placement --no-test-cache
+```
+
+The report is written to `machinekit/tests/cabinet-placement/build/evaluation.json`.
+It records the nominal trial, eight seed-1337 trials with pickup translations up
+to ±0.8 mm, pickup yaw up to ±0.008 rad, and fixture translations up to ±2 mm.
+A separate control deliberately places the module 5 mm off target and must be
+refused. Each successful trial records the observed grasp, elapsed simulation
+time, measured errors/speeds/stable interval and recipe evidence. Input
+translations use millimetres; measurement fields with `M`/`Mps` use SI metres.
+The report explicitly identifies preinstalled fixture/support operations as
+starting setup, not simulated installation.
+
+The initial evaluation passed all nine intended placements in about **11.3 s**
+of simulated time each, with position errors **0.023–0.024 mm**, and rejected
+the misplaced control. These trials use known live poses and simplified rigid
+geometry. They do not establish vision accuracy, hardware performance,
+robustness to unknown poses or end-to-end cabinet assembly. The current single
+convex hull cannot represent flange-hole insertion; the module rests on the
+support tops. Fastening, flexible wiring and electrical acceptance remain open.
+
 ## Next experiment
 
-Add a robot, tray and gripper to the fixture; implement controller-module pickup,
-approach, alignment and seating with measured acceptance. Establish reachability,
-collision and contact checks before fastening. Then randomize pickup and fixture
-poses and compare the baseline against a learned insertion/recovery skill,
-using uniform versus success-guided reset sampling.
+Replace the module collision hull with hole-preserving decomposition, then add
+controlled alignment/insertion with contact diagnostics and recovery from a
+failed seat. Introduce perception error separately from physical pose variation.
+Use this deterministic baseline and its acceptance check to compare a learned
+recovery skill under uniform versus success-guided task sampling. Add fastening
+only once seating succeeds over a substantially larger variation range.

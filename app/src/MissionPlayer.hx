@@ -327,6 +327,9 @@ class MissionPlayer implements SessionMember {
   public var alarmCode(default, null):Null<MissionAlarmCode> = null;
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
+  /** Actual post-release seating measurements, keyed by occurrence. Cleared on reset. */
+  public final verifiedPlacements:Map<String, PlacementVerificationSkill.PlacementVerificationResult> = [];
+  public var placementVerification(default, null):Null<PlacementVerificationSkill>;
 
   final robot:AssemblyRobot;
   var homing:Null<MotionSystem> = null;
@@ -1310,6 +1313,8 @@ class MissionPlayer implements SessionMember {
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
+    verifiedPlacements.clear();
+    placementVerification = null;
     deenergizeMissionOutputs();
     runner = new SkillRunner();
     clearJointMotions();
@@ -1572,6 +1577,25 @@ class MissionPlayer implements SessionMember {
 
   function skillFor(step:SceneArtifactMissionStep):Skill {
     switch step.kind {
+      case "verifyPlacement":
+        var check = step.placement;
+        if (check == null) throw "Placement verification needs a part and target";
+        if (!assemblyParts.get("project:" + check.part.occurrence).dynamicObject)
+          throw "Placement verification needs a free dynamic part";
+        verifiedPlacements.remove(check.part.occurrence);
+        var verification = new PlacementVerificationSkill(check, () -> {
+          var part = liveConnectorFrame(check.part), target = liveConnectorFrame(check.target), released = true;
+          var snapshot = robot.robot.snapshot();
+          for (tool in handlingTools) switch robot.runtime.channelValue(tool.channel) {
+            case Digital(on): if (on || toolSensorActive(snapshot, tool)) released = false;
+            case _: released = false;
+          }
+          return {time: simulation.simulationTime(), position: [part.x, part.y, part.z],
+            rotation: [part.qx, part.qy, part.qz, part.qw], targetPosition: [target.x, target.y, target.z],
+            targetRotation: [target.qx, target.qy, target.qz, target.qw], released: released};
+        }, result -> verifiedPlacements.set(check.part.occurrence, result));
+        placementVerification = verification;
+        return withTimeout(step, verification);
       case "moveJoints":
         return withTimeout(step, jointMove(step));
       case "moveVia":

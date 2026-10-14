@@ -54,6 +54,8 @@ class SimulationAssemblyPart {
 
   public var freeObject(get, never):Bool;
   function get_freeObject():Bool return object != null;
+  public var dynamicObject(get, never):Bool;
+  function get_dynamicObject():Bool return object != null && object.motion == nativekit.sim.MotionType.Dynamic;
 
   /** Excludes only this free workpiece from one cutter link's rigid-body contacts. */
   public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void {
