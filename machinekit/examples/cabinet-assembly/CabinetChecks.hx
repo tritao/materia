@@ -1,0 +1,102 @@
+import AssemblyRecipe.AssemblyRun;
+import machinekit.component.ComponentDetail;
+import cadkit.modeling.AssemblyState;
+import materia.project.SceneArtifact;
+
+class CabinetChecks {
+	static function require(ok:Bool, message:String):Void {if (!ok) throw message;}
+	static function rejects(action:Void->Void, message:String):Void {
+		var rejected = false;
+		try action() catch (_:Dynamic) rejected = true;
+		require(rejected, message);
+	}
+	static function near(actual:Float, expected:Float, message:String):Void
+		require(Math.abs(actual - expected) < 1e-6, '$message: $actual != $expected');
+
+	public static function run():Void {
+		var product = new CabinetProduct(), recipe = product.recipe();
+		require(recipe.data.operations.length == 36, "Expected the complete 36-operation cabinet recipe");
+		require(product.connections.length == 8, "Expected eight identified harness connections");
+		require(product.members.length == 57, "Expected all product occurrences, including fasteners and supports");
+		var roundtrip = AssemblyRecipe.decode(recipe.encode());
+		require(roundtrip.ordered().length == recipe.ordered().length, "Recipe JSON lost operations");
+		var cyclic = AssemblyRecipe.decode(recipe.encode());
+		cyclic.operation("fixture-backplate").requires.push("accept-product");
+		rejects(() -> cyclic.validate(), "Recipe must reject a dependency cycle");
+		var badPart = AssemblyRecipe.decode(recipe.encode());
+		badPart.operation("place-controller").parts.push("missing-module");
+		rejects(() -> badPart.validate(), "Recipe must reject unknown part references");
+		var badTool = AssemblyRecipe.decode(recipe.encode());
+		badTool.operation("place-controller").tools.push("missing-tool");
+		rejects(() -> badTool.validate(), "Recipe must reject unknown tooling");
+		var run = new AssemblyRun(recipe, "simulation");
+		require(run.ready().length == 1 && run.ready()[0].id == "fixture-backplate", "Only fixture setup should initially be ready");
+		var place = recipe.operation("place-controller");
+		rejects(() -> run.complete(place.id, "simulation", CabinetAssembly.demonstrationEvidence(place)), "Cannot place before supports");
+		for (id in ["fixture-backplate", "supports-controller"]) run.complete(id, "simulation", CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
+		var badPose = CabinetAssembly.demonstrationEvidence(place);
+		badPose[0].positionErrorMm = 0.51;
+		rejects(() -> run.complete(place.id, "simulation", badPose), "Misaligned placement must fail acceptance");
+		badPose[0].positionErrorMm = Math.NaN;
+		rejects(() -> run.complete(place.id, "simulation", badPose), "Non-finite measurements must fail acceptance");
+		rejects(() -> run.complete(place.id, "walkthrough", CabinetAssembly.demonstrationEvidence(place)), "Synthetic evidence must not enter a simulation run");
+		run.complete(place.id, "simulation", CabinetAssembly.demonstrationEvidence(place));
+		var fasten = recipe.operation("fasten-controller"), evidence = CabinetAssembly.demonstrationEvidence(fasten);
+		evidence[1].passed = false;
+		rejects(() -> run.complete(fasten.id, "simulation", evidence), "A failed screw must keep the whole operation pending");
+		require(run.completed().indexOf(fasten.id) < 0, "Failed evidence must not partially complete an operation");
+		var demonstration = new AssemblyRun(recipe, "walkthrough");
+		for (op in recipe.ordered()) demonstration.complete(op.id, "walkthrough", CabinetAssembly.demonstrationEvidence(op));
+		require(demonstration.finished(), "Complete walkthrough must reach final acceptance");
+		rejects(() -> demonstration.complete(place.id, "walkthrough", CabinetAssembly.demonstrationEvidence(place)), "Cannot complete an operation twice");
+		var removed = demonstration.invalidate("fasten-controller");
+		require(removed.indexOf("test-backplate") >= 0 && removed.indexOf("accept-product") >= 0 && !demonstration.finished(),
+			"Rework must invalidate dependent inspections, tests and final acceptance");
+		require(demonstration.completed().indexOf("fasten-drive-x") >= 0, "Rework should preserve independent assemblies");
+		var actions:Array<Dynamic> = [];
+		for (_ in 0...recipe.data.operations.length) actions.push({kind: "action", id: "next"});
+		var ui:Dynamic = CabinetUiExtension.render({protocol: "materia.project-ui.v1", actions: actions});
+		var uiActions:Array<Dynamic> = ui.panel.actions;
+		require(uiActions[0].enabled == false, "Inspector must stop at the end of the recipe");
+		actions.push({kind: "action", id: "reset"});
+		ui = CabinetUiExtension.render({protocol: "materia.project-ui.v1", actions: actions});
+		var uiRows:Array<Dynamic> = ui.panel.rows;
+		require(uiRows[1].text == "0/36 operations reviewed", "Inspector reset must replay deterministically");
+
+		// Mechanical poses are calculated from real mating frames, rather than copied target coordinates.
+		var assembly = product.assembly(), state = new AssemblyState(assembly.definition());
+		state.forwardKinematics();
+		for (entry in product.members) {
+			var actual = state.worldPose(entry.id);
+			near(actual.x, entry.target.x, entry.id + " x"); near(actual.y, entry.target.y, entry.id + " y"); near(actual.z, entry.target.z, entry.id + " z");
+		}
+		for (connection in product.connections) {
+			var harness = state.worldConnector(connection.harness, "from"), endpoint = state.worldConnector(connection.from.part, connection.from.connector);
+			near(harness.x, endpoint.x, connection.id + " from x"); near(harness.y, endpoint.y, connection.id + " from y"); near(harness.z, endpoint.z, connection.id + " from z");
+			harness = state.worldConnector(connection.harness, "to"); endpoint = state.worldConnector(connection.to.part, connection.to.connector);
+			near(harness.x, endpoint.x, connection.id + " to x"); near(harness.y, endpoint.y, connection.id + " to y"); near(harness.z, endpoint.z, connection.id + " to z");
+		}
+		var preview = product.plate.geometry(), envelope = product.plate.geometry(ComponentDetail.Envelope);
+		try {
+			require(preview.volume() < envelope.volume(), "Backplate clearance holes must remove physical material");
+			near(preview.volume(), 340 * 300 * 3 - (4 * Math.PI * 1.7 * 1.7 + 12 * Math.PI * 1.25 * 1.25) * 3, "Backplate hole volume");
+		} catch (error:Dynamic) {preview.close(); envelope.close(); throw error;}
+		preview.close(); envelope.close();
+		var total = 0;
+		for (line in assembly.billOfMaterials().lines()) total += line.quantity;
+		require(total == product.members.length, "Every product occurrence must be in the BOM");
+		var finished = SceneArtifact.decode(CabinetAssembly.assembled()), kit = SceneArtifact.decode(CabinetAssembly.kitted());
+		var finishedDefinition = finished.assemblyDefinition, kitDefinition = kit.assemblyDefinition;
+		if (finishedDefinition == null || kitDefinition == null) throw "Scenes need assembly definitions";
+		require(finishedDefinition.occurrences.length == product.members.length, "Finished scene must include the complete product");
+		require(kitDefinition.joints.length == 0, "Kit must not constrain loose parts to final mates");
+		require(kitDefinition.occurrences.length == product.members.length + 1, "Kit must include the fixture");
+		for (part in finished.parts) require(part.volume != null && part.volume > 0 && part.inertia != null, 'Missing physical properties for ${part.id}');
+		var backplate = SceneArtifact.decode(CabinetAssembly.backplate());
+		var backplateDefinition = backplate.assemblyDefinition;
+		if (backplateDefinition == null) throw "Backplate scene needs an assembly definition";
+		require(backplateDefinition.joints.length == 0, "Staged walkthrough must not pretend to execute contact assembly");
+		require(backplateDefinition.occurrences.length == 40, "Backplate view should isolate the populated backplate and fixture");
+		Sys.println('Cabinet assembly: ${product.members.length} parts, ${product.connections.length} harnesses, ${recipe.data.operations.length} operations; graph, evidence, CAD, BOM and scenes passed.');
+	}
+}

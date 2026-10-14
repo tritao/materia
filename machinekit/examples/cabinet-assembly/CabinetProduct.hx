@@ -1,0 +1,197 @@
+import CabinetParts.CabinetHarness;
+import AssemblyRecipe.AssemblyOperation;
+import AssemblyRecipe.AssemblyCheck;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.MachineComponent;
+import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
+
+typedef CabinetMember = {id:String, component:MachineComponent, target:AssemblyFrame, parent:String, connector:String};
+typedef CabinetConnection = {id:String, harness:String, from:{part:String, connector:String}, to:{part:String, connector:String}};
+
+/** A three-axis cabinet concept with an accessible, horizontally assembled backplate. */
+class CabinetProduct {
+	public static inline var ID = "cnc-cabinet-concept";
+	public static inline var BENCH_X = -440.0;
+	public final members:Array<CabinetMember> = [];
+	public final connections:Array<CabinetConnection> = [];
+	public final modules:Array<String> = ["controller", "power", "drive-x", "drive-y", "drive-z", "terminals"];
+	public final plate:CabinetParts;
+	public final enclosure:CabinetParts;
+	public final cover:CabinetParts;
+	final screw = SocketHeadCapScrew.metric("M3", 12);
+	final mountHoles:Array<{x:Float, y:Float}> = [{x: -160, y: -140}, {x: 160, y: -140}, {x: -160, y: 140}, {x: 160, y: 140}];
+
+	public function new() {
+		enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
+		plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles);
+		cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
+			[{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);
+		enclosure.target("backplate", 0, 0, 12); enclosure.target("cover", 0, 0, 120);
+		add("enclosure", enclosure, 0, 0, 0, "", "");
+		add("backplate", plate, 0, 0, 12, "enclosure", "backplate");
+		for (i in 0...4) {
+			var p = mountHoles[i];
+			enclosure.target('support${i + 1}', p.x, p.y, 2);
+			add('plate-support${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-SPACER-10", 8, 8, 10),
+				p.x, p.y, 2, "enclosure", 'support${i + 1}');
+			add('plate-screw${i + 1}', screw, p.x, p.y, 15, "backplate", 'screw${i + 1}');
+		}
+		module("controller", 92, 70, 28, -90, 65);
+		module("power", 92, 70, 45, 60, 65);
+		module("drive-x", 70, 70, 35, -100, -35);
+		module("drive-y", 70, 70, 35, 0, -35);
+		module("drive-z", 70, 70, 35, 100, -35);
+		module("terminals", 110, 24, 20, 0, -110);
+		wire("power-controller", "power", "controller", 110);
+		for (axis in ["x", "y", "z"]) {
+			wire('power-$axis', "power", 'drive-$axis', 105 - ["x", "y", "z"].indexOf(axis) * 5);
+			wire('control-$axis', "controller", 'drive-$axis', 20 - ["x", "y", "z"].indexOf(axis) * 5);
+		}
+		wire("control-terminals", "controller", "terminals", -80);
+		add("cover", cover, 0, 0, 120, "enclosure", "cover");
+		for (i in 0...4) {
+			var p = cover.holes[i];
+			// Bosses provide actual material beneath each cover screw; threads remain semantic.
+			enclosure.target('cover-boss${i + 1}', p.x, p.y, 2);
+			add('cover-boss${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-COVER-BOSS-118", 8, 8, 118),
+				p.x, p.y, 2, "enclosure", 'cover-boss${i + 1}');
+			add('cover-screw${i + 1}', screw, p.x, p.y, 123, "cover", 'screw${i + 1}');
+		}
+	}
+
+	function add(id:String, component:MachineComponent, x:Float, y:Float, z:Float, parent:String, connector:String):Void
+		members.push({id: id, component: component, target: AssemblyFrames.translation(x, y, z), parent: parent, connector: connector});
+
+	public function member(id:String):CabinetMember {
+		for (entry in members) if (entry.id == id) return entry;
+		throw 'Unknown cabinet part "$id"';
+	}
+
+	function module(id:String, width:Float, depth:Float, height:Float, x:Float, y:Float):Void {
+		var holes = [{x: -width / 2 + 6, y: 0.0}, {x: width / 2 - 6, y: 0.0}];
+		var part = new CabinetParts("module", "CUSTOM-CNC-" + id.toUpperCase(), width, depth, height, holes);
+		plate.target(id, x, y, 13);
+		add(id, part, x, y, 25, "backplate", id);
+		for (i in 0...2) {
+			plate.bores.push({x: x + holes[i].x, y: y, radius: 1.25});
+			plate.target('$id-support${i + 1}', x + holes[i].x, y, 3);
+			add('$id-support${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-SPACER-10", 8, 8, 10),
+				x + holes[i].x, y, 15, "backplate", '$id-support${i + 1}');
+			add('$id-screw${i + 1}', screw, x + holes[i].x, y, 28, id, 'screw${i + 1}');
+		}
+	}
+
+	function wire(id:String, from:String, to:String, lane:Float):Void {
+		var a = member(from), b = member(to);
+		var ac:CabinetParts = cast a.component, bc:CabinetParts = cast b.component;
+		var index = connections.length;
+		var ax = a.target.x + (index % 3 - 1) * 8, bx = b.target.x + (index % 3 - 1) * 8;
+		var ay = a.target.y + (ac.depth - 8) / 2, by = b.target.y + (bc.depth - 8) / 2;
+		var az = a.target.z + ac.height, bz = b.target.z + bc.height;
+		ac.target(id, ax - a.target.x, ay - a.target.y, ac.height);
+		bc.target(id, bx - b.target.x, by - b.target.y, bc.height);
+		var route = [{x: ax, y: ay, z: az}, {x: ax, y: ay, z: 90.0}, {x: ax, y: lane, z: 90.0},
+			{x: bx, y: lane, z: 90.0}, {x: bx, y: by, z: 90.0}, {x: bx, y: by, z: bz}];
+		add('harness-$id', new CabinetHarness(id, route), 0, 0, 0, "", "");
+		connections.push({id: id, harness: 'harness-$id', from: {part: from, connector: id}, to: {part: to, connector: id}});
+	}
+
+	/** Mates describe the finished product only. Kitted/staged scenes have independent occurrences. */
+	public function assembly(?completed:Array<String>, finished:Bool = true, backplateOnly:Bool = false):MachineAssembly {
+		var assembly = new MachineAssembly();
+		if (!finished) assembly.addComponent("fixture", new CabinetParts("fixture", "CUSTOM-BACKPLATE-FIXTURE", 360, 320, 20),
+			AssemblyFrames.translation(BENCH_X, 0, 0));
+		var installed = new Map<String, Bool>();
+		if (completed != null) for (id in completed) for (part in recipe().operation(id).parts) installed.set(part, true);
+		var inEnclosure = finished || (completed != null && completed.indexOf("install-backplate") >= 0);
+		var slot = 0, harnessSlot = 0;
+		for (entry in members) {
+			if (backplateOnly && (entry.id == "enclosure" || StringTools.startsWith(entry.id, "cover") ||
+				StringTools.startsWith(entry.id, "plate-support") || StringTools.startsWith(entry.id, "plate-screw"))) continue;
+			var pose = entry.target;
+			if (!finished) {
+				if (entry.id == "enclosure" || StringTools.startsWith(entry.id, "plate-support") || StringTools.startsWith(entry.id, "cover-boss")) {
+					// Purchased shell arrives with mounting supports fitted.
+				} else if (entry.id == "backplate" || installed.exists(entry.id)) {
+					if (!inEnclosure && entry.id != "cover" && !StringTools.startsWith(entry.id, "cover-screw"))
+						pose = AssemblyFrames.translation(entry.target.x + BENCH_X, entry.target.y, entry.target.z + 8);
+				} else {
+					// Separate kit lanes keep large covers, modules, fasteners and route envelopes readable.
+					if (entry.id == "cover") pose = AssemblyFrames.translation(440, -400, 0);
+					else if (StringTools.startsWith(entry.id, "harness-")) {
+						pose = AssemblyFrames.translation(440 + (harnessSlot % 4) * 400, -850 - Std.int(harnessSlot / 4) * 360, 0);
+						harnessSlot++;
+					}
+					else {pose = AssemblyFrames.translation(420 + (slot % 6) * 120, 100 + Std.int(slot / 6) * 100, 15); slot++;}
+				}
+			}
+			assembly.addComponent(entry.id, entry.component, pose);
+			if (finished && entry.parent != "") assembly.addMate(entry.id + "-seat", AssemblyJointType.Fixed,
+				entry.parent, entry.connector, entry.id, entry.id.indexOf("screw") >= 0 ? "head" : "mount");
+		}
+		return assembly;
+	}
+
+	public function recipe():AssemblyRecipe {
+		var operations:Array<AssemblyOperation> = [];
+		function op(id:String, label:String, skill:String, executor:String, requires:Array<String>, parts:Array<String>,
+				tools:Array<String>, checks:Array<AssemblyCheck>, recovery:String):Void
+			operations.push({id: id, label: label, skill: skill, executor: executor, requires: requires,
+				parts: parts, tools: tools, checks: checks, recovery: recovery});
+		function inspect(id:String, part:String):AssemblyCheck return {id: id, kind: "inspection", subject: part};
+		function pose(part:String):AssemblyCheck return {id: part + "-seated", kind: "pose", subject: part,
+			positionToleranceMm: 0.5, angleToleranceRad: 0.02};
+		function fastening(parts:Array<String>):Array<AssemblyCheck> return [for (part in parts) {id: part + "-secured", kind: "fastener", subject: part}];
+		op("fixture-backplate", "Locate and clamp backplate", "fixture", "operator", [], ["backplate"], ["fixture"],
+			[inspect("fixture-clamped", "backplate")], "Re-seat the plate against the fixture datums and re-clamp.");
+		for (id in modules) {
+			var supports = [for (i in 1...3) '$id-support$i'], screws = [for (i in 1...3) '$id-screw$i'];
+			op('supports-$id', 'Install $id standoffs', "install-standoffs", "operator", ["fixture-backplate"], supports,
+				["hex-driver"], [for (part in supports) inspect(part + "-secured", part)], "Replace or re-seat the standoff.");
+			op('place-$id', 'Place $id module', "pick-align-place", "robot", ['supports-$id'], [id], ["gripper"],
+				[pose(id)], "Retract to approach clearance, regrasp and retry alignment.");
+			op('fasten-$id', 'Fasten $id module', "screwdrive", "robot", ['place-$id'], screws, ["screwdriver"],
+				fastening(screws), "Stop, retract and inspect seating or cross-threading before retrying.");
+		}
+		for (connection in connections) op('connect-${connection.id}', 'Connect ${connection.id} harness', "route-plug-harness", "operator",
+			['fasten-${connection.from.part}', 'fasten-${connection.to.part}'], [connection.harness], ["gripper"],
+			[{id: connection.id + "-connected", kind: "connection", subject: connection.id}],
+			"Disconnect, verify endpoint identity and orientation, then reroute and reconnect both ends.");
+		var connected = [for (connection in connections) 'connect-${connection.id}'];
+		op("inspect-backplate", "Inspect mounted modules and harness routes", "inspect", "operator", connected, ["backplate"], ["inspection-camera"],
+			[inspect("backplate-inspected", "backplate")], "Return to the affected mounting or harness operation.");
+		op("test-backplate", "Verify connection map and bench function", "electrical-test", "test-station", ["inspect-backplate"], ["backplate"],
+			["test-station"], [inspect("bench-test-passed", "backplate")], "Diagnose the failed connection and repeat inspection and testing.");
+		op("release-fixture", "Release the backplate fixture", "unclamp", "operator", ["test-backplate"], ["backplate"], ["fixture"],
+			[inspect("fixture-released", "backplate")], "Confirm every clamp has cleared the lift path.");
+		op("install-backplate", "Lift populated backplate into enclosure", "pick-align-place", "robot", ["release-fixture"], ["backplate"],
+			["backplate-lifter"], [pose("backplate")], "Retract, check enclosure clearance and relocate the backplate.");
+		var plateScrews = [for (i in 1...5) 'plate-screw$i'];
+		op("fasten-backplate", "Secure backplate to enclosure supports", "screwdrive", "robot", ["install-backplate"], plateScrews,
+			["screwdriver"], fastening(plateScrews), "Support the backplate and inspect the failed fastening.");
+		op("inspect-cabinet", "Verify cabinet assembly before closure", "inspect", "operator", ["fasten-backplate"], ["enclosure"],
+			["inspection-camera"], [inspect("cabinet-inspected", "enclosure")], "Correct the affected operation and repeat cabinet inspection.");
+		op("place-cover", "Place enclosure cover", "pick-align-place", "robot", ["inspect-cabinet"], ["cover"], ["backplate-lifter"],
+			[pose("cover")], "Lift clear and check for trapped harnesses or obstructions.");
+		var coverScrews = [for (i in 1...5) 'cover-screw$i'];
+		op("fasten-cover", "Secure enclosure cover", "screwdrive", "robot", ["place-cover"], coverScrews,
+			["screwdriver"], fastening(coverScrews), "Re-seat the cover and inspect the failed screw.");
+		op("accept-product", "Record final product acceptance", "inspect", "operator", ["fasten-cover"], ["enclosure"], ["test-station"],
+			[inspect("product-accepted", "enclosure")], "Reopen and resolve the reported assembly defect.");
+		for (operation in operations) if (operation.skill == "pick-align-place") {
+			var part = operation.parts[0], entry = member(part);
+			var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
+			operation.pick = pick;
+			operation.place = place;
+			operation.approachMm = 40;
+			member(pick.part).component.connector(pick.connector);
+			member(place.part).component.connector(place.connector);
+		}
+		return new AssemblyRecipe({version: 1, product: ID, lengthUnit: "mm", parts: [for (entry in members) entry.id],
+			tools: ["fixture", "gripper", "hex-driver", "screwdriver", "backplate-lifter", "inspection-camera", "test-station"],
+			connections: [for (entry in connections) entry.id], operations: operations});
+	}
+}

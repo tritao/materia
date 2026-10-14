@@ -1,0 +1,76 @@
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.MachineComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.Solids;
+
+/** Concept dimensions, not a vendor cabinet or an electrical equipment specification. */
+class CabinetParts extends MachineComponent {
+	public final kind:String;
+	public final width:Float;
+	public final depth:Float;
+	public final height:Float;
+	public final holes:Array<{x:Float, y:Float}>;
+	public final bores:Array<{x:Float, y:Float, radius:Float}>;
+
+	public function new(kind:String, designation:String, width:Float, depth:Float, height:Float,
+			?holes:Array<{x:Float, y:Float}>) {
+		super(designation, designation, kind == "module" ? "plastic" :
+			(kind == "enclosure" || kind == "cover") ? "painted steel" : "aluminium 6061", true);
+		this.kind = kind; this.width = width; this.depth = depth; this.height = height;
+		this.holes = holes == null ? [] : holes;
+		bores = [for (hole in this.holes) {x: hole.x, y: hole.y, radius: 1.7}];
+		addConnector("mount", Mount, Solids.axial(0, 0, 0));
+		addConnector("grasp", Face, Solids.axial(0, 0, height));
+		for (i in 0...this.holes.length) {
+			var hole = this.holes[i];
+			addConnector('screw${i + 1}', Face, Solids.axial(hole.x, hole.y, kind == "module" ? 3 : height));
+		}
+	}
+
+	public function target(name:String, x:Float, y:Float, z:Float):Void
+		addConnector(name, Mount, Solids.axial(x, y, z));
+
+	override public function hasGeometry():Bool return true;
+
+	override public function geometry(detail:ComponentDetail = Preview):Part {
+		if (kind == "spacer") return Solids.named(Solids.cut(Part.cylinderSpan(width / 2, 0, height),
+			[Part.cylinderSpan(1.25, -1, height + 1)]), "spacer");
+		var body = Part.box(width, depth, height);
+		if (kind == "enclosure") body = Solids.cut(body,
+			[Part.box(width - 4, depth - 4, height).translated(new Vector(0, 0, 2))]);
+		if (kind == "module") {
+			body.close();
+			body = Solids.union([Part.box(width, depth, 3),
+				Part.box(width - 22, depth - 8, height - 3).translated(new Vector(0, 0, 3))]);
+		}
+		if (detail == Preview && bores.length > 0) body = Solids.cut(body,
+			[for (hole in bores) Part.cylinderSpan(hole.radius, -1, height + 1, hole.x, hole.y)]);
+		return Solids.named(body, kind);
+	}
+}
+
+/** A rigid route envelope only: no cable deformation, electrical conductors, or latch physics. */
+class CabinetHarness extends MachineComponent {
+	public final points:Array<{x:Float, y:Float, z:Float}>;
+	public function new(id:String, points:Array<{x:Float, y:Float, z:Float}>) {
+		super("CUSTOM-HARNESS-" + id.toUpperCase(), "Pre-made harness " + id, "plastic", true);
+		this.points = points;
+		addConnector("mount", Mount, Solids.axial(0, 0, 0));
+		addConnector("grasp", Face, Solids.axial(points[0].x, points[0].y, points[0].z));
+		for (i in [0, points.length - 1]) {
+			var p = points[i];
+			addConnector(i == 0 ? "from" : "to", Face, Solids.axial(p.x, p.y, p.z));
+		}
+	}
+	override public function hasGeometry():Bool return true;
+	override public function geometry(detail:ComponentDetail = Preview):Part {
+		var parts:Array<Part> = [];
+		for (i in 1...points.length) {
+			var a = points[i - 1], b = points[i];
+			parts.push(Part.box(Math.abs(b.x - a.x) + 3, Math.abs(b.y - a.y) + 3, Math.abs(b.z - a.z) + 3)
+				.translated(new Vector((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(a.z, b.z) - 1.5)));
+		}
+		return Solids.named(Solids.union(parts), "route-envelope");
+	}
+}

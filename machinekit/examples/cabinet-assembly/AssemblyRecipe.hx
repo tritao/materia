@@ -1,0 +1,227 @@
+import haxe.Json;
+
+typedef AssemblyCheck = {
+	var id:String;
+	var kind:String;
+	var subject:String;
+	@:optional var positionToleranceMm:Float;
+	@:optional var angleToleranceRad:Float;
+}
+
+typedef AssemblyOperation = {
+	var id:String;
+	var label:String;
+	var skill:String;
+	var executor:String;
+	var requires:Array<String>;
+	var parts:Array<String>;
+	var tools:Array<String>;
+	var checks:Array<AssemblyCheck>;
+	var recovery:String;
+	@:optional var pick:{part:String, connector:String};
+	@:optional var place:{part:String, connector:String};
+	@:optional var approachMm:Float;
+}
+
+typedef AssemblyRecipeData = {
+	var version:Int;
+	var product:String;
+	var lengthUnit:String;
+	var parts:Array<String>;
+	var tools:Array<String>;
+	var connections:Array<String>;
+	var operations:Array<AssemblyOperation>;
+}
+
+typedef AssemblyEvidence = {
+	var checkId:String;
+	var passed:Bool;
+	@:optional var positionErrorMm:Float;
+	@:optional var angleErrorRad:Float;
+}
+
+/** Example-local process graph. Evidence is an external observation, never inferred from a move. */
+class AssemblyRecipe {
+	public final data:AssemblyRecipeData;
+
+	public function new(data:AssemblyRecipeData) {
+		this.data = data;
+		validate();
+	}
+
+	public function encode():String return Json.stringify(data, null, "\t");
+	public static function decode(text:String):AssemblyRecipe {
+		var root:Dynamic = Json.parse(text);
+		if (Reflect.field(root, "version") != 1) throw "Unsupported assembly recipe version";
+		return new AssemblyRecipe({version: 1, product: string(root, "product"), lengthUnit: string(root, "lengthUnit"),
+			parts: strings(root, "parts"), tools: strings(root, "tools"), connections: strings(root, "connections"),
+			operations: [for (op in array(root, "operations")) {
+				id: string(op, "id"), label: string(op, "label"), skill: string(op, "skill"), executor: string(op, "executor"),
+				requires: strings(op, "requires"), parts: strings(op, "parts"), tools: strings(op, "tools"), recovery: string(op, "recovery"),
+				pick: frame(op, "pick"), place: frame(op, "place"), approachMm: number(op, "approachMm"),
+				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
+					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
+					angleToleranceRad: number(check, "angleToleranceRad")}]
+			}]});
+	}
+
+	static function string(object:Dynamic, field:String):String {
+		var value = Reflect.field(object, field);
+		if (!Std.isOfType(value, String)) throw 'Recipe field "$field" needs a string';
+		return value;
+	}
+	static function array(object:Dynamic, field:String):Array<Dynamic> {
+		var value = Reflect.field(object, field);
+		if (!Std.isOfType(value, Array)) throw 'Recipe field "$field" needs an array';
+		return value;
+	}
+	static function strings(object:Dynamic, field:String):Array<String> {
+		var result:Array<String> = [];
+		for (item in array(object, field)) {
+			if (!Std.isOfType(item, String)) throw 'Recipe field "$field" needs strings';
+			result.push(item);
+		}
+		return result;
+	}
+	static function number(object:Dynamic, field:String):Null<Float> {
+		var value = Reflect.field(object, field);
+		if (value == null) return null;
+		if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) throw 'Recipe field "$field" needs a number';
+		return value;
+	}
+	static function frame(object:Dynamic, field:String):Null<{part:String, connector:String}> {
+		var value = Reflect.field(object, field);
+		return value == null ? null : {part: string(value, "part"), connector: string(value, "connector")};
+	}
+
+	public function operation(id:String):AssemblyOperation {
+		for (op in data.operations) if (op.id == id) return op;
+		throw 'Unknown assembly operation "$id"';
+	}
+
+	public function ordered():Array<AssemblyOperation> {
+		var result:Array<AssemblyOperation> = [], done = new Map<String, Bool>();
+		while (result.length < data.operations.length) {
+			var progress = false;
+			for (op in data.operations) if (!done.exists(op.id)) {
+				var ready = true;
+				for (id in op.requires) if (!done.exists(id)) ready = false;
+				if (ready) {result.push(op); done.set(op.id, true); progress = true;}
+			}
+			if (!progress) throw "Assembly recipe contains a dependency cycle";
+		}
+		return result;
+	}
+
+	public function validate():Void {
+		if (data == null || data.version != 1 || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
+			throw "Assembly recipe needs version 1, a product and millimetre units";
+		unique(data.parts, "part"); unique(data.tools, "tool"); unique(data.connections, "connection");
+		if (data.operations == null || data.operations.length == 0) throw "Assembly recipe needs operations";
+		unique([for (op in data.operations) op.id], "operation");
+		var ids = [for (op in data.operations) op.id];
+		for (op in data.operations) {
+			if (op.label == null || op.label.length == 0 || op.skill == null || op.skill.length == 0 ||
+				op.recovery == null || op.recovery.length == 0 || ["robot", "operator", "test-station"].indexOf(op.executor) < 0)
+				throw 'Operation "${op.id}" needs a label, skill, executor and recovery';
+			unique(op.requires, "prerequisite"); unique(op.parts, "operation part"); unique(op.tools, "operation tool");
+			for (id in op.requires) if (id == op.id || ids.indexOf(id) < 0) throw 'Invalid prerequisite "$id" in ${op.id}';
+			for (id in op.parts) if (data.parts.indexOf(id) < 0) throw 'Unknown part "$id" in ${op.id}';
+			for (id in op.tools) if (data.tools.indexOf(id) < 0) throw 'Unknown tool "$id" in ${op.id}';
+			if (op.skill == "pick-align-place" && (op.pick == null || op.place == null || !positive(op.approachMm)))
+				throw 'Placement "${op.id}" needs pick/place frames and an approach distance';
+			for (frame in [op.pick, op.place]) if (frame != null && (data.parts.indexOf(frame.part) < 0 ||
+				frame.connector == null || frame.connector.length == 0)) throw 'Invalid frame in ${op.id}';
+			if (op.checks == null || op.checks.length == 0) throw 'Operation "${op.id}" needs acceptance checks';
+			unique([for (check in op.checks) check.id], "check");
+			for (check in op.checks) {
+				if (["pose", "fastener", "connection", "inspection"].indexOf(check.kind) < 0)
+					throw 'Unknown check kind "${check.kind}"';
+				if (check.subject == null || (check.kind == "connection" ? data.connections : data.parts).indexOf(check.subject) < 0)
+					throw 'Unknown check subject "${check.subject}"';
+				if (check.kind == "pose" && (!positive(check.positionToleranceMm) || !positive(check.angleToleranceRad)))
+					throw 'Pose check "${check.id}" needs finite positive tolerances';
+				if (check.kind == "fastener" && op.parts.indexOf(check.subject) < 0)
+					throw 'Fastener "${check.subject}" is missing from operation parts';
+			}
+		}
+		ordered();
+	}
+
+	static function positive(value:Null<Float>):Bool return value != null && Math.isFinite(value) && value > 0;
+	static function unique(values:Array<String>, kind:String):Void {
+		if (values == null) throw 'Missing $kind list';
+		var seen = new Map<String, Bool>();
+		for (value in values) {
+			if (value == null || value.length == 0 || seen.exists(value)) throw 'Invalid or duplicate $kind "$value"';
+			seen.set(value, true);
+		}
+	}
+}
+
+/** One execution has one evidence domain; a walkthrough can never become a physical completion. */
+class AssemblyRun {
+	public final recipe:AssemblyRecipe;
+	public final mode:String;
+	final records:Map<String, Array<AssemblyEvidence>> = [];
+
+	public function new(recipe:AssemblyRecipe, mode:String) {
+		if (["walkthrough", "simulation", "physical"].indexOf(mode) < 0) throw 'Unknown assembly run mode "$mode"';
+		this.recipe = recipe; this.mode = mode;
+	}
+
+	public function ready():Array<AssemblyOperation> return [for (op in recipe.data.operations)
+		if (!records.exists(op.id) && prerequisitesMet(op)) op];
+
+	function prerequisitesMet(op:AssemblyOperation):Bool {
+		for (id in op.requires) if (!records.exists(id)) return false;
+		return true;
+	}
+
+	/** Validate the whole result before recording anything; failed checks leave the operation pending. */
+	public function complete(id:String, source:String, evidence:Array<AssemblyEvidence>):Void {
+		var op = recipe.operation(id);
+		if (source != mode) throw "Evidence domain does not match this assembly run";
+		if (records.exists(id)) throw 'Operation "$id" is already complete';
+		if (!prerequisitesMet(op)) throw 'Prerequisites for "$id" are incomplete';
+		if (evidence == null || evidence.length != op.checks.length) throw 'Incomplete evidence for "$id"';
+		var seen = new Map<String, Bool>();
+		for (record in evidence) {
+			if (record == null || record.checkId == null || seen.exists(record.checkId) || record.passed != true)
+				throw 'Failed or duplicate evidence for "$id"';
+			seen.set(record.checkId, true);
+			var checks = [for (check in op.checks) if (check.id == record.checkId) check];
+			if (checks.length != 1) throw 'Unknown check "${record.checkId}"';
+			var check = checks[0];
+			if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm) ||
+				!within(record.angleErrorRad, check.angleToleranceRad))) throw 'Pose acceptance failed for "$id"';
+		}
+		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
+			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad}]);
+	}
+
+	static function within(value:Null<Float>, limit:Null<Float>):Bool
+		return value != null && limit != null && Math.isFinite(value) && value >= 0 && value <= limit;
+
+	public function finished():Bool return [for (id in records.keys()) id].length == recipe.data.operations.length;
+
+	/** Rework invalidates every dependent acceptance record, including testing and final acceptance. */
+	public function invalidate(id:String):Array<String> {
+		recipe.operation(id);
+		var affected = new Map<String, Bool>(); affected.set(id, true);
+		var changed = true;
+		while (changed) {
+			changed = false;
+			for (op in recipe.data.operations) if (!affected.exists(op.id)) for (prior in op.requires)
+				if (affected.exists(prior)) {affected.set(op.id, true); changed = true; break;}
+		}
+		var removed:Array<String> = [];
+		for (op in recipe.ordered()) if (affected.exists(op.id) && records.exists(op.id)) {
+			records.remove(op.id); removed.push(op.id);
+		}
+		return removed;
+	}
+	public function completed():Array<String> return [for (op in recipe.ordered()) if (records.exists(op.id)) op.id];
+	public function report():String return Json.stringify({version: 1, product: recipe.data.product, mode: mode,
+		finished: finished(), completed: completed(), evidence: [for (id in completed()) {operationId: id, checks: records.get(id)}]}, null, "\t");
+}

@@ -85,6 +85,13 @@ M3 screws and carries an output shaft on two 608 bearings through a continuous
 coupling joint. The shaft steps down past the outboard bearing to carry a
 retaining ring and an output key. It also produces the aggregated BOM.
 
+[`examples/cabinet-assembly/`](examples/cabinet-assembly/README.md) is a CNC cabinet
+assembly concept with a removable backplate, six mounted modules, eight harness
+routes, and a validated 36-operation recipe. Its Materia Inspector walks through
+prerequisites, tools, acceptance checks and recovery. The walkthrough uses
+synthetic evidence; robot motion, tightening and electrical testing are future
+execution adapters.
+
 To inspect this assembly in Materia, build the app and open the bundled project:
 
 ```sh
