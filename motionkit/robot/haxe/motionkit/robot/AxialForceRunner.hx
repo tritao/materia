@@ -94,7 +94,11 @@ class AxialForceRunner {
   function pose(snapshot:robotkit.core.RobotSnapshot):Transform3 return servo.manipulator.tcpPose(
     [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
   function fail(reason:String):Void {
-    if (failure == null) failure = reason;
+    // A latched fault owns one stop transition. Repeated bad feedback must
+    // not rebase the position drive to each newly measured position while
+    // the physical stop is still settling.
+    if (failure != null) return;
+    failure = reason;
     accepted = false; braking = true; servo.stop(true);
   }
   public function cancel():Void fail("Force regulation cancelled");
