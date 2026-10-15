@@ -107,6 +107,12 @@ if(NK_BUILD_EXAMPLES)
 endif()
 
 if(NK_BUILD_TESTS)
+    add_executable(nativekit_sim_mujoco_friction_tests tests/friction_impedance.cpp)
+    target_compile_features(nativekit_sim_mujoco_friction_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_friction_tests PRIVATE ${NK_MUJOCO_TARGET})
+    add_test(NAME sim_mujoco_friction COMMAND nativekit_sim_mujoco_friction_tests)
+    set_tests_properties(sim_mujoco_friction PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+
     add_executable(nativekit_sim_mujoco_boundary_tests tests/compound_boundary.cpp)
     target_compile_features(nativekit_sim_mujoco_boundary_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_boundary_tests PRIVATE ${NK_MUJOCO_TARGET})
