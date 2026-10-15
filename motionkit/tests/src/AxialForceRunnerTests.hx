@@ -12,9 +12,9 @@ import robotkit.spatial.Vec3;
 /** Servo integration with an explicit synthetic elastic fixture; no contact-solver claims. */
 class AxialForceRunnerTests extends MotionKitTestSupport {
   public function testRegulation():Void {
-    for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock"]) exercise(mode);
+    for (position in [false,true]) for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock"]) exercise(mode,position);
   }
-  function exercise(mode:String):Void {
+  function exercise(mode:String, positionTracking:Bool):Void {
     var fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) {joint.limits.velocity = 2.0; joint.limits.maxAcceleration = 4.0;}
     var harness = new SimulationHarness(0.01);
@@ -26,7 +26,7 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
     var start = [0.3,-0.8,1.1,-0.5,0.4,0.2];
     live.submit(JointTargets([for (i in 0...6) JointTarget.position(i,start[i])],null));
     for (_ in 0...300) harness.step(Int64.ofInt(tick++));
-    var session = new ServoSession(robot,fixture.arm);
+    var session = positionTracking ? ServoSession.positionTracking(robot,fixture.arm) : new ServoSession(robot,fixture.arm);
     try {
       var initial = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
       var axis = new Vec3(1,0,0), frozen = live.snapshot().sourceTimestampNs;
@@ -39,6 +39,12 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
           forceN:mode == "missing" || mode == "stall" ? 0.0 : Math.max(0,5000*point.sub(initial).dot(axis))};
       };
       if (mode == "regulate") {
+        var acceleration = fixture.model.joints[0].limits.maxAcceleration;
+        fixture.model.joints[0].limits.maxAcceleration = null;
+        throws(() -> ServoSession.positionTracking(robot,fixture.arm),"Position tracking must not silently use unlimited joint acceleration");
+        fixture.model.joints[0].limits.maxAcceleration = acceleration;
+        throws(() -> new ServoSession(robot,fixture.arm,1e-12),"Sub-nanosecond servo periods must not become unbounded native keepalives");
+        throws(() -> new ServoSession(robot,fixture.arm,0.01,1e-3,Math.NaN),"Servo rest thresholds must be finite");
         throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.005,3.0,0.1,0.2,0.00005,0.0001,0.00005),
           "Command validity must exceed the largest permitted sample interval");
         throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.03,1e20,0.1,0.2,0.00005,0.0001,0.00005),
@@ -54,7 +60,7 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
         if (mode == "cancel" && updates == 20) runner.cancel();
         if (mode == "clock" && updates == 20) robot.changed = true;
         if (mode == "stall" && updates == 30) {
-          for (_ in 0...80) harness.step(Int64.ofInt(tick++));
+          for (_ in 0...300) harness.step(Int64.ofInt(tick++));
           for (i in 0...6) check(Math.abs(live.snapshot().velocities.get(i)) < 1e-5,"A stalled force owner must expire and leave every joint at rest");
           runner.cancel();
         }
@@ -76,7 +82,7 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
       for (_ in 0...20) harness.step(Int64.ofInt(tick++));
       var after = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
       check(after.sub(position).norm() < 1e-6,'$mode: stopped ownership must not leave creeping joint targets');
-      Sys.println('Axial force servo $mode: ${runner.completed() ? "accepted" : runner.failure}, $updates updates');
+      Sys.println('Axial force servo position=$positionTracking $mode: ${runner.completed() ? "accepted" : runner.failure}, $updates updates');
     } catch (error:Dynamic) {session.dispose();harness.dispose();throw error;}
     session.dispose(); harness.dispose();
   }

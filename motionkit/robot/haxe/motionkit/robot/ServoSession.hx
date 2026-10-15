@@ -73,7 +73,40 @@ class ServoSession {
   var lastSequence = 0;
   var lastNs:Null<Int64> = null;
   var commanded:Array<Float>;
+  /** Integrated joint references for a position-controlled inner drive. */
+  var positionReference:Null<Array<Float>>;
+  var trackingVelocity:Null<Array<Float>>;
+  var trackingAcceleration:Null<Array<Float>>;
   final plan:Null<ServoPlan>;
+
+  /**
+   * Cartesian rate commands integrated into bounded position references. Use
+   * this for a position-controlled arm applying sustained contact preload.
+   * If the host stalls, the last position reference holds rather than advancing.
+   * Requires an idle arm at observed rest; tool outputs keep their owner.
+   */
+  public static function positionTracking(robot:Robot, manipulator:Manipulator, controlPeriod:Float = 0.01,
+      damping:Float = 1e-3, restVelocity:Float = 1e-4, ?planning:PlanningLimits):ServoSession {
+    if (robot == null || manipulator == null) throw "Position tracking needs a robot and manipulator";
+    var snapshot = robot.snapshot(), indices = manipulator.jointIndices();
+    if (snapshot.trajectoryActive) throw "Position tracking cannot take over active planned motion";
+    for (index in indices) if (Math.abs(snapshot.velocities.get(index)) > restVelocity)
+      throw "Position tracking must begin from observed rest";
+    if (planning != null) planning.requireGroup(manipulator);
+    var velocity:Array<Float> = [], acceleration:Array<Float> = [];
+    for (i in 0...indices.length) {
+      var limit = manipulator.group.limitsOf(i);
+      var v = planning == null ? limit.velocity : planning.velocity[i];
+      var a = planning == null ? limit.maxAcceleration : planning.acceleration[i];
+      if (v == null || !Math.isFinite(v) || v < 0 || a == null || !Math.isFinite(a) || a <= 0)
+        throw "Position tracking requires finite configured joint speed and acceleration bounds";
+      velocity.push(v); acceleration.push(a);
+    }
+    var result = new ServoSession(robot,manipulator,controlPeriod,damping,restVelocity);
+    result.positionReference = [for (index in indices) snapshot.setpointPositions.get(index)];
+    result.trackingVelocity = velocity; result.trackingAcceleration = acceleration;
+    return result;
+  }
 
   /**
    * `controlPeriod` is the interval `update` is meant to run at (the robot's
@@ -87,6 +120,9 @@ class ServoSession {
       ?restVelocity:Float = 1e-4, ?plans:ServoPlanOptions) {
     if (robot == null || manipulator == null) throw "Servo session requires a robot and a manipulator";
     if (!(controlPeriod > 0.0) || !Math.isFinite(controlPeriod)) throw "Servo control period must be positive";
+    if (controlPeriod*1e9 < 1 || controlPeriod*1e9 > 9007199254740991.0)
+      throw "Servo control period must be representable in source-clock nanoseconds";
+    if (!Math.isFinite(restVelocity) || restVelocity <= 0) throw "Servo rest velocity must be finite and positive";
     this.controlPeriod = controlPeriod;
     this.robot = robot;
     this.manipulator = manipulator;
@@ -120,10 +156,15 @@ class ServoSession {
     return null;
   }
 
-  /** Drops the live command: the arm brakes to rest from the next tick. */
-  public function stop():Void {
+  /** Drops the live command. A contact fault can also remove stored position error before braking. */
+  public function stop(holdMeasuredPosition:Bool = false):Void {
     live = false;
     twist = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    if (holdMeasuredPosition && positionReference != null) {
+      var snapshot = robot.snapshot();
+      positionReference = [for (index in indices) snapshot.positions.get(index)];
+      commanded = [for (index in indices) snapshot.velocities.get(index)];
+    }
   }
 
   /** True while a command is being followed (not expired, not stopped). */
@@ -135,24 +176,36 @@ class ServoSession {
     var now = snapshot.sourceTimestampNs;
     if (live && now >= deadlineNs) stop();
     if (plan != null) return updatePlan(snapshot);
-    var elapsed = lastNs == null ? 0.0 : Int64.toInt(now - lastNs) * 1e-9;
+    var elapsed = lastNs == null ? 0.0 : Int64.toFloat(now - lastNs) * 1e-9;
     // Missed updates do not license a bigger velocity change: the runtime applies targets at once.
     var dt = Math.min(elapsed, controlPeriod);
     lastNs = now;
-    var q = [for (index in indices) snapshot.positions.get(index)];
+    var reference = positionReference;
+    var q = reference == null ? [for (index in indices) snapshot.positions.get(index)] : reference.copy();
     if (!(dt > 0.0)) {
       // First tick (or no time passed): hold what was commanded.
       return new ServoTick(commanded.copy(), !live, isAtRest(commanded), null);
     }
+    // After a missed update, a native expiry may already have stopped the arm.
+    // Resume from observed rates rather than reintroducing an obsolete command.
+    if (elapsed > 1.5*controlPeriod) commanded = [for (index in indices) snapshot.velocities.get(index)];
     var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
-    var step = servo.step(q, requested, dt, null, 1000, 1.0, commanded);
+    var before = commanded.copy();
+    var step = servo.step(q, requested, dt, trackingVelocity, 1000, 1.0, commanded, trackingAcceleration, reference != null);
     commanded = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
     // exact zero, or the last tiny command would keep the arm creeping.
     if (!live) for (i in 0...commanded.length) if (Math.abs(commanded[i]) <= restVelocity) commanded[i] = 0.0;
-    var targets = [for (i in 0...indices.length) JointTarget.velocity(indices[i], commanded[i])];
+    var targets:Array<JointTarget>;
+    if (reference != null) {
+      // Ramped StepLimits checked this period's trapezoidal travel, including
+      // a reversal's interior turning point and the remaining braking distance.
+      for (i in 0...reference.length) reference[i] += 0.5*(before[i]+commanded[i])*dt;
+      positionReference = reference;
+      targets = [for (i in 0...indices.length) JointTarget.position(indices[i],reference[i])];
+    } else targets = [for (i in 0...indices.length) JointTarget.velocity(indices[i], commanded[i])];
     // The runtime enforces the deadline if this host stalls; a brake in progress gets a short keepalive.
-    var expiry:Null<Int64> = live ? deadlineNs
+    var expiry:Null<Int64> = reference != null ? null : live ? deadlineNs
       : isAtRest(commanded) ? null : now + Int64.fromFloat(2.0 * controlPeriod * 1e9);
     robot.submit(RobotCommand.JointTargets(targets, expiry));
     return new ServoTick(commanded.copy(), !live, !live && isAtRest(commanded), step);
@@ -172,7 +225,7 @@ class ServoSession {
       plan.begin([for (j in 0...snapshot.setpointPositions.length) snapshot.setpointPositions.get(j)]);
     }
     if (plan.endedAtRest) return new ServoTick(commanded.copy(), !live, false, null);
-    var periodNs = Int64.fromFloat(Math.round(controlPeriod * 1e9));
+    var periodNs = Int64.fromFloat(controlPeriod * 1e9+0.5);
     var leadNs = Int64.fromFloat(plan.options.leadSeconds * 1e9);
     var executed = active ? snapshot.trajectoryTimeNs : Int64.ofInt(0);
     var step:Null<ServoStep> = null;

@@ -27,15 +27,26 @@ axes. `motionkit-robot` provides `motionkit.robot.MotionSystem`,
 authored press axis through `ServoSession`. It owns a fresh RobotKit
 `AxialAdmittance` controller, checks measured travel and lateral/orientation
 drift, and requires sustained load followed by observed rest and fresh final
-feedback. Commands expire on the robot clock. Repeated, stale or unavailable
+feedback. Command validity uses the robot clock. Repeated, stale or unavailable
 force observations prevent acceptance; an unidentified or changed clock
 invalidates ownership. The caller supplies collision clearance and independent
 load guards, owns tool outputs, and keeps updating through cancellation/braking
 before handing motion to another runner.
 
+For an arm with an inner position loop, `ServoSession.positionTracking` integrates
+Cartesian rates into bounded joint position references. It requires finite joint
+speed/acceleration caps, supplied by the model or explicit `PlanningLimits`.
+An expired command stops advancing the reference; a stalled host leaves the last
+reference held. A successful contact stop preserves preload, while a fault or
+cancellation rebases the position reference to measured joints before braking.
+Velocity sessions retain expiring velocity targets.
+
 Run `MOTIONKIT_FORCE_ONLY=1 ./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.json` for the six-axis servo tests against a synthetic
 elastic fixture, failure/expiry cases and existing servo-session checks.
-Physical contact-solver and hardware validation are separate integration gates.
+The `motionkit-contact-force` workspace test uses actual MuJoCo pad/wall forces:
+it checks 2 N preload, a moved fixture, missing support, velocity-mode refusal
+under the same speed cap, overload refusal, and force after the stopped host.
+Cabinet-mission and hardware validation remain separate integration gates.
 
 MachineKit dimensions are authored in millimetres. The compiler converts them
 to RobotKit metres, places the logical zero at the axis's lower travel limit,

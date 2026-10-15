@@ -11,8 +11,8 @@ typedef AxialForceObservation = {available:Bool, sourceClockId:String, timeNs:In
 
 /**
  * Continuous axial contact regulation after an approach has stopped. Uses the
- * existing exclusive Cartesian servo owner, including joint bounds and expiring
- * commands. Travel and lateral/orientation errors are checked against measured
+ * existing exclusive Cartesian servo owner, including joint bounds and timed
+ * command validity. Travel and lateral/orientation errors are checked against measured
  * FK; acceptance requires sustained load and measured low TCP speed, followed
  * by an observed stop and a fresh final load check.
  *
@@ -82,7 +82,7 @@ class AxialForceRunner {
     [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
   function fail(reason:String):Void {
     if (failure == null) failure = reason;
-    accepted = false; braking = true; servo.stop();
+    accepted = false; braking = true; servo.stop(true);
   }
   public function cancel():Void fail("Force regulation cancelled");
   public function completed():Bool return stopped && accepted && failure == null;

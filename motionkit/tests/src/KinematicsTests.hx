@@ -2666,7 +2666,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (v in seen) moving = Math.max(moving, Math.abs(v));
     check(moving > 0.05, 'the arm is moving when the host stalls ($moving rad/s)');
     var stalledJump = 0.0, stoppedAfter = -1.0;
-    for (step in 0...200) {
+    for (step in 0...300) {
       harness.step(Int64.ofInt(tick++));
       var now = [for (i in 0...6) robot.snapshot().velocities.get(i)];
       var fastestNow = 0.0;
@@ -2682,6 +2682,10 @@ class KinematicsTests extends MotionKitTestSupport {
       'the runtime stops a stalled stream within v/a of its deadline ($stoppedAfter s)');
     check(stalledJump <= accel * dt * 1.01, 'the runtime brakes within the acceleration limits ($stalledJump)');
     check(robot.snapshot().faultCode == 7, "the snapshot reports the lapsed command");
+    var returned = session.update();
+    check(returned.atRest,"Returning after a stall longer than 32-bit nanoseconds must observe the expired stop");
+    harness.step(Int64.ofInt(tick++));
+    for (i in 0...6) near(robot.snapshot().velocities.get(i),0,"A returned host must not reintroduce its pre-stall velocity",1e-9);
     session.dispose();
     harness.dispose();
   }
