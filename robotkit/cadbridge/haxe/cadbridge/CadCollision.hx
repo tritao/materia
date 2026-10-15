@@ -15,6 +15,8 @@ import robotkit.collision.RobotCollision;
 enum CadPartCollision {
   /** A convex hull (x, y, z triples in CAD units, e.g. `AssemblyPhysicalPart.collisionHull`, an enclosing hull). */
   Hull(vertices:Array<Float>);
+  /** Authored enclosing convex solids, retaining cavities and bores between pieces. */
+  Pieces(hulls:Array<Array<Float>>);
   /** The part's tessellation as a surface mesh: floors, walls, sheet. */
   Surface(shape:Shape, linearDeflection:Float);
   /** A non-convex solid as convex pieces (CL-D11), inflated to enclose its tessellation. */
@@ -94,6 +96,17 @@ class CadCollision {
   public static function describePart(description:CollisionDescription, name:String, pose:AssemblyFrame,
       metresPerUnit:Float, collision:CadPartCollision, group:Int, ?decomposer:ConvexDecomposer,
       ?cache:CadDecompositionCache):Array<Int> {
+    // Reject an invalid compound before adding any of its body or objects.
+    switch collision {
+      case Pieces(hulls):
+        if (hulls == null || hulls.length == 0) throw 'Part "$name" needs collision pieces';
+        for (hull in hulls) {
+          if (hull == null || hull.length < 12 || hull.length > 192 || hull.length % 3 != 0)
+            throw 'Part "$name" has an invalid collision piece';
+          for (value in hull) if (!Math.isFinite(value)) throw 'Part "$name" has a nonfinite collision piece';
+        }
+      case _:
+    }
     var body = description.addBody(name, group, true, new CollisionPose(pose.x * metresPerUnit,
       pose.y * metresPerUnit, pose.z * metresPerUnit, pose.qx, pose.qy, pose.qz, pose.qw));
     var at = CollisionPose.identity();
@@ -102,6 +115,13 @@ class CadCollision {
         description.note('Part "$name" is its enclosing convex hull');
         [description.addObject(name, body, at, CollisionGeometry.Convex([for (v in vertices) v * metresPerUnit]), 0.0,
           "enclosing hull")];
+      case Pieces(hulls):
+        description.note('Part "$name" uses ${hulls.length} authored enclosing convex pieces');
+        [for (i in 0...hulls.length) {
+          var hull = hulls[i];
+          description.addObject('$name/piece$i', body, at, CollisionGeometry.Convex([for (v in hull) v * metresPerUnit]),
+            0.0, "authored convex piece", name);
+        }];
       case Surface(shape, deflection):
         var mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
         description.note('Part "$name" is a surface mesh (a shape inside it reads as clear), tessellated to ${mesh.linearDeflection} m');

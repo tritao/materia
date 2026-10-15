@@ -52,9 +52,51 @@ class CellCollisionTests {
     testFixtureThroughTheRobotIsALayoutError();
     testSimulationContactSettings();
     testDecomposedPartEnclosesItsTessellation();
+    testAssemblySnapshotPreservesAuthoredHoles();
     testClearanceBodies();
     assertions += CellCollisionCorpus.run();
     Sys.println('Cell collision tests passed ($assertions assertions)');
+  }
+
+  static function testAssemblySnapshotPreservesAuthoredHoles():Void {
+    var assembly = new AssemblyModel();
+    assembly.add("base"); assembly.add("slider"); assembly.add("fixture", AssemblyFrames.translation(200, 0, 0));
+    var definition = assembly.definition("snapshot-authored-pieces");
+    var component = [for (entry in definition.definitions) if (entry.id == "fixture") entry][0];
+    var pieces = machinekit.component.DrilledCollision.plate(100, 100, 0, 10, [{x: 0.0, y: 0.0, radius: 10.0}]);
+    component.collisionHulls = pieces;
+    var physical:AssemblySimulationBridge.AssemblyPhysicalData = {metresPerUnit: 0.001, parts: [{
+      id: "fixture", materialId: "machined-steel", volume: 100000, density: 7850,
+      centerOfMass: [0.0, 0.0, 5.0], inertia: [1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0],
+      collisionHull: cube(0, 0, 5, 50)}]};
+    var captured = cadbridge.CellCollisionSnapshot.fromAssembly("slider", definition, physical,
+      new cadkit.modeling.AssemblyState(definition), slider(), []);
+    check(captured.parts.length == 1, "only the independent fixture enters the CAD snapshot");
+    check(switch captured.parts[0].collision {case Pieces(hulls): hulls.length == pieces.length; case _: false;},
+      "the independent fixture uses authored solids rather than its enclosing hull");
+    var original = pieces[0][0];
+    pieces[0][0] += 1000;
+    check(switch captured.parts[0].collision {case Pieces(hulls): hulls[0][0] == original; case _: false;},
+      "the captured solids do not change when source arrays are subsequently edited");
+    var description = new CollisionDescription();
+    var objects = CadCollision.describePart(description, "fixture", captured.parts[0].frame,
+      captured.parts[0].metresPerUnit, captured.parts[0].collision, 0);
+    var world = new NativeCollisionWorld();
+    description.build(world);
+    var body = world.addBody(0);
+    world.add(body, CollisionPose.identity(), CollisionGeometry.Sphere(0.005));
+    world.setBodyPose(body, CollisionPose.translation(0.2, 0, 0.005));
+    check(world.colliding(0).length == 0, "a gauge fits the hole at the captured fixture pose and SI scale");
+    world.setBodyPose(body, CollisionPose.translation(0.217, 0, 0.005));
+    check(world.colliding(0).length > 0, "the same gauge cannot pass through solid fixture material");
+    check(objects.length == pieces.length && captured.fixedBounds().length == pieces.length,
+      "collision and fixed navigation bounds retain every authored piece");
+    world.dispose();
+    var invalid = new CollisionDescription(), rejected = false;
+    try CadCollision.describePart(invalid, "bad-compound", AssemblyFrames.identity(), 0.001, Pieces([]), 0)
+      catch (_:Dynamic) rejected = true;
+    check(rejected && invalid.bodies.length == 0 && invalid.objects.length == 0,
+      "an invalid authored compound is rejected before changing a collision description");
   }
 
   /** Base -> shoulder (z) -> upper -> elbow (z, x = 1) -> fore; a flange frame at the forearm's tip (x = 1). */

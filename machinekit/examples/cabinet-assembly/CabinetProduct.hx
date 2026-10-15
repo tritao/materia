@@ -10,6 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 typedef CabinetMember = {id:String, component:MachineComponent, target:AssemblyFrame, parent:String, connector:String};
 typedef CabinetConnection = {id:String, harness:String, from:{part:String, connector:String}, to:{part:String, connector:String}};
+typedef CabinetModuleSpec = {id:String, width:Float, depth:Float, height:Float, x:Float, y:Float};
 
 /** A three-axis cabinet concept with an accessible, horizontally assembled backplate. */
 class CabinetProduct {
@@ -17,7 +18,15 @@ class CabinetProduct {
 	public static inline var BENCH_X = -440.0;
 	public final members:Array<CabinetMember> = [];
 	public final connections:Array<CabinetConnection> = [];
-	public final modules:Array<String> = ["controller", "power", "drive-x", "drive-y", "drive-z", "terminals"];
+	public final moduleSpecs:Array<CabinetModuleSpec> = [
+		{id: "controller", width: 92, depth: 70, height: 28, x: -90, y: 65},
+		{id: "power", width: 92, depth: 70, height: 45, x: 60, y: 65},
+		{id: "drive-x", width: 70, depth: 70, height: 35, x: -100, y: -35},
+		{id: "drive-y", width: 70, depth: 70, height: 35, x: 0, y: -35},
+		{id: "drive-z", width: 70, depth: 70, height: 35, x: 100, y: -35},
+		{id: "terminals", width: 110, depth: 24, height: 20, x: 0, y: -110}
+	];
+	public final modules:Array<String>;
 	public final plate:CabinetParts;
 	public final enclosure:CabinetParts;
 	public final cover:CabinetParts;
@@ -25,8 +34,12 @@ class CabinetProduct {
 	final mountHoles:Array<{x:Float, y:Float}> = [{x: -160, y: -140}, {x: 160, y: -140}, {x: -160, y: 140}, {x: 160, y: 140}];
 
 	public function new() {
+		modules = [for (spec in moduleSpecs) spec.id];
 		enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
-		plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles);
+		var supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
+		for (spec in moduleSpecs) for (side in [-1, 1])
+			supportBores.push({x: spec.x + side * (spec.width / 2 - 6), y: spec.y, radius: 1.25});
+		plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
 		cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
 			[{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);
 		enclosure.target("backplate", 0, 0, 12); enclosure.target("cover", 0, 0, 120);
@@ -39,12 +52,7 @@ class CabinetProduct {
 				p.x, p.y, 2, "enclosure", 'support${i + 1}');
 			add('plate-screw${i + 1}', screw, p.x, p.y, 15, "backplate", 'screw${i + 1}');
 		}
-		module("controller", 92, 70, 28, -90, 65);
-		module("power", 92, 70, 45, 60, 65);
-		module("drive-x", 70, 70, 35, -100, -35);
-		module("drive-y", 70, 70, 35, 0, -35);
-		module("drive-z", 70, 70, 35, 100, -35);
-		module("terminals", 110, 24, 20, 0, -110);
+		for (spec in moduleSpecs) module(spec.id, spec.width, spec.depth, spec.height, spec.x, spec.y);
 		wire("power-controller", "power", "controller", 110);
 		for (axis in ["x", "y", "z"]) {
 			wire('power-$axis', "power", 'drive-$axis', 105 - ["x", "y", "z"].indexOf(axis) * 5);
@@ -76,7 +84,6 @@ class CabinetProduct {
 		plate.target(id, x, y, 13);
 		add(id, part, x, y, 25, "backplate", id);
 		for (i in 0...2) {
-			plate.bores.push({x: x + holes[i].x, y: y, radius: 1.25});
 			plate.target('$id-support${i + 1}', x + holes[i].x, y, 3);
 			add('$id-support${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-SPACER-10", 8, 8, 10),
 				x + holes[i].x, y, 15, "backplate", '$id-support${i + 1}');

@@ -204,12 +204,18 @@ class CellCollisionSnapshot {
 		for (part in mechanism.partLinks.keys()) if (excluded.indexOf(part) < 0) excluded.push(part);
 		var partData = new Map<String, AssemblySimulationBridge.AssemblyPhysicalPart>();
 		for (part in physical.parts) partData.set(part.id, part);
-		for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences)
+		var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
+		var components = new Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>();
+		for (component in flat.definitions) components.set(component.id, component);
+		for (occurrence in flat.occurrences)
 			if (excluded.indexOf(occurrence.id) < 0) {
 				var source = partData.get(occurrence.definition);
-				if (source == null || source.collisionHull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
+				var component = components.get(occurrence.definition);
+				if (component == null) throw 'Cell part "${occurrence.id}" needs its component definition';
+				var pieces = [for (hull in AssemblySimulationBridge.collisionPieces(occurrence.id, component, source)) hull.copy()];
+				if (pieces.length == 0) throw 'Cell part "${occurrence.id}" needs its physical CAD collision geometry';
 				result.part({member: occurrence.id, frame: state.worldPose(occurrence.id),
-					metresPerUnit: physical.metresPerUnit, collision: Hull(source.collisionHull)});
+					metresPerUnit: physical.metresPerUnit, collision: component.collisionHulls == null ? Hull(pieces[0]) : Pieces(pieces)});
 			}
 		return result;
 	}

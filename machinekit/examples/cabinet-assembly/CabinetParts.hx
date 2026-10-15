@@ -3,6 +3,9 @@ import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Solids;
+import machinekit.component.DrilledCollision;
+import machinekit.component.DrilledCollision.CollisionBore;
+import machinekit.component.CollisionHullFacet;
 
 /** Concept dimensions, not a vendor cabinet or an electrical equipment specification. */
 class CabinetParts extends MachineComponent {
@@ -11,21 +14,40 @@ class CabinetParts extends MachineComponent {
 	public final depth:Float;
 	public final height:Float;
 	public final holes:Array<{x:Float, y:Float}>;
-	public final bores:Array<{x:Float, y:Float, radius:Float}>;
+	public final bores:Array<CollisionBore>;
 
 	public function new(kind:String, designation:String, width:Float, depth:Float, height:Float,
-			?holes:Array<{x:Float, y:Float}>) {
+			?holes:Array<{x:Float, y:Float}>, ?additionalBores:Array<CollisionBore>) {
 		super(designation, designation, kind == "module" ? "plastic" :
 			(kind == "enclosure" || kind == "cover") ? "painted steel" : "aluminium 6061", true);
 		this.kind = kind; this.width = width; this.depth = depth; this.height = height;
-		this.holes = holes == null ? [] : holes;
+		this.holes = holes == null ? [] : [for (hole in holes) {x: hole.x, y: hole.y}];
 		bores = [for (hole in this.holes) {x: hole.x, y: hole.y, radius: 1.7}];
+		if (additionalBores != null) for (bore in additionalBores) bores.push({x: bore.x, y: bore.y, radius: bore.radius});
 		addConnector("mount", Mount, Solids.axial(0, 0, 0));
 		addConnector("grasp", Face, Solids.axial(0, 0, height));
 		for (i in 0...this.holes.length) {
 			var hole = this.holes[i];
 			addConnector('screw${i + 1}', Face, Solids.axial(hole.x, hole.y, kind == "module" ? 3 : height));
 		}
+		addFacet(new CollisionHullFacet(collisionSolids()));
+	}
+
+	/** Authored solids retain the same flange, bores and cavity as the visible CAD. */
+	function collisionSolids():Array<Array<Float>> {
+		if (kind == "spacer") return DrilledCollision.tube(width / 2, 1.25, 0, height);
+		if (kind == "enclosure") return CollisionHullFacet.fromBoxes([
+			[-width / 2, -depth / 2, 0, width / 2, depth / 2, 2],
+			[-width / 2, -depth / 2, 2, -width / 2 + 2, depth / 2, height],
+			[width / 2 - 2, -depth / 2, 2, width / 2, depth / 2, height],
+			[-width / 2 + 2, -depth / 2, 2, width / 2 - 2, -depth / 2 + 2, height],
+			[-width / 2 + 2, depth / 2 - 2, 2, width / 2 - 2, depth / 2, height]
+		]).hulls;
+		var pieces = DrilledCollision.plate(width, depth, 0, kind == "module" ? 3 : height, bores);
+		if (kind == "module") for (hull in CollisionHullFacet.fromBoxes([
+			[-(width - 22) / 2, -(depth - 8) / 2, 3, (width - 22) / 2, (depth - 8) / 2, height]
+		]).hulls) pieces.push(hull);
+		return pieces;
 	}
 
 	public function target(name:String, x:Float, y:Float, z:Float):Void

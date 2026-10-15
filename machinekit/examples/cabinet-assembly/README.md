@@ -90,9 +90,9 @@ production records are not implemented.
 
 Finished-product mates are used only in the assembled view. Kitted and backplate
 views have independent occurrences and no final assembly constraints. Staged
-poses are authored previews, not contact-simulation outcomes. The existing
-single-hull collision approximation must be replaced or decomposed for physical
-insertion experiments.
+poses are authored previews, not contact-simulation outcomes. Cabinet plates,
+module flanges, spacers and the enclosure now export authored convex solids
+that retain their holes and cavity in contact and collision queries.
 
 ## Simulated controller placement
 
@@ -137,15 +137,36 @@ The initial evaluation passed all nine intended placements in about **11.3 s**
 of simulated time each, with position errors **0.023–0.024 mm**, and rejected
 the misplaced control. These trials use known live poses and simplified rigid
 geometry. They do not establish vision accuracy, hardware performance,
-robustness to unknown poses or end-to-end cabinet assembly. The current single
-convex hull cannot represent flange-hole insertion; the module rests on the
-support tops. Fastening, flexible wiring and electrical acceptance remain open.
+robustness to unknown poses or end-to-end cabinet assembly. Placement still
+rests the module on support tops; it does not install screws. Fastening,
+flexible wiring and electrical acceptance remain open.
+
+`machinekit.component.DrilledCollision` constructs conservative convex solids
+from rectangular drilled stock or hollow cylinders. Polygonal holes lie inside
+their CAD circles and outer cylinder polygons enclose theirs, with a default
+maximum radial approximation error of **0.01 mm** in this millimetre-based
+example. Overlapping holes are subtracted as a union. These pieces require no
+voxel decomposition or inflation that could close a small bore. Gauge tests
+query the native collision backend: a centred gauge must fit, and the same
+gauge shifted into surrounding material must collide. The assembly snapshot
+adapter preserves these same authored pieces for independent fixtures.
+The evaluation with these solids again passed all nine intended placements,
+with **0.018–0.019 mm** position error, and refused the misplaced control.
 
 ## Next experiment
 
-Replace the module collision hull with hole-preserving decomposition, then add
-controlled alignment/insertion with contact diagnostics and recovery from a
-failed seat. Introduce perception error separately from physical pose variation.
+Add controlled alignment/insertion with contact diagnostics and recovery from
+a failed seat. Introduce perception error separately from physical pose variation.
 Use this deterministic baseline and its acceptance check to compare a learned
 recovery skill under uniform versus success-guided task sampling. Add fastening
 only once seating succeeds over a substantially larger variation range.
+
+## Full implementation scope
+
+`assembly-plan.json` retains all eleven stages and their completion gates:
+product definition, cell preparation, realistic seating, perception, fastening,
+whole-backplate assembly, harness installation, enclosure closure, acceptance
+testing, hardware transfer, and reliability/learning. Existing tests prove the
+concept recipe and simulated controller placement; they do not prove the
+remaining stages. Real supplier parts, electrical test criteria and a physical
+cell remain required inputs for product-specific and hardware acceptance.

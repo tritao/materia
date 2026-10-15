@@ -13,6 +13,7 @@ typedef PlacementTrial = {name:String, dx:Float, dy:Float, yaw:Float, fixtureDx:
 /** Exercises the same mission and contact gripper used by the desktop editor. */
 class CabinetPlacementTests {
 	public static function main():Void {
+		DrilledCollisionChecks.run();
 		PlacementVerificationChecks.run();
 		var trials:Array<PlacementTrial> = [{name: "nominal", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false}];
 		var seed = 1337;
