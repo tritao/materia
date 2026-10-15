@@ -19,6 +19,11 @@ Fastening now has a separate engaged-screw process fixture: one successful
 tightening/retention cycle and seven measured refusal/cancellation cases pass.
 This does not yet install either controller screw from the loose-parts kit.
 
+The shared screwdriver stack supplies the planned robot fastening execution.
+See [the integration plan](SCREWDRIVER_INTEGRATION.md) for ownership, measurement
+mapping and validation gates; avoid extending this fixture into a second
+screwdriver execution stack.
+
 ## Engaged-fastener process fixture
 
 `robotkit.manipulation.FasteningMonitor` owns the measured acceptance sequence:
@@ -134,11 +139,10 @@ and a 40 mm approach distance; these are planning inputs, not certified paths.
 checks and acyclic prerequisites, and round-trips a versioned JSON format.
 `AssemblyRun` records an entire operation only after every acceptance check
 passes. Pose checks require finite, nonnegative position and angle errors within
-the authored tolerances. Other checks receive a pass/fail result from the
+the authored tolerances. Fastener checks require the authored policy and measured
+process trace described above. Other checks receive a pass/fail result from the
 appropriate tool, operator or test adapter; no observation is fabricated by the
-run itself. A future fastening adapter must supply its validated tool process
-and torque/angle acceptance criteria; the current Boolean check is not a
-tightening simulation.
+run itself. The adapter to shared screwdriver execution remains to be implemented.
 
 Each run has an evidence domain: `walkthrough`, `simulation` or `physical`.
 Evidence from another domain is rejected. The CLI and Inspector only generate
