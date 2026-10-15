@@ -41,7 +41,7 @@ double replay(nksim_world world, nksim_body part) {
     return state.position[2]-start;
 }
 
-double fixture(double ratio, unsigned noslip = 0, double tolerance = 1e-6) {
+double fixture(double ratio, unsigned noslip = 0, double tolerance = 1e-6, bool enable_then_disable = false) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
@@ -51,6 +51,7 @@ double fixture(double ratio, unsigned noslip = 0, double tolerance = 1e-6) {
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&desc,&world) == NKSIM_OK);
     assert(nksim_world_configure_friction_impedance(world,ratio) == NKSIM_OK);
+    if (enable_then_disable) assert(nksim_world_configure_noslip(world,30,1e-12) == NKSIM_OK);
     assert(nksim_world_configure_noslip(world,noslip,tolerance) == NKSIM_OK);
     assert(nksim_world_configure_noslip(world,0xffffffffu,tolerance) == NKSIM_ERROR_INVALID_ARGUMENT);
     for (double invalid : {0.0,-1.0,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
@@ -120,7 +121,7 @@ int main() {
     assert(std::abs(corrected) < std::abs(hundred)/5);
     assert(std::abs(tighter) < std::abs(corrected)/100);
     // Explicitly disabling NoSlip restores the original soft-friction response.
-    const auto disabled = fixture(100,0,1e-12);
+    const auto disabled = fixture(100,0,1e-12,true);
     assert(std::abs(disabled-hundred) < 1e-12);
     assert(nkscene_scene_create(&scene) == NKS_OK);
     desc.scene = scene;
