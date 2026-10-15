@@ -8,13 +8,6 @@
 
 namespace nksim_mujoco::boundary {
 
-inline constexpr mjtNum marker = 7019.3125;
-inline constexpr int user_size = 2;
-
-inline bool owns(const mjModel* m, int geom) {
-    return m->nuser_geom >= user_size && m->geom_user[m->nuser_geom*geom] == marker;
-}
-
 inline void local_point(mjtNum out[3], const mjtNum point[3], const mjtNum origin[3], const mjtNum matrix[9]) {
     const mjtNum offset[3] = {point[0]-origin[0], point[1]-origin[1], point[2]-origin[2]};
     for (int i = 0; i < 3; ++i) out[i] = matrix[i]*offset[0]+matrix[i+3]*offset[1]+matrix[i+6]*offset[2];
@@ -127,12 +120,12 @@ inline bool hidden(const mjModel* m, const mjData* d, int geom, const mjtNum poi
 // EPA's averaged manifold witness can lie inside a thin prism. Classify the
 // corresponding face of the actual convex geometry, rather than probing that
 // approximate interior point along a slightly tilted collision normal.
-inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjtNum witness[3], const mjtNum direction[3], const ModelGeometry* geometry = nullptr) {
+inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjtNum witness[3], const mjtNum direction[3], const ModelGeometry* geometry = nullptr, bool use_cache = true) {
     const auto held = geometry ? nullptr : lookup(m);
     if (!geometry) geometry = held.get();
     if (!geometry) return false;
     if (m->geom_type[geom] != mjGEOM_MESH && m->geom_type[geom] != mjGEOM_BOX) return false;
-    std::array<Point,64> face{}; std::size_t face_count = 0;
+    std::array<Point,64> face{}; std::size_t face_count = 0; std::size_t face_index = 0;
     mjtNum point[3], normal[3]{};
     local_point(point, witness, d->geom_xpos+3*geom, d->geom_xmat+9*geom);
     const mjtNum zero[3]{}; mjtNum local_direction[3];
@@ -142,6 +135,7 @@ inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjt
         int axis = 0;
         for (int i = 1; i < 3; ++i) if (std::abs(local_direction[i]) > std::abs(local_direction[axis])) axis = i;
         normal[axis] = local_direction[axis] >= 0 ? 1 : -1;
+        face_index = 2*axis+(normal[axis] > 0 ? 1 : 0);
         offset = m->geom_size[3*geom+axis];
         for (mjtNum a : {-1.0,1.0}) for (mjtNum b : {-1.0,1.0}) {
             Point vertex{}; vertex[axis] = normal[axis]*offset;
@@ -157,6 +151,7 @@ inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjt
             const mjtNum value = mju_dot3(plane.data(),local_direction);
             if (value > score) {score = value; best = &plane;}
         }
+        face_index = best-planes.data();
         std::copy_n(best->data(),3,normal); offset = (*best)[3];
         const auto& vertices = geometry->meshes[m->geom_dataid[geom]].faces[best-planes.data()];
         if (vertices.size() < 3 || vertices.size() > face.size()) return false;
@@ -168,6 +163,8 @@ inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjt
     mju_mulMatVec3(surface, d->geom_xmat+9*geom, point); mju_addTo3(surface, d->geom_xpos+3*geom);
     mju_mulMatVec3(outward, d->geom_xmat+9*geom, normal);
     const mjtNum tolerance = 1e-12*std::max(mjtNum(1), m->geom_rbound[geom]);
+    if (use_cache && static_cast<std::size_t>(geom) < geometry->coverage.size() && face_index < geometry->coverage[geom].size())
+        return contains(m,d,geom,surface,tolerance,geometry) && cached_coverage(geometry->coverage[geom][face_index],point,tolerance);
     for (std::size_t i = 0; i < face_count; ++i) {
         Point world{}; mju_mulMatVec3(world.data(),d->geom_xmat+9*geom,face[i].data());
         mju_addTo3(world.data(),d->geom_xpos+3*geom); face[i] = world;

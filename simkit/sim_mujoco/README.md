@@ -83,6 +83,10 @@ gaps. When source metadata is absent, hull planes are reconstructed from the act
 compiled vertices rather than older polygon normals. Topology rebuilds replace
 the cache and model destruction removes it. Pair-only geometry, mismatched masks,
 curved source shapes and unproven coverage retain the normal collision response.
+Same-body relative geometry is fixed, so the cache also precomputes candidate
+covering planes and face-vertex projection bounds. Runtime classification uses
+the current witness with the same neighbourhood proof; tests compare cached and
+uncached decisions across seams, exposed edges and partially covered bore faces.
 `nativekit_sim_mujoco_boundary_tests` checks these distinctions, compiled face
 centroids, numerical seam drift, real narrow gaps and measured annular support loads.
 

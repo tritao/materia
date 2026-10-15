@@ -100,7 +100,10 @@ struct Fixture {
         const mjtNum local[3] = {x,y,z}, direction[3] = {nx,ny,nz}; mjtNum point[3], normal[3];
         mju_mulMatVec(point, data->xmat+9*body, local, 3, 3); mju_addTo3(point, data->xpos+3*body);
         mju_mulMatVec(normal, data->xmat+9*body, direction, 3, 3);
-        return boundary::internal_face(model, data, g, point, normal);
+        const bool cached = boundary::internal_face(model, data, g, point, normal);
+        const bool reference = boundary::internal_face(model, data, g, point, normal,nullptr,false);
+        assert(cached == reference);
+        return cached;
     }
 };
 
@@ -114,6 +117,8 @@ int main() {
         assert(!f.hidden("left", 0,0,1, 0,0,1)); // the true top normal remains
         assert(!f.hidden("left", 0,1,0, 0,1,0)); // coincident exterior faces
         assert(!f.hidden("left", -1,0,0, -1,0,0));
+        for (int y = -10; y <= 10; ++y) for (int z = -10; z <= 10; ++z)
+            assert(f.hidden("left",0,y/10.0,z/10.0,1,0,0));
     }
     {
         Fixture gap(left+"<geom name='right' type='box' pos='.50000002 0 0' size='.5 1 1' user='7019.3125 1'/>");
@@ -160,6 +165,10 @@ int main() {
         assert(!hole.hidden("left", -.5,0,0, 1,0,0)); // bore wall remains physical
         assert(!hole.hidden("left", -.5,.5,0, 1,0,0)); // exposed bore edge
         assert(hole.hidden("left", -.5,.75,0, 1,0,0)); // only the covered seam disappears
+        for (int y = -10; y <= 10; ++y) {
+            const bool hidden = hole.hidden("left",-.5,y/10.0,0,1,0,0);
+            assert(hidden == (std::abs(y) > 5));
+        }
     }
     boundary::install();
     const auto native = annular_support(false), united = annular_support(true);
