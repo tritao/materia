@@ -14,6 +14,7 @@
 #include <sstream>
 #include <iomanip>
 #include <string>
+#include <vector>
 
 namespace {
 constexpr const char* kPlugin = "materia.bench.drilled_plate";
@@ -22,6 +23,8 @@ constexpr std::array<mjtNum,4> kDefault = {0.01,0.006,0.0015,0.0017};
 
 mjtNum geometry_scale = 1;
 bool transformed = false;
+bool legacy_ccd = false;
+std::string partition_directory;
 using Vector = std::array<mjtNum,3>;
 Vector world_vector(Vector p) {
     if (!transformed) return p;
@@ -152,30 +155,39 @@ using Data = std::unique_ptr<mjData,decltype(&mj_deleteData)>;
 
 // Explicit test mass and consistent sphere inertia avoid compiler minimum-
 // inertia rejection at smaller scales. Loaded fixtures use the authored scale.
-Model model(int starts,int iterations,bool primitive = false) {
+Model model(int starts,int iterations,int representation = 0,const std::string& shape = "sphere",mjtNum probe_radius = 0.0005) {
+    const bool primitive = representation == 1;
+    const bool partition = representation == 2;
     std::ostringstream config; config << std::setprecision(17);
     for (int i = 0; i < 4; ++i) config << "<config key=\"" << kAttributes[i] << "\" value=\"" << kDefault[i]*geometry_scale << "\"/>";
-    std::ostringstream radius; radius << std::setprecision(17) << 0.0005*geometry_scale;
-    std::ostringstream inertia; inertia << std::setprecision(17) << 0.4*0.001*std::pow(0.0005*geometry_scale,2);
+    std::ostringstream radius; radius << std::setprecision(17) << probe_radius*geometry_scale;
+    std::ostringstream size;
+    size << std::setprecision(17);
+    if (shape == "box") size << "0.0006 0.0008 0.0003";
+    else if (shape == "cylinder" || shape == "capsule") size << radius.str() << " 0.0003";
+    else {require(shape == "sphere","Unknown benchmark probe shape"); size << radius.str();}
+    require(!partition || (!partition_directory.empty() && geometry_scale == 1),"Partition requires an exported fixture at unit scale");
+    const std::string partition_asset = partition ? "<include file=\""+partition_directory+"/plate-assets.xml\"/>" : "";
     require(!primitive || geometry_scale == 1,"Primitive reference requires unit geometry scale");
     const std::string pose = transformed ? R"( pos="0.03 -0.04 0.05" quat="0.9238795325112867 0 0.3826834323650898 0")" : "";
-    const std::string plate_geom = primitive
+    const std::string plate_geom = partition ? "<body"+pose+"><include file=\""+partition_directory+"/plate-geoms.xml\"/></body>" : primitive
         ? R"(<geom type="box" name="plate" size="0.01 0.006 0.0015")"+pose+"/>"
         : R"(<geom type="sdf" name="plate" mesh="plate")"+pose+R"(><plugin instance="plate"/></geom>)";
     const std::string xml = std::string(R"(<mujoco>
       <extension><plugin plugin="materia.bench.drilled_plate"><instance name="plate">)")+config.str()+R"(</instance></plugin></extension>
-      <asset><mesh name="plate"><plugin instance="plate"/></mesh></asset>
+      <asset><mesh name="plate"><plugin instance="plate"/></mesh>)"+partition_asset+R"(</asset>
       <option gravity="0 0 0" sdf_initpoints=")"+std::to_string(starts)+"\" sdf_iterations=\""+std::to_string(iterations)+R"("/>
       <default><geom condim="1" margin="0" gap="0"/></default>
       <worldbody>
         )"+plate_geom+R"(
-        <body name="gauge"><inertial pos="0 0 0" mass="0.001" diaginertia=")"+inertia.str()+" "+inertia.str()+" "+inertia.str()+R"("/><freejoint/><geom type="sphere" size=")"+radius.str()+R"(" density="7850"/></body>
+        <body name="gauge"><freejoint/><geom type=")"+shape+R"(" size=")"+size.str()+R"(" mass="0.001"/></body>
       </worldbody></mujoco>)";
     char error[2048]{};
     std::unique_ptr<mjSpec,decltype(&mj_deleteSpec)> spec(mj_parseXMLString(xml.c_str(),nullptr,error,sizeof(error)),mj_deleteSpec);
     if (!spec) throw std::runtime_error(error);
     Model result(mj_compile(spec.get(),nullptr),mj_deleteModel);
     if (!result) throw std::runtime_error(mjs_getError(spec.get()));
+    if (legacy_ccd) result->opt.disableflags |= mjDSBL_NATIVECCD;
     return result;
 }
 
@@ -267,12 +279,28 @@ Metrics sweep(const mjModel* m,mjData* d,mjtNum overlap) {
 // A separate physical test at the authored scale. Sphere mass/inertia agree;
 // geometry and soft-contact defaults are identical for SDF and primitive tops.
 // The curved wall has no primitive equivalent and is checked independently.
-int loaded_sweep() {
+int loaded_sweep(bool extended = false) {
     require(geometry_scale == 1,"Loaded fixture requires unit geometry scale");
     int failures = 0;
-    for (int starts : {20,100}) for (int fixture : {0,1,2}) {
-        const bool wall = fixture == 2, primitive = fixture == 1;
-        auto m = model(starts,10,primitive);
+    struct Fixture {std::string name,shape; int representation; bool wall = false, bridge = false; double y = 0;};
+    std::vector<Fixture> fixtures;
+    if (!extended) fixtures = {{"sdf-top","sphere",0},{"primitive-top","sphere",1},{"sdf-wall","sphere",0,true}};
+    else {
+        for (const std::string shape : {"box","cylinder","capsule"}) {
+            fixtures.push_back({"sdf-"+shape,shape,0});
+            fixtures.push_back({"primitive-"+shape,shape,1});
+            if (!partition_directory.empty()) fixtures.push_back({"partition-"+shape,shape,2});
+        }
+        if (!partition_directory.empty()) fixtures.push_back({"partition-capsule-off-seam","capsule",2,false,false,0.0004});
+        fixtures.push_back({"sdf-bridge","sphere",0,false,true});
+        if (!partition_directory.empty()) fixtures.push_back({"partition-bridge","sphere",2,false,true});
+    }
+    for (int starts : {20,100}) for (const auto& fixture : fixtures) {
+        const bool wall = fixture.wall, bridge = fixture.bridge;
+        const double radius = bridge ? 0.002 : 0.0005;
+        const double half_height = fixture.shape == "sphere" || fixture.shape == "capsule" ? radius : 0.0003;
+        const double rest_height = bridge ? 0.0015+std::sqrt(radius*radius-0.0017*0.0017) : 0.0015+half_height;
+        auto m = model(starts,10,fixture.representation,fixture.shape,radius);
         m->opt.timestep = 0.0005;
         for (int geom = 0; geom < m->ngeom; ++geom) m->geom_solref[2*geom] = 0.005;
         const auto gravity = world_vector(wall ? Vector{9.81,0,0} : Vector{0,0,-9.81});
@@ -280,9 +308,10 @@ int loaded_sweep() {
         const auto support_direction = world_vector(wall ? Vector{-1,0,0} : Vector{0,0,1});
         Data d(mj_makeData(m.get()),mj_deleteData);
         require(bool(d),"Loaded SDF allocation failed");
-        const auto initial = world_point(wall ? Vector{0.00115,0,0} : Vector{0.004,0,0.0021});
+        const auto initial = world_point(wall ? Vector{0.00115,0,0} : Vector{bridge ? 0.0 : 0.004,fixture.y,rest_height+0.0001});
         std::copy(initial.begin(),initial.end(),d->qpos);
-        d->qpos[3] = 1;
+        const double half_angle = ((transformed ? 45.0 : 0.0)+(fixture.shape == "capsule" ? 90.0 : 0.0))*3.14159265358979323846/360;
+        d->qpos[3] = std::cos(half_angle); d->qpos[5] = std::sin(half_angle);
         const int gauge = mj_name2id(m.get(),mjOBJ_BODY,"gauge");
         double force_sum = 0, maximum_speed = 0, maximum_penetration = 0;
         double peak_force = 0, maximum_lateral_drift = 0;
@@ -310,9 +339,9 @@ int loaded_sweep() {
                 const double speed = std::sqrt(d->qvel[0]*d->qvel[0]+d->qvel[1]*d->qvel[1]+d->qvel[2]*d->qvel[2]);
                 maximum_speed = std::max(maximum_speed,speed);
                 const auto position = local_point({d->qpos[0],d->qpos[1],d->qpos[2]});
-                const double penetration = wall ? std::hypot(position[0],position[1])-0.0012 : 0.002-position[2];
+                const double penetration = wall ? std::hypot(position[0],position[1])-0.0012 : bridge ? radius-std::hypot(0.0017-std::hypot(position[0],position[1]),position[2]-0.0015) : rest_height-position[2];
                 maximum_penetration = std::max(maximum_penetration,penetration);
-                const double lateral = wall ? std::hypot(position[1],position[2]) : std::hypot(position[0]-0.004,position[1]);
+                const double lateral = wall ? std::hypot(position[1],position[2]) : std::hypot(position[0]-(bridge ? 0.0 : 0.004),position[1]-fixture.y);
                 maximum_lateral_drift = std::max(maximum_lateral_drift,lateral);
             }
         }
@@ -321,8 +350,8 @@ int loaded_sweep() {
             maximum_penetration < 5e-5 && maximum_lateral_drift < 5e-5 &&
             std::abs(mean_force-0.001*9.81) < 0.2*0.001*9.81;
         const double ms = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
-        std::printf("{\"experiment\":\"loaded-drilled-plate\",\"fixture\":\"%s\",\"transformed\":%s,\"starts\":%d,\"steps\":2000,\"timestepSeconds\":0.0005,\"contactTimeConstantSeconds\":0.005,\"simulatedSeconds\":1,\"tailSteps\":400,\"supportedTailSteps\":%d,\"meanSupportN\":%.9g,\"peakSupportN\":%.9g,\"maximumTailSpeedMps\":%.9g,\"maximumTailPenetrationM\":%.9g,\"maximumTailLateralDriftM\":%.9g,\"peakContacts\":%d,\"accepted\":%s,\"elapsedMs\":%.3f}\n",
-            wall ? "sdf-wall" : primitive ? "primitive-top" : "sdf-top",transformed ? "true" : "false",starts,supported,mean_force,peak_force,maximum_speed,maximum_penetration,maximum_lateral_drift,peak_contacts,accepted ? "true" : "false",ms);
+        std::printf("{\"experiment\":\"loaded-drilled-plate\",\"fixture\":\"%s\",\"transformed\":%s,\"nativeCcd\":%s,\"starts\":%d,\"steps\":2000,\"timestepSeconds\":0.0005,\"contactTimeConstantSeconds\":0.005,\"simulatedSeconds\":1,\"tailSteps\":400,\"supportedTailSteps\":%d,\"meanSupportN\":%.9g,\"peakSupportN\":%.9g,\"maximumTailSpeedMps\":%.9g,\"maximumTailPenetrationM\":%.9g,\"maximumTailLateralDriftM\":%.9g,\"peakContacts\":%d,\"accepted\":%s,\"elapsedMs\":%.3f}\n",
+            fixture.name.c_str(),transformed ? "true" : "false",legacy_ccd ? "false" : "true",starts,supported,mean_force,peak_force,maximum_speed,maximum_penetration,maximum_lateral_drift,peak_contacts,accepted ? "true" : "false",ms);
         std::fflush(stdout);
         if (!accepted) failures++;
     }
@@ -333,15 +362,18 @@ int loaded_sweep() {
 int main(int argc,char** argv) {
     try {
         nksim_mujoco::engine_errors::Scope errors;
-        require(argc <= 4,"Usage: drilled_sdf [geometry-scale] [--loaded] [--transformed]");
-        bool loaded = false;
+        require(argc <= 7,"Usage: drilled_sdf [geometry-scale] [--loaded|--shapes] [--transformed] [--partition DIRECTORY]");
+        bool loaded = false, extended = false;
         for (int arg = 1; arg < argc; ++arg) {
             if (std::string(argv[arg]) == "--loaded") loaded = true;
+            else if (std::string(argv[arg]) == "--shapes") {loaded = true; extended = true;}
+            else if (std::string(argv[arg]) == "--partition") {require(arg+1 < argc,"Partition directory required"); partition_directory = argv[++arg];}
+            else if (std::string(argv[arg]) == "--legacy-ccd") legacy_ccd = true;
             else if (std::string(argv[arg]) == "--transformed") transformed = true;
             else geometry_scale = number(argv[arg],1);
         }
         field_checks(); register_plugin();
-        if (loaded) return loaded_sweep();
+        if (loaded) return loaded_sweep(extended);
         int failures = 0;
         for (int starts : {20,50,100}) for (int iterations : {10,40}) for (mjtNum overlap : {1e-6,1e-5,1e-4}) {
             auto m = model(starts,iterations); Data d(mj_makeData(m.get()),mj_deleteData);
@@ -357,8 +389,8 @@ int main(int argc,char** argv) {
                     result.bad_normals == replay.bad_normals && result.bad_normals == copied.bad_normals,
                     "SDF collision results changed after copy/reset");
             const auto ms = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
-            std::printf("{\"experiment\":\"analytic-drilled-plate\",\"geometryScale\":%.9g,\"transformed\":%s,\"starts\":%d,\"iterations\":%d,\"overlapM\":%.9g,\"queriesPerSweep\":%d,\"sweeps\":3,\"missed\":%d,\"falseContacts\":%d,\"badInterfaceNormals\":%d,\"interfaceNormalToleranceDeg\":0.001,\"maximumInterfaceNormalErrorDeg\":%.6f,\"surfaceDeviationScreenDeg\":5,\"surfaceDeviations\":%d,\"maximumSurfaceDeviationDeg\":%.6f,\"peakContacts\":%d,\"elapsedMs\":%.3f}\n",
-                geometry_scale,transformed ? "true" : "false",starts,iterations,overlap*geometry_scale,result.queries,result.missed,result.false_contacts,result.bad_normals,result.maximum_normal_error_deg,result.surface_deviations,result.maximum_surface_deviation_deg,result.peak_contacts,ms);
+            std::printf("{\"experiment\":\"analytic-drilled-plate\",\"geometryScale\":%.9g,\"transformed\":%s,\"nativeCcd\":%s,\"starts\":%d,\"iterations\":%d,\"overlapM\":%.9g,\"queriesPerSweep\":%d,\"sweeps\":3,\"missed\":%d,\"falseContacts\":%d,\"badInterfaceNormals\":%d,\"interfaceNormalToleranceDeg\":0.001,\"maximumInterfaceNormalErrorDeg\":%.6f,\"surfaceDeviationScreenDeg\":5,\"surfaceDeviations\":%d,\"maximumSurfaceDeviationDeg\":%.6f,\"peakContacts\":%d,\"elapsedMs\":%.3f}\n",
+                geometry_scale,transformed ? "true" : "false",legacy_ccd ? "false" : "true",starts,iterations,overlap*geometry_scale,result.queries,result.missed,result.false_contacts,result.bad_normals,result.maximum_normal_error_deg,result.surface_deviations,result.maximum_surface_deviation_deg,result.peak_contacts,ms);
             std::fflush(stdout);
             failures += result.missed+result.false_contacts+result.bad_normals;
         }

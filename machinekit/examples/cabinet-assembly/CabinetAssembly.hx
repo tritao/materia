@@ -36,6 +36,27 @@ class CabinetAssembly {
 			case "plan":
 				var recipe = new CabinetProduct().recipe();
 				for (op in recipe.ordered()) Sys.println('${op.id} [${op.executor}] ${op.label} <- ${op.requires.join(", ")}');
+			case "collision-fixture":
+				if (args.length != 2) throw "Usage: collision-fixture DIRECTORY";
+				ensureDirectory(args[1]);
+				// Export the actual production partition, not a second implementation
+				// of its algorithm in the native SDF benchmark.
+				var width = 20.0, depth = 12.0, z0 = -1.5, z1 = 1.5, boreRadius = 1.7;
+				var hulls = machinekit.component.DrilledCollision.plate(width,depth,z0,z1,[{x:0.0,y:0.0,radius:boreRadius}]);
+				var assets = new StringBuf(), geoms = new StringBuf();
+				assets.add("<mujocoinclude>\n"); geoms.add("<mujocoinclude>\n");
+				for (i in 0...hulls.length) {
+					var vertices = [for (value in hulls[i]) Std.string(value*0.001)].join(" ");
+					assets.add('<mesh name="partition-$i" vertex="$vertices"/>\n');
+					geoms.add('<geom type="mesh" mesh="partition-$i"/>\n');
+				}
+				assets.add("</mujocoinclude>\n"); geoms.add("</mujocoinclude>\n");
+				File.saveContent(args[1]+"/plate-assets.xml",assets.toString());
+				File.saveContent(args[1]+"/plate-geoms.xml",geoms.toString());
+				File.saveContent(args[1]+"/plate.json",Json.stringify({version:1,lengthUnit:"m",producer:"machinekit.component.DrilledCollision.plate",
+					width:width*0.001,depth:depth*0.001,zMin:z0*0.001,thickness:(z1-z0)*0.001,boreRadius:boreRadius*0.001,radialError:0.00001,
+					hulls:[for (hull in hulls) [for (value in hull) value*0.001]]})+"\n");
+				Sys.println('Exported ${hulls.length} production collision pieces to ${args[1]}');
 			case "export":
 				if (args.length != 2) throw "Usage: export DIRECTORY";
 				var dir = args[1];
@@ -59,7 +80,7 @@ class CabinetAssembly {
 				}
 				Sys.println("Walkthrough finished; acceptance evidence is synthetic, no physical work or tests performed.");
 				if (args.length == 2) File.saveContent(args[1], run.report() + "\n");
-			default: throw "Usage: check | plan | export DIRECTORY | walkthrough [REPORT.json] | ui-extension REQUEST RESPONSE";
+			default: throw "Usage: check | plan | collision-fixture DIRECTORY | export DIRECTORY | walkthrough [REPORT.json] | ui-extension REQUEST RESPONSE";
 		}
 	}
 
