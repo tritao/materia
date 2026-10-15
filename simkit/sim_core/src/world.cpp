@@ -1380,6 +1380,14 @@ nksim_result nksim::World::configure_noslip(std::uint32_t iterations, double tol
     return backend->configure_noslip(iterations,tolerance);
 }
 
+nksim_result nksim::World::configure_solver_memory(std::uint64_t bytes) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    if (!bytes || bytes > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ||
+        bytes > std::numeric_limits<std::size_t>::max()) return NKSIM_ERROR_INVALID_ARGUMENT;
+    return backend->configure_solver_memory(bytes);
+}
+
 nksim_result nksim::World::enable_contact_windows(std::uint32_t enabled) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
@@ -1422,6 +1430,11 @@ nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world wor
 nksim_result NKSIM_CALL nksim_world_configure_noslip(nksim_world world, uint32_t iterations, double tolerance) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_noslip(iterations,tolerance) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_configure_solver_memory(nksim_world world, uint64_t bytes) {
+    const auto value = nksim::resolve_world(world);
+    return value ? value->configure_solver_memory(bytes) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_enable_contact_windows(nksim_world world, uint32_t enabled) {

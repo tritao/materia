@@ -28,6 +28,9 @@ class SimWorld {
     public function configureNoSlip(iterations:Int, tolerance:Float = 1e-6):Void {
         check(NativeKitSim.nksim_world_configure_noslip(nativeHandle(),iterations,tolerance),"world.configureNoSlip");
     }
+    public function configureSolverMemory(bytes:haxe.Int64):Void {
+        check(NativeKitSim.nksim_world_configure_solver_memory(nativeHandle(),bytes),"world.configureSolverMemory");
+    }
 
     public function new(scene:Scene, ?options:SimWorldOptions,
             ?nativeOwner:Ownednksim_world) {
@@ -41,6 +44,7 @@ class SimWorld {
             owner = result.out_world;
         }
         try {
+            if (options != null && options.solverMemoryBytes != null) configureSolverMemory(options.solverMemoryBytes);
             if (options != null && options.noSlipTolerance != null && options.noSlipIterations == null)
                 throw "NoSlip tolerance needs an explicit iteration cap";
             if (options != null && options.noSlipIterations != null)

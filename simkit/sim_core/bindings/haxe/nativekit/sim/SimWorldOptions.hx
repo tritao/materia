@@ -17,6 +17,8 @@ typedef SimWorldOptions = {
     ?noSlipIterations:Int,
     /** NoSlip early-termination tolerance (default 1e-6), not a slip bound. Requires noSlipIterations. */
     ?noSlipTolerance:Float,
+    /** Explicit positive solver arena/stack budget in bytes; unset keeps backend sizing. */
+    ?solverMemoryBytes:haxe.Int64,
     /** Opt-in applied contact impulses and substep peak pair loads. */
     ?contactWindows:Bool
 };

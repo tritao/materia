@@ -140,6 +140,23 @@ handler for calls outside the backend's scopes; concurrent worlds have separate
 error scopes. This contains solver failures rather than turning incomplete
 constraint solves into valid-looking contact evidence.
 
+`SimWorldOptions.solverMemoryBytes` (`haxe.Int64`) sets an explicit solver
+arena/stack budget; unset retains backend sizing. The C equivalent is
+`nksim_world_configure_solver_memory(world, bytes)`. Configuration requires the
+owner thread and clock zero, a positive byte count fitting the platform address
+space and signed 64-bit engine sizes, and a supporting backend. This allocation
+is separate from model geometry and other simulation memory.
+
+MuJoCo probes a separate data allocation with the current integration state
+before committing it. A rejected budget preserves the live data, model budget
+and state. A successful resize retains position, velocity and integration inputs,
+recomputes derived state, and invalidates earlier live contact intervals. Captured
+snapshots remain immutable. The explicit budget persists through topology
+rebuilds and reset. The native 576-contact-point fixture verifies default-budget
+refusal, successful execution with 64 MiB, rejected-candidate isolation, resizing
+an existing moving state, and replay after reset. A larger budget fixes capacity;
+it does not establish solver convergence or physical process acceptance.
+
 For loads applied during a completed tick, enable `SimWorldOptions.contactWindows`
 before stepping (C: `nksim_world_enable_contact_windows`). This opt-in measurement
 currently supports MuJoCo Euler and implicit-fast integration; unsupported

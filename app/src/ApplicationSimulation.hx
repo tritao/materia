@@ -116,6 +116,7 @@ class ApplicationSimulation {
       solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
       frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows,
       noSlipIterations:solver.noSlipIterations,noSlipTolerance:solver.noSlipTolerance,
+      solverMemoryBytes:solver.solverMemoryBytes,
       physicsSubsteps:solver.physicsSubsteps};
   }
 

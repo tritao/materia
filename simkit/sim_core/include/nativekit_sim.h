@@ -460,6 +460,12 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
  * does not calibrate material friction or guarantee sticking. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_noslip(
     nksim_world world, uint32_t iterations, double tolerance);
+/** Sets an explicit positive solver arena/stack budget in bytes at clock zero.
+ * The budget must fit the platform address space and signed 64-bit engine sizes.
+ * Unsupported backends refuse it. A rejected proposal preserves the live world;
+ * increasing this allocation does not change physical parameters or solver tolerances. */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_solver_memory(
+    nksim_world world, uint64_t bytes);
 /** Enables opt-in substep contact recording while the world clock is zero.
  * Old contact and wrench APIs retain their instantaneous semantics. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_enable_contact_windows(

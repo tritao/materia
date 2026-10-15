@@ -389,6 +389,13 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * does not calibrate material friction or guarantee sticking.
 	 */
 	extern fn nksim_world_configure_noslip(world: nksim_world, iterations: u32, tolerance: f64) -> nksim_result;
+	/**
+	 * Sets an explicit positive solver arena/stack budget in bytes at clock zero.
+	 * The budget must fit the platform address space and signed 64-bit engine sizes.
+	 * Unsupported backends refuse it. A rejected proposal preserves the live world;
+	 * increasing this allocation does not change physical parameters or solver tolerances.
+	 */
+	extern fn nksim_world_configure_solver_memory(world: nksim_world, bytes: u64) -> nksim_result;
 	extern fn nksim_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
 	extern fn nksim_world_destroy(world: nksim_world) -> void;
 	/**

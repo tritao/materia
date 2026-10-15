@@ -32,7 +32,10 @@ class AxialForceContactTests {
       {backend:1,options:{noSlipIterations:-1}},
       {backend:1,options:{noSlipTolerance:1e-12}},
       {backend:1,options:{noSlipIterations:3,noSlipTolerance:Math.NaN}},
-      {backend:0,options:{noSlipIterations:3}}
+      {backend:0,options:{noSlipIterations:3}},
+      {backend:1,options:{solverMemoryBytes:Int64.ofInt(0)}},
+      {backend:1,options:{solverMemoryBytes:Int64.ofInt(-1)}},
+      {backend:0,options:{solverMemoryBytes:Int64.ofInt(64*1024*1024)}}
     ];
     for (bad in badOptions) {
       var rejected = false, invalid:Null<SimulationHarness> = null;
@@ -40,7 +43,8 @@ class AxialForceContactTests {
       if (invalid != null) invalid.dispose();
       if (!rejected) throw "Invalid or unsupported typed NoSlip options must fail rather than being ignored";
     }
-    var harness = new SimulationHarness(0.01,40,1,{contactWindows:true,noSlipIterations:30,noSlipTolerance:1e-12});
+    var harness = new SimulationHarness(0.01,40,1,{contactWindows:true,noSlipIterations:30,noSlipTolerance:1e-12,
+      solverMemoryBytes:Int64.ofInt(64*1024*1024)});
     var ground = harness.spawnBox([0,0,-0.01],[0.1,0.1,0.01]);
     var part = harness.spawnBox([0.02,0,0.1],[0.01,0.01,0.01],true,1);
     var partBody = part.nativeBody(), groundBody = ground.nativeBody();

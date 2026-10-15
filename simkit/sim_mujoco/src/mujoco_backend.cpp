@@ -989,6 +989,36 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result configure_solver_memory(std::uint64_t bytes) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!spec || !model || !data) return NKSIM_ERROR_INVALID_STATE;
+        // Probe a separate mjData before committing. A budget too small for
+        // the current state must not poison or partially reset the live world.
+        struct ArenaRestore {
+            mjModel* model; mjtSize previous; bool committed = false;
+            ~ArenaRestore() {if (!committed) model->narena = previous;}
+        } restore{model,model->narena};
+        try {
+            engine_errors::Scope scope;
+            std::vector<mjtNum> state(mj_stateSize(model,mjSTATE_INTEGRATION));
+            mj_getState(model,data,state.data(),mjSTATE_INTEGRATION);
+            model->narena = static_cast<mjtSize>(bytes);
+            std::unique_ptr<mjData,decltype(&mj_deleteData)> proposed(mj_makeData(model),mj_deleteData);
+            if (!proposed) return NKSIM_ERROR_OUT_OF_MEMORY;
+            mj_setState(model,proposed.get(),state.data(),mjSTATE_INTEGRATION);
+            if (!engine_call(model,proposed.get(),false)) return NKSIM_ERROR_BACKEND;
+            mj_deleteData(data); data = proposed.release();
+            spec->memory = model->narena;
+            restore.committed = true; derived_stale = false;
+            invalidate_contact_interval();
+            return NKSIM_OK;
+        } catch (const engine_errors::Failure&) {
+            return NKSIM_ERROR_BACKEND;
+        } catch (const std::bad_alloc&) {
+            return NKSIM_ERROR_OUT_OF_MEMORY;
+        }
+    }
+
     nksim_result enable_contact_windows(bool enabled) override {
         if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (enabled && (!model || (model->opt.integrator != mjINT_EULER && model->opt.integrator != mjINT_IMPLICITFAST)))
@@ -2327,6 +2357,13 @@ private:
 
     bool run_engine(bool advance) {
         if (engine_failed) return false;
+        if (!engine_call(model,data,advance)) {
+            engine_failed = true; invalidate_contact_interval(); return false;
+        }
+        return true;
+    }
+
+    static bool engine_call(mjModel* model, mjData* data, bool advance) {
         try {
             engine_errors::Scope scope;
             if (advance) mj_step(model,data); else mj_forward(model,data);
@@ -2337,12 +2374,12 @@ private:
                 if (data->warning[warning].number) {
                     std::fprintf(stderr,"NativeKit MuJoCo invalid physics: %s\n",
                         mju_warningText(warning,data->warning[warning].lastinfo));
-                    engine_failed = true; invalidate_contact_interval(); return false;
+                    return false;
                 }
             }
             return true;
         } catch (const engine_errors::Failure&) {
-            engine_failed = true; invalidate_contact_interval(); return false;
+            return false;
         }
     }
 

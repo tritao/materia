@@ -23,6 +23,8 @@ class MujocoSimWorld {
         world.enableContactWindows(enabled);
     public function configureNoSlip(iterations:Int, tolerance:Float = 1e-6):Void
         world.configureNoSlip(iterations,tolerance);
+    public function configureSolverMemory(bytes:haxe.Int64):Void
+        world.configureSolverMemory(bytes);
 
     public static function create(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld {
         var desc = SimWorld.makeDescription(scene, options);
