@@ -5,6 +5,7 @@
 #include <coal/hfield.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 #include <limits>
@@ -180,14 +181,24 @@ int32_t World::status(uint32_t a, uint32_t b) const {
 bool World::supported(const Object &first, const Object &second) {
     const coal::CollisionGeometry *a = first.object->collisionGeometryPtr();
     const coal::CollisionGeometry *b = second.object->collisionGeometryPtr();
+    // Coal's constructor dispatch depends only on these types. Cache that
+    // validation without retaining its large narrow-phase workspaces per pair.
+    using Types = std::array<int, 5>;
+    static thread_local std::map<Types, bool> supported_types;
+    const Types types{int(a->getObjectType()), int(a->getNodeType()),
+                      int(b->getObjectType()), int(b->getNodeType()),
+                      int(first.height_field || second.height_field)};
+    if (const auto found = supported_types.find(types); found != supported_types.end()) return found->second;
     try {
         // A height-field pair is checked through its distance alone (coal has no height-field collision against a
         // mesh); two height fields cannot be compared.
         if (!first.height_field && !second.height_field) coal::ComputeCollision collide(a, b);
         coal::ComputeDistance distance(a, b);
     } catch (const std::invalid_argument &) {
+        supported_types.emplace(types, false);
         return false;
     }
+    supported_types.emplace(types, true);
     return true;
 }
 
@@ -213,17 +224,9 @@ bool World::make_pair(uint32_t a, uint32_t b, Pair &pair) {
     pair.first = first.object.get();
     pair.second = second.object.get();
     pair.field = first.height_field ? 1 : second.height_field ? 2 : 0;
-    if (!supported(first, second)) return false;
-    try {
-        if (!pair.field)
-            pair.collide = std::make_unique<coal::ComputeCollision>(pair.first->collisionGeometryPtr(),
-                                                                    pair.second->collisionGeometryPtr());
-        pair.distance = std::make_unique<coal::ComputeDistance>(pair.first->collisionGeometryPtr(),
-                                                                pair.second->collisionGeometryPtr());
-    } catch (const std::invalid_argument &) {
-        return false;
-    }
-    return true;
+    // The pair's policy and unsupported status are known immediately. Solver
+    // workspaces are needed only if broadphase later selects the pair.
+    return supported(first, second);
 }
 
 void World::rebuild_pairs() {
@@ -356,6 +359,9 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
         coal::DistanceResult result;
         // A contact interface may touch. This absolute precision allowance is
         // numerical (one nanometre), not an engineering clearance or compliance.
+        if (!pair.distance)
+            pair.distance = std::make_unique<coal::ComputeDistance>(pair.first->collisionGeometryPtr(),
+                                                                   pair.second->collisionGeometryPtr());
         return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) < -1e-9;
     }
     // Coal's convex collision fast path can miss contact made only by its
@@ -368,16 +374,25 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
     if (pair.field || inflated_convex(pair.first) || inflated_convex(pair.second)) {
         coal::DistanceRequest distance_request(false, true);
         coal::DistanceResult result;
+        if (!pair.distance)
+            pair.distance = std::make_unique<coal::ComputeDistance>(pair.first->collisionGeometryPtr(),
+                                                                   pair.second->collisionGeometryPtr());
         return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) <=
                margin;
     }
     request.security_margin = margin;
     coal::CollisionResult result;
+    if (!pair.collide)
+        pair.collide = std::make_unique<coal::ComputeCollision>(pair.first->collisionGeometryPtr(),
+                                                               pair.second->collisionGeometryPtr());
     (*pair.collide)(pair.first->getTransform(), pair.second->getTransform(), request, result);
     return result.isCollision();
 }
 
 void World::measure(Pair &pair, PairResult &out) {
+    if (!pair.distance)
+        pair.distance = std::make_unique<coal::ComputeDistance>(pair.first->collisionGeometryPtr(),
+                                                               pair.second->collisionGeometryPtr());
     out.a = pair.a;
     out.b = pair.b;
     out.body_a = pair.body_a;

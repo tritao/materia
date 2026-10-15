@@ -113,7 +113,7 @@ private:
         uint32_t a, b;
         int32_t body_a, body_b;
         coal::CollisionObject *first, *second;
-        /** coal's own queries; no collision query for a height-field pair, which is checked by distance. */
+        /** Coal workspaces are created on first narrow-phase use and retained for warm starts. */
         std::unique_ptr<coal::ComputeCollision> collide;
         std::unique_ptr<coal::ComputeDistance> distance;
         /** 1 when `first` is a height field, 2 when `second` is, else 0. */
