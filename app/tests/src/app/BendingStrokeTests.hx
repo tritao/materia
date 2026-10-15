@@ -6,6 +6,7 @@ import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.modeling.Location;
+import machinekit.pressbrake.PressCarrier;
 import machinekit.pressbrake.SimulatedSheet;
 import machinekit.pressbrake.SimulatedSheetStroke;
 import machinekit.pressbrake.planning.BendOrientation;
@@ -47,15 +48,13 @@ class BendingStrokeTests {
     var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
     var session = new SimSession(scene, world.nativeHandle());
     var carrier = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new SimPose(0, 0, -0.1));
-    var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
-    if (found.status != 0) throw "Stroke check lost its physical carrier";
     var stock = SimulatedSheet.atContact(session, source, source.flat(),
       bend.id, tooling, station, orientation, Transform3.identity(), 7850);
     var grip = new SheetGrip(source.walls()[0].id, new Point2(9, 9), true);
     var gripFromTcp = new Transform3(new Vec3(0.003, -0.007, 0.0001),
       Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.2));
     var stroke = new SimulatedSheetStroke(source, stock, bend.id, tooling, station, orientation,
-      Transform3.identity(), Transform3.identity(), found.out_body, grip, gripFromTcp, 0.00005, 0.0001);
+      Transform3.identity(), Transform3.identity(), PressCarrier.ofObject(session, carrier), grip, gripFromTcp, 0.00005, 0.0001);
     var initial = PressSheetPose.manufactured(source, stock.state(), bend.id, tooling, station, orientation);
     var gap = station.openTipHeight - station.dieTopHeight;
     var waiting = stroke.atRamPosition(gap + initial.depth - 0.05);
@@ -101,7 +100,7 @@ class BendingStrokeTests {
     var displaced = SimulatedSheet.atContact(session, source, source.flat(),
       bend.id, tooling, station, orientation, new Transform3(new Vec3(0.001, 0, 0), Quat.identity()), 7850);
     var unregistered = new SimulatedSheetStroke(source, displaced, bend.id, tooling, station, orientation,
-      Transform3.identity(), Transform3.identity(), found.out_body, grip, Transform3.identity(), 0.00005, 0.0001);
+      Transform3.identity(), Transform3.identity(), PressCarrier.ofObject(session, carrier), grip, Transform3.identity(), 0.00005, 0.0001);
     var rejected = false;
     try unregistered.update(feedback(gap + initial.depth, false), true, true)
     catch (error:SheetDiagnosis) { if (error.code != "press.sheet-registration") throw error; rejected = true; }

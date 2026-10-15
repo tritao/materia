@@ -1,6 +1,5 @@
 package machinekit.pressbrake;
 
-import NativeKitSim;
 import cadkit.modeling.Location;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -42,7 +41,7 @@ class SimulatedSheetStroke implements BendFollowTarget {
 	final orientation:BendOrientation;
 	final worldFromPress:Transform3;
 	final baseFromWorld:Transform3;
-	final carrier:nksim_body;
+	final carrier:PressCarrier;
 	final grip:SheetGrip;
 	final gripFromTcp:Transform3;
 	final registrationDistance:Float;
@@ -52,11 +51,11 @@ class SimulatedSheetStroke implements BendFollowTarget {
 	/** Placements and registration limits use SI; tooling and measured ram travel use millimetres. */
 	public function new(source:Sheet, stock:SimulatedSheet, bend:Int, tooling:ProcessTooling,
 			station:PressStationGeometry, orientation:BendOrientation, worldFromPress:Transform3,
-			baseFromWorld:Transform3, carrier:nksim_body, grip:SheetGrip, gripFromTcp:Transform3,
+			baseFromWorld:Transform3, carrier:PressCarrier, grip:SheetGrip, gripFromTcp:Transform3,
 			registrationDistance:Float, registrationAngle:Float) {
 		if (source == null || stock == null || tooling == null || station == null || orientation == null
 			|| worldFromPress == null || baseFromWorld == null || grip == null || gripFromTcp == null
-			|| carrier == null || carrier.rawValue() == 0)
+			|| carrier == null)
 			throw new SheetDiagnosis("press.sheet-stroke-binding", "Physical bending needs stock, installed tools, explicit frames and a press carrier");
 		for (value in [registrationDistance, registrationAngle])
 			if (!Math.isFinite(value) || value <= 0)

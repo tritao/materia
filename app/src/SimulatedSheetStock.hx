@@ -16,7 +16,7 @@ class SimulatedSheetStock implements SessionMember {
   public final sheet:SimulatedSheet;
   final visualOffset:Transform3;
   final previewCentre:Vec3;
-  final session:SimSession;
+  public final session:SimSession;
   final scene:EditorScene;
   var shown:Bool = false;
   var published:Array<{object:nativekit.sim.SimObject, pose:Transform3}> = [];

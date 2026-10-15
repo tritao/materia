@@ -90,12 +90,11 @@ class SheetSimulationChecks {
 		var developed = sheet.evaluate(sheet.flat());
 		for (record in sheet.bends()) for (region in record.materialRegions(developed.bend(record.id).allowance)) area += region.area();
 		near(part.mass, area * thickness * density * 1e-9, 1e-9, "Physical mass conserves exact developed stock");
-		var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
-		if (found.status != 0) throw "Missing physical carrier";
 		var initialBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
 		if (initialBody.status != 0) throw "Missing physical sheet root";
 		part.beginStroke(bend.id, tooling, new PressStationGeometry("v12", 400, 0, 480),
-			new BendOrientation(true, false, 0), Transform3.identity(), found.out_body);
+			new BendOrientation(true, false, 0), Transform3.identity(),
+			machinekit.pressbrake.PressCarrier.ofObject(session, carrier));
 		for (i in 0...101) {
 			var angle = process.loadedAngle * i / 100;
 			var actual = sheet.flat().set(bend.id, angle);

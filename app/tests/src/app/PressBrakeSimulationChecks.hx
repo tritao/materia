@@ -103,7 +103,7 @@ class PressBrakeSimulationChecks {
       var nativeSimulation:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
       var bedId = press.pressGeometryDatums().bed;
       var bed = robot.part("project:" + bedId);
-      var carrier = nativeSimulation.linkBody(bed.robotIndex, bed.linkIndex);
+      var carrierBody = nativeSimulation.linkBody(bed.robotIndex, bed.linkIndex);
       var activeSheet = false, physicalSamples = 0;
       var gap = installed.openTipHeight - installed.dieTopHeight;
       var cylinders = robot.blueprint.cylinderDrives;
@@ -120,7 +120,7 @@ class PressBrakeSimulationChecks {
         if (part != null && closing && measuredDepth >= -blank.thickness()) {
           if (!activeSheet) {
             part.beginStroke(bend.id, tooling, installed, new BendOrientation(true, false, 0),
-              Transform3.identity(), carrier);
+              Transform3.identity(), new machinekit.pressbrake.PressCarrier(clock, carrierBody));
             activeSheet = true;
           }
           part.driveAtDepth(measuredDepth);

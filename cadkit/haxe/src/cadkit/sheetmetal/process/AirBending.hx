@@ -89,6 +89,26 @@ class AirBending implements BendProcess {
 		return 0.7 * opening;
 	}
 
+	/**
+	 * Released signed angle of a loaded bend whose neutral fibre, `neutralOffset` mm outside the inner
+	 * surface, keeps its `neutralLength`. A bend inside the elastic boundary recovers flat, where the
+	 * plastic relation's residual curvature reaches zero.
+	 */
+	public static function releasedAngle(loadedAngle:Float, neutralLength:Float, neutralOffset:Float,
+			thickness:Float, mechanical:MaterialMechanical):Float {
+		if (!Math.isFinite(loadedAngle) || !Math.isFinite(neutralLength) || neutralLength < 0
+			|| !Math.isFinite(neutralOffset) || neutralOffset < 0)
+			throw new SheetDiagnosis("sheet.invalid-springback-input", "Springback needs a finite loaded angle and neutral fibre");
+		if (loadedAngle == 0) return 0;
+		var loadedRadius = neutralLength / Math.abs(loadedAngle) - neutralOffset;
+		if (elastic(loadedRadius, thickness, mechanical)) return 0;
+		var finalRadius = unloadRadius(loadedRadius, thickness, mechanical);
+		return (loadedAngle > 0 ? 1 : -1) * neutralLength / (finalRadius + neutralOffset);
+	}
+
+	static function elastic(loadedRadius:Float, thickness:Float, mechanical:MaterialMechanical):Bool
+		return loadedRadius * mechanical.yield / (mechanical.youngs * thickness) >= 0.5;
+
 	/** Elastic-plastic radius relation; refuse the nonphysical branch instead of extrapolating. */
 	public static function unloadRadius(loadedRadius:Float, thickness:Float, mechanical:MaterialMechanical):Float {
 		if (!Math.isFinite(loadedRadius) || loadedRadius <= 0 || !Math.isFinite(thickness) || thickness <= 0
@@ -96,7 +116,7 @@ class AirBending implements BendProcess {
 			|| !Math.isFinite(mechanical.youngs) || mechanical.youngs <= mechanical.yield)
 			throw new SheetDiagnosis("sheet.invalid-springback-input", "Springback needs positive radii, thickness and elastic modulus above yield");
 		var ratio = loadedRadius * mechanical.yield / (mechanical.youngs * thickness);
-		if (ratio >= 0.5)
+		if (elastic(loadedRadius, thickness, mechanical))
 			throw new SheetDiagnosis("sheet.springback-domain", "The bend is outside the plastic radius relation");
 		// Factored form avoids cancellation close to the physical branch's double root at 1/2.
 		var remaining = 1 - 2 * ratio;

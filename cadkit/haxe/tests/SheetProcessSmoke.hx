@@ -64,6 +64,14 @@ class SheetProcessSmoke {
 			near(released, Math.PI / 2, 1e-10, "loaded angle releases to target");
 			near(BendDimensions.allowance(steel, result.innerRadius, Math.PI / 2), result.loadedAngle * (result.loadedRadius + neutral), 1e-10,
 				"loaded stroke conserves the developed neutral length");
+			var length = result.loadedAngle * (result.loadedRadius + neutral);
+			near(AirBending.releasedAngle(result.loadedAngle, length, neutral, steel.thickness, mechanical), Math.PI / 2, 1e-9,
+				"springback releases the predicted loaded angle to its target");
+			near(AirBending.releasedAngle(-result.loadedAngle, length, neutral, steel.thickness, mechanical), -Math.PI / 2, 1e-9,
+				"springback keeps the bend direction");
+			near(AirBending.releasedAngle(0, length, neutral, steel.thickness, mechanical), 0, 0, "a flat strip stays flat");
+			near(AirBending.releasedAngle(length / (10000 + neutral), length, neutral, steel.thickness, mechanical), 0, 0,
+				"a bend inside the elastic boundary recovers flat");
 			var down = process.predict(steel, tooling, -Math.PI / 2, 120);
 			near(down.loadedAngle, -result.loadedAngle, 1e-12, "down loaded angle");
 			near(down.depth, result.depth, 1e-12, "bend sign does not alter press depth");
@@ -102,6 +110,7 @@ class SheetProcessSmoke {
 		diagnosis("sheet.invalid-bend-length", function() { var result = process.predict(steel, largeTip, 1, -1); });
 		diagnosis("sheet.invalid-process-tooling", function() { var result = new ProcessTooling("p", "d", 0.5, 1, 0, 1, 0.5); });
 		diagnosis("sheet.springback-domain", function() { var result = AirBending.unloadRadius(1000, 1, aluminiumMechanical); });
+		diagnosis("sheet.invalid-springback-input", function() { var result = AirBending.releasedAngle(Math.NaN, 10, 0.5, 1, aluminiumMechanical); });
 		diagnosis("sheet.tool-contact-limit", function() { var result = AirBending.depth(2, 8, largeTip, 1); });
 		var calibratedTools = new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
 		var entry = new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2);

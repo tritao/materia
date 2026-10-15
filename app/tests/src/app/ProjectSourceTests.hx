@@ -6760,10 +6760,9 @@ class ProjectSourceTests {
       space.session.stop();
       var carrier = space.session.createObject(nativekit.sim.MotionType.Static, nativekit.sim.SimShape.box(0.01, 0.01, 0.01),
         new nativekit.sim.SimPose(-3, -3, 0));
-      var body = NativeKitSim.nksim_session_get_object_body(space.session.nativeHandle(), carrier.handle);
-      if (body.status != 0) throw "The isolated stock-reset carrier has no native body";
       var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle, bend.edgeA.span.length());
-      stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame, body.out_body);
+      stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
+        machinekit.pressbrake.PressCarrier.ofObject(space.session, carrier));
       for (i in 0...21) {
         var state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
         var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station, orientation);

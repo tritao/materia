@@ -9,6 +9,7 @@ import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDefinitionCodec;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.process.ProcessTooling;
+import machinekit.pressbrake.PressCarrier;
 import machinekit.pressbrake.SimulatedSheetStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressStationGeometry;
@@ -2204,7 +2205,7 @@ class MissionPlayer implements SessionMember {
       new Quat(base.rotation[0], base.rotation[1], base.rotation[2], base.rotation[3])).inverse();
     var located = liveConnectorFrame(binding.frame);
     var worldFromPress = new Transform3(new Vec3(located.x, located.y, located.z), frameRotation(located));
-    var bed = press.part("project:" + binding.carrier), carrier = simulation.linkBody(bed.robotIndex, bed.linkIndex);
+    var bed = press.part("project:" + binding.carrier), carrier = new PressCarrier(stock.session, simulation.linkBody(bed.robotIndex, bed.linkIndex));
     var grip = new SheetGrip(job.grip.wall, new Point2(job.grip.xMm, job.grip.yMm), job.grip.faceA, job.grip.rotation);
     var mounted = liveConnectorFrame(at);
     var worldFromTcp = new Transform3(new Vec3(mounted.x, mounted.y, mounted.z), frameRotation(mounted));

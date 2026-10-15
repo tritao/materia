@@ -111,8 +111,10 @@ class SimulatedSheet {
 
 	/** The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier. */
 	public function beginStroke(bend:Int, tooling:ProcessTooling, station:PressStationGeometry,
-			orientation:BendOrientation, pressFrame:Transform3, carrier:nksim_body):Void {
+			orientation:BendOrientation, pressFrame:Transform3, carrier:PressCarrier):Void {
 		ensureLive();
+		if (carrier == null || carrier.session != session)
+			throw new SheetDiagnosis("press.carrier-session", "The press carrier must belong to the stock's session");
 		if (stroke != null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet already has an active stroke");
 		if (actual.angle(bend) != 0) throw new SheetDiagnosis("press.sheet-rebend", "A new stroke requires an unbent active strip", ["bend:" + bend]);
 		var motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
@@ -134,8 +136,8 @@ class SimulatedSheet {
 		if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
 		var desired:Array<Transform3> = [];
 		for (body in bodies) desired.push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
-		var rootPose = desired[0], carrierPose = fromPose(session.bodyPose(active.carrier));
-		session.holdObject(root, active.carrier, toPose(carrierPose.inverse().compose(rootPose)));
+		var rootPose = desired[0];
+		active.carrier.hold(root, active.carrier.pose().inverse().compose(rootPose));
 		for (i in 1...bodies.length) session.holdObjectFromObject(bodies[i].object, root,
 			toPose(rootPose.inverse().compose(desired[i])));
 		actual.set(active.motion.bend, pose.evaluation.bend(active.motion.bend).angle);
@@ -155,31 +157,12 @@ class SimulatedSheet {
 	public function release():Float {
 		ensureLive(); var active = stroke;
 		if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
-		var angle = measuredAngle(active.motion.bend), bend = sheet.bend(active.motion.bend);
-		var length = sheet.evaluate(sheet.flat()).bend(bend.id).allowance;
-		var offset = length / Math.abs(bend.angle) - bend.radius;
-		var released = 0.0;
-		if (angle != 0) {
-			var radius = length / Math.abs(angle) - offset;
-			// The plastic relation tends to zero residual curvature at its elastic boundary.
-			if (radius * mechanical.yield / (mechanical.youngs * sheet.thickness()) < 0.5) {
-				var finalRadius = AirBending.unloadRadius(radius, sheet.thickness(), mechanical);
-				released = (angle > 0 ? 1 : -1) * length / (finalRadius + offset);
-			}
-		}
+		var bend = sheet.bend(active.motion.bend);
+		var zone = sheet.evaluate(sheet.flat()).bend(bend.id);
+		var released = AirBending.releasedAngle(measuredAngle(bend.id), zone.allowance,
+			zone.allowance / Math.abs(bend.angle) - bend.radius, sheet.thickness(), mechanical);
 		var next = actual.copy().set(bend.id, released);
-		var evaluation = sheet.evaluate(next);
-		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
-		session.stop(); editTopology(() -> {
-			for (i in 1...bodies.length) {
-				var body = bodies[i];
-				if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
-				body.remove();
-				var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
-				body.object = createBody(body.geometry, reference.compose(local));
-				joints.push(session.createFixedJoint(root, body.object));
-			}
-		});
+		session.stop(); rebuildChildren(sheet.evaluate(next));
 		session.releaseObject(root); actual = next; stroke = null;
 		return released;
 	}
@@ -187,19 +170,9 @@ class SimulatedSheet {
 	/** After the native session reset, restore child creation frames and actual angles without replacing the root. */
 	public function reset():Void {
 		ensureLive(); session.stop(); disconnect();
-		var restored = initial.copy(), evaluation = sheet.evaluate(restored);
-		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
+		var restored = initial.copy();
 		if (session.objectCarrier(root).rawValue() != 0) session.releaseObject(root);
-		editTopology(() -> {
-			for (i in 1...bodies.length) {
-				var body = bodies[i];
-				if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
-				body.remove();
-				var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
-				body.object = createBody(body.geometry, reference.compose(local));
-				joints.push(session.createFixedJoint(root, body.object));
-			}
-		});
+		rebuildChildren(sheet.evaluate(restored));
 		actual = restored; stroke = null;
 	}
 
@@ -210,6 +183,21 @@ class SimulatedSheet {
 			session.releaseObject(body.object);
 		editTopology(() -> { for (body in bodies) body.remove(); });
 		disposed = true;
+	}
+
+	/** Recreate every child body at its frame relative to the unchanged root, fixed to it. */
+	function rebuildChildren(evaluation:SheetEvaluation):Void {
+		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
+		editTopology(() -> {
+			for (i in 1...bodies.length) {
+				var body = bodies[i];
+				if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
+				body.remove();
+				var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
+				body.object = createBody(body.geometry, reference.compose(local));
+				joints.push(session.createFixedJoint(root, body.object));
+			}
+		});
 	}
 
 	function connect():Void {
@@ -275,8 +263,8 @@ private class SheetBody {
 private class SheetStroke {
 	public final motion:ManufacturedSheetMotion;
 	public final pressFrame:Transform3;
-	public final carrier:nksim_body;
-	public function new(motion:ManufacturedSheetMotion, pressFrame:Transform3, carrier:nksim_body) {
+	public final carrier:PressCarrier;
+	public function new(motion:ManufacturedSheetMotion, pressFrame:Transform3, carrier:PressCarrier) {
 		this.motion = motion; this.pressFrame = pressFrame; this.carrier = carrier;
 	}
 }
