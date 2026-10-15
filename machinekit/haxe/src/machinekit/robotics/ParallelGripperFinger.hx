@@ -9,6 +9,9 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentParameterType.*;
+import machinekit.component.ComponentValue.*;
 
 /** Assumed replaceable contact pad sized for the bearing-block blank. */
 class ParallelGripperFinger extends MachineComponent {
@@ -49,10 +52,14 @@ class ParallelGripperFinger extends MachineComponent {
 			ComponentRecipeSupport.choice("side", ["left", "right"], "left"),
 			ComponentRecipeSupport.flag("supportStep", false),
 			ComponentRecipeSupport.optionalLength("fingerDepth"),
-			ComponentRecipeSupport.optionalLength("fingerWidth")
+			ComponentRecipeSupport.optionalLength("fingerWidth"),
+			new ComponentParameter("padContactTimeConstantSec", Scalar,
+				Number(ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC), "s", 0),
+			ComponentRecipeSupport.scalar("padContactDampingRatio", 1.0, 0)
 		], v -> new ParallelGripperFinger(new ParallelGripperSpec(v.integer("size"),
 			v.number("expectedPartWidth"), v.number("fingerLength"), v.number("openingTravel"),
-			v.boolean("supportStep"), v.optionalNumber("fingerDepth"), v.optionalNumber("fingerWidth")),
+			v.boolean("supportStep"), v.optionalNumber("fingerDepth"), v.optionalNumber("fingerWidth"),
+			v.number("padContactTimeConstantSec"), v.number("padContactDampingRatio")),
 			v.token("side") == "left" ? -1 : 1), true);
 		return recipe;
 	}
@@ -66,7 +73,16 @@ class ParallelGripperFinger extends MachineComponent {
 		.setToken("side", side < 0 ? "left" : "right")
 		.setBoolean("supportStep", spec.supportStep)
 		.setNumber("fingerDepth", spec.fingerDepth).setNumber("fingerWidth", spec.fingerWidth)
+		.setNumber("padContactTimeConstantSec", spec.fingerPadContactTimeConstantSec)
+		.setNumber("padContactDampingRatio", spec.fingerPadContactDampingRatio)
 		.setToken("material", materialSpec());
+
+	/** Explicit pad response, exported with the same member that supplies its CAD and collision solids. */
+	override public function simulationContact():Null<materia.project.SceneContactSurface> return {
+		friction: [spec.fingerPadFrictionCoefficient, 0, 0], frictionDimensions: 3,
+		contactTimeConstant: spec.fingerPadContactTimeConstantSec,
+		contactDampingRatio: spec.fingerPadContactDampingRatio,
+		filter: materia.project.SceneContactFilter.Layers};
 
 	override public function hasGeometry():Bool return true;
 	override public function geometry(detail:ComponentDetail = Preview):Part {

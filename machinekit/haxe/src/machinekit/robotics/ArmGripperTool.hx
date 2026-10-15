@@ -20,9 +20,11 @@ class ArmGripperTool implements ArmTool {
 	public final spec:ParallelGripperSpec;
 
 	public function new(size:Int = 32, expectedPartWidth:Float = 60, fingerLength:Float = 60,
-			openingTravel:Float = 16, supportStep:Bool = false) {
+			openingTravel:Float = 16, supportStep:Bool = false,
+			fingerPadContactTimeConstantSec:Float = ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC,
+			fingerPadContactDampingRatio:Float = 1.0) {
 		this.spec = new ParallelGripperSpec(size, expectedPartWidth, fingerLength, openingTravel,
-			supportStep);
+			supportStep, null, null, fingerPadContactTimeConstantSec, fingerPadContactDampingRatio);
 	}
 
 	public function expose(arm:MachineAssembly):Void {

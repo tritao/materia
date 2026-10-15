@@ -22,6 +22,7 @@ class CabinetPlacementTests {
 		PlacementVerificationChecks.run();
 		CabinetContactConfigChecks.run();
 		SeatingRecoveryChecks.run();
+		CabinetPadConfigChecks.run();
 		Sys.stdout().flush();
 		if (MissionAlarmClassifier.classify({kind: "pick"}, "Contact limit: overload", false) != MissionAlarmCode.ContactOverload ||
 			MissionAlarmClassifier.classify({kind: "place"}, "Contact feedback: unavailable", false) != MissionAlarmCode.ContactFeedbackFailure ||

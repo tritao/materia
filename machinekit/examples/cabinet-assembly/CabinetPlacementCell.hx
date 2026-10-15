@@ -22,9 +22,10 @@ class CabinetPlacementCell extends MachineAssembly {
 	public final arm:CobotArm;
 	public final tray:PartTray;
 	public function new(dx:Float = 0, dy:Float = 0, yaw:Float = 0, fixtureDx:Float = 0, fixtureDy:Float = 0,
-			pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true) {
+			pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true,
+			padContactTimeConstantSec:Float = machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC) {
 		super();
-		arm = new CobotArm(Reach850, new ArmGripperTool(32, 70, 40, 16));
+		arm = new CobotArm(Reach850, new ArmGripperTool(32, 70, 40, 16, false, padContactTimeConstantSec));
 		include("arm", arm, AssemblyFrames.translation(0, 0, 220));
 		addComponent("robotController", new RobotController(6, 0, 0, 2), AssemblyFrames.translation(1000, 600, 0));
 		for (i in 1...7) connectPorts('axis$i', "robotController", 'axis$i', 'arm/driver$i', "bus");
@@ -51,8 +52,10 @@ class CabinetPlacementCell extends MachineAssembly {
 	}
 
 	public static function scene(dx:Float = 0, dy:Float = 0, yaw:Float = 0, fixtureDx:Float = 0, fixtureDy:Float = 0,
-			pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true):SceneArtifact.SceneArtifactData {
-		var cell = new CabinetPlacementCell(dx, dy, yaw, fixtureDx, fixtureDy, pressurePa, supportsInstalled), scene = AssemblyPreview.scene(cell, ID);
+			pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true,
+			padContactTimeConstantSec:Float = machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC):SceneArtifact.SceneArtifactData {
+		var cell = new CabinetPlacementCell(dx, dy, yaw, fixtureDx, fixtureDy, pressurePa,
+			supportsInstalled, padContactTimeConstantSec), scene = AssemblyPreview.scene(cell, ID);
 		var state = new AssemblyState(scene.assemblyDefinition);
 		var ready = cell.arm.ready();
 		for (i in 0...6) state.setJoint('arm/j${i + 1}', ready[i]);

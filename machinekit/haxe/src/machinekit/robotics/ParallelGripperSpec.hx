@@ -10,6 +10,8 @@ class ParallelGripperSpec {
 	public static inline var SWITCH_EDGE_CLEARANCE:Float = 0.5;
 	/** Assumed static/kinetic rubber-to-workpiece contact coefficient for the replaceable pads. */
 	public static inline var FINGER_PAD_FRICTION_COEFFICIENT:Float = 1.5;
+	/** Legacy hard-contact assumption; replace with calibrated pad response when available. */
+	public static inline var FINGER_PAD_CONTACT_TIME_CONSTANT_SEC:Float = 0.0005;
 	/** Inward reach of each optional support step beneath the blank. */
 	public static inline var FINGER_SUPPORT_STEP_PROJECTION:Float = 6.0;
 	/** Small overlap joins the step to the finger without leaving a collision seam. */
@@ -27,6 +29,8 @@ class ParallelGripperSpec {
 	public final fingerDepth:Float;
 	public final fingerLength:Float;
 	public final fingerPadFrictionCoefficient:Float;
+	public final fingerPadContactTimeConstantSec:Float;
+	public final fingerPadContactDampingRatio:Float;
 	/** Whether replaceable fingers have inward toes beneath the fingertip plane. */
 	public final supportStep:Bool;
 	public final ratedGripForce:Float;
@@ -36,7 +40,9 @@ class ParallelGripperSpec {
 	public final cylinderSpeed:Float;
 
 	public function new(size:Int, expectedPartWidth:Float = 60.0, fingerLength:Float = 60.0,
-			openingTravel:Float = 16.0, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float) {
+			openingTravel:Float = 16.0, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float,
+			fingerPadContactTimeConstantSec:Float = FINGER_PAD_CONTACT_TIME_CONSTANT_SEC,
+			fingerPadContactDampingRatio:Float = 1.0) {
 		if (size != 25 && size != 32 && size != 40)
 			throw 'Unsupported assumed gripper size $size; use 25, 32 or 40 mm';
 		if (!(expectedPartWidth > openingTravel) || !(fingerLength > 0) || !(openingTravel > 2.0) ||
@@ -62,6 +68,11 @@ class ParallelGripperSpec {
 		this.fingerDepth = actualFingerDepth;
 		this.fingerLength = fingerLength;
 		this.fingerPadFrictionCoefficient = FINGER_PAD_FRICTION_COEFFICIENT;
+		if (!Math.isFinite(fingerPadContactTimeConstantSec) || fingerPadContactTimeConstantSec <= 0 ||
+			!Math.isFinite(fingerPadContactDampingRatio) || fingerPadContactDampingRatio <= 0)
+			throw "Gripper pad contact time constant and damping ratio must be finite and positive";
+		this.fingerPadContactTimeConstantSec = fingerPadContactTimeConstantSec;
+		this.fingerPadContactDampingRatio = fingerPadContactDampingRatio;
 		this.supportStep = supportStep;
 		this.cylinderFamily = size == 25 ? "ISO6432" : "ISO15552";
 		this.cylinderBore = size;
@@ -78,6 +89,7 @@ class ParallelGripperSpec {
 			'contact finger ${this.fingerWidth} x ${this.fingerDepth} mm (assumed, replaceable)',
 			"grip force rated at 600 kPa; operating pressure comes from the connected air service", "300 mm/s flow-limited cylinder speed",
 			'finger-pad friction coefficient ${FINGER_PAD_FRICTION_COEFFICIENT} (assumed)',
+			'finger-pad contact time constant ${fingerPadContactTimeConstantSec} s, damping ratio ${fingerPadContactDampingRatio} (assumed simulation response)',
 			supportStep
 				? 'fingertip support step ${FINGER_SUPPORT_STEP_PROJECTION} mm reach (assumed)'
 				: "flat replaceable fingers, no support step"];
