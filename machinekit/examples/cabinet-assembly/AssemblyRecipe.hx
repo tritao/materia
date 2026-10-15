@@ -161,14 +161,23 @@ class AssemblyRecipe {
 
 /** One execution has one evidence domain; a walkthrough can never become a physical completion. */
 class AssemblyRun {
-	public final recipe:AssemblyRecipe;
+	/** A detached view; editing it cannot change this execution's acceptance rules. */
+	public var recipe(get,never):AssemblyRecipe;
+	final boundRecipe:AssemblyRecipe;
+	public final recipeSha256:String;
 	public final mode:String;
 	final records:Map<String, Array<AssemblyEvidence>> = [];
 
 	public function new(recipe:AssemblyRecipe, mode:String) {
 		if (["walkthrough", "simulation", "physical"].indexOf(mode) < 0) throw 'Unknown assembly run mode "$mode"';
-		this.recipe = recipe; this.mode = mode;
+		if (recipe == null) throw "Assembly run needs a validated recipe";
+		// Decode validates the entire graph and detaches all nested collections.
+		// Subsequent authoring edits belong to a new execution, never this one.
+		boundRecipe = AssemblyRecipe.decode(recipe.encode());
+		recipeSha256 = haxe.crypto.Sha256.encode(boundRecipe.encode());
+		this.mode = mode;
 	}
+	function get_recipe():AssemblyRecipe return AssemblyRecipe.decode(boundRecipe.encode());
 
 	public function ready():Array<AssemblyOperation> return [for (op in recipe.data.operations)
 		if (!records.exists(op.id) && prerequisitesMet(op)) op];
@@ -180,7 +189,7 @@ class AssemblyRun {
 
 	/** Validate the whole result before recording anything; failed checks leave the operation pending. */
 	public function complete(id:String, source:String, evidence:Array<AssemblyEvidence>):Void {
-		var op = recipe.operation(id);
+		var op = boundRecipe.operation(id);
 		if (source != mode) throw "Evidence domain does not match this assembly run";
 		if (records.exists(id)) throw 'Operation "$id" is already complete';
 		if (!prerequisitesMet(op)) throw 'Prerequisites for "$id" are incomplete';
@@ -203,25 +212,25 @@ class AssemblyRun {
 	static function within(value:Null<Float>, limit:Null<Float>):Bool
 		return value != null && limit != null && Math.isFinite(value) && value >= 0 && value <= limit;
 
-	public function finished():Bool return [for (id in records.keys()) id].length == recipe.data.operations.length;
+	public function finished():Bool return [for (id in records.keys()) id].length == boundRecipe.data.operations.length;
 
 	/** Rework invalidates every dependent acceptance record, including testing and final acceptance. */
 	public function invalidate(id:String):Array<String> {
-		recipe.operation(id);
+		boundRecipe.operation(id);
 		var affected = new Map<String, Bool>(); affected.set(id, true);
 		var changed = true;
 		while (changed) {
 			changed = false;
-			for (op in recipe.data.operations) if (!affected.exists(op.id)) for (prior in op.requires)
+			for (op in boundRecipe.data.operations) if (!affected.exists(op.id)) for (prior in op.requires)
 				if (affected.exists(prior)) {affected.set(op.id, true); changed = true; break;}
 		}
 		var removed:Array<String> = [];
-		for (op in recipe.ordered()) if (affected.exists(op.id) && records.exists(op.id)) {
+		for (op in boundRecipe.ordered()) if (affected.exists(op.id) && records.exists(op.id)) {
 			records.remove(op.id); removed.push(op.id);
 		}
 		return removed;
 	}
-	public function completed():Array<String> return [for (op in recipe.ordered()) if (records.exists(op.id)) op.id];
-	public function report():String return Json.stringify({version: 1, product: recipe.data.product, mode: mode,
+	public function completed():Array<String> return [for (op in boundRecipe.ordered()) if (records.exists(op.id)) op.id];
+	public function report():String return Json.stringify({version: 1, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
 		finished: finished(), completed: completed(), evidence: [for (id in completed()) {operationId: id, checks: records.get(id)}]}, null, "\t");
 }

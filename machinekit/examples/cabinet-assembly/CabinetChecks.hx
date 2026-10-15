@@ -29,6 +29,35 @@ class CabinetChecks {
 		var badTool = AssemblyRecipe.decode(recipe.encode());
 		badTool.operation("place-controller").tools.push("missing-tool");
 		rejects(() -> badTool.validate(), "Recipe must reject unknown tooling");
+		// Authoring and UI snapshots must not change a live run's prerequisites,
+		// tolerances or final acceptance after that execution has been bound.
+		var editable = AssemblyRecipe.decode(recipe.encode()), bound = new AssemblyRun(editable,"simulation");
+		var identity = bound.recipeSha256;
+		editable.operation("place-controller").requires.resize(0);
+		editable.operation("place-controller").checks[0].positionToleranceMm = 100;
+		bound.recipe.operation("place-controller").requires.resize(0);
+		var initialReady = bound.ready();
+		initialReady[0].requires.push("accept-product");
+		require(bound.ready().length == 1 && bound.ready()[0].id == "fixture-backplate",
+			"Editing a returned operation must not change readiness");
+		var boundPlace = recipe.operation("place-controller");
+		rejects(() -> bound.complete(boundPlace.id,"simulation",CabinetAssembly.demonstrationEvidence(boundPlace)),
+			"Edits to authoring or recipe views must not bypass execution prerequisites");
+		for (id in ["fixture-backplate","supports-controller"])
+			bound.complete(id,"simulation",CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
+		for (operation in bound.ready()) if (operation.id == boundPlace.id)
+			operation.checks[0].positionToleranceMm = 100;
+		bound.recipe.operation(boundPlace.id).checks[0].positionToleranceMm = 100;
+		var unacceptable = CabinetAssembly.demonstrationEvidence(boundPlace);
+		unacceptable[0].positionErrorMm = 0.51;
+		rejects(() -> bound.complete(boundPlace.id,"simulation",unacceptable),
+			"Edits to authoring and returned checks must not relax a live tolerance");
+		bound.complete(boundPlace.id,"simulation",CabinetAssembly.demonstrationEvidence(boundPlace));
+		editable.data.operations.resize(0); editable.data.product = "changed-product";
+		var boundReport:Dynamic = haxe.Json.parse(bound.report());
+		require(!bound.finished() && boundReport.product == recipe.data.product && boundReport.recipeSha256 == identity &&
+			identity == haxe.crypto.Sha256.encode(bound.recipe.encode()),
+			"Execution reports must retain the bound recipe and completion rules after authoring edits");
 		var run = new AssemblyRun(recipe, "simulation");
 		require(run.ready().length == 1 && run.ready()[0].id == "fixture-backplate", "Only fixture setup should initially be ready");
 		var place = recipe.operation("place-controller");
