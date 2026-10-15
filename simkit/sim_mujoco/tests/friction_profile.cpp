@@ -118,6 +118,17 @@ int main() {
     assert(std::abs(ten) < std::abs(one)/5);
     assert(std::abs(hundred) < std::abs(one)/50);
     const auto corrected = fixture(100,3), tighter = fixture(100,30,1e-12);
+    // Separate the iteration cap from early termination before choosing an
+    // expensive multi-contact profile: a tight tolerance need not require
+    // thirty full sweeps on an already-converged grasp.
+    const auto strict_one = fixture(100,1,1e-12);
+    const auto strict_three = fixture(100,3,1e-12);
+    const auto strict_five = fixture(100,5,1e-12);
+    const auto strict_eight = fixture(100,8,1e-12);
+    assert(std::abs(strict_one) < std::abs(hundred));
+    assert(std::abs(strict_three) < std::abs(hundred));
+    assert(std::abs(strict_five) < std::abs(hundred));
+    assert(std::abs(strict_eight) < std::abs(hundred));
     assert(std::abs(corrected) < std::abs(hundred)/5);
     assert(std::abs(tighter) < std::abs(corrected)/100);
     // Explicitly disabling NoSlip restores the original soft-friction response.
