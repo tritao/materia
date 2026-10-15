@@ -13,23 +13,31 @@ class DrilledCollision {
 			bores:Array<CollisionBore>, error:Float = 0.01):Array<Array<Float>> {
 		positive(width); positive(depth); interval(z0, z1); positive(error);
 		if (bores == null) throw "Drilled collision needs an explicit bore list";
-		var polygons:Array<Array<Point2>> = [[{x: -width / 2, y: -depth / 2}, {x: width / 2, y: -depth / 2},
-			{x: width / 2, y: depth / 2}, {x: -width / 2, y: depth / 2}]];
 		for (bore in bores) {
 			if (bore == null || !Math.isFinite(bore.x) || !Math.isFinite(bore.y)) throw "Invalid collision bore centre";
 			positive(bore.radius);
+		}
+		var polygons = boreCells(width,depth,bores);
+		for (bore in bores) {
 			var n = segments(bore.radius, error), hole = circle(bore.x, bore.y, bore.radius, n);
+			var centre:Point2 = {x:bore.x,y:bore.y};
 			var next:Array<Array<Point2>> = [];
 			for (polygon in polygons) {
 				if (!overlaps(polygon, bore)) {next.push(polygon); continue;}
-				// Partition P minus the convex hole into disjoint convex outside pieces.
+				// Do not fragment a cell which does not intersect the hole itself.
 				var inside = polygon;
 				for (i in 0...n) {
-					var a = hole[i], b = hole[(i + 1) % n];
-					var outside = clip(inside, a, b, false);
-					if (area(outside) > 1e-12) next.push(outside);
-					inside = clip(inside, a, b, true);
+					inside = clip(inside, hole[i], hole[(i+1)%n], true);
 					if (area(inside) <= 1e-12) break;
+				}
+				if (area(inside) <= 1e-12) {next.push(polygon); continue;}
+				// The angular wedges partition the cell; intersecting
+				// each with the outside of its hole edge gives convex pieces whose
+				// union removes exactly the same inscribed polygon as before.
+				for (i in 0...n) {
+					var a = hole[i], b = hole[(i + 1) % n];
+					var wedge = clip(clip(clip(polygon, centre, a, true), centre, b, false), a, b, false);
+					if (area(wedge) > 1e-12) next.push(wedge);
 				}
 			}
 			polygons = next;
@@ -41,6 +49,48 @@ class DrilledCollision {
 			else for (i in 1...polygon.length - 1) result.push(extrude([polygon[0], polygon[i], polygon[i + 1]], z0, z1));
 		}
 		if (result.length == 0) throw "Bores removed the entire collision plate";
+		return result;
+	}
+
+	/** Convex nearest-centre cells keep radial cuts away from neighbouring bores.
+	 * Every bore is subsequently subtracted from every intersecting cell, so this
+	 * partition does not assume that holes are separate or have equal radii. */
+	static function boreCells(width:Float, depth:Float, bores:Array<CollisionBore>):Array<Array<Point2>> {
+		var stock:Array<Point2> = [{x:-width/2,y:-depth/2},{x:width/2,y:-depth/2},
+			{x:width/2,y:depth/2},{x:-width/2,y:depth/2}];
+		if (bores.length == 0) return [stock];
+		var result:Array<Array<Point2>> = [];
+		for (i in 0...bores.length) {
+			var cell = stock, own = bores[i];
+			for (j in 0...bores.length) {
+				if (i == j) continue;
+				var other = bores[j];
+				if (own.x == other.x && own.y == other.y) {
+					if (j < i) {cell = []; break;}
+					continue;
+				}
+				var dx = other.x/2-own.x/2, dy = other.y/2-own.y/2;
+				var scale = Math.max(Math.abs(dx),Math.abs(dy));
+				if (!(scale > 0)) throw "Collision bore centres are too close to partition";
+				dx /= scale; dy /= scale;
+				var mx = own.x/2+other.x/2, my = own.y/2+other.y/2;
+				var clipped:Array<Point2> = [];
+				if (cell.length == 0) break;
+				var p = cell[cell.length-1], pd = dx*(mx-p.x)+dy*(my-p.y);
+				for (q in cell) {
+					var qd = dx*(mx-q.x)+dy*(my-q.y);
+					if ((pd >= 0) != (qd >= 0)) {
+						var t = pd/(pd-qd);
+						pushDistinct(clipped,{x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y)});
+					}
+					if (qd >= 0) pushDistinct(clipped,q);
+					p = q; pd = qd;
+				}
+				if (clipped.length > 1 && same(clipped[0],clipped[clipped.length-1])) clipped.pop();
+				cell = clipped;
+			}
+			if (area(cell) > 1e-12) result.push(cell);
+		}
 		return result;
 	}
 
