@@ -341,14 +341,13 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
         // numerical (one nanometre), not an engineering clearance or compliance.
         return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) < -1e-9;
     }
-    // Coal's convex collision fast path can miss contact made only by its
-    // swept-sphere radius. Its signed-distance query includes that radius.
-    const auto inflated_convex = [](const coal::CollisionObject *object) {
-        const auto *geometry = object->collisionGeometryPtr();
-        return geometry->getNodeType() == coal::GEOM_CONVEX &&
-            static_cast<const coal::ConvexBase *>(geometry)->getSweptSphereRadius() > 0.0;
+    // Coal's no-contact convex fast path can miss a sphere wholly inside a
+    // point hull, as well as contact made only by a swept-sphere radius.
+    // Signed distance accounts for both penetration and geometric inflation.
+    const auto convex = [](const coal::CollisionObject *object) {
+        return object->collisionGeometryPtr()->getNodeType() == coal::GEOM_CONVEX;
     };
-    if (pair.field || inflated_convex(pair.first) || inflated_convex(pair.second)) {
+    if (pair.field || convex(pair.first) || convex(pair.second)) {
         coal::DistanceRequest distance_request(false, true);
         coal::DistanceResult result;
         return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) <=
