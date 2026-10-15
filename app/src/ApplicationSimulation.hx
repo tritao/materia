@@ -402,6 +402,7 @@ class ApplicationSimulation {
         : new SimContactSurface(null, 0, 0, 0, SimContactFilter.PairsAndEnvironment);
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
+      var pendingSheets:Array<{record:materia.project.SceneArtifactSheet, object:SceneObjectData}> = [];
       createdSpace.session.beginTopologyUpdate();
       environmentTopologyOpen = true;
       for (object in environmentRecords) if ((object.collisionEnabled || object.dynamicBody) && !assemblyOwned.exists(object.id)) {
@@ -410,9 +411,8 @@ class ApplicationSimulation {
           if (object.id == "project:" + stock.occurrence) stock];
         if (authoredSheets.length > 0) {
           if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
-          var stock = new SimulatedSheetStock(authoredSheets[0], object, session, createdSpace.session, scene);
-          candidateSheets.push(stock);
-          candidateObjects.push({id: object.id, object: stock.sheet.root});
+          // Sheet stock builds its bodies in its own topology batches, after this one closes.
+          pendingSheets.push({record: authoredSheets[0], object: object});
           continue;
         }
         var centerX=object.x,centerY=object.y,centerZ=object.z;
@@ -468,6 +468,11 @@ class ApplicationSimulation {
       }
       environmentTopologyOpen = false;
       createdSpace.session.endTopologyUpdate();
+      for (pending in pendingSheets) {
+        var stock = new SimulatedSheetStock(pending.record, pending.object, session, createdSpace.session, scene);
+        candidateSheets.push(stock);
+        candidateObjects.push({id: pending.object.id, object: stock.sheet.root});
+      }
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {id: entry.id, object: entry.object}], candidate);
       if (control != null) { control.throwIfCancelled(); control.phase("Preparing programs and mission"); }
