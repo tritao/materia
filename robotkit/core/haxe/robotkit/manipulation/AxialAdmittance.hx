@@ -19,8 +19,8 @@ class AxialAdmittance {
   final massKg:Float;
   final dampingNsPerM:Float;
   final rate:Float;
-  final maxSpeedMps:Float;
-  final maxAccelerationMps2:Float;
+  public final maxSpeedMps:Float;
+  public final maxAccelerationMps2:Float;
   public var displacementM(default, null):Float = 0.0;
   public var velocityMps(default, null):Float = 0.0;
 
@@ -48,6 +48,10 @@ class AxialAdmittance {
     return t < 1e-4 ? seconds*seconds*(0.5-t/6+t*t/24-t*t*t/120) : (seconds-response(seconds))/rate;
   }
   static function clamp(value:Float, lower:Float, upper:Float):Float return Math.max(lower, Math.min(upper, value));
+
+  /** Independent zero-state controller with the same immutable tuning. */
+  public function fresh():AxialAdmittance return new AxialAdmittance(massKg, dampingNsPerM, targetForceN,
+    maxSpeedMps, maxAccelerationMps2, lowerM, upperM, maxStepSeconds);
 
   /** Invalid samples fail atomically; callers must stop motion rather than reusing the last result. */
   public function advance(measuredForceN:Float, seconds:Float):Void {

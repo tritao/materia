@@ -1,0 +1,110 @@
+import haxe.Int64;
+import motionkit.robot.AxialForceRunner;
+import motionkit.robot.ServoSession;
+import robotkit.manipulation.AxialAdmittance;
+import robotkit.runtime.SimulationHarness;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.core.RobotCommand;
+import robotkit.core.JointTarget;
+import robotkit.spatial.Vec3;
+
+/** Servo integration with an explicit synthetic elastic fixture; no contact-solver claims. */
+class AxialForceRunnerTests extends MotionKitTestSupport {
+  public function testRegulation():Void {
+    for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock"]) exercise(mode);
+  }
+  function exercise(mode:String):Void {
+    var fixture = buildContractArmFixture();
+    for (joint in fixture.model.joints) {joint.limits.velocity = 2.0; joint.limits.maxAcceleration = 4.0;}
+    var harness = new SimulationHarness(0.01);
+    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,new robotkit.profile.RobotProfile()));
+    var live = new SimulatedRobot("force-arm",runtime,fixture.model.name,
+      [for (link in fixture.model.links) link.name],[for (joint in fixture.model.joints) joint.name]);
+    var robot = new ForceClockRobot(live);
+    var tick = 0;
+    var start = [0.3,-0.8,1.1,-0.5,0.4,0.2];
+    live.submit(JointTargets([for (i in 0...6) JointTarget.position(i,start[i])],null));
+    for (_ in 0...300) harness.step(Int64.ofInt(tick++));
+    var session = new ServoSession(robot,fixture.arm);
+    try {
+      var initial = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
+      var axis = new Vec3(1,0,0), frozen = live.snapshot().sourceTimestampNs;
+      var prototype = new AxialAdmittance(0.5,100,2,0.002,0.02,-0.001,0.001,0.010001);
+      var feedback = () -> {
+        var snapshot = robot.snapshot();
+        var point = fixture.arm.tcpPose([for (i in 0...6) snapshot.positions.get(i)]).translation;
+        return {available:true, sourceClockId:snapshot.sourceClockId,
+          timeNs:mode == "stale" ? frozen : snapshot.sourceTimestampNs,
+          forceN:mode == "missing" || mode == "stall" ? 0.0 : Math.max(0,5000*point.sub(initial).dot(axis))};
+      };
+      if (mode == "regulate") {
+        throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.005,3.0,0.1,0.2,0.00005,0.0001,0.00005),
+          "Command validity must exceed the largest permitted sample interval");
+        throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.03,1e20,0.1,0.2,0.00005,0.0001,0.00005),
+          "Clock intervals must not overflow nanosecond conversion");
+        robot.unspecified = true;
+        throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005),
+          "Matching unspecified clocks cannot establish feedback freshness");
+        robot.unspecified = false;
+      }
+      var runner = new AxialForceRunner(session,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005);
+      var updates = 0;
+      while (!runner.stopped && updates < 600) {
+        if (mode == "cancel" && updates == 20) runner.cancel();
+        if (mode == "clock" && updates == 20) robot.changed = true;
+        if (mode == "stall" && updates == 30) {
+          for (_ in 0...80) harness.step(Int64.ofInt(tick++));
+          for (i in 0...6) check(Math.abs(live.snapshot().velocities.get(i)) < 1e-5,"A stalled force owner must expire and leave every joint at rest");
+          runner.cancel();
+        }
+        runner.update(); harness.step(Int64.ofInt(tick++)); updates++;
+      }
+      check(runner.stopped,'$mode: force owner must reach observed rest');
+      for (i in 0...6) check(Math.abs(live.snapshot().velocities.get(i)) < 1e-5,'$mode: completed handoff must leave measured rest');
+      check(prototype.displacementM == 0 && prototype.velocityMps == 0,"The runner must own a fresh controller rather than mutate caller tuning");
+      if (mode == "regulate") {
+        check(runner.completed() && runner.failure == null,'Force must converge before the deadline: ${runner.failure}');
+        check(runner.stableSeconds >= 0.2 && runner.observationCount > 20,"Acceptance needs sustained fresh observations");
+        near(cast runner.lastForceN,2,"Final measured load must remain in band after stopping",0.1);
+      } else {
+        check(!runner.completed() && runner.failure != null,'$mode: missing evidence or cancellation must never report success');
+        if (mode == "stale") check(runner.failure.indexOf("feedback") >= 0,"Repeated force timestamps must fail as feedback");
+        if (mode == "clock") check(runner.failure.indexOf("clock") >= 0,"A changed clock must invalidate the servo owner");
+      }
+      var position = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
+      for (_ in 0...20) harness.step(Int64.ofInt(tick++));
+      var after = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
+      check(after.sub(position).norm() < 1e-6,'$mode: stopped ownership must not leave creeping joint targets');
+      Sys.println('Axial force servo $mode: ${runner.completed() ? "accepted" : runner.failure}, $updates updates');
+    } catch (error:Dynamic) {session.dispose();harness.dispose();throw error;}
+    session.dispose(); harness.dispose();
+  }
+}
+
+private class ForceClockRobot implements robotkit.core.Robot {
+  final inner:robotkit.core.Robot;
+  public var changed:Bool = false;
+  public var unspecified:Bool = false;
+  public function new(inner:robotkit.core.Robot) this.inner = inner;
+  public function snapshot():robotkit.core.RobotSnapshot {
+    var s = inner.snapshot();
+    if (!changed && !unspecified) return s;
+    return new robotkit.core.RobotSnapshot(s.id,s.sourceSequence,s.sourceTimestampNs,s.positions.toArray(),s.velocities.toArray(),
+      s.efforts.toArray(),s.mode,s.faultCode,s.receivedTimestampNs,null,unspecified ? "unspecified" : "changed-clock",s.receivedClockId,s.safety,
+      s.trajectoryQueueDepth,s.trajectoryActive,s.trajectoryTimeNs,s.trajectoryDurationNs,s.trajectoryTag,s.trajectoryTagTimeNs,
+      s.sessionState,s.activePlanId,s.committedUntilNs,s.queueEndTimeNs,s.setpointPositions.toArray());
+  }
+  public function id():robotkit.core.RobotId return inner.id();
+  public function status():robotkit.core.RobotStatus return inner.status();
+  public function description():robotkit.core.RobotDescription return inner.description();
+  public function capabilities():robotkit.core.RobotCapabilities return inner.capabilities();
+  public function streams():robotkit.streams.SensorStreams return inner.streams();
+  public function events(afterOrdinal:Int64,max:Int):Array<robotkit.core.RobotEvent> return inner.events(afterOrdinal,max);
+  public function fault():Null<robotkit.core.RobotFault> return inner.fault();
+  public function submit(command:RobotCommand):Void inner.submit(command);
+  public function stop(mode:robotkit.core.StopMode):Void inner.stop(mode);
+  public function resetSafety():Void inner.resetSafety();
+  public function setChangeListener(listener:Null<robotkit.core.RobotId->Void>):Void inner.setChangeListener(listener);
+  public function close():Void inner.close();
+}

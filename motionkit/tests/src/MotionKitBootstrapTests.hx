@@ -2,6 +2,11 @@ import haxeon.test.Shards;
 
 class MotionKitBootstrapTests {
   public static function main():Void {
+    if (Sys.getEnv("MOTIONKIT_FORCE_ONLY") == "1") {
+      new AxialForceRunnerTests().testRegulation();
+      new KinematicsTests().testServoSession();
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_REACH_ONLY") == "1") { RevoluteReachBoundTests.main(); return; }
     if (Sys.getEnv("MOTIONKIT_SEEDS_ONLY") == "1") { CandidateSeedTests.main(); return; }
     if (Sys.getEnv("MOTIONKIT_HOMING_ONLY") == "1") { HomingTests.run(); return; }
@@ -191,6 +196,7 @@ class MotionKitBootstrapTests {
       {name: "kinematicsTests.testAxisKinematics", run: () -> kinematicsTests.testAxisKinematics(), weight: 0.05},
       {name: "kinematicsTests.testManipulatorServo", run: () -> kinematicsTests.testManipulatorServo(), weight: 0.05},
       {name: "kinematicsTests.testServoSession", run: () -> kinematicsTests.testServoSession(), weight: 0.1},
+      {name: "forceTests.testRegulation", run: () -> new AxialForceRunnerTests().testRegulation(), weight: 0.2},
       {name: "kinematicsTests.testServoPlans", run: () -> kinematicsTests.testServoPlans(), weight: 3.7},
       {name: "programTests.testCompiledManipulatorMotion", run: () -> programTests.testCompiledManipulatorMotion(), weight: 0.1},
       {name: "programTests.testManipulatorMotion", run: () -> programTests.testManipulatorMotion(), weight: 0.05},

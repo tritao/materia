@@ -23,6 +23,21 @@ axes. `motionkit-robot` provides `motionkit.robot.MotionSystem`,
 `motionkit.robot.MotionSystemBlueprint` and
 `motionkit.robot.MachineKitRobotCompiler` for RobotKit integration.
 
+`motionkit.robot.AxialForceRunner` regulates an opposing contact force along an
+authored press axis through `ServoSession`. It owns a fresh RobotKit
+`AxialAdmittance` controller, checks measured travel and lateral/orientation
+drift, and requires sustained load followed by observed rest and fresh final
+feedback. Commands expire on the robot clock. Repeated, stale or unavailable
+force observations prevent acceptance; an unidentified or changed clock
+invalidates ownership. The caller supplies collision clearance and independent
+load guards, owns tool outputs, and keeps updating through cancellation/braking
+before handing motion to another runner.
+
+Run `MOTIONKIT_FORCE_ONLY=1 ./haxeon/scripts/haxeon run --project
+motionkit/tests/haxeon.json` for the six-axis servo tests against a synthetic
+elastic fixture, failure/expiry cases and existing servo-session checks.
+Physical contact-solver and hardware validation are separate integration gates.
+
 MachineKit dimensions are authored in millimetres. The compiler converts them
 to RobotKit metres, places the logical zero at the axis's lower travel limit,
 and retains the motor and lead-screw identity on the compiled actuator. The
