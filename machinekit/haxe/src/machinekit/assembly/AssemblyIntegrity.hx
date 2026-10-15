@@ -30,6 +30,8 @@ typedef IntegrityOptions = {
 	 * touch, by a member that stands on the floor. When absent, the members no joint carries are the ground.
 	 */
 	@:optional var floorZ:Float;
+	/** Starting pose for support and rest interference; unspecified joints retain their authored defaults. */
+	@:optional var initialState:Map<String, Float>;
 	/** Joint states to sweep, replacing the default sampling (see `AssemblyIntegrity.sweepStates`). */
 	@:optional var sweepStates:Array<Map<String, Float>>;
 }
@@ -132,6 +134,7 @@ class AssemblyIntegrity {
 	final meshOverlapLimit:Float;
 	final floorZ:Null<Float>;
 	final requestedStates:Null<Array<Map<String, Float>>>;
+	final initialState:Null<Map<String, Float>>;
 	final diagnostics = new Diagnostics();
 	/** Pairs the model says mesh, keyed "a|b" both ways, with the volume each may share. */
 	final interfaces = new Map<String, Float>();
@@ -147,6 +150,7 @@ class AssemblyIntegrity {
 		meshOverlapLimit = options.meshOverlapLimit == null ? MESH_OVERLAP_LIMIT : options.meshOverlapLimit;
 		floorZ = options.floorZ;
 		requestedStates = options.sweepStates;
+		initialState = options.initialState;
 		for (member in flat.members) ids.push(member.id);
 		for (body in AssemblyBodies.of(definition)) for (id in body.occurrences) bodyOf.set(id, body.id);
 		for (record in flat.transmissions) switch record.source {
@@ -176,6 +180,7 @@ class AssemblyIntegrity {
 		var model = new AssemblyModel("mm");
 		assembly.addTo(model, "");
 		var state = new AssemblyState(model.definition("integrity"));
+		if (initialState != null) for (id => value in initialState) state.setJoint(id, value);
 		state.forwardKinematics();
 		// The driving joints at rest: movable tree joints no coupling drives (the state solves the others from them).
 		var coupled = new Map<String, Bool>();

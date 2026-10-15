@@ -20,6 +20,7 @@ class CobotArm extends MachineAssembly {
 	public final baseFlange:RobotFlange;
 	public final toolFlange:RobotFlange;
 	public final tool:Null<EndEffector>;
+	public final serviceX:Float;
 
 	public function new(cls:CobotClass, ?armTool:ArmTool) {
 		super();
@@ -35,18 +36,29 @@ class CobotArm extends MachineAssembly {
 		addMemberConnector("baseFlange", "moduleSeat", Solids.axial(0, 0, 0));
 		addMemberConnector("baseFlange", "floor", Solids.axial(0, 0, -baseFlange.thickness));
 		addComponent("joint1", modules[0]);
-		addMate("base-joint1", "fixed", "baseFlange", "moduleSeat", "joint1", "stator");
+		addComponent("baseSeat", new CobotFitSleeve("base pilot", baseFlange.pilotDiameter / 2,
+			modules[0].pocketDiameter / 2, 0, baseFlange.pilotHeight));
+		addMate("base-seat", "fixed", "baseFlange", "moduleSeat", "baseSeat", "mount");
+		addMate("base-joint1", "fixed", "baseSeat", "axis", "joint1", "stator");
 		for (i in 0...6) {
 			var nextRadius = i < 5 ? modules[i + 1].diameter / 2 : toolFlange.flangeDiameter / 2;
 			var d = reference.d[i] - (i == 5 ? toolFlange.thickness : 0);
 			var link:MachineComponent = i == 3 || i == 4
 				? new CobotWristLink(d, reference.alpha[i], modules[i], modules[i + 1])
 				: i == 5 ? new CobotToolLink(reference.d[i], modules[i], toolFlange)
-				: new CobotLink(reference.a[i], d, reference.alpha[i], modules[i], nextRadius);
+				: new CobotLink(reference.a[i], d, reference.alpha[i], modules[i], nextRadius,
+					i < 5 ? modules[i + 1].pocketDiameter / 2 : 0);
 			links.push(link);
 			var linkId = 'link${i + 1}', jointId = 'j${i + 1}', moduleId = 'joint${i + 1}';
 			addComponent(linkId, link);
-			addMateOnAxis(jointId, "revolute", moduleId, "rotor", linkId, "start",
+			var jointParent = moduleId, jointSeat = "rotor";
+			if (i >= 3) {
+				jointParent = 'wristBearing${i + 1}'; jointSeat = "axis";
+				var radius = CobotWristMount.hubRadius(modules[i]);
+				addComponent(jointParent, new CobotFitSleeve("wrist bearing", radius, radius + 0.2, -8.2, 0, "bronze"));
+				addMate('$jointParent-seat', "fixed", moduleId, "rotor", jointParent, "mount");
+			}
+			addMateOnAxis(jointId, "revolute", jointParent, jointSeat, linkId, "start",
 				{x: 0, y: 1, z: 0}, 0,
 				{lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null});
 			if (i < 5) {
@@ -69,11 +81,15 @@ class CobotArm extends MachineAssembly {
 			}
 			var gearboxId = 'gearbox${i + 1}';
 			addComponent(gearboxId, modules[i].gearbox);
-			addMate('$gearboxId-mount', "fixed", moduleId, "gearheadSeat", gearboxId, "input");
+			var seatId = 'gearboxSeat${i + 1}';
+			addComponent(seatId, new CobotFitSleeve("gearhead", modules[i].gearbox.diameter / 2,
+				modules[i].pocketDiameter / 2, 0, Math.min(10, modules[i].gearbox.length)));
+			addMate('$seatId-mount', "fixed", moduleId, "gearheadSeat", seatId, "mount");
+			addMate('$gearboxId-mount', "fixed", seatId, "axis", gearboxId, "input");
 		}
 		// The supply and drives are offboard service hardware. Put them beyond
 		// the published arm reach, rather than in the robot's swept workspace.
-		var serviceX = reference.reach + 2 * baseFlange.flangeDiameter;
+		serviceX = reference.reach + 2 * baseFlange.flangeDiameter;
 		addComponent("powerSupply", new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(150), 6, 240, 120, 100, 6000), AssemblyFrames.translation(serviceX, -180, 0));
 		for (i in 0...6) {
 			var driverId = 'driver${i + 1}', moduleId = 'joint${i + 1}', jointId = 'j${i + 1}';
@@ -98,7 +114,8 @@ class CobotArm extends MachineAssembly {
 		var mass = baseFlange.massProperties().mass + toolFlange.massProperties().mass;
 		for (module in modules) mass += module.massProperties().mass + module.gearbox.massProperties().mass;
 		for (link in links) mass += link.massProperties().mass;
-		for (entry in components()) if (StringTools.startsWith(entry.id, "wristBolt") || StringTools.startsWith(entry.id, "wristRotor"))
+		for (entry in components()) if (StringTools.startsWith(entry.id, "wristBolt") || StringTools.startsWith(entry.id, "wristRotor") ||
+			StringTools.startsWith(entry.id, "wristBearing") || StringTools.startsWith(entry.id, "gearboxSeat") || entry.id == "baseSeat")
 			mass += entry.component.massProperties().mass;
 		return mass;
 	}

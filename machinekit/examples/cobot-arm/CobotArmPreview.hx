@@ -104,10 +104,10 @@ class CobotArmChecks {
 			throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
 		var mass = arm.armMass();
 		var checkedMass = switch cls {
-			case Reach500: 15.026405673873528;
-			case Reach850: 21.47042990709948;
-			case Reach900: 36.89230654642542;
-			case Reach1300: 37.229415761171815;
+			case Reach500: 15.070816418916605;
+			case Reach850: 21.577064657295974;
+			case Reach900: 37.022048719859086;
+			case Reach1300: 37.35915793460715;
 		};
 		if (!Math.isFinite(mass) || Math.abs(mass - checkedMass) > 0.02)
 			throw '${arm.reference.designation} assembled mass $mass kg differs from its checked assumed assembly mass $checkedMass kg';

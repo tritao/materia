@@ -6,12 +6,18 @@
 	"entry": "BendingControllers",
 	"sources": [
 		"BendingControllers.hx",
+		"BendingSupportTable.hx",
 		"BendingPartPlan.hx",
 		"BendingVacuumTool.hx",
 		"BendingCellMotion.hx",
 		"BendingToolGripCheck.hx",
 		"BendingGripCheckFactory.hx",
 		"PressBrake.hx",
+		"PressFrame.hx",
+		"PressCabinet.hx",
+		"PressGaugeLift.hx",
+		"PressNutBracket.hx",
+		"PressMotorPlate.hx",
 		"../machine-tending/TendingCellRiser.hx",
 		"PressBrakeControlSettings.hx"
 	],

@@ -22,18 +22,23 @@ class BendingHandlingReach {
 			if (StringTools.startsWith(member.id, "arm/") || member.id == "blank" || !member.component.hasGeometry()) continue;
 			var frame = poses.get(member.id);
 			if (frame == null) throw 'Cell fixture "${member.id}" has no solved pose';
-			var part = member.component.geometry();
-			try {
-				var mesh = part.shape.tessellate(0.1);
-				var hull = cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1, mesh.linearDeflection);
-				var vertices = [for (value in hull.vertices) value * 0.001];
-				var pose = rootFromPress.compose(new Transform3(new Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
-					new Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
-				var fixed = result.addFixed(member.id, new collisionkit.CollisionPose(pose.translation.x, pose.translation.y,
-					pose.translation.z, pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w),
-					collisionkit.CollisionGeometry.Convex(vertices), 1, 0.0, "complete authored fixture");
-			} catch (failure:Dynamic) { part.close(); throw failure; }
-			part.close();
+			var pose = rootFromPress.compose(new Transform3(new Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
+				new Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
+			var authored = machinekit.component.CollisionHullFacet.of(member.component);
+			var hulls:Array<Array<Float>> = [];
+			if (authored != null) hulls = authored.hulls;
+			else {
+				var part = member.component.geometry();
+				try {
+					var mesh = part.shape.tessellate(0.1);
+					hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1, mesh.linearDeflection).vertices);
+				} catch (failure:Dynamic) { part.close(); throw failure; }
+				part.close();
+			}
+			for (i in 0...hulls.length) result.addFixed(hulls.length == 1 ? member.id : member.id + '/piece-$i',
+				new collisionkit.CollisionPose(pose.translation.x, pose.translation.y, pose.translation.z,
+					pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w),
+				collisionkit.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0, "complete authored fixture");
 		}
 		return result;
 	}

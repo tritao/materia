@@ -20,14 +20,17 @@ follow their measured geometry, and reset restores flat stock while retaining it
 The blank starts side A up. Automatic pickup, registration and bending are still under development.
 
 - `Y1` is downward ram travel, 0–100 mm. The torsion bar couples `Y2 = Y1`.
-- `depth` positions the independent mechanical depth stop, 0–100 mm downward.
+- `depth` positions the independently guided mechanical depth stop, 0–100 mm downward.
 - `X` is backgauge distance behind the punch line, 0–500 mm.
 - `R` raises the fingers from the lowest installed die top, 0–120 mm.
 
 The default tooling is a 150 mm straight punch row over a 200 mm V12 die row.
 `PressBrake` also accepts a typed `ToolLayout`; holders derive their height from
 the installed punch and die heights, preserving an assumed 80 mm open tool gap.
-That gap leaves 20 mm of penetration within the nominal ram stroke.
+The cylinders have 100 mm rated stroke. Installed tooling does not permit every
+combination of ram and backgauge coordinates: full ram travel can drive the punch
+through the die, and raised fingers at X = 0 can strike the punch holder.
+The planner checks operating strokes; service travel is checked without tooling.
 
 `PressGeometry.of(press)` rebuilds planning dimensions from connector poses,
 part bounds and joint limits. Cylinder bodies, moving rods, frame envelopes,
@@ -39,7 +42,7 @@ torque-speed curves are unchanged. Frame and demo envelope checks do not rate th
 bend sequence. Tool contact and bend-order collisions are checked by the later
 single-bend and sequence-planning steps.
 
-Both ram cylinders are bound to their existing guide joints through a shared
+Both ram cylinders drive joints between their barrels and moving rods through a shared
 closed-centre valve block. Its pressure feed and tank return, and each cylinder's
 A/B hoses through two distribution blocks, are assembly service connections included in the BOM. Regulated
 pressure is derived from the two 160 mm bore areas to limit their combined
@@ -50,6 +53,9 @@ The reference flow setup is 80/8/70 mm/s approach/working/return, changing at
 clearance. `PressBrake` accepts a `CylinderPhaseSpeeds` for other setups; it
 never infers thickness. Agreeing valve coils close the centre.
 
-Physical switches and the scripted demonstration stroke remain in SM8b. The
-editor exposes nominal mechanical travel, including positions beyond a safe
-installed-tool stroke; it does not execute a bending cycle.
+The frame is one welded C-frame with a vertical bed plate, ram guide pads and
+rear gauge beams, service platform and depth-stop columns. The hydraulic
+tank carries its pump, motor and valve; the electrical cabinet carries two trays
+for the supply and amplifiers. Curtains sit on welded side brackets. Named seats
+locate the parts. Generic assembly integrity checks support, material interference
+and sampled press travel in the standalone press and assembled cell.

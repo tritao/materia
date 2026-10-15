@@ -52,41 +52,64 @@ class PressBlock extends MachineComponent {
 	override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(Part.box(width, depth, height), "body");
 }
 
-/** Side plate with its throat open toward -Y; the punch line is y=0. */
-class PressSideFrame extends MachineComponent {
-	static inline var depth:Float = 600;
-	static inline var rearOffset:Float = 200;
-	static inline var height:Float = 1600;
-	public final thickness:Float;
-	public final throat:Float;
-	public final bedHeight:Float;
-	public final openHeight:Float;
-	public function new(thickness:Float, throat:Float, bedHeight:Float, openHeight:Float) {
-		for (value in [thickness, throat, bedHeight, openHeight])
-			if (!Math.isFinite(value) || value <= 0) throw "Invalid press side-frame dimensions";
-		if (throat >= rearOffset + depth / 2 || bedHeight + openHeight >= height) throw "Press side-frame opening consumes its rear or upper web";
-		super('PRESS-SIDE-FRAME-${Dimension.format(thickness)}-${Dimension.format(throat)}-${Dimension.format(bedHeight)}-${Dimension.format(openHeight)}',
-			"Assumed WC67Y-style side plate", "steel", true);
-		this.thickness = thickness; this.throat = throat; this.bedHeight = bedHeight; this.openHeight = openHeight;
-		addConnector("mount", Mount, Solids.axial(0, 0, 0));
-		addConnector("throat", Face, Solids.axial(0, throat, bedHeight));
+/** X beam and the two uprights carrying the lift rails. */
+class PressGaugeCarriage extends PressBlock {
+	final boxes:Array<{name:String, bounds:Array<Float>}> = [];
+	public function new() {
+		super("Backgauge carriage", 800, 80, 60);
+		box("beam", 800, 80, 60, 0, 0, 0);
+		box("lift-drive-web", 20, 20, 10, 390, -20, -10);
+		box("lift-drive-tray", 90, 10, 10, 445, -25, -10);
+		box("lift-drive-post", 60, 20, 387.5, 450, -20, 0);
+		for (end in 0...2) box(end == 0 ? "lift-near-pad" : "lift-far-pad", 60, 5, end == 0 ? 25 : 20,
+			450, -7.5, end == 0 ? 2.5 : 367.5);
+		for (side in [-1, 1]) box(side < 0 ? "left-upright" : "right-upright", 40, 40, 210, side * 200, 20, 60);
+		addFacet(machinekit.component.CollisionHullFacet.fromBoxes([for (box in boxes) box.bounds]));
+		addConnector("liftMotorPlate", Mount, atFrame(450, -20, -5));
+		for (end in 0...2) addConnector(end == 0 ? "liftNearSupport" : "liftFarSupport", Mount,
+			AssemblyFrames.compose(atFrame(450, 20, end == 0 ? 15 : 377.5), ScrewSupportUnit.bk12().connector("mount").frame));
+		var railRotation = machinekit.assembly.AxisBuilder.orient(0, 0, 0, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
+		var liftRotation:AssemblyFrame = {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 1, qw: 0};
+		for (side in [-1, 1]) {
+			var name = side < 0 ? "Left" : "Right";
+			addConnector('block$name', Mount, AssemblyFrames.compose(atFrame(side * 200, 0, 0), railRotation));
+			addConnector('liftRail$name', Mount, AssemblyFrames.compose(atFrame(side * 200, 0, 70), liftRotation));
+		}
+		addConnector("nutBracket", Mount, AssemblyFrames.compose(atFrame(0, 40, -25), railRotation));
 	}
-	override public function hasGeometry():Bool return true;
-	/** Exact boxes preserve the same open throat cut from the CAD side plate. */
-	public function collisionBoxes():Array<PressEnvelope> {
-		var left = -thickness / 2, right = thickness / 2;
-		var front = rearOffset - depth / 2, rear = rearOffset + depth / 2;
-		return [new PressEnvelope(left, front, 0, right, throat, bedHeight),
-			new PressEnvelope(left, throat, 0, right, rear, height),
-			new PressEnvelope(left, front, bedHeight + openHeight, right, throat, height)];
-	}
+	function box(name:String, width:Float, depth:Float, height:Float, x:Float, y:Float, z:Float):Void
+		boxes.push({name: name, bounds: [x - width / 2, y - depth / 2, z, x + width / 2, y + depth / 2, z + height]});
+	static function atFrame(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.translation(x, y, z);
 	override public function geometry(detail:ComponentDetail = Preview):Part
 		return Solids.building([], parts -> {
-			parts.push(Solids.named(Part.box(thickness, depth, height).translated(new Vector(0, rearOffset, 0)), "side-plate"));
-			parts.push(Solids.named(Part.box(thickness + 2, throat + 101, openHeight)
-				.translated(new Vector(0, (throat - 101) / 2, bedHeight)), "throat-opening"));
-			return Solids.cut(parts[0], [parts[1]]);
+			for (box in boxes) {
+				var b = box.bounds;
+				parts.push(Solids.named(Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2])
+					.translated(new Vector((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2])), box.name));
+			}
+			return Solids.union(parts);
 		});
+}
+
+/** Reservoir with the mounting seats of this reference hydraulic power unit. */
+class PressHydraulicSupply extends HydraulicSupply {
+	public function new(pressure:Float) {
+		super(pressure);
+		addConnector("valve", Mount, Solids.axial(0, 0, 200));
+		addConnector("pump", Mount, Solids.axial(0, 60, 200));
+		addConnector("motor", Mount, Solids.axial(60, 60, 200));
+	}
+	override public function componentType():Null<machinekit.component.ComponentType> return null;
+}
+
+/** Valve-block cover has two distribution-block seats. */
+class PressHydraulicValve extends HydraulicValve {
+	public function new() {
+		super();
+		addConnector("distributionA", Mount, Solids.axial(-30, 0, 60));
+		addConnector("distributionB", Mount, Solids.axial(30, 0, 60));
+	}
+	override public function componentType():Null<machinekit.component.ComponentType> return null;
 }
 
 /** Reference light-curtain receiver envelope and its clear-field signal. No safety rating is inferred. */
@@ -142,24 +165,24 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	public function pressCapacityN():Float return capacityN;
 	public function pressToolLayout():ToolLayout return toolLayout;
 	public function pressGeometryDatums():PressGeometryDatums return {
-		bed: "bed", ram: "ram", throat: "frameLeft", fingers: ["fingerLeft", "fingerRight"],
+		bed: "bed", ram: "ram", throat: "bed", fingers: ["fingerLeft", "fingerRight"],
 		ramJoint: "Y1", depthJoint: "depth", gaugeXJoint: "X", gaugeRJoint: withR ? "R" : null,
 		topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"], tools: toolDatums.copy(),
-		frames: [for (volume in frameVolumes) {member: volume.member, boxes: volume.boxes.copy()}], fixedMembers: ["bed", "supportLeft", "supportRight"],
+		frames: [for (volume in frameVolumes) {member: volume.member, boxes: volume.boxes.copy()}], fixedMembers: ["supportLeft", "supportRight"],
 		ramMembers: ["guideLeft", "guideRight", "ramBracketLeft", "ramBracketRight", "torsionBar"].concat(toolClampMembers),
-		gaugeXMembers: ["gaugeX"], gaugeXRMembers: withR ? ["gaugeR"] : []
+		gaugeXMembers: withR ? ["gaugeX"] : ["gaugeX", "gaugeFixed"], gaugeXRMembers: withR ? ["gaugeR"] : []
 	};
 
-	public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds, fingerHalfSpacing:Float = 300) {
+	public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds, fingerHalfSpacing:Float = 300, installedTooling:Bool = true) {
 		super();
 		this.withR = withR;
 		if (!Math.isFinite(fingerHalfSpacing) || fingerHalfSpacing <= GaugeFinger.WIDTH_MM / 2
 			|| fingerHalfSpacing > (gaugeWidth - GaugeFinger.WIDTH_MM) / 2)
 			throw "Manual finger spacing must separate both fingers and keep them on the backgauge carrier";
 		this.fingerHalfSpacing = fingerHalfSpacing;
-		cylinder = new HydraulicCylinder(160, 100, stroke);
+		cylinder = new HydraulicCylinder(160, 100, STROKE_MM);
 		phaseSpeeds = phases == null ? referencePhaseSpeeds() : phases;
-		if (Math.abs(phaseSpeeds.stroke - stroke) > 1e-6) throw "Press flow setup must match the ram stroke";
+		if (Math.abs(phaseSpeeds.stroke - STROKE_MM) > 1e-6) throw "Press flow setup must match the ram stroke";
 		supplyPressurePa = capacityN / (2 * cylinder.pistonArea());
 		var punch = ToolingCatalogue.straight(), die = ToolingCatalogue.dies()[1];
 		var punchRow = new ToolRow([new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)], [0]);
@@ -169,36 +192,34 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		var minimumDie = Math.POSITIVE_INFINITY;
 		for (station in toolLayout.stations()) minimumDie = Math.min(minimumDie, machinekit.pressbrake.ToolProfiles.height(station.dies.profile));
 		gaugeBaseHeight = bedHeight + minimumDie;
-		place("bed", new PressBlock("Press bed", bedLength, 180, 200), at(0, 0, bedHeight - 200));
-		addMemberConnector("bed", "left", at(-bedLength / 2, 0, 200));
-		addMemberConnector("bed", "right", at(bedLength / 2, 0, 200));
+		var frame = new PressFrame();
+		place("bed", frame, at(0, 0, 0));
+		frameVolumes.push({member: "bed", boxes: frame.collisionBoxes()});
 		for (side in [-1, 1]) {
-			var name = side < 0 ? "Left" : "Right", guide = 'guide$name';
-			var x = side * (bedLength / 2 + 25);
-			var frame = new PressSideFrame(50, throat, bedHeight, openHeight);
-			frameVolumes.push({member: 'frame$name', boxes: frame.collisionBoxes()});
-			fixed('frame$name', frame, at(x, 0, 0), "bed");
-			slide(side < 0 ? "Y1" : "Y2", guide, new PressBlock("Ram guide", 40, 100, 160),
-				at(x, -160, bedHeight + openHeight), 'frame$name', {x: 0, y: 0, z: -1}, stroke, at(side * 650, 0, bedHeight + openHeight + 220));
-			setJointStop(side < 0 ? "Y1" : "Y2", ramStopResponse());
-			fixed('scale$name', new LinearScale(stroke + 40, 1000),
-				at(x, 180, bedHeight + openHeight - stroke), 'frame$name');
-			addEncoder('ram$name', side < 0 ? "Y1" : "Y2", 'scale$name');
-			var tip = bedHeight + openHeight + 220;
-			var bodyPose:AssemblyFrame = {x: side * 650, y: 0, z: tip + cylinder.bodyLength + cylinder.stemLength,
-				qx: 1, qy: 0, qz: 0, qw: 0};
-			fixed('cylinder$name', side < 0 ? cylinder : new HydraulicCylinder(160, 100, stroke), bodyPose, 'frame$name');
-			fixed('rod$name', cylinder.movingRod(), {x: side * 650, y: 0, z: tip, qx: 1, qy: 0, qz: 0, qw: 0}, guide);
+			var name = side < 0 ? "Left" : "Right", joint = side < 0 ? "Y1" : "Y2";
+			mounted('cylinder$name', side < 0 ? cylinder : new HydraulicCylinder(160, 100, STROKE_MM),
+				"mount", "bed", 'cylinder$name');
+			var rod = cylinder.movingRod();
+			place('rod$name', rod, AssemblyFrames.compose(pose('cylinder$name'), at(0, 0, cylinder.bodyLength + cylinder.stemLength)));
+			addMateOnAxis(joint, "prismatic", 'cylinder$name', "extension", 'rod$name', "mount",
+				{x: 0, y: 1, z: 0}, 0, {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: 1});
+			setJointStop(joint, ramStopResponse());
+			mounted('scale$name', new LinearScale(stroke + 40, 1000), "mount", "bed", 'scale$name');
+			addEncoder('ram$name', joint, 'scale$name');
 		}
 		addCoupling("torsion-bar", "Y1", "Y2", 1);
-		fixed("hydraulicSupply", new HydraulicSupply(supplyPressurePa), at(500, 350, 500), "bed");
-		fixed("ramValve", new HydraulicValve(), at(500, 350, 740), "bed");
+		var supply = new PressHydraulicSupply(supplyPressurePa);
+		mounted("hydraulicSupply", supply, "mount", "bed", "hydraulicSupply");
+		mounted("hydraulicPump", new PressBlock("Assumed hydraulic pump envelope", 60, 60, 60), "mount", "hydraulicSupply", "pump");
+		mounted("hydraulicMotor", new PressBlock("Assumed hydraulic pump motor envelope", 60, 60, 60), "mount", "hydraulicSupply", "motor");
+		var valve = new PressHydraulicValve();
+		mounted("ramValve", valve, "mount", "hydraulicSupply", "valve");
 		var hose:machinekit.component.BomItem = {partNumber: "ASSUMED-HYDRAULIC-G1/2-HOSE",
 			description: "Assumed G1/2 hydraulic hose assembly", quantity: 1, material: null};
 		connectPorts("hydraulic-feed", "hydraulicSupply", "P", "ramValve", "P", hose);
 		connectPorts("hydraulic-return", "ramValve", "T", "hydraulicSupply", "T", hose);
 		for (chamber in ["A", "B"]) {
-			fixed('ramDistribution$chamber', new FluidManifold(Hydraulic, 2), at(chamber == "A" ? 400 : 650, 350, 740), "bed");
+			mounted('ramDistribution$chamber', new FluidManifold(Hydraulic, 2), "mount", "ramValve", 'distribution$chamber');
 			connectPorts('ramDistribution$chamber-feed', "ramValve", chamber, 'ramDistribution$chamber', "input", hose);
 		}
 		for (side in [-1, 1]) {
@@ -214,60 +235,93 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 			velocity: null, effort: null}, 0.1);
 		addSwitch("ram-bottom", "Y1", {lower: stroke - 0.1, upper: stroke + 0.1,
 			velocity: null, effort: null}, 0.1);
-		fixed("ram", new PressBlock("Ram beam", bedLength, 100, 220), at(0, 0, bedHeight + openHeight), "guideLeft");
-		for (side in [-1, 1]) fixed(side < 0 ? "ramBracketLeft" : "ramBracketRight",
-			new PressBlock("Ram guide bracket", 160, 180, 80), at(side * 750, -80, bedHeight + openHeight + 80), "ram");
-		// The torsion-bar coupling owns the equality of both guide coordinates. Adding
-		// the same relation as a rigid closure would incorrectly introduce a solved input.
-		addMemberConnector("ram", "tool-mount", at(0, 0, 0));
-		fixed("torsionBar", new PressBlock("Torsion bar", bedLength + 50, 30, 30), at(0, -160, bedHeight + openHeight + 100), "ram");
-		installTools();
+		var ram = new PressBlock("Ram beam", bedLength - 50, 50, 220);
+		ram.addConnector("cylinderLeft", Mount, AssemblyFrames.compose(at(-650, 0, 220),
+			AssemblyFrames.compose({x: 0, y: 0, z: 0, qx: 1, qy: 0, qz: 0, qw: 0}, Solids.axial(0, 0, 0))));
+		mounted("ram", ram, "cylinderLeft", "rodLeft", "mount");
 		for (side in [-1, 1]) {
-			fixed(side < 0 ? "supportLeft" : "supportRight", new PressBlock("Front sheet support", 80, 300, 20),
-				at(side * 450, -240, bedHeight - 20), "bed");
-			fixed(side < 0 ? "curtainLeft" : "curtainRight", new PressLightCurtain(), at(side * 900, -300, 600), "bed");
+			var name = side < 0 ? "Left" : "Right";
+			var guide = new PressBlock("Ram guide", 40, 25, 200);
+			guide.addConnector("rear", Mount, at(0, 12.5, 0));
+			guide.addConnector("front", Mount, at(0, -12.5, 0));
+			ram.addConnector('guide$name', Mount, at(side * 755, -25, 30));
+			mounted('guide$name', guide, "rear", "ram", 'guide$name');
+			var bracket = new PressBlock('Ram torsion bracket $name', 40, 25, 200);
+			bracket.addConnector("rear", Mount, at(0, 12.5, 0));
+			bracket.addConnector("bar", Mount, at(-side * 20, 0, 180));
+			mounted('ramBracket$name', bracket, "rear", 'guide$name', "front");
+		}
+		// Both rods travel together; their ram seats remain coincident throughout the stroke.
+		addMemberConnector("ram", "tool-mount", at(0, 0, 0));
+		var bar = new PressBlock("Torsion bar", 1470, 20, 20);
+		bar.addConnector("left", Mount, at(-735, 0, 0));
+		mounted("torsionBar", bar, "left", "ramBracketLeft", "bar");
+		if (installedTooling) installTools();
+		for (side in [-1, 1]) {
+			var name = side < 0 ? "Left" : "Right";
+			var support = new PressBlock("Front sheet support", 80, 300, 20);
+			support.addConnector("rear", Mount, at(0, 150, 0));
+			mounted('support$name', support, "rear", "bed", 'support$name');
+			mounted('curtain$name', new PressLightCurtain(), "mount", "bed", 'curtain$name');
 		}
 		// Assumed 48 V bus covers simultaneous peak servo demand and a 1.5 kW braking shunt.
-		fixed("power", new PowerSupply(ServoMotor.LOW_VOLTAGE_BUS, new machinekit.power.DcCurrent(30), 3, 120, 60, 30, 1500), at(0, 420, 500), "bed");
-		// The stop is independent of the ram. Its face descends by the commanded stopping travel.
-		slide("depth", "depthStop", new PressBlock("Mechanical depth stop", 100, 80, 40),
-			at(0, 300, bedHeight + openHeight), "bed", {x: 0, y: 0, z: -1}, stroke);
-		servoScrew("depth", "depthStop", "depth", new BallScrew(300), at(0, 300, bedHeight + openHeight - 180),
-			at(0, 300, bedHeight + openHeight - 20), {x: 0, y: 0, z: -1}, {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-50W", 1);
-		slide("X", "gaugeX", new PressBlock("Backgauge carriage", gaugeWidth, 80, 60), at(0, 0, 660), "bed", {x: 0, y: 1, z: 0}, gaugeTravel);
+		mounted("cabinet", new PressCabinet(), "mount", "bed", "cabinet");
+		mounted("power", new PowerSupply(ServoMotor.LOW_VOLTAGE_BUS, new machinekit.power.DcCurrent(30), 3, 120, 60, 30, 1500),
+			"mount", "cabinet", "power");
+		// The depth stop slides on a real rail hung from the upper crossmember.
+		mounted("depthRail", LinearRail.metric("MGN12C", 300), "base", "bed", "depthRail");
+		addMemberConnector("depthRail", "block-start", Solids.axial(0, 0, 140));
+		place("depthBlock", LinearRailBlock.metric("MGN12C"), AssemblyFrames.compose(pose("depthRail"), at(0, 0, 140)));
+		addMateOnAxis("depth", "prismatic", "depthRail", "block-start", "depthBlock", "rail",
+			{x: 0, y: -1, z: 0}, 0, {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: 1});
+		var stop = new PressBlock("Mechanical depth stop", 100, 80, 40);
+		stop.addConnector("block", Mount, {x: 0, y: 40, z: 20, qx: 0, qy: 0, qz: 1, qw: 0});
+		stop.addConnector("nutBracket", Mount, at(90, 0, 40));
+		mounted("depthStop", stop, "block", "depthBlock", "top");
+		servoScrew("depth", "depthStop", "depth", new BallScrew(300), at(730, 447, 940),
+			{x: 0, y: 0, z: -1}, {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-50W", 1);
+		var carriage = new PressGaugeCarriage();
 		for (side in [-1, 1]) {
-			var name = side < 0 ? "Left" : "Right", block = LinearRailBlock.metric("MGN12C");
-			var railZ = 660 - (block.spec.blockHeight - block.spec.railHeight);
-			var rotation = Math.PI / 4;
-			var railPose:AssemblyFrame = {x: side * 200, y: 600, z: railZ, qx: Math.sin(rotation), qy: 0, qz: 0, qw: Math.cos(rotation)};
-			fixed('gaugeRail$name', LinearRail.metric("MGN12C", 650), railPose, "bed");
-			fixed('gaugeBlock$name', block, {x: side * 200, y: 0, z: railZ,
-				qx: railPose.qx, qy: 0, qz: 0, qw: railPose.qw}, "gaugeX");
+			var name = side < 0 ? "Left" : "Right";
+			mounted('gaugeRail$name', LinearRail.metric("MGN12C", 650), "base", "bed", 'gaugeRail$name');
 		}
-		var alongY:AssemblyFrame = {x: 0, y: -70, z: 640, qx: -Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)};
-		var nutY:AssemblyFrame = {x: 0, y: 10, z: 640, qx: alongY.qx, qy: 0, qz: 0, qw: alongY.qw};
-		servoScrew("X", "gaugeX", "gaugeX", new BallScrew(650), alongY, nutY,
+		var block = LinearRailBlock.metric("MGN12C");
+		addMemberConnector("gaugeRailLeft", "block-start", Solids.axial(0, 0, 80));
+		place("gaugeBlockLeft", block, AssemblyFrames.compose(pose("gaugeRailLeft"), at(0, 0, 80)));
+		addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail",
+			{x: 0, y: 1, z: 0}, 0, {lower: 0, upper: gaugeTravel, velocity: null, effort: null, overtravel: 1});
+		mounted("gaugeX", carriage, "blockLeft", "gaugeBlockLeft", "top");
+		mounted("gaugeBlockRight", LinearRailBlock.metric("MGN12C"), "top", "gaugeX", "blockRight");
+		var alongY = machinekit.assembly.AxisBuilder.orient(0, 180, 635, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
+
+		servoScrew("X", "gaugeX", "gaugeX", new BallScrew(650), alongY,
 			{x: 0, y: 1, z: 0}, {x: 0, y: 1, z: 0}, "GENERIC-LV-SERVO-200W", 2);
-		var gaugeParent = "gaugeX";
-		if (withR) {
-			slide("R", "gaugeR", new PressBlock("Backgauge lift", gaugeWidth, 40, 40), at(0, 40, gaugeBaseHeight - 40),
-				"gaugeX", {x: 0, y: 0, z: 1}, gaugeRTravel);
-			for (side in [-1, 1]) {
-				var name = side < 0 ? "Left" : "Right";
-				fixed('gaugeRRail$name', LinearRail.metric("MGN12C", 250), at(side * 200, 40, 730), "gaugeX");
-				fixed('gaugeRBlock$name', LinearRailBlock.metric("MGN12C"), at(side * 200, 40, gaugeBaseHeight - 50), "gaugeR");
-			}
-			servoScrew("R", "gaugeR", "gaugeR", new BallScrew(300), at(0, 60, gaugeBaseHeight - 130), at(0, 60, gaugeBaseHeight - 30),
-				{x: 0, y: 0, z: 1}, {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-100W", 3, "gaugeX");
-			gaugeParent = "gaugeR";
+		var gaugeParent = withR ? "gaugeR" : "gaugeFixed";
+		var lift = new PressGaugeLift(fingerHalfSpacing);
+		for (side in [-1, 1]) {
+			var name = side < 0 ? "Left" : "Right";
+			mounted('gaugeRRail$name', LinearRail.metric("MGN12C", 300), "base", "gaugeX", 'liftRail$name');
 		}
+		addMemberConnector("gaugeRRailLeft", "lift-start", Solids.axial(0, 0, gaugeBaseHeight - 750));
+		var liftBlock = LinearRailBlock.metric("MGN12C");
+		if (withR) {
+			place("gaugeRBlockLeft", liftBlock, AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
+			addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail",
+				{x: 0, y: 1, z: 0}, 0, {lower: 0, upper: gaugeRTravel, velocity: null, effort: null, overtravel: 1});
+		} else {
+			place("gaugeRBlockLeft", liftBlock, AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
+			addMate("manual-lift-height", "fixed", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail");
+		}
+		mounted(gaugeParent, lift, "blockLeft", "gaugeRBlockLeft", "top");
+		mounted("gaugeRBlockRight", LinearRailBlock.metric("MGN12C"), "top", gaugeParent, "blockRight");
+		if (withR) servoScrew("R", gaugeParent, "gaugeR", new BallScrew(400), at(450, 270, 650),
+			{x: 0, y: 0, z: 1}, {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-100W", 3);
 		for (side in [-1, 1]) {
 			var id = side < 0 ? "fingerLeft" : "fingerRight";
 			place(id, new GaugeFinger(), at(side * fingerHalfSpacing, 0, gaugeBaseHeight));
-			meeting(gaugeParent, id, at(side * fingerHalfSpacing, GaugeFinger.PIVOT_DEPTH_MM,
-				gaugeBaseHeight - GaugeFinger.DATUM_HEIGHT_MM));
+
 			var joint = '$id-hinge';
-			addMateOnAxis(joint, "revolute", gaugeParent, 'to-$id', id, 'attach-$id',
+			addMateOnAxis(joint, "revolute", gaugeParent, side < 0 ? "fingerLeft" : "fingerRight", id, "mount",
 				{x: -1, y: 0, z: 0}, 0,
 				{lower: -GaugeFinger.DROP_ANGLE, upper: 0, velocity: null, effort: null,
 					overtravel: GaugeFinger.OVERTRAVEL});
@@ -284,8 +338,9 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 			for (placement in station.dies.placements(station.offset - bedLength / 2)) {
 				var id = '${station.id}-die-${Dimension.format(placement.start)}';
 				if (firstDie == null) firstDie = id;
-				fixed(id, placement.segment,
-					at(placement.start, 0, bedHeight + machinekit.pressbrake.ToolProfiles.height(placement.segment.profile)), "bed");
+				var mountX = placement.segment.connector("mount").frame.x;
+				addMemberConnector("bed", '$id-seat', Solids.axial(placement.start + mountX, 0, bedHeight));
+				mounted(id, placement.segment, "mount", "bed", '$id-seat');
 			}
 			for (placement in station.punches.placements(station.offset - bedLength / 2)) {
 				var id = '${station.id}-punch-${Dimension.format(placement.start)}';
@@ -294,10 +349,11 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 				var dieHeight = machinekit.pressbrake.ToolProfiles.height(station.dies.profile);
 				var holderHeight = openHeight - punchHeight - dieHeight - 80;
 				if (holderHeight <= 0) throw "Tool stack leaves no space for the upper clamp";
-				fixed('$id-clamp', new ToolClamp(Manual, placement.segment.length, 40, holderHeight),
-					at(placement.start + placement.segment.length / 2, 0, bedHeight + openHeight - holderHeight), "ram");
+				var mountX = placement.segment.connector("mount").frame.x;
+				addMemberConnector("ram", '$id-seat', Solids.axial(placement.start + mountX, 0, 0));
+				mounted('$id-clamp', new ToolClamp(Manual, placement.segment.length, 40, holderHeight), "mount", "ram", '$id-seat');
 				toolClampMembers.push('$id-clamp');
-				fixed(id, placement.segment, at(placement.start, 0, bedHeight + dieHeight + 80), '$id-clamp');
+				mounted(id, placement.segment, "mount", '$id-clamp', "tool");
 			}
 			if (firstPunch == null || firstDie == null) throw 'Station "${station.id}" has no physical contact members';
 			toolDatums.push({station: station.id, punch: firstPunch, die: firstDie});
@@ -305,24 +361,33 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	}
 
 	function servoScrew(joint:String, carriage:String, id:String, screw:BallScrew, screwPose:AssemblyFrame,
-			nutPose:AssemblyFrame, axis:AssemblyVector, along:AssemblyVector, motorName:String, outlet:Int, parent:String = "bed"):Void {
+			axis:AssemblyVector, along:AssemblyVector, motorName:String, outlet:Int):Void {
 		var motor = ServoMotor.model(motorName);
-		var motorPose = {x: screwPose.x, y: screwPose.y, z: screwPose.z,
-			qx: screwPose.qx, qy: screwPose.qy, qz: screwPose.qz, qw: screwPose.qw};
-		fixed('$id-motor', motor, motorPose, parent);
+
+		var supportParent = joint == "R" ? "gaugeX" : "bed";
+		mounted('$id-motorPlate', new PressMotorPlate(), "base", supportParent,
+			joint == "X" ? "gaugeMotorPlate" : joint == "R" ? "liftMotorPlate" : "depthMotorPlate");
+		mounted('$id-motor', motor, "mountFace", '$id-motorPlate', "motor");
 		place('$id-screw', screw, screwPose);
-		meeting('$id-motor', '$id-screw');
-		addMateOnAxis('$id-turn', "continuous", '$id-motor', 'to-$id-screw', '$id-screw', 'attach-$id-screw', along);
-		fixed('$id-nut', new BallNut(), nutPose, carriage);
+		addMateOnAxis('$id-turn', "continuous", '$id-motor', "shaftAxis", '$id-screw', "input", {x: 0, y: 1, z: 0});
+
+		var nut = new BallNut();
+		mounted('$id-nutBracket', new PressNutBracket(nut, joint == "X" ? 100 : joint == "R" ? 200 : 140, joint == "X" ? 100 : 60), "mount", carriage, "nutBracket");
+		mounted('$id-nut', nut, "mountFace", '$id-nutBracket', "nut");
+
 		var near = ScrewSupportUnit.bk12(), far = ScrewSupportUnit.bf12();
 		var nearPosition = BallScrew.INPUT_JOURNAL_LENGTH / 2;
 		var farPosition = screw.totalLength - BallScrew.JOURNAL_LENGTH / 2;
-		fixed('$id-supportNear', near, AssemblyFrames.compose(screwPose, at(0, 0, nearPosition)), parent);
-		fixed('$id-supportFar', far, AssemblyFrames.compose(screwPose, at(0, 0, farPosition)), parent);
+		mounted('$id-supportNear', near, "mount", supportParent,
+			joint == "X" ? "gaugeNearSupport" : joint == "R" ? "liftNearSupport" : "depthNearSupport");
+		mounted('$id-supportFar', far, "mount", supportParent,
+			joint == "X" ? "gaugeFarSupport" : joint == "R" ? "liftFarSupport" : "depthFarSupport");
+
 		var sense = machinekit.assembly.Sense.SenseTools.fromAlignment(axis.x * along.x + axis.y * along.y + axis.z * along.z);
-		var ratio = addTransmission('$id-lead', joint, '$id-turn', Transmission.LeadScrew('$id-screw', '$id-nut'), sense);
-		var speedCap = supportScrew('$id-lead', near.support, far.support, farPosition - nearPosition);
-		fixed('$id-driver', new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(32)), at(-200 + outlet * 100, 420, 600), "bed");
+		addTransmission('$id-lead', joint, '$id-turn', Transmission.LeadScrew('$id-screw', '$id-nut'), sense);
+		supportScrew('$id-lead', near.support, far.support, farPosition - nearPosition);
+		mounted('$id-driver', new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(32)),
+			"mount", "cabinet", 'driver$outlet');
 		connectPorts('$id-power', "power", 'power$outlet', '$id-driver', "power");
 		addMotor('$id-drive', '$id-turn', '$id-motor', '$id-driver');
 	}
@@ -331,24 +396,17 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	function place(id:String, part:MachineComponent, pose:AssemblyFrame):Void {
 		addComponent(id, part, pose); poses.set(id, pose);
 	}
-	function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
-		place(id, part, pose); meeting(parent, id);
-		addMate('$id-fixed', "fixed", parent, 'to-$id', id, 'attach-$id');
+	/** Locate from connectors owned by the two parts, without adding pose-derived datums. */
+	function mounted(id:String, part:MachineComponent, connector:String, parent:String, seat:String):Void {
+		var parentFrame = memberConnectorFrame(parent, seat);
+		var childFrame = part.connector(connector).frame;
+		place(id, part, AssemblyFrames.compose(AssemblyFrames.compose(pose(parent), parentFrame), AssemblyFrames.inverse(childFrame)));
+		addMate('$id-fixed', "fixed", parent, seat, id, connector);
 	}
-	function slide(joint:String, id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, axis:AssemblyVector, travel:Float,
-			?datum:AssemblyFrame):Void {
-		place(id, part, pose); meeting(parent, id, datum);
-		addMateOnAxis(joint, "prismatic", parent, 'to-$id', id, 'attach-$id', axis, 0,
-			{lower: 0, upper: travel, velocity: null, effort: null, overtravel: 1});
-	}
+
 	function pose(id:String):AssemblyFrame {
 		var result = poses.get(id);
 		if (result == null) throw 'Press has no member "$id"';
 		return result;
-	}
-	function meeting(parent:String, child:String, ?datum:AssemblyFrame):Void {
-		var p = pose(child), meeting = datum == null ? at(p.x, p.y, p.z) : datum;
-		addMemberConnector(parent, 'to-$child', AssemblyFrames.compose(AssemblyFrames.inverse(pose(parent)), meeting));
-		addMemberConnector(child, 'attach-$child', AssemblyFrames.compose(AssemblyFrames.inverse(p), meeting));
 	}
 }

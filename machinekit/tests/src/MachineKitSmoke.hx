@@ -2610,6 +2610,7 @@ class MachineKitSmoke {
 			{name: "BendSequenceChecks.P5", run: () -> BendSequenceChecks.runPart(4), weight: 11},
 			{name: "BendFollowChecks.run", run: () -> BendFollowChecks.run(), weight: 0.1},
 			{name: "BendingVacuumToolChecks.run", run: () -> BendingVacuumToolChecks.run(), weight: 0.1},
+			{name: "PressAssemblyIntegrityChecks.run", run: () -> PressAssemblyIntegrityChecks.run(), weight: 15},
 			{name: "BendingControllersChecks.run", run: () -> BendingControllersChecks.run(), weight: 0.1},
 			{name: "SwitchSourceChecks.run", run: () -> SwitchSourceChecks.run(), weight: 0.1},
 			{name: "PressBrakeDeviceChecks.run", run: () -> PressBrakeDeviceChecks.run(), weight: 0.1},

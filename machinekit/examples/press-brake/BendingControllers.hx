@@ -29,6 +29,16 @@ class BendingControllers extends MachineAssembly {
 		include("arm", arm, placement);
 		addMemberConnector("armRiser", "armSeat", TendingCellRiser.armSeatFrame(arm, pedestal, placement));
 		addMate("arm-riser", "fixed", "armRiser", "armSeat", "arm/baseFlange", "floor");
+		// Offboard equipment stays at the arm's authored service location, supported from the cell floor.
+		include("armServices", new BendingSupportTable(260, 720, riser, 0, 0),
+			AssemblyFrames.translation(arm.serviceX, 110 - standOff, 0));
+		addMemberConnector("armServices/top", "power", machinekit.component.Solids.axial(0, -290, 10));
+		addMate("arm-power-support", "fixed", "armServices/top", "power", "arm/powerSupply", "mount");
+		for (i in 0...6) {
+			var seat = 'driver${i + 1}';
+			addMemberConnector("armServices/top", seat, machinekit.component.Solids.axial(0, i * 80 - 110, 10));
+			addMate('arm-$seat-support', "fixed", "armServices/top", seat, 'arm/$seat', "mount");
+		}
 		// Each handshake wire lands on a terminal of its value type: digital I/O, or analog for measured travel and step.
 		var feedback = [for (c in PressBrakeChannels.declarations()) if (!analog(c)) c];
 		var feedbackAnalog = [for (c in PressBrakeChannels.declarations()) if (analog(c)) c];

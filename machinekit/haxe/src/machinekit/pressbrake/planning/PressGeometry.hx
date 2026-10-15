@@ -115,9 +115,45 @@ class PressGeometry {
 	}
 	static function memberBoxes(result:Array<PressMachineMember>, assembly:MachineAssembly, state:AssemblyState,
 			ids:Array<String>, motion:PressMemberMotion):Void {
-		for (id in ids) result.push(new PressMachineMember(id, motion,
-			PressCollisionGeometry.box(MachineMember(id), id, envelope(assembly, state, id), new Vector()).pieces()));
+		for (id in ids) {
+			var authored:Null<machinekit.component.CollisionHullFacet> = null;
+			for (entry in assembly.components()) if (entry.id == id) authored = machinekit.component.CollisionHullFacet.of(entry.component);
+			var pieces:Array<ConvexPrism> = [];
+			if (authored != null) for (hull in authored.hulls) {
+				var piece = boxHull(id + ":" + pieces.length, hull, state.worldPose(id));
+				if (piece == null) { pieces = []; break; }
+				pieces.push(piece);
+			}
+			if (pieces.length == 0) pieces = PressCollisionGeometry.box(MachineMember(id), id, envelope(assembly, state, id), new Vector()).pieces();
+			result.push(new PressMachineMember(id, motion, pieces));
+		}
 	}
+	/** Preserve authored box pieces without filling the clear space between a carriage's uprights. */
+	static function boxHull(id:String, hull:Array<Float>, pose:AssemblyFrame):Null<ConvexPrism> {
+		if (hull.length != 24) return null;
+		var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+		var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+		for (i in 0...8) for (axis in 0...3) {
+			low[axis] = Math.min(low[axis], hull[i * 3 + axis]);
+			high[axis] = Math.max(high[axis], hull[i * 3 + axis]);
+		}
+		for (axis in 0...3) if (high[axis] <= low[axis]) return null;
+		var corners = 0;
+		for (i in 0...8) {
+			var corner = 0;
+			for (axis in 0...3) {
+				var value = hull[i * 3 + axis];
+				if (value == high[axis]) corner |= 1 << axis;
+				else if (value != low[axis]) return null;
+			}
+			corners |= 1 << corner;
+		}
+		if (corners != 255) return null;
+		var along = AssemblyFrames.transformVector(pose, 0, 0, high[2] - low[2]);
+		return new ConvexPrism(id, [point(pose, low[0], low[1], low[2]), point(pose, high[0], low[1], low[2]),
+			point(pose, high[0], high[1], low[2]), point(pose, low[0], high[1], low[2])], new Vector(along.x, along.y, along.z));
+	}
+
 	static function travel(state:AssemblyState, id:String):PressTravel {
 		for (joint in state.definition.joints) if (joint.id == id) {
 			if (joint.type != AssemblyJointType.Prismatic || joint.limits.lower == null || joint.limits.upper == null)
@@ -162,7 +198,7 @@ class PressGeometry {
 			members.push(new PressMachineMember(id, Fixed, pieces));
 		}
 		return new PressGeometry(1600, 800, 320, 230, 40 * 1000 * 9.80665, StopControlled, layout,
-			new PressEnvelope(-800, -50, 1120, 800, 50, 1340), new PressTravel(0, 100), new PressTravel(0, 500),
+			new PressEnvelope(-775, -25, 1120, 775, 25, 1340), new PressTravel(0, 100), new PressTravel(0, 500),
 			new PressTravel(0, withR ? 120 : 0), stations,
 			[new PressEnvelope(-fingerHalfSpacing - 10, 0, fingerTop - 20, -fingerHalfSpacing + 10, 60, fingerTop + 1),
 				new PressEnvelope(fingerHalfSpacing - 10, 0, fingerTop - 20, fingerHalfSpacing + 10, 60, fingerTop + 1)],

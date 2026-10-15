@@ -19,6 +19,20 @@ import cadkit.sheetmetal.process.AirBending;
 class PressBrakeChecks {
 	public static function main():Void run();
 	public static function run():Void {
+		if (Sys.args().indexOf("--integrity") >= 0 || Sys.args().indexOf("--integrity-rest") >= 0) {
+			var report = machinekit.assembly.AssemblyIntegrity.check(new PressBrake(), Sys.args().indexOf("--integrity-rest") >= 0 ? {floorZ: 0, sweepStates: []} : {floorZ: 0});
+			for (error in report.errors()) trace('${error.code}: ${error.message}');
+			report.require();
+			trace('Press integrity passed (${report.statesChecked} states)');
+			return;
+		}
+		var frame = new PressFrame();
+		var seams = frame.seams().require();
+		if (seams.length < frame.weldment().joints.length) throw "Press frame has unverified welded joints";
+		var framePart = frame.geometry();
+		var frameValid = CadKit.shapeValidChecked(framePart.shape.borrowHandle()) != 0 && framePart.volume() > 0;
+		framePart.close();
+		if (!frameValid) throw "Press frame weldment has invalid native geometry";
 		BendSetupChecks.run();
 		BendRegistrationChecks.run();
 		SingleBendSetupChecks.run();
@@ -62,6 +76,20 @@ class PressBrakeChecks {
 			var withR = variant != 0;
 			var press = new PressBrake(withR, variant == 2 ? tallest : null, null, variant == 3 ? 30 : 300);
 			press.validate();
+			machinekit.assembly.AssemblyIntegrity.check(press, {floorZ: 0, sweepStates: []}).require();
+			// Tooling is removable. Independent travel extremes include tool crashes; service travel is checked bare.
+			var service = new PressBrake(withR, press.toolLayout, null, press.fingerHalfSpacing, false);
+			machinekit.assembly.AssemblyIntegrity.check(service, {floorZ: 0, sweepStates: serviceStates(service)}).require();
+			if (variant == 1) {
+				var crash:Map<String, Float> = ["Y1" => press.stroke, "X" => 400.0];
+				var unsafe = machinekit.assembly.AssemblyIntegrity.check(press, {floorZ: 0, sweepStates: [crash]});
+				var detected = false;
+				for (error in unsafe.errors()) {
+					if (error.code != "integrity.sweep") throw error.message;
+					detected = true;
+				}
+				if (!detected) throw "Unrestricted full ram stroke must report the installed tool crash";
+			}
 			var geometry = PressGeometry.of(press), reference = PressGeometry.reference(press.toolLayout, withR, press.fingerHalfSpacing);
 			near(geometry.bedLength, reference.bedLength, "Derived bed length");
 			near(geometry.bedTopHeight, reference.bedTopHeight, "Derived bed top");
@@ -142,13 +170,13 @@ class PressBrakeChecks {
 			if (hydraulicCount != 2) throw "Press needs both installed hydraulic cylinder drives";
 			near(installedForce, press.capacityN, "Regulated force respects the assumed frame capacity");
 			var state = new AssemblyState(definition);
-			for (travel in [0.0, 37, 100]) {
+			for (travel in [0.0, 37, press.stroke]) {
 				state.setJoint("Y1", travel);
 				state.setJoint("X", travel * 5);
 				state.setJoint("depth", travel);
 				if (withR) state.setJoint("R", travel * 1.2);
 				state.forwardKinematics();
-				near(state.worldPose("guideLeft").z, press.bedHeight + press.openHeight - travel, "Left ram guide");
+				near(state.worldPose("guideLeft").z, press.bedHeight + press.openHeight + 30 - travel, "Left ram guide");
 				near(state.worldPose("guideRight").z, state.worldPose("guideLeft").z, "Torsion-bar equality");
 				near(state.worldConnector("ram", "tool-mount").z, press.bedHeight + press.openHeight - travel, "Ram mount");
 				near(state.worldConnector("fingerLeft", "contact").y, travel * 5, "Backgauge distance");
@@ -158,6 +186,15 @@ class PressBrakeChecks {
 		}
 		trace("Press brake assembly checks passed");
 	}
+	/** Add interior X/R combinations: their independent extrema alone can miss a crossing behind the bed. */
+	public static function serviceStates(press:PressBrake):Array<Map<String, Float>> {
+		var model = new AssemblyModel("mm"); press.addTo(model, "");
+		var definition = model.definition("service"), states = machinekit.assembly.AssemblyIntegrity.sweepStates(definition);
+		if (press.withR) for (x in [0.25, 0.5, 0.75]) for (r in [0.25, 0.5, 0.75, 1.0])
+			states.push(["X" => press.gaugeTravel * x, "R" => press.gaugeRTravel * r]);
+		return states;
+	}
+
 	static function checkCapacityAndFrame(press:PressBrake, geometry:PressGeometry):Void {
 		var process = new AirBending();
 		for (station in press.toolLayout.stations()) {

@@ -23,7 +23,7 @@ class CobotLink extends MachineComponent {
 	final route:Array<Vector>;
 
 	public function new(a:Float, d:Float, alpha:Float, previous:CobotJoint,
-			nextRadius:Float) {
+			nextRadius:Float, nextPocketRadius:Float = 0) {
 		var radius = Math.max(12, previous.diameter * 0.23);
 		var cap = 4.0;
 		if (Math.abs(a) < 1e-9 && Math.abs(alpha) > 1e-9) {
@@ -37,14 +37,14 @@ class CobotLink extends MachineComponent {
 		var seat:AssemblyFrame = {x: a, y: 0, z: d - previous.length,
 			qx: Math.sin(alpha / 2), qy: 0, qz: 0, qw: Math.cos(alpha / 2)};
 		super('COBOT-LINK-${Dimension.format(a)}-${Dimension.format(d)}-${Dimension.format(alpha)}-' +
-			'${Dimension.format(previous.diameter)}x${Dimension.format(previous.length)}-${Dimension.format(nextRadius)}',
+			'${Dimension.format(previous.diameter)}x${Dimension.format(previous.length)}-${Dimension.format(nextRadius)}-P${Dimension.format(nextPocketRadius)}',
 			"Offset cobot tube link", "aluminium 6061", true);
 		this.seat = seat;
 		this.radius = radius;
 		this.wall = wall;
 		this.cap = cap;
 		inputPadRadius = previous.diameter * 0.35;
-		outputPadRadius = nextRadius * 0.7;
+		outputPadRadius = Math.max(nextRadius * 0.7, nextPocketRadius + 2);
 		addConnector("start", Mount, Solids.axial(0, 0, 0));
 		addConnector("end", Mount, AssemblyFrames.compose(seat, Solids.axial(0, 0, 0)));
 		var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
