@@ -109,7 +109,7 @@ bool World::set_heights(uint32_t id, const double *values, uint32_t count) {
     field->updateHeights(heights);
     field->computeLocalAABB();
     object.object->computeAABB();
-    if (!tree_dirty_) moved_.insert(object.object.get());
+    if (!tree_dirty_) { moved_.insert(object.object.get()); inflated_moved_.insert(object.object.get()); }
     return true;
 }
 
@@ -207,7 +207,7 @@ void World::pose(Object &object) {
     else
         object.object->setTransform(transform_of(bodies_[size_t(object.body)].pose) * transform_of(object.offset));
     object.object->computeAABB();
-    if (!tree_dirty_) moved_.insert(object.object.get());
+    if (!tree_dirty_) { moved_.insert(object.object.get()); inflated_moved_.insert(object.object.get()); }
 }
 
 bool World::make_pair(uint32_t a, uint32_t b, Pair &pair) {
@@ -298,6 +298,8 @@ void World::rebuild_tree() {
     if (!tree_dirty_) return;
     moving_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
     fixed_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
+    inflated_moving_tree_.reset(); inflated_fixed_tree_.reset();
+    inflated_objects_.clear(); inflated_ids_.clear(); inflated_padding_.clear(); inflated_moved_.clear();
     object_ids_.clear(); pair_indices_.clear(); unbounded_pairs_.clear();
     checked_fixed_pairs_ = false;
     for (auto &entry : objects_) {
@@ -332,6 +334,56 @@ void World::update_tree() {
         if (!fixed.empty()) fixed_tree_->update(fixed);
         moved_.clear();
     }
+}
+
+void World::update_inflated_tree(const double *inflation) {
+    const bool create = !inflated_moving_tree_;
+    std::set<uint32_t> changed;
+    if (create) {
+        inflated_moving_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
+        inflated_fixed_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
+        inflated_padding_.assign(bodies_.size(), 0.0);
+        for (const auto &entry : objects_) changed.insert(entry.first);
+    } else {
+        for (auto *object : inflated_moved_) changed.insert(object_ids_.at(object));
+        for (size_t body = 0; body < bodies_.size(); ++body)
+            if (inflated_padding_[body] != inflation[body])
+                changed.insert(bodies_[body].objects.begin(), bodies_[body].objects.end());
+    }
+    std::vector<coal::CollisionObject *> moving, fixed;
+    for (uint32_t id : changed) {
+        const auto &source = objects_.at(id);
+        if (!bounded(source.object.get())) continue;
+        auto box = source.object->getAABB();
+        const double padding = source.body < 0 ? 0.0 : inflation[source.body];
+        if (padding > 0.0) for (int k = 0; k < 3; ++k) {
+            // Round outward: a boundary pair must survive both subtraction
+            // and coal's strict distance pruning, including very small bounds.
+            box.min_[k] = std::nextafter(box.min_[k] - padding, -INFINITY);
+            box.max_[k] = std::nextafter(box.max_[k] + padding, INFINITY);
+        }
+        if (create) {
+            auto proxy = std::make_unique<coal::CollisionObject>(source.object->collisionGeometry(), false);
+            proxy->getAABB() = box;
+            inflated_ids_.emplace(proxy.get(), id);
+            auto &tree = is_static(source.body) ? inflated_fixed_tree_ : inflated_moving_tree_;
+            tree->registerObject(proxy.get());
+            inflated_objects_.emplace(id, std::move(proxy));
+        } else {
+            auto *proxy = inflated_objects_.at(id).get();
+            if (proxy->getAABB() == box) continue;
+            proxy->getAABB() = box;
+            (is_static(source.body) ? fixed : moving).push_back(proxy);
+        }
+    }
+    if (create) {
+        inflated_moving_tree_->setup(); inflated_fixed_tree_->setup();
+    } else {
+        if (!moving.empty()) inflated_moving_tree_->update(moving);
+        if (!fixed.empty()) inflated_fixed_tree_->update(fixed);
+    }
+    inflated_moved_.clear();
+    std::copy(inflation, inflation + bodies_.size(), inflated_padding_.begin());
 }
 
 World::Candidates World::candidates(double radius) {
@@ -528,21 +580,34 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
     // This is a hint, never a cached answer: current poses, margins and motion
     // bounds are checked again. Pair/topology rebuilds invalidate the index.
     if (recent_blocker_ < pairs_.size() && blocked(recent_blocker_)) { found = true; return true; }
-    const double radius = query_radius(margins,inflation);
-    if (!use_tree() || !std::isfinite(radius)) {
+    const double full_radius = query_radius(margins,inflation);
+    if (!use_tree() || !std::isfinite(full_radius)) {
         for (size_t i=0;i<pairs_.size();++i) if (blocked(i)) { found = true; break; }
         return true;
     }
-    update_tree();
+    // Body motion bounds belong to the individual object boxes. Using the
+    // largest bound as a global search radius makes every small/static object
+    // query the swept neighbourhood of the fastest-moving link.
+    coal::DynamicAABBTreeCollisionManager *moving, *fixed;
+    if (inflation) {
+        rebuild_tree();
+        update_inflated_tree(inflation);
+        moving = inflated_moving_tree_.get(); fixed = inflated_fixed_tree_.get();
+    } else {
+        update_tree();
+        moving = moving_tree_.get(); fixed = fixed_tree_.get();
+    }
+    const double radius = query_radius(margins,nullptr);
+    const auto &ids = inflation ? inflated_ids_ : object_ids_;
     for (size_t index : unbounded_pairs_) if (blocked(index)) { found = true; return true; }
     auto test = [&](coal::CollisionObject *a, coal::CollisionObject *b) {
-        auto pair = pair_indices_.find(pair_index_key(object_ids_.at(a),object_ids_.at(b)));
+        auto pair = pair_indices_.find(pair_index_key(ids.at(a),ids.at(b)));
         return pair != pair_indices_.end() && blocked(pair->second);
     };
     AnyViolationCallback<decltype(test)> callback(test,radius);
-    moving_tree_->distance(&callback);
-    if (!callback.found) moving_tree_->distance(fixed_tree_.get(),&callback);
-    if (!callback.found && checked_fixed_pairs_) fixed_tree_->distance(&callback);
+    moving->distance(&callback);
+    if (!callback.found) moving->distance(fixed,&callback);
+    if (!callback.found && checked_fixed_pairs_) fixed->distance(&callback);
     found = callback.found;
     return true;
 }

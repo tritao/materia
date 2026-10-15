@@ -146,6 +146,8 @@ private:
     Candidates candidates(double radius);
     void rebuild_tree();
     void update_tree();
+    /** Broadphase proxies expanded by each body's own motion bound, never the narrow-phase objects. */
+    void update_inflated_tree(const double *inflation);
     double query_radius(const Margins &margins, const double *inflation) const;
     bool use_tree() const { return pairs_.size() > broadphase_threshold_; }
     /** A pair for coal's queries, or false when coal cannot compare the two. */
@@ -167,6 +169,11 @@ private:
     bool pairs_dirty_ = true, unsupported_ = false;
     size_t broadphase_threshold_;
     std::unique_ptr<coal::DynamicAABBTreeCollisionManager> moving_tree_, fixed_tree_;
+    std::unique_ptr<coal::DynamicAABBTreeCollisionManager> inflated_moving_tree_, inflated_fixed_tree_;
+    std::map<uint32_t, std::unique_ptr<coal::CollisionObject>> inflated_objects_;
+    std::unordered_map<const coal::CollisionObject *, uint32_t> inflated_ids_;
+    std::set<coal::CollisionObject *> inflated_moved_;
+    std::vector<double> inflated_padding_;
     bool tree_dirty_ = true, checked_fixed_pairs_ = false;
     std::set<coal::CollisionObject *> moved_;
     std::unordered_map<const coal::CollisionObject *, uint32_t> object_ids_;

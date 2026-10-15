@@ -61,6 +61,26 @@ int main() {
         cell->world.set_object_rule(cell->links[0],cell->boxes[0],CK_RULE_ALLOW,CK_PAIR_PROCESS_CONTACT);
     }
     compare(loop.world,tree.world);
+
+    // Motion certificates have very different bounds per body. Alternate
+    // large, tiny and zero bounds, also issuing ordinary queries in between:
+    // proxy boxes must shrink and follow changed poses, without mutating the
+    // actual collision geometry, ordered witnesses or recent-blocker policy.
+    for (int sample=0;sample<30;++sample) {
+        loop.move(0.29*sample);tree.move(0.29*sample);
+        std::vector<double> inflation(loop.world.body_count(),0.0);
+        for (size_t body=0;body<inflation.size();++body)
+            inflation[body]=(sample%3==0 ? 0.0 : body==size_t(sample%6) ? 2.0 : 1e-8*(body+1));
+        for (double ceiling : {-1.0,0.0,0.002}) {
+            const double table[4]={0.005,0.0005,0.0005,0.001};
+            const ck::Margins margins{2,table,sample%2==0,ceiling};
+            bool expected=false,actual=false;ck::PairResult pair;
+            expect(loop.world.violation(margins,inflation.data(),expected,pair) &&
+                   tree.world.any_violation(margins,inflation.data(),actual) && expected==actual,
+                   "heterogeneous motion bounds agree with exhaustive narrow phase");
+        }
+        compare(loop.world,tree.world);
+    }
     const auto la=loop.world.allow_overlapping({0,1,2,3,4,5});
     const auto ta=tree.world.allow_overlapping({0,1,2,3,4,5});
     expect(la==ta,"reference-overlap marking identical");

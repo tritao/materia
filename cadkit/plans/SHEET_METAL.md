@@ -3793,3 +3793,12 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   cause. The preview also shows `rebuild pending`, whose invalidation cause needs investigation.
   SM14a–f above now make real-time playback, explicit preparation/progress, responsive controls,
   full physical acceptance and a continuous mixed-part batch part of the remaining work.
+- SM14 collision-query sub-step (2026-10-16): boolean motion-certificate queries use separate
+  broadphase proxy boxes expanded by each body's own motion bound, rather than widening the
+  entire world's search by twice the largest bound. Narrow-phase geometry, required margins,
+  recent-blocker rechecks and ordered diagnostics remain unchanged. Proxy updates track pose
+  and bound changes independently of ordinary queries. Native coal smoke, collision world,
+  decomposition and loop/tree broadphase suites pass, including a new heterogeneous-bound
+  regression alternating large, tiny and zero bounds and ordinary queries. The benchmark runs,
+  but small-scene timings under concurrent load do not establish a consistent speedup. Full-cell
+  replay profiling and the real-time contract remain open; no playback performance is claimed.
