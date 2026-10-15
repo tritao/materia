@@ -26,6 +26,9 @@ struct MeshGeometry {
     std::vector<Plane> planes;
     std::vector<std::vector<Point>> faces;
     std::array<mjtNum, 3> minimum{}, maximum{};
+    // Maximum compiled-vertex displacement from an authored vertex. Used only
+    // to map native witnesses back onto the source face, never to inflate it.
+    mjtNum witness_error = 0;
 };
 struct CoveragePlane {Point normal; mjtNum offset, minimum, maximum, outward;};
 struct FaceCoverage {std::vector<std::vector<CoveragePlane>> candidates; bool entire = false;};
@@ -191,13 +194,21 @@ inline void prepare(const mjModel* model, const std::vector<SourceMesh>& sources
     std::vector<const SourceMesh*> source(model->nmesh,nullptr);
     for (const auto& entry : sources) if (entry.mesh >= 0 && entry.mesh < model->nmesh) source[entry.mesh] = &entry;
     for (int i = 0; i < model->nmesh; ++i) {
-        if (source[i]) {geometry->meshes.push_back(convex_geometry(source[i]->vertices)); continue;}
         std::vector<Point> vertices;
         for (int j = 0; j < model->mesh_vertnum[i]; ++j) {
             const auto* v = model->mesh_vert+3*(model->mesh_vertadr[i]+j);
             vertices.push_back({v[0],v[1],v[2]});
         }
-        geometry->meshes.push_back(convex_geometry(vertices));
+        auto mesh = convex_geometry(source[i] ? source[i]->vertices : vertices);
+        if (source[i] && !mesh.planes.empty()) for (const auto& compiled : vertices) {
+            mjtNum nearest = std::numeric_limits<mjtNum>::infinity();
+            for (const auto& authored : source[i]->vertices) {
+                mjtNum delta[3]; mju_sub3(delta,compiled.data(),authored.data());
+                nearest = std::min(nearest,mju_norm3(delta));
+            }
+            mesh.witness_error = std::max(mesh.witness_error,nearest);
+        }
+        geometry->meshes.push_back(std::move(mesh));
     }
     prepare_coverage(model,*geometry);
     std::unique_lock lock(geometry_mutex);

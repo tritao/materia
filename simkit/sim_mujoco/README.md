@@ -87,6 +87,10 @@ Same-body relative geometry is fixed, so the cache also precomputes candidate
 covering planes and face-vertex projection bounds. Runtime classification uses
 the current witness with the same neighbourhood proof; tests compare cached and
 uncached decisions across seams, exposed edges and partially covered bore faces.
+When native quantization puts a contact witness just beyond an authored face
+edge, it is mapped to the nearest point on that face within the measured maximum
+compiled-vertex displacement. Coverage still uses the authored hulls and strict
+tolerance; source mapping cannot enlarge another piece or bridge a real gap.
 `nativekit_sim_mujoco_boundary_tests` checks these distinctions, compiled face
 centroids, numerical seam drift, real narrow gaps and measured annular support loads.
 

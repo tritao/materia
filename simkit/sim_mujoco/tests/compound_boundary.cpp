@@ -8,15 +8,21 @@ namespace boundary = nksim_mujoco::boundary;
 
 struct LoadResult {double height; double load; double upward; int contacts;};
 
-LoadResult annular_support(bool marked) {
+LoadResult annular_support(bool marked, double tilt = 0, bool source_vertices = false) {
     std::ostringstream assets, support, flange;
+    std::vector<std::vector<boundary::Point>> authored;
     assets.precision(17);
     auto ring = [&](const char* prefix, int pieces, double inner, double outer, double height, std::ostringstream& geoms) {
         for (int i = 0; i < pieces; ++i) {
             const std::string name = std::string(prefix)+std::to_string(i);
+            authored.emplace_back();
             assets << "<mesh name='" << name << "' vertex='";
             for (double z : {0.0, height}) for (double angle : {2*std::acos(-1.0)*i/pieces, 2*std::acos(-1.0)*(i+1)/pieces})
-                for (double radius : {inner, outer}) assets << radius*std::cos(angle) << ' ' << radius*std::sin(angle) << ' ' << z << ' ';
+                for (double radius : {inner, outer}) {
+                    const boundary::Point point{radius*std::cos(angle),radius*std::sin(angle),z};
+                    authored.back().push_back(point);
+                    assets << point[0] << ' ' << point[1] << ' ' << point[2] << ' ';
+                }
             assets << "'/>";
             geoms << "<geom type='mesh' mesh='" << name << "' condim='3' friction='.7 0 0' solref='.0005 1' user='"
                   << (marked ? "7019.3125 1" : "0 0") << "'/>";
@@ -24,8 +30,11 @@ LoadResult annular_support(bool marked) {
     };
     ring("support", 48, .00125, .004, .01, support);
     ring("flange", 48, .0017, .046, .003, flange);
+    std::ostringstream pose; pose.precision(17);
+    pose << "<body name='plate' pos='" << (tilt == 0 ? 0 : .00017) << " 0 " << (tilt == 0 ? .0098 : .01005)
+         << "' quat='" << std::cos(tilt/2) << " 0 " << std::sin(tilt/2) << " 0'>";
     const std::string xml = "<mujoco><size nuser_geom='2'/><option timestep='.00025' gravity='0 0 -9.81' integrator='implicitfast'/>"
-        "<asset>"+assets.str()+"</asset><worldbody><body>"+support.str()+"</body><body name='plate' pos='0 0 .0098'>"
+        "<asset>"+assets.str()+"</asset><worldbody><body>"+support.str()+"</body>"+pose.str()+
         "<freejoint/><inertial pos='0 0 .0015' mass='.15' diaginertia='.0000801 .0000801 .00016'/>"+
         flange.str()+"</body></worldbody></mujoco>";
     char error[2048]{};
@@ -34,9 +43,21 @@ LoadResult annular_support(bool marked) {
     if (!model) std::fprintf(stderr, "%s\n", mjs_getError(spec));
     assert(model);
     auto* data = mj_makeData(model); assert(data);
-    boundary::prepare(model);
+    std::vector<boundary::SourceMesh> sources;
+    if (source_vertices) for (int g = 0; g < model->ngeom; ++g) {
+        boundary::SourceMesh source{model->geom_dataid[g],{}};
+        mjtNum matrix[9]; mju_quat2Mat(matrix,model->geom_quat+4*g);
+        for (const auto& point : authored[g]) {
+            boundary::Point local{}; boundary::local_point(local.data(),point.data(),model->geom_pos+3*g,matrix);
+            source.vertices.push_back(local);
+        }
+        sources.push_back(std::move(source));
+    }
+    boundary::prepare(model,sources);
     mj_forward(model, data);
-    for (int g = 0; g < model->ngeom; ++g) {
+    // Compiled float vertices may differ from authored double vertices. This
+    // check concerns the compiled-geometry fallback, not the source hull.
+    if (!source_vertices) for (int g = 0; g < model->ngeom; ++g) {
         const int mesh = model->geom_dataid[g], first = model->mesh_polyadr[mesh];
         for (int f = first; f < first+model->mesh_polynum[mesh]; ++f) {
             mjtNum point[3]{};
@@ -156,6 +177,20 @@ int main() {
         assert(!rounded.hidden("left", 0,0,0, 1,0,0));
         rounded.logical_boxes(0);
         assert(rounded.hidden("left", 0,0,0, 1,0,0)); // normalized float drift must not open an authored seam
+        Fixture witness("<geom name='left' type='mesh' mesh='a' user='7019.3125 1'/>"
+            "<geom name='right' type='mesh' mesh='b' user='7019.3125 1'/>", assets);
+        const int left_geom = mj_name2id(witness.model,mjOBJ_GEOM,"left"), left_mesh = witness.model->geom_dataid[left_geom];
+        mju_quat2Mat(matrix,witness.model->geom_quat+4*left_geom);
+        for (int i = 0; i < witness.model->mesh_vertnum[left_mesh]; ++i) for (int axis = 0; axis < 3; ++axis)
+            witness.model->mesh_vert[3*(witness.model->mesh_vertadr[left_mesh]+i)+axis] += static_cast<float>(1e-7*matrix[3+axis]);
+        witness.logical_boxes(0);
+        assert(witness.hidden("left",0,1+1e-8,0,1,0,0)); // map a compiled witness onto the actual face edge
+        assert(!witness.hidden("left",0,1+1e-8,0,0,1,0)); // keep the exterior normal at that same edge
+        assert(!witness.hidden("left",0,1+1e-6,0,1,0,0)); // never map beyond the measured compilation error
+        for (double gap : {2e-8,1e-10}) {
+            witness.logical_boxes(gap);
+            assert(!witness.hidden("left",0,1+1e-8,0,1,0,0)); // snapping the source face must not inflate coverage
+        }
     }
     {
         Fixture hole("<geom name='left' type='box' pos='-.75 0 0' size='.25 1 .1' user='7019.3125 1'/>"
@@ -172,6 +207,13 @@ int main() {
     }
     boundary::install();
     const auto native = annular_support(false), united = annular_support(true);
+    for (double tilt : {-.0064,.0064}) {
+        const auto tilted = annular_support(true,tilt,true);
+        std::printf("Tilted annular support %.4g: load %.9g N, upward %.9g N, height %.9g, contacts %d\n",tilt,tilted.load,tilted.upward,tilted.height,tilted.contacts);
+        assert(std::abs(tilted.height-.01) < .0001);
+        assert(std::abs(tilted.upward-.15*9.81) < .1);
+        assert(tilted.load < 3*.15*9.81);
+    }
     std::printf("Annular support: native %g N / %d contacts; union boundary %g N / %d contacts, height %.9g, upward %g\n",
         native.load, native.contacts, united.load, united.contacts, united.height, united.upward);
     std::fflush(stdout);

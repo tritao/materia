@@ -163,6 +163,27 @@ inline bool internal_face(const mjModel* m, const mjData* d, int geom, const mjt
     mju_mulMatVec3(surface, d->geom_xmat+9*geom, point); mju_addTo3(surface, d->geom_xpos+3*geom);
     mju_mulMatVec3(outward, d->geom_xmat+9*geom, normal);
     const mjtNum tolerance = 1e-12*std::max(mjtNum(1), m->geom_rbound[geom]);
+    if (!contains(m,d,geom,surface,tolerance,geometry) && m->geom_type[geom] == mjGEOM_MESH) {
+        // Float-quantized native mesh vertices can put an EPA witness just past
+        // an authored face edge. Map it to the nearest point on that face only
+        // within the measured vertex error. Coverage still uses the original
+        // hulls and strict tolerance, so this does not bridge authored gaps.
+        const auto& mesh = geometry->meshes[m->geom_dataid[geom]];
+        Point nearest{}; mjtNum best = std::numeric_limits<mjtNum>::infinity();
+        for (std::size_t a = 0; a < face_count; ++a) for (std::size_t b = a+1; b < face_count; ++b) {
+            mjtNum edge[3], delta[3]; mju_sub3(edge,face[b].data(),face[a].data()); mju_sub3(delta,point,face[a].data());
+            const mjtNum length = mju_dot3(edge,edge);
+            if (!(length > 0)) continue;
+            const mjtNum along = std::clamp(mju_dot3(delta,edge)/length,mjtNum(0),mjtNum(1));
+            Point candidate{}; for (int i = 0; i < 3; ++i) candidate[i] = face[a][i]+along*edge[i];
+            mju_sub3(delta,point,candidate.data()); const mjtNum distance = mju_norm3(delta);
+            if (distance < best) {best = distance; nearest = candidate;}
+        }
+        const mjtNum roundoff = 64*std::numeric_limits<mjtNum>::epsilon()*std::max(mjtNum(1),m->geom_rbound[geom]);
+        if (best > mesh.witness_error+roundoff) return false;
+        std::copy_n(nearest.data(),3,point);
+        mju_mulMatVec3(surface,d->geom_xmat+9*geom,point); mju_addTo3(surface,d->geom_xpos+3*geom);
+    }
     if (use_cache && static_cast<std::size_t>(geom) < geometry->coverage.size() && face_index < geometry->coverage[geom].size())
         return contains(m,d,geom,surface,tolerance,geometry) && cached_coverage(geometry->coverage[geom][face_index],point,tolerance);
     for (std::size_t i = 0; i < face_count; ++i) {
