@@ -33,8 +33,7 @@ invalidates ownership. The caller supplies collision clearance and independent
 load guards, owns tool outputs, and keeps updating through cancellation/braking
 before handing motion to another runner.
 
-Run `MOTIONKIT_FORCE_ONLY=1 ./haxeon/scripts/haxeon run --project
-motionkit/tests/haxeon.json` for the six-axis servo tests against a synthetic
+Run `MOTIONKIT_FORCE_ONLY=1 ./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.json` for the six-axis servo tests against a synthetic
 elastic fixture, failure/expiry cases and existing servo-session checks.
 Physical contact-solver and hardware validation are separate integration gates.
 

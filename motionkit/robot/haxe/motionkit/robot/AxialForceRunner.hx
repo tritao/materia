@@ -48,6 +48,7 @@ class AxialForceRunner {
   var stableSince:Null<Int64>;
   var clockFailed:Bool = false;
 
+  /** Direction is in the arm reference frame; travel bounds are relative to measured entry FK. */
   public function new(servo:ServoSession, observe:Void->AxialForceObservation, direction:Vec3, tuning:AxialAdmittance,
       maxAgeSeconds:Float, timeoutSeconds:Float, forceToleranceN:Float, stableSeconds:Float,
       lateralToleranceM:Float, angleToleranceRad:Float, restSpeedMps:Float) {
