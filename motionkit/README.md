@@ -37,8 +37,14 @@ For an arm with an inner position loop, `ServoSession.positionTracking` integrat
 Cartesian rates into bounded joint position references. It requires finite joint
 speed/acceleration caps, supplied by the model or explicit `PlanningLimits`.
 An expired command stops advancing the reference; a stalled host leaves the last
-reference held. A successful contact stop preserves preload, while a fault or
-cancellation rebases the position reference to measured joints before braking.
+reference held. A successful contact stop preserves preload. An acquisition
+deadline also brakes the existing reference, but refuses acceptance: failing
+to settle a load band does not itself justify jumping every joint to its
+deflected measured position. This stop can retain load and does not authorize
+release. Feedback/command faults and cancellation rebase to measured joints
+before braking. A later fault can escalate a deadline stop once; repeated bad
+feedback does not repeatedly rebase the drive. Independent load guards remain
+the caller's responsibility throughout stopping.
 Velocity sessions retain expiring velocity targets.
 
 Run `MOTIONKIT_FORCE_ONLY=1 ./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.json` for the six-axis servo tests against a synthetic

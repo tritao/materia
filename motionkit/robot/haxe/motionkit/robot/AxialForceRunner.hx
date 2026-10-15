@@ -48,6 +48,7 @@ class AxialForceRunner {
   var accepted:Bool = false;
   var stableSince:Null<Int64>;
   var clockFailed:Bool = false;
+  var measuredFaultStop:Bool = false;
 
   /** Direction is in the arm reference frame; travel bounds are relative to measured entry FK. */
   public function new(servo:ServoSession, observe:Void->AxialForceObservation, direction:Vec3, tuning:AxialAdmittance,
@@ -78,7 +79,7 @@ class AxialForceRunner {
     if (ageNs <= Int64.ofInt(0) || deadline <= previousNs) throw "Force regulation needs representable positive clock intervals";
     origin = pose(snapshot); previousPoint = origin.translation;
     if (servo.tracksPosition()) servo.constrainPositionReferences(reference -> {
-      // A fault rebases the drive to measured position and brakes. The failed
+      // A fault may rebase the drive to measured position and brake. The failed
       // owner cannot resume regulation, even if that stop lies outside the
       // working envelope. Accepted stops must retain the envelope and preload.
       if (failure == null) checkEnvelope(reference, "position reference");
@@ -93,13 +94,18 @@ class AxialForceRunner {
   }
   function pose(snapshot:robotkit.core.RobotSnapshot):Transform3 return servo.manipulator.tcpPose(
     [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
-  function fail(reason:String):Void {
-    // A latched fault owns one stop transition. Repeated bad feedback must
-    // not rebase the position drive to each newly measured position while
-    // the physical stop is still settling.
-    if (failure != null) return;
-    failure = reason;
-    accepted = false; braking = true; servo.stop(true);
+  function fail(reason:String, holdMeasuredPosition:Bool = true):Void {
+    // Latch each stop transition. Repeated bad feedback must not rebase
+    // the position drive on every tick while the physical stop is settling.
+    var first = failure == null;
+    if (first) failure = reason;
+    accepted = false; braking = true;
+    if (holdMeasuredPosition && !measuredFaultStop) {
+      // A later feedback/command fault may escalate a reference-preserving
+      // acquisition stop, once. It must not be hidden by the earlier timeout.
+      if (!first) failure += '; stopping fault: $reason';
+      measuredFaultStop = true; servo.stop(true);
+    } else if (first) servo.stop(false);
   }
   public function cancel():Void fail("Force regulation cancelled");
   public function completed():Bool return stopped && accepted && failure == null;
@@ -134,22 +140,29 @@ class AxialForceRunner {
       previousForceNs = sample.timeNs; lastForceN = sample.forceN; observationCount++;
       var inBand = Math.abs(sample.forceN-law.targetForceN) <= forceTolerance;
       if (!braking) {
-        if (now >= deadline) throw "Force regulation exceeded its contact acquisition deadline";
-        law.advance(sample.forceN, seconds);
-        if (inBand && speed <= restSpeed) {
-          if (stableSince == null) stableSince = sample.timeNs;
-          stableSeconds = Int64.toFloat(sample.timeNs-cast(stableSince,Int64))*1e-9;
-        } else {stableSince = null; stableSeconds = 0;}
-        if (stableSeconds >= requiredStable) {accepted = true; braking = true; servo.stop();}
-        else {
-          var velocity = law.velocityMps;
-          var available = velocity >= 0 ? law.upperM-travel : travel-law.lowerM;
-          var safe = kinematicskit.StepLimits.brakingSpeed(law.maxAccelerationMps2,
-            seconds+Int64.toFloat(ageNs)*1e-9, available);
-          velocity = Math.max(-safe,Math.min(safe,velocity));
-          var v = axis.scale(velocity);
-          var rejected = servo.command(new Twist6(v.x,v.y,v.z,0,0,0),++sequence,now+ageNs);
-          if (rejected != null) throw 'Force regulation servo command rejected: $rejected';
+        if (now >= deadline) {
+          // Acquisition has ended, but feedback is still fresh and no independent
+          // load guard has tripped. Brake the existing reference rather than
+          // jumping every joint to its deflected measured pose. This retains
+          // alignment and may retain load; it never authorizes release.
+          fail("Force regulation exceeded its contact acquisition deadline",false);
+        } else {
+          law.advance(sample.forceN, seconds);
+          if (inBand && speed <= restSpeed) {
+            if (stableSince == null) stableSince = sample.timeNs;
+            stableSeconds = Int64.toFloat(sample.timeNs-cast(stableSince,Int64))*1e-9;
+          } else {stableSince = null; stableSeconds = 0;}
+          if (stableSeconds >= requiredStable) {accepted = true; braking = true; servo.stop();}
+          else {
+            var velocity = law.velocityMps;
+            var available = velocity >= 0 ? law.upperM-travel : travel-law.lowerM;
+            var safe = kinematicskit.StepLimits.brakingSpeed(law.maxAccelerationMps2,
+              seconds+Int64.toFloat(ageNs)*1e-9, available);
+            velocity = Math.max(-safe,Math.min(safe,velocity));
+            var v = axis.scale(velocity);
+            var rejected = servo.command(new Twist6(v.x,v.y,v.z,0,0,0),++sequence,now+ageNs);
+            if (rejected != null) throw 'Force regulation servo command rejected: $rejected';
+          }
         }
       } else if (accepted && !inBand) fail("Force regulation lost its load band while stopping");
     } catch (error:Dynamic) fail(Std.string(error));

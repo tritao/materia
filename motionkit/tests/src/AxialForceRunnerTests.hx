@@ -12,7 +12,7 @@ import robotkit.spatial.Vec3;
 /** Servo integration with an explicit synthetic elastic fixture; no contact-solver claims. */
 class AxialForceRunnerTests extends MotionKitTestSupport {
   public function testRegulation():Void {
-    for (position in [false,true]) for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock"]) exercise(mode,position);
+    for (position in [false,true]) for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock", "deadline-fault"]) exercise(mode,position);
     testPositionReferenceEnvelope();
   }
   function testPositionReferenceEnvelope():Void {
@@ -61,7 +61,8 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
   }
   function exercise(mode:String, positionTracking:Bool):Void {
     var fixture = buildContractArmFixture();
-    for (joint in fixture.model.joints) {joint.limits.velocity = 2.0; joint.limits.maxAcceleration = 4.0;}
+    // Give the fault-during-stop case an actual multi-tick braking interval.
+    for (joint in fixture.model.joints) {joint.limits.velocity = 2.0; joint.limits.maxAcceleration = mode == "deadline-fault" ? 0.001 : 4.0;}
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,new robotkit.profile.RobotProfile()));
     var live = new SimulatedRobot("force-arm",runtime,fixture.model.name,
@@ -76,12 +77,13 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
       var initial = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
       var axis = new Vec3(1,0,0), frozen = live.snapshot().sourceTimestampNs;
       var prototype = new AxialAdmittance(0.5,100,2,0.002,0.02,-0.001,0.001,0.010001);
+      var feedbackBroken = false;
       var feedback = () -> {
         var snapshot = robot.snapshot();
         var point = fixture.arm.tcpPose([for (i in 0...6) snapshot.positions.get(i)]).translation;
-        return {available:true, sourceClockId:snapshot.sourceClockId,
+        return {available:!feedbackBroken, sourceClockId:snapshot.sourceClockId,
           timeNs:mode == "stale" ? frozen : snapshot.sourceTimestampNs,
-          forceN:mode == "missing" || mode == "stall" ? 0.0 : Math.max(0,5000*point.sub(initial).dot(axis))};
+          forceN:mode == "missing" || mode == "stall" || mode == "deadline-fault" ? 0.0 : Math.max(0,5000*point.sub(initial).dot(axis))};
       };
       if (mode == "regulate") {
         var acceleration = fixture.model.joints[0].limits.maxAcceleration;
@@ -107,9 +109,10 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
           outside.dispose(); robot.referenceOffset = 0;
         }
       }
-      var runner = new AxialForceRunner(session,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005);
+      var runner = new AxialForceRunner(session,feedback,axis,prototype,0.03,mode == "deadline-fault" ? 0.3 : 3.0,0.1,0.2,0.00005,0.0001,0.00005);
       var updates = 0;
       while (!runner.stopped && updates < 600) {
+        if (mode == "deadline-fault" && runner.failure != null) feedbackBroken = true;
         if (mode == "cancel" && updates == 20) runner.cancel();
         if (mode == "clock" && updates == 20) robot.changed = true;
         if (mode == "stall" && updates == 30) {
@@ -130,6 +133,9 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
         check(!runner.completed() && runner.failure != null,'$mode: missing evidence or cancellation must never report success');
         if (mode == "stale") check(runner.failure.indexOf("feedback") >= 0,"Repeated force timestamps must fail as feedback");
         if (mode == "clock") check(runner.failure.indexOf("clock") >= 0,"A changed clock must invalidate the servo owner");
+        if (mode == "deadline-fault") check(feedbackBroken && runner.failure.indexOf("acquisition deadline") >= 0 &&
+          runner.failure.indexOf("stopping fault: Contact feedback") >= 0,
+          "A feedback fault during deadline braking must escalate the stop while retaining the original cause");
       }
       var position = fixture.arm.tcpPose([for (i in 0...6) live.snapshot().positions.get(i)]).translation;
       for (_ in 0...20) harness.step(Int64.ofInt(tick++));

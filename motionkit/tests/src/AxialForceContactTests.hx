@@ -23,9 +23,9 @@ class AxialForceContactTests {
     if (sys.FileSystem.exists(report)) sys.FileSystem.deleteFile(report);
     contactWindowChecks();
     var results:Array<Dynamic> = [];
-    for (mode in ["velocity-refusal","position","disturbed","missing","overload"]) results.push(exercise(mode));
+    for (mode in ["velocity-refusal","position","disturbed","missing","overload","unsettled"]) results.push(exercise(mode));
     sys.io.File.saveContent(report,haxe.Json.stringify({backend:"MuJoCo",lengthUnit:"m",forceUnit:"N",trials:results},null,"\t"));
-    Sys.println("MuJoCo force regulation: five physical contact acceptance/refusal cases passed.");
+    Sys.println("MuJoCo force regulation: six physical contact acceptance/refusal cases passed.");
   }
   static function contactWindowChecks():Void {
     var harness = new SimulationHarness(0.01,40,1,{contactWindows:true});
@@ -116,7 +116,7 @@ class AxialForceContactTests {
         if (peak > limit) throw 'Contact limit: pad/wall load exceeded $limit N';
         return {available:load != null,sourceClockId:robot.snapshot().sourceClockId,timeNs:stamp,forceN:value};
       },new Vec3(1,0,0),new AxialAdmittance(0.5,100,2,0.005,0.1,-0.001,0.003,0.010001),
-        0.03,3.5,0.1,0.25,0.00001,0.0001,0.00005);
+        0.03,3.5,mode == "unsettled" ? 1e-12 : 0.1,0.25,0.00001,0.0001,0.00005);
       while (!force.stopped && ticks < 600) {
         if (!changed && (mode == "disturbed" || mode == "overload") && force.stableSeconds >= 0.05) {
           harness.teleportObject(wall,[0.0303+(mode == "disturbed" ? 0.00015 : -0.0002),0,0]);
@@ -148,6 +148,10 @@ class AxialForceContactTests {
         if (mode == "overload") {
           if (!changed || peak <= limit || heldForce > limit || force.failure.indexOf("Contact limit:") < 0)
             throw "A measured overload must stop, remove stored position error and refuse acceptance";
+        } else if (mode == "unsettled") {
+          if (force.failure.indexOf("acquisition deadline") < 0 || force.lastForceN == null ||
+              cast(force.lastForceN,Float) < 1.5 || Math.abs(heldForce-cast(force.lastForceN,Float)) > 0.1)
+            throw "An unmet load-band deadline must refuse acceptance and brake without discarding a loaded reference";
         } else if (force.failure.indexOf("acquisition deadline") < 0)
           throw '$mode must exhaust its bounded search without fabricated preload: ${force.failure}';
       }
