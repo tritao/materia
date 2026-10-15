@@ -95,7 +95,7 @@ class SimulatedSheetStock implements SessionMember {
       if (i < published.length && published[i].object == part.object &&
           published[i].pose.translation.sub(pose.translation).norm() <= refreshDistance &&
           published[i].pose.rotation.angularDistance(pose.rotation) <= 1e-8) continue;
-      var mesh = new SheetPatchMesh();
+      var mesh = new FlatMesh();
       for (piece in part.geometry.pieces()) {
         var points = [for (point in piece.vertices()) pose.transformPoint(new Vec3(point.x * 0.001,
           point.y * 0.001, point.z * 0.001))];
@@ -119,44 +119,16 @@ class SimulatedSheetStock implements SessionMember {
       scene.setRuntimeGeometryParts(id, parts.length, meshes); shown = true; published = next;
     }
   }
-  static function triangle(mesh:SheetPatchMesh, a:Vec3, b:Vec3, c:Vec3, centre:Vec3):Void {
+  /** A convex piece's face, facing away from the piece's centre. */
+  static function triangle(mesh:FlatMesh, a:Vec3, b:Vec3, c:Vec3, centre:Vec3):Void {
     var normal = b.sub(a).cross(c.sub(a));
     if (normal.norm() <= 1e-18) return;
-    if (normal.dot(a.sub(centre)) < 0) { var swap = b; b = c; c = swap; normal = normal.scale(-1); }
-    mesh.triangle(a, b, c, normal.normalized());
+    if (normal.dot(a.sub(centre)) < 0) normal = normal.scale(-1);
+    var unit = normal.normalized();
+    mesh.triangle([a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z], [unit.x, unit.y, unit.z]);
   }
   public function dispose():Void { if (shown) scene.clearRuntimeGeometry(id); shown = false; sheet.dispose(); }
   static function transform(p:SimPose):Transform3 return new Transform3(
     new Vec3(p.x, p.y, p.z), new Quat(p.qx, p.qy, p.qz, p.qw));
 }
 
-private class SheetPatchMesh {
-  final positions:Array<Float> = [];
-  final normals:Array<Float> = [];
-  final indices:Array<Int> = [];
-  public function new() {}
-  public function triangle(a:Vec3, b:Vec3, c:Vec3, normal:Vec3):Void {
-    for (point in [a, b, c]) {
-      indices.push(Std.int(positions.length / 3));
-      for (coordinate in [point.x, point.y, point.z]) positions.push(coordinate);
-      for (coordinate in [normal.x, normal.y, normal.z]) normals.push(coordinate);
-    }
-  }
-  public function geometry():nativekit.scene.GeometryData {
-    var count = Std.int(positions.length / 3), result = new nativekit.scene.GeometryData();
-    var vertices = haxe.io.Bytes.alloc(positions.length * 4), directions = haxe.io.Bytes.alloc(normals.length * 4);
-    var triangles = haxe.io.Bytes.alloc(indices.length * 4);
-    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (i in 0...positions.length) {
-      vertices.setFloat(i * 4, positions[i]); directions.setFloat(i * 4, normals[i]);
-      var axis = i % 3;
-      minimum[axis] = Math.min(minimum[axis], positions[i]); maximum[axis] = Math.max(maximum[axis], positions[i]);
-    }
-    for (i in 0...indices.length) triangles.setInt32(i * 4, indices[i]);
-    result.addStream(1, 2, vertices, count, 12); result.addStream(2, 2, directions, count, 12);
-    result.setIndexBuffer(triangles, indices.length);
-    result.setBounds(minimum[0], minimum[1], minimum[2], maximum[0], maximum[1], maximum[2]);
-    return result;
-  }
-}

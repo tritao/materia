@@ -27,6 +27,8 @@ class SimulatedSuctionTool implements SimulationStepObserver {
    * tolerance keeps that force at zero and is invisible at this scale.
    */
   public static inline var CLEARANCE:Float = 0.001;
+  /** Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees). */
+  public static inline var SEAL_TILT:Float = 0.0873;
 
   public final simulation:Simulation;
   public final runtime:RobotRuntime;
@@ -41,6 +43,10 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   final payloads:Array<SimulatedSuctionPayload>;
   var sequence:Int = 0;
   var scripted = false;
+  /** The payload, body index in its contact objects, and that body's pose in the cup link's frame when it sealed. */
+  var sealedPayload:Null<SimulatedSuctionPayload> = null;
+  var sealedIndex:Int = -1;
+  var sealedOffset:Null<SimPose> = null;
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>,
       payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float, ?sensorId:String) {
@@ -79,8 +85,11 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (on && held == null) seal();
     else if (!on && held != null) release();
     var object = held;
-    if (on && object != null && simulation.objectCarrier(object).rawValue() == 0)
-      carry(object, simulation.objectPose(object));
+    // When another carrier lets go, the seal resumes only while the sealed body is still where the cup sealed it.
+    if (on && object != null && simulation.objectCarrier(object).rawValue() == 0) {
+      if (stillSealed()) carry(object, simulation.objectPose(object));
+      else held = null;
+    }
     var sensor = sensorId;
     if (sensor != null)
       runtime.publishSensorFrame(sensor, [held == null ? 0.0 : sealedKpa], Int64.ofInt(++sequence), sourceTimestampNs,
@@ -93,6 +102,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (object != null) simulation.unbindObjectFromLink(object);
     held = null;
     scripted = false;
+    forgetSeal();
   }
 
   function seal():Void {
@@ -111,7 +121,26 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       pose.qx, pose.qy, pose.qz, pose.qw);
     carry(object, seated);
     held = object;
+    sealedPayload = touched.payload;
+    sealedIndex = touched.payload.contactObjects().indexOf(touched.contactObject);
+    sealedOffset = relativePose(link.position, link.rotation, new SimPose(contactPose.x + away.x * shift,
+      contactPose.y + away.y * shift, contactPose.z + away.z * shift, contactPose.qx, contactPose.qy, contactPose.qz, contactPose.qw));
   }
+
+  /** Whether the sealed body, as the payload resolves it now, is still within seal reach and tilt of where it sealed. */
+  function stillSealed():Bool {
+    var payload = sealedPayload, offset = sealedOffset;
+    if (payload == null || offset == null) return false;
+    var objects = payload.contactObjects();
+    if (sealedIndex < 0 || sealedIndex >= objects.length) return false;
+    var link = simulation.linkPose(robotIndex, linkIndex);
+    var now = relativePose(link.position, link.rotation, simulation.objectPose(objects[sealedIndex]));
+    var dx = now.x - offset.x, dy = now.y - offset.y, dz = now.z - offset.z;
+    var dot = Math.abs(now.qx * offset.qx + now.qy * offset.qy + now.qz * offset.qz + now.qw * offset.qw);
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) <= REACH && 2 * Math.acos(Math.min(1.0, dot)) <= SEAL_TILT;
+  }
+
+  function forgetSeal():Void { sealedPayload = null; sealedIndex = -1; sealedOffset = null; }
 
   /** Resume an existing seal when a press lets go, using the measured root pose. */
   function carry(object:SimObject, pose:SimPose):Void {
@@ -138,6 +167,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   public function release():Void {
     var object = carriedObject();
     held = null;
+    forgetSeal();
     if (object != null) simulation.releaseObject(object);
   }
 
