@@ -8,8 +8,6 @@ import motionkit.path.OrientationPolicy;
 import motionkit.event.EventValue;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
-import robotkit.core.RobotCommand;
-import robotkit.core.JointTarget;
 import haxe.Int64;
 import robotkit.spatial.Transform3;
 
@@ -31,6 +29,7 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
   var error:Null<String>;
   var above:Null<Pose3>;
   var stoppedAt:Int64 = Int64.ofInt(0);
+  var stoppingFailure:Null<String> = null;
   var searchExhausted:Bool = false;
   var contactDeadline:Null<Float>;
   /** Continuations after transient support unloaded during the measured stop. */
@@ -94,10 +93,12 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
     // A finite contact-acquisition window prevents endless touch/unload chatter.
     // Resuming never extends the authored absolute search endpoint or this window.
     if (contactDeadline == null) contactDeadline = now()+parameters.contactWindowSeconds;
+    // Contact acquisition is a normal bounded stop along the existing search
+    // path. Replacing all references with deflected measured joints here can
+    // drive further into the fixture and abruptly change alignment.
     base.motion.abort();
-    var snapshot = base.motion.robot.snapshot();
-    base.motion.robot.submit(JointTargets([for (i in base.motion.jointIndices) JointTarget.position(i, snapshot.positions.get(i))], null));
-    stoppedAt = snapshot.sourceTimestampNs; phase = Braking;
+    stoppingFailure = base.motion.failure;
+    stoppedAt = base.motion.robot.snapshot().sourceTimestampNs; phase = Braking;
   }
   function continueSearch():Void {
     base.motion.reset();
@@ -146,11 +147,17 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
             if (base.motion.completed) brake(true);
           }
         case Braking:
+          // The trajectory owner must observe rest and drain its stopping
+          // session before a release or reapproach can take ownership.
+          base.motion.update(dt);
+          if (base.motion.failure != stoppingFailure && base.motion.failure != null)
+            throw base.motion.failure;
           var snapshot = base.motion.robot.snapshot();
           if (snapshot.sourceTimestampNs <= stoppedAt) return;
           if (snapshot.sourceTimestampNs - stoppedAt > Int64.fromFloat(2e9)) throw "Seating contact stop did not settle within two seconds";
           if (snapshot.trajectoryActive) return;
           for (i in base.motion.jointIndices) if (Math.abs(snapshot.velocities.get(i)) > 1e-4) return;
+          if (base.motion.sessionState() != SessionState.Idle) return;
           var seat = measurement();
           if (!seated(seat)) {
             if (!searchExhausted && seat.positionErrorM <= parameters.positionTolerance && seat.angleErrorRad <= parameters.angleTolerance)
