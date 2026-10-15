@@ -71,7 +71,12 @@ class MateriaProjectModuleBuild {
 			+ "  }\n"
 			+ "}\n";
 		var wrapperPath = Path.join([wrapperRoot, "MateriaGeneratedEntrypoint.hx"]);
-		if (!FileSystem.exists(wrapperPath) || File.getContent(wrapperPath) != wrapper) File.saveContent(wrapperPath, wrapper);
+		// Parallel loads of one project share this directory: publish the wrapper whole, never truncate it in place.
+		if (!FileSystem.exists(wrapperPath) || File.getContent(wrapperPath) != wrapper) {
+			var temporary = wrapperPath + "." + Std.random(1000000000) + "." + Std.random(1000000000) + ".tmp";
+			File.saveContent(temporary, wrapper);
+			FileSystem.rename(temporary, wrapperPath);
+		}
 		arguments.push(wrapperPath);
 		var oneShot = function() {
 			CompilerDriver.compile(CompilerArguments.parse(arguments));
