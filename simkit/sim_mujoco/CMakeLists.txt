@@ -83,6 +83,10 @@ set_target_properties(nativekit_sim_mujoco PROPERTIES
     SOVERSION 0)
 
 if(NK_BUILD_TESTS)
+    add_executable(nativekit_sim_mujoco_grip_preload bench/grip_preload.cpp)
+    target_compile_features(nativekit_sim_mujoco_grip_preload PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_grip_preload PRIVATE NativeKit::sim_mujoco)
+
     add_executable(nativekit_sim_mujoco_friction_profile_tests tests/friction_profile.cpp)
     target_compile_features(nativekit_sim_mujoco_friction_profile_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_friction_profile_tests PRIVATE NativeKit::sim_mujoco)
