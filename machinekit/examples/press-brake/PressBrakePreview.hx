@@ -6,8 +6,6 @@ import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
 
 /** The press alone, running an empty hydraulic stroke with installed-tool clearance. */
 class PressBrakePreview {
-	/** Assumed neutral dwell: measured top-stop recovery needs 0.30 s after valve closure. */
-	static inline final HOME_SETTLING_SECONDS:Float = 0.5;
 	public static function pressBrake():Bytes {
 		var press = new PressBrake();
 		var scene = AssemblyPreview.scene(press, "press-brake");
@@ -28,7 +26,7 @@ class PressBrakePreview {
 		var extended = start + press.phaseSpeeds.extensionTime(0, travel);
 		var retract = extended + 0.2;
 		var returned = retract + press.phaseSpeeds.returnTime(press.stroke, 0);
-		return {durationSec: returned + HOME_SETTLING_SECONDS, loop: true, events: [
+		return {durationSec: returned + 0.2, loop: true, events: [
 			{timeSec: 0, channel: "ramValve/coilA", value: false},
 			{timeSec: 0, channel: "ramValve/coilB", value: false},
 			{timeSec: start, channel: "ramValve/coilA", value: true},

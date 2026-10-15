@@ -883,8 +883,7 @@ class SceneArtifact {
 		if (printing.length > 40000000) throw "Scene artifact print job is too large";
 		var length = 36 + unitText.length + assemblyDefinition.length + assemblyState.length + recipeDocument.length + recipeDiagnostics.length + 4
 			+ machining.length + 4 + mobileBase.length + 4 + mission.length + 4 + robotTools.length + 4 + robotSensors.length + 4 + machineMotion.length + 4
-			+ controllers.length + 4 + signals.length + 4 + project.length + 4
-			+ sheets.length + 4 + printing.length + 4;
+			+ controllers.length + 4 + signals.length + 4 + project.length + 4 + sheets.length + 4 + printing.length + 4;
 		for (part in data.parts) {
 			validatePart(part, true);
 			var id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
@@ -1601,9 +1600,23 @@ class SceneArtifact {
 			if (tool.kind == "suction") {
 				if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
 				SuctionModels.validate(tool.suction);
+				var cups = tool.suctionContacts;
+				if (cups == null || cups.length == 0) fail("needs its actual suction cup contacts");
+				var cupIds = new Map<String, Bool>();
+				for (cup in cups) {
+					if (cup == null || !memberIds.exists(cup.occurrence)) fail("has a cup outside its mounted tool");
+					var key = cup.occurrence + "/" + cup.connector;
+					if (cupIds.exists(key)) fail("repeats a suction cup contact");
+					cupIds.set(key, true);
+					var cupOccurrence = [for (item in flat.occurrences) if (item.id == cup.occurrence) item];
+					var connected = false;
+					for (component in flat.definitions) if (component.id == cupOccurrence[0].definition)
+						for (connector in component.connectors) if (connector.name == cup.connector) connected = true;
+					if (!connected) fail("has a cup without its CAD contact connector");
+				}
 				continue;
 			}
-			if (tool.suction != null) fail("has suction assumptions on another tool kind");
+			if (tool.suction != null || tool.suctionContacts != null) fail("has suction assumptions on another tool kind");
 			if (tool.kind == "gripper") {
 				if (tool.torch != null) fail("is a gripper with a torch description");
 				if (tool.sensor == null) fail("has no jaw-state sensor");

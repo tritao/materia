@@ -19,11 +19,6 @@ import processkit.skill.BendRunner.BendRunnerSettings;
 import processkit.tool.PressBrakeDevice;
 import processkit.pressbrake.PressBrakeChannels;
 import motionkit.robot.ServoPlan.ServoPlanOptions;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import robotkit.collision.RobotCollision;
-import robotkit.collision.RobotCollision.RobotCollisionOptions;
 import motionkit.robot.CollisionPlannerSpace;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
@@ -621,8 +616,7 @@ class MissionPlayer implements SessionMember {
             PlanningLimits.ofGroup(selectedArm, new SteadyLoads(), ARM_ACCELERATION, null,
               state.modelRevision, state.calibrationRevision),
             HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT, 0.3, 0.08, 0.4, isGripper ? 0.0 : suctionPickupDepth(selectedTool), isGripper,
-            isGripper ? HandlingPlanRunner.gripperTolerance()
-              : orientedHandlingTool(selectedTool.channel) ? new IkTolerance(0.0001, 0.0001, 300, 0.03) : null);
+            isGripper || orientedHandlingTool(selectedTool.channel) ? HandlingPlanRunner.gripperTolerance() : null);
         };
         handlingTools.set(selectedTool.channel, selectedTool);
         if (isGripper) gripperTools.set(selectedTool.channel, selectedTool);
@@ -2553,10 +2547,13 @@ class MissionPlayer implements SessionMember {
     for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true) {
       var held = heldParts.get(channel), tool = handlingTools.get(channel);
       if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
-      var holder = tool.contact.occurrence;
       var gripper = tool.gripper;
       if (tool.kind == "gripper" && gripper == null) throw "Held stock lost its typed gripper contact members";
-      var pads = scene.contacts(gripper == null ? [holder] : gripper.padMembers);
+      var cups = tool.suctionContacts;
+      if (tool.kind == "suction" && (cups == null || cups.length == 0))
+        throw "Held stock lost its typed suction contacts";
+      var contacts = gripper == null ? [for (cup in cups) cup.occurrence] : gripper.padMembers;
+      var pads = scene.contacts(contacts);
       for (name in scene.contacts([held.occurrence]))
         scene.payload(name, pads, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0.0);
     }

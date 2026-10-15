@@ -3351,8 +3351,8 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   explicitly blocked by those causes; this is a failed full gate. The app build exits 0;
   complete default project-source execution exits 0 and reaches the final background-launch
   check. Every check after home ran; no later assertion failed. Temporary traces are removed.
-  The unfinished, uncommitted SM13 cell acceptance invocation is held out of the default
-  suite until SM13 is ready; all committed checks, including those after home, stay enabled.
+  That R0 gate temporarily held the unfinished cell invocation out. SM13 commit `f5dcd4f30`
+  restores it; the complete default suite, including the cell and all checks after home, passes.
 
 - R0 follow-up numeric audit: the closed hydraulic-sheet fixture still takes 54 samples and
   passes its original 0.1 degree native-angle check. Its released angle is now
