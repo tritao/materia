@@ -946,6 +946,15 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result configure_friction_impedance(double ratio) override {
+        if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
+        if (model->opt.cone != mjCONE_ELLIPTIC) return NKSIM_ERROR_UNSUPPORTED;
+        // Keep the authored option across subsequent topology recompiles.
+        spec->option.impratio = ratio;
+        model->opt.impratio = ratio;
+        return NKSIM_OK;
+    }
+
     nksim_result step(double dt, std::uint32_t substeps) override {
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;

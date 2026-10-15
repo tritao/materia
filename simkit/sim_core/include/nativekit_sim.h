@@ -423,6 +423,12 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_end_topology_update(nksim_world wo
 /** Configures drive-required integration before the first world step. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_integration(
     nksim_world world, uint32_t substeps, uint32_t integrator);
+/** Sets friction-to-normal constraint impedance while the world clock is zero.
+ * ratio must be finite and positive. Requires a backend with elliptic friction
+ * constraints; other backends/cones return NKSIM_ERROR_UNSUPPORTED. Does not
+ * change friction coefficients or normal contact compliance. */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
+    nksim_world world, double ratio);
 NKSIM_API nksim_result NKSIM_CALL nksim_world_step(nksim_world world,
                                                    nksim_step_result *out_result NK_INOUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_world_apply_forces(

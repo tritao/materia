@@ -18,18 +18,26 @@ class SimWorld {
         check(NativeKitSim.nksim_world_configure_integration(nativeHandle(), substeps, integrator),
             "world.configureIntegration");
     }
+    public function configureFrictionImpedanceRatio(ratio:Float):Void {
+        check(NativeKitSim.nksim_world_configure_friction_impedance(nativeHandle(),ratio),
+            "world.configureFrictionImpedanceRatio");
+    }
 
     public function new(scene:Scene, ?options:SimWorldOptions,
             ?nativeOwner:Ownednksim_world) {
         this.scene = scene;
         if (nativeOwner != null) {
             owner = nativeOwner;
-            return;
+        } else {
+            var desc = makeDescription(scene, options);
+            var result = NativeKitSim.nksim_world_create(desc);
+            check(result.status, "world.create");
+            owner = result.out_world;
         }
-        var desc = makeDescription(scene, options);
-        var result = NativeKitSim.nksim_world_create(desc);
-        check(result.status, "world.create");
-        owner = result.out_world;
+        try {
+            if (options != null && options.frictionImpedanceRatio != null)
+                configureFrictionImpedanceRatio(options.frictionImpedanceRatio);
+        } catch (failure:Dynamic) {dispose(); throw failure;}
     }
 
     @:allow(MujocoSimWorld)
@@ -56,8 +64,8 @@ class SimWorld {
     }
 
     @:allow(MujocoSimWorld)
-    static function fromNativeOwner(scene:Scene, owner:Ownednksim_world):SimWorld
-        return new SimWorld(scene, null, owner);
+    static function fromNativeOwner(scene:Scene, owner:Ownednksim_world, ?options:SimWorldOptions):SimWorld
+        return new SimWorld(scene, options, owner);
 
     @:allow(MujocoSimWorld, SimSession, SimObject, SimActor, SimFrame)
     static function check(status:Int, operation:String):Void {

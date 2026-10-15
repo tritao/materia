@@ -189,6 +189,7 @@ public:
     virtual nksim_result end_topology_update() { return NKSIM_OK; }
 
     virtual nksim_result configure_integration(std::uint32_t) { return NKSIM_OK; }
+    virtual nksim_result configure_friction_impedance(double) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result step(double dt, std::uint32_t substeps) = 0;
     virtual nksim_result read_body_states(BackendBodyState *states,
                                           std::uint32_t count) = 0;

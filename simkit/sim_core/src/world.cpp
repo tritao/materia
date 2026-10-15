@@ -1336,6 +1336,13 @@ nksim_result nksim::World::configure_integration(std::uint32_t substeps, std::ui
     return NKSIM_OK;
 }
 
+nksim_result nksim::World::configure_friction_impedance(double ratio) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    if (!finite_positive(ratio)) return NKSIM_ERROR_INVALID_ARGUMENT;
+    return backend->configure_friction_impedance(ratio);
+}
+
 extern "C" {
 
 nksim_result NKSIM_CALL nksim_world_create(const nksim_world_desc *desc,
@@ -1361,6 +1368,11 @@ nksim_result NKSIM_CALL nksim_world_configure_integration(nksim_world world,
         uint32_t substeps, uint32_t integrator) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_integration(substeps, integrator) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world world, double ratio) {
+    const auto value = nksim::resolve_world(world);
+    return value ? value->configure_friction_impedance(ratio) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_step(nksim_world world, nksim_step_result *out_result) {

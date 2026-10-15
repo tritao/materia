@@ -10,5 +10,7 @@ typedef SimWorldOptions = {
     ?frictionCone:Int,
     /** Constraint solver iteration limits; zero keeps the backend default. */
     ?solverIterations:Int,
-    ?lineSearchIterations:Int
+    ?lineSearchIterations:Int,
+    /** Friction/normal impedance ratio; requires an elliptic-friction backend. */
+    ?frictionImpedanceRatio:Float
 };

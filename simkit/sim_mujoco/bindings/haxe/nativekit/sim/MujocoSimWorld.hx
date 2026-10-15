@@ -23,7 +23,7 @@ class MujocoSimWorld {
         var desc = SimWorld.makeDescription(scene, options);
         var result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);
         SimWorld.check(result.status, "mujocoWorld.create");
-        return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
+        return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world,options));
     }
 
     public function nativeHandle():nksim_world

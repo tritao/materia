@@ -367,6 +367,8 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Configures drive-required integration before the first world step.
 	 */
 	extern fn nksim_world_configure_integration(world: nksim_world, substeps: u32, integrator: u32) -> nksim_result;
+	/** Finite positive friction/normal impedance ratio; elliptic-friction backends only, while world clock is zero. */
+	extern fn nksim_world_configure_friction_impedance(world: nksim_world, ratio: f64) -> nksim_result;
 	extern fn nksim_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
 	extern fn nksim_world_destroy(world: nksim_world) -> void;
 	/**

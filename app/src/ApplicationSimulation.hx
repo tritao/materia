@@ -105,9 +105,14 @@ class ApplicationSimulation {
   final participants:Array<SessionParticipant> = [];
   var participantRevision:Int = 0;
   var appliedParticipantRevision:Int = -1;
+  final solver:Null<nativekit.sim.SimWorldOptions>;
 
-  public function new(world:RobotWorld,?backend:Int=DETERMINISTIC) {
+  public function new(world:RobotWorld,?backend:Int=DETERMINISTIC,?solver:nativekit.sim.SimWorldOptions) {
     this.world=world;this.backend=DETERMINISTIC;setBackend(backend);
+    // A caller cannot silently mutate the next rebuilt world's profile.
+    this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,
+      solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
+      frictionImpedanceRatio:solver.frictionImpedanceRatio};
   }
 
   public function setBackend(value:Int):Bool {
@@ -210,7 +215,7 @@ class ApplicationSimulation {
         if (existing != null && simulatedIds.indexOf(id) < 0)
           throw 'Robot "$id" is remote and read-only';
       }
-      var createdSpace = SimulationSpace.create(backend, timestep);
+      var createdSpace = SimulationSpace.create(backend, timestep,1,solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
