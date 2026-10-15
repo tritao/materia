@@ -71,6 +71,8 @@ class CabinetChecks {
 		rejects(() -> run.complete(place.id, "walkthrough", CabinetAssembly.demonstrationEvidence(place)), "Synthetic evidence must not enter a simulation run");
 		run.complete(place.id, "simulation", CabinetAssembly.demonstrationEvidence(place));
 		var fasten = recipe.operation("fasten-controller"), evidence = CabinetAssembly.demonstrationEvidence(fasten);
+		rejects(() -> run.complete(fasten.id,"simulation",evidence),
+			"Boolean fastener evidence must not bypass unknown joint limits or measured screwdriving");
 		evidence[1].passed = false;
 		rejects(() -> run.complete(fasten.id, "simulation", evidence), "A failed screw must keep the whole operation pending");
 		require(run.completed().indexOf(fasten.id) < 0, "Failed evidence must not partially complete an operation");

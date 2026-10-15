@@ -197,7 +197,7 @@ class CabinetProduct {
 			member(pick.part).component.connector(pick.connector);
 			member(place.part).component.connector(place.connector);
 		}
-		return new AssemblyRecipe({version: 1, product: ID, lengthUnit: "mm", parts: [for (entry in members) entry.id],
+		return new AssemblyRecipe({version: 2, product: ID, lengthUnit: "mm", parts: [for (entry in members) entry.id],
 			tools: ["fixture", "gripper", "hex-driver", "screwdriver", "backplate-lifter", "inspection-camera", "test-station"],
 			connections: [for (entry in connections) entry.id], operations: operations});
 	}

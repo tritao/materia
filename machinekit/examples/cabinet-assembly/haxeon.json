@@ -5,6 +5,7 @@
 	"sources": ["AssemblyRecipe.hx", "CabinetParts.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "../machine-tending/PartTray.hx"],
 	"sourceRoots": [".", "../machine-tending"],
 	"dependencies": {
+		"robotkit-core": {"path": "../../../robotkit/core"},
 		"projectkit": {"path": "../../../projectkit"},
 		"cadkit": {"path": "../../../cadkit"},
 		"machinekit": {"path": "../.."},

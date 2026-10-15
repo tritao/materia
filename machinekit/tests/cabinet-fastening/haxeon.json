@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "package": {"name": "cabinet-fastening-tests"},
+  "entry": "CabinetFasteningTests",
+  "sources": ["CabinetFasteningTests.hx"],
+  "scopeSourceRoots": false,
+  "sourceRoots": ["."],
+  "dependencies": {
+    "robotkit-core": {"path": "../../../robotkit/core"},
+    "machinekit-cabinet-assembly-example": {"path": "../../examples/cabinet-assembly"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}

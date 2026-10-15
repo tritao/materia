@@ -1,4 +1,9 @@
 import haxe.Json;
+import robotkit.manipulation.FasteningPolicy;
+import robotkit.manipulation.FasteningPolicy.FasteningConfig;
+import robotkit.manipulation.FasteningMonitor;
+import robotkit.manipulation.FasteningMonitor.FasteningObservation;
+import robotkit.manipulation.FasteningMonitor.FasteningPhase;
 
 typedef AssemblyCheck = {
 	var id:String;
@@ -6,6 +11,8 @@ typedef AssemblyCheck = {
 	var subject:String;
 	@:optional var positionToleranceMm:Float;
 	@:optional var angleToleranceRad:Float;
+	/** Unset while supplier/joint acceptance criteria are unknown. Planning remains possible. */
+	@:optional var fasteningPolicy:FasteningConfig;
 }
 
 typedef AssemblyOperation = {
@@ -38,6 +45,7 @@ typedef AssemblyEvidence = {
 	var passed:Bool;
 	@:optional var positionErrorMm:Float;
 	@:optional var angleErrorRad:Float;
+	@:optional var fasteningSamples:Array<FasteningObservation>;
 }
 
 /** Example-local process graph. Evidence is an external observation, never inferred from a move. */
@@ -52,8 +60,8 @@ class AssemblyRecipe {
 	public function encode():String return Json.stringify(data, null, "\t");
 	public static function decode(text:String):AssemblyRecipe {
 		var root:Dynamic = Json.parse(text);
-		if (Reflect.field(root, "version") != 1) throw "Unsupported assembly recipe version";
-		return new AssemblyRecipe({version: 1, product: string(root, "product"), lengthUnit: string(root, "lengthUnit"),
+		if (Reflect.field(root, "version") != 2) throw "Unsupported assembly recipe version";
+		return new AssemblyRecipe({version: 2, product: string(root, "product"), lengthUnit: string(root, "lengthUnit"),
 			parts: strings(root, "parts"), tools: strings(root, "tools"), connections: strings(root, "connections"),
 			operations: [for (op in array(root, "operations")) {
 				id: string(op, "id"), label: string(op, "label"), skill: string(op, "skill"), executor: string(op, "executor"),
@@ -61,8 +69,25 @@ class AssemblyRecipe {
 				pick: frame(op, "pick"), place: frame(op, "place"), approachMm: number(op, "approachMm"),
 				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
 					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
-					angleToleranceRad: number(check, "angleToleranceRad")}]
+					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check)}]
 			}]});
+	}
+	static function fasteningPolicy(check:Dynamic):Null<FasteningConfig> {
+		var p=Reflect.field(check,"fasteningPolicy");
+		if (p == null) return null;
+		return {pitchM:requiredNumber(p,"pitchM"),advanceM:requiredNumber(p,"advanceM"),depthToleranceM:requiredNumber(p,"depthToleranceM"),
+			leadToleranceM:requiredNumber(p,"leadToleranceM"),driveSpeedRadps:requiredNumber(p,"driveSpeedRadps"),
+			targetTorqueNm:requiredNumber(p,"targetTorqueNm"),torqueToleranceNm:requiredNumber(p,"torqueToleranceNm"),
+			maximumTorqueNm:requiredNumber(p,"maximumTorqueNm"),maximumRundownTorqueNm:requiredNumber(p,"maximumRundownTorqueNm"),
+			minimumClampN:requiredNumber(p,"minimumClampN"),maximumClampN:requiredNumber(p,"maximumClampN"),stableSeconds:requiredNumber(p,"stableSeconds"),timeoutSeconds:requiredNumber(p,"timeoutSeconds"),
+			maximumSampleAgeSeconds:requiredNumber(p,"maximumSampleAgeSeconds"),restAngularSpeedRadps:requiredNumber(p,"restAngularSpeedRadps"),
+			restAxialSpeedMps:requiredNumber(p,"restAxialSpeedMps"),reverseToleranceRad:requiredNumber(p,"reverseToleranceRad")};
+	}
+
+	static function requiredNumber(object:Dynamic,field:String):Float {
+		var value=number(object,field);
+		if (value == null) throw 'Missing fastening policy field "$field"';
+		return cast value;
 	}
 
 	static function string(object:Dynamic, field:String):String {
@@ -114,8 +139,8 @@ class AssemblyRecipe {
 	}
 
 	public function validate():Void {
-		if (data == null || data.version != 1 || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
-			throw "Assembly recipe needs version 1, a product and millimetre units";
+		if (data == null || data.version != 2 || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
+			throw "Assembly recipe needs version 2, a product and millimetre units";
 		unique(data.parts, "part"); unique(data.tools, "tool"); unique(data.connections, "connection");
 		if (data.operations == null || data.operations.length == 0) throw "Assembly recipe needs operations";
 		unique([for (op in data.operations) op.id], "operation");
@@ -143,6 +168,10 @@ class AssemblyRecipe {
 					throw 'Pose check "${check.id}" needs finite positive tolerances';
 				if (check.kind == "fastener" && op.parts.indexOf(check.subject) < 0)
 					throw 'Fastener "${check.subject}" is missing from operation parts';
+				if (check.fasteningPolicy != null) {
+					if (check.kind != "fastener") throw "Fastening policy requires a fastener check";
+					new FasteningPolicy(check.fasteningPolicy);
+				}
 			}
 		}
 		ordered();
@@ -204,9 +233,23 @@ class AssemblyRun {
 			var check = checks[0];
 			if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm) ||
 				!within(record.angleErrorRad, check.angleToleranceRad))) throw 'Pose acceptance failed for "$id"';
+			if (check.kind == "fastener" && mode != "walkthrough") {
+				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
+				if (record.fasteningSamples == null || record.fasteningSamples.length == 0)
+					throw 'Fastener "${check.subject}" needs measured process observations';
+				var monitor=new FasteningMonitor(new FasteningPolicy(check.fasteningPolicy),check.subject);
+				for (sample in record.fasteningSamples) {
+					if (monitor.stopped() || sample == null) throw "Fastening trace ends early or has trailing samples";
+					monitor.update(sample,sample.timeSeconds);
+				}
+				if (monitor.phase != Complete) throw 'Fastener "${check.subject}" refused: ${monitor.failure}';
+			}
 		}
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
-			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad}]);
+			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
+			fasteningSamples:record.fasteningSamples == null ? null : [for (s in record.fasteningSamples) {
+				sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,angleRad:s.angleRad,advanceM:s.advanceM,
+				angularSpeedRadps:s.angularSpeedRadps,axialSpeedMps:s.axialSpeedMps,torqueNm:s.torqueNm,clampForceN:s.clampForceN}]}]);
 	}
 
 	static function within(value:Null<Float>, limit:Null<Float>):Bool
@@ -231,6 +274,6 @@ class AssemblyRun {
 		return removed;
 	}
 	public function completed():Array<String> return [for (op in boundRecipe.ordered()) if (records.exists(op.id)) op.id];
-	public function report():String return Json.stringify({version: 1, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
+	public function report():String return Json.stringify({version: 2, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
 		finished: finished(), completed: completed(), evidence: [for (id in completed()) {operationId: id, checks: records.get(id)}]}, null, "\t");
 }

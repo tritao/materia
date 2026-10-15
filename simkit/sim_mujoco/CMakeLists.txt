@@ -155,6 +155,10 @@ if(NK_BUILD_TESTS)
     add_executable(nativekit_sim_mujoco_drilled_sdf bench/drilled_sdf.cpp)
     target_compile_features(nativekit_sim_mujoco_drilled_sdf PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_drilled_sdf PRIVATE ${NK_MUJOCO_TARGET})
+
+    add_executable(nativekit_sim_mujoco_fastening_fixture bench/fastening.cpp)
+    target_compile_features(nativekit_sim_mujoco_fastening_fixture PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_fastening_fixture PRIVATE ${NK_MUJOCO_TARGET})
 endif()
 
 # A static backend would export the vendored MuJoCo archive it links, which is not installed; the browser host

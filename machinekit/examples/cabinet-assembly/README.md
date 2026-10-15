@@ -15,6 +15,58 @@ independent final seating checks. The largest accepted position error is
 reject adoption, and a smooth capsule exposes a separate convex-partition seam
 issue. Full assembly and hardware acceptance remain open.
 
+Fastening now has a separate engaged-screw process fixture: one successful
+tightening/retention cycle and seven measured refusal/cancellation cases pass.
+This does not yet install either controller screw from the loose-parts kit.
+
+## Engaged-fastener process fixture
+
+`robotkit.manipulation.FasteningMonitor` owns the measured acceptance sequence:
+rundown with rotation/advance agreement, tightening at the authored torque band
+and measured rest, then zero spindle drive with observed retained clamp. Missing,
+stale, discontinuous, changed-clock or wrong-fastener feedback, excessive torque/clamp force,
+unexpected reversal, premature torque rise and time/depth violations latch a
+refusal and a zero drive request. Stable duration starts at the first qualifying
+observation; interrupted bands discard earlier stable time. The tool owner must
+apply the request and continue supervising the actuator.
+
+`simkit/sim_mujoco/bench/fastening.cpp` provides a live command/observation fixture.
+Its starting condition is an aligned, engaged helical joint with the driver
+already coupled. MuJoCo computes encoder motion, actuator torque and actual
+head-to-seat contact force. A joint equality models lead; an explicit Coulomb
+law adds prevailing torque and load-dependent thread friction. Exact constraint
+inertia and strict NoSlip resolve the mixed-unit coupling and joint friction.
+The constitutive law is a reference model, not geometric thread contact or a
+supplier calibration. The fixture records its XML inputs, native executable
+hash and complete process/braking observations.
+
+With an existing MuJoCo-enabled SimKit build:
+
+```sh
+cmake --build simkit/build-assembly --target nativekit_sim_mujoco_fastening_fixture --parallel 4
+./haxeon/scripts/haxeon run --project machinekit/tests/cabinet-fastening/haxeon.json -- \
+  ../../../simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_fastening_fixture build/evaluation.json
+```
+
+The nominal fixture advances approximately **3.00944 mm / 6.01966 turns**, reaches
+**0.012 N m**, sustains its tightening band for at least **0.15 s**, and retains
+approximately **188.74 N** after stopping. These values describe this simulation
+fixture and are not acceptance specifications for the cabinet's purchased screws.
+Missing screw, lost thread coupling, early rotational jam, wrong lead, interrupted
+drive, excessive drive torque and cancellation all refuse completion and reach
+measured rest under zero drive. An early jam is not evidence that geometric
+cross-threading has been simulated. Robot screw pickup, driver engagement and
+thread-start acquisition remain open.
+
+Assembly recipes and run reports now use **version 2**. Regenerate version-1
+recipe exports before executing with this implementation. Non-walkthrough
+fastener checks require an authored `fasteningPolicy` and measured
+`fasteningSamples`; a passing boolean alone is insufficient. Acceptance replays
+the process monitor against the run's bound recipe and fastener identity, rejects incomplete/failed
+traces, and retains detached observations. The cabinet's actual joint policies
+remain unset until specified, so the reference fixture cannot complete its
+`fasten-controller` operation. Walkthrough review remains synthetic and separate.
+
 ## Product
 
 The concept has 57 occurrences: an enclosure, removable backplate, cover, six
