@@ -2374,6 +2374,8 @@ private:
                 if (data->warning[warning].number) {
                     std::fprintf(stderr,"NativeKit MuJoCo invalid physics: %s\n",
                         mju_warningText(warning,data->warning[warning].lastinfo));
+                    std::fprintf(stderr,"NativeKit MuJoCo failure context: time=%g contacts=%d remaining-constraints=%d arena=%llu bytes\n",
+                        data->time,data->ncon,data->nefc,static_cast<unsigned long long>(data->narena));
                     return false;
                 }
             }
