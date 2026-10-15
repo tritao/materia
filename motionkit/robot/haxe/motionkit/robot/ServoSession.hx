@@ -77,6 +77,7 @@ class ServoSession {
   var positionReference:Null<Array<Float>>;
   var trackingVelocity:Null<Array<Float>>;
   var trackingAcceleration:Null<Array<Float>>;
+  final positionChecks:Array<robotkit.spatial.Transform3->Void> = [];
   final plan:Null<ServoPlan>;
 
   /**
@@ -170,6 +171,20 @@ class ServoSession {
   /** True while a command is being followed (not expired, not stopped). */
   public function following():Bool return live;
 
+  public function tracksPosition():Bool return positionReference != null;
+
+  /**
+   * Add a Cartesian envelope to a position owner. Checks run on the existing
+   * reference immediately and on every proposed reference before submission.
+   * A rejected proposal leaves the last reference and commanded rate intact.
+   * Checks belong to this session; they cannot be removed during a handoff.
+   */
+  public function constrainPositionReferences(check:robotkit.spatial.Transform3->Void):Void {
+    if (positionReference == null || check == null) throw "Position reference checks need a position-tracking owner and a check";
+    check(manipulator.tcpPose(positionReference.copy()));
+    positionChecks.push(check);
+  }
+
   /** One tick: read the robot, step towards the live twist (or brake) and submit joint velocities. */
   public function update():ServoTick {
     var snapshot = robot.snapshot();
@@ -180,7 +195,7 @@ class ServoSession {
     // Missed updates do not license a bigger velocity change: the runtime applies targets at once.
     var dt = Math.min(elapsed, controlPeriod);
     lastNs = now;
-    var reference = positionReference;
+    var reference = positionReference == null ? null : positionReference.copy();
     var q = reference == null ? [for (index in indices) snapshot.positions.get(index)] : reference.copy();
     if (!(dt > 0.0)) {
       // First tick (or no time passed): hold what was commanded.
@@ -192,22 +207,27 @@ class ServoSession {
     var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
     var before = commanded.copy();
     var step = servo.step(q, requested, dt, trackingVelocity, 1000, 1.0, commanded, trackingAcceleration, reference != null);
-    commanded = step.velocity.copy();
+    var nextVelocity = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
     // exact zero, or the last tiny command would keep the arm creeping.
-    if (!live) for (i in 0...commanded.length) if (Math.abs(commanded[i]) <= restVelocity) commanded[i] = 0.0;
+    if (!live) for (i in 0...nextVelocity.length) if (Math.abs(nextVelocity[i]) <= restVelocity) nextVelocity[i] = 0.0;
     var targets:Array<JointTarget>;
     if (reference != null) {
       // Ramped StepLimits checked this period's trapezoidal travel, including
       // a reversal's interior turning point and the remaining braking distance.
-      for (i in 0...reference.length) reference[i] += 0.5*(before[i]+commanded[i])*dt;
-      positionReference = reference;
+      for (i in 0...reference.length) reference[i] += 0.5*(before[i]+nextVelocity[i])*dt;
+      if (positionChecks.length > 0) {
+        var pose = manipulator.tcpPose(reference);
+        for (check in positionChecks) check(pose);
+      }
       targets = [for (i in 0...indices.length) JointTarget.position(indices[i],reference[i])];
-    } else targets = [for (i in 0...indices.length) JointTarget.velocity(indices[i], commanded[i])];
+    } else targets = [for (i in 0...indices.length) JointTarget.velocity(indices[i], nextVelocity[i])];
     // The runtime enforces the deadline if this host stalls; a brake in progress gets a short keepalive.
     var expiry:Null<Int64> = reference != null ? null : live ? deadlineNs
-      : isAtRest(commanded) ? null : now + Int64.fromFloat(2.0 * controlPeriod * 1e9);
+      : isAtRest(nextVelocity) ? null : now + Int64.fromFloat(2.0 * controlPeriod * 1e9);
     robot.submit(RobotCommand.JointTargets(targets, expiry));
+    commanded = nextVelocity;
+    if (reference != null) positionReference = reference;
     return new ServoTick(commanded.copy(), !live, !live && isAtRest(commanded), step);
   }
 

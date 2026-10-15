@@ -195,7 +195,12 @@ This runner uses discrete, measured alignment and reapproach. RobotKit's
 `AxialAdmittance` supplies a bounded one-dimensional force-regulation law.
 MotionKit's `AxialForceRunner` connects it to the existing Cartesian servo owner;
 six-axis tests use a synthetic elastic fixture and exercise feedback, clock and
-command-validity failures. Its position-tracking mode also regulates **2 N**
+command-validity failures. In position-tracking mode the same axial, lateral
+and angular envelope checks both measured tool poses and each proposed drive
+reference before submission. An existing reference outside the entry envelope
+prevents takeover. A refused proposal leaves the last accepted reference intact;
+fault handling rebases to measured joints and brakes without resuming regulation.
+Its position-tracking mode also regulates **2 N**
 against actual MuJoCo pad/wall contacts, including fixture motion and overload
 refusal. Cabinet-mission integration, angular compliance, regrasp recovery and
 hardware execution remain open.

@@ -13,8 +13,9 @@ typedef AxialForceObservation = {available:Bool, sourceClockId:String, timeNs:In
  * Continuous axial contact regulation after an approach has stopped. Uses the
  * existing exclusive Cartesian servo owner, including joint bounds and timed
  * command validity. Travel and lateral/orientation errors are checked against measured
- * FK; acceptance requires sustained load and measured low TCP speed, followed
- * by an observed stop and a fresh final load check.
+ * FK and every position reference before submission. Acceptance requires
+ * sustained load and measured low TCP speed, followed by an observed stop
+ * and a fresh final load check.
  *
  * The caller supplies collision clearance and independent contact-load guards.
  * No tool outputs are changed here. Keep updating after cancel/failure until
@@ -76,7 +77,19 @@ class AxialForceRunner {
     ageNs = Int64.fromFloat(maxAgeSeconds*1e9); deadline = previousNs+Int64.fromFloat(timeoutSeconds*1e9);
     if (ageNs <= Int64.ofInt(0) || deadline <= previousNs) throw "Force regulation needs representable positive clock intervals";
     origin = pose(snapshot); previousPoint = origin.translation;
+    if (servo.tracksPosition()) servo.constrainPositionReferences(reference -> {
+      // A fault rebases the drive to measured position and brakes. The failed
+      // owner cannot resume regulation, even if that stop lies outside the
+      // working envelope. Accepted stops must retain the envelope and preload.
+      if (failure == null) checkEnvelope(reference, "position reference");
+    });
     servo.update(); // Prime its source-clock period while the arm is still at rest.
+  }
+  function checkEnvelope(current:Transform3, kind:String):Void {
+    var delta = current.translation.sub(origin.translation), travel = delta.dot(axis);
+    if (travel < law.lowerM || travel > law.upperM || delta.sub(axis.scale(travel)).norm() > lateralTolerance ||
+        current.rotation.angularDistance(origin.rotation) > angleTolerance)
+      throw 'Force regulation exceeded its $kind pose envelope';
   }
   function pose(snapshot:robotkit.core.RobotSnapshot):Transform3 return servo.manipulator.tcpPose(
     [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
@@ -109,9 +122,7 @@ class AxialForceRunner {
       var speed = current.translation.sub(previousPoint).norm()/seconds;
       previousNs = now; previousPoint = current.translation;
       var travel = delta.dot(axis);
-      if (travel < law.lowerM || travel > law.upperM || delta.sub(axis.scale(travel)).norm() > lateralTolerance ||
-          current.rotation.angularDistance(origin.rotation) > angleTolerance)
-        throw "Force regulation exceeded its measured pose envelope";
+      checkEnvelope(current, "measured");
       var sample = observe();
       if (sample == null || !sample.available || sample.sourceClockId != sourceClock || !Math.isFinite(sample.forceN) ||
           sample.timeNs > now || now-sample.timeNs > ageNs || (previousForceNs != null && sample.timeNs <= cast(previousForceNs,Int64)))

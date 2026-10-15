@@ -13,6 +13,51 @@ import robotkit.spatial.Vec3;
 class AxialForceRunnerTests extends MotionKitTestSupport {
   public function testRegulation():Void {
     for (position in [false,true]) for (mode in ["regulate", "missing", "stale", "cancel", "stall", "clock"]) exercise(mode,position);
+    testPositionReferenceEnvelope();
+  }
+  function testPositionReferenceEnvelope():Void {
+    var fixture = buildContractArmFixture();
+    for (joint in fixture.model.joints) {joint.limits.velocity = 2.0; joint.limits.maxAcceleration = 4.0;}
+    var harness = new SimulationHarness(0.01);
+    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,new robotkit.profile.RobotProfile()));
+    var live = new SimulatedRobot("reference-envelope",runtime,fixture.model.name,
+      [for (link in fixture.model.links) link.name],[for (joint in fixture.model.joints) joint.name]);
+    var robot = new ForceClockRobot(live), tick = 0;
+    live.submit(JointTargets([for (i in 0...6) JointTarget.position(i,[0.3,-0.8,1.1,-0.5,0.4,0.2][i])],null));
+    for (_ in 0...300) harness.step(Int64.ofInt(tick++));
+    var session = ServoSession.positionTracking(robot,fixture.arm);
+    try {
+      var origin = fixture.arm.tcpPose(live.snapshot().positions.toArray()).translation;
+      var lastChecked = 0.0;
+      session.constrainPositionReferences(pose -> {
+        var distance = pose.translation.sub(origin).norm();
+        if (distance > 0.00005) throw "Test position reference envelope";
+        lastChecked = distance;
+      });
+      var rejected = false;
+      session.update();
+      for (i in 0...100) {
+        harness.step(Int64.ofInt(tick++));
+        var before = robot.submissions;
+        check(session.command(new motionkit.kinematics.Twist6(0.005,0,0,0,0,0),i+1,
+          robot.snapshot().sourceTimestampNs+Int64.ofInt(30000000)) == null,"Reference test command must be live");
+        try session.update() catch (error:Dynamic) {
+          check(Std.string(error).indexOf("Test position reference envelope") >= 0,"The envelope must cause the refusal");
+          check(robot.submissions == before,"An out-of-envelope position target must never reach the robot");
+          rejected = true; break;
+        }
+        var submitted = fixture.arm.tcpPose(robot.lastPositions).translation;
+        check(submitted.sub(origin).norm() <= 0.00005,"Every submitted reference must remain inside the checked Cartesian envelope");
+      }
+      check(rejected && lastChecked > 0,"The arm must move within the envelope before the next reference is refused");
+      var submissions = robot.submissions;
+      // A second check must still see the last accepted reference after refusal.
+      session.constrainPositionReferences(pose -> check(pose.translation.sub(origin).norm() <= 0.00005,
+        "A refused proposal must not replace the retained position reference"));
+      check(robot.submissions == submissions,"Installing reference constraints must not issue robot commands");
+      Sys.println("Position reference envelope: proposed out-of-window target refused before submission.");
+    } catch (error:Dynamic) {session.dispose();harness.dispose();throw error;}
+    session.dispose(); harness.dispose();
   }
   function exercise(mode:String, positionTracking:Bool):Void {
     var fixture = buildContractArmFixture();
@@ -53,6 +98,14 @@ class AxialForceRunnerTests extends MotionKitTestSupport {
         throws(() -> new AxialForceRunner(session,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005),
           "Matching unspecified clocks cannot establish feedback freshness");
         robot.unspecified = false;
+        if (positionTracking) {
+          robot.referenceOffset = 0.02;
+          var outside = ServoSession.positionTracking(robot,fixture.arm), before = robot.submissions;
+          throws(() -> new AxialForceRunner(outside,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005),
+            "An existing reference outside the measured entry envelope must fail before force control takes over");
+          check(robot.submissions == before,"An invalid handoff reference must not issue any motion");
+          outside.dispose(); robot.referenceOffset = 0;
+        }
       }
       var runner = new AxialForceRunner(session,feedback,axis,prototype,0.03,3.0,0.1,0.2,0.00005,0.0001,0.00005);
       var updates = 0;
@@ -92,14 +145,18 @@ private class ForceClockRobot implements robotkit.core.Robot {
   final inner:robotkit.core.Robot;
   public var changed:Bool = false;
   public var unspecified:Bool = false;
+  public var referenceOffset:Float = 0;
+  public var submissions(default,null):Int = 0;
+  public var lastPositions(default,null):Array<Float> = [];
   public function new(inner:robotkit.core.Robot) this.inner = inner;
   public function snapshot():robotkit.core.RobotSnapshot {
     var s = inner.snapshot();
-    if (!changed && !unspecified) return s;
+    if (!changed && !unspecified && referenceOffset == 0) return s;
+    var reference = s.setpointPositions.toArray(); reference[0] += referenceOffset;
     return new robotkit.core.RobotSnapshot(s.id,s.sourceSequence,s.sourceTimestampNs,s.positions.toArray(),s.velocities.toArray(),
       s.efforts.toArray(),s.mode,s.faultCode,s.receivedTimestampNs,null,unspecified ? "unspecified" : "changed-clock",s.receivedClockId,s.safety,
       s.trajectoryQueueDepth,s.trajectoryActive,s.trajectoryTimeNs,s.trajectoryDurationNs,s.trajectoryTag,s.trajectoryTagTimeNs,
-      s.sessionState,s.activePlanId,s.committedUntilNs,s.queueEndTimeNs,s.setpointPositions.toArray());
+      s.sessionState,s.activePlanId,s.committedUntilNs,s.queueEndTimeNs,reference);
   }
   public function id():robotkit.core.RobotId return inner.id();
   public function status():robotkit.core.RobotStatus return inner.status();
@@ -108,7 +165,16 @@ private class ForceClockRobot implements robotkit.core.Robot {
   public function streams():robotkit.streams.SensorStreams return inner.streams();
   public function events(afterOrdinal:Int64,max:Int):Array<robotkit.core.RobotEvent> return inner.events(afterOrdinal,max);
   public function fault():Null<robotkit.core.RobotFault> return inner.fault();
-  public function submit(command:RobotCommand):Void inner.submit(command);
+  public function submit(command:RobotCommand):Void {
+    inner.submit(command); submissions++;
+    switch command {
+      case JointTargets(targets,_):
+        var q = inner.snapshot().setpointPositions.toArray();
+        for (target in targets) if (target.mode == robotkit.core.JointTargetMode.Position) q[target.joint] = target.target;
+        lastPositions = q;
+      case _:
+    }
+  }
   public function stop(mode:robotkit.core.StopMode):Void inner.stop(mode);
   public function resetSafety():Void inner.resetSafety();
   public function setChangeListener(listener:Null<robotkit.core.RobotId->Void>):Void inner.setChangeListener(listener);
