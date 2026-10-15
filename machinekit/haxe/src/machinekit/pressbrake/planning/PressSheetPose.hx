@@ -20,6 +20,19 @@ class PressSheetPose {
 	}
 	public function wall(id:Int):Location return placement.compose(evaluation.wall(id));
 
+	final bendSections:Map<Int, Null<Array<cadkit.sheetmetal.WallOutline>>> = [];
+	/**
+		Exact sections of uncut bend `record` with its axis on canonical X (`canonical` maps the press frame there),
+		through the bend's full width; computed once per pose and bend. Null when the axis does not align.
+	**/
+	public function canonicalBendSections(record:cadkit.sheetmetal.Bend, canonical:Location):Null<Array<cadkit.sheetmetal.WallOutline>> {
+		if (bendSections.exists(record.id)) return bendSections.get(record.id);
+		var zone = evaluation.bend(record.id);
+		var sections = PressBendSection.of(record, zone, canonical, 0, zone.width);
+		bendSections.set(record.id, sections);
+		return sections;
+	}
+
 	/** Conserve the developed strip while keeping its concave midpoint under the punch. */
 	public static function at(sheet:Sheet, state:SheetState, bend:Int, process:BendProcessResult,
 			tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation):PressSheetPose {

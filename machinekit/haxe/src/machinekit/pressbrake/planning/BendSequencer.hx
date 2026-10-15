@@ -71,7 +71,8 @@ class BendSequencer {
 	}
 	function actionsFor(sheet:Sheet,completed:Array<Int>,grips:Array<SheetGrip>,retract:Float,lot:Null<String>,maxSetups:Int):Array<BendSearchAction> {
 		var state = sheet.flat(), result:Array<BendSearchAction> = [], gauges = BendCandidates.gauges(sheet);
-		var seen:Array<BendSetupResult> = [];
+		// Setups are compared exactly, within buckets of the same bend, station, face and direction.
+		var seen:Map<String,Array<BendSetupResult>> = new Map();
 		for (bend in sheet.bends()) if (completed.indexOf(bend.id) >= 0) { var applied = state.set(bend.id,bend.angle); }
 		for (bend in sheet.bends()) if (completed.indexOf(bend.id) < 0)
 			for (station in press.installedTools.stations()) for (reverse in [false,true]) {
@@ -84,10 +85,13 @@ class BendSequencer {
 					var orientation = new BendOrientation(bend.angle > 0,reverse,center);
 					try {
 						var planned = setup.plan(sheet,state,bend.id,station,orientation,edge,process,lot);
+						var bucketKey = planned.bend + "|" + planned.station + "|" + planned.orientation.faceAUp + "|" + planned.orientation.reverse;
+						var bucket = seen.get(bucketKey);
+						if (bucket == null) { bucket = []; seen.set(bucketKey,bucket); }
 						var duplicate = false;
-						for (previous in seen) if (sameSetup(previous,planned)) { duplicate = true; break; }
+						for (previous in bucket) if (sameSetup(previous,planned)) { duplicate = true; break; }
 						if (duplicate) continue;
-						seen.push(planned);
+						bucket.push(planned);
 						var gauge = new BackgaugeStroke(planned.registration,retract);
 						checkStroke(sheet,planned,gauge);
 						// Grips are checked when the search first takes one of this action's states.

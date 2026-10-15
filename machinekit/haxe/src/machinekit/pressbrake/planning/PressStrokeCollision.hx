@@ -47,6 +47,7 @@ class PressStrokeCollision {
 					}
 				}
 				for (obstacle in machine) {
+					if (PressCollisionBody.apart(body.materialBounds(), obstacle.materialBounds())) continue;
 					var overlap = material.overlap(sheet, pose, body, obstacle);
 					if (overlap == true) return Collision(body.owner, obstacle.owner, sample, angle);
 					if (overlap == null) switch unresolved {

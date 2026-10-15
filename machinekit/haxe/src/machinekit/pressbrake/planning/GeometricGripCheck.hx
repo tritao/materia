@@ -70,7 +70,7 @@ class GeometricGripCheck implements GripCheck {
 		if (stroke.length < 2) throw new SheetDiagnosis("press.grip-check", "Grip checks need both stroke endpoints");
 		var toolsBySample:Array<Array<PressToolContact>> = [], machineBySample:Array<Array<PressCollisionBody>> = [];
 		var materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
-		var machineBounds:Array<Array<Array<Float>>> = [];
+
 		for (sample in 0...stroke.length) {
 			var pose = stroke[sample], travel = station.openTipHeight-station.dieTopHeight+pose.depth;
 			toolsBySample.push(PressCollisionGeometry.toolContacts(press,travel));
@@ -78,13 +78,6 @@ class GeometricGripCheck implements GripCheck {
 			var positions = sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
 			for (x in positions) for (body in PressCollisionGeometry.machineMembers(press,travel,x,gauge.r)) machine.push(body);
 			machineBySample.push(machine);
-			var bounds:Array<Array<Float>> = [];
-			for (body in machine) {
-				var corners:Array<Vector> = [];
-				for (piece in body.pieces()) for (corner in piece.vertices()) corners.push(corner);
-				bounds.push(boundsOf(corners));
-			}
-			machineBounds.push(bounds);
 			materialBySample.push([]);
 		}
 		var errors = [0.01,0.0025,0.000625], checked:Array<GripCandidateResult> = [];
@@ -99,9 +92,8 @@ class GeometricGripCheck implements GripCheck {
 					rejected = failure("press.grip-collision",tool.owner,sample,grip); break;
 				}
 				if (rejected != null) break;
-				var boxBounds = boundsOf(box.vertices()), bodies = machineBySample[sample];
-				for (bodyIndex in 0...bodies.length) if (rejected == null && !apart(boxBounds,machineBounds[sample][bodyIndex])) {
-					var body = bodies[bodyIndex];
+				var boxBounds = obstacle.materialBounds(), bodies = machineBySample[sample];
+				for (body in bodies) if (rejected == null && !PressCollisionBody.apart(boxBounds,body.materialBounds())) {
 					for (piece in body.pieces()) if (prisms.overlap(box,piece)) {
 						rejected = failure("press.grip-collision",body.owner,sample,grip); break;
 					}
@@ -113,6 +105,7 @@ class GeometricGripCheck implements GripCheck {
 					while (materialBySample[sample].length <= level)
 						materialBySample[sample].push(PressCollisionGeometry.sheet(sheet,pose,errors[materialBySample[sample].length]));
 					for (body in materialBySample[sample][level]) {
+						if (PressCollisionBody.apart(boxBounds,body.materialBounds())) continue;
 						var overlap = material.overlap(sheet,pose,body,obstacle);
 						if (overlap == true) {
 							rejected = failure("press.grip-collision",body.owner,sample,grip); break;
@@ -132,20 +125,6 @@ class GeometricGripCheck implements GripCheck {
 		var checkedIndex = 0;
 		for (gripIndex in 0...grips.length) if (supported[gripIndex]) result[gripIndex] = checked[checkedIndex++];
 		return result;
-	}
-	/** Axis-aligned bounds as [lowX, lowY, lowZ, highX, highY, highZ]. */
-	static function boundsOf(points:Array<Vector>):Array<Float> {
-		var b = [Math.POSITIVE_INFINITY,Math.POSITIVE_INFINITY,Math.POSITIVE_INFINITY,Math.NEGATIVE_INFINITY,Math.NEGATIVE_INFINITY,Math.NEGATIVE_INFINITY];
-		for (point in points) {
-			b[0] = Math.min(b[0],point.x); b[1] = Math.min(b[1],point.y); b[2] = Math.min(b[2],point.z);
-			b[3] = Math.max(b[3],point.x); b[4] = Math.max(b[4],point.y); b[5] = Math.max(b[5],point.z);
-		}
-		return b;
-	}
-	/** A positive axis gap certifies clearance from every piece inside the bounds. */
-	static function apart(a:Array<Float>,b:Array<Float>):Bool {
-		for (axis in 0...3) if (b[axis] - a[axis+3] > 0 || a[axis] - b[axis+3] > 0) return true;
-		return false;
 	}
 	static function failure(code:String, owner:PressCollisionOwner, sample:Int, grip:SheetGrip):SheetDiagnosis {
 		var obstacle = PressStrokeCollision.ownerName(owner);
