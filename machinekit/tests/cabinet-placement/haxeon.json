@@ -2,7 +2,7 @@
 	"version": 1,
 	"package": {"name": "cabinet-placement-tests"},
 	"entry": "CabinetPlacementTests",
-	"sources": ["CabinetPlacementTests.hx", "PlacementVerificationChecks.hx", "DrilledCollisionChecks.hx"],
+	"sources": ["CabinetPlacementTests.hx", "PlacementVerificationChecks.hx", "DrilledCollisionChecks.hx", "CabinetContactTrace.hx"],
 	"scopeSourceRoots": false,
 	"sourceRoots": ["."],
 	"dependencies": {

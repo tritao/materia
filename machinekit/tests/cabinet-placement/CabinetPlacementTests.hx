@@ -45,11 +45,16 @@ class CabinetPlacementTests {
 			if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Placement cell: ${simulation.error}';
 			var mission = simulation.missionPlayer();
 			if (mission == null) throw "Placement cell has no mission";
+			var physics = simulation.activeSession(), controller = simulation.environmentObject("project:controller");
+			if (physics == null || controller == null) throw "Contact evaluation needs the actual simulated controller body";
+			var trace = new CabinetContactTrace();
 			var ticks = 0, grasped = false;
 			while (!mission.finished && mission.failure == null && ticks < 20000) {
 				simulation.step(); ticks++;
 				if (simulation.heldObjectIds().indexOf("project:controller") >= 0) grasped = true;
+				if (ticks % 5 == 0) trace.sample(physics, controller, mission.stepIndex);
 			}
+			trace.sample(physics, controller, mission.stepIndex);
 			if (trial.miss) {
 				if (mission.finished || mission.failure == null || mission.stepIndex != 2 || mission.verifiedPlacements.exists("controller"))
 					throw "Mis-seated controller must time out without acceptance";
@@ -59,7 +64,7 @@ class CabinetPlacementTests {
 					throw "Mis-seated control needs an observed pickup and measured displacement";
 				Sys.println('${trial.name}: correctly refused after physical placement');
 				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, measured: measured,
-					seconds: ticks * simulation.timestep, graspObserved: grasped};
+					seconds: ticks * simulation.timestep, graspObserved: grasped, contactTrace: trace.report()};
 				simulation.dispose(); session.dispose(); return result;
 			}
 			if (mission.failure != null) throw '${trial.name} failed at ${mission.stepIndex}: ${mission.failure}';
@@ -67,6 +72,9 @@ class CabinetPlacementTests {
 			if (!grasped) throw "Controller was never held by both physical jaws";
 			var measured = mission.verifiedPlacements.get("controller");
 			if (measured == null) throw "Mission finished without measured seating acceptance";
+			var part = [for (entry in scene.parts) if (entry.id == "controller") entry][0];
+			if (part.physicalMassKg == null) throw "Contact support verification needs the exported physical controller mass";
+			trace.verifySupport(part.physicalMassKg * 9.81);
 			// Fixture/support preparation is the declared starting setup; placement evidence is measured physics.
 			var recipe = new CabinetProduct().recipe(), run = new AssemblyRun(recipe, "simulation");
 			for (id in ["fixture-backplate", "supports-controller"]) run.complete(id, "simulation",
@@ -75,7 +83,7 @@ class CabinetPlacementTests {
 				positionErrorMm: measured.positionErrorM * 1000, angleErrorRad: measured.angleErrorRad}]);
 			Sys.println('${trial.name}: ${measured.positionErrorM * 1000} mm / ${measured.angleErrorRad} rad at ${ticks * simulation.timestep} s');
 			var result:Dynamic = {input: trial, accepted: true, measured: measured, seconds: ticks * simulation.timestep,
-				graspObserved: grasped, recipe: Json.parse(run.report())};
+				graspObserved: grasped, contactTrace: trace.report(), recipe: Json.parse(run.report())};
 			simulation.dispose(); session.dispose(); return result;
 		} catch (error:Dynamic) {simulation.dispose(); session.dispose(); throw error;}
 	}

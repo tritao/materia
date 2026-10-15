@@ -133,6 +133,16 @@ translations use millimetres; measurement fields with `M`/`Mps` use SI metres.
 The report explicitly identifies preinstalled fixture/support operations as
 starting setup, not simulated installation.
 
+Each trial also captures controller contact loads every five simulation ticks
+(50 ms at the default timestep), plus the final observation. The trace records
+world-axis net force, torque about the body-frame origin, active contact count,
+and the largest individual contact force. The sampled maximum distinguishes jaw
+pinch loads that can cancel in the net wrench; it is not a bound on transients
+between samples. Successful trials additionally require the final upward
+contact load to balance the CAD-derived controller weight within 3% or 0.02 N,
+whichever is larger. These are MuJoCo solver measurements, not hardware sensor
+readings. Missing force feedback fails the evaluation rather than becoming zero.
+
 The initial evaluation passed all nine intended placements in about **11.3 s**
 of simulated time each, with position errors **0.023–0.024 mm**, and rejected
 the misplaced control. These trials use known live poses and simplified rigid
