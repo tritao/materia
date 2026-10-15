@@ -7,6 +7,14 @@ cell runs the first controller-module operation with a simulated robot and
 contact gripper. Electrical tests and the remaining assembly operations are
 still recipe steps.
 
+Current simulated qualification: the strict eight-iteration NoSlip force profile
+passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
+Every accepted placement holds 3 N ± 0.25 N for 0.25 s before release and passes
+independent final seating checks. The largest accepted position error is
+0.004020 mm. SDF candidates remain experimental: representative manifold tests
+reject adoption, and a smooth capsule exposes a separate convex-partition seam
+issue. Full assembly and hardware acceptance remain open.
+
 ## Product
 
 The concept has 57 occurrences: an enclosure, removable backplate, cover, six
@@ -125,7 +133,17 @@ Run the repeatable evaluation from the workspace root:
 
 The report is written to `machinekit/tests/cabinet-placement/build/evaluation.json`.
 It records the scene schema and whether the complete suite or a named selection
-ran. A new run removes the previous report before evaluation; failed runs do not
+ran. Each report owns a separate `<report-path>.artifacts/` directory containing
+trial input manifests, exact `.mtrg` scenes and failure traces. Input manifests
+and trial results identify the scene by SHA-256; solver options remain explicit
+in each input. Concurrent reports therefore retain their own evidence.
+`CABINET_SEATING_PROFILE=force-noslip8` runs the qualification inputs with the
+validated 3 N force policy, ratio 100, eight strict NoSlip iterations, forty
+substeps and an explicit 512 MiB solver arena. Authored identification trials
+refuse this override so their meanings remain fixed.
+`CABINET_NOSLIP_ITERATIONS=8` overrides the iteration cap only for trials which
+already opt into NoSlip, and is recorded in their inputs. It does not enable
+NoSlip in the reference scene. A new run removes the previous report before evaluation; failed runs do not
 leave an older success report in its place. Workspace test-result caching is
 disabled for this suite because `CABINET_TRIALS` changes its execution scope.
 It records the nominal trial, eight seed-1337 trials with pickup translations up
@@ -165,8 +183,8 @@ default to zero overtravel; authored overtravel must be smaller than the search
 distance. Missing fixture support still prevents release at the search endpoint.
 `contactSeat` stops the planned search when a coherent physics capture measures
 at least **0.5 N** of upward fixture support and mounting alignment within
-**0.5 mm / 0.02 rad**. The arm holds the measured stop pose, waits for its axes
-to settle, checks support/alignment again, and only then opens the jaws and
+**0.5 mm / 0.02 rad**. The arm requests a bounded stop along the existing search path, lets the
+trajectory owner observe rest, checks support/alignment again, and only then opens the jaws and
 executes a newly checked retreat. Reaching nominal depth alone cannot release
 the part. Final post-release seating verification remains a separate gate.
 
@@ -202,8 +220,224 @@ prevents takeover. A refused proposal leaves the last accepted reference intact;
 fault handling rebases to measured joints and brakes without resuming regulation.
 Its position-tracking mode also regulates **2 N**
 against actual MuJoCo pad/wall contacts, including fixture motion and overload
-refusal. Cabinet-mission integration, angular compliance, regrasp recovery and
-hardware execution remain open.
+refusal. An optional `contactSeat.regulation` now connects the stopped, aligned
+seat to that servo owner. It specifies target force/band, virtual mass/damping,
+speed/acceleration, settling time, timeout and rest speed. Its travel remains
+inside the original absolute search window; it cannot authorize release until
+the load and measured motion settle, and final verification remains independent.
+This integration is opt-in and is not enabled in the reference scene; its
+validated simulation scope is recorded below.
+The `force-regulated-cancel` trial passed its retained-grasp and measured-position
+hold checks on both the earlier default-friction configuration and the current
+ratio-100, **0.2 mm/s** search profile with applied-contact recording enabled.
+It prevents release and acceptance without further mission updates. This checks
+command ownership and retained grasp, not an acceptable fault-stop load envelope.
+The **3 N** regularized `force-regulated` identification trial without strict
+NoSlip remains unresolved: average load can approach the target while raw readings do not
+sustain its **0.25 s** load-band gate. Deadlines and overloads still refuse release.
+Its trace records actual/reference tool poses, measured load and stable duration.
+Its success gate is unchanged; it has not been reclassified as a passing refusal.
+
+The experimental profile also enables opt-in applied-contact windows. Each
+regulation sample retains the fixture/part pair's **10 ms** mean projected load
+and peak sum of contact-force magnitudes across **40** native substeps, from the
+same captured frame as its mounting observation. These are diagnostic fields;
+the raw feedback, release band and existing contact guards remain unchanged.
+With the current ratio-100 profile, the last second before the force deadline
+measured **0.70–7.16 N** interval means (mean **2.94 N**) and a **28.62 N**
+substep pair-load peak. Endpoint loads ranged **0.64–8.27 N**. The variation
+therefore persists in the applied loads and is not solely an endpoint-readout
+effect. Before the acquisition-deadline stop fix, fault stopping produced a larger transient: interval mean
+**58.23 N**, pair peak **69.80 N**, followed by the existing sampled overload
+refusal. That earlier failed run establishes neither stable regulation nor
+acceptable fault-stop loads; the deadline-stop result below is separate evidence.
+
+Numerical convergence can be evaluated without changing contact response,
+physical mass, controller tuning or acceptance limits:
+
+```sh
+CABINET_TRIALS=force-regulated CABINET_PHYSICS_SUBSTEPS=80 \
+  ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json \
+  --only cabinet-placement --no-test-cache
+```
+
+The positive integer override is retained in each trial's input; regulation
+telemetry records the actual native substep count. `ApplicationSimulation`
+preserves `SimWorldOptions.physicsSubsteps` as an immutable numerical floor when
+building or rebuilding its world. Authored stability requirements may increase
+it further. Default runs continue to derive their resolution from those
+requirements.
+
+The **80-substep** run reached regulation but still expired its force deadline.
+Its final pre-fault second measured **0–8.46 N** interval means (mean **2.92 N**,
+standard deviation **1.79 N**) and an **18.39 N** substep pair-load peak.
+Telemetry confirms 80 actual native substeps. Together with the 40-substep
+result, this does not establish numerical convergence or acceptable regulation;
+finer stepping alone has not resolved the force variation.
+
+The **160-substep** run also reached regulation and expired the same deadline.
+Its final pre-fault second measured **1.01–5.09 N** interval means (mean
+**2.82 N**, standard deviation **1.04 N**) and a **13.71 N** substep pair-load
+peak. Actual recorded counts were 160. These three runs show smaller peaks at
+finer resolution, but do not establish convergence or a sustained 3 N load band.
+
+`force-fixed-reference` isolates the actual cabinet robot and contact grasp from
+continued outer force updates. After an endpoint reading first enters the
+requested band (at least ten force observations), it aborts the seating owner
+and holds its last loaded joint references for **200** ticks, before any new
+physics tick can apply the cancellation hold. Every tick verifies unchanged
+references and retained grasp, and records fresh fixture/part loads. This is an
+identification case with `accepted:false` and `identificationOnly:true`, not a
+placement acceptance. Its 40-substep run retained the grasp for two seconds but
+the last-second interval means still ranged **0.29–4.36 N**, averaging **1.25 N**
+(standard deviation **0.74 N**). Thus load variation and unloading can occur
+without ongoing outer force commands. The separate cancellation trial holds
+measured positions and must never restore the loaded references.
+
+Force faults now latch their stop transition once, avoiding repeated rebasing
+on persistent bad feedback. Physical pad/wall and synthetic servo contract
+checks pass. A fresh 40-substep cabinet run still reproduced the **68.16 N**
+sampled overload after the force deadline, so latching alone did not resolve the
+initial fault-stop transient.
+
+The extended normal-cancellation case also passed its **200-tick** unchanged
+measured-reference and retained-grasp checks. Its last-second interval means
+ranged **2.34–13.01 N**, averaging **5.91 N**. These checks establish that no
+further force-owner updates are required to hold the robot and retain the part;
+they do not establish that rebasing all joint references unloads the fixture.
+
+Acquisition-deadline failure now brakes the existing drive reference. Later
+feedback/command faults can escalate that stop once, and cancellation retains
+its measured-joint hold behavior. The seating parent also preserves an already
+stopped child's terminal reference rather than applying another measured-joint
+reset. Six physical pad/wall cases pass, including a loaded, deliberately unmet
+force-band deadline that refuses acceptance and holds approximately **2 N**.
+Synthetic contracts additionally verify feedback loss during deadline braking.
+
+The full 40-substep cabinet rerun still failed the required 3 N regulation gate,
+but stopped on the force deadline without the earlier overload. Its additional
+**200** post-failure ticks retained grasp, unchanged references and available
+feedback. The largest sampled counterpart load was **25.50 N**, net force
+**1.54 N**, and torque about the part origin **0.00081 N m**, within the authored
+limits. The fixture/part pair's recorded substep peak was **13.27 N**. This is
+bounded evidence for that deadline-stop case, not for every fault or continuous
+loads on every counterpart. Mean fixture support over the two seconds fell to
+**0.62 N**, so stable seating regulation and grasp/contact drift remain open.
+
+The full-plant fixed-reference trace now retains the measured tool FK and part
+mount frame in the same handling coordinates. At ratio 100, the mount moved
+approximately **0.65 µm axially relative to the tool** over the two-second hold;
+actual tool translation was also below one micrometre. Increasing only the
+friction impedance ratio to **1000** did not reach the fixed-reference hold:
+the guarded place operation exceeded **60 N** (measured **61.18 N**). Its failure
+artifact preserves the actual guard observation and whether cancellation was
+entered, instead of losing the original failure behind an unmet test precondition.
+
+The pinned MuJoCo NoSlip pass is being characterized separately. In the existing
+fixed-pad, free-body friction fixture at ratio 100, three NoSlip iterations with
+the default **1e-6** early-termination tolerance reduced two-second drift from
+**6.47 µm** to **1.11 µm**. Thirty iterations at that same tolerance produced the
+same result; thirty with tolerance **1e-12** reduced drift to **2.13 nm**. Normal
+load remained within **0.01%**, with unchanged geometry, physical mass, friction
+coefficient and normal compliance. This distinguishes the iteration cap from
+actual convergence. With the same strict **1e-12** tolerance, one, three, five
+and eight iterations produced **2.80 µm**, **0.454 µm**, **76.1 nm** and
+**5.21 nm** drift respectively, including reset replay. These results motivate
+a lower-cost profile comparison; they do not establish cabinet convergence.
+NoSlip is a friction post-processing correction with its own
+multi-contact stability and inverse-dynamics tradeoffs, not a physical pad
+calibration or demonstrated cabinet fix. Application worlds can now opt in through
+`SimWorldOptions.noSlipIterations` and `noSlipTolerance`; defaults remain disabled.
+Public API, typed-option, reset/rebuild, enable/disable and impulse-consistency
+tests pass, and the C descriptor layouts remain unchanged.
+
+The full-cabinet NoSlip experiments exposed a solver-memory failure before the
+regulated or fixed-reference operation could be qualified. MuJoCo reported
+insufficient arena memory at **33.9695 s**, then a stack allocation failure with
+**436** contacts and **1309** constraint dimensions. The regulated process did
+not return normally and was terminated after that fatal diagnostic. The separate
+fixed-reference experiment refused after recording an **8472.58 N** sampled
+pair load, but that reading followed the capacity warning and is not valid
+physical process evidence. These runs establish neither grasp improvement nor
+safe contact dynamics. Backend resource sizing and containment of solver errors
+must be fixed before repeating this experiment; increasing the iteration limit
+or relaxing the load guard would not address the failure.
+
+Solver-error containment is now covered separately. A native **576-contact-point**
+stress fixture exhausts the arena and verifies a backend error, unchanged last
+successful clock, rejected future steps/reset/live snapshots, and continued
+access to a previously captured snapshot. Actual fatal stack allocations are
+also intercepted in concurrent native tests, with pre-existing foreign error
+handlers preserved outside backend scopes. Constraint/contact capacity warnings
+and invalid-state warnings invalidate the world instead of being accepted as
+physical observations. MuJoCo physics/session and six physical force-contact
+cases pass with this boundary. Resource sizing for the cabinet remains open;
+the containment tests do not establish that its NoSlip simulation can run.
+
+`SimWorldOptions.solverMemoryBytes` now supplies an explicit arena/stack budget
+without changing the physical model or solver tolerances. It probes an isolated
+data allocation before committing; the capacity test rejects a one-byte proposal
+while preserving the original moving state. With **64 MiB**, the 576-point
+fixture executes all **20** steps, observes all **576** contacts and a finite
+**43.70 N** pair-load peak, and replays after reset. Resizing an existing moving
+state and persistence through topology rebuilds are checked separately. Native,
+typed-option and four-platform binding audits pass.
+
+Both cabinet NoSlip cases still exceeded **64 MiB** at **33.9698 s**, and now
+returned a backend error before publishing invalid physics. Their logs remain
+separate from the earlier fatal runs. Both **256 MiB** follow-ups also refused
+with a capacity error at approximately **33.971 s**, with **2260** contacts.
+A contact-distribution trace in the regularized solver observed up to **2266**
+active contacts, all involving the controller; the fixture/controller pair
+alone contributed **1115** contacts at one captured instant. This locates the
+constraint burden in the compound part/fixture contact, rather than unrelated
+background collisions. The **512 MiB** run with that older partition was
+cancelled after the replacement partition completed its own fixed-reference
+NoSlip experiment. Its physical outcome remains unestablished. With the new
+partition, that two-second identification hold retained unchanged references
+and the grasp, with mean raw support **1.880 N** and standard deviation
+**0.024 N**. It did not accept seating or maintain the **3 N** target. Those
+identification results preceded the successful eight- and thirty-iteration
+nominal force trials and the sixteen-case eight-iteration campaign described
+below; they remain separate evidence, not seating acceptance.
+Failure diagnostics now
+include contact count, remaining constraint count and arena size. Each trial
+writes an input manifest before execution, clears stale failure artifacts and
+preserves its already captured trace prefix if stepping throws. Thus a backend
+error cannot leave an older failure report appearing to describe the new run.
+
+The native `sim_mujoco_friction` fixture isolates regularized-friction drift in
+a free workpiece held by fixed pads, with no controller or attachment. Changing
+only MuJoCo's friction impedance ratio from **1** to **10 / 100** reduces its
+two-second drift from **0.647 mm** to **0.0647 / 0.00647 mm**, with unchanged
+normal load and balanced weight. This characterizes the pinned solver; it does
+not establish a cabinet solver profile or physical pad calibration.
+`SimWorldOptions.frictionImpedanceRatio` now exposes this setting explicitly;
+it requires an elliptic-friction backend and a world clock of zero. Unsupported
+backends/cones fail rather than ignoring it. The existing C descriptors retain
+their layouts. Public-API tests verify the drift response, owner-thread checks,
+invalid values, topology-rebuild persistence and replay after reset. The current
+cabinet experiment uses elliptic friction with ratio **100** and a **0.2 mm/s**
+final search, and retains its
+raw load guards and independent post-release verification. Cabinet
+force regulation, angular compliance, regrasp recovery and hardware execution
+remain open.
+
+`nativekit_sim_mujoco_grip_preload` is a separate identification executable in
+the native test build. It measures a free **0.1533 kg** workpiece between two
+force-driven **12 N** jaws against a stop, under fixed position references.
+It reports load variation, actual slip, two-jaw contact and refusals for twelve
+combinations of carrier mass, pad response and friction impedance. It uses a
+simple 10 Hz position drive, rather than the cabinet robot's complete drive
+model, and starts at the grasp; it is not pickup or assembled-unit evidence.
+Build with `cmake --build simkit/build-assembly --target nativekit_sim_mujoco_grip_preload`
+and run `simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_grip_preload` for JSON lines.
+
+Replaceable pad contact response is now saved in each finger's component recipe
+and exported on that physical occurrence. The **0.5 ms** default retains the
+earlier contact response. Other values are explicit simulation assumptions until
+calibrated. A **5 ms** cabinet-pad experiment exceeded the pickup load guard and
+was refused; it is not enabled in the reference scene.
 
 `ContactGuardedSkill` checks loads before starting and at every control tick.
 The reference limits are **60 N** per counterpart body, **8 N** net force,
@@ -227,11 +461,19 @@ Additional trials deliberately approach **1.5 mm** off target or with a
 and pass independent seating verification at the true datum. A **6 mm** offset
 must be refused as outside the recovery envelope while retaining the grasp.
 `CABINET_TRIALS=coarse-approach,rotated-approach` selects named trials for focused
-debugging; omitting it runs the full evaluation.
+debugging; omitting it runs the sixteen-case qualification matrix. Solver-identification
+experiments remain available through explicit names and retain their success
+gates even when they currently fail. They are not silently treated as passing
+refusals or included in the default qualification selection.
 
-Scene artifacts use **v34** so older consumers cannot silently ignore these
+Scene artifacts use **v35** so older consumers cannot silently ignore these
 execution requirements. Rebuild the editor and regenerate exported `.mtrg`
 artifacts together when upgrading.
+
+The **v34** baseline passed the complete serial **16-case** evaluation: **11**
+placements accepted and **five** negative controls refused. Accepted position
+errors were approximately **0.014–0.036 mm**. That complete run predates the
+experimental force-regulated cases and does not validate their execution.
 
 Generated free workpieces use the same authored collision pieces as assembly
 links, with their CAD centroidal inertia and centre of mass shifted into the
@@ -248,8 +490,37 @@ rests the module on support tops; it does not install screws. Fastening,
 flexible wiring and electrical acceptance remain open.
 
 `machinekit.component.DrilledCollision` constructs conservative convex solids
-from rectangular drilled stock or hollow cylinders. Polygonal holes lie inside
-their CAD circles and outer cylinder polygons enclose theirs, with a default
+from rectangular drilled stock or hollow cylinders. The current candidate
+partitions stock into nearest-bore cells and removes each intersecting polygonal
+hole using radial wedges. Every hole is subtracted from every intersecting cell,
+so overlapping, contained and coincident bores still remove their union. This
+avoids extending each tangent cut through remote stock. Independent native
+material-grid checks and bore/cavity gauges pass; the backplate has **464**
+pieces instead of **575**. The named 16-case contact-stop baseline passed with
+this partition: 11 accepted placements and five expected refusals. The
+selected nominal run passed at **0.00338 mm / 0.00000007885 rad** after release
+and recorded a maximum of **640** active contacts, compared with **2230**
+in the earlier nominal run. The selected regularized force trial still exceeded
+its acquisition deadline. Strict NoSlip force profiles subsequently passed the
+complete nominal pickup, acquisition, regulation, release and retreat sequence
+at both eight and thirty iterations. They held the instantaneous **3 N ± 0.25 N**
+band for **0.25 s**, with measured forces **3.07671 N** and **2.90485 N**,
+respectively. Final seating errors were **0.004015 mm** and **0.004278 mm**.
+The force owner now applies its terminal hold before the placement runner submits
+release. The named force-profile campaign also passed all **16** original variation and
+negative-control inputs: **11** accepted placements and **five** correct refusals.
+The largest accepted position error was **0.004020 mm**. All report scene hashes
+were verified against their archived `.mtrg` bytes. This qualifies that profile
+for these selected simulated inputs, not arbitrary poses or hardware.
+
+Those grid checks exposed a native convex collision-query defect: a small
+sphere wholly inside an oblique prism could be reported clear even though
+signed distance measured **0.215 mm** penetration. Convex collision checks now
+use signed distance, as geometric inflation already did. A native regression
+reproduces the old refusal to detect penetration and passes with the fix; the
+four native collision suites pass, including clearance restoration and margins.
+
+Polygonal holes lie inside their CAD circles and outer cylinder polygons enclose theirs, with a default
 maximum radial approximation error of **0.01 mm** in this millimetre-based
 example. Overlapping holes are subtracted as a union. These pieces require no
 voxel decomposition or inflation that could close a small bore. Gauge tests
@@ -257,7 +528,156 @@ query the native collision backend: a centred gauge must fit, and the same
 gauge shifted into surrounding material must collide. The assembly snapshot
 adapter preserves these same authored pieces for independent fixtures.
 
-## Next experiment
+## Seating qualification and next experiments
+
+The bounded contact-stop handoff passed the original **16-case** baseline
+with the 575-piece partition: **11** accepted placements and **five** correct
+refusals. This named selection does not cover the experimental force cases.
+The corresponding baseline with the new 464-piece partition also passed.
+The earlier version without
+executor updates reached physical rest but left the motion session stopping
+and refused release with `Program aborted`. Braking now updates that owner
+until it reaches idle, without replacing references with deflected measured
+joints.
+
+Keep the qualified force profile as the repeatable assembly baseline. Use the
+recorded instantaneous load, interval means and substep peaks to investigate
+further contact-generation changes without changing the release gate.
+The regularized force experiment with bounded contact stopping still missed
+its **3 N** settling deadline. The instantaneous load-band gate remains
+closed; neither interval averaging nor a larger solver arena constitutes
+force-regulation acceptance. The strict NoSlip nominal results above establish
+that gate for their selected profiles; the sixteen-case variation campaign also passes with the eight-iteration profile.
+
+### Experimental SDF collision investigation
+
+`simkit/sim_mujoco/bench/drilled_sdf.cpp` independently probes an analytic
+centred through-bore plate with a sphere. It checks known clearance and
+penetration poses, analytic distance/gradient values, native interface normals,
+and copy/reset replay. Static queries use an explicit gauge mass and consistent
+sphere inertia to keep compiler inertia limits separate from geometry scaling.
+`--loaded` adds physical one-second top/wall tests at the authored scale, with
+a primitive-box top reference. Neither mode establishes cabinet acceptance.
+
+The pinned MuJoCo SDF descent has a fixed minimum line-search factor of
+`1e-4`. Increasing descent iterations from 10 to 40 did not resolve the shallow
+contacts missed by this fixture. An isolated comparison reduces just that
+factor to `1e-8`, then tests a candidate that scales both initial and minimum
+factors to the local intersected AABB extent, using double precision epsilon
+for the latter. Copied engine objects link into separate executables; neither
+vendored MuJoCo sources nor the production backend are modified.
+
+Build and compare using an existing Ninja SimKit build:
+
+```sh
+cmake --build simkit/build-assembly --target nativekit_sim_mujoco_drilled_sdf --parallel 4
+python3 simkit/sim_mujoco/bench/compare_sdf.py \
+  --build-dir simkit/build-assembly --output-dir /path/to/separate/sdf-evidence
+```
+
+Each geometry scale covers 18 configurations (20/50/100 starts, 10/40 iterations,
+three proportional penetration depths), each with 78 poses and three replay
+sweeps. Reported misses count poses in the first sweep; all three sweeps must
+agree. At scales 0.1, 1, 10 and 1000, unmodified MuJoCo missed **490, 194, 14
+and 0** positive poses respectively. The smaller fixed factor passed all four
+scales without missed or false contacts or interface-normal failures. Raw
+JSONL and copied candidate sources are retained by the comparison script.
+The scale-relative candidate also passed all four scales with zero misses,
+false contacts or interface-normal failures. At the original scale its measured
+query time was about 3.6 times the stock solver in this run; these timings were
+collected under concurrent workloads and are not a controlled performance claim.
+
+This supports investigating a general MuJoCo numerical improvement. The subsequent tests below extend this to additional primitive/SDF pairs,
+rotated and offset geometry, loaded dynamics and the current convex partition;
+they do not establish a candidate suitable for adoption. The interface normal uses the original gradient
+witness, recovering MuJoCo's half-penetration shift of the stored contact point;
+surface-normal deviation is recorded separately from interface correctness.
+
+The `scale-sqrt` variant stops at `sqrt(DBL_EPSILON)` times the local scale.
+It also passes the static poses, but loaded tests expose lateral drift with the
+generic SDF search. With the same 5 ms contact time constant, 0.5 ms timestep,
+1 g sphere mass and matching inertia, the primitive top passes both start-count
+settings. Across the six loaded cases, the stock SDF fails four and `scale-sqrt` fails
+three; the two primitive references pass for both variants. These are recorded
+failures, not relaxed gates. The initial 20 ms default-contact experiment also
+failed the primitive reference's penetration limit and is retained separately.
+
+`sphere_center_candidate.inc` explores a separate exact-SDF sphere kernel. It
+queries the centre distance and gradient directly, constructs a single contact
+from the closest surface and sphere, and avoids randomized-start descent.
+It passes all static poses at all four scales, both at the origin and with a
+45-degree Y rotation plus world translation. It also passes all six loaded
+cases in both poses. The untransformed SDF top matches the primitive reference's
+support force, penetration and residual speed; peak contact count is one.
+Observed static and loaded query times are substantially lower than the generic
+SDF search in these fixtures, not a cabinet-wide performance result.
+
+```sh
+python3 simkit/sim_mujoco/bench/compare_sdf.py \
+  --build-dir simkit/build-assembly --output-dir /path/to/sphere-evidence \
+  --variants sphere-center --loaded --transformed
+```
+
+This specialization assumes an exact plugin field. It does not establish a
+valid contact manifold for arbitrary concave geometry, approximate/voxel fields,
+larger spheres bridging opposite bore walls, or box-to-SDF collision. It remains
+isolated from the production backend. Broader manifolds and cabinet-relevant
+primitive pairs are the next investigation; these results do not justify
+replacing the cabinet's current convex partition.
+
+### Cabinet-relevant shape and manifold checks
+
+The benchmark's `--shapes` mode adds frictionless 1 g boxes, cylinders,
+horizontal capsules and a 2 mm-radius sphere bridging the 1.7 mm-radius bore.
+`CabinetAssembly collision-fixture DIRECTORY` exports the actual
+`DrilledCollision.plate` implementation as 32 MuJoCo convex meshes and a geometry
+manifest. The comparison validates the manifest and actual vertex bounds before
+loading it; both representations have a 20 x 12 x 3 mm plate centred at Z=0.
+
+```sh
+# Run the compiled cabinet example with: collision-fixture /path/to/partition
+python3 simkit/sim_mujoco/bench/compare_sdf.py \
+  --build-dir simkit/build-assembly --output-dir /path/to/shape-evidence \
+  --variants stock sphere-center --loaded --shapes \
+  --partition-dir /path/to/partition
+```
+
+At 100 SDF starts, the one-second loaded results are:
+
+| Fixture | Stock SDF | Sphere candidate | Production partition |
+| --- | --- | --- | --- |
+| Box on plate | Refused | Refused | Passed |
+| Cylinder on plate | Refused | Refused | Passed |
+| Horizontal capsule on radial seam | Refused | Refused | Refused |
+| Sphere bridging bore | Passed | Refused | Passed |
+
+The primitive-box top references pass for the box, cylinder and capsule. The
+sphere candidate's bore-bridging failure establishes why its single-contact
+construction cannot replace the generic concave manifold. Its box/cylinder/
+capsule results use the unchanged generic SDF path, not a newly implemented
+kernel for those shapes. Candidate failures cause a nonzero comparison exit
+and remain visible in the raw JSONL and summary.
+
+The production capsule's radial-seam control drifts **0.56218 mm**. Moving its
+initial Y position **0.4 mm** away from the seam reduces drift to
+**0.0000492 mm** and passes both start-count settings. Thus the benchmark also
+exposes a convex-partition contact issue for this particular smooth probe; it
+does not declare all partition contacts qualified. Switching to MuJoCo's older
+libccd routine (`--legacy-ccd`) does not resolve it and introduces additional
+refusals in the box/cylinder references. Keep the default collision routine.
+
+The first partition export mistakenly used +3 mm as its upper endpoint. Those
+partition results are explicitly marked invalid and are superseded by the
+validated -1.5/+1.5 mm fixture; none of the table uses that run.
+
+Decision: retain the current convex representation for the qualified controller
+placement. Do not adopt the sphere specialization or expose a production SDF
+shape on this evidence. A whole-placement SDF comparison is gated on a candidate
+that first passes these representative geometry and manifold checks; there is
+currently no such candidate. Contact generation across partition seams and
+multiple SDF surface contacts remain concrete research targets. The complete
+sixteen-case force-profile campaign above supports continuing assembly work
+without making that research a prerequisite.
 
 Add compliant alignment/insertion and bounded regrasp recovery to the measured
 reapproach baseline. Introduce perception error separately from physical pose variation.
