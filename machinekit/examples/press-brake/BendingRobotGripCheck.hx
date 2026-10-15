@@ -73,7 +73,7 @@ class BendingRobotGripCheck implements GripCheck {
 						var seed = branch.copy(), clear = true, margin = 1.0, wristSine = 1.0;
 						var joints:Array<Array<Float>> = [];
 						for (sample in 0...stroke.length) {
-							var pose = stroke[sample], travel = station.openTipHeight - station.dieTopHeight + pose.depth;
+							var pose = stroke[sample], travel = station.ramTravel(pose.depth);
 							if (sample > 0) {
 								var desired = PressBendFollowTarget.atPose(sheet, pose, grip, baseFromPress, gripFromTcp);
 								var solution = arm.solve(desired, seed, options);
@@ -89,7 +89,7 @@ class BendingRobotGripCheck implements GripCheck {
 							if (clearance == null) {
 								var fixtures = PressCollisionGeometry.tools(press, travel);
 								for (x in sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
-									for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r)) fixtures.push(body);
+									for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) fixtures.push(body);
 								clearance = new BendingReachClearance(arm, ready, baseFromPress,
 									fixtures, PressCollisionGeometry.sheet(sheet, pose), cellFixtures);
 								clearances[sample] = clearance;

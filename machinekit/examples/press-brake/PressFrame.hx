@@ -111,8 +111,6 @@ class PressFrame extends MachineComponent {
 		plates.push({name: name, box: new PressEnvelope(x0, y0, z0, x1, y1, z1)});
 	function join(a:String, b:String):Void joints.push({a: a, b: b});
 
-	public function collisionBoxes():Array<PressEnvelope> return [for (plate in plates) plate.box];
-
 	public function weldment():Weldment {
 		var result = new Weldment("bed", [for (plate in plates) plate.name]);
 		for (joint in joints) result.join(joint.a, joint.b, 6);

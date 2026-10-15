@@ -31,7 +31,6 @@ import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.PressGeometrySource;
 import machinekit.pressbrake.planning.PressGeometryDatums;
 import machinekit.pressbrake.planning.PressToolDatum;
-import machinekit.pressbrake.planning.PressMemberVolume;
 import machinekit.pressbrake.planning.PressEnvelope;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -127,10 +126,11 @@ class PressLightCurtain extends MachineComponent {
  * Joint Y1/Y2 values are downward ram travel; backgauge X is distance behind the punch line.
  */
 class PressBrake extends MachineAssembly implements PressGeometrySource {
+	public static inline final OPEN_TOOL_GAP_MM:Float = 80;
 	public static inline final STROKE_MM:Float = 100;
 	/** Reference flow setup: 80 mm tool gap, 1.5 mm stock and 10 mm approach clearance. */
 	public static function referencePhaseSpeeds():CylinderPhaseSpeeds
-		return new CylinderPhaseSpeeds(STROKE_MM, 80, 8, 70, 68.5);
+		return new CylinderPhaseSpeeds(STROKE_MM, 80, 8, 70, OPEN_TOOL_GAP_MM - 1.5 - 10);
 	/** Assumed hard-cap deflection allowance at maximum no-load flow speed, in millimetres. */
 	public static inline var RAM_STOP_DEFLECTION_MM:Float = 0.05;
 
@@ -157,8 +157,6 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	public final gaugeBaseHeight:Float;
 	final poses:Map<String, AssemblyFrame> = [];
 	final toolDatums:Array<PressToolDatum> = [];
-	final frameVolumes:Array<PressMemberVolume> = [];
-	final toolClampMembers:Array<String> = [];
 
 	public function pressAssembly():MachineAssembly return this;
 	public function pressProfile():PressBrakeProfile return profile;
@@ -167,10 +165,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	public function pressGeometryDatums():PressGeometryDatums return {
 		bed: "bed", ram: "ram", throat: "bed", fingers: ["fingerLeft", "fingerRight"],
 		ramJoint: "Y1", depthJoint: "depth", gaugeXJoint: "X", gaugeRJoint: withR ? "R" : null,
-		topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"], tools: toolDatums.copy(),
-		frames: [for (volume in frameVolumes) {member: volume.member, boxes: volume.boxes.copy()}], fixedMembers: ["supportLeft", "supportRight"],
-		ramMembers: ["guideLeft", "guideRight", "ramBracketLeft", "ramBracketRight", "torsionBar"].concat(toolClampMembers),
-		gaugeXMembers: withR ? ["gaugeX"] : ["gaugeX", "gaugeFixed"], gaugeXRMembers: withR ? ["gaugeR"] : []
+		topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"], tools: [for (tool in toolDatums) {station: tool.station, punch: tool.punch, die: tool.die, punches: tool.punches.copy(), dies: tool.dies.copy()}]
 	};
 
 	public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds, fingerHalfSpacing:Float = 300, installedTooling:Bool = true) {
@@ -194,7 +189,6 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		gaugeBaseHeight = bedHeight + minimumDie;
 		var frame = new PressFrame();
 		place("bed", frame, at(0, 0, 0));
-		frameVolumes.push({member: "bed", boxes: frame.collisionBoxes()});
 		for (side in [-1, 1]) {
 			var name = side < 0 ? "Left" : "Right", joint = side < 0 ? "Y1" : "Y2";
 			mounted('cylinder$name', side < 0 ? cylinder : new HydraulicCylinder(160, 100, STROKE_MM),
@@ -335,28 +329,28 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	function installTools():Void {
 		for (station in toolLayout.stations()) {
 			var firstDie:Null<String> = null, firstPunch:Null<String> = null;
+			var dies:Array<String> = [], punches:Array<String> = [];
 			for (placement in station.dies.placements(station.offset - bedLength / 2)) {
 				var id = '${station.id}-die-${Dimension.format(placement.start)}';
-				if (firstDie == null) firstDie = id;
+				dies.push(id); if (firstDie == null) firstDie = id;
 				var mountX = placement.segment.connector("mount").frame.x;
 				addMemberConnector("bed", '$id-seat', Solids.axial(placement.start + mountX, 0, bedHeight));
 				mounted(id, placement.segment, "mount", "bed", '$id-seat');
 			}
 			for (placement in station.punches.placements(station.offset - bedLength / 2)) {
 				var id = '${station.id}-punch-${Dimension.format(placement.start)}';
-				if (firstPunch == null) firstPunch = id;
+				punches.push(id); if (firstPunch == null) firstPunch = id;
 				var punchHeight = machinekit.pressbrake.ToolProfiles.height(placement.segment.profile);
 				var dieHeight = machinekit.pressbrake.ToolProfiles.height(station.dies.profile);
-				var holderHeight = openHeight - punchHeight - dieHeight - 80;
+				var holderHeight = openHeight - punchHeight - dieHeight - OPEN_TOOL_GAP_MM;
 				if (holderHeight <= 0) throw "Tool stack leaves no space for the upper clamp";
 				var mountX = placement.segment.connector("mount").frame.x;
 				addMemberConnector("ram", '$id-seat', Solids.axial(placement.start + mountX, 0, 0));
 				mounted('$id-clamp', new ToolClamp(Manual, placement.segment.length, 40, holderHeight), "mount", "ram", '$id-seat');
-				toolClampMembers.push('$id-clamp');
 				mounted(id, placement.segment, "mount", '$id-clamp', "tool");
 			}
 			if (firstPunch == null || firstDie == null) throw 'Station "${station.id}" has no physical contact members';
-			toolDatums.push({station: station.id, punch: firstPunch, die: firstDie});
+			toolDatums.push({station: station.id, punch: firstPunch, die: firstDie, punches: punches, dies: dies});
 		}
 	}
 

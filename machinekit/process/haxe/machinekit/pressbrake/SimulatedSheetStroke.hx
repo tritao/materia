@@ -93,7 +93,7 @@ class SimulatedSheetStroke implements BendFollowTarget {
 	}
 
 	public function nominalContactRamPositionMm():Float
-		return station.openTipHeight - station.dieTopHeight + motion.contactDepth;
+		return station.ramTravel(motion.contactDepth);
 
 	/** Motion ownership stays with the press through bottom and measured decompression. */
 	public function heldByPress():Bool return phase == HeldByPress;

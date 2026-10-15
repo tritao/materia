@@ -132,7 +132,7 @@ class BendSequencer {
 			for (station in press.installedTools.stations()) {
 			try {
 				var prediction = process.predict(sheet.material,station.processTooling(),bend.angle,bend.edgeA.span.length(),lot);
-				var contact = press.station(station.id), travel = contact.openTipHeight-contact.dieTopHeight+prediction.depth;
+				var contact = press.station(station.id), travel = contact.ramTravel(prediction.depth);
 				minimum = Math.min(minimum,timing.minimumActionTime(travel,retract));
 			} catch (failure:SheetDiagnosis) {}
 			}

@@ -55,7 +55,7 @@ class BendFollowChecks {
 				var target:BendFollowTarget = new PressBendFollowTarget(sheet, initial, setup, grip,
 					geometry, baseFromPress, gripFromTcp);
 				for (pose in setup.stroke()) {
-					var ram = station.openTipHeight - station.dieTopHeight + pose.depth;
+					var ram = station.ramTravel(pose.depth);
 					var actual = target.atRamPosition(ram);
 					var local = baseFromPress.inverse().compose(actual).compose(gripFromTcp.inverse());
 					var frame = grip.frame(sheet, pose).plane;
@@ -85,7 +85,7 @@ class BendFollowChecks {
 			}
 			if (initial.angle(bend.id) != 0) throw "Following changed the caller's sheet state";
 			// A measured earlier bend turns the walls beyond it by its measured angle, not its design angle.
-			var contactRam = station.openTipHeight - station.dieTopHeight + setup.stroke()[0].depth;
+			var contactRam = station.ramTravel(setup.stroke()[0].depth);
 			for (other in sheet.bends()) if (other.id != bend.id) {
 				var shared = other.wallA == bend.wallA || other.wallA == bend.wallB ? other.wallA
 					: other.wallB == bend.wallA || other.wallB == bend.wallB ? other.wallB : 0;

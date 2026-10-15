@@ -16,9 +16,4 @@ typedef PressGeometryDatums = {
 	final topSwitch:String;
 	final fingerSwitches:Array<String>;
 	final tools:Array<PressToolDatum>;
-	final frames:Array<PressMemberVolume>;
-	final fixedMembers:Array<String>;
-	final ramMembers:Array<String>;
-	final gaugeXMembers:Array<String>;
-	final gaugeXRMembers:Array<String>;
 }

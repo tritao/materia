@@ -72,7 +72,7 @@ class PressCollisionGeometryChecks {
 			new ToolRow([new ToolSegment(SingleV(die),100),new ToolSegment(SingleV(die),50)],[30]),700);
 		var other = new ToolStation("neck",new ToolRow([new ToolSegment(Punch(ToolingCatalogue.gooseneck()),100)],[]),
 			new ToolRow([new ToolSegment(SingleV(die),100)],[]),1100);
-		var layout = new ToolLayout(1600,[station,other]), geometry = PressGeometry.reference(layout,true,30);
+		var layout = new ToolLayout(1600,[station,other]), geometry = PressGeometryChecksFixture.reference(layout,true,30);
 		var tools = PressCollisionGeometry.tools(geometry,0), contact = geometry.station("split");
 		check(tools.length == 6,"All segments from both installed stations participate");
 		check(overlaps(tools,new Vector(-50,0,contact.openTipHeight+5)),"Punch material starts at installed bed offset");
@@ -138,9 +138,30 @@ class PressCollisionGeometryChecks {
 			var part = entry.component.geometry(), same = Math.abs(part.volume()-volume(clamp)) < 1e-6;
 			part.close(); check(same,"Installed clamp collision material preserves native CAD volume");
 		}
-		var copiedDatums = press.pressGeometryDatums(), removedBox = copiedDatums.frames[0].boxes.pop();
-		check(press.pressGeometryDatums().frames[0].boxes.length == new PressFrame().collisionBoxes().length,"Returned frame data cannot mutate authored collision volumes");
 		check(overlaps([member(actualMachine,"supportLeft")],new Vector(-450,-240,790)),"Fixed support participates in collision geometry");
+		// Any newly mated geometry participates without extending a press-specific member list.
+		press.addComponent("extra-probe", new PressCollisionProbe());
+		press.addMate("extra-probe-mount", "fixed", "gaugeR", "fingerLeft", "extra-probe", "mount");
+		var complete = PressGeometry.of(press), ids:Map<String, Bool> = [];
+		for (body in PressCollisionGeometry.machineMembers(complete, 30, 70, 25, 60)) switch body.owner {
+			case MachineMember(id): check(!ids.exists(id), "Each physical machine member occurs once"); ids.set(id, true);
+			case _: throw "Machine geometry must retain member identities";
+		}
+		for (entry in press.components()) if (entry.component.hasGeometry() && !Std.isOfType(entry.component, ToolSegment))
+			check(ids.exists(entry.id), "Every geometric member participates: " + entry.id);
+		var extra0 = member(PressCollisionGeometry.machineMembers(complete, 0, 0, 0), "extra-probe");
+		var extra1 = member(PressCollisionGeometry.machineMembers(complete, 30, 70, 25), "extra-probe");
+		check(Math.abs(minimum(extra1,1)-minimum(extra0,1)-70)<1e-8, "New descendant inherits X motion");
+		check(Math.abs(minimum(extra1,2)-minimum(extra0,2)-25)<1e-8, "New descendant inherits R motion");
+		var depth0 = member(PressCollisionGeometry.machineMembers(complete,0,0,0,0),"depthStop");
+		var depth1 = member(PressCollisionGeometry.machineMembers(complete,0,0,0,60),"depthStop");
+		check(Math.abs(minimum(depth1,2)-minimum(depth0,2)+60)<1e-8,"Depth stop follows its own independent setting");
+		var turned = PressGeometry.of(new RotatedPressGeometrySource(press));
+		var turned0 = member(PressCollisionGeometry.machineMembers(turned,0,0,0),"turned/extra-probe");
+		var turned1 = member(PressCollisionGeometry.machineMembers(turned,30,70,25),"turned/extra-probe");
+		check(Math.abs(minimum(turned1,1)-minimum(turned0,1)+70)<1e-8,"Assembly rotation changes the X motion axis");
+		check(Math.abs(minimum(turned1,2)-minimum(turned0,2)-25)<1e-8,"Assembly rotation retains the R axis");
+		refusal(function() { var result = PressCollisionGeometry.machineMembers(complete,0,0,0,101); });
 		var withoutR = PressGeometry.of(new PressBrake(false,null,null,30));
 		var absentR = true;
 		for (body in PressCollisionGeometry.machineMembers(withoutR,0,0,0)) switch body.owner {
@@ -189,5 +210,38 @@ class PressCollisionGeometryChecks {
 				"Negative bend material follows face-B-up placement through loaded stroke");
 		}
 		trace("Press collision geometry checks passed ("+checks+" assertions)");
+	}
+}
+
+/** Deliberately added after press construction: collision discovery must follow the mate tree. */
+private class PressCollisionProbe extends machinekit.component.MachineComponent {
+	public function new() {
+		super("COLLISION-PROBE", "Collision discovery probe", "steel", true);
+		addConnector("mount", Mount, materia.assembly.AssemblyFrames.identity());
+	}
+	override public function hasGeometry():Bool return true;
+	override public function geometry(detail:machinekit.component.ComponentDetail = Preview):cadkit.modeling.Part
+		return cadkit.modeling.Part.box(10, 12, 14);
+}
+
+/** A 180-degree turn about Z preserves the bed X line, but reverses gauge travel in world Y. */
+private class RotatedPressGeometrySource implements machinekit.pressbrake.planning.PressGeometrySource {
+	final source:PressBrake;
+	final assembly:machinekit.assembly.MachineAssembly;
+	public function new(source:PressBrake) {
+		this.source = source; assembly = new machinekit.assembly.MachineAssembly();
+		assembly.include("turned", source, {x:0, y:0, z:0, qx:0, qy:0, qz:1, qw:0});
+	}
+	public function pressAssembly():machinekit.assembly.MachineAssembly return assembly;
+	public function pressProfile():machinekit.pressbrake.PressBrakeProfile return source.pressProfile();
+	public function pressCapacityN():Float return source.pressCapacityN();
+	public function pressToolLayout():ToolLayout return source.pressToolLayout();
+	public function pressGeometryDatums():machinekit.pressbrake.planning.PressGeometryDatums {
+		var d = source.pressGeometryDatums(), prefix = (id:String) -> "turned/" + id;
+		return {bed:prefix(d.bed), ram:prefix(d.ram), throat:prefix(d.throat), fingers:d.fingers.map(prefix),
+			ramJoint:prefix(d.ramJoint), depthJoint:prefix(d.depthJoint), gaugeXJoint:prefix(d.gaugeXJoint),
+			gaugeRJoint:d.gaugeRJoint == null ? null : prefix(d.gaugeRJoint), topSwitch:prefix(d.topSwitch),
+			fingerSwitches:d.fingerSwitches.map(prefix), tools:[for (t in d.tools) {station:t.station,
+				punch:prefix(t.punch), die:prefix(t.die), punches:t.punches.map(prefix), dies:t.dies.map(prefix)}]};
 	}
 }

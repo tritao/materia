@@ -66,11 +66,11 @@ class GeometricGripCheck implements GripCheck {
 		var materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
 
 		for (sample in 0...stroke.length) {
-			var pose = stroke[sample], travel = station.openTipHeight-station.dieTopHeight+pose.depth;
+			var pose = stroke[sample], travel = station.ramTravel(pose.depth);
 			toolsBySample.push(PressCollisionGeometry.toolContacts(press,travel));
 			var machine:Array<PressCollisionBody> = [];
 			var positions = sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
-			for (x in positions) for (body in PressCollisionGeometry.machineMembers(press,travel,x,gauge.r)) machine.push(body);
+			for (x in positions) for (body in PressCollisionGeometry.machineMembers(press,travel,x,gauge.r,station.ramTravel(stroke[stroke.length - 1].depth))) machine.push(body);
 			machineBySample.push(machine);
 			materialBySample.push([]);
 		}

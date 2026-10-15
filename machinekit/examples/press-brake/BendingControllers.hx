@@ -106,7 +106,7 @@ class BendingControllers extends MachineAssembly {
 			[for (step in program.steps()) {
 				var station = geometry.station(step.setup.station);
 				{station: step.setup.station, gaugeXmm: step.gauge.registeredX, gaugeRmm: step.gauge.r,
-					clampTravelMm: station.openTipHeight - station.dieTopHeight - part.sheet.thickness(),
+					clampTravelMm: station.ramTravel(-part.sheet.thickness()),
 					depthTravelMm: step.setup.ramTravel, withdrawalMm: step.gauge.strokeX - step.gauge.registeredX};
 			}], PressBrakeControlSettings.reference());
 		return scene;

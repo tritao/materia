@@ -21,7 +21,7 @@ class PressStrokeCollision {
 		var unresolved:PressStrokeCollisionResult = Clear;
 		for (sample in 0...stroke.length) {
 			var pose = stroke[sample], angle = pose.evaluation.bend(setup.bend).angle;
-			var travel = station.openTipHeight - station.dieTopHeight + pose.depth;
+			var travel = station.ramTravel(pose.depth);
 			var bodies = PressCollisionGeometry.sheet(sheet, pose, maximumError);
 			var tools = PressCollisionGeometry.toolContacts(press, travel);
 			var toolBodies:Array<PressCollisionBody> = [];
@@ -30,7 +30,7 @@ class PressStrokeCollision {
 			// bend samples use the withdrawn position; no finger or carrier is exempted.
 			var gaugePositions = sample == 0 ? motion.withdrawal() : [motion.strokeX];
 			for (x in gaugePositions)
-				for (body in PressCollisionGeometry.machineMembers(press, travel, x, motion.r)) machine.push(body);
+				for (body in PressCollisionGeometry.machineMembers(press, travel, x, motion.r, station.ramTravel(stroke[stroke.length - 1].depth))) machine.push(body);
 			for (body in bodies) {
 				for (i in 0...tools.length) {
 					var tool = tools[i], overlap = contact.overlap(sheet, pose, body, tool);

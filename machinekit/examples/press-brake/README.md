@@ -33,7 +33,10 @@ through the die, and raised fingers at X = 0 can strike the punch holder.
 The planner checks operating strokes; service travel is checked without tooling.
 
 `PressGeometry.of(press)` rebuilds planning dimensions from connector poses,
-part bounds and joint limits. Cylinder bodies, moving rods, frame envelopes,
+part bounds and joint limits. All geometric machine members participate in planning collision
+checks through compiled assembly FK; the independent depth setting is held at the program
+stop position during a stroke. Installed punches and dies use the analytic tool-row checks.
+Cylinder bodies, moving rods, frame envelopes,
 servo ratings and the 40 t capacity are explicit assumptions pending vendor
 drawings. Its assumed 48 V servo bus uses the low-voltage winding family,
 32 A phase-RMS amplifiers and a 30 A DC source with a 1.5 kW regenerative

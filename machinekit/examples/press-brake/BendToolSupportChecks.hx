@@ -68,8 +68,8 @@ class BendToolSupportChecks {
 		var plain = new ToolStation("plain",new ToolRow([new ToolSegment(punch,100),new ToolSegment(punch,50)],[0]),die,700);
 		var relieved = new ToolStation("relieved",new ToolRow([
 			new ToolSegment(punch,100,new ToolHorn(ToolHornEnd.Left,25,25)),new ToolSegment(punch,50)],[0]),die,700);
-		var plainGeometry = PressGeometry.reference(new ToolLayout(1600,[plain]),true,30);
-		var hornGeometry = PressGeometry.reference(new ToolLayout(1600,[relieved]),true,30);
+		var plainGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600,[plain]),true,30);
+		var hornGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600,[relieved]),true,30);
 		check(BendCandidates.centers(sheet,sheet.bends()[0],plain,plainGeometry,true,false).indexOf(-25) < 0,
 			"Unrelieved fixture has no event or midpoint at the horn transition alignment");
 		check(BendCandidates.centers(sheet,sheet.bends()[0],relieved,hornGeometry,true,false).indexOf(-25) >= 0,

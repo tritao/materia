@@ -115,7 +115,7 @@ class PressContactChecks {
 				var pose = PressSheetPose.at(sheet,sheet.flat().set(bend.id,prediction.loadedAngle*i/36),bend.id,prediction,tooling,physical,
 					new BendOrientation(sign>0,sign<0,-10));
 				endpoint = pose;
-				var travel = physical.openTipHeight-physical.dieTopHeight+pose.depth;
+				var travel = physical.ramTravel(pose.depth);
 				var bodies = PressCollisionGeometry.sheet(sheet,pose), tools = PressCollisionGeometry.toolContacts(geometry,travel);
 				for (body in bodies) for (tool in tools)
 					check(contactQuery.overlap(sheet,pose,body,tool) == false,"Both bend signs clear physical tool material through the entire loaded stroke");
@@ -153,7 +153,7 @@ class PressContactChecks {
 				check(Math.abs(cap[0].area()-expected)<1e-6,"Independent exact annular-sector material area");
 			}
 			if (endpoint == null) throw "Missing loaded endpoint";
-			var loaded = endpoint, travel = physical.openTipHeight-physical.dieTopHeight+loaded.depth;
+			var loaded = endpoint, travel = physical.ramTravel(loaded.depth);
 			var bodies = PressCollisionGeometry.sheet(sheet,loaded), penetrated = false;
 			for (body in bodies) for (tool in PressCollisionGeometry.toolContacts(geometry,travel+0.2))
 				if (contactQuery.overlap(sheet,loaded,body,tool) == true) penetrated = true;

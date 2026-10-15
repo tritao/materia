@@ -81,16 +81,12 @@ class PressCollisionGeometry {
 	}
 
 	/** Assembly-derived machine boxes and open frame volumes, including backgauge carriers. */
-	public static function machineMembers(press:PressGeometry, ramTravel:Float, gaugeX:Float, gaugeR:Float):Array<PressCollisionBody> {
+	public static function machineMembers(press:PressGeometry, ramTravel:Float, gaugeX:Float, gaugeR:Float, depthTravel:Float = 0):Array<PressCollisionBody> {
 		travel(ramTravel, press.ramTravel, "ram"); travel(gaugeX, press.backgaugeX, "backgauge-X");
 		travel(gaugeR, press.backgaugeR, "backgauge-R");
-		var result = [box(MachineMember("ram"), "ram", press.ramEnvelope, new Vector(0, 0, -ramTravel))];
-		var fingers = press.fingers(), contacts = press.fingerContacts();
-		if (fingers.length != contacts.length)
-			throw new SheetDiagnosis("press.collision-fingers", "Finger envelopes and physical contact datums disagree");
-		for (i in 0...fingers.length)
-			result.push(box(MachineMember(contacts[i].id), contacts[i].id, fingers[i], new Vector(0, gaugeX, gaugeR)));
-		for (member in press.machineMembers()) result.push(member.at(ramTravel, gaugeX, gaugeR));
+		travel(depthTravel, press.depthTravel, "depth");
+		var result:Array<PressCollisionBody> = [];
+		for (member in press.machineMembers()) result.push(member.at(ramTravel, gaugeX, gaugeR, depthTravel));
 		return result;
 	}
 	public static function box(owner:PressCollisionOwner, id:String, envelope:PressEnvelope, shift:Vector):PressCollisionBody {

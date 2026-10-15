@@ -70,7 +70,7 @@ class BendingToolGripCheck implements GripCheck {
 				case GripRejected(_, _):
 			}
 			if (!remaining) break;
-			var pose = stroke[sample], travel = station.openTipHeight - station.dieTopHeight + pose.depth;
+			var pose = stroke[sample], travel = station.ramTravel(pose.depth);
 			var world = new NativeCollisionWorld(), labels:Map<Int, String> = new Map();
 			try {
 				var carrier = world.addBody(0);
@@ -80,7 +80,7 @@ class BendingToolGripCheck implements GripCheck {
 				}
 				addFixtures(world, labels, PressCollisionGeometry.tools(press, travel), 1);
 				for (x in sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
-					addFixtures(world, labels, PressCollisionGeometry.machineMembers(press, travel, x, gauge.r), 1);
+					addFixtures(world, labels, PressCollisionGeometry.machineMembers(press, travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth)), 1);
 				addFixtures(world, labels, PressCollisionGeometry.sheet(sheet, pose), 2);
 				for (i in 0...grips.length) switch result[i] {
 					case GripRejected(_, _):

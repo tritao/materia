@@ -90,7 +90,7 @@ class PressBrakeChecks {
 				}
 				if (!detected) throw "Unrestricted full ram stroke must report the installed tool crash";
 			}
-			var geometry = PressGeometry.of(press), reference = PressGeometry.reference(press.toolLayout, withR, press.fingerHalfSpacing);
+			var geometry = PressGeometry.of(press), reference = PressGeometryChecksFixture.reference(press.toolLayout, withR, press.fingerHalfSpacing);
 			near(geometry.bedLength, reference.bedLength, "Derived bed length");
 			near(geometry.bedTopHeight, reference.bedTopHeight, "Derived bed top");
 			near(geometry.openHeight, reference.openHeight, "Derived open mount separation");
