@@ -141,7 +141,46 @@ void impulse_tracks_actual_step(unsigned integrator, bool torsion = false) {
     assert(nksim_frame_get_contact_window(frame,measured.sphere,measured.plane,&from_frame) == NKSIM_OK);
     assert(from_frame.impulse_on_b[2] == load.impulse_on_b[2]); nksim_frame_destroy(frame);
 }
+// Two opposing contact patches belong to one compound fixture body. Their net
+// impulse cancels, but the pair's compression must remain visible in its peak.
+void opposing_contacts_preserve_pair_peak() {
+    Fixture fixture(true);
+    auto state = fixture.sphere_state();
+    state.position[0] = 0; state.position[2] = 0.05;
+    state.linear_velocity[2] = 0;
+    assert(nksim_body_set_state(fixture.world,fixture.sphere,&state) == NKSIM_OK);
+    nksim_shape pad = 0, compound = 0;
+    const double half[3] = {0.005,0.02,0.02};
+    assert(nksim_shape_create_box(fixture.world,half,&pad) == NKSIM_OK);
+    nksim_surface surface{}; surface.struct_size = sizeof(surface);
+    surface.friction_dimensions = 1; surface.contact_time_constant = 0.002; surface.contact_damping_ratio = 1;
+    assert(nksim_shape_set_surface(fixture.world,pad,&surface) == NKSIM_OK);
+    const nksim_shape children[2] = {pad,pad};
+    nksim_shape_pose poses[2]{};
+    for (int i = 0; i < 2; ++i) {
+        poses[i].position[0] = i == 0 ? -0.01495 : 0.01495;
+        poses[i].position[2] = 0.05; poses[i].rotation[3] = 1;
+    }
+    assert(nksim_shape_create_compound(fixture.world,children,poses,2,&compound) == NKSIM_OK);
+    nkscene_transaction tx = 0; assert(nkscene_transaction_begin(fixture.scene,&tx) == NKS_OK);
+    nkscene_node_id node{}; assert(nkscene_tx_create_node(tx,&node) == NKS_OK);
+    nkscene_transform origin{}; origin.matrix[0] = origin.matrix[5] = origin.matrix[10] = origin.matrix[15] = 1;
+    assert(nkscene_tx_set_transform(tx,node,&origin) == NKS_OK);
+    nkscene_change_set changes = 0; assert(nkscene_transaction_commit_with_changes(tx,&changes) == NKS_OK);
+    nkscene_change_set_destroy(changes);
+    nksim_body_desc body{}; body.struct_size = sizeof(body); body.motion_type = NKSIM_MOTION_STATIC;
+    body.node = node; body.shape = compound; body.collision_layer = body.collision_mask = 1;
+    nksim_body jaws_body = 0; assert(nksim_body_create(fixture.world,&body,&jaws_body) == NKSIM_OK);
+    fixture.step(); auto snapshot = fixture.capture();
+    nksim_contact_window load{}; load.struct_size = sizeof(load);
+    assert(nksim_snapshot_get_contact_window(snapshot,fixture.sphere,jaws_body,&load) == NKSIM_OK);
+    std::printf("Opposing contact interval: net impulse %g, peak pair %g N\n",load.impulse_on_b[0],load.peak_pair_load);
+    assert(load.available && load.peak_pair_load > 1);
+    assert(std::abs(load.impulse_on_b[0]) < 1e-8);
+    nksim_snapshot_destroy(snapshot);
+}
 int main() {
+    opposing_contacts_preserve_pair_peak();
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_EULER);
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_IMPLICIT_FAST);
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_IMPLICIT_FAST,true);
