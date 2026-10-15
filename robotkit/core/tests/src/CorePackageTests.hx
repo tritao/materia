@@ -13,6 +13,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 class CorePackageTests {
   static function main():Void {
     ContactGuardTests.run();
+    AxialAdmittanceTests.run();
     HydraulicModelTests.run();
     var model = new RobotModel("core-only");
     var base = model.addLink(new Link("base"));
