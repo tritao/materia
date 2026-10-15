@@ -413,7 +413,7 @@ class DriveSystem {
 		for (motor in flat.motors) if (motor.actuator == record.actuator)
 			throw 'Duplicate assembly actuator "${record.actuator}"';
 		for (cylinder in flat.cylinders) if (cylinder.actuator == record.actuator || cylinder.joint == record.joint)
-			throw 'Joint "${record.joint}" already has a pneumatic drive';
+			throw 'Joint "${record.joint}" already has a cylinder drive';
 		var driver = motorDriver(flat, record);
 		if (driverVoltage(flat, record.driver, driver, false) != null) resolveMotor(flat, record, false);
 	}
@@ -585,11 +585,11 @@ class DriveSystem {
 					case ValveControlSpec.ClosedCentre: throw "Pneumatic cylinder needs a pneumatic directional valve";
 					case ValveControlSpec.PressureEffort(doubleSolenoid, normallyToA):
 						{id: record.actuator, joint: record.joint, maxEffort: cylinder.extendForce(pressure), maxRate: speed,
-							drive: "pneumatic", assumed: ["cylinder envelope", "flow-limited cylinder speed", "installed pneumatic fittings"],
-							pneumatic: {bore: cylinder.boreMm(), rod: cylinder.rodMm(), stroke: cylinder.strokeMm(), ratedSpeed: speed,
-								pressurePa: pressure, channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
+							drive: "cylinder", assumed: ["cylinder envelope", "flow-limited cylinder speed", "installed pneumatic fittings"],
+							cylinder: {bore: cylinder.boreMm(), rod: cylinder.rodMm(), stroke: cylinder.strokeMm(), pressurePa: pressure,
+								channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
 								channelB: doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
-								normallyToA: reversed ? !normallyToA : normallyToA, extendSign: extendSign}};
+								extendSign: extendSign, control: Pneumatic(speed, reversed ? !normallyToA : normallyToA)}};
 				}
 			case CylinderControlSpec.FlowLimited:
 				switch valve.controlSpec() {
@@ -603,11 +603,11 @@ class DriveSystem {
 						var phases = cylinderPhases(record, cylinder.strokeMm());
 						if (phases == null) throw "Hydraulic cylinder binding lost its explicit phase profile";
 						{id: record.actuator, joint: record.joint, maxEffort: cylinder.extendForce(pressure), maxRate: phases.maximumSpeed(),
-							drive: "hydraulic", assumed: ["cylinder envelope", "hydraulic phase speeds", "installed hydraulic fittings"],
-							hydraulic: {bore: cylinder.boreMm(), rod: cylinder.rodMm(), stroke: cylinder.strokeMm(), pressurePa: pressure,
-								approachSpeed: phases.approach, workingSpeed: phases.working, returnSpeed: phases.returning,
-								changePoint: phases.changePoint, channelA: record.valve + (reversed ? "/coilB" : "/coilA"),
-								channelB: record.valve + (reversed ? "/coilA" : "/coilB"), extendSign: extendSign}};
+							drive: "cylinder", assumed: ["cylinder envelope", "hydraulic phase speeds", "installed hydraulic fittings"],
+							cylinder: {bore: cylinder.boreMm(), rod: cylinder.rodMm(), stroke: cylinder.strokeMm(), pressurePa: pressure,
+								channelA: record.valve + (reversed ? "/coilB" : "/coilA"),
+								channelB: record.valve + (reversed ? "/coilA" : "/coilB"), extendSign: extendSign,
+								control: Hydraulic(phases.approach, phases.working, phases.returning, phases.changePoint)}};
 				}
 		};
 	}

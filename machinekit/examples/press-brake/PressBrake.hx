@@ -15,11 +15,11 @@ import machinekit.motion.MotorDriver;
 import machinekit.motion.PowerSupply;
 import machinekit.motion.ServoMotor;
 import machinekit.motion.ScrewSupportUnit;
-import machinekit.pressbrake.HydraulicCylinder;
+import machinekit.hydraulic.HydraulicCylinder;
 import machinekit.pressbrake.GaugeFinger;
-import machinekit.pressbrake.HydraulicSupply;
-import machinekit.pressbrake.HydraulicValve;
-import machinekit.pressbrake.HydraulicManifold;
+import machinekit.hydraulic.HydraulicSupply;
+import machinekit.hydraulic.HydraulicValve;
+import machinekit.fluid.FluidManifold;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.pressbrake.PressBrakeProfile;
 import machinekit.pressbrake.ToolClamp;
@@ -198,7 +198,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		connectPorts("hydraulic-feed", "hydraulicSupply", "P", "ramValve", "P", hose);
 		connectPorts("hydraulic-return", "ramValve", "T", "hydraulicSupply", "T", hose);
 		for (chamber in ["A", "B"]) {
-			fixed('ramDistribution$chamber', new HydraulicManifold(2), at(chamber == "A" ? 400 : 650, 350, 740), "bed");
+			fixed('ramDistribution$chamber', new FluidManifold(Hydraulic, 2), at(chamber == "A" ? 400 : 650, 350, 740), "bed");
 			connectPorts('ramDistribution$chamber-feed', "ramValve", chamber, 'ramDistribution$chamber', "input", hose);
 		}
 		for (side in [-1, 1]) {

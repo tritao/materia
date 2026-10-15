@@ -8,7 +8,7 @@ import materia.assembly.AssemblyJointStop;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
+import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyDefinitionFlattener;
 import sys.io.File;
 import materia.assembly.AssemblyBodies;
@@ -251,10 +251,10 @@ class ProjectKitTests {
     model.schemaVersion = AssemblyDefinitionCodec.VERSION;
     model.joints[0].type = AssemblyJointType.Prismatic;
     model.actuators = [{id: "air", joint: "hinge", maxEffort: 100.0, maxRate: 0.1,
-      pneumatic: {bore: 25.0, rod: 10.0, stroke: 20.0, ratedSpeed: 100.0,
-        pressurePa: 600000.0, channelA: "valve/coilA", normallyToA: true, extendSign: 1.0}}];
+      cylinder: {bore: 25.0, rod: 10.0, stroke: 20.0, pressurePa: 600000.0, channelA: "valve/coilA",
+        extendSign: 1.0, control: Pneumatic(100.0, true)}}];
     rejects(function() AssemblyDefinitionCodec.encode(model),
-      "a pneumatic block without a pneumatic drive kind is invalid");
+      "a cylinder block without the cylinder drive kind is invalid");
   }
 
   static function homingDependencies():Void {
@@ -304,16 +304,15 @@ class ProjectKitTests {
     model.id = "hydraulic-reference";
     model.joints[0].type = AssemblyJointType.Prismatic;
     model.joints[0].limits.lower = 0; model.joints[0].limits.upper = 100;
-    model.actuators = [{id: "ram", joint: "hinge", drive: "hydraulic", maxEffort: 201061.92982974676,
-      maxRate: 80, hydraulic: {bore: 160, rod: 100, stroke: 100, approachSpeed: 80,
-        workingSpeed: 8, returnSpeed: 70, changePoint: 68.5, pressurePa: 10e6,
-        channelA: "valve/coilA", channelB: "valve/coilB", extendSign: 1}}];
+    model.actuators = [{id: "ram", joint: "hinge", drive: "cylinder", maxEffort: 201061.92982974676,
+      maxRate: 80, cylinder: {bore: 160, rod: 100, stroke: 100, pressurePa: 10e6,
+        channelA: "valve/coilA", channelB: "valve/coilB", extendSign: 1, control: Hydraulic(80, 8, 70, 68.5)}}];
     return model;
   }
 
-  static function rejectHydraulic(change:AssemblyHydraulicDrive->Void, message:String):Void {
+  static function rejectHydraulic(change:AssemblyCylinderDrive->Void, message:String):Void {
     var model = hydraulicDefinition();
-    var hydraulic = model.actuators[0].hydraulic;
+    var hydraulic = model.actuators[0].cylinder;
     if (hydraulic == null) throw "Missing hydraulic fixture data";
     change(hydraulic);
     rejects(function() AssemblyDefinitionCodec.encode(model), message);
@@ -323,18 +322,22 @@ class ProjectKitTests {
     var model = hydraulicDefinition();
     var encoded = AssemblyDefinitionCodec.encode(model);
     var restored = AssemblyDefinitionCodec.decode(encoded);
-    var h = restored.actuators[0].hydraulic;
+    var h = restored.actuators[0].cylinder;
     if (h == null) throw "Hydraulic round trip lost its typed drive";
-    check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restored.actuators[0].drive == "hydraulic", "current hydraulic format");
+    check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restored.actuators[0].drive == "cylinder", "current cylinder format");
     near(h.bore, 160, "hydraulic bore round trip"); near(h.rod, 100, "hydraulic rod round trip");
     near(h.stroke, 100, "hydraulic stroke round trip"); near(h.pressurePa, 10e6, "hydraulic pressure round trip");
-    near(h.approachSpeed, 80, "hydraulic approach speed round trip");
-    near(h.workingSpeed, 8, "hydraulic working speed round trip");
-    near(h.returnSpeed, 70, "hydraulic return speed round trip");
-    near(h.changePoint, 68.5, "hydraulic change point round trip");
+    switch h.control {
+      case Hydraulic(approach, working, back, change):
+        near(approach, 80, "hydraulic approach speed round trip");
+        near(working, 8, "hydraulic working speed round trip");
+        near(back, 70, "hydraulic return speed round trip");
+        near(change, 68.5, "hydraulic change point round trip");
+      case Pneumatic(_, _): throw "Hydraulic round trip changed its control";
+    }
     near(h.extendSign, 1, "hydraulic extension sign round trip");
     var copy = AssemblyDefinitionFlattener.copyActuator(restored.actuators[0], "press/ram", "press/hinge", "press/");
-    var copied = copy.hydraulic; if (copied == null) throw "Hydraulic copy lost its drive";
+    var copied = copy.cylinder; if (copied == null) throw "Hydraulic copy lost its drive";
     check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB",
       "hydraulic channels follow nested member scope");
     copied.pressurePa = 1;
@@ -346,23 +349,24 @@ class ProjectKitTests {
         actuators: model.actuators}]};
     var flat = AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested)));
     check(flat.actuators[0].joint == "press/hinge", "nested hydraulic joint scope");
-    var flatDrive = flat.actuators[0].hydraulic; if (flatDrive == null) throw "Flattening lost hydraulic data";
+    var flatDrive = flat.actuators[0].cylinder; if (flatDrive == null) throw "Flattening lost hydraulic data";
     check(flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB",
       "nested hydraulic valve channels scope");
     var fixture = "fixtures/hydraulic-assembly.json";
     if (Sys.getEnv("PROJECTKIT_WRITE_FIXTURES") == "1") File.saveContent(fixture, encoded + "\n");
     check(AssemblyDefinitionCodec.encode(AssemblyDefinitionCodec.decode(File.getContent(fixture))) == encoded,
       "hydraulic fixture is generated by the current codec");
-    for (version in [3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (version in [3, 4, 5, 6, 7, 8, 9, 10, 11]) {
       var old = hydraulicDefinition(); old.schemaVersion = version;
       rejects(function() AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
     rejectHydraulic(h -> h.bore = 100, "hydraulic rod consumes its bore");
-    rejectHydraulic(h -> h.workingSpeed = 0, "zero hydraulic working speed");
-    rejectHydraulic(h -> h.changePoint = 101, "hydraulic change point past stroke");
-    rejectHydraulic(h -> h.changePoint = -1, "negative hydraulic change point");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 0, 70, 68.5), "zero hydraulic working speed");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, 101), "hydraulic change point past stroke");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, -1), "negative hydraulic change point");
     rejectHydraulic(h -> h.pressurePa = -1, "negative hydraulic pressure");
-    rejectHydraulic(h -> h.returnSpeed = Math.NaN, "nonfinite hydraulic return speed");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, Math.NaN, 68.5), "nonfinite hydraulic return speed");
+    rejectHydraulic(h -> h.channelB = null, "a hydraulic valve needs both coils");
     rejectHydraulic(h -> h.channelB = h.channelA, "hydraulic coils share a channel");
     rejectHydraulic(h -> h.extendSign = 0, "invalid hydraulic direction");
     var passiveRam = hydraulicDefinition(); passiveRam.joints[0].passive = true;

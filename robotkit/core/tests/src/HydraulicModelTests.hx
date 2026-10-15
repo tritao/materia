@@ -90,7 +90,8 @@ class HydraulicModelTests {
       "saved valve channels");
     var text = encoded.toString();
     check(text.indexOf('"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION) >= 0, "serialized current version");
-    for (version in [9, 10, 11, 12]) {
+    check(text.indexOf('"kind":"cylinder"') >= 0, "shared saved cylinder shape");
+    for (version in [9, 10, 11, 12, 13, 14]) {
       var old = Bytes.ofString(StringTools.replace(text, '"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION, '"schemaVersion":' + version));
       reject(function() { var invalid = RobotModelCodec.decode(old); }, "older RobotModel rejected");
     }

@@ -1,6 +1,7 @@
 package machinekit.pneumatic;
 
 import cadkit.modeling.Part;
+import machinekit.fluid.FluidCylinderRod;
 import machinekit.fluid.CylinderSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -64,7 +65,7 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
 		if (!(value >= 0) || !Math.isFinite(value)) throw "Cylinder pressure must be finite and nonnegative";
 		return value;
 	}
-	public function movingRod():PneumaticCylinderRod return new PneumaticCylinderRod(rod, stroke + stemLength);
+	public function movingRod():FluidCylinderRod return new FluidCylinderRod(Pneumatic, rod, stroke + stemLength);
 	override public function hasGeometry():Bool return true;
 	override public function geometry(detail:ComponentDetail = Preview):Part
 		return Solids.named(Solids.building([], parts -> {

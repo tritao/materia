@@ -2,7 +2,7 @@ import machinekit.component.MachineComponent;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MassProperties.MassSource;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.schmalz.SchmalzPushInFitting;
@@ -325,12 +325,12 @@ class EndEffectorComponentTests {
 		if (compiledActuators.length != 1)
 			throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
 		var physicalDrive = compiledActuators[0];
-		var pneumatic = physicalDrive.pneumatic;
+		var pneumatic = physicalDrive.cylinder;
 		var force = physicalDrive.maxEffort;
 		if (pneumatic == null || force == null || Math.abs(force - gripper.spec.ratedGripForce) > 1e-6)
 			throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
 		if (pneumatic.channelA != "tool/valve/coilA" || pneumatic.channelB != "tool/valve/coilB" ||
-			pneumatic.normallyToA || pneumatic.extendSign != 1 || pneumatic.stroke != gripper.spec.jawTravel() ||
+			(switch pneumatic.control { case Pneumatic(_, toA): toA; case Hydraulic(_, _, _, _): true; }) || pneumatic.extendSign != 1 || pneumatic.stroke != gripper.spec.jawTravel() ||
 			pneumatic.pressurePa != 600000)
 			throw "Gripper close must extend the cylinder, with the double valve resting at its open outlet";
 		var switches = gripperDefinition.sensors == null ? [] : gripperDefinition.sensors;
@@ -353,7 +353,7 @@ class EndEffectorComponentTests {
 			gripUpper >= emptyUpper)
 			throw "Jaw feedback must span supported part widths while excluding open and empty end-switch bands";
 		var components:Array<MachineComponent> = [master, tool, gripperBody, new FrameBar(30, 20, 90),
-			new PneumaticManifold(2), new VacuumGenerator(), new SuctionCup(25, 18)];
+			new FluidManifold(Pneumatic, 2), new VacuumGenerator(), new SuctionCup(25, 18)];
 		var ratedCup = new SuctionCup(40, 18, 1000, 5);
 		var ratedGenerator = new VacuumGenerator(60);
 		if ((cast ratedCup.effectiveAreaMm2:Float) != 1000 ||

@@ -1,6 +1,7 @@
-package machinekit.pressbrake;
+package machinekit.hydraulic;
 
 import cadkit.modeling.Part;
+import machinekit.fluid.FluidCylinderRod;
 import machinekit.fluid.CylinderSpec;
 import machinekit.fluid.CylinderControlSpec;
 import machinekit.component.ComponentType;
@@ -57,7 +58,7 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
 		if (!Math.isFinite(value) || value < 0) throw "Hydraulic pressure must be finite and nonnegative";
 		return value;
 	}
-	public function movingRod():HydraulicCylinderRod return new HydraulicCylinderRod(rod, stroke + capLength + stemLength);
+	public function movingRod():FluidCylinderRod return new FluidCylinderRod(Hydraulic, rod, stroke + capLength + stemLength);
 	override public function hasGeometry():Bool return true;
 	override public function geometry(detail:ComponentDetail = Preview):Part
 		return Solids.building([], parts -> {

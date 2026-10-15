@@ -1374,10 +1374,10 @@ class SceneArtifact {
 				if (channels == null || channels.indexOf(channel) < 0)
 					throw 'Scene artifact actuator "${actuator.id}" has no output "$channel" on its joint owner';
 			}
-			var pneumatic = actuator.pneumatic;
-			if (pneumatic != null) {
-				requireChannel(pneumatic.channelA);
-				if (pneumatic.channelB != null) requireChannel(pneumatic.channelB);
+			var cylinder = actuator.cylinder;
+			if (cylinder != null) {
+				requireChannel(cylinder.channelA);
+				if (cylinder.channelB != null) requireChannel(cylinder.channelB);
 			}
 			var speed = actuator.processVelocity;
 			if (speed != null) {requireChannel(speed.speedChannel); requireChannel(speed.directionChannel);}
@@ -1499,6 +1499,11 @@ class SceneArtifact {
 			if (owner == null) throw 'Robot tool "${tool.contact.occurrence}" is carried by no robot controller';
 			tool.controller = owner;
 		}
+	}
+
+	static function pneumaticDoubleSolenoid(cylinder:Null<materia.assembly.AssemblyDefinition.AssemblyCylinderDrive>):Bool {
+		if (cylinder == null || cylinder.channelB == null) return false;
+		return switch cylinder.control { case Pneumatic(_, _): true; case Hydraulic(_, _, _, _): false; };
 	}
 
 	static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
@@ -1626,7 +1631,7 @@ class SceneArtifact {
 				if (foundSwitch.length != 1) fail('has no physical joint switch "${tool.sensor}"');
 				var actuators = flat.actuators == null ? [] : flat.actuators;
 				var cylinders = [for (actuator in actuators) if (actuator.joint == foundSwitch[0].joint &&
-					actuator.pneumatic != null && actuator.pneumatic.channelB != null) actuator];
+					pneumaticDoubleSolenoid(actuator.cylinder)) actuator];
 				if (cylinders.length != 1)
 					fail('has no unique double-solenoid cylinder on jaw switch joint "${foundSwitch[0].joint}"');
 				continue;

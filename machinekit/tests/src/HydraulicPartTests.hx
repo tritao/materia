@@ -1,12 +1,11 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.CylinderPhaseSpeeds;
-import machinekit.pressbrake.HydraulicCylinder;
-import machinekit.pressbrake.HydraulicSupply;
-import machinekit.pressbrake.HydraulicValve;
+import machinekit.hydraulic.HydraulicCylinder;
+import machinekit.hydraulic.HydraulicSupply;
+import machinekit.hydraulic.HydraulicValve;
 import machinekit.milling.MillPanel;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
 class HydraulicPartTests {
@@ -59,6 +58,19 @@ class HydraulicPartTests {
 		refuses(() -> wrongValve.addCylinder("ram-drive", "ram", "cylinder", "pneumatic-valve", new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)),
 			"Hydraulic cylinder needs a closed-centre hydraulic valve");
 		refuses(() -> { var invalid = new HydraulicSupply(-1); }, "Hydraulic supply pressure must be finite and nonnegative");
+		var registry = machinekit.component.MachineKitComponents.standard();
+		for (kind in [machinekit.component.PortKind.Pneumatic, machinekit.component.PortKind.Hydraulic]) {
+			var rod = new machinekit.fluid.FluidCylinderRod(kind, 10, 115);
+			var restoredRod = registry.byId(machinekit.fluid.FluidCylinderRod.recipeType().id).create(rod.values());
+			if (restoredRod.values().token("kind") != Std.string(kind)) throw "Fluid rod recipe did not round-trip";
+			var manifold = new machinekit.fluid.FluidManifold(kind, 2);
+			var restored = registry.byId(machinekit.fluid.FluidManifold.recipeType().id).create(manifold.values());
+			if (restored.port("input").kind != kind || restored.port("out2").kind != kind)
+				throw "Fluid manifold recipe changed its service";
+		}
+		refuses(() -> { var invalid = new machinekit.fluid.FluidManifold(Signal, 2); }, "Cylinder components require Pneumatic or Hydraulic ports");
+		refuses(() -> { var invalid = new machinekit.fluid.FluidManifold(Hydraulic, 0); }, "Fluid manifold needs 1 to 64 outlets");
+		refuses(() -> { var invalid = new machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1); }, "Cylinder rod needs positive finite dimensions");
 		var cylinder = new HydraulicCylinder(160, 100, 100);
 		close(cylinder.extendForce(10000000), 201061.92982974676, "full-bore pressure force");
 		close(cylinder.retractForce(10000000), 122522.11349000193, "annular pressure force");
@@ -97,7 +109,7 @@ class HydraulicPartTests {
 		if (distributed) {
 			for (chamber in ["A", "B"]) {
 				var id = 'distribution$chamber';
-				result.addComponent(id, new machinekit.pressbrake.HydraulicManifold(2));
+				result.addComponent(id, new machinekit.fluid.FluidManifold(Hydraulic, 2));
 				var outlet = reversed ? (chamber == "A" ? "B" : "A") : chamber;
 				result.connectPorts('$id-feed', "valve", outlet, id, "input");
 				result.connectPorts('$id-cylinder', id, "out1", "cylinder", chamber);
@@ -108,18 +120,23 @@ class HydraulicPartTests {
 		}
 		return result;
 	}
-	static function compiled(assembly:MachineAssembly):AssemblyHydraulicDrive {
+	static function compiled(assembly:MachineAssembly):CompiledHydraulic {
 		var model = new AssemblyModel("mm");
 		assembly.addTo(model, "");
 		var definition = model.definition("hydraulic-fixture");
 		if (definition.actuators == null || definition.actuators.length != 1) throw "Hydraulic fixture lost its cylinder binding";
 		var actuator = definition.actuators[0];
-		var drive = actuator.hydraulic;
-		if (actuator.drive != "hydraulic" || drive == null || actuator.pneumatic != null)
-			throw "Cylinder binding did not compile a typed hydraulic drive";
-		close(actuator.maxEffort, drive.pressurePa * 0.020106192982974676, "derived installed full-bore effort");
+		var cylinder = actuator.cylinder;
+		if (actuator.drive != "cylinder" || cylinder == null) throw "Cylinder binding did not compile a typed cylinder drive";
+		close(actuator.maxEffort, cylinder.pressurePa * 0.020106192982974676, "derived installed full-bore effort");
 		close(actuator.maxRate, 80, "maximum phase rate");
-		return drive;
+		return switch cylinder.control {
+			case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+				{bore: cylinder.bore, rod: cylinder.rod, stroke: cylinder.stroke, pressurePa: cylinder.pressurePa,
+					approachSpeed: approachSpeed, workingSpeed: workingSpeed, returnSpeed: returnSpeed, changePoint: changePoint,
+					channelA: cylinder.channelA, channelB: cylinder.channelB, extendSign: cylinder.extendSign};
+			case Pneumatic(_, _): throw "Hydraulic cylinder compiled with pneumatic control";
+		};
 	}
 	static function refuses(action:Void->Void, reason:String):Void {
 		var failure:Null<String> = null;
@@ -131,3 +148,7 @@ class HydraulicPartTests {
 			throw '$message: expected $expected, got $actual';
 	}
 }
+
+/** One compiled hydraulic cylinder with its control's phase values, for checking. */
+private typedef CompiledHydraulic = {bore:Float, rod:Float, stroke:Float, pressurePa:Float, approachSpeed:Float,
+	workingSpeed:Float, returnSpeed:Float, changePoint:Float, channelA:String, channelB:Null<String>, extendSign:Float};

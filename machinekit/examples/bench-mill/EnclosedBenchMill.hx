@@ -3,7 +3,7 @@ import machinekit.assembly.MachineAssembly.RobotZoneBox;
 import machinekit.milling.MillPanel;
 import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.pneumatic.AirSupply;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SolenoidValve;
 import machinekit.control.DigitalSensor;
 import machinekit.component.BomItem;
@@ -167,7 +167,7 @@ class EnclosedBenchMill extends MachineAssembly {
 		// One FRL and the existing two-outlet manifold supply both double-solenoid valves.
 		var serviceX = cabinetX, serviceY = cabinetY;
 		addComponent("airSupply", new AirSupply(600000), AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 12));
-		addComponent("airManifold", new PneumaticManifold(3), AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 125));
+		addComponent("airManifold", new FluidManifold(Pneumatic, 3), AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 125));
 		addComponent("doorValve", new SolenoidValve(true, false), AssemblyFrames.translation(serviceX - 48, serviceY, cabinetZ + 180));
 		addComponent("viseValve", new SolenoidValve(true, true), AssemblyFrames.translation(serviceX + 48, serviceY, cabinetZ + 180));
 		var hose:BomItem = {partNumber: "REF-PNEU-HOSE-6MM", description: "Assumed 6 mm polyurethane air hose",

@@ -1,7 +1,7 @@
 package eoat;
 
 import machinekit.component.Solids;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.robotics.EndEffector;
@@ -38,7 +38,7 @@ class EndEffectorExample {
 		var result = new EndEffector();
 		result.addComponent("changer", new ToolChangerTool(1));
 		result.addComponent("bar", new FrameBar(30, 20, reach));
-		result.addComponent("manifold", new PneumaticManifold(1));
+		result.addComponent("manifold", new FluidManifold(Pneumatic, 1));
 		result.addComponent("generator", new VacuumGenerator());
 		result.addComponent("cup", new SuctionCup(cupDiameter, 18));
 		result.mount("changer", "master");

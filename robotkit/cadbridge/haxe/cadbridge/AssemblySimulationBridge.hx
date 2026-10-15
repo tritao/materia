@@ -598,26 +598,25 @@ class AssemblySimulationBridge {
       var gear = actuator.gearRatio == null ? 1.0 : actuator.gearRatio;
       var added = new Actuator(actuator.id, actuator.maxEffort, actuator.maxRate,
         Transmission.SimpleTransmission(driven.id, gear / factor, -initial * factor));
-      if (actuator.pneumatic != null) {
-        var p = actuator.pneumatic;
-        // Pneumatic force is already in newtons; only linear dimensions and speed need unit scaling.
-        added.drive = new robotkit.model.ActuatorDrive.PneumaticDrive(p.bore * scale, p.rod * scale,
-          p.stroke * scale, p.ratedSpeed * scale, p.pressurePa, p.channelA, p.channelB,
-          p.normallyToA, p.extendSign);
-        var pneumatic = added.drive.pneumatic();
-        if (pneumatic != null && edge.stop == null && driven.limits.overtravel > 0.0) {
-          driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass,
-            driven.limits.overtravel);
-          driven.limitDampingRatio = 1.0;
-        }
-      }
-      if (actuator.hydraulic != null) {
-        var h = actuator.hydraulic;
-        var retracted = h.extendSign > 0.0 ? driven.limits.lower : driven.limits.upper;
-        added.drive = new robotkit.model.ActuatorDrive.HydraulicDrive(h.bore * scale, h.rod * scale,
-          h.stroke * scale, h.pressurePa, h.approachSpeed * scale, h.workingSpeed * scale,
-          h.returnSpeed * scale, h.changePoint * scale, h.channelA, h.channelB, h.extendSign,
-          retracted);
+      var cylinder = actuator.cylinder;
+      if (cylinder != null) switch cylinder.control {
+        case Pneumatic(ratedSpeed, normallyToA):
+          // Pneumatic force is already in newtons; only linear dimensions and speed need unit scaling.
+          var pneumatic = new robotkit.model.ActuatorDrive.PneumaticDrive(cylinder.bore * scale, cylinder.rod * scale,
+            cylinder.stroke * scale, ratedSpeed * scale, cylinder.pressurePa, cylinder.channelA, cylinder.channelB,
+            normallyToA, cylinder.extendSign);
+          added.drive = pneumatic;
+          if (edge.stop == null && driven.limits.overtravel > 0.0) {
+            driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass, driven.limits.overtravel);
+            driven.limitDampingRatio = 1.0;
+          }
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+          var channelB = cylinder.channelB;
+          if (channelB == null) throw 'Hydraulic actuator "${actuator.id}" has no return coil';
+          var retracted = cylinder.extendSign > 0.0 ? driven.limits.lower : driven.limits.upper;
+          added.drive = new robotkit.model.ActuatorDrive.HydraulicDrive(cylinder.bore * scale, cylinder.rod * scale,
+            cylinder.stroke * scale, cylinder.pressurePa, approachSpeed * scale, workingSpeed * scale,
+            returnSpeed * scale, changePoint * scale, cylinder.channelA, channelB, cylinder.extendSign, retracted);
       }
       if (actuator.processVelocity != null) {
         var process = actuator.processVelocity;
@@ -806,7 +805,7 @@ class AssemblySimulationBridge {
     var seen = new Map<String, Bool>();
     var pneumatic = new Map<String, Bool>();
     if (definition.actuators != null) for (actuator in definition.actuators)
-      if (actuator.pneumatic != null) pneumatic.set(actuator.joint, true);
+      if (isPneumatic(actuator.cylinder)) pneumatic.set(actuator.joint, true);
     function add(first:String, second:String):Void {
       var a = available.get(first), b = available.get(second);
       if (a == null || b == null || a.link == b.link) return;
@@ -939,5 +938,9 @@ class AssemblySimulationBridge {
       joint.childFramePosition = position;
       joint.childFrameRotation = rotation;
     }
+  }
+  static function isPneumatic(cylinder:Null<materia.assembly.AssemblyDefinition.AssemblyCylinderDrive>):Bool {
+    if (cylinder == null) return false;
+    return switch cylinder.control { case Pneumatic(_, _): true; case Hydraulic(_, _, _, _): false; };
   }
 }

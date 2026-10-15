@@ -54,7 +54,7 @@ class PneumaticPartTests {
 		var assembly = new MachineAssembly();
 		assembly.addComponent("supply", new AirSupply());
 		assembly.addComponent("valve", valve);
-		assembly.addComponent("manifold", new machinekit.pneumatic.PneumaticManifold(2));
+		assembly.addComponent("manifold", new machinekit.fluid.FluidManifold(Pneumatic, 2));
 		assembly.addComponent("cylinder", door);
 		assembly.addComponent("rod", door.movingRod());
 		var hose:machinekit.component.BomItem = {partNumber: "REFERENCE-TUBE-6", description: "Assumed 6 mm pneumatic hose", quantity: 1, material: null};
@@ -83,7 +83,7 @@ class PneumaticPartTests {
 			{x: 0, y: 0, z: 1}, 0, {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0});
 		bound.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
 		bound.addComponent("supply", new AirSupply());
-		bound.addComponent("manifold", new machinekit.pneumatic.PneumaticManifold(1));
+		bound.addComponent("manifold", new machinekit.fluid.FluidManifold(Pneumatic, 1));
 		bound.addComponent("valve", valve);
 		bound.connectPorts("source-line", "supply", "air", "manifold", "input");
 		bound.connectPorts("valve-line", "manifold", "out1", "valve", "P");
@@ -97,8 +97,9 @@ class PneumaticPartTests {
 			definition.actuators == null || definition.actuators.length != 1)
 			throw "Process actuator did not produce the process-format drive";
 		var drive = definition.actuators[0];
-		if (drive.drive != "pneumatic" || drive.pneumatic == null || drive.pneumatic.channelA != "valve/coilA" ||
-			drive.pneumatic.channelB != null || drive.pneumatic.normallyToA || drive.pneumatic.extendSign != 1)
+		var cylinder = drive.cylinder;
+		if (drive.drive != "cylinder" || cylinder == null || cylinder.channelA != "valve/coilA" ||
+			cylinder.channelB != null || normallyToA(cylinder) != false || cylinder.extendSign != 1)
 			throw "Derived cylinder process binding has wrong valve channels or direction";
 		close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
 		close(drive.maxRate, 300, "bound cylinder speed");
@@ -132,9 +133,9 @@ class PneumaticPartTests {
 		crossed.addCylinder("drive", "guide", "cylinder", "valve");
 		var crossedModel = new AssemblyModel("mm");
 		crossed.addTo(crossedModel, "");
-		var crossedDrive = crossedModel.definition("crossed").actuators[0].pneumatic;
+		var crossedDrive = crossedModel.definition("crossed").actuators[0].cylinder;
 		if (crossedDrive == null || crossedDrive.channelA != "valve/coilB" ||
-			crossedDrive.channelB != "valve/coilA" || !crossedDrive.normallyToA)
+			crossedDrive.channelB != "valve/coilA" || normallyToA(crossedDrive) != true)
 			throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
 
 		var failed = false;
@@ -148,4 +149,7 @@ class PneumaticPartTests {
 	static function close(actual:Float, expected:Float, label:String):Void {
 		if (Math.abs(actual - expected) > 1e-6) throw '$label: $actual != $expected';
 	}
+	/** A pneumatic cylinder's valve rest outlet, or null for any other cylinder. */
+	static function normallyToA(cylinder:materia.assembly.AssemblyDefinition.AssemblyCylinderDrive):Null<Bool>
+		return switch cylinder.control { case Pneumatic(_, toA): toA; case Hydraulic(_, _, _, _): null; };
 }

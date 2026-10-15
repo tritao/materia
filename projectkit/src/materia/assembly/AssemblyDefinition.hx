@@ -252,12 +252,11 @@ enum abstract AssemblyMateKind(String) from String to String {
 	@:id(23) @:optional var assumptions:Null<ReadOnlyArray<QuantityAssumption>>;
 	/** Servo driver position-loop frequency in Hz; absent for other actuators. */
 	@:id(24) @:optional var positionLoopRate:Null<Float>;
-	@:id(25) @:optional var pneumatic:Null<AssemblyPneumaticDrive>;
 	/** Optional process-speed channels for a continuously rotating joint; speed units use radians per second. */
 	@:id(26) @:optional var processVelocity:Null<AssemblyProcessVelocityDrive>;
 	@:id(27) @:optional var brake:Null<AssemblyMotorBrake>;
-	/** Hydraulic cylinder on the same process-driven joint mechanism as a pneumatic drive. */
-	@:id(28) @:optional var hydraulic:Null<AssemblyHydraulicDrive>;
+	/** A fluid cylinder driving the joint through its valve coils; present exactly when `drive` is "cylinder". */
+	@:id(29) @:optional var cylinder:Null<AssemblyCylinderDrive>;
 }
 
 /**
@@ -361,35 +360,32 @@ enum abstract AssemblyMateKind(String) from String to String {
 	@:id(4) var rootPoses:Array<AssemblyRootPose>;
 }
 
-/** Cylinder dimensions and speed use the assembly length unit; gauge pressure is Pa. */
-@:wire typedef AssemblyPneumaticDrive = {
+/**
+ * A double-acting fluid cylinder: dimensions in the assembly length unit, gauge pressure in Pa, and its valve's
+ * coil channels. `control` says how the valve meters it.
+ */
+@:wire typedef AssemblyCylinderDrive = {
 	@:id(1) var bore:Float;
 	@:id(2) var rod:Float;
 	@:id(3) var stroke:Float;
-	@:id(4) var ratedSpeed:Float;
-	@:id(5) var pressurePa:Float;
-	@:id(6) var channelA:String;
-	@:id(7) @:optional var channelB:Null<String>;
-	@:id(8) var normallyToA:Bool;
-	@:id(9) var extendSign:Float;
+	@:id(4) var pressurePa:Float;
+	@:id(5) var channelA:String;
+	@:id(6) @:optional var channelB:Null<String>;
+	@:id(7) var extendSign:Float;
+	@:id(8) var control:AssemblyCylinderControl;
 }
 
-/** Hydraulic dimensions are assembly length units, phase speeds length units/s and pressure Pa.
- * Both valve coils off, or both on, select a closed centre; one coil requests extension or return.
- */
-@:wire typedef AssemblyHydraulicDrive = {
-	@:id(1) var bore:Float;
-	@:id(2) var rod:Float;
-	@:id(3) var stroke:Float;
-	@:id(4) var approachSpeed:Float;
-	@:id(5) var workingSpeed:Float;
-	@:id(6) var returnSpeed:Float;
-	/** Extension from the retracted cylinder datum at which working speed begins. */
-	@:id(7) var changePoint:Float;
-	@:id(8) var pressurePa:Float;
-	@:id(9) var channelA:String;
-	@:id(10) var channelB:String;
-	@:id(11) var extendSign:Float;
+@:wire enum AssemblyCylinderControl {
+	/**
+	 * Compressed air through a directional valve at a rated speed (length units/s). With one coil the valve
+	 * returns to A when `normallyToA`, otherwise to B.
+	 */
+	@:id(1) Pneumatic(ratedSpeed:Float, normallyToA:Bool);
+	/**
+	 * Oil through a closed-centre valve, both coils required: approach speed up to `changePoint` (extension from
+	 * the retracted datum), then working speed; return speed back. Both coils off, or both on, close the centre.
+	 */
+	@:id(2) Hydraulic(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float);
 }
 
 /** A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint. */

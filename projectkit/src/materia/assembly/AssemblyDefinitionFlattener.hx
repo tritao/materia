@@ -121,19 +121,11 @@ class AssemblyDefinitionFlattener {
 		if (actuator.microsteps != null) copy.microsteps = actuator.microsteps;
 		if (actuator.maxStepRate != null) copy.maxStepRate = actuator.maxStepRate;
 		if (actuator.positionLoopRate != null) copy.positionLoopRate = actuator.positionLoopRate;
-		if (actuator.pneumatic != null) {
-			var p = actuator.pneumatic;
-			copy.pneumatic = {bore: p.bore, rod: p.rod, stroke: p.stroke, ratedSpeed: p.ratedSpeed,
-				pressurePa: p.pressurePa, channelA: prefix + p.channelA,
-				channelB: p.channelB == null ? null : prefix + p.channelB,
-				normallyToA: p.normallyToA, extendSign: p.extendSign};
-		}
-		if (actuator.hydraulic != null) {
-			var h = actuator.hydraulic;
-			copy.hydraulic = {bore: h.bore, rod: h.rod, stroke: h.stroke,
-				approachSpeed: h.approachSpeed, workingSpeed: h.workingSpeed, returnSpeed: h.returnSpeed,
-				changePoint: h.changePoint, pressurePa: h.pressurePa,
-				channelA: prefix + h.channelA, channelB: prefix + h.channelB, extendSign: h.extendSign};
+		if (actuator.cylinder != null) {
+			var c = actuator.cylinder;
+			copy.cylinder = {bore: c.bore, rod: c.rod, stroke: c.stroke, pressurePa: c.pressurePa,
+				channelA: prefix + c.channelA, channelB: c.channelB == null ? null : prefix + c.channelB,
+				extendSign: c.extendSign, control: c.control};
 		}
 		if (actuator.processVelocity != null) {
 			var process = actuator.processVelocity;
