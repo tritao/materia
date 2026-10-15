@@ -58,9 +58,14 @@ class TendingReachLayout {
 			buffer.add(bytes);
 		}
 		text(FORMAT + "/" + STUDY_VERSION);
+		// The scenes' content, without the artifact format version (bytes 4–7), which the study does not read.
+		function scene(bytes:haxe.io.Bytes):Void {
+			buffer.addBytes(bytes, 0, 4);
+			buffer.addBytes(bytes, 8, bytes.length - 8);
+		}
 		// The study reads the loaded reference mill, whatever the cell's own vise holds.
-		buffer.add(inputs.millBytes);
-		buffer.add(inputs.armBytes);
+		scene(inputs.millBytes);
+		scene(inputs.armBytes);
 		text('${production.rows}x${production.columns}@${production.firstSlot}');
 		for (request in production.transferRequests()) text(requestKey(request));
 		text('margin=${CollisionClearance.MARGIN} ' + TendingReach.studyConstants());
