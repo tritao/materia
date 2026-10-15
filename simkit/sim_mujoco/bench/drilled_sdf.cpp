@@ -21,6 +21,24 @@ constexpr const char* kAttributes[] = {"half_width", "half_depth", "half_thickne
 constexpr std::array<mjtNum,4> kDefault = {0.01,0.006,0.0015,0.0017};
 
 mjtNum geometry_scale = 1;
+bool transformed = false;
+using Vector = std::array<mjtNum,3>;
+Vector world_vector(Vector p) {
+    if (!transformed) return p;
+    constexpr mjtNum c = 0.7071067811865475244;
+    return {c*(p[0]+p[2]),p[1],c*(-p[0]+p[2])};
+}
+Vector world_point(Vector p) {
+    p = world_vector(p);
+    if (transformed) {p[0] += 0.03; p[1] -= 0.04; p[2] += 0.05;}
+    return p;
+}
+Vector local_point(Vector p) {
+    if (!transformed) return p;
+    p[0] -= 0.03; p[1] += 0.04; p[2] -= 0.05;
+    constexpr mjtNum c = 0.7071067811865475244;
+    return {c*(p[0]-p[2]),p[1],c*(p[0]+p[2])};
+}
 
 struct Plate {
     std::array<mjtNum,4> a = kDefault;
@@ -132,20 +150,26 @@ void field_checks() {
 using Model = std::unique_ptr<mjModel,decltype(&mj_deleteModel)>;
 using Data = std::unique_ptr<mjData,decltype(&mj_deleteData)>;
 
-// Static queries only: explicit gauge inertia avoids compiler minimum-inertia
-// rejection when scaling geometry. This benchmark does not evaluate dynamics.
-Model model(int starts,int iterations) {
+// Explicit test mass and consistent sphere inertia avoid compiler minimum-
+// inertia rejection at smaller scales. Loaded fixtures use the authored scale.
+Model model(int starts,int iterations,bool primitive = false) {
     std::ostringstream config; config << std::setprecision(17);
     for (int i = 0; i < 4; ++i) config << "<config key=\"" << kAttributes[i] << "\" value=\"" << kDefault[i]*geometry_scale << "\"/>";
     std::ostringstream radius; radius << std::setprecision(17) << 0.0005*geometry_scale;
+    std::ostringstream inertia; inertia << std::setprecision(17) << 0.4*0.001*std::pow(0.0005*geometry_scale,2);
+    require(!primitive || geometry_scale == 1,"Primitive reference requires unit geometry scale");
+    const std::string pose = transformed ? R"( pos="0.03 -0.04 0.05" quat="0.9238795325112867 0 0.3826834323650898 0")" : "";
+    const std::string plate_geom = primitive
+        ? R"(<geom type="box" name="plate" size="0.01 0.006 0.0015")"+pose+"/>"
+        : R"(<geom type="sdf" name="plate" mesh="plate")"+pose+R"(><plugin instance="plate"/></geom>)";
     const std::string xml = std::string(R"(<mujoco>
       <extension><plugin plugin="materia.bench.drilled_plate"><instance name="plate">)")+config.str()+R"(</instance></plugin></extension>
       <asset><mesh name="plate"><plugin instance="plate"/></mesh></asset>
       <option gravity="0 0 0" sdf_initpoints=")"+std::to_string(starts)+"\" sdf_iterations=\""+std::to_string(iterations)+R"("/>
       <default><geom condim="1" margin="0" gap="0"/></default>
       <worldbody>
-        <geom type="sdf" name="plate" mesh="plate"><plugin instance="plate"/></geom>
-        <body name="gauge"><inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/><freejoint/><geom type="sphere" size=")"+radius.str()+R"(" density="7850"/></body>
+        )"+plate_geom+R"(
+        <body name="gauge"><inertial pos="0 0 0" mass="0.001" diaginertia=")"+inertia.str()+" "+inertia.str()+" "+inertia.str()+R"("/><freejoint/><geom type="sphere" size=")"+radius.str()+R"(" density="7850"/></body>
       </worldbody></mujoco>)";
     char error[2048]{};
     std::unique_ptr<mjSpec,decltype(&mj_deleteSpec)> spec(mj_parseXMLString(xml.c_str(),nullptr,error,sizeof(error)),mj_deleteSpec);
@@ -165,6 +189,7 @@ void query(const mjModel* m,mjData* d,Metrics& result,const std::array<mjtNum,3>
            bool expected,const std::array<mjtNum,3>& normal,bool bore_wall = false) {
     auto point = unscaled_point;
     for (auto& value : point) value *= geometry_scale;
+    point = world_point(point);
     std::copy(point.begin(),point.end(),d->qpos); d->qpos[3] = 1;
     std::fill_n(d->qvel,m->nv,0); mj_forward(m,d);
     int count = 0;
@@ -180,15 +205,17 @@ void query(const mjModel* m,mjData* d,Metrics& result,const std::array<mjtNum,3>
         std::array<mjtNum,3> witness;
         for (int axis = 0; axis < 3; ++axis)
             witness[axis] = c.pos[axis]+0.5*c.dist*sign*c.frame[axis];
+        const auto local_witness = local_point(witness);
         auto oracle = normal;
         if (bore_wall) {
             // Curved-wall contacts need the normal at the contact location,
             // not the gauge centre line. This oracle comes from cylinder
             // geometry independently of the plugin's distance/gradient code.
-            const mjtNum radius = std::hypot(witness[0],witness[1]);
+            const mjtNum radius = std::hypot(local_witness[0],local_witness[1]);
             require(radius > 0,"Bore contact needs a nonzero radial location");
-            oracle = {-witness[0]/radius,-witness[1]/radius,0};
+            oracle = {-local_witness[0]/radius,-local_witness[1]/radius,0};
         }
+        oracle = world_vector(oracle);
         const mjtNum surface_dot = sign*(c.frame[0]*oracle[0]+c.frame[1]*oracle[1]+c.frame[2]*oracle[2]);
         if (expected) {
             result.maximum_surface_deviation_deg = std::max(result.maximum_surface_deviation_deg,
@@ -236,14 +263,85 @@ Metrics sweep(const mjModel* m,mjData* d,mjtNum overlap) {
     query(m,d,result,{0.0105-overlap,0,0},true,{1,0,0});
     return result;
 }
+
+// A separate physical test at the authored scale. Sphere mass/inertia agree;
+// geometry and soft-contact defaults are identical for SDF and primitive tops.
+// The curved wall has no primitive equivalent and is checked independently.
+int loaded_sweep() {
+    require(geometry_scale == 1,"Loaded fixture requires unit geometry scale");
+    int failures = 0;
+    for (int starts : {20,100}) for (int fixture : {0,1,2}) {
+        const bool wall = fixture == 2, primitive = fixture == 1;
+        auto m = model(starts,10,primitive);
+        m->opt.timestep = 0.0005;
+        for (int geom = 0; geom < m->ngeom; ++geom) m->geom_solref[2*geom] = 0.005;
+        const auto gravity = world_vector(wall ? Vector{9.81,0,0} : Vector{0,0,-9.81});
+        std::copy(gravity.begin(),gravity.end(),m->opt.gravity);
+        const auto support_direction = world_vector(wall ? Vector{-1,0,0} : Vector{0,0,1});
+        Data d(mj_makeData(m.get()),mj_deleteData);
+        require(bool(d),"Loaded SDF allocation failed");
+        const auto initial = world_point(wall ? Vector{0.00115,0,0} : Vector{0.004,0,0.0021});
+        std::copy(initial.begin(),initial.end(),d->qpos);
+        d->qpos[3] = 1;
+        const int gauge = mj_name2id(m.get(),mjOBJ_BODY,"gauge");
+        double force_sum = 0, maximum_speed = 0, maximum_penetration = 0;
+        double peak_force = 0, maximum_lateral_drift = 0;
+        int supported = 0, peak_contacts = 0;
+        const auto start = std::chrono::steady_clock::now();
+        for (int tick = 0; tick < 2000; ++tick) {
+            mj_step(m.get(),d.get());
+            for (int i = 0; i < mjNWARNING; ++i)
+                require(!d->warning[i].number,"Loaded query produced a physics warning");
+            for (int i = 0; i < m->nq; ++i) require(std::isfinite(d->qpos[i]),"Nonfinite loaded pose");
+            for (int i = 0; i < m->nv; ++i) require(std::isfinite(d->qvel[i]),"Nonfinite loaded velocity");
+            double support = 0;
+            for (int i = 0; i < d->ncon; ++i) {
+                const auto& c = d->contact[i];
+                mjtNum wrench[6]; mj_contactForce(m.get(),d.get(),i,wrench);
+                const double sign = m->geom_bodyid[c.geom[1]] == gauge ? 1 : -1;
+                for (int j = 0; j < 3; ++j) for (int axis = 0; axis < 3; ++axis)
+                    support += support_direction[axis]*sign*c.frame[3*j+axis]*wrench[j];
+            }
+            peak_force = std::max(peak_force,support);
+            peak_contacts = std::max(peak_contacts,d->ncon);
+            if (tick >= 1600) {
+                force_sum += support;
+                if (support > 0.5*0.001*9.81) supported++;
+                const double speed = std::sqrt(d->qvel[0]*d->qvel[0]+d->qvel[1]*d->qvel[1]+d->qvel[2]*d->qvel[2]);
+                maximum_speed = std::max(maximum_speed,speed);
+                const auto position = local_point({d->qpos[0],d->qpos[1],d->qpos[2]});
+                const double penetration = wall ? std::hypot(position[0],position[1])-0.0012 : 0.002-position[2];
+                maximum_penetration = std::max(maximum_penetration,penetration);
+                const double lateral = wall ? std::hypot(position[1],position[2]) : std::hypot(position[0]-0.004,position[1]);
+                maximum_lateral_drift = std::max(maximum_lateral_drift,lateral);
+            }
+        }
+        const double mean_force = force_sum/400;
+        const bool accepted = supported >= 380 && maximum_speed < 1e-4 &&
+            maximum_penetration < 5e-5 && maximum_lateral_drift < 5e-5 &&
+            std::abs(mean_force-0.001*9.81) < 0.2*0.001*9.81;
+        const double ms = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+        std::printf("{\"experiment\":\"loaded-drilled-plate\",\"fixture\":\"%s\",\"transformed\":%s,\"starts\":%d,\"steps\":2000,\"timestepSeconds\":0.0005,\"contactTimeConstantSeconds\":0.005,\"simulatedSeconds\":1,\"tailSteps\":400,\"supportedTailSteps\":%d,\"meanSupportN\":%.9g,\"peakSupportN\":%.9g,\"maximumTailSpeedMps\":%.9g,\"maximumTailPenetrationM\":%.9g,\"maximumTailLateralDriftM\":%.9g,\"peakContacts\":%d,\"accepted\":%s,\"elapsedMs\":%.3f}\n",
+            wall ? "sdf-wall" : primitive ? "primitive-top" : "sdf-top",transformed ? "true" : "false",starts,supported,mean_force,peak_force,maximum_speed,maximum_penetration,maximum_lateral_drift,peak_contacts,accepted ? "true" : "false",ms);
+        std::fflush(stdout);
+        if (!accepted) failures++;
+    }
+    return failures ? EXIT_FAILURE : EXIT_SUCCESS;
+}
 }
 
 int main(int argc,char** argv) {
     try {
         nksim_mujoco::engine_errors::Scope errors;
-        require(argc <= 2,"Usage: drilled_sdf [geometry-scale]");
-        if (argc == 2) geometry_scale = number(argv[1],1);
+        require(argc <= 4,"Usage: drilled_sdf [geometry-scale] [--loaded] [--transformed]");
+        bool loaded = false;
+        for (int arg = 1; arg < argc; ++arg) {
+            if (std::string(argv[arg]) == "--loaded") loaded = true;
+            else if (std::string(argv[arg]) == "--transformed") transformed = true;
+            else geometry_scale = number(argv[arg],1);
+        }
         field_checks(); register_plugin();
+        if (loaded) return loaded_sweep();
         int failures = 0;
         for (int starts : {20,50,100}) for (int iterations : {10,40}) for (mjtNum overlap : {1e-6,1e-5,1e-4}) {
             auto m = model(starts,iterations); Data d(mj_makeData(m.get()),mj_deleteData);
@@ -259,8 +357,8 @@ int main(int argc,char** argv) {
                     result.bad_normals == replay.bad_normals && result.bad_normals == copied.bad_normals,
                     "SDF collision results changed after copy/reset");
             const auto ms = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
-            std::printf("{\"experiment\":\"analytic-drilled-plate\",\"geometryScale\":%.9g,\"starts\":%d,\"iterations\":%d,\"overlapM\":%.9g,\"queriesPerSweep\":%d,\"sweeps\":3,\"missed\":%d,\"falseContacts\":%d,\"badInterfaceNormals\":%d,\"interfaceNormalToleranceDeg\":0.001,\"maximumInterfaceNormalErrorDeg\":%.6f,\"surfaceDeviationScreenDeg\":5,\"surfaceDeviations\":%d,\"maximumSurfaceDeviationDeg\":%.6f,\"peakContacts\":%d,\"elapsedMs\":%.3f}\n",
-                geometry_scale,starts,iterations,overlap*geometry_scale,result.queries,result.missed,result.false_contacts,result.bad_normals,result.maximum_normal_error_deg,result.surface_deviations,result.maximum_surface_deviation_deg,result.peak_contacts,ms);
+            std::printf("{\"experiment\":\"analytic-drilled-plate\",\"geometryScale\":%.9g,\"transformed\":%s,\"starts\":%d,\"iterations\":%d,\"overlapM\":%.9g,\"queriesPerSweep\":%d,\"sweeps\":3,\"missed\":%d,\"falseContacts\":%d,\"badInterfaceNormals\":%d,\"interfaceNormalToleranceDeg\":0.001,\"maximumInterfaceNormalErrorDeg\":%.6f,\"surfaceDeviationScreenDeg\":5,\"surfaceDeviations\":%d,\"maximumSurfaceDeviationDeg\":%.6f,\"peakContacts\":%d,\"elapsedMs\":%.3f}\n",
+                geometry_scale,transformed ? "true" : "false",starts,iterations,overlap*geometry_scale,result.queries,result.missed,result.false_contacts,result.bad_normals,result.maximum_normal_error_deg,result.surface_deviations,result.maximum_surface_deviation_deg,result.peak_contacts,ms);
             std::fflush(stdout);
             failures += result.missed+result.false_contacts+result.bad_normals;
         }
