@@ -35,6 +35,7 @@ class SimBindingRuntime {
         if (state.z >= 10.0 || state.linearVelocityZ >= 0.0)
             return 4;
         var snapshot = world.snapshot();
+        if (snapshot.contactWrenchesAvailable()) throw "The no-collision test backend must not advertise force measurements";
         if (snapshot.bodyCount() != 1)
             return 5;
         var snapshotState = snapshot.bodyAt(0);
@@ -76,6 +77,8 @@ class SimBindingRuntime {
         session.stop();
         session.reset();
         frame = session.capture();
+        if (frame.contactWrenchesAvailable() || frame.contactWrenchOn(crate.nativeBody()) != null)
+            throw "An unsupported force backend must not return measured zero loads";
         if (Math.abs(frame.actorPose(walker, 0).x) > 1e-9 || frame.objectPose(crate).z != 5.0)
             return 14;
         frame.dispose();

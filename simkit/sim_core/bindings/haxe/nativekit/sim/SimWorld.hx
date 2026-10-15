@@ -144,7 +144,9 @@ class SimWorld {
         return body;
     }
 
-    public function createJoint(type:JointType, bodyA:Body, bodyB:Body):Joint {
+    /** Joint frames are local to each body and must agree at the authored rest pose. */
+    public function createJoint(type:JointType, bodyA:Body, bodyB:Body,
+            ?frameA:SimPose, ?frameB:SimPose):Joint {
         ensureLive();
         var desc = new nksim_joint_desc();
         desc.set_struct_size(nksim_joint_desc.size());
@@ -152,6 +154,14 @@ class SimWorld {
         desc.set_body_a(bodyA.nativeHandle());
         desc.set_body_b(bodyB.nativeHandle());
         desc.set_axis_a(2, 1.0);
+        var first = frameA == null ? new SimPose(0, 0, 0) : frameA;
+        var second = frameB == null ? new SimPose(0, 0, 0) : frameB;
+        desc.set_anchor_a(0, first.x); desc.set_anchor_a(1, first.y); desc.set_anchor_a(2, first.z);
+        desc.set_anchor_b(0, second.x); desc.set_anchor_b(1, second.y); desc.set_anchor_b(2, second.z);
+        for (i in 0...4) {
+            desc.set_rotation_a(i, [first.qx, first.qy, first.qz, first.qw][i]);
+            desc.set_rotation_b(i, [second.qx, second.qy, second.qz, second.qw][i]);
+        }
         var result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
         check(result.status, "world.createJoint");
         var joint = new Joint(this, result.out_joint);

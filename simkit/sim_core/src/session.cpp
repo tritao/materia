@@ -1827,6 +1827,26 @@ nksim_result NKSIM_CALL nksim_frame_get_body_state(nksim_frame frame, nksim_body
     return NKSIM_OK;
 }
 
+nksim_result NKSIM_CALL nksim_frame_get_contact_count(nksim_frame frame, uint64_t *out_count) {
+    const auto value = nksim::frames().get(frame);
+    return value ? nksim_snapshot_get_contact_count(value->snapshot, out_count) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_frame_get_features(nksim_frame frame, uint32_t *out_features) {
+    const auto value = nksim::frames().get(frame);
+    return value ? nksim_snapshot_get_features(value->snapshot, out_features) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_frame_get_contact(nksim_frame frame, uint64_t index, nksim_contact *out_contact) {
+    const auto value = nksim::frames().get(frame);
+    return value ? nksim_snapshot_get_contact(value->snapshot, index, out_contact) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_frame_get_contact_wrench(nksim_frame frame, uint64_t index, nksim_contact_wrench *out_wrench) {
+    const auto value = nksim::frames().get(frame);
+    return value ? nksim_snapshot_get_contact_wrench(value->snapshot, index, out_wrench) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
 namespace {
 nksim_result frame_body_pose(const nksim::Frame &frame, nksim_body body, nksim_pose &out) {
     if (!nksim::valid_struct_size(out.struct_size, sizeof(out)))

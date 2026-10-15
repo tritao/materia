@@ -369,6 +369,20 @@ typedef struct nksim_contact {
     uint32_t active NK_BOOL32;
 } nksim_contact;
 
+/** Solver-measured wrench on contact body_b; body_a receives its negative.
+ * Vectors are in world axes, force in N and intrinsic torque in N m about
+ * the contact position. To refer torque to point p, add (contact.position-p)
+ * cross force. `available` is false for proximity-only or unsupported
+ * observations; their zero-filled vectors are not measured zero loads.
+ * Separate from nksim_contact to preserve the existing contact ABI.
+ */
+typedef struct nksim_contact_wrench {
+    uint32_t struct_size NK_STRUCT_SIZE;
+    uint32_t available NK_BOOL32;
+    double force_on_b[3];
+    double torque_on_b[3];
+} nksim_contact_wrench;
+
 enum { NKSIM_SNAPSHOT_PAGE_CAPACITY = 64u };
 
 typedef struct nksim_snapshot_body_page {
@@ -398,6 +412,8 @@ enum {
      * are set from their leaders).
      */
     NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS = 1u << 0,
+    /** Contact wrench feedback, including measured zero contact load when no constraints exist. */
+    NKSIM_WORLD_FEATURE_CONTACT_WRENCHES = 1u << 1,
 };
 NKSIM_API nksim_result NKSIM_CALL nksim_world_get_features(nksim_world world, uint32_t *out_features NK_OUT);
 /** Stages body and joint additions before the first world step. */
@@ -535,6 +551,8 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_set_brake_outputs(
 NKSIM_API void NKSIM_CALL nksim_snapshot_destroy(nksim_snapshot snapshot);
 NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_clock(
     nksim_snapshot snapshot, nksim_clock *out_clock NK_INOUT);
+NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_features(
+    nksim_snapshot snapshot, uint32_t *out_features NK_OUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_body_count(
     nksim_snapshot snapshot, uint64_t *out_count NK_OUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_body(
@@ -553,6 +571,9 @@ NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact_count(
     nksim_snapshot snapshot, uint64_t *out_count NK_OUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact(
     nksim_snapshot snapshot, uint64_t index, nksim_contact *out_contact NK_INOUT);
+/** Uses the same immutable contact index as nksim_snapshot_get_contact. */
+NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact_wrench(
+    nksim_snapshot snapshot, uint64_t index, nksim_contact_wrench *out_wrench NK_INOUT);
 
 #ifdef __cplusplus
 }

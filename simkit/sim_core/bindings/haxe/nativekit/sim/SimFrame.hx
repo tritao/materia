@@ -23,6 +23,52 @@ class SimFrame {
     public function simulationTime():Float
         return clock().get_time();
 
+    public function contactCount():Int {
+        ensureLive();
+        var result = NativeKitSim.nksim_frame_get_contact_count(owner.borrow());
+        SimWorld.check(result.status, "frame.contactCount");
+        return haxe.Int64.toInt(result.out_count);
+    }
+
+    public function contactWrenchesAvailable():Bool {
+        ensureLive();
+        var result = NativeKitSim.nksim_frame_get_features(owner.borrow());
+        SimWorld.check(result.status, "frame.features");
+        return (result.out_features & NativeKitSimConstants.NKSIM_WORLD_FEATURE_CONTACT_WRENCHES) != 0;
+    }
+
+    /** Total external contact load on a body, about a world point (default: body origin).
+     * Supported free-flight bodies have measured zero contact load. Null means unavailable,
+     * and a partial set of active load measurements is never reported as a complete wrench.
+     */
+    public function contactWrenchOn(body:nksim_body, ?about:Array<Float>):Null<SimWrench> {
+        ensureLive();
+        var state = bodyState(body);
+        var origin = about == null ? [state.x, state.y, state.z] : about;
+        if (origin.length != 3) throw "Contact wrench origin needs three coordinates";
+        for (value in origin) if (!Math.isFinite(value)) throw "Contact wrench origin must be finite";
+        if (!contactWrenchesAvailable()) return null;
+        var total = new SimWrench(0, 0, 0, 0, 0, 0);
+        for (i in 0...contactCount()) {
+            var contact = contactAt(i);
+            if (!contact.active || (contact.bodyA != body && contact.bodyB != body)) continue;
+            var load = contact.wrenchOn(body, origin);
+            if (load == null) return null;
+            total = total.plus(load);
+        }
+        return total;
+    }
+
+    public function contactAt(index:Int):SimContact {
+        ensureLive();
+        if (index < 0) throw "Simulation contact index cannot be negative";
+        var value = new nksim_contact(); value.set_struct_size(nksim_contact.size());
+        var wrench = new nksim_contact_wrench(); wrench.set_struct_size(nksim_contact_wrench.size());
+        SimWorld.check(NativeKitSim.nksim_frame_get_contact(owner.borrow(), index, value).status, "frame.contactAt");
+        SimWorld.check(NativeKitSim.nksim_frame_get_contact_wrench(owner.borrow(), index, wrench).status, "frame.contactWrenchAt");
+        return SimContact.fromNative(value, wrench);
+    }
+
     public function objectPose(object:SimObject):SimPose {
         ensureLive();
         var pose = new nksim_pose();

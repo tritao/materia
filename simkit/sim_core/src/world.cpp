@@ -1,5 +1,7 @@
 #include "internal.hpp"
 
+#include <unordered_map>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -583,13 +585,11 @@ nksim_result World::snapshot(std::shared_ptr<Snapshot> &out_snapshot) const {
         return NKSIM_ERROR_WRONG_THREAD;
     auto result = std::make_shared<Snapshot>();
     result->clock = clock;
+    result->features = features();
     bodies.for_each([&](nksim_body, const Body &body) { result->bodies.push_back(body.state); });
     joints.for_each([&](nksim_joint, const Joint &joint) { result->joints.push_back(joint.state); });
-    std::uint32_t count = 0;
-    auto status = contacts(nullptr, 0, &count);
-    if (status != NKSIM_OK) return status;
-    result->contacts.resize(count);
-    status = contacts(result->contacts.data(), count, &count);
+    // A single backend read keeps contact indices, geometry and loads coherent.
+    const auto status = contact_observations(result->contacts, result->contact_wrenches);
     if (status != NKSIM_OK) return status;
     out_snapshot = std::move(result);
     return NKSIM_OK;
@@ -599,25 +599,49 @@ nksim_result World::contacts(nksim_contact *out, std::uint32_t capacity,
                              std::uint32_t *out_count) const {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (!out_count || (capacity != 0 && !out)) return NKSIM_ERROR_INVALID_ARGUMENT;
+    std::vector<nksim_contact> contacts;
+    std::vector<nksim_contact_wrench> wrenches;
+    const auto result = contact_observations(contacts, wrenches);
+    if (result != NKSIM_OK) return result;
+    *out_count = static_cast<std::uint32_t>(contacts.size());
+    std::copy_n(contacts.begin(), std::min(capacity, *out_count), out);
+    return NKSIM_OK;
+}
+
+nksim_result World::contact_observations(std::vector<nksim_contact> &out,
+    std::vector<nksim_contact_wrench> &wrenches) const {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     std::vector<BackendContact> values;
     const auto result = backend->read_contacts(values);
     if (result != NKSIM_OK) return result;
-    *out_count = static_cast<std::uint32_t>(values.size());
-    for (std::uint32_t i = 0; i < std::min(capacity, *out_count); ++i) {
-        const auto &value = values[i];
+    std::unordered_map<std::uint64_t, nksim_body> handles;
+    bodies.for_each([&](nksim_body handle, const Body &body) {handles.emplace(body.backend_body, handle);});
+    out.clear(); wrenches.clear();
+    out.reserve(values.size()); wrenches.reserve(values.size());
+    for (const auto &value : values) {
         nksim_contact contact{};
         contact.struct_size = sizeof(contact);
-        bodies.for_each([&](nksim_body handle, const Body &body) {
-            if (body.backend_body == value.body_a) contact.body_a = handle;
-            if (body.backend_body == value.body_b) contact.body_b = handle;
-        });
+        const auto first = handles.find(value.body_a), second = handles.find(value.body_b);
+        if (first != handles.end()) contact.body_a = first->second;
+        if (second != handles.end()) contact.body_b = second->second;
         contact.part_a = value.part_a;
         contact.part_b = value.part_b;
         std::copy(value.position.begin(), value.position.end(), contact.position);
         std::copy(value.normal.begin(), value.normal.end(), contact.normal);
         contact.distance = value.distance;
         contact.active = value.active ? 1u : 0u;
-        out[i] = contact;
+        out.push_back(contact);
+        nksim_contact_wrench wrench{};
+        wrench.struct_size = sizeof(wrench);
+        if (value.wrench_available) {
+            for (int axis = 0; axis < 3; ++axis)
+                if (!std::isfinite(value.force_on_b[axis]) || !std::isfinite(value.torque_on_b[axis]))
+                    return NKSIM_ERROR_BACKEND;
+            wrench.available = 1;
+            std::copy(value.force_on_b.begin(), value.force_on_b.end(), wrench.force_on_b);
+            std::copy(value.torque_on_b.begin(), value.torque_on_b.end(), wrench.torque_on_b);
+        }
+        wrenches.push_back(wrench);
     }
     return NKSIM_OK;
 }

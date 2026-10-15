@@ -19,6 +19,30 @@ class SimSnapshot {
         return haxe.Int64.toInt(result.out_count);
     }
 
+    public function contactCount():Int {
+        ensureLive();
+        var result = NativeKitSim.nksim_snapshot_get_contact_count(owner.borrow());
+        SimWorld.check(result.status, "snapshot.contactCount");
+        return haxe.Int64.toInt(result.out_count);
+    }
+
+    public function contactWrenchesAvailable():Bool {
+        ensureLive();
+        var result = NativeKitSim.nksim_snapshot_get_features(owner.borrow());
+        SimWorld.check(result.status, "snapshot.features");
+        return (result.out_features & NativeKitSimConstants.NKSIM_WORLD_FEATURE_CONTACT_WRENCHES) != 0;
+    }
+
+    public function contactAt(index:Int):SimContact {
+        ensureLive();
+        if (index < 0) throw "Simulation contact index cannot be negative";
+        var value = new nksim_contact(); value.set_struct_size(nksim_contact.size());
+        var wrench = new nksim_contact_wrench(); wrench.set_struct_size(nksim_contact_wrench.size());
+        SimWorld.check(NativeKitSim.nksim_snapshot_get_contact(owner.borrow(), index, value).status, "snapshot.contactAt");
+        SimWorld.check(NativeKitSim.nksim_snapshot_get_contact_wrench(owner.borrow(), index, wrench).status, "snapshot.contactWrenchAt");
+        return SimContact.fromNative(value, wrench);
+    }
+
     public function bodyAt(index:Int):BodyState {
         ensureLive();
         if (index < 0)

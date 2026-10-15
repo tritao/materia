@@ -413,7 +413,52 @@ void held_rigid_tree_rebuilds_and_releases_as_one_free_part() {
 
 } // namespace
 
+void frame_contact_wrenches_are_frozen_with_the_clock() {
+    nkscene_scene scene = 0; assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.005; desc.physics_substeps = 2; desc.gravity[2] = -9.81;
+    nksim_world world = 0; assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    nksim_session_desc session_desc{}; session_desc.struct_size = sizeof(session_desc);
+    session_desc.scene = scene; session_desc.world = world;
+    nksim_session session = 0; assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+    make_box(session, NKSIM_MOTION_STATIC, 0, pose_at(0, 0, -0.05), 1, 1, 0.05);
+    const auto object = make_box(session, NKSIM_MOTION_DYNAMIC, 1.5, pose_at(0, 0, 0.3), 0.1, 0.1, 0.1);
+    nksim_body body = 0; assert(nksim_session_get_object_body(session, object, &body) == NKSIM_OK);
+    for (int i = 0; i < 300; ++i) assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+    nksim_frame frame = 0; assert(nksim_session_capture(session, &frame) == NKSIM_OK);
+    uint64_t count = 0;
+    assert(nksim_frame_get_contact_count(frame, &count) == NKSIM_OK && count > 0);
+    double vertical = 0;
+    for (uint64_t i = 0; i < count; ++i) {
+        nksim_contact contact{}; contact.struct_size = sizeof(contact);
+        nksim_contact_wrench wrench{}; wrench.struct_size = sizeof(wrench);
+        assert(nksim_frame_get_contact(frame, i, &contact) == NKSIM_OK);
+        assert(nksim_frame_get_contact_wrench(frame, i, &wrench) == NKSIM_OK && wrench.available);
+        assert(contact.body_a == body || contact.body_b == body);
+        vertical += (contact.body_b == body ? 1 : -1) * wrench.force_on_b[2];
+    }
+    assert(std::abs(vertical - 1.5 * 9.81) < 0.02);
+    nksim_contact_wrench saved{}; saved.struct_size = sizeof(saved);
+    assert(nksim_frame_get_contact_wrench(frame, 0, &saved) == NKSIM_OK);
+    assert(nksim_session_reset(session) == NKSIM_OK);
+    nksim_frame reset = 0; assert(nksim_session_capture(session, &reset) == NKSIM_OK);
+    uint64_t reset_count = 99;
+    assert(nksim_frame_get_contact_count(reset, &reset_count) == NKSIM_OK && reset_count == 0);
+    nksim_frame_destroy(reset);
+    nksim_session_destroy(session); nksim_world_destroy(world); nkscene_scene_destroy(scene);
+    nksim_clock clock{}; clock.struct_size = sizeof(clock);
+    assert(nksim_frame_get_clock(frame, &clock) == NKSIM_OK && clock.step_index == 300);
+    assert(nksim_frame_get_contact_count(frame, &reset_count) == NKSIM_OK && reset_count == count);
+    nksim_contact_wrench retained{}; retained.struct_size = sizeof(retained);
+    assert(nksim_frame_get_contact_wrench(frame, 0, &retained) == NKSIM_OK);
+    for (int axis = 0; axis < 3; ++axis) assert(retained.force_on_b[axis] == saved.force_on_b[axis]);
+    assert(nksim_frame_get_contact_wrench(frame, count, &retained) == NKSIM_ERROR_INVALID_ARGUMENT);
+    nksim_frame_destroy(frame);
+    assert(nksim_frame_get_contact_wrench(frame, 0, &retained) == NKSIM_ERROR_INVALID_HANDLE);
+}
+
 int main() {
+    frame_contact_wrenches_are_frozen_with_the_clock();
     actor_pushes_dynamic_object_without_being_pushed();
     held_object_tracks_pushes_and_releases();
     fixed_object_tree_survives_free_motion_and_child_rebuild();

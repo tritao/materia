@@ -46,8 +46,8 @@ class MujocoSimWorld {
             mass:Float, ?shape:Shape):Body
         return world.createBody(node, motion, mass, shape);
 
-    public function createJoint(type:JointType, bodyA:Body, bodyB:Body):Joint
-        return world.createJoint(type, bodyA, bodyB);
+    public function createJoint(type:JointType, bodyA:Body, bodyB:Body, ?frameA:SimPose, ?frameB:SimPose):Joint
+        return world.createJoint(type, bodyA, bodyB, frameA, frameB);
 
     public function step():StepResult
         return world.step();

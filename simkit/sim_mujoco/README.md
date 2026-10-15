@@ -59,6 +59,15 @@ native batch at the next step. Binding checks are available through
 `tools/check-hxi.sh`, `tools/check-haxeon.sh`, and
 `tools/check-haxeon-runtime.sh`.
 
+Contact wrench feedback uses `mj_contactForce` after the final physics substep
+and state refresh. MuJoCo's contact-frame force and torque are rotated into
+world axes, retaining action/reaction direction and frictional components.
+The shared SimKit snapshot/frame APIs retain those loads at capture time.
+Informational kinematic/static proximity records remain unmeasured. Native
+tests check weight and friction balance, moment-arm torque, snapshot lifetime,
+frame/reset consistency and the absence of invented proximity forces; the typed
+runtime tests also distinguish free-flight zero loads from unavailable feedback.
+
 With examples enabled, the headless falling-body/hinge and stacking demos are
 built as `nativekit_sim_mujoco_falling_hinge` and
 `nativekit_sim_mujoco_stacked_boxes`. With tests enabled,

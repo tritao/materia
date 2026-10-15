@@ -23,6 +23,18 @@ int main(void) {
     uint32_t contact_count = 99;
     assert(nksim_world_get_contacts(world, 0, 0, &contact_count) == NKSIM_OK);
     assert(contact_count == 0);
+    nksim_snapshot snapshot = 0;
+    assert(nksim_world_snapshot(world, &snapshot) == NKSIM_OK);
+    uint32_t features = 99;
+    assert(nksim_snapshot_get_features(snapshot, &features) == NKSIM_OK);
+    assert((features & NKSIM_WORLD_FEATURE_CONTACT_WRENCHES) == 0);
+    nksim_contact_wrench wrench = {0};
+    wrench.struct_size = sizeof(wrench);
+    assert(sizeof(wrench) == 56);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &wrench) == NKSIM_ERROR_INVALID_ARGUMENT);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, 0) == NKSIM_ERROR_INVALID_ARGUMENT);
+    nksim_snapshot_destroy(snapshot);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &wrench) == NKSIM_ERROR_INVALID_HANDLE);
 
     nksim_step_result step = {0};
     step.struct_size = sizeof(step);

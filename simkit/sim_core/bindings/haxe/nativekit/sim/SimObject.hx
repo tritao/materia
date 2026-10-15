@@ -18,6 +18,13 @@ class SimObject {
         this.shape = shape;
     }
 
+    /** Borrowed handle of the physical body, for matching captured contact participants. */
+    public function nativeBody():nksim_body {
+        var result = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), handle);
+        SimWorld.check(result.status, "object.nativeBody");
+        return result.out_body;
+    }
+
     /** Moves a kinematic object for the next tick, while stopped or running. */
     public function drive(pose:SimPose):Void
         SimWorld.check(NativeKitSim.nksim_session_drive_object(session.nativeHandle(), handle,

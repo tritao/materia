@@ -46,6 +46,14 @@ nksim_result NKSIM_CALL nksim_snapshot_get_body_count(nksim_snapshot snapshot,
     return NKSIM_OK;
 }
 
+nksim_result NKSIM_CALL nksim_snapshot_get_features(nksim_snapshot snapshot, uint32_t *out_features) {
+    if (!out_features) return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto value = nksim::resolve_snapshot(snapshot);
+    if (!value) return NKSIM_ERROR_INVALID_HANDLE;
+    *out_features = value->features;
+    return NKSIM_OK;
+}
+
 nksim_result NKSIM_CALL nksim_snapshot_get_contact_count(nksim_snapshot snapshot,
                                                           uint64_t *out_count) {
     if (!out_count) return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -59,6 +67,12 @@ nksim_result NKSIM_CALL nksim_snapshot_get_contact(nksim_snapshot snapshot,
     uint64_t index, nksim_contact *out_contact) {
     const auto value = nksim::resolve_snapshot(snapshot);
     return value ? copy_value(value->contacts, index, out_contact) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_snapshot_get_contact_wrench(nksim_snapshot snapshot,
+    uint64_t index, nksim_contact_wrench *out_wrench) {
+    const auto value = nksim::resolve_snapshot(snapshot);
+    return value ? copy_value(value->contact_wrenches, index, out_wrench) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_snapshot_get_body(nksim_snapshot snapshot, uint64_t index,

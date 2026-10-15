@@ -87,6 +87,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * are set from their leaders).
 	 */
 	const NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS = 1;
+	/**
+	 * Contact wrench feedback, including measured zero contact load when no constraints exist.
+	 */
+	const NKSIM_WORLD_FEATURE_CONTACT_WRENCHES = 2;
 	extern fn nksim_body_create(world: nksim_world, desc: ptr<const<nksim_body_desc>>, out_body: ptr<nksim_body> @out) -> nksim_result;
 	extern fn nksim_body_destroy(world: nksim_world, body: nksim_body) -> void;
 	/**
@@ -119,6 +123,13 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	extern fn nksim_frame_get_actor_pose(frame: nksim_frame, actor: nksim_actor, part: u32, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
 	extern fn nksim_frame_get_body_state(frame: nksim_frame, body: nksim_body, out_state: ptr<nksim_body_state> @inout) -> nksim_result;
 	extern fn nksim_frame_get_clock(frame: nksim_frame, out_clock: ptr<nksim_clock> @inout) -> nksim_result;
+	extern fn nksim_frame_get_contact(frame: nksim_frame, index: u64, out_contact: ptr<nksim_contact> @inout) -> nksim_result;
+	/**
+	 * Contacts and loads captured at the frame's clock, retained after later ticks.
+	 */
+	extern fn nksim_frame_get_contact_count(frame: nksim_frame, out_count: ptr<u64> @out) -> nksim_result;
+	extern fn nksim_frame_get_contact_wrench(frame: nksim_frame, index: u64, out_wrench: ptr<nksim_contact_wrench> @inout) -> nksim_result;
+	extern fn nksim_frame_get_features(frame: nksim_frame, out_features: ptr<u32> @out) -> nksim_result;
 	extern fn nksim_frame_get_object_pose(frame: nksim_frame, object: nksim_object, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
 	/**
 	 * Attach one spring-applied brake to a one-DOF joint. Effort is N m for a
@@ -335,6 +346,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	extern fn nksim_snapshot_get_clock(snapshot: nksim_snapshot, out_clock: ptr<nksim_clock> @inout) -> nksim_result;
 	extern fn nksim_snapshot_get_contact(snapshot: nksim_snapshot, index: u64, out_contact: ptr<nksim_contact> @inout) -> nksim_result;
 	extern fn nksim_snapshot_get_contact_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
+	/**
+	 * Uses the same immutable contact index as nksim_snapshot_get_contact.
+	 */
+	extern fn nksim_snapshot_get_contact_wrench(snapshot: nksim_snapshot, index: u64, out_wrench: ptr<nksim_contact_wrench> @inout) -> nksim_result;
+	extern fn nksim_snapshot_get_features(snapshot: nksim_snapshot, out_features: ptr<u32> @out) -> nksim_result;
 	extern fn nksim_snapshot_get_joint(snapshot: nksim_snapshot, index: u64, out_state: ptr<nksim_joint_state> @inout) -> nksim_result;
 	extern fn nksim_snapshot_get_joint_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
 	extern fn nksim_snapshot_get_joint_page(snapshot: nksim_snapshot, start_index: u64, out_page: ptr<nksim_snapshot_joint_page> @inout) -> nksim_result;
@@ -488,6 +504,20 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 		 * < contact_filter is ignored.
 		 */
 		surface: nksim_surface @offset(24);
+	}
+	/**
+	 * Solver-measured wrench on contact body_b; body_a receives its negative.
+	 * Vectors are in world axes, force in N and intrinsic torque in N m about
+	 * the contact position. To refer torque to point p, add (contact.position-p)
+	 * cross force. `available` is false for proximity-only or unsupported
+	 * observations; their zero-filled vectors are not measured zero loads.
+	 * Separate from nksim_contact to preserve the existing contact ABI.
+	 */
+	struct nksim_contact_wrench @layout(56, 8) {
+		struct_size: u32 @offset(0) @struct_size;
+		available: u32 @offset(4);
+		force_on_b: array<f64, 3> @offset(8);
+		torque_on_b: array<f64, 3> @offset(32);
 	}
 	/**
 	 * One term of a follower's value, in joint coordinates: ratio * leader + offset. A follower with

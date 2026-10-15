@@ -1494,6 +1494,17 @@ void world_welded_kinematic_root_reports_static_proximity() {
         if ((contacts[i].body_a == root && contacts[i].body_b == obstacle) ||
             (contacts[i].body_b == root && contacts[i].body_a == obstacle)) found = true;
     assert(found);
+    nksim_snapshot proximity_snapshot = 0;
+    assert(nksim_world_snapshot(world, &proximity_snapshot) == NKSIM_OK);
+    uint64_t proximity_count = 0;
+    assert(nksim_snapshot_get_contact_count(proximity_snapshot, &proximity_count) == NKSIM_OK);
+    assert(proximity_count > 0);
+    for (uint64_t i = 0; i < proximity_count; ++i) {
+        nksim_contact_wrench wrench{}; wrench.struct_size = sizeof(wrench);
+        assert(nksim_snapshot_get_contact_wrench(proximity_snapshot, i, &wrench) == NKSIM_OK);
+        assert(!wrench.available); // No dynamic force constraint: do not invent measured zero loads.
+    }
+    nksim_snapshot_destroy(proximity_snapshot);
     nksim_world_destroy(world);
     nkscene_scene_destroy(scene);
 }
@@ -2986,7 +2997,118 @@ void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
     assert(std::abs(closed.effort) <= 2000.0001);
 }
 
+void contact_wrenches_balance_weight_and_friction_in_world_axes() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.002; desc.physics_substeps = 2;
+    desc.gravity[0] = 1.5; desc.gravity[1] = -0.75; desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const double normal[] = {0, 0, 1};
+    nksim_shape plane = 0;
+    assert(nksim_shape_create_plane(world, normal, 0, &plane) == NKSIM_OK);
+    make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_STATIC, 0, plane);
+    const auto box = make_body(world, make_node_xyz(scene, 0, 0, 0.13), NKSIM_MOTION_DYNAMIC, 2, make_box(world));
+    step_world(world, 600);
+    nksim_snapshot snapshot = 0;
+    assert(nksim_world_snapshot(world, &snapshot) == NKSIM_OK);
+    uint64_t count = 0;
+    assert(nksim_snapshot_get_contact_count(snapshot, &count) == NKSIM_OK && count > 0);
+    std::array<double, 3> force{}, torque{};
+    const std::array<double, 3> origin{0.02, -0.03, 0.04};
+    for (uint64_t i = 0; i < count; ++i) {
+        nksim_contact contact{}; contact.struct_size = sizeof(contact);
+        nksim_contact_wrench wrench{}; wrench.struct_size = sizeof(wrench);
+        assert(nksim_snapshot_get_contact(snapshot, i, &contact) == NKSIM_OK);
+        assert(nksim_snapshot_get_contact_wrench(snapshot, i, &wrench) == NKSIM_OK);
+        assert(contact.active && wrench.available);
+        assert(contact.body_a == box || contact.body_b == box);
+        const double sign = contact.body_b == box ? 1 : -1;
+        std::array<double, 3> r{}, f{};
+        for (int axis = 0; axis < 3; ++axis) {
+            f[axis] = sign * wrench.force_on_b[axis];
+            force[axis] += f[axis];
+            torque[axis] += sign * wrench.torque_on_b[axis];
+            r[axis] = contact.position[axis] - origin[axis];
+        }
+        torque[0] += r[1] * f[2] - r[2] * f[1];
+        torque[1] += r[2] * f[0] - r[0] * f[2];
+        torque[2] += r[0] * f[1] - r[1] * f[0];
+    }
+    const auto resting = body_state_of(world, box);
+    std::array<double, 3> r{};
+    for (int axis = 0; axis < 3; ++axis) {
+        assert(std::abs(force[axis] + 2 * desc.gravity[axis]) < 0.02);
+        r[axis] = resting.position[axis] - origin[axis];
+    }
+    const std::array<double, 3> expected_torque{r[1]*force[2]-r[2]*force[1], r[2]*force[0]-r[0]*force[2], r[0]*force[1]-r[1]*force[0]};
+    for (int axis = 0; axis < 3; ++axis) assert(std::abs(torque[axis] - expected_torque[axis]) < 0.02);
+    nksim_contact_wrench saved{}; saved.struct_size = sizeof(saved);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &saved) == NKSIM_OK);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, count, &saved) == NKSIM_ERROR_INVALID_ARGUMENT);
+    auto lifted = resting; lifted.position[2] = 2;
+    assert(nksim_body_set_state(world, box, &lifted) == NKSIM_OK);
+    step_world(world, 1);
+    uint32_t current_count = 1;
+    assert(nksim_world_get_contacts(world, nullptr, 0, &current_count) == NKSIM_OK && current_count == 0);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+    nksim_contact_wrench retained{}; retained.struct_size = sizeof(retained);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &retained) == NKSIM_OK);
+    for (int axis = 0; axis < 3; ++axis) assert(retained.force_on_b[axis] == saved.force_on_b[axis]);
+    retained.struct_size = 0;
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &retained) == NKSIM_ERROR_INVALID_ARGUMENT);
+    nksim_snapshot_destroy(snapshot);
+    assert(nksim_snapshot_get_contact_wrench(snapshot, 0, &retained) == NKSIM_ERROR_INVALID_HANDLE);
+}
+
+void torsional_contact_wrench_retains_intrinsic_moment(uint32_t cone) {
+    nkscene_scene scene = 0; assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.002; desc.physics_substeps = 2; desc.gravity[2] = -9.81; desc.friction_cone = cone;
+    nksim_world world = 0; assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const double normal[] = {0, 0, 1};
+    nksim_shape plane = 0, sphere = 0;
+    assert(nksim_shape_create_plane(world, normal, 0, &plane) == NKSIM_OK);
+    assert(nksim_shape_create_sphere(world, 0.1, &sphere) == NKSIM_OK);
+    nksim_surface surface{}; surface.struct_size = sizeof(surface); surface.friction_dimensions = 6;
+    surface.friction[0] = 1; surface.friction[1] = 0.02; surface.friction[2] = 0.01;
+    assert(nksim_shape_set_surface(world, plane, &surface) == NKSIM_OK);
+    assert(nksim_shape_set_surface(world, sphere, &surface) == NKSIM_OK);
+    make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_STATIC, 0, plane);
+    nksim_body_desc sphere_desc{}; sphere_desc.struct_size = sizeof(sphere_desc);
+    sphere_desc.node = make_node_xyz(scene, 0, 0, 0.11); sphere_desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    sphere_desc.mass = 1; sphere_desc.shape = sphere; sphere_desc.collision_layer = 1; sphere_desc.collision_mask = 1;
+    sphere_desc.has_inertial_properties = 1;
+    // Solid 1 kg sphere, r=0.1 m: I=2mr²/5. Use its physical inertia to resolve stiction.
+    sphere_desc.inertia_tensor[0] = sphere_desc.inertia_tensor[4] = sphere_desc.inertia_tensor[8] = 0.004;
+    nksim_body body = 0; assert(nksim_body_create(world, &sphere_desc, &body) == NKSIM_OK);
+    step_world(world, 300);
+    nksim_body_force load{}; load.struct_size = sizeof(load); load.body = body; load.torque[2] = 0.04;
+    for (int i = 0; i < 300; ++i) {
+        assert(nksim_world_apply_forces(world, &load, 1) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    nksim_snapshot snapshot = 0; assert(nksim_world_snapshot(world, &snapshot) == NKSIM_OK);
+    uint64_t count = 0; assert(nksim_snapshot_get_contact_count(snapshot, &count) == NKSIM_OK && count > 0);
+    double torque = 0;
+    for (uint64_t i = 0; i < count; ++i) {
+        nksim_contact contact{}; contact.struct_size = sizeof(contact);
+        nksim_contact_wrench wrench{}; wrench.struct_size = sizeof(wrench);
+        assert(nksim_snapshot_get_contact(snapshot, i, &contact) == NKSIM_OK);
+        assert(nksim_snapshot_get_contact_wrench(snapshot, i, &wrench) == NKSIM_OK && wrench.available);
+        assert(contact.body_a == body || contact.body_b == body);
+        torque += (contact.body_b == body ? 1 : -1) * wrench.torque_on_b[2];
+    }
+    // A sphere-plane contact has one point: this is intrinsic torsion, not r cross friction.
+    assert(std::abs(torque + load.torque[2]) < 0.001);
+    nksim_snapshot_destroy(snapshot); nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
 int main() {
+    torsional_contact_wrench_retains_intrinsic_moment(NKSIM_FRICTION_CONE_PYRAMIDAL);
+    torsional_contact_wrench_retains_intrinsic_moment(NKSIM_FRICTION_CONE_ELLIPTIC);
+    contact_wrenches_balance_weight_and_friction_in_world_axes();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
     spring_applied_brake_holds_without_a_motor_target();
     joint_limit_softness_reaches_the_backend();

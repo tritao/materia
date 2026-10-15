@@ -136,6 +136,9 @@ struct BackendContact {
     std::array<double, 3> normal{};
     double distance = 0.0;
     bool active = false;
+    bool wrench_available = false;
+    std::array<double, 3> force_on_b{};
+    std::array<double, 3> torque_on_b{};
 };
 
 /** Internal backend contract. It is intentionally not part of the C ABI. */

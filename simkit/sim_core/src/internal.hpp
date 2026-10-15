@@ -256,9 +256,11 @@ struct Joint {
 
 struct Snapshot {
     Clock clock;
+    std::uint32_t features = 0;
     std::vector<nksim_body_state> bodies;
     std::vector<nksim_joint_state> joints;
     std::vector<nksim_contact> contacts;
+    std::vector<nksim_contact_wrench> contact_wrenches;
 };
 
 class World {
@@ -281,6 +283,8 @@ public:
     nksim_result snapshot(std::shared_ptr<Snapshot> &out_snapshot) const;
     nksim_result contacts(nksim_contact *out, std::uint32_t capacity,
                           std::uint32_t *out_count) const;
+    nksim_result contact_observations(std::vector<nksim_contact> &out,
+        std::vector<nksim_contact_wrench> &wrenches) const;
 
     nksim_result create_shape(const nksim_shape_desc &desc, nksim_shape *out_shape);
     nksim_result create_convex_shape(const double *vertices, std::uint32_t count,

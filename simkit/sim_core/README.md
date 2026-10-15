@@ -87,3 +87,25 @@ that touch the world must come from the world's owner thread.
 
 Haxeon consumers can use `bindings/nativekit-sim.hxi`, the typed wrappers in
 `bindings/haxe/nativekit/sim/`, and `bindings/nativekit-sim.hxmap`.
+
+Snapshots and session frames retain each contact's geometry and optional solver
+wrench in the same capture. `nksim_snapshot_get_contact_wrench` and
+`nksim_frame_get_contact_wrench` use the corresponding contact index, without
+changing the original `nksim_contact` layout. Force is in newtons and intrinsic
+torque in newton-metres, expressed in world axes at the contact point. The
+reported wrench acts on `body_b`; `body_a` receives its negative.
+
+`SimFrame.contactWrenchOn(body, origin)` sums all active contact loads on a body
+about a specified world point in metres; the default origin is that body's
+frame origin. It applies the moment arm `(contact.position - origin) × force`.
+The result includes contact loads only, not gravity, commanded forces or joint
+reactions. A rigid body shared by several mounted parts receives their combined
+contact loads. `SimObject.nativeBody()` identifies its actual contact participant.
+
+The `NKSIM_WORLD_FEATURE_CONTACT_WRENCHES` capability is captured with each
+snapshot/frame. On a supporting backend, an unconstrained body has measured
+zero contact load. Unsupported feedback returns `null` from the typed aggregate;
+an unavailable active contact also prevents a partial sum being reported as a
+complete measurement. Proximity-only records have no solver wrench. Captured
+values remain unchanged after later ticks, resets and owner destruction, until
+the snapshot/frame itself is disposed.

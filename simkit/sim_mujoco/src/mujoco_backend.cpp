@@ -766,7 +766,9 @@ public:
         return NKSIM_OK;
     }
 
-    std::uint32_t features() const noexcept override { return NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS; }
+    std::uint32_t features() const noexcept override {
+        return NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS | NKSIM_WORLD_FEATURE_CONTACT_WRENCHES;
+    }
 
     nksim_result joint_couple(const nksim::BackendJointCoupling &coupling) override {
         if (joints.find(coupling.leader) == joints.end() ||
@@ -1093,6 +1095,14 @@ public:
             std::copy_n(source.frame, 3, contact.normal.begin());
             contact.distance = source.dist;
             contact.active = source.efc_address >= 0;
+            if (contact.active) {
+                mjtNum local[6]{};
+                mj_contactForce(model, data, i, local);
+                // Contact frame axes are rows. Its local wrench acts on geom[1].
+                mju_mulMatTVec(contact.force_on_b.data(), source.frame, local, 3, 3);
+                mju_mulMatTVec(contact.torque_on_b.data(), source.frame, local + 3, 3, 3);
+                contact.wrench_available = true;
+            }
             out.push_back(contact);
         }
         // MuJoCo does not create contacts between two bodies with no dynamic
