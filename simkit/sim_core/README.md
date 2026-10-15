@@ -109,3 +109,28 @@ an unavailable active contact also prevents a partial sum being reported as a
 complete measurement. Proximity-only records have no solver wrench. Captured
 values remain unchanged after later ticks, resets and owner destruction, until
 the snapshot/frame itself is disposed.
+
+For loads applied during a completed tick, enable `SimWorldOptions.contactWindows`
+before stepping (C: `nksim_world_enable_contact_windows`). This opt-in measurement
+currently supports MuJoCo Euler and implicit-fast integration; unsupported
+backends and RK4 refuse enabling it. Existing instantaneous wrench queries retain
+their behavior. Recording does not change solver parameters or physical state.
+
+`SimFrame.contactWindowOn(body, counterpart)` and the corresponding snapshot query
+retain the last tick's contact impulse in N s, angular impulse about the fixed
+world origin in N m s, duration, native substep count, and peak pair load. Impulses
+are accumulated from each substep's applied solver forces before the final-state
+forward solve. Peak pair load is the maximum, across substeps, of the sum of
+individual contact-force magnitudes for that pair; opposing loads cannot cancel
+it. An impact can therefore have a nonzero impulse and peak even when the bodies
+have separated and the final instantaneous contact force is zero.
+
+`SimContactWindow.meanWrenchOn(body, aboutWorldPoint)` divides these impulses by
+the interval duration and translates moment to a fixed world point; its default
+reference is the world origin. This mean is distinct from an instantaneous load
+and does not establish that a force remained inside a band throughout the tick.
+Available zero records measured absence of applied contact. Disabled recording,
+unsupported feedback, and history invalidated by an edit or reset return `null`.
+Queued host edits preserve the previous completed snapshot until executed; direct
+state and inertial edits invalidate history immediately. Captured intervals and
+their timestamps remain immutable after later edits or owner destruction.
