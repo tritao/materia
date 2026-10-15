@@ -352,35 +352,41 @@ class ApplicationSimulation {
         : new SimContactSurface(null, 0, 0, 0, SimContactFilter.PairsAndEnvironment);
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
+      var flatEnvironment = assembly == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenView(assembly);
       for (object in environmentRecords) if ((object.collisionEnabled || object.dynamicBody) && !assemblyOwned.exists(object.id)) {
         var centerX=object.x,centerY=object.y,centerZ=object.z;
         var halfX=object.width/2.0,halfY=object.height/2.0,halfZ=object.depth/2.0;
         var shape = SimShape.box(halfX, halfY, halfZ);
-        if(scene.isCadPart(object.id)){
-          var bounds=scene.cadSession(object.id).collisionBounds;
-          if(bounds==null)throw "CAD collision bounds are unavailable for: "+object.id;
-          var offset = rotateOffset(bounds.center.x, bounds.center.y, bounds.center.z, object.rotation);
-          centerX+=offset[0];centerY+=offset[1];centerZ+=offset[2];
-          halfX=bounds.halfExtents.x;halfY=bounds.halfExtents.y;halfZ=bounds.halfExtents.z;
-          var hull:Null<Array<Float>> = null;
-          var definition = session == null ? null : session.projectAssemblyDefinition;
-          var physical = session == null ? null : session.projectPhysical;
-          if (session != null && definition != null && physical != null) for (occurrence in definition.occurrences)
-            if (object.id == "project:" + occurrence.id) for (part in physical.parts)
-              if (part.id == occurrence.definition) {
-                var vertices = part.collisionHull;
-                if (vertices == null) throw "Environment part has no physical collision hull: " + object.id;
-                var centre = session.assemblyPreviewCenter(occurrence.definition);
-                if (centre == null) throw "Environment part has no preview centre: " + object.id;
-                hull = [for (i in 0...vertices.length) (vertices[i] - centre[i % 3]) * physical.metresPerUnit];
-              }
-          if (hull == null) {
-            var derived = scene.cadSession(object.id).collisionHull();
-            hull = derived.vertices;
-            if (derived.warning != null) candidateWarnings.push(object.id + ": " + derived.warning);
+        var inertial:Null<nativekit.sim.SimInertialProperties> = null;
+        var generatedPart = false;
+        if (session != null && flatEnvironment != null && session.projectPhysical != null) {
+          var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = cast session.projectPhysical;
+          for (occurrence in flatEnvironment.occurrences) if (object.id == "project:" + occurrence.id) {
+            var part = [for (entry in physical.parts) if (entry.id == occurrence.definition) entry][0];
+            var component = [for (entry in flatEnvironment.definitions) if (entry.id == occurrence.definition) entry][0];
+            var centre = session.assemblyPreviewCenter(occurrence.definition);
+            if (part == null || component == null || centre == null) throw "Environment part has no CAD physical definition: " + object.id;
+            var pieces = [for (piece in cadbridge.AssemblySimulationBridge.collisionPieces(occurrence.id, component, part))
+              [for (i in 0...piece.length) (piece[i]-centre[i%3])*physical.metresPerUnit]];
+            shape = SimShape.compoundConvex(pieces);
+            if (object.dynamicBody) {
+              var local = cadbridge.AssemblyPartInertia.resolve(part, physical.metresPerUnit, object.mass, centre);
+              inertial = new nativekit.sim.SimInertialProperties(local.center, local.tensor);
+            }
+            generatedPart = true;
           }
-          shape = SimShape.convex(hull);
         }
+        if (!generatedPart && scene.isCadPart(object.id)) {
+          var bounds = scene.cadSession(object.id).collisionBounds;
+          if (bounds == null) throw "CAD collision bounds are unavailable for: " + object.id;
+          var offset = rotateOffset(bounds.center.x, bounds.center.y, bounds.center.z, object.rotation);
+          centerX += offset[0]; centerY += offset[1]; centerZ += offset[2];
+          halfX = bounds.halfExtents.x; halfY = bounds.halfExtents.y; halfZ = bounds.halfExtents.z;
+          var derived = scene.cadSession(object.id).collisionHull();
+          shape = SimShape.convex(derived.vertices);
+          if (derived.warning != null) candidateWarnings.push(object.id + ": " + derived.warning);
+        }
+        if (object.dynamicBody && inertial == null) inertial = nativekit.sim.SimInertialProperties.box(object.mass, halfX, halfY, halfZ);
         var rotation=object.rotation==null?[0.0,0.0,0.0,1.0]:object.rotation;
         var surface = object.collisionEnabled
           ? (object.dynamicBody ? pneumaticWorkpieceSurface : null)
@@ -390,7 +396,7 @@ class ApplicationSimulation {
           new SimPose(centerX,centerY,centerZ,rotation[0],rotation[1],rotation[2],rotation[3]),
           object.dynamicBody?object.mass:0.0,
           !object.dynamicBody && assembly != null && [for (part in assembly.occurrences) if (object.id == "project:" + part.id) part].length == 1 ? restContactGroup : null,
-          surface);
+          surface, inertial);
         candidateObjects.push({id:object.id,object:created});
         if (!object.dynamicBody) heldBoxes.push({id: object.id, x: centerX, y: centerY, z: centerZ,
           halfX: halfX, halfY: halfY, halfZ: halfZ,
