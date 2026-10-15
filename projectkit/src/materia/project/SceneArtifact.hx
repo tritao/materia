@@ -421,10 +421,34 @@ typedef SceneArtifactMissionStep = {
 	@:optional var timeoutSeconds:Float;
 	/** Cartesian pickup/place approach height in metres. */
 	@:optional var approachDistance:Float;
+	/** Checked Cartesian approach/retreat speed for pickup or placement, in m/s. */
+	@:optional var contactSpeed:Float;
+	/** Checked Cartesian transport speed for pickup or placement, in m/s. */
+	@:optional var travelSpeed:Float;
 	/** Logical tool channel used when a robot has more than one handling tool. */
 	@:optional var tool:String;
 	/** Observe a released part seated at its target; all lengths are metres. */
 	@:optional var placement:SceneArtifactPlacementCheck;
+	/** Contact load limits on the picked/carried part, or the part being verified. */
+	@:optional var contactLimits:SceneArtifactContactLimits;
+	@:optional var contactSeat:SceneArtifactContactSeat;
+}
+
+typedef SceneArtifactContactSeat = {
+	var part:SceneArtifactPlace;
+	var searchDistance:Float;
+	var searchSpeed:Float;
+	var minimumSupportForceN:Float;
+	var positionTolerance:Float;
+	var angleTolerance:Float;
+}
+
+typedef SceneArtifactContactLimits = {
+	/** Sum of contact-force magnitudes against any one counterpart body, in N. */
+	var maxPairLoadN:Float;
+	var maxNetForceN:Float;
+	var maxTorqueNm:Float;
+	var maxObservationAgeSeconds:Float;
 }
 
 typedef SceneArtifactPlacementCheck = {
@@ -693,7 +717,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	public static inline var VERSION:Int = 32;
+	/** v33 requires consumers to enforce authored contact limits rather than ignoring them. */
+	public static inline var VERSION:Int = 33;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1593,6 +1618,23 @@ class SceneArtifact {
 			var step = mission.steps[index];
 			if (step == null) fail('step $index is empty');
 			if (step.placement != null && step.kind != "verifyPlacement") fail('step $index cannot carry seating verification');
+			if (step.contactLimits != null) {
+				if (step.kind != "pick" && step.kind != "place" && step.kind != "verifyPlacement")
+					fail('step $index cannot carry handling contact limits');
+				var limits:SceneArtifactContactLimits = cast step.contactLimits;
+				for (value in [limits.maxPairLoadN, limits.maxNetForceN, limits.maxTorqueNm, limits.maxObservationAgeSeconds])
+					if (!finite(value) || value <= 0) fail('step $index needs finite positive contact limits');
+			}
+			if (step.contactSeat != null) {
+				var seat:SceneArtifactContactSeat = cast step.contactSeat;
+				if (step.kind != "place" || step.contactLimits == null || !exists(seat.part))
+					fail('step $index needs guarded placement and an existing seating connector');
+				for (value in [seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN, seat.positionTolerance, seat.angleTolerance])
+					if (!finite(value) || value <= 0) fail('step $index needs finite positive seating search parameters');
+				if (step.approachDistance == null || seat.searchDistance >= step.approachDistance ||
+					step.contactSpeed == null || seat.searchSpeed > step.contactSpeed || step.timeoutSeconds == null)
+					fail('step $index needs a bounded slow seating search inside its timed approach');
+			}
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
 				if (step.kind != "pick" && step.kind != "place" && step.kind != "weld" &&
@@ -1608,6 +1650,12 @@ class SceneArtifact {
 				fail('step $index needs a finite timeout between 0 and 3600 seconds');
 			if (step.approachDistance != null && step.kind != "pick" && step.kind != "place")
 				fail('step $index can set a handling approach only for pick or place');
+			if (step.contactSpeed != null && (step.kind != "pick" && step.kind != "place" ||
+				!finite(step.contactSpeed) || step.contactSpeed <= 0 || step.contactSpeed > 1))
+				fail('step $index can set a finite handling contact speed between 0 and 1 m/s');
+			if (step.travelSpeed != null && (step.kind != "pick" && step.kind != "place" ||
+				!finite(step.travelSpeed) || step.travelSpeed <= 0 || step.travelSpeed > 1))
+				fail('step $index can set a finite handling travel speed between 0 and 1 m/s');
 			if (step.approachDistance != null &&
 				(!finite(step.approachDistance) || step.approachDistance <= 0 || step.approachDistance > 1))
 				fail('step $index needs a finite handling approach between 0 and 1 metre');
@@ -2102,7 +2150,20 @@ class SceneArtifact {
 				step.timeoutSeconds = number(raw, "timeoutSeconds");
 			if (Reflect.field(raw, "approachDistance") != null)
 				step.approachDistance = number(raw, "approachDistance");
+			if (Reflect.field(raw, "contactSpeed") != null) step.contactSpeed = number(raw, "contactSpeed");
+			if (Reflect.field(raw, "travelSpeed") != null) step.travelSpeed = number(raw, "travelSpeed");
 			var placement:Dynamic = Reflect.field(raw, "placement");
+			var contactLimits:Dynamic = Reflect.field(raw, "contactLimits");
+			var contactSeat:Dynamic = Reflect.field(raw, "contactSeat");
+			if (contactSeat != null) step.contactSeat = {
+				part: place(Reflect.field(contactSeat, "part")), searchDistance: number(contactSeat, "searchDistance"),
+				searchSpeed: number(contactSeat, "searchSpeed"), minimumSupportForceN: number(contactSeat, "minimumSupportForceN"),
+				positionTolerance: number(contactSeat, "positionTolerance"), angleTolerance: number(contactSeat, "angleTolerance")
+			};
+			if (contactLimits != null) step.contactLimits = {
+				maxPairLoadN: number(contactLimits, "maxPairLoadN"), maxNetForceN: number(contactLimits, "maxNetForceN"),
+				maxTorqueNm: number(contactLimits, "maxTorqueNm"), maxObservationAgeSeconds: number(contactLimits, "maxObservationAgeSeconds")
+			};
 			if (placement != null) step.placement = {
 				part: place(Reflect.field(placement, "part")), target: place(Reflect.field(placement, "target")),
 				positionTolerance: number(placement, "positionTolerance"), angleTolerance: number(placement, "angleTolerance"),

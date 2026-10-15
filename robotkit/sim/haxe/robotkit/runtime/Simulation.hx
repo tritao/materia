@@ -973,6 +973,12 @@ class Simulation {
     }
   }
 
+  /** Clock, body state and contact loads from one immutable session capture. Caller disposes it. */
+  public function captureFrame():SimFrame {
+    ensureLive();
+    return session.capture();
+  }
+
   static function poseValue(pose:rk_simulation_pose):{position:Array<Float>,rotation:Array<Float>}
     return {position:[for(index in 0...3) pose.get_position(index)],
       rotation:[for(index in 0...4) pose.get_rotation(index)]};

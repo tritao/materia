@@ -57,6 +57,46 @@ class SimulationAssemblyPart {
   public var dynamicObject(get, never):Bool;
   function get_dynamicObject():Bool return object != null && object.motion == nativekit.sim.MotionType.Dynamic;
 
+  /** A physical body observation; all load magnitudes share the capture clock and origin. */
+  public function contactLoad():robotkit.skill.ContactGuardedSkill.ContactLoadObservation {
+    var frame = simulation.captureFrame();
+    try {
+      var body = nativeBody();
+      var total = frame.contactWrenchOn(body), largest = 0.0, available = total != null;
+      var pairs:Array<{body:NativeKitSim.nksim_body, load:Float}> = [];
+      for (i in 0...frame.contactCount()) {
+        var contact = frame.contactAt(i);
+        if (!contact.active || (contact.bodyA != body && contact.bodyB != body)) continue;
+        var wrench = contact.wrenchOnB;
+        if (wrench == null) available = false;
+        else {
+          var other = contact.bodyA == body ? contact.bodyB : contact.bodyA;
+          var load = Math.sqrt(wrench.forceX*wrench.forceX + wrench.forceY*wrench.forceY + wrench.forceZ*wrench.forceZ);
+          var pair = [for (entry in pairs) if (entry.body == other) entry];
+          if (pair.length == 0) pairs.push({body: other, load: load}); else pair[0].load += load;
+        }
+      }
+      for (pair in pairs) largest = Math.max(largest, pair.load);
+      var observation:robotkit.skill.ContactGuardedSkill.ContactLoadObservation = {timeSeconds: frame.simulationTime(), available: available,
+        largestPairLoadN: largest, netForceN: total == null ? 0.0 : Math.sqrt(total.forceX*total.forceX + total.forceY*total.forceY + total.forceZ*total.forceZ),
+        torqueNm: total == null ? 0.0 : Math.sqrt(total.torqueX*total.torqueX + total.torqueY*total.torqueY + total.torqueZ*total.torqueZ)};
+      frame.dispose(); return observation;
+    } catch (error:Dynamic) {frame.dispose(); throw error;}
+  }
+
+  public function nativeBody():NativeKitSim.nksim_body
+    return part != null ? simulation.linkBody(part.robotIndex, part.linkIndex) : object.nativeBody();
+
+  public function poseFromFrame(frame:nativekit.sim.SimFrame):{position:Array<Float>, rotation:Array<Float>} {
+    if (part != null) {
+      var state = frame.bodyState(nativeBody()), pose = state.pose;
+      return AssemblyRobot.compose({position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]}, part.offset);
+    }
+    var pose = frame.objectPose(object);
+    return AssemblyRobot.compose({position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]},
+      AssemblyFrames.translation(-center[0], -center[1], -center[2]));
+  }
+
   /** Excludes only this free workpiece from one cutter link's rigid-body contacts. */
   public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void {
     var body = object;

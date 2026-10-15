@@ -100,8 +100,8 @@ that retain their holes and cavity in contact and collision queries.
 ./app/run-built.sh --project=./machinekit/examples/cabinet-assembly/placement.project.json
 ```
 
-Press **Play** to run pickup from the tray, placement on the prepared backplate's
-two standoffs, jaw opening, retreat, and **Verify seating**. The cell reuses the
+Press **Play** to run pickup from the tray, contact-guided placement on the
+prepared backplate's two standoffs, jaw opening, retreat, and **Verify seating**. The cell reuses the
 850 mm cobot, pneumatic parallel gripper, robot controller, air supply, tray,
 CAD-derived handling frames, motion planner and MuJoCo backend. The loose
 controller is a dynamic rigid body held by jaw contacts. The fixture, backplate
@@ -143,9 +143,40 @@ contact load to balance the CAD-derived controller weight within 3% or 0.02 N,
 whichever is larger. These are MuJoCo solver measurements, not hardware sensor
 readings. Missing force feedback fails the evaluation rather than becoming zero.
 
-The initial evaluation passed all nine intended placements in about **11.3 s**
-of simulated time each, with position errors **0.023–0.024 mm**, and rejected
-the misplaced control. These trials use known live poses and simplified rigid
+The cell now uses a **60 kPa** regulated supply, **50 mm/s** placement transport,
+and **20 mm/s** approach/retreat. Its final **3 mm** search runs at **2 mm/s**.
+`contactSeat` stops the planned search when a coherent physics capture measures
+at least **0.5 N** of upward fixture support and mounting alignment within
+**0.5 mm / 0.02 rad**. The arm holds the measured stop pose, waits for its axes
+to settle, checks support/alignment again, and only then opens the jaws and
+executes a newly checked retreat. Reaching nominal depth alone cannot release
+the part. Final post-release seating verification remains a separate gate.
+
+`ContactGuardedSkill` checks loads before starting and at every control tick.
+The reference limits are **60 N** per counterpart body, **8 N** net force,
+**0.5 N m** torque about the body-frame origin, and **30 ms** observation age.
+The counterpart load sums individual contact-force magnitudes, so splitting a
+contact patch or applying opposing contacts cannot hide load through vector
+cancellation. Unavailable, invalid, stale or repeated feedback prevents further
+child commands; an overload aborts the active motion. The guard does not issue
+a gripper opening command. These are reference study settings, not supplier
+ratings. They are checked at controller ticks, not continuously between ticks.
+
+The evaluation also omits both physical standoffs in a missing-support case and
+applies a real **12 N downward, one-tick disturbance** after 20 mm of carried
+transport in an overload case. Both must refuse acceptance and retain the grasp;
+the missing-support case must never issue the release sequence. Reports retain
+the actual support-force and pose observations that authorized release, plus
+each step's guarded peak counterpart load and fresh-observation count.
+
+Scene artifacts use **v33** so older consumers cannot silently ignore these
+execution requirements. Rebuild the editor and regenerate exported `.mtrg`
+artifacts together when upgrading.
+
+The contact-guided evaluation passed all nine intended placements in
+**23.69–23.73 s** of simulated time each, with position errors
+**0.0077–0.0091 mm**. The desktop editor also completed pickup, placement and
+seating verification. These trials use known live poses and simplified rigid
 geometry. They do not establish vision accuracy, hardware performance,
 robustness to unknown poses or end-to-end cabinet assembly. Placement still
 rests the module on support tops; it does not install screws. Fastening,
@@ -160,13 +191,11 @@ voxel decomposition or inflation that could close a small bore. Gauge tests
 query the native collision backend: a centred gauge must fit, and the same
 gauge shifted into surrounding material must collide. The assembly snapshot
 adapter preserves these same authored pieces for independent fixtures.
-The evaluation with these solids again passed all nine intended placements,
-with **0.018–0.019 mm** position error, and refused the misplaced control.
 
 ## Next experiment
 
-Add controlled alignment/insertion with contact diagnostics and recovery from
-a failed seat. Introduce perception error separately from physical pose variation.
+Extend the support-triggered stop with compliant alignment/insertion and bounded
+recovery from a failed seat. Introduce perception error separately from physical pose variation.
 Use this deterministic baseline and its acceptance check to compare a learned
 recovery skill under uniform versus success-guided task sampling. Add fastening
 only once seating succeeds over a substantially larger variation range.

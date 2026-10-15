@@ -330,6 +330,8 @@ class MissionPlayer implements SessionMember {
   /** Actual post-release seating measurements, keyed by occurrence. Cleared on reset. */
   public final verifiedPlacements:Map<String, PlacementVerificationSkill.PlacementVerificationResult> = [];
   public var placementVerification(default, null):Null<PlacementVerificationSkill>;
+  public final contactGuards:Map<Int, robotkit.skill.ContactGuardedSkill> = [];
+  public final contactSeats:Map<Int, motionkit.robot.ContactPlaceRunner> = [];
 
   final robot:AssemblyRobot;
   var homing:Null<MotionSystem> = null;
@@ -1314,6 +1316,8 @@ class MissionPlayer implements SessionMember {
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
     verifiedPlacements.clear();
+    contactGuards.clear();
+    contactSeats.clear();
     placementVerification = null;
     deenergizeMissionOutputs();
     runner = new SkillRunner();
@@ -1595,7 +1599,7 @@ class MissionPlayer implements SessionMember {
             targetRotation: [target.qx, target.qy, target.qz, target.qw], released: released};
         }, result -> verifiedPlacements.set(check.part.occurrence, result));
         placementVerification = verification;
-        return withTimeout(step, verification);
+        return withTimeout(step, guardContact(step, verification, check.part.occurrence));
       case "moveJoints":
         return withTimeout(step, jointMove(step));
       case "moveVia":
@@ -1629,9 +1633,9 @@ class MissionPlayer implements SessionMember {
         heldParts.set(channel, at);
         var pickRunner = handlingRunner(step, channel);
         pickRunner.configuration = configurationFor(step);
-        return withTimeout(step, HandlePart.pick(pickRunner, localization,
+        return withTimeout(step, guardContact(step, HandlePart.pick(pickRunner, localization,
           () -> graspPoint(at, channel), tool.sensor, graspThreshold(tool),
-          handlingOrientation(step, channel), handlingApproach(step, channel)));
+          handlingOrientation(step, channel), handlingApproach(step, channel)), at.occurrence));
       case "place":
         var at = step.at;
         if (at == null) throw "Place needs a mission frame";
@@ -1642,9 +1646,22 @@ class MissionPlayer implements SessionMember {
         if (gripperTools.exists(channel)) captureHeldGripperTransform(channel);
         var placeRunner = handlingRunner(step, channel);
         placeRunner.configuration = configurationFor(step);
-        return withTimeout(step, HandlePart.place(placeRunner, localization,
+        var carried = heldParts.get(channel);
+        var placementRunner:robotkit.skill.HandlingRunner = placeRunner;
+        if (step.contactSeat != null) {
+          if (!gripperTools.exists(channel) || carried == null) throw "Contact seating needs a physically gripped part";
+          var seat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast step.contactSeat;
+          var bounds:materia.project.SceneArtifact.SceneArtifactContactLimits = cast step.contactLimits;
+          if (bounds == null) throw "Contact seating needs authored load limits";
+          if (seat.part.occurrence != carried.occurrence) throw "Contact seating must observe the actual carried part";
+          var guided = new motionkit.robot.ContactPlaceRunner(placeRunner, () -> seatingContact(seat, at), simulation.simulationTime,
+            new motionkit.robot.ContactSeatParameters(seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN,
+              seat.positionTolerance, seat.angleTolerance, bounds.maxObservationAgeSeconds));
+          contactSeats.set(stepIndex, guided); placementRunner = guided;
+        }
+        return withTimeout(step, guardContact(step, HandlePart.place(placementRunner, localization,
           () -> placeContact(at, step.yaw, channel), tool.sensor, graspThreshold(tool),
-          handlingOrientation(step, channel), handlingApproach(step, channel)));
+          handlingOrientation(step, channel), handlingApproach(step, channel)), carried == null ? null : carried.occurrence));
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
@@ -1668,6 +1685,49 @@ class MissionPlayer implements SessionMember {
     return seconds == null ? skill : new MissionTimedSkill(skill, step.kind, seconds);
   }
 
+  function guardContact(step:SceneArtifactMissionStep, skill:Skill, occurrence:Null<String>):Skill {
+    var limits = step.contactLimits;
+    if (limits == null) return skill;
+    if (occurrence == null) throw "Contact feedback needs the actual picked or carried part";
+    var part = assemblyParts.get("project:" + occurrence);
+    if (!part.dynamicObject) throw "Contact feedback requires a free dynamic part";
+    var guard = new robotkit.skill.ContactGuardedSkill(skill, new robotkit.skill.ContactLoadLimits(
+      limits.maxPairLoadN, limits.maxNetForceN, limits.maxTorqueNm, limits.maxObservationAgeSeconds),
+      part.contactLoad, simulation.simulationTime);
+    contactGuards.set(stepIndex, guard);
+    return guard;
+  }
+
+  function seatingContact(seat:materia.project.SceneArtifact.SceneArtifactContactSeat,
+      target:materia.project.SceneArtifact.SceneArtifactPlace):motionkit.robot.ContactPlaceRunner.SeatingContactObservation {
+    var part = assemblyParts.get("project:" + seat.part.occurrence), fixture = assemblyParts.get("project:" + target.occurrence);
+    var frame = simulation.captureFrame();
+    try {
+      function connectorPose(source:SimulationAssemblyParts.SimulationAssemblyPart, at:SceneArtifactPlace):AssemblyFrame {
+        var pose = source.poseFromFrame(frame), connector = connectorFrame(at);
+        return AssemblyFrames.compose({x: pose.position[0], y: pose.position[1], z: pose.position[2],
+          qx: pose.rotation[0], qy: pose.rotation[1], qz: pose.rotation[2], qw: pose.rotation[3]},
+          {x: connector.x * metres, y: connector.y * metres, z: connector.z * metres,
+            qx: connector.qx, qy: connector.qy, qz: connector.qz, qw: connector.qw});
+      }
+      var actual = connectorPose(part, seat.part), desired = connectorPose(fixture, target);
+      var qa = new Quat(actual.qx, actual.qy, actual.qz, actual.qw), qb = new Quat(desired.qx, desired.qy, desired.qz, desired.qw);
+      var error = Math.sqrt(Math.pow(actual.x-desired.x, 2)+Math.pow(actual.y-desired.y, 2)+Math.pow(actual.z-desired.z, 2));
+      var normal = qb.rotate(new Vec3(0, 1, 0)), body = part.nativeBody(), support = fixture.nativeBody();
+      var supportForce = 0.0, available = frame.contactWrenchesAvailable();
+      for (i in 0...frame.contactCount()) {
+        var contact = frame.contactAt(i);
+        if (!contact.active || !((contact.bodyA == body && contact.bodyB == support) || (contact.bodyB == body && contact.bodyA == support))) continue;
+        var load = contact.wrenchOn(body);
+        if (load == null) available = false;
+        else supportForce += normal.x*load.forceX + normal.y*load.forceY + normal.z*load.forceZ;
+      }
+      var observed:motionkit.robot.ContactPlaceRunner.SeatingContactObservation = {timeSeconds: frame.simulationTime(), available: available,
+        positionErrorM: error, angleErrorRad: qa.angularDistance(qb), supportForceN: supportForce};
+      frame.dispose(); return observed;
+    } catch (error:Dynamic) {frame.dispose(); throw error;}
+  }
+
   function handlingToolChannel(step:SceneArtifactMissionStep):String {
     if (step.tool != null) return step.tool;
     var selected:Null<String> = null;
@@ -1686,7 +1746,10 @@ class MissionPlayer implements SessionMember {
     var active = handlingRunners.get(channel);
     if (active == null) throw 'Handling tool "$channel" has no arm runner';
     var approachDistance = step.approachDistance;
-    return approachDistance == null ? active : active.withApproachDistance(approachDistance);
+    if (approachDistance != null) active = active.withApproachDistance(approachDistance);
+    if (step.contactSpeed != null) active = active.withContactSpeed(step.contactSpeed);
+    if (step.travelSpeed != null) active = active.withTravelSpeed(step.travelSpeed);
+    return active;
   }
 
   function acceptRegisteredWork(job:SceneContactWork, measured:Transform3):Void {

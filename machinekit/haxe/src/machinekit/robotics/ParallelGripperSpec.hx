@@ -76,7 +76,7 @@ class ParallelGripperSpec {
 		this.assumptions = ["generic gripper envelope", "cylinder bore matched to gripper size",
 			"housing has at least 1 mm clearance from each open-jaw face",
 			'contact finger ${this.fingerWidth} x ${this.fingerDepth} mm (assumed, replaceable)',
-			"600 kPa supply", "300 mm/s flow-limited cylinder speed",
+			"grip force rated at 600 kPa; operating pressure comes from the connected air service", "300 mm/s flow-limited cylinder speed",
 			'finger-pad friction coefficient ${FINGER_PAD_FRICTION_COEFFICIENT} (assumed)',
 			supportStep
 				? 'fingertip support step ${FINGER_SUPPORT_STEP_PROJECTION} mm reach (assumed)'

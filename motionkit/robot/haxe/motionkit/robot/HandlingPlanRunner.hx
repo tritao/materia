@@ -90,7 +90,8 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
   public function new(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Pose3,
       approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false) {
     if (motion == null || channel == null || channel.length == 0 || home == null || homePose == null ||
-        !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0))
+        !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0) ||
+        !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth))
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
     this.motion = motion;
     this.channel = channel;
@@ -137,8 +138,22 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
 
   /** Derive a step's approach while retaining the tool's actuation policy. */
   public function withApproachDistance(distance:Float):HandlingPlanRunner {
-    return new HandlingPlanRunner(motion, channel, home, homePose, distance, travelSpeed,
-      contactSpeed, dwell, pressDepth, openBeforePick);
+    return derive(distance, travelSpeed, contactSpeed);
+  }
+
+  public function withContactSpeed(speed:Float):HandlingPlanRunner {
+    return derive(approachHeight, travelSpeed, speed);
+  }
+
+  public function withTravelSpeed(speed:Float):HandlingPlanRunner {
+    return derive(approachHeight, speed, contactSpeed);
+  }
+
+  function derive(height:Float, travel:Float, contact:Float):HandlingPlanRunner {
+    var result = new HandlingPlanRunner(motion, channel, home, homePose, height, travel,
+      contact, dwell, pressDepth, openBeforePick);
+    result.configuration = configuration;
+    return result;
   }
 
   public function update(dtSeconds:Float):Void motion.update(dtSeconds);

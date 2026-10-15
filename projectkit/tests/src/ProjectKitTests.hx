@@ -587,6 +587,7 @@ class ProjectKitTests {
     rejects(function() SceneArtifact.encode(data), "picking mission without a suction tool");
     data.robotTools = [{kind: "suction", members: ["chassis"], contact: {occurrence: "chassis", connector: "pin"}, channel: "tool/cup.enable",
       sensor: "tool/sensor.pressureSignal"}];
+    mission.steps[2].contactSpeed = 0.02; mission.steps[2].travelSpeed = 0.05;
     var picked = SceneArtifact.decode(SceneArtifact.encode(data));
     var picking = picked.mission, tools = picked.robotTools;
     if (picking == null || tools == null || picking.steps[2].at == null) throw "picking mission round trip lost data";
@@ -594,6 +595,12 @@ class ProjectKitTests {
     check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3 && picking.steps[2].toolYaw == Math.PI / 2 &&
       tools.length == 1 && tools[0].channel == "tool/cup.enable" &&
       tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal", "picking mission and tool round trip");
+    check(picking.steps[2].contactSpeed == 0.02 && picking.steps[2].travelSpeed == 0.05, "authored handling speeds round trip in metres per second");
+    mission.steps[2].contactSpeed = 0;
+    rejects(function() SceneArtifact.encode(data), "handling contact speed must be positive");
+    mission.steps[2].contactSpeed = 0.02; mission.steps[2].travelSpeed = Math.POSITIVE_INFINITY;
+    rejects(function() SceneArtifact.encode(data), "handling transport speed must be finite");
+    mission.steps[2].travelSpeed = 0.05;
     data.robotTools.push({kind: "suction", members: ["mast"], contact: {occurrence: "mast", connector: "pin"}, channel: "tool/cup2.enable"});
     mission.steps[2].tool = "tool/cup2.enable";
     var selectedTool = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
@@ -623,7 +630,8 @@ class ProjectKitTests {
       positionTolerance: 0.0005, angleTolerance: 0.02, settleSeconds: 0.25,
       maxLinearSpeed: 0.003, maxAngularSpeed: 0.02};
     var seatingStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
-      kind: "verifyPlacement", timeoutSeconds: 5.0, placement: seating};
+      kind: "verifyPlacement", timeoutSeconds: 5.0, placement: seating,
+      contactLimits: {maxPairLoadN: 60.0, maxNetForceN: 8.0, maxTorqueNm: 0.5, maxObservationAgeSeconds: 0.03}};
     data.mission = {steps: [seatingStep]};
     var seatingBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
     if (seatingBack == null || seatingBack.steps[0].placement == null) throw "Seating observation was lost";
@@ -631,6 +639,17 @@ class ProjectKitTests {
     check(limits.part.occurrence == "mast" && limits.target.occurrence == "chassis" &&
       limits.positionTolerance == 0.0005 && limits.angleTolerance == 0.02 && limits.settleSeconds == 0.25 &&
       limits.maxLinearSpeed == 0.003 && limits.maxAngularSpeed == 0.02, "seating observation round trip in SI units");
+    var contactBounds = seatingBack.steps[0].contactLimits;
+    if (contactBounds == null) throw "Contact limits were lost";
+    check(contactBounds.maxPairLoadN == 60 && contactBounds.maxNetForceN == 8 && contactBounds.maxTorqueNm == 0.5 &&
+      contactBounds.maxObservationAgeSeconds == 0.03, "handling contact limits round trip in SI units");
+    var authoredBounds = seatingStep.contactLimits;
+    if (authoredBounds == null) throw "Contact test lost authored limits";
+    authoredBounds.maxPairLoadN = 0;
+    rejects(function() SceneArtifact.encode(data), "contact pair limits must be positive");
+    authoredBounds.maxPairLoadN = 60; authoredBounds.maxObservationAgeSeconds = Math.NaN;
+    rejects(function() SceneArtifact.encode(data), "contact observation age must be finite");
+    authoredBounds.maxObservationAgeSeconds = 0.03;
     seating.positionTolerance = 0;
     rejects(function() SceneArtifact.encode(data), "seating needs positive tolerances");
     seating.positionTolerance = 0.0005; seating.maxLinearSpeed = Math.NaN;
