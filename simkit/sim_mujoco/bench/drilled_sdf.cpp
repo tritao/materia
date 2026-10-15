@@ -1,0 +1,271 @@
+// Experimental analytic SDF benchmark. This does not add a SimKit shape or
+// change the cabinet's collision representation or acceptance criteria.
+#include <mujoco/mujoco.h>
+#include "../src/engine_errors.hpp"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <new>
+#include <stdexcept>
+#include <sstream>
+#include <iomanip>
+#include <string>
+
+namespace {
+constexpr const char* kPlugin = "materia.bench.drilled_plate";
+constexpr const char* kAttributes[] = {"half_width", "half_depth", "half_thickness", "bore_radius"};
+constexpr std::array<mjtNum,4> kDefault = {0.01,0.006,0.0015,0.0017};
+
+mjtNum geometry_scale = 1;
+
+struct Plate {
+    std::array<mjtNum,4> a = kDefault;
+
+    // Exact distance for one centred through-bore strictly inside a box's XY
+    // footprint. In the void above/below a rim, distance is Euclidean to the
+    // rim; max(box,-cylinder) alone would underestimate that distance.
+    mjtNum evaluate(const mjtNum p[3], mjtNum* gradient = nullptr) const {
+        const mjtNum radial = std::hypot(p[0],p[1]);
+        if (radial < a[3]) {
+            const mjtNum dr = a[3]-radial, dz = std::max(std::abs(p[2])-a[2],mjtNum(0));
+            const mjtNum distance = std::hypot(dr,dz);
+            if (gradient) {
+                gradient[0] = -dr/distance*(radial > 0 ? p[0]/radial : 1);
+                gradient[1] = -dr/distance*(radial > 0 ? p[1]/radial : 0);
+                gradient[2] = dz/distance*(p[2] < 0 ? -1 : 1);
+            }
+            return distance;
+        }
+        mjtNum q[3], outside[3], g[3]{};
+        for (int i = 0; i < 3; ++i) {q[i] = std::abs(p[i])-a[i]; outside[i] = std::max(q[i],mjtNum(0));}
+        const mjtNum length = std::sqrt(outside[0]*outside[0]+outside[1]*outside[1]+outside[2]*outside[2]);
+        const mjtNum maximum = std::max({q[0],q[1],q[2]});
+        const mjtNum box = length+std::min(maximum,mjtNum(0)), hole = a[3]-radial;
+        if (gradient) {
+            if (hole > box) {g[0] = -p[0]/radial; g[1] = -p[1]/radial;}
+            else if (length > 0) for (int i = 0; i < 3; ++i) g[i] = outside[i]/length*(p[i] < 0 ? -1 : 1);
+            else {
+                const int axis = q[0] >= q[1] && q[0] >= q[2] ? 0 : q[1] >= q[2] ? 1 : 2;
+                g[axis] = p[axis] < 0 ? -1 : 1;
+            }
+            std::copy_n(g,3,gradient);
+        }
+        return std::max(box,hole);
+    }
+};
+
+mjtNum number(const char* text, mjtNum fallback) {
+    if (!text || !*text) return fallback;
+    char* end = nullptr;
+    const double value = std::strtod(text,&end);
+    if (end == text || *end || !std::isfinite(value) || value <= 0)
+        throw std::runtime_error("Invalid analytic plate attribute");
+    return value;
+}
+
+void register_plugin() {
+    mjpPlugin plugin; mjp_defaultPlugin(&plugin);
+    plugin.name = kPlugin; plugin.capabilityflags = mjPLUGIN_SDF;
+    plugin.nattribute = 4; plugin.attributes = kAttributes;
+    plugin.nstate = +[](const mjModel*,int) {return 0;};
+    plugin.init = +[](const mjModel* m,mjData* d,int instance) {
+        auto plate = std::unique_ptr<Plate>(new(std::nothrow) Plate);
+        if (!plate) return -1;
+        try {
+            for (int i = 0; i < 4; ++i) plate->a[i] = number(mj_getPluginConfig(m,instance,kAttributes[i]),kDefault[i]);
+            if (plate->a[3] >= std::min(plate->a[0],plate->a[1])) return -1;
+        } catch (...) {return -1;}
+        d->plugin_data[instance] = reinterpret_cast<uintptr_t>(plate.release());
+        return 0;
+    };
+    plugin.destroy = +[](mjData* d,int instance) {delete reinterpret_cast<Plate*>(d->plugin_data[instance]); d->plugin_data[instance] = 0;};
+    plugin.copy = +[](mjData* dest,const mjModel*,const mjData* src,int instance) {
+        *reinterpret_cast<Plate*>(dest->plugin_data[instance]) = *reinterpret_cast<const Plate*>(src->plugin_data[instance]);
+    };
+    plugin.reset = +[](const mjModel*,mjtNum*,void*,int) {};
+    plugin.compute = +[](const mjModel*,mjData*,int,int) {};
+    plugin.sdf_distance = +[](const mjtNum p[3],const mjData* d,int instance) {
+        return reinterpret_cast<const Plate*>(d->plugin_data[instance])->evaluate(p);
+    };
+    plugin.sdf_gradient = +[](mjtNum g[3],const mjtNum p[3],const mjData* d,int instance) {
+        reinterpret_cast<const Plate*>(d->plugin_data[instance])->evaluate(p,g);
+    };
+    plugin.sdf_staticdistance = +[](const mjtNum p[3],const mjtNum* a) {
+        Plate plate; std::copy_n(a,4,plate.a.begin()); return plate.evaluate(p);
+    };
+    plugin.sdf_attribute = +[](mjtNum* a,const char** names,const char** values) {
+        for (int i = 0; i < 4; ++i) {
+            a[i] = kDefault[i];
+            for (int j = 0; j < 4; ++j) if (std::string(names[j]) == kAttributes[i]) a[i] = number(values[j],kDefault[i]);
+        }
+    };
+    plugin.sdf_aabb = +[](mjtNum box[6],const mjtNum* a) {
+        box[0] = box[1] = box[2] = 0; std::copy_n(a,3,box+3);
+    };
+    mjp_registerPlugin(&plugin);
+}
+
+void require(bool condition,const char* message) {if (!condition) throw std::runtime_error(message);}
+
+void field_checks() {
+    Plate plate;
+    const mjtNum centre[3]{}; require(std::abs(plate.evaluate(centre)-0.0017) < 1e-12,"Bore centre must be empty");
+    const mjtNum material[3] = {0.0019,0,0}; require(std::abs(plate.evaluate(material)+0.0002) < 1e-12,"Bore wall distance");
+    const mjtNum rim[3] = {0.0015,0,0.0016};
+    require(std::abs(plate.evaluate(rim)-std::hypot(0.0002,0.0001)) < 1e-12,"Euclidean distance around rim");
+    for (const auto& p : std::array<std::array<mjtNum,3>,5>{{
+            {0.002,0.0003,0}, {0.001,0.0002,0.002}, {0.011,0.007,0.002},
+            {0.004,0.002,0.0016}, {0.0004,-0.0007,-0.0017}}}) {
+        mjtNum gradient[3]; plate.evaluate(p.data(),gradient);
+        for (int axis = 0; axis < 3; ++axis) {
+            auto lo = p, hi = p; lo[axis] -= 1e-9; hi[axis] += 1e-9;
+            const mjtNum difference = (plate.evaluate(hi.data())-plate.evaluate(lo.data()))/2e-9;
+            require(std::abs(difference-gradient[axis]) < 1e-5,"Analytic gradient must agree with independent finite difference");
+        }
+    }
+}
+
+using Model = std::unique_ptr<mjModel,decltype(&mj_deleteModel)>;
+using Data = std::unique_ptr<mjData,decltype(&mj_deleteData)>;
+
+// Static queries only: explicit gauge inertia avoids compiler minimum-inertia
+// rejection when scaling geometry. This benchmark does not evaluate dynamics.
+Model model(int starts,int iterations) {
+    std::ostringstream config; config << std::setprecision(17);
+    for (int i = 0; i < 4; ++i) config << "<config key=\"" << kAttributes[i] << "\" value=\"" << kDefault[i]*geometry_scale << "\"/>";
+    std::ostringstream radius; radius << std::setprecision(17) << 0.0005*geometry_scale;
+    const std::string xml = std::string(R"(<mujoco>
+      <extension><plugin plugin="materia.bench.drilled_plate"><instance name="plate">)")+config.str()+R"(</instance></plugin></extension>
+      <asset><mesh name="plate"><plugin instance="plate"/></mesh></asset>
+      <option gravity="0 0 0" sdf_initpoints=")"+std::to_string(starts)+"\" sdf_iterations=\""+std::to_string(iterations)+R"("/>
+      <default><geom condim="1" margin="0" gap="0"/></default>
+      <worldbody>
+        <geom type="sdf" name="plate" mesh="plate"><plugin instance="plate"/></geom>
+        <body name="gauge"><inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/><freejoint/><geom type="sphere" size=")"+radius.str()+R"(" density="7850"/></body>
+      </worldbody></mujoco>)";
+    char error[2048]{};
+    std::unique_ptr<mjSpec,decltype(&mj_deleteSpec)> spec(mj_parseXMLString(xml.c_str(),nullptr,error,sizeof(error)),mj_deleteSpec);
+    if (!spec) throw std::runtime_error(error);
+    Model result(mj_compile(spec.get(),nullptr),mj_deleteModel);
+    if (!result) throw std::runtime_error(mjs_getError(spec.get()));
+    return result;
+}
+
+struct Metrics {
+    int queries = 0, missed = 0, false_contacts = 0, bad_normals = 0, peak_contacts = 0;
+    int surface_deviations = 0;
+    double maximum_normal_error_deg = 0, maximum_surface_deviation_deg = 0;
+};
+
+void query(const mjModel* m,mjData* d,Metrics& result,const std::array<mjtNum,3>& unscaled_point,
+           bool expected,const std::array<mjtNum,3>& normal,bool bore_wall = false) {
+    auto point = unscaled_point;
+    for (auto& value : point) value *= geometry_scale;
+    std::copy(point.begin(),point.end(),d->qpos); d->qpos[3] = 1;
+    std::fill_n(d->qvel,m->nv,0); mj_forward(m,d);
+    int count = 0;
+    for (int i = 0; i < d->ncon; ++i) {
+        const auto& c = d->contact[i];
+        if (c.dist >= 0) continue;
+        count++;
+        // Geom ids may be reordered by type; orient the normal away from plate.
+        const int plate = mj_name2id(m,mjOBJ_GEOM,"plate");
+        const mjtNum sign = c.geom[0] == plate ? 1 : -1;
+        // addPreContact shifts the stored position by half the penetration
+        // along its inward normal. Recover the original gradient witness.
+        std::array<mjtNum,3> witness;
+        for (int axis = 0; axis < 3; ++axis)
+            witness[axis] = c.pos[axis]+0.5*c.dist*sign*c.frame[axis];
+        auto oracle = normal;
+        if (bore_wall) {
+            // Curved-wall contacts need the normal at the contact location,
+            // not the gauge centre line. This oracle comes from cylinder
+            // geometry independently of the plugin's distance/gradient code.
+            const mjtNum radius = std::hypot(witness[0],witness[1]);
+            require(radius > 0,"Bore contact needs a nonzero radial location");
+            oracle = {-witness[0]/radius,-witness[1]/radius,0};
+        }
+        const mjtNum surface_dot = sign*(c.frame[0]*oracle[0]+c.frame[1]*oracle[1]+c.frame[2]*oracle[2]);
+        if (expected) {
+            result.maximum_surface_deviation_deg = std::max(result.maximum_surface_deviation_deg,
+                std::acos(std::clamp(surface_dot,mjtNum(-1),mjtNum(1)))*180/3.14159265358979323846);
+            if (surface_dot < 0.9961946980917455) result.surface_deviations++;
+        }
+        // MuJoCo defines this contact normal from the two SDFs' midsurface.
+        // Independently differentiate the analytic cylinder/plane and sphere
+        // at the witness. Plate-normal deviation is a separate measurement,
+        // not an error in that documented construction.
+        mjtNum sphere[3], interface[3];
+        for (int axis = 0; axis < 3; ++axis) sphere[axis] = witness[axis]-point[axis];
+        const mjtNum sphere_length = std::sqrt(sphere[0]*sphere[0]+sphere[1]*sphere[1]+sphere[2]*sphere[2]);
+        require(sphere_length > 0,"Contact witness cannot be at the gauge centre");
+        for (int axis = 0; axis < 3; ++axis) interface[axis] = oracle[axis]-sphere[axis]/sphere_length;
+        const mjtNum interface_length = std::sqrt(interface[0]*interface[0]+interface[1]*interface[1]+interface[2]*interface[2]);
+        require(interface_length > 0,"Contact interface normal must be defined");
+        const mjtNum dot = sign*(c.frame[0]*interface[0]+c.frame[1]*interface[1]+c.frame[2]*interface[2])/interface_length;
+        const double error_deg = std::acos(std::clamp(dot,mjtNum(-1),mjtNum(1)))*180/3.14159265358979323846;
+        if (expected) result.maximum_normal_error_deg = std::max(result.maximum_normal_error_deg,error_deg);
+        if (expected && error_deg > 0.001) {
+            result.bad_normals++;
+            std::fprintf(stderr,"SDF normal mismatch: centre=(%.9g,%.9g,%.9g) witness=(%.9g,%.9g,%.9g) normal=(%.6g,%.6g,%.6g) dot=%.6g distance=%.9g\n",
+                point[0],point[1],point[2],c.pos[0],c.pos[1],c.pos[2],sign*c.frame[0],sign*c.frame[1],sign*c.frame[2],dot,c.dist);
+        }
+    }
+    result.queries++; result.peak_contacts = std::max(result.peak_contacts,count);
+    if (expected && count == 0) result.missed++;
+    if (!expected && count != 0) result.false_contacts++;
+    for (int i = 0; i < mjNWARNING; ++i) require(!d->warning[i].number,"SDF query produced a physics warning");
+}
+
+Metrics sweep(const mjModel* m,mjData* d,mjtNum overlap) {
+    Metrics result;
+    query(m,d,result,{0,0,0},false,{0,0,0});
+    for (int i = 0; i < 36; ++i) {
+        const mjtNum angle = i*2*3.14159265358979323846/36, x = std::cos(angle), y = std::sin(angle);
+        query(m,d,result,{0.0011*x,0.0011*y,0},false,{0,0,0});
+        query(m,d,result,{(0.0012+overlap)*x,(0.0012+overlap)*y,0},true,{-x,-y,0},true);
+    }
+    query(m,d,result,{0.004,0,0.0021},false,{0,0,0});
+    query(m,d,result,{0.004,0,0.002-overlap},true,{0,0,1});
+    query(m,d,result,{0.004,0,-0.002+overlap},true,{0,0,-1});
+    query(m,d,result,{0.0106,0,0},false,{0,0,0});
+    query(m,d,result,{0.0105-overlap,0,0},true,{1,0,0});
+    return result;
+}
+}
+
+int main(int argc,char** argv) {
+    try {
+        nksim_mujoco::engine_errors::Scope errors;
+        require(argc <= 2,"Usage: drilled_sdf [geometry-scale]");
+        if (argc == 2) geometry_scale = number(argv[1],1);
+        field_checks(); register_plugin();
+        int failures = 0;
+        for (int starts : {20,50,100}) for (int iterations : {10,40}) for (mjtNum overlap : {1e-6,1e-5,1e-4}) {
+            auto m = model(starts,iterations); Data d(mj_makeData(m.get()),mj_deleteData);
+            require(bool(d),"SDF data allocation failed");
+            const auto start = std::chrono::steady_clock::now();
+            const auto result = sweep(m.get(),d.get(),overlap);
+            // Copy/reset must preserve the plugin's independently owned geometry.
+            Data copy(mj_makeData(m.get()),mj_deleteData); require(bool(copy),"SDF copy allocation failed");
+            mj_copyData(copy.get(),m.get(),d.get()); mj_resetData(m.get(),d.get());
+            const auto replay = sweep(m.get(),d.get(),overlap), copied = sweep(m.get(),copy.get(),overlap);
+            require(result.missed == replay.missed && result.missed == copied.missed &&
+                    result.false_contacts == replay.false_contacts && result.false_contacts == copied.false_contacts &&
+                    result.bad_normals == replay.bad_normals && result.bad_normals == copied.bad_normals,
+                    "SDF collision results changed after copy/reset");
+            const auto ms = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+            std::printf("{\"experiment\":\"analytic-drilled-plate\",\"geometryScale\":%.9g,\"starts\":%d,\"iterations\":%d,\"overlapM\":%.9g,\"queriesPerSweep\":%d,\"sweeps\":3,\"missed\":%d,\"falseContacts\":%d,\"badInterfaceNormals\":%d,\"interfaceNormalToleranceDeg\":0.001,\"maximumInterfaceNormalErrorDeg\":%.6f,\"surfaceDeviationScreenDeg\":5,\"surfaceDeviations\":%d,\"maximumSurfaceDeviationDeg\":%.6f,\"peakContacts\":%d,\"elapsedMs\":%.3f}\n",
+                geometry_scale,starts,iterations,overlap*geometry_scale,result.queries,result.missed,result.false_contacts,result.bad_normals,result.maximum_normal_error_deg,result.surface_deviations,result.maximum_surface_deviation_deg,result.peak_contacts,ms);
+            std::fflush(stdout);
+            failures += result.missed+result.false_contacts+result.bad_normals;
+        }
+        return failures ? EXIT_FAILURE : EXIT_SUCCESS;
+    } catch (const std::exception& error) {std::fprintf(stderr,"SDF benchmark: %s\n",error.what());}
+      catch (const nksim_mujoco::engine_errors::Failure&) {std::fprintf(stderr,"SDF benchmark: MuJoCo failed\n");}
+    return EXIT_FAILURE;
+}
