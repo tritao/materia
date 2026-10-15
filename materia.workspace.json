@@ -11,7 +11,7 @@
 		{ "path": "humankit/sim/tests/haxeon.json", "name": "humankit-sim", "tags": ["mujoco"] },
 		{ "path": "machinekit/tests/haxeon.json", "name": "machinekit", "tags": ["cadkit"], "shards": 4 },
 		{ "path": "machinekit/examples/cabinet-assembly/haxeon.json", "name": "cabinet-assembly", "tags": ["cadkit"] },
-		{ "path": "machinekit/tests/cabinet-placement/haxeon.json", "name": "cabinet-placement", "tags": ["cadkit", "mujoco"] },
+		{ "path": "machinekit/tests/cabinet-placement/haxeon.json", "name": "cabinet-placement", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "manufacturingkit/tests/haxeon.json", "name": "manufacturingkit" },
 		{ "path": "motionkit/tests/haxeon.json", "name": "motionkit", "shards": 4 },
 		{ "path": "motionkit/tests/planner/haxeon.json", "name": "motionkit-planner" },

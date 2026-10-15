@@ -22,6 +22,8 @@ typedef PlacementVerificationResult = {
 	var linearSpeedMps:Float;
 	var angularSpeedRadps:Float;
 	var stableSeconds:Float;
+	/** Released and within motion limits, independently of mounting pose error. */
+	var motionStableSeconds:Float;
 }
 
 /** Fresh physics observations must remain within seating limits after release. */
@@ -32,13 +34,14 @@ class PlacementVerificationSkill implements Skill {
 	final lifecycle = new SkillLifecycle();
 	var previous:Null<PlacementMeasurement>;
 	var stable = 0.0;
+	var motionStable = 0.0;
 	public var measured(default, null):Null<PlacementVerificationResult>;
 
 	public function new(check:SceneArtifactPlacementCheck, observe:Void->PlacementMeasurement,
 			accepted:PlacementVerificationResult->Void) {
 		this.check = check; this.observe = observe; this.accepted = accepted;
 	}
-	public function start():Void {previous = null; stable = 0; measured = null; lifecycle.begin();}
+	public function start():Void {previous = null; stable = 0; motionStable = 0; measured = null; lifecycle.begin();}
 	public function cancel():Void lifecycle.cancel();
 	public function status():SkillStatus return lifecycle.status();
 	public function result():Null<SkillResult> return lifecycle.result();
@@ -46,7 +49,7 @@ class PlacementVerificationSkill implements Skill {
 	public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
 		if (!lifecycle.isRunning()) return status();
 		var now = observe();
-		if (!finite(now)) {stable = 0; previous = null; return status();}
+		if (!finite(now)) {stable = 0; motionStable = 0; previous = null; measured = null; return status();}
 		var prior = previous;
 		if (prior != null && now.time <= prior.time) return status();
 		previous = {time: now.time, position: now.position.copy(), rotation: now.rotation.copy(),
@@ -54,16 +57,17 @@ class PlacementVerificationSkill implements Skill {
 		if (prior == null) return status();
 		var dt = now.time - prior.time;
 		if (!Math.isFinite(durationSeconds) || durationSeconds <= 0 || dt > durationSeconds * 1.5 + 1e-9) {
-			stable = 0; return status();
+			stable = 0; motionStable = 0; measured = null; return status();
 		}
 		var positionError = distance(now.position, now.targetPosition), angleError = angle(now.rotation, now.targetRotation);
 		var linearSpeed = distance(now.position, prior.position) / dt, angularSpeed = angle(now.rotation, prior.rotation) / dt;
-		var seated = now.released && prior.released && positionError <= check.positionTolerance && angleError <= check.angleTolerance &&
-			distance(prior.position, prior.targetPosition) <= check.positionTolerance && angle(prior.rotation, prior.targetRotation) <= check.angleTolerance &&
-			linearSpeed <= check.maxLinearSpeed && angularSpeed <= check.maxAngularSpeed;
+		var settled = now.released && prior.released && linearSpeed <= check.maxLinearSpeed && angularSpeed <= check.maxAngularSpeed;
+		motionStable = settled ? motionStable + dt : 0;
+		var seated = settled && positionError <= check.positionTolerance && angleError <= check.angleTolerance &&
+			distance(prior.position, prior.targetPosition) <= check.positionTolerance && angle(prior.rotation, prior.targetRotation) <= check.angleTolerance;
 		stable = seated ? stable + dt : 0;
 		var result:PlacementVerificationResult = {positionErrorM: positionError, angleErrorRad: angleError, linearSpeedMps: linearSpeed,
-			angularSpeedRadps: angularSpeed, stableSeconds: stable};
+			angularSpeedRadps: angularSpeed, stableSeconds: stable, motionStableSeconds: motionStable};
 		measured = result;
 		if (stable >= check.settleSeconds) {accepted(result); lifecycle.succeed("Released part is seated and stable");}
 		return status();
@@ -74,6 +78,10 @@ class PlacementVerificationSkill implements Skill {
 		for (v in [m.position, m.targetPosition]) if (v == null || v.length != 3) return false;
 		for (v in [m.rotation, m.targetRotation]) if (v == null || v.length != 4) return false;
 		for (v in [m.position, m.rotation, m.targetPosition, m.targetRotation]) for (value in v) if (!Math.isFinite(value)) return false;
+		for (q in [m.rotation,m.targetRotation]) {
+			var norm = 0.0; for (value in q) norm += value*value;
+			if (!Math.isFinite(norm) || norm <= 0) return false;
+		}
 		return true;
 	}
 	static function distance(a:Array<Float>, b:Array<Float>):Float {

@@ -436,11 +436,24 @@ typedef SceneArtifactMissionStep = {
 
 typedef SceneArtifactContactSeat = {
 	var part:SceneArtifactPlace;
+	/** Independent measured seat datum; defaults to the approach step's target. */
+	@:optional var target:SceneArtifactPlace;
+	@:optional var recovery:SceneArtifactSeatingRecovery;
 	var searchDistance:Float;
+	/** Additional slow descent below the nominal tool goal; release still requires measured seating. */
+	@:optional var overtravel:Float;
 	var searchSpeed:Float;
 	var minimumSupportForceN:Float;
 	var positionTolerance:Float;
 	var angleTolerance:Float;
+}
+
+typedef SceneArtifactSeatingRecovery = {
+	var maxAttempts:Int;
+	var clearance:Float;
+	var maxTranslation:Float;
+	var maxAngle:Float;
+	var maxAngularSpeed:Float;
 }
 
 typedef SceneArtifactContactLimits = {
@@ -717,8 +730,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v33 requires consumers to enforce authored contact limits rather than ignoring them. */
-	public static inline var VERSION:Int = 33;
+	/** v34 requires consumers to honor independent seating datums and bounded recovery. */
+	public static inline var VERSION:Int = 34;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1629,11 +1642,24 @@ class SceneArtifact {
 				var seat:SceneArtifactContactSeat = cast step.contactSeat;
 				if (step.kind != "place" || step.contactLimits == null || !exists(seat.part))
 					fail('step $index needs guarded placement and an existing seating connector');
+				if (seat.target != null && !exists(seat.target)) fail('step $index needs an existing measured seat datum');
 				for (value in [seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN, seat.positionTolerance, seat.angleTolerance])
 					if (!finite(value) || value <= 0) fail('step $index needs finite positive seating search parameters');
+				if (seat.overtravel != null && (!finite(seat.overtravel) || seat.overtravel < 0 || seat.overtravel >= seat.searchDistance))
+					fail('step $index needs bounded nonnegative seating overtravel');
 				if (step.approachDistance == null || seat.searchDistance >= step.approachDistance ||
 					step.contactSpeed == null || seat.searchSpeed > step.contactSpeed || step.timeoutSeconds == null)
 					fail('step $index needs a bounded slow seating search inside its timed approach');
+				if (seat.recovery != null) {
+					var recovery:SceneArtifactSeatingRecovery = cast seat.recovery;
+					var approach:Float = cast step.approachDistance;
+					if (recovery.maxAttempts < 1 || recovery.maxAttempts > 5) fail('step $index needs one to five recovery attempts');
+					for (value in [recovery.clearance, recovery.maxTranslation, recovery.maxAngle, recovery.maxAngularSpeed])
+						if (!finite(value) || value <= 0) fail('step $index needs finite positive recovery bounds');
+					if (recovery.clearance <= seat.searchDistance || recovery.clearance >= approach ||
+						recovery.maxTranslation >= approach || recovery.maxAngle > Math.PI)
+						fail('step $index recovery must remain inside its approach envelope');
+				}
 			}
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
@@ -2155,11 +2181,23 @@ class SceneArtifact {
 			var placement:Dynamic = Reflect.field(raw, "placement");
 			var contactLimits:Dynamic = Reflect.field(raw, "contactLimits");
 			var contactSeat:Dynamic = Reflect.field(raw, "contactSeat");
-			if (contactSeat != null) step.contactSeat = {
-				part: place(Reflect.field(contactSeat, "part")), searchDistance: number(contactSeat, "searchDistance"),
-				searchSpeed: number(contactSeat, "searchSpeed"), minimumSupportForceN: number(contactSeat, "minimumSupportForceN"),
-				positionTolerance: number(contactSeat, "positionTolerance"), angleTolerance: number(contactSeat, "angleTolerance")
-			};
+			if (contactSeat != null) {
+				step.contactSeat = {
+					part: place(Reflect.field(contactSeat, "part")), searchDistance: number(contactSeat, "searchDistance"),
+					searchSpeed: number(contactSeat, "searchSpeed"), minimumSupportForceN: number(contactSeat, "minimumSupportForceN"),
+					positionTolerance: number(contactSeat, "positionTolerance"), angleTolerance: number(contactSeat, "angleTolerance")
+				};
+				var decodedSeat:SceneArtifactContactSeat = cast step.contactSeat;
+				if (Reflect.field(contactSeat, "overtravel") != null) decodedSeat.overtravel = number(contactSeat, "overtravel");
+				if (Reflect.field(contactSeat, "target") != null) decodedSeat.target = place(Reflect.field(contactSeat, "target"));
+				var recovery:Dynamic = Reflect.field(contactSeat, "recovery");
+				if (recovery != null) {
+					var count = number(recovery, "maxAttempts");
+					if (!finite(count) || count != Math.floor(count) || count < 1 || count > 5) throw "Invalid seating recovery attempt count";
+					decodedSeat.recovery = {maxAttempts: Std.int(count), clearance: number(recovery, "clearance"),
+						maxTranslation: number(recovery, "maxTranslation"), maxAngle: number(recovery, "maxAngle"), maxAngularSpeed: number(recovery, "maxAngularSpeed")};
+				}
+			}
 			if (contactLimits != null) step.contactLimits = {
 				maxPairLoadN: number(contactLimits, "maxPairLoadN"), maxNetForceN: number(contactLimits, "maxNetForceN"),
 				maxTorqueNm: number(contactLimits, "maxTorqueNm"), maxObservationAgeSeconds: number(contactLimits, "maxObservationAgeSeconds")

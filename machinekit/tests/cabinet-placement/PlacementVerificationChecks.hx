@@ -25,6 +25,9 @@ class PlacementVerificationChecks {
 		observed.position[0] = 0.001;
 		for (_ in 0...10) sample();
 		if (accepted != 0) throw "A stable misplaced part must not pass";
+		var settled = skill.measured;
+		if (settled == null || settled.motionStableSeconds < 0.25 || settled.stableSeconds != 0)
+			throw "Settled motion must be reported separately from a wrong mounting pose";
 		observed.position[0] = 0;
 		observed.rotation = [0, 0, Math.sin(0.03 / 2), Math.cos(0.03 / 2)];
 		for (_ in 0...10) sample();
@@ -32,9 +35,14 @@ class PlacementVerificationChecks {
 		observed.rotation = [0, 0, 0, 1];
 		sample(1.0);
 		if (accepted != 0) throw "A gap in observations must not count as continuous seating";
+		if (skill.measured != null) throw "A gap must clear the earlier measurement rather than leave stale settling evidence";
 		observed.position[0] = Math.NaN; sample();
 		if (accepted != 0) throw "Invalid measurements must not pass";
+		if (skill.measured != null) throw "Invalid observations must clear earlier measurement evidence";
 		observed.position[0] = 0;
+		observed.rotation = [0,0,0,0]; sample();
+		if (accepted != 0 || skill.measured != null) throw "A zero quaternion must not become seating evidence with an infinite angle";
+		observed.rotation = [0,0,0,1];
 		// Both endpoints lie within the position tolerance, but rapid motion is not settled.
 		for (i in 0...10) {observed.position[0] = i % 2 == 0 ? 0.0004 : -0.0004; sample();}
 		if (accepted != 0) throw "A moving aligned part must not pass";

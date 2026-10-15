@@ -124,10 +124,23 @@ Run the repeatable evaluation from the workspace root:
 ```
 
 The report is written to `machinekit/tests/cabinet-placement/build/evaluation.json`.
+It records the scene schema and whether the complete suite or a named selection
+ran. A new run removes the previous report before evaluation; failed runs do not
+leave an older success report in its place. Workspace test-result caching is
+disabled for this suite because `CABINET_TRIALS` changes its execution scope.
 It records the nominal trial, eight seed-1337 trials with pickup translations up
 to ±0.8 mm, pickup yaw up to ±0.008 rad, and fixture translations up to ±2 mm.
-A separate control deliberately places the module 5 mm off target and must be
-refused. Each successful trial records the observed grasp, elapsed simulation
+A separate control requests a placement 5 mm off target and must be refused.
+With the authored solids it can exceed the placement load limit before final
+verification; the report retains the actual exceeded load, displacement and
+release/grasp state. A separate post-release control applies **3 N laterally for
+one tick** after normal placement. It must settle outside the **0.5 mm** pose
+limit and be refused by final verification, independently of the load guard.
+The verifier records motion-only settling separately from accepted seating, so
+a stationary part at the wrong pose has explicit settling evidence and cannot
+be accepted. Missing, invalid or temporally discontinuous observations clear
+earlier measurement evidence.
+Each successful trial records the observed grasp, elapsed simulation
 time, measured errors/speeds/stable interval and recipe evidence. Input
 translations use millimetres; measurement fields with `M`/`Mps` use SI metres.
 The report explicitly identifies preinstalled fixture/support operations as
@@ -145,12 +158,47 @@ readings. Missing force feedback fails the evaluation rather than becoming zero.
 
 The cell now uses a **60 kPa** regulated supply, **50 mm/s** placement transport,
 and **20 mm/s** approach/retreat. Its final **3 mm** search runs at **2 mm/s**.
+The search endpoint extends **0.5 mm** past the nominal tool goal to accommodate
+grasp and servo deflection. This is a bounded search allowance, not a change to
+the measured mounting datum or its acceptance tolerances. Other placements
+default to zero overtravel; authored overtravel must be smaller than the search
+distance. Missing fixture support still prevents release at the search endpoint.
 `contactSeat` stops the planned search when a coherent physics capture measures
 at least **0.5 N** of upward fixture support and mounting alignment within
 **0.5 mm / 0.02 rad**. The arm holds the measured stop pose, waits for its axes
 to settle, checks support/alignment again, and only then opens the jaws and
 executes a newly checked retreat. Reaching nominal depth alone cannot release
 the part. Final post-release seating verification remains a separate gate.
+
+A placement may use an independent `contactSeat.target` connector for its
+measured seat datum while approaching a coarse `at` frame. The reference cell
+permits **two** alignment reapproaches, with **6 mm** clearance and a total
+corrected tool-goal envelope of **4 mm / 0.05 rad** about the original request.
+Reorientation has a separately programmed **0.03 rad/s** feed bound, including
+corrections with very little translation.
+On fixture support, the search stops before further descent even when the
+module is misaligned. After the arm settles, measured mount frames and the
+current tool pose determine a full rigid-grasp correction. The robot first
+retracts along its approach axis without turning, then aligns above both the
+old and corrected seats, approaches and repeats the slow search. Each leg
+uses the normal checked motion planner; force guards and the mission deadline
+remain active. If an aligned touch unloads while the arm stops, the search may
+continue toward the same absolute endpoint. Its contact-acquisition window
+(twice the full slow-search duration plus two seconds; **5.5 s** in this cell)
+is never extended by these continuations. The report counts them
+separately from alignment corrections. An aligned pose without support at the
+actual search endpoint fails. Excessive corrections, missing measurements and exhausted
+attempts fail while retaining the module. Reports record every attempted
+correction separately from the final release and seating measurements.
+
+This runner uses discrete, measured alignment and reapproach. RobotKit's
+`AxialAdmittance` supplies a bounded one-dimensional force-regulation law.
+MotionKit's `AxialForceRunner` connects it to the existing Cartesian servo owner;
+six-axis tests use a synthetic elastic fixture and exercise feedback, clock and
+command-validity failures. Its position-tracking mode also regulates **2 N**
+against actual MuJoCo pad/wall contacts, including fixture motion and overload
+refusal. Cabinet-mission integration, angular compliance, regrasp recovery and
+hardware execution remain open.
 
 `ContactGuardedSkill` checks loads before starting and at every control tick.
 The reference limits are **60 N** per counterpart body, **8 N** net force,
@@ -169,14 +217,26 @@ the missing-support case must never issue the release sequence. Reports retain
 the actual support-force and pose observations that authorized release, plus
 each step's guarded peak counterpart load and fresh-observation count.
 
-Scene artifacts use **v33** so older consumers cannot silently ignore these
+Additional trials deliberately approach **1.5 mm** off target or with a
+**0.03 rad** heading error. They must execute a measured corrective reapproach
+and pass independent seating verification at the true datum. A **6 mm** offset
+must be refused as outside the recovery envelope while retaining the grasp.
+`CABINET_TRIALS=coarse-approach,rotated-approach` selects named trials for focused
+debugging; omitting it runs the full evaluation.
+
+Scene artifacts use **v34** so older consumers cannot silently ignore these
 execution requirements. Rebuild the editor and regenerate exported `.mtrg`
 artifacts together when upgrading.
 
-The contact-guided evaluation passed all nine intended placements in
-**23.69–23.73 s** of simulated time each, with position errors
-**0.0077–0.0091 mm**. The desktop editor also completed pickup, placement and
-seating verification. These trials use known live poses and simplified rigid
+Generated free workpieces use the same authored collision pieces as assembly
+links, with their CAD centroidal inertia and centre of mass shifted into the
+body frame. Edited mass scales the tensor. Free editor objects without exported
+mass properties use a uniform bounding-box approximation. The previous unit
+inertia fallback and enclosing box for generated preview parts did not model
+their rotational response or bores correctly; results from that earlier model
+are not validation of the corrected bodies.
+
+These trials use known live poses and simplified rigid
 geometry. They do not establish vision accuracy, hardware performance,
 robustness to unknown poses or end-to-end cabinet assembly. Placement still
 rests the module on support tops; it does not install screws. Fastening,
@@ -194,8 +254,8 @@ adapter preserves these same authored pieces for independent fixtures.
 
 ## Next experiment
 
-Extend the support-triggered stop with compliant alignment/insertion and bounded
-recovery from a failed seat. Introduce perception error separately from physical pose variation.
+Add compliant alignment/insertion and bounded regrasp recovery to the measured
+reapproach baseline. Introduce perception error separately from physical pose variation.
 Use this deterministic baseline and its acceptance check to compare a learned
 recovery skill under uniform versus success-guided task sampling. Add fastening
 only once seating succeeds over a substantially larger variation range.

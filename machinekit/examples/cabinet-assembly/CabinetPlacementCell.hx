@@ -36,6 +36,8 @@ class CabinetPlacementCell extends MachineAssembly {
 			AssemblyFrames.translation(fixtureDx, -500 + fixtureDy, TABLE_Z - 20));
 		addComponent("backplate", product.plate, AssemblyFrames.translation(fixtureDx, -500 + fixtureDy, TABLE_Z));
 		product.plate.target("controller-miss", -85, 65, 13);
+		product.plate.target("controller-coarse", -88.5, 65, 13);
+		product.plate.target("controller-outside", -84, 65, 13);
 		if (supportsInstalled) for (i in 1...3) {
 			var entry = product.member('controller-support$i');
 			addComponent(entry.id, entry.component);
@@ -70,7 +72,9 @@ class CabinetPlacementCell extends MachineAssembly {
 		for (step in scene.mission.steps) step.contactLimits = {maxPairLoadN: MAX_PAIR_LOAD_N, maxNetForceN: 8.0,
 			maxTorqueNm: 0.5, maxObservationAgeSeconds: 0.03};
 		scene.mission.steps[1].contactSeat = {part: {occurrence: "controller", connector: "mount"}, searchDistance: 0.003,
-			searchSpeed: 0.002, minimumSupportForceN: 0.5, positionTolerance: 0.0005, angleTolerance: 0.02};
+			overtravel: 0.0005,
+			searchSpeed: 0.002, minimumSupportForceN: 0.5, positionTolerance: 0.0005, angleTolerance: 0.02,
+			recovery: {maxAttempts: 2, clearance: 0.006, maxTranslation: 0.004, maxAngle: 0.05, maxAngularSpeed: 0.03}};
 		return scene;
 	}
 	public static function preview():Bytes return SceneArtifact.encode(scene());

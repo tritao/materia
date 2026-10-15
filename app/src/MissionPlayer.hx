@@ -1654,9 +1654,16 @@ class MissionPlayer implements SessionMember {
           var bounds:materia.project.SceneArtifact.SceneArtifactContactLimits = cast step.contactLimits;
           if (bounds == null) throw "Contact seating needs authored load limits";
           if (seat.part.occurrence != carried.occurrence) throw "Contact seating must observe the actual carried part";
-          var guided = new motionkit.robot.ContactPlaceRunner(placeRunner, () -> seatingContact(seat, at), simulation.simulationTime,
+          var policy:Null<motionkit.robot.SeatingRecoveryPolicy> = null;
+          if (seat.recovery != null) {
+            var recovery:materia.project.SceneArtifact.SceneArtifactSeatingRecovery = cast seat.recovery;
+            policy = new motionkit.robot.SeatingRecoveryPolicy(recovery.maxAttempts, recovery.clearance, recovery.maxTranslation, recovery.maxAngle, recovery.maxAngularSpeed);
+          }
+          var measuredTarget:SceneArtifactPlace = seat.target == null ? at : seat.target;
+          var overtravel:Float = seat.overtravel == null ? 0.0 : cast seat.overtravel;
+          var guided = new motionkit.robot.ContactPlaceRunner(placeRunner, () -> seatingContact(seat, measuredTarget), simulation.simulationTime,
             new motionkit.robot.ContactSeatParameters(seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN,
-              seat.positionTolerance, seat.angleTolerance, bounds.maxObservationAgeSeconds));
+              seat.positionTolerance, seat.angleTolerance, bounds.maxObservationAgeSeconds, policy, overtravel));
           contactSeats.set(stepIndex, guided); placementRunner = guided;
         }
         return withTimeout(step, guardContact(step, HandlePart.place(placementRunner, localization,
@@ -1711,6 +1718,13 @@ class MissionPlayer implements SessionMember {
             qx: connector.qx, qy: connector.qy, qz: connector.qz, qw: connector.qw});
       }
       var actual = connectorPose(part, seat.part), desired = connectorPose(fixture, target);
+      var localized = localization.state();
+      if (localized == null || localized.referenceFrame != FRAME || localized.bodyFrame != robot.rootLink ||
+          (switch localized.quality {case robotkit.localization.LocalizationQuality.Invalid: true; case _: false;}))
+        throw "Contact feedback: seating needs a valid localized handling frame";
+      var baseFromWorld = Transform3.fromPose2(localized.pose).inverse();
+      function mount(frame:AssemblyFrame):Transform3 return baseFromWorld.compose(new Transform3(new Vec3(frame.x, frame.y, frame.z),
+        new Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
       var qa = new Quat(actual.qx, actual.qy, actual.qz, actual.qw), qb = new Quat(desired.qx, desired.qy, desired.qz, desired.qw);
       var error = Math.sqrt(Math.pow(actual.x-desired.x, 2)+Math.pow(actual.y-desired.y, 2)+Math.pow(actual.z-desired.z, 2));
       var normal = qb.rotate(new Vec3(0, 1, 0)), body = part.nativeBody(), support = fixture.nativeBody();
@@ -1723,7 +1737,8 @@ class MissionPlayer implements SessionMember {
         else supportForce += normal.x*load.forceX + normal.y*load.forceY + normal.z*load.forceZ;
       }
       var observed:motionkit.robot.ContactPlaceRunner.SeatingContactObservation = {timeSeconds: frame.simulationTime(), available: available,
-        positionErrorM: error, angleErrorRad: qa.angularDistance(qb), supportForceN: supportForce};
+        positionErrorM: error, angleErrorRad: qa.angularDistance(qb), supportForceN: supportForce,
+        actualMount: mount(actual), targetMount: mount(desired)};
       frame.dispose(); return observed;
     } catch (error:Dynamic) {frame.dispose(); throw error;}
   }

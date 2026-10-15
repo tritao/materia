@@ -10,33 +10,51 @@ import AssemblyRecipe.AssemblyRun;
 import app.MissionAlarmCode;
 import app.MissionAlarmClassifier;
 
-typedef PlacementTrial = {name:String, dx:Float, dy:Float, yaw:Float, fixtureDx:Float, fixtureDy:Float, miss:Bool, forceTrip:Bool, missingSupport:Bool};
+typedef PlacementTrial = {name:String, dx:Float, dy:Float, yaw:Float, fixtureDx:Float, fixtureDy:Float, miss:Bool, forceTrip:Bool, missingSupport:Bool, postReleaseShift:Bool, recoveryOffsetMm:Float, recoveryYawRad:Float};
 
 /** Exercises the same mission and contact gripper used by the desktop editor. */
 class CabinetPlacementTests {
 	public static function main():Void {
+		var args = Sys.args(), reportPath = args.length > 0 ? args[0] : "build/evaluation.json";
+		// A failed run must not leave an older passing report as its apparent result.
+		if (FileSystem.exists(reportPath)) FileSystem.deleteFile(reportPath);
 		DrilledCollisionChecks.run();
 		PlacementVerificationChecks.run();
 		CabinetContactConfigChecks.run();
+		SeatingRecoveryChecks.run();
+		Sys.stdout().flush();
 		if (MissionAlarmClassifier.classify({kind: "pick"}, "Contact limit: overload", false) != MissionAlarmCode.ContactOverload ||
 			MissionAlarmClassifier.classify({kind: "place"}, "Contact feedback: unavailable", false) != MissionAlarmCode.ContactFeedbackFailure ||
+			MissionAlarmClassifier.classify({kind: "verifyPlacement"}, "verifyPlacement timed out", false) != MissionAlarmCode.SeatingFailure ||
+			MissionAlarmClassifier.classify({kind: "verifyPlacement"}, "Contact limit: overload", false) != MissionAlarmCode.ContactOverload ||
+			MissionAlarmClassifier.classify({kind: "place"}, "Seating contact acquisition did not settle", false) != MissionAlarmCode.SeatingFailure ||
 			MissionAlarmClassifier.classify({kind: "place"}, "Contact limit: overload", true) != MissionAlarmCode.EmergencyStop)
 			throw "Contact faults must retain their own alarms without masking emergency stops";
-		var trials:Array<PlacementTrial> = [{name: "nominal", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false}];
+		var trials:Array<PlacementTrial> = [{name: "nominal", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0}];
 		var seed = 1337;
 		function random():Float {seed = (seed * 1664525 + 1013904223) & 0x7fffffff; return seed / 2147483647.0 * 2 - 1;}
 		for (i in 0...8) trials.push({name: 'seed-1337-$i', dx: random() * 0.8, dy: random() * 0.8, yaw: random() * 0.008,
-			fixtureDx: random() * 2, fixtureDy: random() * 2, miss: false, forceTrip: false, missingSupport: false});
-		trials.push({name: "mis-seated", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: true, forceTrip: false, missingSupport: false});
-		trials.push({name: "force-trip", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: true, missingSupport: false});
-		trials.push({name: "missing-support", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: true});
+			fixtureDx: random() * 2, fixtureDy: random() * 2, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0});
+		trials.push({name: "mis-seated", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: true, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0});
+		trials.push({name: "force-trip", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: true, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0});
+		trials.push({name: "missing-support", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: true, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0});
+		trials.push({name: "coarse-approach", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 1.5, recoveryYawRad: 0});
+		trials.push({name: "outside-recovery", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 6, recoveryYawRad: 0});
+		trials.push({name: "rotated-approach", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: false, recoveryOffsetMm: 0, recoveryYawRad: 0.03});
+		trials.push({name: "post-release-disturbance", dx: 0, dy: 0, yaw: 0, fixtureDx: 0, fixtureDy: 0, miss: false, forceTrip: false, missingSupport: false, postReleaseShift: true, recoveryOffsetMm: 0, recoveryYawRad: 0});
+		var selection = Sys.getEnv("CABINET_TRIALS");
+		if (selection != null) {
+			var names = selection.split(",");
+			for (name in names) if ([for (trial in trials) if (trial.name == name) trial].length != 1) throw 'Unknown cabinet trial: $name';
+			trials = [for (trial in trials) if (names.indexOf(trial.name) >= 0) trial];
+		}
 		var results:Array<Dynamic> = [];
 		for (trial in trials) {results.push(runTrial(trial)); Sys.stdout().flush();}
-		var args = Sys.args();
-		File.saveContent(args.length > 0 ? args[0] : "build/evaluation.json", Json.stringify({version: 1, seed: 1337, backend: "MuJoCo",
+		File.saveContent(reportPath, Json.stringify({version: 1, sceneSchemaVersion: SceneArtifact.VERSION, completeSuite: selection == null,
+			selectedTrials: [for (trial in trials) trial.name], seed: 1337, backend: "MuJoCo",
 			inputLengthUnit: "mm", angleUnit: "rad", startingSetup: ["fixture-backplate", "supports-controller"],
 			trials: results}, null, "\t") + "\n");
-		Sys.println("Controller placement: nine contact-seated trials passed; mis-seating, overload and missing support refused.");
+		Sys.println('Controller placement: ${results.length} trials passed their expected acceptance or refusal gates.');
 	}
 
 	static function runTrial(trial:PlacementTrial):Dynamic {
@@ -45,6 +63,12 @@ class CabinetPlacementTests {
 		var authored = scene.mission;
 		if (authored == null) throw "Placement cell has no authored mission";
 		if (trial.miss) authored.steps[1].at = {occurrence: "backplate", connector: "controller-miss"};
+		if (trial.recoveryOffsetMm > 0 || trial.recoveryYawRad != 0) {
+			if (trial.recoveryOffsetMm > 0) authored.steps[1].at = {occurrence: "backplate", connector: trial.recoveryOffsetMm > 4 ? "controller-outside" : "controller-coarse"};
+			var seat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast authored.steps[1].contactSeat;
+			seat.target = {occurrence: "backplate", connector: "controller"};
+			authored.steps[1].yaw = trial.recoveryYawRad;
+		}
 		var generated = new ProjectArtifactLoader().load(SceneArtifact.encode(scene));
 		for (object in generated.objects) if (object.id == "project:controller") object.dynamicBody = true;
 		var manifest = FileSystem.fullPath("../../examples/cabinet-assembly/placement.project.json");
@@ -57,12 +81,28 @@ class CabinetPlacementTests {
 			if (mission == null) throw "Placement cell has no mission";
 			var physics = simulation.activeSession(), controller = simulation.environmentObject("project:controller");
 			if (physics == null || controller == null) throw "Contact evaluation needs the actual simulated controller body";
+			if (trial.name == "nominal") {
+				var centre = session.assemblyPreviewCenter("controller");
+				if (centre == null) throw "Free controller gauge needs its actual body origin";
+				var frame = physics.capture(), pose = frame.objectPose(controller); frame.dispose();
+				var q = new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
+				for (shift in [0.0, 0.002]) {
+					var point = q.rotate(new robotkit.spatial.Vec3(-0.04+shift-centre[0]*scene.metresPerUnit,
+						-centre[1]*scene.metresPerUnit, 0.0015-centre[2]*scene.metresPerUnit));
+					var hit = controller.overlapsVolume(new nativekit.sim.SimPose(pose.x+point.x, pose.y+point.y, pose.z+point.z,
+						q.x, q.y, q.z, q.w), [0.0005, 0.0005, 0.0005]);
+					if (hit != (shift > 0)) throw 'Free controller bore gauge: shift=$shift hit=$hit centre=${Json.stringify(centre)} pieces=${controller.shape.convexPieceCounts().length}';
+				}
+			}
 			var trace = new CabinetContactTrace();
 			var ticks = 0, grasped = false, disturbed = false;
 			while (!mission.finished && mission.failure == null && ticks < 20000) {
 				simulation.step(); ticks++;
 				if (simulation.heldObjectIds().indexOf("project:controller") >= 0) grasped = true;
-				if (ticks % 5 == 0) trace.sample(physics, controller, mission.stepIndex);
+				if (ticks % 5 == 0) {
+					var guided = mission.contactSeats.get(1);
+					trace.sample(physics, controller, mission.stepIndex, guided == null ? "" : guided.phaseName());
+				}
 				if (trial.forceTrip && !disturbed && mission.stepIndex == 1) {
 					var frame = physics.capture(), x = frame.objectPose(controller).x;
 					frame.dispose();
@@ -72,8 +112,23 @@ class CabinetPlacementTests {
 						disturbed = true;
 					}
 				}
+				if (trial.postReleaseShift && !disturbed && mission.stepIndex == 2 &&
+					simulation.heldObjectIds().indexOf("project:controller") < 0) {
+					physics.applyWrench(controller,new nativekit.sim.SimWrench(0,3,0,0,0,0));
+					disturbed = true;
+				}
 			}
 			trace.sample(physics, controller, mission.stepIndex);
+			if (trial.recoveryOffsetMm > 4) {
+				if (mission.finished || mission.failure == null || mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.stepIndex != 1 ||
+					mission.failure.indexOf("original-goal envelope") < 0 || !grasped || mission.verifiedPlacements.exists("controller"))
+					throw "An excessive alignment correction must fail before release";
+				for (_ in 0...10) simulation.step();
+				if (simulation.heldObjectIds().indexOf("project:controller") < 0) throw "An excessive correction must retain the module";
+				Sys.println("outside-recovery: refused excessive correction and retained the module");
+				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, retainedGrasp: true, contactTrace: trace.report()};
+				simulation.dispose(); session.dispose(); return result;
+			}
 			if (trial.missingSupport) {
 				if (mission.finished || mission.failure == null || mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.stepIndex != 1 ||
 					!grasped || mission.verifiedPlacements.exists("controller")) throw "Missing supports must prevent release and acceptance";
@@ -101,8 +156,26 @@ class CabinetPlacementTests {
 				simulation.dispose(); session.dispose(); return result;
 			}
 			if (trial.miss) {
-				if (mission.finished || mission.failure == null || mission.stepIndex != 2 || mission.verifiedPlacements.exists("controller"))
-					throw "Mis-seated controller must time out without acceptance";
+				if (mission.stepIndex == 1 && mission.alarmCode == MissionAlarmCode.ContactOverload) {
+					var guard = mission.contactGuards.get(1);
+					var seat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast authored.steps[1].contactSeat;
+					var actual = @:privateAccess mission.seatingContact(seat,{occurrence:"backplate",connector:"controller"});
+					if (mission.finished || mission.failure == null || mission.verifiedPlacements.exists("controller") || !grasped ||
+						guard == null || guard.lastObservation == null || !actual.available || actual.positionErrorM <= 0.0005)
+						throw "The 5 mm control needs an actual displaced part and a measured load refusal";
+					var load = guard.lastObservation;
+					if (load.largestPairLoadN <= CabinetPlacementCell.MAX_PAIR_LOAD_N && load.netForceN <= 8 && load.torqueNm <= 0.5)
+						throw "The wrong placement's refusal must follow an actual exceeded process limit";
+					Sys.println("mis-seated: measured overload refused the 5 mm placement before final verification");
+					var guided = mission.contactSeats.get(1);
+					var result:Dynamic = {input:trial,accepted:false,failure:mission.failure,alarmCode:mission.alarmCode,
+						measuredPose:actual,overload:load,retainedGrasp:simulation.heldObjectIds().indexOf("project:controller") >= 0,
+						releaseAuthorized:guided != null && guided.measuredSeat != null,contactTrace:trace.report()};
+					simulation.dispose();session.dispose();return result;
+				}
+				if (mission.finished || mission.failure == null || mission.stepIndex != 2 || mission.verifiedPlacements.exists("controller") ||
+					mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.failure.indexOf("timed out") < 0)
+					throw 'Mis-seated controller must time out without acceptance: step=${mission.stepIndex} finished=${mission.finished} failure=${mission.failure}';
 				var verification = mission.placementVerification;
 				var measured = verification == null ? null : verification.measured;
 				if (!grasped || measured == null || measured.positionErrorM <= 0.0005)
@@ -112,9 +185,43 @@ class CabinetPlacementTests {
 					seconds: ticks * simulation.timestep, graspObserved: grasped, contactTrace: trace.report()};
 				simulation.dispose(); session.dispose(); return result;
 			}
+			if (trial.postReleaseShift) {
+				var verifier = mission.placementVerification, measured = verifier == null ? null : verifier.measured;
+				var check:materia.project.SceneArtifact.SceneArtifactPlacementCheck = cast authored.steps[2].placement;
+				if (check == null) throw "Post-release disturbance requires authored verification limits";
+				if (!disturbed || !grasped || mission.finished || mission.failure == null || mission.stepIndex != 2 ||
+					mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.failure.indexOf("timed out") < 0 ||
+					mission.verifiedPlacements.exists("controller") || measured == null || measured.positionErrorM <= 0.0005 ||
+					measured.linearSpeedMps > check.maxLinearSpeed || measured.angularSpeedRadps > check.maxAngularSpeed ||
+					measured.motionStableSeconds < check.settleSeconds)
+					throw 'Post-release verification must refuse the settled disturbed part: step=${mission.stepIndex} alarm=${mission.alarmCode} failure=${mission.failure} measured=${Json.stringify(measured)}';
+				var part = [for (entry in scene.parts) if (entry.id == "controller") entry][0];
+				if (part.physicalMassKg == null) throw "Disturbed seating needs exported controller mass";
+				var mass:Float = cast part.physicalMassKg;
+				trace.verifySupport(mass*9.81);
+				Sys.println('post-release-disturbance: refused settled displacement of ${measured.positionErrorM*1000} mm');
+				var result:Dynamic = {input:trial,accepted:false,failure:mission.failure,measured:measured,
+					disturbanceForceN:[0,3,0],disturbanceDurationSeconds:simulation.timestep,contactTrace:trace.report()};
+				simulation.dispose();session.dispose();return result;
+			}
 			if (mission.failure != null) {
 				var guard = mission.contactGuards.get(mission.stepIndex);
 				if (guard != null) Sys.println('Last contact observation: ${Json.stringify(guard.lastObservation)}');
+				var guided = mission.contactSeats.get(1);
+				var frame = physics.capture(), body = controller.nativeBody(), contacts:Array<Dynamic> = [];
+				for (i in 0...frame.contactCount()) {
+					var contact = frame.contactAt(i);
+					if (!contact.active || (contact.bodyA != body && contact.bodyB != body)) continue;
+					var load = contact.wrenchOn(body);
+					contacts.push({other: Std.string(contact.bodyA == body ? contact.bodyB : contact.bodyA),
+						partA: contact.partA, partB: contact.partB, distance: contact.distance,
+						position: [contact.x, contact.y, contact.z], normal: [contact.normalX, contact.normalY, contact.normalZ],
+						force: load == null ? null : [load.forceX, load.forceY, load.forceZ]});
+				}
+				frame.dispose();
+				File.saveContent('build/failure-${trial.name}.json', Json.stringify({failure: mission.failure,
+					recoveries: guided == null ? [] : guided.recoveries, searchResumptions: guided == null ? 0 : guided.searchResumptions,
+					contactTrace: trace.report(), contacts: contacts}, null, "\t"));
 				throw '${trial.name} failed at ${mission.stepIndex}: ${mission.failure}';
 			}
 			if (!mission.finished) throw 'Placement timed out at ${mission.stepIndex}';
@@ -133,7 +240,15 @@ class CabinetPlacementTests {
 			trace.verifySupport(part.physicalMassKg * 9.81);
 			var guided = mission.contactSeats.get(1);
 			if (guided == null || guided.measuredSeat == null) throw "Placement release needs a measured fixture contact";
-			var seated = guided.measuredSeat;
+			if (trial.recoveryOffsetMm > 0 && (guided.recoveries.length != 1 || guided.recoveries[0].positionErrorM < 0.001))
+				throw "The biased approach must require an actual measured correction before success";
+			if (trial.recoveryYawRad != 0 && (guided.recoveries.length != 1 || guided.recoveries[0].angleErrorRad < 0.025))
+				throw "The rotated approach must require a measured orientation correction before success";
+			if (guided.recoveries.length > 0) {
+				var copy = guided.recoveries; copy[0].attempt = 999; copy.resize(0);
+				if (guided.recoveries.length != 1 || guided.recoveries[0].attempt != 1) throw "Callers must not mutate recovery evidence or reset the attempt budget";
+			}
+			var seated:motionkit.robot.ContactPlaceRunner.SeatingContactObservation = cast guided.measuredSeat;
 			if (!seated.available || seated.supportForceN < 0.5 || seated.positionErrorM > 0.0005 || seated.angleErrorRad > 0.02)
 				throw "Release must follow measured support and alignment within the authored bounds";
 			// Fixture/support preparation is the declared starting setup; placement evidence is measured physics.
@@ -144,7 +259,8 @@ class CabinetPlacementTests {
 				positionErrorMm: measured.positionErrorM * 1000, angleErrorRad: measured.angleErrorRad}]);
 			Sys.println('${trial.name}: ${measured.positionErrorM * 1000} mm / ${measured.angleErrorRad} rad at ${ticks * simulation.timestep} s');
 			var result:Dynamic = {input: trial, accepted: true, measured: measured, seconds: ticks * simulation.timestep,
-				graspObserved: grasped, contactTrace: trace.report(), contactGuards: guards, seatingContact: seated, recipe: Json.parse(run.report())};
+				graspObserved: grasped, contactTrace: trace.report(), contactGuards: guards, seatingContact: seated,
+				searchResumptions: guided.searchResumptions, recoveryAttempts: guided.recoveries, recipe: Json.parse(run.report())};
 			simulation.dispose(); session.dispose(); return result;
 		} catch (error:Dynamic) {simulation.dispose(); session.dispose(); throw error;}
 	}

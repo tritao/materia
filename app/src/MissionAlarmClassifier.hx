@@ -31,8 +31,9 @@ class MissionAlarmClassifier {
 		if (emergencyStopped) return MissionAlarmCode.EmergencyStop;
 		if (message.indexOf("Contact limit:") >= 0) return MissionAlarmCode.ContactOverload;
 		if (message.indexOf("Contact feedback:") >= 0) return MissionAlarmCode.ContactFeedbackFailure;
-		if (message.indexOf("Seating search") >= 0 || message.indexOf("Seating support") >= 0 || message.indexOf("Seating contact stop") >= 0)
+		if (message.indexOf("Seating search") >= 0 || message.indexOf("Seating support") >= 0 || message.indexOf("Seating contact") >= 0 || message.indexOf("Seating recovery") >= 0)
 			return MissionAlarmCode.SeatingFailure;
+		if (step.kind == "verifyPlacement") return MissionAlarmCode.SeatingFailure;
 		if (step.kind == "waitFor" && step.waitFor != null) {
 			var name = step.waitFor.name;
 			if (StringTools.startsWith(name, "infeed/")) return MissionAlarmCode.EmptyInfeed;
