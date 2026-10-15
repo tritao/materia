@@ -284,6 +284,9 @@ NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_contact(
     nksim_frame frame, uint64_t index, nksim_contact *out_contact NK_INOUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_contact_wrench(
     nksim_frame frame, uint64_t index, nksim_contact_wrench *out_wrench NK_INOUT);
+NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_contact_window(
+    nksim_frame frame, nksim_body body, nksim_body counterpart,
+    nksim_contact_window *out_window NK_INOUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_body_state(
     nksim_frame frame, nksim_body body, nksim_body_state *out_state NK_INOUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_object_pose(

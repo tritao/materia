@@ -53,6 +53,7 @@ class SimulationSpace {
 			options.solverIterations = solver.solverIterations;
 			options.lineSearchIterations = solver.lineSearchIterations;
 			options.frictionImpedanceRatio = solver.frictionImpedanceRatio;
+			options.contactWindows = solver.contactWindows;
 		}
 		var scene = Scene.create();
 		var integrator = options.integrator == null ? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT : options.integrator;

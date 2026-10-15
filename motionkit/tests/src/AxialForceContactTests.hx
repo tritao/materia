@@ -21,10 +21,63 @@ class AxialForceContactTests {
     sys.FileSystem.createDirectory("build");
     var report = "build/contact-force.json";
     if (sys.FileSystem.exists(report)) sys.FileSystem.deleteFile(report);
+    contactWindowChecks();
     var results:Array<Dynamic> = [];
     for (mode in ["velocity-refusal","position","disturbed","missing","overload"]) results.push(exercise(mode));
     sys.io.File.saveContent(report,haxe.Json.stringify({backend:"MuJoCo",lengthUnit:"m",forceUnit:"N",trials:results},null,"\t"));
     Sys.println("MuJoCo force regulation: five physical contact acceptance/refusal cases passed.");
+  }
+  static function contactWindowChecks():Void {
+    var harness = new SimulationHarness(0.01,40,1,{contactWindows:true});
+    var ground = harness.spawnBox([0,0,-0.01],[0.1,0.1,0.01]);
+    var part = harness.spawnBox([0.02,0,0.1],[0.01,0.01,0.01],true,1);
+    var partBody = part.nativeBody(), groundBody = ground.nativeBody();
+    var frame = harness.space.session.capture();
+    if (frame.contactWindowOn(partBody,groundBody) != null) throw "Before stepping, a contact interval must be unavailable";
+    frame.dispose();
+    try {
+      harness.step(); frame = harness.space.session.capture();
+      var empty = frame.contactWindowOn(partBody,groundBody);
+      if (empty == null || empty.substepCount != 40 || empty.impulseZNs != 0 || empty.peakPairLoadN != 0)
+        throw "Free flight must have an available measured zero impulse";
+      frame.dispose();
+      for (_ in 0...100) harness.step();
+      frame = harness.space.session.capture();
+      var held = frame.contactWindowOn(partBody,groundBody);
+      if (held == null || Math.abs(held.durationSeconds-0.01) > 1e-12 || held.endTimeSeconds != frame.simulationTime())
+        throw "The applied contact window must share its captured frame's clock";
+      var pose = frame.objectPose(part), load = held.meanWrenchOn(partBody,[pose.x,pose.y,pose.z]);
+      var reaction = held.meanWrenchOn(groundBody,[pose.x,pose.y,pose.z]);
+      if (Math.abs(load.forceZ-9.81) > 0.02 || Math.abs(load.torqueY) > 1e-5 ||
+          reaction.forceZ != -load.forceZ || held.peakPairLoadN < load.forceZ-1e-8)
+        throw "Measured mean load must balance weight with correct action/reaction and moment translation";
+      part.setMass(2);
+      var massChanged = harness.space.session.capture();
+      var pending = massChanged.contactWindowOn(partBody,groundBody);
+      if (pending == null || pending.impulseZNs != held.impulseZNs)
+        throw "A queued mass change must preserve the last completed tick's capture";
+      massChanged.dispose(); harness.step();
+      for (_ in 0...100) harness.step();
+      var heavier = harness.space.session.capture();
+      var heavierLoad = heavier.contactWindowOn(partBody,groundBody);
+      if (heavierLoad == null || Math.abs(heavierLoad.meanWrenchOn(partBody).forceZ-19.62) > 0.02)
+        throw "Completed ticks must measure the updated body's physical weight";
+      heavier.dispose();
+      harness.teleportObject(part,[0.02,0,0.2]);
+      var changed = harness.space.session.capture();
+      if (changed.contactWindowOn(partBody,groundBody) != null)
+        throw "Editing a body must invalidate the old interval in new captures";
+      changed.dispose();
+      var retained = frame.contactWindowOn(partBody,groundBody);
+      if (retained == null || retained.impulseZNs != held.impulseZNs || empty.impulseZNs != 0)
+        throw "Retained contact windows must not change after later steps or edits";
+      harness.dispose();
+      retained = frame.contactWindowOn(partBody,groundBody);
+      if (retained == null || retained.impulseZNs != held.impulseZNs)
+        throw "Captured interval data must survive its source world's disposal";
+      frame.dispose();
+      Sys.println("Contact windows: typed mean wrench, zero/unavailable, clock, reference point and immutable capture checks passed.");
+    } catch (failure:Dynamic) {frame.dispose(); harness.dispose(); throw failure;}
   }
   static function exercise(mode:String):Dynamic {
     var model = new RobotModel("force-contact-axis");

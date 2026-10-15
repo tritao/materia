@@ -128,6 +128,7 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Contacts and loads captured at the frame's clock, retained after later ticks.
 	 */
 	extern fn nksim_frame_get_contact_count(frame: nksim_frame, out_count: ptr<u64> @out) -> nksim_result;
+	extern fn nksim_frame_get_contact_window(frame: nksim_frame, body: nksim_body, counterpart: nksim_body, out_window: ptr<nksim_contact_window> @inout) -> nksim_result;
 	extern fn nksim_frame_get_contact_wrench(frame: nksim_frame, index: u64, out_wrench: ptr<nksim_contact_wrench> @inout) -> nksim_result;
 	extern fn nksim_frame_get_features(frame: nksim_frame, out_features: ptr<u32> @out) -> nksim_result;
 	extern fn nksim_frame_get_object_pose(frame: nksim_frame, object: nksim_object, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
@@ -351,6 +352,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	extern fn nksim_snapshot_get_contact(snapshot: nksim_snapshot, index: u64, out_contact: ptr<nksim_contact> @inout) -> nksim_result;
 	extern fn nksim_snapshot_get_contact_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
 	/**
+	 * Queries a captured pair, returning impulse on body from counterpart.
+	 * Both distinct nonzero bodies must exist in the captured snapshot.
+	 */
+	extern fn nksim_snapshot_get_contact_window(snapshot: nksim_snapshot, body: nksim_body, counterpart: nksim_body, out_window: ptr<nksim_contact_window> @inout) -> nksim_result;
+	/**
 	 * Uses the same immutable contact index as nksim_snapshot_get_contact.
 	 */
 	extern fn nksim_snapshot_get_contact_wrench(snapshot: nksim_snapshot, index: u64, out_wrench: ptr<nksim_contact_wrench> @inout) -> nksim_result;
@@ -364,13 +370,23 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 */
 	extern fn nksim_world_begin_topology_update(world: nksim_world) -> nksim_result;
 	/**
+	 * Sets friction-to-normal constraint impedance while the world clock is zero.
+	 * ratio must be finite and positive. Requires a backend with elliptic friction
+	 * constraints; other backends/cones return NKSIM_ERROR_UNSUPPORTED. Does not
+	 * change friction coefficients or normal contact compliance.
+	 */
+	extern fn nksim_world_configure_friction_impedance(world: nksim_world, ratio: f64) -> nksim_result;
+	/**
 	 * Configures drive-required integration before the first world step.
 	 */
 	extern fn nksim_world_configure_integration(world: nksim_world, substeps: u32, integrator: u32) -> nksim_result;
-	/** Finite positive friction/normal impedance ratio; elliptic-friction backends only, while world clock is zero. */
-	extern fn nksim_world_configure_friction_impedance(world: nksim_world, ratio: f64) -> nksim_result;
 	extern fn nksim_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
 	extern fn nksim_world_destroy(world: nksim_world) -> void;
+	/**
+	 * Enables opt-in substep contact recording while the world clock is zero.
+	 * Old contact and wrench APIs retain their instantaneous semantics.
+	 */
+	extern fn nksim_world_enable_contact_windows(world: nksim_world, enabled: u32) -> nksim_result;
 	/**
 	 * Commits a staged topology update with one backend rebuild.
 	 */
@@ -510,6 +526,29 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 		 * < contact_filter is ignored.
 		 */
 		surface: nksim_surface @offset(24);
+	}
+	/**
+	 * Solver-applied contact impulse over the last completed world step. Vectors
+	 * are world-aligned and act on body_b. angular_impulse_world_on_b includes
+	 * contact-position cross impulse about the fixed world origin (N m s).
+	 * peak_pair_load is the largest substep sum of individual contact-force
+	 * magnitudes for this body pair, in N. No proximity-only forces are invented.
+	 * available=0 means disabled, unsupported or invalidated by a state edit.
+	 * An available zero impulse is a measured absence of solver-applied contact.
+	 * Recording is opt-in and supported for Euler/implicit-fast integration.
+	 */
+	struct nksim_contact_window @layout(96, 8) {
+		struct_size: u32 @offset(0) @struct_size;
+		available: u32 @offset(4);
+		body_a: nksim_body @offset(8);
+		body_b: nksim_body @offset(12);
+		start_time: f64 @offset(16);
+		end_time: f64 @offset(24);
+		substep_count: u32 @offset(32);
+		reserved0: u32 @offset(36);
+		impulse_on_b: array<f64, 3> @offset(40);
+		angular_impulse_world_on_b: array<f64, 3> @offset(64);
+		peak_pair_load: f64 @offset(88);
 	}
 	/**
 	 * Solver-measured wrench on contact body_b; body_a receives its negative.

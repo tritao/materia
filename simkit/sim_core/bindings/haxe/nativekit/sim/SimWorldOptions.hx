@@ -12,5 +12,7 @@ typedef SimWorldOptions = {
     ?solverIterations:Int,
     ?lineSearchIterations:Int,
     /** Friction/normal impedance ratio; requires an elliptic-friction backend. */
-    ?frictionImpedanceRatio:Float
+    ?frictionImpedanceRatio:Float,
+    /** Opt-in applied contact impulses and substep peak pair loads. */
+    ?contactWindows:Bool
 };

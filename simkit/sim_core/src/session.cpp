@@ -929,9 +929,8 @@ public:
                                        : nksim_world_snapshot(world_, &frame->snapshot);
         if (result != NKSIM_OK) return result;
         frame->clock.struct_size = sizeof(frame->clock);
-        frame->clock.step_index = step_index_;
-        frame->clock.time = simulation_time_;
-        frame->clock.fixed_timestep = fixed_timestep_;
+        const auto clock_result = nksim_snapshot_get_clock(frame->snapshot,&frame->clock);
+        if (clock_result != NKSIM_OK) return clock_result;
         const auto read = read_snapshot(frame->snapshot, frame->bodies);
         if (read != NKSIM_OK) return read;
         for (const auto &[id, object] : objects_) frame->objects.emplace(id, object.part.body);
@@ -1845,6 +1844,12 @@ nksim_result NKSIM_CALL nksim_frame_get_contact(nksim_frame frame, uint64_t inde
 nksim_result NKSIM_CALL nksim_frame_get_contact_wrench(nksim_frame frame, uint64_t index, nksim_contact_wrench *out_wrench) {
     const auto value = nksim::frames().get(frame);
     return value ? nksim_snapshot_get_contact_wrench(value->snapshot, index, out_wrench) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_frame_get_contact_window(nksim_frame frame,
+    nksim_body body, nksim_body counterpart, nksim_contact_window *out_window) {
+    const auto value = nksim::frames().get(frame);
+    return value ? nksim_snapshot_get_contact_window(value->snapshot,body,counterpart,out_window) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 namespace {

@@ -69,6 +69,14 @@ class SimFrame {
         return SimContact.fromNative(value, wrench);
     }
 
+    /** Last-step applied impulse; null means recording unavailable, never measured zero. */
+    public function contactWindowOn(body:nksim_body, counterpart:nksim_body):Null<SimContactWindow> {
+        ensureLive();
+        var value = new nksim_contact_window(); value.set_struct_size(nksim_contact_window.size());
+        SimWorld.check(NativeKitSim.nksim_frame_get_contact_window(owner.borrow(),body,counterpart,value).status,"frame.contactWindowOn");
+        return SimContactWindow.fromNative(value);
+    }
+
     public function objectPose(object:SimObject):SimPose {
         ensureLive();
         var pose = new nksim_pose();

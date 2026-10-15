@@ -591,6 +591,35 @@ nksim_result World::snapshot(std::shared_ptr<Snapshot> &out_snapshot) const {
     // A single backend read keeps contact indices, geometry and loads coherent.
     const auto status = contact_observations(result->contacts, result->contact_wrenches);
     if (status != NKSIM_OK) return status;
+    BackendContactInterval interval;
+    const auto interval_status = backend->read_contact_interval(interval);
+    if (interval_status != NKSIM_OK) return interval_status;
+    if (interval.available) {
+        if (!finite_positive(interval.duration) || interval.substeps == 0 || interval.duration > clock.time+1e-9)
+            return NKSIM_ERROR_BACKEND;
+        result->contact_window_available = true;
+        result->contact_window_duration = interval.duration;
+        result->contact_window_substeps = interval.substeps;
+        std::unordered_map<std::uint64_t,nksim_body> handles;
+        bodies.for_each([&](nksim_body handle,const Body& body) {handles.emplace(body.backend_body,handle);});
+        for (const auto& pair : interval.pairs) {
+            const auto a = handles.find(pair.body_a), b = handles.find(pair.body_b);
+            if (a == handles.end() || b == handles.end()) return NKSIM_ERROR_BACKEND;
+            nksim_contact_window window{};
+            window.struct_size = sizeof(window); window.available = 1;
+            window.body_a = a->second; window.body_b = b->second;
+            window.start_time = clock.time-interval.duration; window.end_time = clock.time;
+            window.substep_count = interval.substeps; window.peak_pair_load = pair.peak_pair_load;
+            if (!std::isfinite(pair.peak_pair_load) || pair.peak_pair_load < 0) return NKSIM_ERROR_BACKEND;
+            for (int axis = 0; axis < 3; ++axis) {
+                if (!std::isfinite(pair.impulse_on_b[axis]) || !std::isfinite(pair.angular_impulse_world_on_b[axis]))
+                    return NKSIM_ERROR_BACKEND;
+                window.impulse_on_b[axis] = pair.impulse_on_b[axis];
+                window.angular_impulse_world_on_b[axis] = pair.angular_impulse_world_on_b[axis];
+            }
+            result->contact_windows.push_back(window);
+        }
+    }
     out_snapshot = std::move(result);
     return NKSIM_OK;
 }
@@ -1073,6 +1102,7 @@ nksim_result World::reset_body(nksim_body body) {
 nksim_result World::reset() {
     if (!owns_thread())
         return NKSIM_ERROR_WRONG_THREAD;
+    backend->invalidate_contact_interval();
     nksim_result result = NKSIM_OK;
     bodies.for_each([&](nksim_body, Body &body) {
         if (result != NKSIM_OK)
@@ -1343,6 +1373,13 @@ nksim_result nksim::World::configure_friction_impedance(double ratio) {
     return backend->configure_friction_impedance(ratio);
 }
 
+nksim_result nksim::World::enable_contact_windows(std::uint32_t enabled) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    if (enabled > 1) return NKSIM_ERROR_INVALID_ARGUMENT;
+    return backend->enable_contact_windows(enabled != 0);
+}
+
 extern "C" {
 
 nksim_result NKSIM_CALL nksim_world_create(const nksim_world_desc *desc,
@@ -1373,6 +1410,11 @@ nksim_result NKSIM_CALL nksim_world_configure_integration(nksim_world world,
 nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world world, double ratio) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_friction_impedance(ratio) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_enable_contact_windows(nksim_world world, uint32_t enabled) {
+    const auto value = nksim::resolve_world(world);
+    return value ? value->enable_contact_windows(enabled) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_step(nksim_world world, nksim_step_result *out_result) {

@@ -22,6 +22,9 @@ class SimWorld {
         check(NativeKitSim.nksim_world_configure_friction_impedance(nativeHandle(),ratio),
             "world.configureFrictionImpedanceRatio");
     }
+    public function enableContactWindows(enabled:Bool):Void {
+        check(NativeKitSim.nksim_world_enable_contact_windows(nativeHandle(),enabled ? 1 : 0),"world.enableContactWindows");
+    }
 
     public function new(scene:Scene, ?options:SimWorldOptions,
             ?nativeOwner:Ownednksim_world) {
@@ -37,6 +40,7 @@ class SimWorld {
         try {
             if (options != null && options.frictionImpedanceRatio != null)
                 configureFrictionImpedanceRatio(options.frictionImpedanceRatio);
+            if (options != null && options.contactWindows == true) enableContactWindows(true);
         } catch (failure:Dynamic) {dispose(); throw failure;}
     }
 

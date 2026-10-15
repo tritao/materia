@@ -75,6 +75,35 @@ nksim_result NKSIM_CALL nksim_snapshot_get_contact_wrench(nksim_snapshot snapsho
     return value ? copy_value(value->contact_wrenches, index, out_wrench) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
+nksim_result NKSIM_CALL nksim_snapshot_get_contact_window(nksim_snapshot snapshot,
+    nksim_body body, nksim_body counterpart, nksim_contact_window *out) {
+    const auto value = nksim::resolve_snapshot(snapshot);
+    if (!value) return NKSIM_ERROR_INVALID_HANDLE;
+    if (!out || !nksim::valid_struct_size(out->struct_size,sizeof(*out)) || !body || !counterpart || body == counterpart)
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto exists = [&](nksim_body handle) {
+        return std::any_of(value->bodies.begin(),value->bodies.end(),[&](const auto& b) {return b.body == handle;});
+    };
+    if (!exists(body) || !exists(counterpart)) return NKSIM_ERROR_INVALID_HANDLE;
+    nksim_contact_window result{}; result.struct_size = sizeof(result);
+    result.body_a = counterpart; result.body_b = body;
+    if (value->contact_window_available) {
+        result.available = 1; result.start_time = value->clock.time-value->contact_window_duration;
+        result.end_time = value->clock.time; result.substep_count = value->contact_window_substeps;
+        for (const auto& pair : value->contact_windows) {
+            if (!((pair.body_a == body && pair.body_b == counterpart) || (pair.body_b == body && pair.body_a == counterpart))) continue;
+            result.peak_pair_load = pair.peak_pair_load;
+            const double sign = pair.body_b == body ? 1 : -1;
+            for (int axis = 0; axis < 3; ++axis) {
+                result.impulse_on_b[axis] = sign*pair.impulse_on_b[axis];
+                result.angular_impulse_world_on_b[axis] = sign*pair.angular_impulse_world_on_b[axis];
+            }
+            break;
+        }
+    }
+    *out = result; return NKSIM_OK;
+}
+
 nksim_result NKSIM_CALL nksim_snapshot_get_body(nksim_snapshot snapshot, uint64_t index,
                                                 nksim_body_state *out_state) {
     const auto value = nksim::resolve_snapshot(snapshot);

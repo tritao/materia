@@ -112,7 +112,7 @@ class ApplicationSimulation {
     // A caller cannot silently mutate the next rebuilt world's profile.
     this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,
       solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
-      frictionImpedanceRatio:solver.frictionImpedanceRatio};
+      frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows};
   }
 
   public function setBackend(value:Int):Bool {

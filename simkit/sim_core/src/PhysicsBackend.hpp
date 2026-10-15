@@ -141,6 +141,18 @@ struct BackendContact {
     std::array<double, 3> torque_on_b{};
 };
 
+struct BackendContactImpulse {
+    std::uint64_t body_a = 0, body_b = 0;
+    std::array<double,3> impulse_on_b{}, angular_impulse_world_on_b{};
+    double peak_pair_load = 0;
+};
+struct BackendContactInterval {
+    bool available = false;
+    double duration = 0;
+    std::uint32_t substeps = 0;
+    std::vector<BackendContactImpulse> pairs;
+};
+
 /** Internal backend contract. It is intentionally not part of the C ABI. */
 class PhysicsBackend {
 public:
@@ -190,6 +202,9 @@ public:
 
     virtual nksim_result configure_integration(std::uint32_t) { return NKSIM_OK; }
     virtual nksim_result configure_friction_impedance(double) { return NKSIM_ERROR_UNSUPPORTED; }
+    virtual nksim_result enable_contact_windows(bool enabled) { return enabled ? NKSIM_ERROR_UNSUPPORTED : NKSIM_OK; }
+    virtual nksim_result read_contact_interval(BackendContactInterval& out) const { out = {}; return NKSIM_OK; }
+    virtual void invalidate_contact_interval() {}
     virtual nksim_result step(double dt, std::uint32_t substeps) = 0;
     virtual nksim_result read_body_states(BackendBodyState *states,
                                           std::uint32_t count) = 0;

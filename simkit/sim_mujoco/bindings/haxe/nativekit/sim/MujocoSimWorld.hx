@@ -19,6 +19,9 @@ class MujocoSimWorld {
     public function configureIntegration(substeps:Int, integrator:Int):Void
         world.configureIntegration(substeps, integrator);
 
+    public function enableContactWindows(enabled:Bool):Void
+        world.enableContactWindows(enabled);
+
     public static function create(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld {
         var desc = SimWorld.makeDescription(scene, options);
         var result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);

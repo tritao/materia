@@ -261,6 +261,10 @@ struct Snapshot {
     std::vector<nksim_joint_state> joints;
     std::vector<nksim_contact> contacts;
     std::vector<nksim_contact_wrench> contact_wrenches;
+    bool contact_window_available = false;
+    double contact_window_duration = 0;
+    std::uint32_t contact_window_substeps = 0;
+    std::vector<nksim_contact_window> contact_windows;
 };
 
 class World {
@@ -278,6 +282,7 @@ public:
     nksim_result end_topology_update();
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result configure_friction_impedance(double ratio);
+    nksim_result enable_contact_windows(std::uint32_t enabled);
     nksim_result step(nksim_step_result *out_result);
     nksim_result apply_forces(const nksim_body_force *forces, std::uint32_t count);
     nksim_result set_joint_targets(const nksim_joint_target *targets, std::uint32_t count);

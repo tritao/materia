@@ -383,6 +383,29 @@ typedef struct nksim_contact_wrench {
     double torque_on_b[3];
 } nksim_contact_wrench;
 
+/** Solver-applied contact impulse over the last completed world step. Vectors
+ * are world-aligned and act on body_b. angular_impulse_world_on_b includes
+ * contact-position cross impulse about the fixed world origin (N m s).
+ * peak_pair_load is the largest substep sum of individual contact-force
+ * magnitudes for this body pair, in N. No proximity-only forces are invented.
+ * available=0 means disabled, unsupported or invalidated by a state edit.
+ * An available zero impulse is a measured absence of solver-applied contact.
+ * Recording is opt-in and supported for Euler/implicit-fast integration.
+ */
+typedef struct nksim_contact_window {
+    uint32_t struct_size NK_STRUCT_SIZE;
+    uint32_t available NK_BOOL32;
+    nksim_body body_a;
+    nksim_body body_b;
+    double start_time;
+    double end_time;
+    uint32_t substep_count;
+    uint32_t reserved0;
+    double impulse_on_b[3];
+    double angular_impulse_world_on_b[3];
+    double peak_pair_load;
+} nksim_contact_window;
+
 enum { NKSIM_SNAPSHOT_PAGE_CAPACITY = 64u };
 
 typedef struct nksim_snapshot_body_page {
@@ -429,6 +452,10 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_integration(
  * change friction coefficients or normal contact compliance. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
     nksim_world world, double ratio);
+/** Enables opt-in substep contact recording while the world clock is zero.
+ * Old contact and wrench APIs retain their instantaneous semantics. */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_enable_contact_windows(
+    nksim_world world, uint32_t enabled NK_BOOL32);
 NKSIM_API nksim_result NKSIM_CALL nksim_world_step(nksim_world world,
                                                    nksim_step_result *out_result NK_INOUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_world_apply_forces(
@@ -580,6 +607,11 @@ NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact(
 /** Uses the same immutable contact index as nksim_snapshot_get_contact. */
 NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact_wrench(
     nksim_snapshot snapshot, uint64_t index, nksim_contact_wrench *out_wrench NK_INOUT);
+/** Queries a captured pair, returning impulse on body from counterpart.
+ * Both distinct nonzero bodies must exist in the captured snapshot. */
+NKSIM_API nksim_result NKSIM_CALL nksim_snapshot_get_contact_window(
+    nksim_snapshot snapshot, nksim_body body, nksim_body counterpart,
+    nksim_contact_window *out_window NK_INOUT);
 
 #ifdef __cplusplus
 }

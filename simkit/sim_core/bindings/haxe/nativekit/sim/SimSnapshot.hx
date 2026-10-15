@@ -54,6 +54,13 @@ class SimSnapshot {
         return BodyState.fromNative(value);
     }
 
+    public function contactWindowOn(body:nksim_body, counterpart:nksim_body):Null<SimContactWindow> {
+        ensureLive();
+        var value = new nksim_contact_window(); value.set_struct_size(nksim_contact_window.size());
+        SimWorld.check(NativeKitSim.nksim_snapshot_get_contact_window(owner.borrow(),body,counterpart,value).status,"snapshot.contactWindowOn");
+        return SimContactWindow.fromNative(value);
+    }
+
     public function dispose():Void {
         if (disposed)
             return;

@@ -513,6 +513,7 @@ public:
         const auto body_id = model_body_id(id);
         if (body_id < 0)
             return NKSIM_ERROR_INVALID_HANDLE;
+        invalidate_contact_interval();
         const auto joint_id = model->body_jntadr[body_id];
         if (joint_id >= 0 && model->jnt_type[joint_id] == mjJNT_FREE) {
             // A DYNAMIC root or a driven KINEMATIC free root (including
@@ -572,6 +573,7 @@ public:
         const int joint_id = model->body_jntadr[body_id];
         if (joint_id < 0 || model->jnt_type[joint_id] != mjJNT_FREE)
             return NKSIM_ERROR_UNSUPPORTED;
+        invalidate_contact_interval();
 
         const bool held = record.desc.motion_type == NKSIM_MOTION_KINEMATIC;
         if (held) {
@@ -628,6 +630,7 @@ public:
         const int joint_id = model->body_jntadr[model_id];
         if (joint_id < 0 || model->jnt_type[joint_id] != mjJNT_FREE)
             return NKSIM_ERROR_UNSUPPORTED;
+        invalidate_contact_interval();
         auto &record = found->second;
         if (!record.free_inertia_saved) {
             record.free_mass = model->body_mass[model_id];
@@ -941,6 +944,7 @@ public:
     nksim_result configure_integration(std::uint32_t integrator) override {
         const int selected = integrator == NKSIM_INTEGRATOR_IMPLICIT_FAST ? mjINT_IMPLICITFAST
             : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4 : mjINT_EULER;
+        if (contact_windows_enabled && selected == mjINT_RK4) return NKSIM_ERROR_UNSUPPORTED;
         spec->option.integrator = selected;
         if (model) model->opt.integrator = selected;
         return NKSIM_OK;
@@ -955,7 +959,58 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result enable_contact_windows(bool enabled) override {
+        if (enabled && (!model || (model->opt.integrator != mjINT_EULER && model->opt.integrator != mjINT_IMPLICITFAST)))
+            return NKSIM_ERROR_UNSUPPORTED;
+        contact_windows_enabled = enabled;
+        invalidate_contact_interval();
+        return NKSIM_OK;
+    }
+    nksim_result read_contact_interval(nksim::BackendContactInterval& out) const override {
+        out = {};
+        if (!contact_interval_available) return NKSIM_OK;
+        out.available = true; out.duration = contact_interval_duration; out.substeps = contact_interval_substeps;
+        out.pairs.reserve(contact_integrals.size());
+        for (const auto& pair : contact_integrals) out.pairs.push_back(pair.second.value);
+        return NKSIM_OK;
+    }
+
+    void invalidate_contact_interval() override {
+        contact_interval_available = false; contact_interval_duration = 0; contact_interval_substeps = 0;
+        contact_integrals.clear();
+    }
+    void accumulate_contact_interval(double seconds) {
+        for (int i = 0; i < data->ncon; ++i) {
+            const auto& contact = data->contact[i];
+            if (contact.efc_address < 0) continue;
+            const auto a = geom_owner.find(contact.geom[0]), b = geom_owner.find(contact.geom[1]);
+            if (a == geom_owner.end() || b == geom_owner.end() || a->second.first == b->second.first) continue;
+            const auto low = std::min(a->second.first,b->second.first), high = std::max(a->second.first,b->second.first);
+            auto& integral = contact_integrals[{low,high}];
+            integral.value.body_a = low; integral.value.body_b = high;
+            mjtNum local[6]{}, force[3]{}, torque[3]{};
+            mj_contactForce(model,data,i,local);
+            mju_mulMatTVec(force,contact.frame,local,3,3);
+            mju_mulMatTVec(torque,contact.frame,local+3,3,3);
+            const double sign = b->second.first == high ? 1 : -1;
+            const auto* p = contact.pos;
+            const double moment[3] = {p[1]*force[2]-p[2]*force[1],p[2]*force[0]-p[0]*force[2],p[0]*force[1]-p[1]*force[0]};
+            double magnitude = 0;
+            for (int axis = 0; axis < 3; ++axis) {
+                integral.value.impulse_on_b[axis] += sign*force[axis]*seconds;
+                integral.value.angular_impulse_world_on_b[axis] += sign*(torque[axis]+moment[axis])*seconds;
+                magnitude += force[axis]*force[axis];
+            }
+            integral.substep_load += std::sqrt(magnitude);
+        }
+        for (auto& pair : contact_integrals) {
+            pair.second.value.peak_pair_load = std::max(pair.second.value.peak_pair_load,pair.second.substep_load);
+            pair.second.substep_load = 0;
+        }
+    }
+
     nksim_result step(double dt, std::uint32_t substeps) override {
+        invalidate_contact_interval();
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         // A belt's spring is integrated explicitly: a light pulley on it resolves the stretch at a rate the caller's step
@@ -994,6 +1049,9 @@ public:
                     static_cast<double>(substeps - index) * model->opt.timestep);
             apply_joint_targets();
             mj_step(model, data);
+            // mj_step leaves the solved contact forces used by this substep.
+            // Capture them before a final-state mj_forward solves a new force.
+            if (contact_windows_enabled) accumulate_contact_interval(model->opt.timestep);
         }
         // Any reaction mj_step computed back onto a kinematic root's free
         // joint (it has real mass so the contact solve treats it like any
@@ -1006,6 +1064,9 @@ public:
         // and so read_contacts() sees contacts recomputed from the final,
         // exact kinematic placement above rather than the last substep's.
         mj_forward(model, data);
+        if (contact_windows_enabled) {
+            contact_interval_available = true; contact_interval_duration = dt; contact_interval_substeps = substeps;
+        }
         derived_stale = false;
         std::fill(data->xfrc_applied, data->xfrc_applied + model->nbody * 6, 0.0);
         return NKSIM_OK;
@@ -1047,6 +1108,7 @@ public:
         if (joint_id < 0) return NKSIM_ERROR_INVALID_STATE;
         const auto type = model->jnt_type[joint_id];
         if (type != mjJNT_HINGE && type != mjJNT_SLIDE) return NKSIM_ERROR_UNSUPPORTED;
+        invalidate_contact_interval();
         data->qpos[model->jnt_qposadr[joint_id]] = position;
         data->qvel[model->jnt_dofadr[joint_id]] = velocity;
         found->second.state.position = position;
@@ -1248,6 +1310,7 @@ private:
     }
 
     nksim_result rebuild() {
+        invalidate_contact_interval();
         if (!spec)
             return NKSIM_ERROR_INVALID_STATE;
         const auto topology_result = validate_topology();
@@ -2505,6 +2568,11 @@ private:
     std::uint64_t saved_next_joint = 1;
     bool topology_update = false;
     bool derived_stale = false;
+    struct ContactIntegral {nksim::BackendContactImpulse value; double substep_load = 0;};
+    std::map<std::pair<std::uint64_t,std::uint64_t>,ContactIntegral> contact_integrals;
+    bool contact_windows_enabled = false, contact_interval_available = false;
+    double contact_interval_duration = 0;
+    std::uint32_t contact_interval_substeps = 0;
 };
 
 std::unique_ptr<nksim::PhysicsBackend> make_backend() {
