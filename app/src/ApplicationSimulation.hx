@@ -108,11 +108,14 @@ class ApplicationSimulation {
   final solver:Null<nativekit.sim.SimWorldOptions>;
 
   public function new(world:RobotWorld,?backend:Int=DETERMINISTIC,?solver:nativekit.sim.SimWorldOptions) {
+    if (solver != null && solver.physicsSubsteps != null && solver.physicsSubsteps <= 0)
+      throw "Simulation physics substep floor must be positive";
     this.world=world;this.backend=DETERMINISTIC;setBackend(backend);
     // A caller cannot silently mutate the next rebuilt world's profile.
     this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,
       solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
-      frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows};
+      frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows,
+      physicsSubsteps:solver.physicsSubsteps};
   }
 
   public function setBackend(value:Int):Bool {
@@ -215,7 +218,8 @@ class ApplicationSimulation {
         if (existing != null && simulatedIds.indexOf(id) < 0)
           throw 'Robot "$id" is remote and read-only';
       }
-      var createdSpace = SimulationSpace.create(backend, timestep,1,solver);
+      var createdSpace = SimulationSpace.create(backend, timestep,
+        solver == null || solver.physicsSubsteps == null ? 1 : solver.physicsSubsteps,solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
