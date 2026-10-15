@@ -10,14 +10,27 @@ cabinets. Simulation starts with safety unarmed. The cabinets exchange the measu
 and robot requests through physical signal wires. The tool keeps vacuum through a commanded
 stop and clears it on emergency stop.
 
-This controller probe has no blank or handling mission. Its Reach1300 arm, 450 mm riser and
-550 mm stand-off are a provisional study placement; full cell reach, registration and a
-stack-to-outfeed bend cycle remain under development.
+This controller probe has no blank or handling mission. Open `materia.cell.project.json` for
+SM13's complete one-bend P1 simulation: source pickup, measured backgauge registration, ram
+following, physical springback and outfeed placement. The cell uses a Reach1300 arm on a
+450 mm riser at 550 mm stand-off. The latest accepted pre-rebase cycle took 61.60 s with
+0.609 mm maximum follow error, a 90.024° released angle and no unintended contacts.
+
+SM14 adds draft jobs `p2`, `p3`, `p4` and `p1-clamp-regrip` to that project. Full multi-bend
+physical acceptance is in progress. P2–P4 share an assumed gooseneck punch and 100 mm V12 die
+block. Table transfers require gravity support and checked tool access; press transfers retain
+stock ownership under the clamp until the new vacuum seal is confirmed.
+
+The current P2 desktop preview can wait a long time on its first transfer while runtime
+routes are checked. It is a development preview; real-time performance is not accepted yet.
+The remaining SM14 plan in `cadkit/plans/SHEET_METAL.md` requires explicit background
+preparation and progress, responsive Pause/Step/Reset controls, 1× physical playback and
+measured performance over the complete P2–P4 batch, in addition to the physical bend checks.
 
 Open `materia.stock.project.json` to inspect an authored P1 blank resting on a trial support
 table. Simulation loads the sheet graph as physical wall/bend bodies; display and clearance
 follow their measured geometry, and reset restores flat stock while retaining its root identity.
-The blank starts side A up. Automatic pickup, registration and bending are still under development.
+The blank starts side A up. The separate cell project supplies automatic pickup, registration and bending.
 
 - `Y1` is downward ram travel, 0–100 mm. The torsion bar couples `Y2 = Y1`.
 - `depth` positions the independently guided mechanical depth stop, 0–100 mm downward.

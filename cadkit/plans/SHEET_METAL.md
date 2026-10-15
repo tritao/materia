@@ -1250,6 +1250,69 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 - Acceptance: P2, P3, P4 unattended, in sequence; each part's bent angles within ±0.5°; the
   program's predicted time within 15 % of the simulated time. P5 once segmented stations work in
   simulation.
+- **Real-time preview is required for completion**, alongside physical acceptance. A generated
+  bend sequence alone does not certify the live robot transfer routes or establish real-time
+  execution. The 2026-10-16 P2 desktop run exposed a long wait on its first `moveVia`; a short
+  profile found roughly 42–48 % of sampled CPU time in CollisionKit. This identifies substantial
+  collision work, not yet its complete cause or a validated fix.
+
+SM14 remaining implementation and acceptance order (updated 2026-10-16):
+
+1. **SM14a — Establish the preview baseline and finish diagnosis.** Instrument preparation,
+   route planning/certification, physics, controller/follow updates, rendering and allocation/GC
+   separately. Report per-step planning duration, wall time, simulated time, playback ratio,
+   frame latency and peak memory. Distinguish active planning from physical movement, waiting
+   for an input, a stopped mission and an invalidated scene. Check why the preview reports
+   `rebuild pending` during the run; do not assume that label explains the planning delay.
+   Capture P1/P2 baselines on the reference workstation, recording build/backend and concurrent
+   load. The existing short profile is diagnostic evidence, not a performance acceptance run.
+2. **SM14b — Prepare checked routes without blocking the editor.** Move expensive preparation
+   and route search off the UI thread; reuse already checked routes where their validity permits.
+   Include robot/tool and cell geometry revisions, tooling, payload geometry and attachment,
+   measured bend state, start configuration and collision policy in validity checks. Invalidate
+   on relevant changes. Prepare routes for the expected successive states before Play where
+   possible; validate their start/state assumptions at execution. If actual state requires a new
+   route, hold safely and show the reason and planning progress, with cancellation and a bounded
+   failure outcome. Do not silently execute a stale route or disable collision checks. Measure
+   first; optimise redundant geometry, pair traversal, world construction and allocation only
+   where the measurements justify it, with correctness comparisons.
+3. **SM14c — Meet the real-time preview contract.** After explicit preparation, run the actual
+   physics, wired controllers, suction ownership, measured press following and springback at
+   normal 1× speed. Target a sustained 30 rendered frames/s with 95th-percentile UI response
+   below 100 ms; over a full uninterrupted cycle, simulated elapsed time must track wall time
+   within 5 %. Benchmark on the recorded reference workstation with other heavy jobs paused or
+   their load explicitly controlled. Measure steady-state physics/controller throughput as well
+   as end-to-end playback, so frame rate cannot conceal slow simulation. No unexplained
+   multi-second between-step planning waits in the accepted unchanged reference runs. Preparation
+   duration is reported separately and remains visible/cancellable. Preserve the accepted physics
+   timestep, collision margins, geometric checks and controller behavior; no animation-only
+   substitute, skipped physics or fast-forward presented as real-time. Pause, Step, Reset and
+   stop must remain responsive. Display named preparation/planning/execution/wait/failure states
+   and both simulated and wall elapsed time. Add a measured full-cycle performance regression
+   using the normal preview execution path; report misses instead of declaring success from
+   a headless cycle or a screenshot.
+4. **SM14d — Finish individual physical acceptance.** Rerun P1 and the press-clamp handoff on
+   current code after checking the carried-material/direct-robot contact reporting distinction.
+   Finish P2's table regrip, second bend and outfeed; replay the complete P3 program; obtain a
+   complete P4 program and replay it. Retain one native stock root, measured previous bend
+   angles, actual backgauge registration, supported regrips/outfeed and collision checks.
+   Require every released bend within ±0.5°, maximum follow error below 1 mm, at least 10 %
+   joint-range margin, supported outfeed within 2 mm/2°, and predicted versus simulated cycle
+   time within 15 %. Record intended material/tool/support contacts separately from unintended
+   robot or sheet collisions; relabelling contacts must not hide physical interference.
+5. **SM14e — Run a continuous mixed-part batch.** P2, P3 and P4 run unattended, in that order,
+   in one cell simulation using the common tooling, with explicit next-blank supply, finished-part
+   clearance and per-part mission/stock lifecycle. Separate fresh-scene replays do not satisfy
+   this requirement. Demonstrate the same batch in the real-time desktop preview and record
+   per-part and whole-batch timing and physical results. P5 stays pending segmented-station
+   simulation and must not be implied by P2–P4 acceptance.
+6. **SM14f — Integrate and publish the local milestone.** Reconcile newer local-main changes
+   without touching its live checkout; rerun affected ProjectKit, MachineKit, robot/suction,
+   native collision/simulation and project-source checks. Freeze source edits during the live
+   project-source gate. Record independently reproduced pre-existing workspace failures and
+   fix any new failures caused here. Update results, benchmark conditions and launch instructions;
+   commit coherent sub-steps and the final acceptance record on `sheet-metal`. Remote publication
+   is separate. Neither this plan nor a launch of the draft preview establishes acceptance.
 
 **SM15. Measurement and calibration loop.**
 - A simulated angle sensor station (or a laser angle sensor on the press) measures each bend;
@@ -1319,8 +1382,11 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
                                                        SM17, SM18, SM19, SM20 later
 ```
 
-- 2026-10-12: SM0–SM12 done; SM13 in progress. SM13R (review fixes) comes next: R0 before any
-  further SM13 commit; finish SM13 implementation, then R1–R12 before SM14 (R12 before R6).
+- 2026-10-16: authored-sheet modelling, unfolding, process and planning foundations are implemented;
+  SM5 solid recognition/conversion remains deferred. The SM13 one-bend cycle and SM13R R0–R12
+  are implemented and verified in the recorded scopes, with existing broader workspace failures
+  retained explicitly. SM14 is in progress; finish SM14a–f, including real-time preview, before
+  SM15/SM16. SM17/SM18 follow the cell foundation; SM19 follows SM15; SM20 follows SM14.
 
 ## Working rules
 
@@ -1370,7 +1436,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Native P1 pickup, automatic finger registration, one-bend follow and outfeed now pass: 64.89 s, 0.693 mm maximum follow error, 90.067-degree released angle, zero unintended contacts and 23.59 percent minimum joint margin. Before the latest main merge, quick gate and complete default project-source pass (`sm13-cell-complete`). After merging main `84cc38d7a`, exact cup-contact permissions and process-owned tooling withdrawal pass the complete default project-source suite: 63.49 s, 0.688 mm maximum follow error, 90.056-degree released angle, zero unintended contacts. Quick gate `sm13-main-cap-reconciled` passes all five suites; complete project-source exits 0. Full acceptance remains blocked by the six diagnosed workspace actions; restructuring results are recorded below. | existing foundation checkpoints; implementation verified |
 | SM13R | implemented and verified (broader gate failures recorded below): R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up initially extended preview settling after SM12 changed hydraulic closure. Local-main `17908acce` now fixes the missing explicit ram-cap response; the merged model removes the extra dwell and retains the original 0.2 s schedule, with one assumed 50 µm cap allowance and critical response derived from maximum flow speed. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. 2026-10-14: local main merged (`5ec8a39dd`); R9a (bounds-first prism distance, lazy grips, four MachineKit shards) done early; R1 done (gate `sm13r-r1`: P1–P5 1–12 ms shorter, P1 stock 0.11433 kg, cell 63.07 s, 0.677 mm follow, 90.028° released); R2 done (flanges, hems and corners store wall + segment identity, picked once; gate `sm13r-r2`, programs unchanged); R3 done (the ledger is the only id allocator; gate `sm13r-r3`); 2026-10-15: local main merged again (`06d9d915b`: per-case project-source runner, stored tending reach layout); follow-ups build sheet stock after the environment topology batch, publish project wrappers atomically (parallel loads read them truncated) and leave the artifact format version out of the reach fingerprint. R4 done (one physical `Sheet.evaluate`, named stroke refusals, follow from measured angles) and R5 done (one springback function, typed press carrier), gate `sm13r-r45m`: MachineKit 510 s in four shards; cell 62.62 s (main's via-point fly-by), 0.680 mm follow, 90.023° released, no collisions. R7 done (hosted press program in MachineKit, typed cabinet kinds and terminals, artifact v39), gate `sm13r-r7`; R8 done (part carriers, one flat mesher, suction resumes only at its sealed pose); R9 done (exact bounds certificates and per-pose bend sections: P4 132 → 21 s, P5 120 → 27 s, programs unchanged), gate `sm13r-r89`. R10 implemented and verified (2026-10-15): generic fluid rod/manifold, hydraulic package, one saved cylinder record; all 38 project-source cases pass with unchanged cell numbers. Broader gates retain the pre-existing failures recorded below. R11 implemented and verified (shared material validation, flat guides/setbacks, one grip API, removal of dead SAT/clamp metadata and small type files); quick gate and all 38 project-source cases pass, workspace retains its five existing failures. Rebased onto local main `fa9a50dd1607bcac66c5066214591f06189a5f90`. R12 implemented and verified (2026-10-15): welded frame, physical seats, supported services/gauges/robot, generic support and sampled travel checks. Cell 61.60 s, 0.609 mm follow, 90.024° released, no collisions; both regrips pass. All 89 MachineKit groups pass. Project-source 37/38 pass; printer path timing fails identically with R12 shelved. Broader workspace retains its five existing failures. R6 implemented and verified: all geometric machine members follow compiled assembly FK, including independent depth-stop positioning; 217 collision assertions, P1–P5 planning, measured follow checks and all seven affected project-source cases pass. Physical cell results exactly match R12. SM14 is next. | 73f06fc26, f718efd5c; home follow-up verified |
-| SM14 | next: SM13 one-bend cell and SM13R implemented; multi-bend unattended execution remains to be done | |
+| SM14 | in progress: unrolled multi-bend missions, supported table transfers, press-clamp handoffs and nominal cycle prediction; complete P2 and P3 programs generated with the common 100 mm V12 die. Full P4 planning, P2–P4 physical acceptance and the continuous mixed-part batch remain pending. Real-time desktop preview is now required (SM14a–f); P2's first `moveVia` exposes excessive runtime collision/planning work. Rebased onto main `a61406111`; local main subsequently advanced to `4a4996565`, not yet integrated. Feature draft remains uncommitted. | native handoff queue fix `9a26d4ea6`; lazy collision solvers `2d0281a28` |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
@@ -3693,3 +3759,37 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   test program and reruns the affected checks. The pre-R12 printer timing failure and five
   existing broader workspace failures remain open; SM13R does not claim an all-pass workspace.
   Evidence: `build/sm13r-r6-evidence/results.json`, source snapshot, program comparison and logs.
+
+- SM14 implementation in progress (2026-10-15): missions retain one native stock root through
+  every bend, using measured earlier bend angles, per-bend gauge registration and supported
+  outfeed placement. Table poses require a real contact polygon carrying the material centre
+  of mass, clearance from the complete support, accessible grips and conditioned mounted-tool
+  reach. Opposing horizontal grips cannot rely on an unclamped edge balance. Transfers move
+  the released tool around the stationary stock; supported material retracts vertically.
+  A press-clamp handoff releases the old seal, confirms a new seal while the press owns the
+  stock, then resumes the bending operation through the wired controller.
+- The P2–P4 draft cell uses one assumed tooling configuration: the gooseneck punch and a
+  100 mm V12 die block, the original 200 mm mounted tool, 450 mm robot riser and 550 mm stand-off.
+  The V12 groove/process and all reach, conditioning, registration and clearance limits are
+  unchanged. Gauge routing lifts the actual R axis clear of the installed die before crossing
+  it; below-zero registration remains bounded by physical joint stops. Stock poses and all
+  press collision members derive from the assembled geometry.
+- Latest-main integration: rebased onto `a61406111`, preserving the newer per-controller
+  mission lists and screwdriver capabilities. Scene format v42 combines their typed records
+  with bend transfers and predicted duration; integer identity/slot validation remains strict.
+  Rebuilt native session, host and core tests pass; ProjectKit passes 398 assertions plus its
+  independent wire suites. Supported-placement/assembly-integrity and backgauge route checks
+  pass. The sequence regression verifies admission precedes handoff checking and a refused
+  cheap transfer leaves alternate preceding grips available.
+- SM14 acceptance remains open. A final-bend P4 witness at the taller die is not a complete
+  program or physical cycle. The complete P2 program uses a supported pickup on another wall;
+  the complete P3 program has now also been generated, while physical replays and a full P4
+  program are still being checked. Earlier single-bend clamp
+  and isolated table-transfer results do not establish current multi-bend acceptance.
+- SM14 preview follow-up (2026-10-16): the current desktop code opens the immutable P2 artifact
+  and starts its nine-step physical mission. The first transfer (`moveVia`, UI step 2) has an
+  excessive runtime wait; a short native profile attributes roughly 42–48 % of sampled CPU time
+  to CollisionKit. This does not establish a deadlock, real-time performance or the complete
+  cause. The preview also shows `rebuild pending`, whose invalidation cause needs investigation.
+  SM14a–f above now make real-time playback, explicit preparation/progress, responsive controls,
+  full physical acceptance and a continuous mixed-part batch part of the remaining work.
