@@ -4,6 +4,13 @@ import NativeKitSim;
 
 /** Local centre in metres and centroidal row-major inertia in kg m². */
 class SimInertialProperties {
+    /** Uniform box about its centre; half extents in metres. */
+    public static function box(mass:Float, halfX:Float, halfY:Float, halfZ:Float):SimInertialProperties {
+        for (value in [mass, halfX, halfY, halfZ]) if (!Math.isFinite(value) || value <= 0)
+            throw "Box inertia needs positive finite mass and half extents";
+        return new SimInertialProperties([0.0, 0.0, 0.0], [mass*(halfY*halfY+halfZ*halfZ)/3, 0, 0,
+            0, mass*(halfX*halfX+halfZ*halfZ)/3, 0, 0, 0, mass*(halfX*halfX+halfY*halfY)/3]);
+    }
     final center:Array<Float>;
     final tensor:Array<Float>;
     public function new(centerOfMass:Array<Float>, inertiaTensor:Array<Float>) {
