@@ -3,6 +3,7 @@
 #include "PhysicsBackend.hpp"
 #include "internal.hpp"
 #include "servo_feedforward.hpp"
+#include "compound_boundary.hpp"
 
 #include <mujoco/mujoco.h>
 
@@ -29,8 +30,8 @@ constexpr double velocity_response_rate = 50.0;
 
 // Marks a geom as one of ours in mjModel::geom_user, so the contact filter below treats any other model as MuJoCo
 // would. Slot 0 is the marker; slot 1 is 1 for a geom whose body is, or can become, dynamic.
-constexpr mjtNum kGeomMarker = 7019.3125;
-constexpr int kGeomUser = 2;
+constexpr mjtNum kGeomMarker = boundary::marker;
+constexpr int kGeomUser = boundary::user_size;
 
 // Neither a KINEMATIC nor a STATIC body can be moved by a contact, so a contact between two bodies that cannot be
 // dynamic only costs solver work. Filtering them here is a table lookup per candidate pair; the by-name excludes this
@@ -367,8 +368,10 @@ public:
     ~MujocoBackend() override {
         if (data)
             mj_deleteData(data);
-        if (model)
+        if (model) {
+            boundary::release(model);
             mj_deleteModel(model);
+        }
         if (spec)
             mj_deleteSpec(spec);
     }
@@ -381,6 +384,7 @@ public:
         spec->nuser_geom = kGeomUser;
         // The hook is process-wide and idempotent; models that are not ours get MuJoCo's own test from it.
         mjcb_contactfilter = &contact_filter;
+        boundary::install();
         spec->option.gravity[0] = desc.gravity[0];
         spec->option.gravity[1] = desc.gravity[1];
         spec->option.gravity[2] = desc.gravity[2];
@@ -1440,6 +1444,7 @@ private:
         }
 
         if (model && data) {
+            boundary::release(model);
             if (mj_recompile(spec, nullptr, model, data) != 0) {
                 model = nullptr;
                 data = nullptr;
@@ -1470,6 +1475,21 @@ private:
             }
         }
         for (const auto body_id : body_order) mark_geoms(body_id);
+        std::vector<boundary::SourceMesh> boundary_sources;
+        for (const auto& [geom, owner] : geom_owner) {
+            if (model->geom_type[geom] != mjGEOM_MESH) continue;
+            const auto& part = bodies.at(owner.first).desc.shape_parts[owner.second];
+            boundary::SourceMesh source{model->geom_dataid[geom],{}};
+            mjtNum matrix[9]; mju_quat2Mat(matrix,model->geom_quat+4*geom);
+            for (std::size_t i = 0; i < part.vertices.size(); i += 3) {
+                const auto point = add(part.position,rotate(normalize(part.rotation),Vec3{part.vertices[i],part.vertices[i+1],part.vertices[i+2]}));
+                boundary::Point local{};
+                boundary::local_point(local.data(),point.data(),model->geom_pos+3*geom,matrix);
+                source.vertices.push_back(local);
+            }
+            boundary_sources.push_back(std::move(source));
+        }
+        boundary::prepare(model,boundary_sources);
         proximity_candidates.clear();
         for (int first = 0; first < model->ngeom; ++first) {
             const auto first_owner = geom_owner.find(first);

@@ -68,6 +68,24 @@ tests check weight and friction balance, moment-arm torque, snapshot lifetime,
 frame/reset consistency and the absence of invented proximity forces; the typed
 runtime tests also distinguish free-flight zero loads from unavailable feedback.
 
+Compound boxes and convex meshes represent a union. Before constraint creation,
+the adapter discards a candidate face normal only when another collision-equivalent
+piece of the same body covers that face's local neighbourhood. This also removes
+ghost side normals at the exposed top edge of a tiled plate. Exposed top faces,
+bore walls and genuine bore edges remain collidable; separate bodies are never
+combined. The proof uses convex face directions and active support planes rather
+than inflating geometry or suppressing measured forces after the solve.
+
+The per-model hull cache uses NativeKit's source vertices, transformed into the
+compiled geometry frame. MuJoCo's independent mesh normalization and float storage
+can otherwise open numerical cracks between authored pieces. Authored gaps remain
+gaps. When source metadata is absent, hull planes are reconstructed from the actual
+compiled vertices rather than older polygon normals. Topology rebuilds replace
+the cache and model destruction removes it. Pair-only geometry, mismatched masks,
+curved source shapes and unproven coverage retain the normal collision response.
+`nativekit_sim_mujoco_boundary_tests` checks these distinctions, compiled face
+centroids, numerical seam drift, real narrow gaps and measured annular support loads.
+
 With examples enabled, the headless falling-body/hinge and stacking demos are
 built as `nativekit_sim_mujoco_falling_hinge` and
 `nativekit_sim_mujoco_stacked_boxes`. With tests enabled,

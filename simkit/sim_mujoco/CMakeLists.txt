@@ -107,6 +107,12 @@ if(NK_BUILD_EXAMPLES)
 endif()
 
 if(NK_BUILD_TESTS)
+    add_executable(nativekit_sim_mujoco_boundary_tests tests/compound_boundary.cpp)
+    target_compile_features(nativekit_sim_mujoco_boundary_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_boundary_tests PRIVATE ${NK_MUJOCO_TARGET})
+    add_test(NAME sim_mujoco_boundary COMMAND nativekit_sim_mujoco_boundary_tests)
+    set_tests_properties(sim_mujoco_boundary PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+
     add_executable(nativekit_sim_mujoco_benchmark bench/benchmark.cpp)
     target_compile_features(nativekit_sim_mujoco_benchmark PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_benchmark PRIVATE NativeKit::sim_mujoco)
