@@ -1,0 +1,111 @@
+package robotkit.manipulation;
+
+typedef FasteningObservation = {
+  sourceClock:String, fastenerId:String, timeSeconds:Float, present:Bool,
+  angleRad:Float, advanceM:Float, angularSpeedRadps:Float, axialSpeedMps:Float,
+  torqueNm:Float, clampForceN:Float
+};
+
+enum FasteningPhase {Rundown; Tightening; Stopping; Complete; Failed;}
+
+/** One engaged-fastener process. Returns a bounded spindle request; its owner
+ * must apply zero on refusal/cancellation and independently supervise the tool.
+ * Acceptance includes measured rest and retained clamp after stopping the drive.
+ */
+class FasteningMonitor {
+  public final policy:FasteningPolicy;
+  public final fastenerId:String;
+  public var phase(default,null):FasteningPhase = Rundown;
+  public var failure(default,null):Null<String>;
+  public var observations(default,null):Int = 0;
+  public var stableSeconds(default,null):Float = 0;
+  public var tighteningStableSeconds(default,null):Float = 0;
+  public var peakTorqueNm(default,null):Float = 0;
+  public var advanceM(default,null):Float = 0;
+  public var turns(default,null):Float = 0;
+  public var retainedClampN(default,null):Float = 0;
+  var clock:Null<String>;
+  var start:Float = 0;
+  var previousTime:Float = 0;
+  var angle0:Float = 0;
+  var depth0:Float = 0;
+  var maximumAngle:Float = 0;
+  var earlyTorqueSince:Null<Float>;
+  var stableSince:Null<Float>;
+
+  public function new(policy:FasteningPolicy,fastenerId:String) {
+    if (policy == null) throw "Fastening needs an authored policy";
+    if (fastenerId == null || fastenerId.length == 0) throw "Fastening needs an identified fastener";
+    this.policy = policy; this.fastenerId=fastenerId;
+  }
+  public function stopped():Bool return phase == Complete || phase == Failed;
+  public function cancel():Void fail("Fastening cancelled");
+  function fail(reason:String):Float {
+    if (!stopped()) {failure=reason; phase=Failed; stableSeconds=0;}
+    return 0;
+  }
+  function observeStable(stable:Bool,time:Float):Void {
+    if (!stable) {stableSince=null; stableSeconds=0;}
+    else {
+      if (stableSince == null) stableSince=time;
+      stableSeconds=time-(cast stableSince:Float);
+    }
+  }
+  public function update(s:FasteningObservation, nowSeconds:Float):Float {
+    if (stopped()) return 0;
+    if (s == null || s.sourceClock == null || s.sourceClock.length == 0)
+      return fail("Fastening feedback unavailable");
+    for (v in [nowSeconds,s.timeSeconds,s.angleRad,s.advanceM,s.angularSpeedRadps,s.axialSpeedMps,s.torqueNm,s.clampForceN])
+      if (!Math.isFinite(v)) return fail("Fastening feedback nonfinite");
+    if (nowSeconds < s.timeSeconds || nowSeconds-s.timeSeconds > policy.maximumSampleAgeSeconds ||
+        s.clampForceN < 0) return fail("Fastening feedback stale or invalid");
+    if (s.fastenerId != fastenerId) return fail("Fastening observation identifies a different fastener");
+    if (!s.present) return fail("Fastener missing");
+    if (observations == 0) {
+      clock=s.sourceClock; start=s.timeSeconds; previousTime=s.timeSeconds;
+      angle0=s.angleRad; depth0=s.advanceM;
+    } else if (s.sourceClock != clock || s.timeSeconds <= previousTime ||
+        s.timeSeconds-previousTime > policy.maximumSampleAgeSeconds)
+      return fail("Fastening feedback clock changed or discontinuous");
+    previousTime=s.timeSeconds; observations++;
+    var angle=s.angleRad-angle0;
+    maximumAngle=Math.max(maximumAngle,angle);
+    turns=angle/(2*Math.PI); advanceM=s.advanceM-depth0;
+    peakTorqueNm=Math.max(peakTorqueNm,Math.abs(s.torqueNm));
+    if (s.clampForceN > policy.maximumClampN) return fail("Fastening clamp limit exceeded");
+    if (peakTorqueNm > policy.maximumTorqueNm) return fail("Fastening torque limit exceeded");
+    if (maximumAngle-angle > policy.reverseToleranceRad) return fail("Fastening unexpected reversal");
+    if (s.timeSeconds-start > policy.timeoutSeconds) return fail("Fastening timed out");
+    if (advanceM < -policy.depthToleranceM || advanceM > policy.advanceM+policy.depthToleranceM)
+      return fail("Fastening depth outside envelope");
+    if (Math.abs(advanceM-turns*policy.pitchM) > policy.leadToleranceM)
+      return fail("Fastening rotation and axial advance disagree");
+    var atDepth=Math.abs(advanceM-policy.advanceM) <= policy.depthToleranceM &&
+      turns*policy.pitchM >= policy.advanceM-policy.depthToleranceM-policy.leadToleranceM;
+    var atRest=Math.abs(s.angularSpeedRadps) <= policy.restAngularSpeedRadps &&
+      Math.abs(s.axialSpeedMps) <= policy.restAxialSpeedMps;
+    if (phase == Rundown) {
+      if (s.torqueNm > policy.maximumRundownTorqueNm) {
+        if (earlyTorqueSince == null) earlyTorqueSince=s.timeSeconds;
+      } else earlyTorqueSince=null;
+      if (atDepth) {phase=Tightening; observeStable(false,s.timeSeconds);}
+      else if (earlyTorqueSince != null && s.timeSeconds-(cast earlyTorqueSince:Float) >= policy.stableSeconds)
+        return fail("Fastening torque rose before seating");
+    }
+    if (phase == Tightening) {
+      var stable=atDepth && atRest && s.clampForceN >= policy.minimumClampN &&
+        Math.abs(s.torqueNm-policy.targetTorqueNm) <= policy.torqueToleranceNm;
+      observeStable(stable,s.timeSeconds);
+      if (stableSeconds >= policy.stableSeconds) {
+        tighteningStableSeconds=stableSeconds; observeStable(false,s.timeSeconds); phase=Stopping;
+        return 0;
+      }
+    } else if (phase == Stopping) {
+      if (!atDepth || s.clampForceN < policy.minimumClampN) return fail("Fastening clamp lost after drive stop");
+      observeStable(atRest,s.timeSeconds);
+      if (stableSeconds >= policy.stableSeconds) {retainedClampN=s.clampForceN; phase=Complete;}
+      return 0;
+    }
+    return policy.driveSpeedRadps;
+  }
+}
