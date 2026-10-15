@@ -4,6 +4,7 @@
 #include "internal.hpp"
 #include "servo_feedforward.hpp"
 #include "compound_boundary.hpp"
+#include "engine_errors.hpp"
 
 #include <mujoco/mujoco.h>
 
@@ -377,6 +378,7 @@ public:
     }
 
     nksim_result initialize(const nksim_world_desc &desc) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         spec = mj_makeSpec();
         if (!spec)
             return NKSIM_ERROR_OUT_OF_MEMORY;
@@ -406,6 +408,7 @@ public:
     }
 
     nksim_result begin_topology_update() override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (topology_update)
             return NKSIM_ERROR_INVALID_STATE;
         try {
@@ -428,6 +431,7 @@ public:
     }
 
     nksim_result end_topology_update() override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!topology_update)
             return NKSIM_ERROR_INVALID_STATE;
         topology_update = false;
@@ -451,6 +455,7 @@ public:
 
     nksim_result body_create(const nksim::BackendBodyDesc &desc,
                              std::uint64_t *out_body) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!out_body)
             return NKSIM_ERROR_INVALID_ARGUMENT;
 
@@ -482,6 +487,7 @@ public:
     }
 
     nksim_result body_destroy(std::uint64_t id) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = bodies.find(id);
         if (found == bodies.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -507,6 +513,7 @@ public:
 
     nksim_result body_set_state(std::uint64_t id,
                                 const nksim::BackendBodyState &state) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = bodies.find(id);
         if (found == bodies.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -563,6 +570,7 @@ public:
     }
 
     nksim_result body_set_mass(std::uint64_t id, double mass) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         auto found = bodies.find(id);
         if (found == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
         if (!std::isfinite(mass) || mass <= 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -602,12 +610,13 @@ public:
         mj_setConst(model, data);
         std::copy(qpos.begin(), qpos.end(), data->qpos);
         std::copy(qvel.begin(), qvel.end(), data->qvel);
-        mj_forward(model, data);
+        if (!run_engine(false)) return NKSIM_ERROR_BACKEND;
         derived_stale = true;
         return NKSIM_OK;
     }
 
     nksim_result body_exclude_pair(std::uint64_t first, std::uint64_t second) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (bodies.find(first) == bodies.end() || bodies.find(second) == bodies.end())
             return NKSIM_ERROR_INVALID_HANDLE;
         if (first == second) return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -617,6 +626,7 @@ public:
 
     nksim_result body_set_motion_type(std::uint64_t id, std::uint32_t motion_type,
                                       double) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         auto found = bodies.find(id);
         if (found == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
         if (motion_type != NKSIM_MOTION_DYNAMIC && motion_type != NKSIM_MOTION_KINEMATIC)
@@ -658,7 +668,7 @@ public:
         mj_setConst(model, data);
         std::copy(qpos.begin(), qpos.end(), data->qpos);
         std::copy(qvel.begin(), qvel.end(), data->qvel);
-        mj_forward(model, data);
+        if (!run_engine(false)) return NKSIM_ERROR_BACKEND;
         record.desc.motion_type = motion_type;
         mark_geoms(id);
         return NKSIM_OK;
@@ -680,6 +690,7 @@ public:
 
     nksim_result apply_forces(const nksim::BackendBodyForce *forces,
                               std::uint32_t count) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (count != 0 && !forces)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         for (std::uint32_t index = 0; index < count; ++index) {
@@ -699,6 +710,7 @@ public:
 
     nksim_result joint_create(const nksim::BackendJointDesc &desc,
                               std::uint64_t *out_joint) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!out_joint)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         if (bodies.find(desc.body_a) == bodies.end() ||
@@ -738,6 +750,7 @@ public:
     }
 
     nksim_result joint_destroy(std::uint64_t id) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = joints.find(id);
         if (found == joints.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -750,6 +763,7 @@ public:
     }
 
     nksim_result joint_configure_brake(std::uint64_t id, nksim::BrakeParameters parameters) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = joints.find(id);
         if (found == joints.end()) return NKSIM_ERROR_INVALID_HANDLE;
         if (found->second.desc.type == NKSIM_JOINT_FIXED || found->second.brake)
@@ -766,6 +780,7 @@ public:
     }
 
     nksim_result joint_set_brake_release(std::uint64_t id, bool energized) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = joints.find(id);
         if (found == joints.end()) return NKSIM_ERROR_INVALID_HANDLE;
         if (!found->second.brake) return NKSIM_ERROR_INVALID_STATE;
@@ -778,6 +793,7 @@ public:
     }
 
     nksim_result joint_couple(const nksim::BackendJointCoupling &coupling) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (joints.find(coupling.leader) == joints.end() ||
             joints.find(coupling.follower) == joints.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -794,6 +810,7 @@ public:
     }
 
     nksim_result closure_create(const nksim::BackendClosure &closure) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (bodies.find(closure.body_a) == bodies.end() ||
             bodies.find(closure.body_b) == bodies.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -804,6 +821,7 @@ public:
     }
 
     nksim_result contact_pair_create(const nksim::BackendContactPair &pair) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto a = bodies.find(pair.body_a), b = bodies.find(pair.body_b);
         if (a == bodies.end() || b == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
         if (pair.part_a >= a->second.desc.shape_parts.size() ||
@@ -815,6 +833,7 @@ public:
 
     nksim_result exclusions_set(const std::vector<std::uint64_t> &set,
                                 const std::vector<std::pair<std::uint64_t, std::uint64_t>> &pairs) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         for (const auto body : set)
             if (bodies.find(body) == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
         // Replace what was declared for these bodies.
@@ -830,6 +849,7 @@ public:
 
     nksim_result set_joint_targets(const nksim::BackendJointTarget *targets,
                                    std::uint32_t count) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (count != 0 && !targets)
             return NKSIM_ERROR_INVALID_ARGUMENT;
 
@@ -942,6 +962,7 @@ public:
     }
 
     nksim_result configure_integration(std::uint32_t integrator) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const int selected = integrator == NKSIM_INTEGRATOR_IMPLICIT_FAST ? mjINT_IMPLICITFAST
             : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4 : mjINT_EULER;
         if (contact_windows_enabled && selected == mjINT_RK4) return NKSIM_ERROR_UNSUPPORTED;
@@ -951,6 +972,7 @@ public:
     }
 
     nksim_result configure_friction_impedance(double ratio) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
         if (model->opt.cone != mjCONE_ELLIPTIC) return NKSIM_ERROR_UNSUPPORTED;
         // Keep the authored option across subsequent topology recompiles.
@@ -960,6 +982,7 @@ public:
     }
 
     nksim_result configure_noslip(std::uint32_t iterations, double tolerance) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
         spec->option.noslip_iterations = model->opt.noslip_iterations = static_cast<int>(iterations);
         spec->option.noslip_tolerance = model->opt.noslip_tolerance = tolerance;
@@ -967,6 +990,7 @@ public:
     }
 
     nksim_result enable_contact_windows(bool enabled) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (enabled && (!model || (model->opt.integrator != mjINT_EULER && model->opt.integrator != mjINT_IMPLICITFAST)))
             return NKSIM_ERROR_UNSUPPORTED;
         contact_windows_enabled = enabled;
@@ -974,6 +998,7 @@ public:
         return NKSIM_OK;
     }
     nksim_result read_contact_interval(nksim::BackendContactInterval& out) const override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         out = {};
         if (!contact_interval_available) return NKSIM_OK;
         out.available = true; out.duration = contact_interval_duration; out.substeps = contact_interval_substeps;
@@ -1017,6 +1042,7 @@ public:
     }
 
     nksim_result step(double dt, std::uint32_t substeps) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         invalidate_contact_interval();
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -1055,7 +1081,8 @@ public:
                 place_kinematic_drives(drives,
                     static_cast<double>(substeps - index) * model->opt.timestep);
             apply_joint_targets();
-            mj_step(model, data);
+            if (engine_failed) return NKSIM_ERROR_BACKEND;
+            if (!run_engine(true)) return NKSIM_ERROR_BACKEND;
             // mj_step leaves the solved contact forces used by this substep.
             // Capture them before a final-state mj_forward solves a new force.
             if (contact_windows_enabled) accumulate_contact_interval(model->opt.timestep);
@@ -1070,7 +1097,7 @@ public:
         // Refresh them so snapshots contain pose and velocity at the same time,
         // and so read_contacts() sees contacts recomputed from the final,
         // exact kinematic placement above rather than the last substep's.
-        mj_forward(model, data);
+        if (!run_engine(false)) return NKSIM_ERROR_BACKEND;
         if (contact_windows_enabled) {
             contact_interval_available = true; contact_interval_duration = dt; contact_interval_substeps = substeps;
         }
@@ -1081,7 +1108,8 @@ public:
 
     nksim_result read_body_states(nksim::BackendBodyState *states,
                                   std::uint32_t count) override {
-        refresh_derived();
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!refresh_derived()) return NKSIM_ERROR_BACKEND;
         if (count != 0 && !states)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         for (std::uint32_t index = 0; index < count; ++index) {
@@ -1109,6 +1137,7 @@ public:
     }
 
     nksim_result joint_set_state(std::uint64_t id, double position, double velocity) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = joints.find(id);
         if (found == joints.end()) return NKSIM_ERROR_INVALID_HANDLE;
         const auto joint_id = model_joint_id(found->second);
@@ -1126,7 +1155,8 @@ public:
 
     nksim_result read_joint_states(nksim::BackendJointState *states,
                                    std::uint32_t count) override {
-        refresh_derived();
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!refresh_derived()) return NKSIM_ERROR_BACKEND;
         if (count != 0 && !states)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         for (std::uint32_t index = 0; index < count; ++index) {
@@ -1150,9 +1180,10 @@ public:
     }
 
     nksim_result read_contacts(std::vector<nksim::BackendContact> &out) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         out.clear();
         if (!model || !data) return NKSIM_OK;
-        refresh_derived();
+        if (!refresh_derived()) return NKSIM_ERROR_BACKEND;
         std::unordered_set<std::uint64_t> reported_pairs;
         const auto pair_key = [](int first, int second) {
             const auto low = static_cast<std::uint32_t>(std::min(first, second));
@@ -1317,6 +1348,7 @@ private:
     }
 
     nksim_result rebuild() {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
         invalidate_contact_interval();
         if (!spec)
             return NKSIM_ERROR_INVALID_STATE;
@@ -1595,7 +1627,7 @@ private:
         derived_stale = false;
         rebuild_servo_coordinates();
         apply_joint_targets();
-        mj_forward(model, data);
+        if (!run_engine(false)) return NKSIM_ERROR_BACKEND;
         rebuild_coupling_responses();
         rebuild_brake_responses();
         return NKSIM_OK;
@@ -2285,10 +2317,33 @@ private:
     }
 
     /** Brings derived quantities (positions, contacts, bias forces) up to date with queued state writes. */
-    void refresh_derived() {
-        if (!derived_stale || !model || !data) return;
-        mj_forward(model, data);
+    bool refresh_derived() {
+        if (engine_failed) return false;
+        if (!derived_stale || !model || !data) return true;
+        if (!run_engine(false)) return false;
         derived_stale = false;
+        return true;
+    }
+
+    bool run_engine(bool advance) {
+        if (engine_failed) return false;
+        try {
+            engine_errors::Scope scope;
+            if (advance) mj_step(model,data); else mj_forward(model,data);
+            // These warnings mean constraints were dropped or state was reset;
+            // a completed solver call alone does not establish valid physics.
+            for (int warning : {mjWARN_INERTIA,mjWARN_CONTACTFULL,mjWARN_CNSTRFULL,
+                                mjWARN_BADQPOS,mjWARN_BADQVEL,mjWARN_BADQACC,mjWARN_BADCTRL}) {
+                if (data->warning[warning].number) {
+                    std::fprintf(stderr,"NativeKit MuJoCo invalid physics: %s\n",
+                        mju_warningText(warning,data->warning[warning].lastinfo));
+                    engine_failed = true; invalidate_contact_interval(); return false;
+                }
+            }
+            return true;
+        } catch (const engine_errors::Failure&) {
+            engine_failed = true; invalidate_contact_interval(); return false;
+        }
     }
 
     void set_free_body_state(int body_id, const nksim::BackendBodyState &state) {
@@ -2329,7 +2384,7 @@ private:
         // joints never pays for a forward pass here.
         for (const auto joint_id : joint_order)
             if (joints.at(joint_id).target_mode != 0) {
-                refresh_derived();
+                if (!refresh_derived()) return;
                 break;
             }
         if (model->nu > 0)
@@ -2575,6 +2630,7 @@ private:
     std::uint64_t saved_next_joint = 1;
     bool topology_update = false;
     bool derived_stale = false;
+    bool engine_failed = false;
     struct ContactIntegral {nksim::BackendContactImpulse value; double substep_load = 0;};
     std::map<std::pair<std::uint64_t,std::uint64_t>,ContactIntegral> contact_integrals;
     bool contact_windows_enabled = false, contact_interval_available = false;

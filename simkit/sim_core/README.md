@@ -129,6 +129,17 @@ contact inverse dynamics is no longer well-defined. It does not calibrate
 friction coefficients or guarantee zero slip. Applied contact windows record
 the corrected forces actually used by each native substep.
 
+MuJoCo forward/step calls run inside a thread-local error scope. Fatal engine
+errors become `NKSIM_ERROR_BACKEND`; capacity warnings that drop contacts or
+constraints, invalid state/control warnings and singular-inertia warnings also
+invalidate the world. A failed world refuses further engine operations and
+new snapshots and must be recreated. Reset does not certify its partially
+advanced state. Its last successful clock and previously captured snapshots
+remain available. The error dispatcher chains to a pre-existing MuJoCo error
+handler for calls outside the backend's scopes; concurrent worlds have separate
+error scopes. This contains solver failures rather than turning incomplete
+constraint solves into valid-looking contact evidence.
+
 For loads applied during a completed tick, enable `SimWorldOptions.contactWindows`
 before stepping (C: `nksim_world_enable_contact_windows`). This opt-in measurement
 currently supports MuJoCo Euler and implicit-fast integration; unsupported
