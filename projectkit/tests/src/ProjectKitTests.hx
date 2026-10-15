@@ -667,17 +667,17 @@ class ProjectKitTests {
     press.controllerId = null; press.steps[0].gaugeXmm = 290;
     rejects(function() SceneArtifact.encode(data), "press withdrawal must fit bounded backgauge travel");
     press.steps[0].gaugeXmm = 150; press.controllerId = "press";
-    data.controllers = [{id: "press", kind: "pressBrake", joints: ["hinge", "depth", "X"],
-      sensors: ["top", "left", "right"], channels: []}];
+    data.controllers = [{id: "press", kind: materia.project.CabinetKind.PressBrake, joints: ["hinge", "depth", "X"],
+      sensors: ["top", "left", "right"], channels: [], analogChannels: []}];
     data.signals = [];
     data.controllers[0].kind = "cnc";
     rejects(function() SceneArtifact.encode(data), "press program requires its press-brake cabinet kind");
-    data.controllers[0].kind = "pressBrake";
+    data.controllers[0].kind = materia.project.CabinetKind.PressBrake;
     var cabinetPress = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     check(cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
       "press controller ownership round trip");
     data.controllers[0].joints = ["hinge", "depth"];
-    data.controllers.push({id: "robot", kind: "robot", joints: ["X"], sensors: [], channels: []});
+    data.controllers.push({id: "robot", kind: materia.project.CabinetKind.Robot, joints: ["X"], sensors: [], channels: [], analogChannels: []});
     rejects(function() SceneArtifact.encode(data), "press cannot drive another cabinet's gauge axis");
   }
 
@@ -894,8 +894,8 @@ class ProjectKitTests {
     rejects(function() SceneArtifact.encode(data), "presence sensor with zone boxes");
     robot.sensors = [{id: "chassis/presence", kind: "presence", occurrence: "chassis",
       connector: "pin", range: 0.02}];
-    data.controllers = [{id: "robotController", kind: "robot", joints: ["wheel_l", "wheel_r", "lift"],
-      sensors: ["chassis/presence"], channels: []}];
+    data.controllers = [{id: "robotController", kind: materia.project.CabinetKind.Robot, joints: ["wheel_l", "wheel_r", "lift"],
+      sensors: ["chassis/presence"], channels: [], analogChannels: []}];
     data.signals = [];
     data.missions = [{controllerId: "robotController", steps: [{kind: "waitFor",
       waitFor: {name: "chassis/presence", value: true, timeout: 1.0}}]}];

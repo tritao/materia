@@ -102,10 +102,12 @@ typedef SceneArtifactData = {
 
 typedef SceneArtifactCellController = {
 	var id:String;
-	var kind:String;
+	var kind:CabinetKind;
 	var joints:Array<String>;
 	var sensors:Array<String>;
 	var channels:Array<String>;
+	/** The channels among `channels` wired to analog terminals; the rest are digital. */
+	var analogChannels:Array<String>;
 }
 
 typedef SceneArtifactSignalPort = {var controller:String; var port:String;}
@@ -114,6 +116,8 @@ typedef SceneArtifactCellSignal = {
 	var name:String;
 	var from:SceneArtifactSignalPort;
 	var to:SceneArtifactSignalPort;
+	/** Carried between analog terminals; otherwise digital. */
+	var analog:Bool;
 }
 
 typedef SceneArtifactProject = {
@@ -1329,9 +1333,11 @@ class SceneArtifact {
 		var outputs = new Map<String, Array<String>>();
 		for (cabinet in controllers) {
 			if (cabinet == null || cabinet.id == null || cabinet.id.length == 0 || cabinetIds.exists(cabinet.id) ||
-				(cabinet.kind != "cnc" && cabinet.kind != "robot" && cabinet.kind != "pressBrake") || cabinet.joints == null ||
-				cabinet.sensors == null || cabinet.channels == null)
+				(cabinet.kind != Robot && cabinet.kind != Cnc && cabinet.kind != PressBrake) || cabinet.joints == null ||
+				cabinet.sensors == null || cabinet.channels == null || cabinet.analogChannels == null)
 				throw "Scene artifact cell has an invalid controller";
+			for (channel in cabinet.analogChannels) if (cabinet.channels.indexOf(channel) < 0)
+				throw 'Scene artifact controller "${cabinet.id}" has analog channel "$channel" outside its channels';
 			cabinetIds.set(cabinet.id, true);
 			var channelIds = new Map<String, Bool>();
 			for (channel in cabinet.channels) {
@@ -1383,16 +1389,19 @@ class SceneArtifact {
 			if (signal == null || signal.name == null || signal.name.length == 0 || signal.from == null || signal.to == null ||
 				!cabinetIds.exists(signal.from.controller) || !cabinetIds.exists(signal.to.controller) ||
 				signal.from.port == null || signal.from.port.length == 0 || signal.to.port == null || signal.to.port.length == 0 || signalIds.exists(signal.name) ||
-				destinations.exists(signal.to.controller + "/" + signal.to.port))
+				destinations.exists(signal.to.controller + "/" + signal.to.port) || (signal.analog != true && signal.analog != false))
 				throw "Scene artifact cell has an invalid signal";
 			signalIds.set(signal.name, true);
 			destinations.set(signal.to.controller + "/" + signal.to.port, true);
 			var sourceChannels = outputs.get(signal.from.controller);
 			if (sourceChannels == null || sourceChannels.indexOf(signal.name) < 0)
 				throw 'Scene artifact signal "${signal.name}" has no source output channel';
+			var source = [for (c in controllers) if (c.id == signal.from.controller) c][0];
+			if ((source.analogChannels.indexOf(signal.name) >= 0) != signal.analog)
+				throw 'Scene artifact signal "${signal.name}" and its source terminal disagree on analog';
 		}
 		if (data.machining != null && (data.machining.controllerId == null ||
-			[for (c in controllers) if (c.id == data.machining.controllerId && c.kind == "cnc") c].length != 1))
+			[for (c in controllers) if (c.id == data.machining.controllerId && c.kind == Cnc) c].length != 1))
 			throw "Scene artifact machining job needs its CNC controller";
 		var machining = data.machining;
 		if (machining != null) for (axis in machining.axes)
@@ -1402,7 +1411,7 @@ class SceneArtifact {
 		if (motion != null && motion.pressBrake != null) {
 			var press = motion.pressBrake;
 			if (press.controllerId == null ||
-				[for (c in controllers) if (c.id == press.controllerId && c.kind == "pressBrake") c].length != 1)
+				[for (c in controllers) if (c.id == press.controllerId && c.kind == PressBrake) c].length != 1)
 				throw 'Scene artifact press program controller "${press.controllerId}" must name its press-brake cabinet';
 		}
 		if (motion != null && motion.program != null) {
@@ -1415,7 +1424,7 @@ class SceneArtifact {
 		if (printing != null) for (axis in printing.axes) if (owners.get(axis) != owners.get(printing.extruder))
 			throw 'Scene artifact print axis "$axis" and the extruder belong to different controllers';
 		if (data.missions != null) for (program in data.missions) if (program.controllerId == null ||
-			[for (c in controllers) if (c.id == program.controllerId && c.kind == "robot") c].length != 1)
+			[for (c in controllers) if (c.id == program.controllerId && c.kind == Robot) c].length != 1)
 			throw "Scene artifact mission needs its robot controller";
 	}
 
@@ -1426,17 +1435,24 @@ class SceneArtifact {
 			if (!Std.isOfType(value, Array)) fail();
 			return [for (item in (cast value:Array<Dynamic>)) name(item)];
 		}
+		function kind(value:Dynamic):CabinetKind return switch name(value) {
+			case "robot": Robot;
+			case "cnc": Cnc;
+			case "pressBrake": PressBrake;
+			case _: fail();
+		};
 		if (!Std.isOfType(raw, Array)) fail();
 		return [for (item in (cast raw:Array<Dynamic>)) {
-			id: name(Reflect.field(item, "id")), kind: name(Reflect.field(item, "kind")),
+			id: name(Reflect.field(item, "id")), kind: kind(Reflect.field(item, "kind")),
 			joints: names(Reflect.field(item, "joints")), sensors: names(Reflect.field(item, "sensors")),
-			channels: names(Reflect.field(item, "channels"))
+			channels: names(Reflect.field(item, "channels")), analogChannels: names(Reflect.field(item, "analogChannels"))
 		}];
 	}
 
 	static function decodeSignals(raw:Dynamic):Array<SceneArtifactCellSignal> {
 		function fail():Dynamic throw "Scene artifact signals are invalid";
 		function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
+		function flag(value:Dynamic):Bool return Std.isOfType(value, Bool) ? value : fail();
 		function port(value:Dynamic):SceneArtifactSignalPort {
 			if (value == null) fail();
 			return {controller: name(Reflect.field(value, "controller")), port: name(Reflect.field(value, "port"))};
@@ -1444,7 +1460,7 @@ class SceneArtifact {
 		if (!Std.isOfType(raw, Array)) fail();
 		return [for (item in (cast raw:Array<Dynamic>)) {
 			name: name(Reflect.field(item, "name")), from: port(Reflect.field(item, "from")),
-			to: port(Reflect.field(item, "to"))
+			to: port(Reflect.field(item, "to")), analog: flag(Reflect.field(item, "analog"))
 		}];
 	}
 
@@ -2005,7 +2021,7 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		if (mission.controllerId != null && data.controllers != null)
 			for (controller in data.controllers) if (controller.id == mission.controllerId) missionController = controller;
 		function requiresRobotController(index:Int):Void {
-			if (mission.controllerId == null || missionController == null || missionController.kind != "robot")
+			if (mission.controllerId == null || missionController == null || missionController.kind != Robot)
 				fail('step $index needs a robot mission controller');
 		}
 		function hasSignal(name:String, output:Bool):Bool {

@@ -28,7 +28,7 @@ class ControllerWiring {
 		var controllers:Array<SceneArtifactCellController> = [];
 		for (id in ids) {
 			var cabinet = cabinets.get(id);
-			var entry:SceneArtifactCellController = {id: id, kind: cabinet.kind, joints: [], sensors: [], channels: []};
+			var entry:SceneArtifactCellController = {id: id, kind: cabinet.kind, joints: [], sensors: [], channels: [], analogChannels: []};
 			controllers.push(entry);
 			byId.set(id, entry);
 		}
@@ -140,8 +140,10 @@ class ControllerWiring {
 		// Tool and field commands belong to the cabinet's actual general output terminal.
 		for (wire in flat.connections) if (!cabinets.exists(wire.toInstance)) {
 			var cabinet = cabinets.get(wire.fromInstance);
-			if (cabinet != null && cabinet.signalOutputs().indexOf(wire.fromPort) >= 0)
+			if (cabinet != null && cabinet.signalOutputs().indexOf(wire.fromPort) >= 0) {
 				owned(wire.fromInstance).channels.push(wire.id);
+				if (cabinet.analogTerminal(wire.fromPort)) owned(wire.fromInstance).analogChannels.push(wire.id);
+			}
 		}
 		var signals:Array<SceneArtifactCellSignal> = [];
 		for (wire in flat.connections)
@@ -154,9 +156,13 @@ class ControllerWiring {
 						source.role != machinekit.component.PortRole.Supply ||
 						target.role != machinekit.component.PortRole.Consumer)
 						throw 'Cell signal "${wire.id}" must connect a controller output to a controller input';
+					var analog = cabinets.get(wire.fromInstance).analogTerminal(wire.fromPort);
+					if (analog != cabinets.get(wire.toInstance).analogTerminal(wire.toPort))
+						throw 'Cell signal "${wire.id}" connects an analog terminal to a digital one';
 					owned(wire.fromInstance).channels.push(wire.id);
+					if (analog) owned(wire.fromInstance).analogChannels.push(wire.id);
 					signals.push({name: wire.id, from: {controller: wire.fromInstance, port: wire.fromPort},
-						to: {controller: wire.toInstance, port: wire.toPort}});
+						to: {controller: wire.toInstance, port: wire.toPort}, analog: analog});
 				}
 		for (entry in controllers) {
 			var channels:Array<String> = [];

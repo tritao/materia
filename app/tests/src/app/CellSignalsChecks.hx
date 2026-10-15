@@ -15,9 +15,9 @@ class CellSignalsChecks {
   public static function run():Void {
     var wires:Array<SceneArtifactCellSignal> = [
       {name: "press.ready", from: {controller: "press", port: "ready"},
-        to: {controller: "robot", port: "ready"}},
+        to: {controller: "robot", port: "ready"}, analog: false},
       {name: "press.ram_mm", from: {controller: "press", port: "ram"},
-        to: {controller: "robot", port: "ram"}}
+        to: {controller: "robot", port: "ram"}, analog: true}
     ];
     var now = 0.0, ready = false, ram = 210.0;
     var samples:Array<EventValue> = [], sequences:Array<Int64> = [], stamps:Array<Int64> = [];
@@ -52,7 +52,8 @@ class CellSignalsChecks {
     bus.reset();
     check(bus.input("robot", "ram") == null, "reset discards the previous measured ram image");
     ram = 210; bus.feed();
-    check(sequences[4] == Int64.ofInt(1), "reset starts a fresh signal sequence");
+    check(Int64.compare(sequences[4], sequences[3]) > 0,
+      "the signal sequence keeps counting up through a reset, whatever order receivers reset in");
     trace("Cell signal checks passed");
   }
 }

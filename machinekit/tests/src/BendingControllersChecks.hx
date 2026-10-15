@@ -20,7 +20,7 @@ class BendingControllersChecks {
 		check(cabinets.length == 2, "The press and robot have separate controllers");
 		var press = [for (c in cabinets) if (c.id == "pressController") c][0];
 		var robot = [for (c in cabinets) if (c.id == "robotController") c][0];
-		check(press.kind == "pressBrake" && robot.kind == "robot", "Each cabinet retains its own process kind");
+		check(press.kind == materia.project.CabinetKind.PressBrake && robot.kind == materia.project.CabinetKind.Robot, "Each cabinet retains its own process kind");
 		for (channel in PressBrakeChannels.declarations())
 			check(press.channels.indexOf(channel.id) >= 0 &&
 				[for (wire in signals) if (wire.name == channel.id && wire.from.controller == press.id &&

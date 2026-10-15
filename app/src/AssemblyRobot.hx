@@ -463,18 +463,7 @@ class AssemblyRobot {
     }
     if (control != null) for (wire in session.signals)
       if (wire.to.controller == control.id) {
-        var kind = "digital_input";
-        var press = session.machineMotion == null ? null : session.machineMotion.pressBrake;
-        if (press != null && (wire.from.controller == press.controllerId || wire.to.controller == press.controllerId)) {
-          var declaration = processkit.pressbrake.PressBrakeChannels.declaration(wire.name);
-          if (declaration == null) throw 'Press cabinet wire "${wire.name}" has no protocol declaration';
-          kind = switch declaration.safeValue {
-            case Analog(_): "analog_input";
-            case Digital(_): "digital_input";
-            case Process(_, _): throw 'Press cabinet wire "${wire.name}" is not a scalar input';
-          };
-        }
-        converted.model.addSensor(new robotkit.model.Sensor(wire.name, kind, 0.0, wire.name));
+        converted.model.addSensor(new robotkit.model.Sensor(wire.name, wire.analog ? "analog_input" : "digital_input", 0.0, wire.name));
       }
     var missionFrames = new Map<String, robotkit.model.Frame>();
     var program = programOf(session, control);
@@ -554,7 +543,8 @@ class AssemblyRobot {
     if (control != null) for (name in control.channels) {
       var found = false;
       for (entry in blueprint.channels) if (entry.id == name) found = true;
-      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
+      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, control.analogChannels.indexOf(name) >= 0
+        ? ProcessEventValue.Analog(0) : ProcessEventValue.Digital(false)));
     }
     if (virtualWelder) {
       var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];

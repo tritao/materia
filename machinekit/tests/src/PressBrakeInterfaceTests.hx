@@ -223,18 +223,20 @@ class PressBrakeInterfaceTests {
 		fsm.trip(AxisMotionFailure); fsm.trip(RuntimeFailure);
 		fault(tick(fsm, image), AxisMotionFailure, "hosting trips preserve the first named cause");
 		var channels = PressBrakeChannels.declarations();
-		var alarmSafe = false, codeSafe = false;
+		var alarmSafe = false, safeCode = 0, bits = PressBrakeChannels.alarmCodeBits();
 		for (channel in channels) {
 			if (channel.id == PressBrakeChannels.ALARM) switch channel.safeValue {
 				case Digital(value): alarmSafe = value;
 				case _: throw "Press alarm must be digital";
 			}
-			if (channel.id == PressBrakeChannels.ALARM_CODE) switch channel.safeValue {
-				case Analog(value): codeSafe = value == PressBrakeChannels.alarmCode(RuntimeFailure);
-				case _: throw "Press alarm code must be analog";
+			var bit = bits.indexOf(channel.id);
+			if (bit >= 0) switch channel.safeValue {
+				case Digital(on): if (on) safeCode |= 1 << bit;
+				case _: throw "Press alarm code bits must be digital";
 			}
 		}
-		check(alarmSafe && codeSafe, "native safe outputs report a stopped press controller");
+		check(alarmSafe && safeCode == PressBrakeChannels.alarmCode(RuntimeFailure),
+			"native safe outputs report a stopped press controller");
 		Sys.println('Press brake interface tests passed ($assertions assertions)');
 	}
 }

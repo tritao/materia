@@ -387,6 +387,20 @@ class MissionPlayer implements SessionMember {
   public var failure(default, null):Null<String> = null;
   /** Stable alarm code for the operator panel and recovery decision. */
   public var alarmCode(default, null):Null<MissionAlarmCode> = null;
+
+  /**
+   * The process channels a robot cabinet's mission works its devices through: the press handshake when it bends.
+   * Every other wired channel takes its value type from its terminal.
+   */
+  public static function processChannels(mission:Null<SceneArtifactMission>,
+      control:materia.project.SceneArtifact.SceneArtifactCellController):Null<Array<robotkit.execution.ProcessChannelDeclaration>> {
+    if (mission == null || mission.controllerId != control.id || [for (step in mission.steps) if (step.kind == "bend") step].length == 0)
+      return null;
+    var requests = processkit.pressbrake.PressBrakeChannels.requestDeclarations();
+    for (channel in requests) if (control.channels.indexOf(channel.id) < 0)
+      throw 'Bending robot cabinet "${control.id}" has no wired output "${channel.id}"';
+    return requests;
+  }
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
   /** Latest physical bend operation, retained for measured process diagnostics. */

@@ -78,6 +78,11 @@ class CellSignals implements SessionMember {
     for (wire in wires) {
       var value = readOutput(wire.from.controller, wire.name);
       validateValue(wire.name, value);
+      switch value {
+        case Analog(_) if (!wire.analog): throw 'Cell signal "${wire.name}" is digital but carries an analog value';
+        case Digital(_) if (wire.analog): throw 'Cell signal "${wire.name}" is analog but carries a digital value';
+        case _:
+      }
       image.push(value);
     }
     for (index in 0...wires.length) {
@@ -97,8 +102,8 @@ class CellSignals implements SessionMember {
   }
 
   public function beforeReset():Void {}
+  /** Receiving runtimes keep their last sample sequence through a reset, so the bus sequence keeps counting up. */
   public function reset():Void {
-    sequence = 0;
     values.clear();
   }
   public function present():Void {}

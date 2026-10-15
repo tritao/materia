@@ -29,12 +29,16 @@ class BendingControllers extends MachineAssembly {
 		include("arm", arm, placement);
 		addMemberConnector("armRiser", "armSeat", TendingCellRiser.armSeatFrame(arm, pedestal, placement));
 		addMate("arm-riser", "fixed", "armRiser", "armSeat", "arm/baseFlange", "floor");
-		var feedback = PressBrakeChannels.declarations(), requests = PressBrakeChannels.requestDeclarations();
+		// Each handshake wire lands on a terminal of its value type: digital I/O, or analog for measured travel and step.
+		var feedback = [for (c in PressBrakeChannels.declarations()) if (!analog(c)) c];
+		var feedbackAnalog = [for (c in PressBrakeChannels.declarations()) if (analog(c)) c];
+		var requests = [for (c in PressBrakeChannels.requestDeclarations()) if (!analog(c)) c];
+		var requestsAnalog = [for (c in PressBrakeChannels.requestDeclarations()) if (analog(c)) c];
 		var drives = press.withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
 		addComponent("pressController", new PressBrakeController(drives.length, requests.length + 2,
-			feedback.length, 2), AssemblyFrames.translation(1200, 350, 0));
+			feedback.length, 2, requestsAnalog.length, feedbackAnalog.length), AssemblyFrames.translation(1200, 350, 0));
 		addComponent("robotController", new RobotController(arm.modules.length, feedback.length + 1,
-			requests.length + 1, 0), AssemblyFrames.translation(1200, -350, 0));
+			requests.length + 1, 0, feedbackAnalog.length, requestsAnalog.length), AssemblyFrames.translation(1200, -350, 0));
 		for (i in 0...drives.length) connectPorts('press-axis${i + 1}', "pressController", 'axis${i + 1}',
 			'press/${drives[i]}-driver', "bus");
 		for (i in 0...2) {
@@ -54,9 +58,15 @@ class BendingControllers extends MachineAssembly {
 		connectPorts(tools[0].channel, "robotController", 'output${requests.length + 1}', "arm", "vacuumControl");
 		for (i in 0...feedback.length) connectPorts(feedback[i].id, "pressController", 'output${i + 1}',
 			"robotController", 'input${i + 1}');
+		for (i in 0...feedbackAnalog.length) connectPorts(feedbackAnalog[i].id, "pressController", 'analogOutput${i + 1}',
+			"robotController", 'analogInput${i + 1}');
 		for (i in 0...requests.length) connectPorts(requests[i].id, "robotController", 'output${i + 1}',
 			"pressController", 'input${i + 1}');
+		for (i in 0...requestsAnalog.length) connectPorts(requestsAnalog[i].id, "robotController", 'analogOutput${i + 1}',
+			"pressController", 'analogInput${i + 1}');
 	}
+	static function analog(channel:robotkit.execution.ProcessChannelDeclaration):Bool
+		return switch channel.safeValue { case Analog(_): true; case _: false; };
 	/** Stationary controller probe; the complete cell adds checked handling paths and stock. */
 	public static function preview():haxe.io.Bytes {
 		var part = new BendingPartPlan(1);
@@ -82,22 +92,13 @@ class BendingControllers extends MachineAssembly {
 		var motion = scene.machineMotion;
 		if (motion == null || program == null) throw "Bending controllers need a rebuilt press program";
 		var geometry = machinekit.pressbrake.planning.PressGeometry.of(press);
-		motion.pressBrake = {
-			controllerId: "pressController", ramJoint: "press/Y1", depthAxis: "press/depth",
-			gaugeX: "press/X", gaugeR: press.withR ? "press/R" : null,
-			topSwitch: "press/ram-top", fingerSwitches: ["press/fingerLeft-contact", "press/fingerRight-contact"],
-			steps: [for (step in program.steps()) {
+		motion.pressBrake = machinekit.pressbrake.PressBrakeControlRecord.of(press, "press/", "pressController",
+			[for (step in program.steps()) {
 				var station = geometry.station(step.setup.station);
 				{station: step.setup.station, gaugeXmm: step.gauge.registeredX, gaugeRmm: step.gauge.r,
 					clampTravelMm: station.openTipHeight - station.dieTopHeight - part.sheet.thickness(),
 					depthTravelMm: step.setup.ramTravel, withdrawalMm: step.gauge.strokeX - step.gauge.registeredX};
-			}],
-			positionToleranceMm: PressBrakeControlSettings.POSITION_TOLERANCE_MM,
-			requestTimeoutSeconds: PressBrakeControlSettings.REQUEST_TIMEOUT_SECONDS,
-			// The same explicit simulation assumptions used by the standalone feedback press.
-			releaseTravelMm: PressBrakeControlSettings.RELEASE_TRAVEL_MM,
-			releaseClosingForceN: PressBrakeControlSettings.RELEASE_CLOSING_FORCE_N
-		};
+			}], PressBrakeControlSettings.reference());
 		return scene;
 	}
 }

@@ -4,4 +4,8 @@ class PressBrakeControlSettings {
 	public static inline var REQUEST_TIMEOUT_SECONDS:Float = 20;
 	public static inline var RELEASE_TRAVEL_MM:Float = 0.5;
 	public static inline var RELEASE_CLOSING_FORCE_N:Float = 5000;
+
+	public static function reference():machinekit.pressbrake.PressBrakeControlRecord.PressBrakeControlSettings
+		return {positionToleranceMm: POSITION_TOLERANCE_MM, requestTimeoutSeconds: REQUEST_TIMEOUT_SECONDS,
+			releaseTravelMm: RELEASE_TRAVEL_MM, releaseClosingForceN: RELEASE_CLOSING_FORCE_N};
 }

@@ -39,14 +39,14 @@ class PressBrakeDevice {
 	}
 
 	public function feedback():PressBrakeFeedback {
-		var code = analog(input, PressBrakeChannels.ALARM_CODE);
-		if (code < 0 || code != Math.floor(code) || code > PressBrakeChannels.alarmCode(EventOverflow))
-			throw "Press handshake has an invalid alarm code";
+		var code = 0, bits = PressBrakeChannels.alarmCodeBits();
+		for (index in 0...bits.length) if (digital(input, bits[index])) code |= 1 << index;
+		if (PressBrakeChannels.alarmFromCode(code) == null) throw "Press handshake has an invalid alarm code";
 		var ram = analog(input, PressBrakeChannels.RAM_POSITION_MM);
 		return new PressBrakeFeedback(digital(input, PressBrakeChannels.READY),
 			digital(input, PressBrakeChannels.BACKGAUGE_IN_POSITION), digital(input, PressBrakeChannels.AT_TOP),
 			digital(input, PressBrakeChannels.CLAMPING), digital(input, PressBrakeChannels.AT_BOTTOM),
-			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), Std.int(code), ram,
+			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), code, ram,
 			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT));
 	}
 

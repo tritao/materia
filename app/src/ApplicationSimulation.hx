@@ -1,5 +1,9 @@
 package app;
 
+import materia.project.CabinetKind;
+
+import materia.project.SceneArtifact.SceneArtifactCellController;
+
 import haxe.Int64;
 import materia.assembly.AssemblyFrames;
 import humankit.sim.HumanWorker;
@@ -297,32 +301,29 @@ class ApplicationSimulation {
           if (world.robot(id) != null && simulatedIds.indexOf(id) < 0)
             throw 'Robot "$id" is remote and read-only';
           var robotIndex = candidateRobots.length;
-			var job = session.cncJob;
-			var ownsJob = job != null && (control == null || job.controllerId == control.id);
-			var interfaceManaged = ownsJob && control != null && control.kind == "cnc" &&
-				session.controllers.length > 1;
+          var job = session.cncJob;
           var pressConfig = session.machineMotion == null ? null : session.machineMotion.pressBrake;
-          var ownsPress = pressConfig != null && (control == null || control.id == pressConfig.controllerId);
-          if (ownsPress && ownsJob) throw "One controller cannot own both a press and a CNC job";
-          var processChannels = ownsPress ? processkit.pressbrake.PressBrakeChannels.declarations()
-            : ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
-          if (pressConfig != null && control != null && !ownsPress &&
-              control.channels.indexOf(processkit.pressbrake.PressBrakeChannels.REQUEST_STROKE) >= 0) {
-            if (ownsJob) throw "A CNC controller cannot also own the robot's press requests";
-            var requests = processkit.pressbrake.PressBrakeChannels.requestDeclarations();
-            for (channel in requests) if (control.channels.indexOf(channel.id) < 0)
-              throw 'Press robot cabinet "${control.id}" has no wired output "${channel.id}"';
-            processChannels = requests;
-          }
+          // The cabinet's kind selects the one program it hosts; that program declares its process channels.
+          var kind = hostedKind(session, control);
+          var ownsJob = kind == CabinetKind.Cnc && job != null && (control == null || job.controllerId == control.id);
+          var ownsPress = kind == CabinetKind.PressBrake;
+          var interfaceManaged = ownsJob && control != null && session.controllers.length > 1;
+          var processChannels = switch kind {
+            case PressBrake: processkit.pressbrake.PressBrakeChannels.declarations();
+            case Cnc: ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
+            case Robot: control == null ? null : MissionPlayer.processChannels(session.mission, control);
+            case _: throw 'Controller cabinet kind "$kind" hosts no program';
+          };
           var built = AssemblyRobot.add(candidate, scene, session, assembly, backend == MUJOCO,
             appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup, virtualNutrunner);
           candidateRobots.push(built.robot);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);
           if (ownsPress) {
-            if (candidatePress != null || pressConfig == null) throw "Press controller execution ownership is ambiguous";
-            candidatePress = new PressBrakeControllerPlayer(pressConfig, built, createdSpace.session,
-              candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id));
+            var signals = candidateSignals;
+            if (pressConfig == null || control == null || signals == null)
+              throw "A press program runs on its press-brake cabinet, wired to the robot that requests its strokes";
+            candidatePress = new PressBrakeControllerPlayer(pressConfig, built, createdSpace.session, signals.inputFor(control.id));
           }
           candidateRuntimes.push(built.runtime);
           candidateBlueprints.push(built.blueprint);
@@ -356,9 +357,8 @@ class ApplicationSimulation {
             var jointIds = [for (joint in built.model.joints) joint.id];
             var ownedBelts = [for (belt in machine.belts) if (jointIds.indexOf(belt.driverJoint) >= 0) belt];
             if (ownedBelts.length > 0) candidateBelts.push(new BeltVisuals(session, built, candidate, ownedBelts));
-            if (machine.program != null && machine.program.axes.length > 0 &&
+            if (kind == CabinetKind.Cnc && !ownsJob && machine.program != null && machine.program.axes.length > 0 &&
                 jointIds.indexOf(machine.program.axes[0]) >= 0) {
-              if (ownsJob || ownsPress) throw "A controller cannot share CNC or press execution with an axis program";
               candidateProgram = new MachineProgramPlayer(machine.program, built, createdSpace.session,
                 machine.virtualDevice == true, candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id));
             }
@@ -989,6 +989,16 @@ class ApplicationSimulation {
 
   public function digitalProgramPlayer():Null<MachineDigitalProgramPlayer> return digitalProgram;
   public function pressBrakePlayer():Null<PressBrakeControllerPlayer> return pressBrake;
+  /** The wires between the cell's controller cabinets, or null without cabinets. */
+  public function cellSignalBus():Null<CellSignals> return cellSignals;
+
+  /** A cabinet's own kind; without cabinets, the one program the project describes. */
+  static function hostedKind(session:ProjectDocumentSession, control:Null<SceneArtifactCellController>):CabinetKind {
+    if (control != null) return control.kind;
+    if (session.machineMotion != null && session.machineMotion.pressBrake != null)
+      throw "A press program needs its press-brake cabinet";
+    return session.cncJob != null || (session.machineMotion != null && session.machineMotion.program != null) ? CabinetKind.Cnc : CabinetKind.Robot;
+  }
   public function sheetStock(id:String):Null<SimulatedSheetStock> {
     for (stock in sheetStocks) if (stock.id == id) return stock;
     return null;

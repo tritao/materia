@@ -119,7 +119,7 @@ class BendFollowRuntimeChecks {
 			PressBrakeChannels.AT_TOP, PressBrakeChannels.CLAMPING, PressBrakeChannels.AT_BOTTOM,
 			PressBrakeChannels.DECOMPRESSED, PressBrakeChannels.FINGER_LEFT, PressBrakeChannels.FINGER_RIGHT,
 			PressBrakeChannels.ALARM]) input.set(id, Digital(false));
-		input.set(PressBrakeChannels.ALARM_CODE, Analog(0));
+		for (bit in PressBrakeChannels.alarmCodeBits()) input.set(bit, Digital(false));
 		input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
 		var device = new PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
 		var measured = robot.snapshot(), q = [for (index in arm.jointIndices()) measured.positions.get(index)];

@@ -143,7 +143,8 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 	public function pressToolLayout():ToolLayout return toolLayout;
 	public function pressGeometryDatums():PressGeometryDatums return {
 		bed: "bed", ram: "ram", throat: "frameLeft", fingers: ["fingerLeft", "fingerRight"],
-		ramJoint: "Y1", gaugeXJoint: "X", gaugeRJoint: withR ? "R" : null, tools: toolDatums.copy(),
+		ramJoint: "Y1", depthJoint: "depth", gaugeXJoint: "X", gaugeRJoint: withR ? "R" : null,
+		topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"], tools: toolDatums.copy(),
 		frames: [for (volume in frameVolumes) {member: volume.member, boxes: volume.boxes.copy()}], fixedMembers: ["bed", "supportLeft", "supportRight"],
 		ramMembers: ["guideLeft", "guideRight", "ramBracketLeft", "ramBracketRight", "torsionBar"].concat(toolClampMembers),
 		gaugeXMembers: ["gaugeX"], gaugeXRMembers: withR ? ["gaugeR"] : []
