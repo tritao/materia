@@ -312,6 +312,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 */
 	extern fn nksim_session_stop(session: nksim_session) -> nksim_result;
 	/**
+	 * World-axis loads at body centres of mass for the next tick, additive and one tick only.
+	 */
+	extern fn nksim_session_submit_forces(session: nksim_session, forces: ptr<const<nksim_body_force>> @in_array("count"), count: u32) -> nksim_result;
+	/**
 	 * Moves an object at rest while stopped; the pose also becomes its reset pose.
 	 */
 	extern fn nksim_session_teleport_object(session: nksim_session, object: nksim_object, pose: ptr<const<nksim_pose>>) -> nksim_result;

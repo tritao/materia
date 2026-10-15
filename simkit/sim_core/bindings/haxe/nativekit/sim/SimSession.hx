@@ -367,6 +367,17 @@ class SimSession {
         return new SimFrame(result.out_frame);
     }
 
+    /** Apply a world-axis wrench at an object's centre of mass for one physics tick. */
+    public function applyWrench(object:SimObject, load:SimWrench):Void {
+        ensureLive();
+        if (object == null || object.session != this || load == null) throw "A session wrench needs its own object and a finite load";
+        var value = new nksim_body_force(); value.set_struct_size(nksim_body_force.size());
+        value.set_body(object.nativeBody());
+        value.set_force(0, load.forceX); value.set_force(1, load.forceY); value.set_force(2, load.forceZ);
+        value.set_torque(0, load.torqueX); value.set_torque(1, load.torqueY); value.set_torque(2, load.torqueZ);
+        SimWorld.check(NativeKitSim.nksim_session_submit_forces(owner.borrow(), [value]), "session.applyWrench");
+    }
+
     public function dispose():Void {
         if (disposed)
             return;

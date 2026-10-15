@@ -295,6 +295,10 @@ NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_actor_pose(
 NKSIM_API nksim_result NKSIM_CALL nksim_session_set_body_states(
     nksim_session session, const nksim_body_state *states NK_IN_ARRAY(count), uint32_t count);
 
+/** World-axis loads at body centres of mass for the next tick, additive and one tick only. */
+NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_forces(
+    nksim_session session, const nksim_body_force *forces NK_IN_ARRAY(count), uint32_t count);
+
 #ifndef NKSIM_HAXEON_IMPORT
 
 /**
@@ -368,13 +372,7 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_joint_targets(
 /** Digital brake outputs staged for the physics owner before the next tick. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_brake_outputs(
     nksim_session session, const nksim_brake_output *outputs NK_IN_ARRAY(count), uint32_t count);
-/**
- * Forces and torques, world frame, applied at bodies' centres of mass for the
- * next tick only, on top of any others submitted for it. Repeat every tick to
- * push for longer.
- */
-NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_forces(
-    nksim_session session, const nksim_body_force *forces NK_IN_ARRAY(count), uint32_t count);
+/** Prescribed kinematic body drives for the next tick. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_drive_bodies(
     nksim_session session, const nksim_body_state *states NK_IN_ARRAY(count), uint32_t count);
 /** The frame's snapshot, borrowed for the frame's lifetime. */
