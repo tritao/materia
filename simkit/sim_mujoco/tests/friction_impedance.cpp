@@ -10,7 +10,7 @@
 // is chosen; it does not establish a physical rubber/aluminium calibration.
 struct GripResult {double normal, upward, drift, speed;};
 
-GripResult grip(double impedance_ratio) {
+GripResult grip(double impedance_ratio, int noslip_iterations = 0, double noslip_tolerance = 1e-6) {
     constexpr auto xml = R"(<mujoco>
       <option timestep="0.001" integrator="implicitfast" cone="elliptic"
               solver="Newton" iterations="100" tolerance="1e-10" gravity="0 0 -9.81"/>
@@ -29,6 +29,8 @@ GripResult grip(double impedance_ratio) {
     mj_deleteSpec(spec);
     assert(model);
     model->opt.impratio = impedance_ratio;
+    model->opt.noslip_iterations = noslip_iterations;
+    model->opt.noslip_tolerance = noslip_tolerance;
     auto* data = mj_makeData(model);
     assert(data);
     double start = 0;
@@ -49,8 +51,8 @@ GripResult grip(double impedance_ratio) {
     assert(std::abs(data->qpos[2]) < 0.02); // Still inside both physical pads.
     assert(result.normal > 10 && result.normal < 12);
     assert(std::abs(result.upward-0.1533*9.81) < 0.005);
-    std::printf("Grip impedance %.0f: normal %.9g N, upward %.9g N, drift %.9g m, speed %.9g m/s\n",
-        impedance_ratio,result.normal,result.upward,result.drift,result.speed);
+    std::printf("Grip impedance %.0f, NoSlip %d tolerance %g: normal %.9g N, upward %.9g N, drift %.9g m, speed %.9g m/s\n",
+        impedance_ratio,noslip_iterations,noslip_tolerance,result.normal,result.upward,result.drift,result.speed);
     mj_deleteData(data);
     mj_deleteModel(model);
     return result;
@@ -65,5 +67,18 @@ int main() {
         assert(std::abs(result.normal-baseline.normal) < 1e-5);
     assert(std::abs(ten.speed) < std::abs(baseline.speed)/5);
     assert(std::abs(hundred.speed) < std::abs(baseline.speed)/50);
+    // NoSlip re-solves friction after the soft solve, so the settled normal
+    // load need not be bit-identical. It must stay within 0.01% here, with
+    // unchanged geometry, friction coefficient, mass and normal compliance.
+    const auto corrected = grip(100,3), more_iterations = grip(100,30), tighter = grip(100,30,1e-12);
+    for (const auto& result : {corrected,more_iterations,tighter}) {
+        assert(std::abs(result.normal-hundred.normal) < 1e-4*hundred.normal);
+        assert(std::abs(result.speed) < std::abs(hundred.speed)/5);
+        assert(std::abs(result.drift) < std::abs(hundred.drift)/5);
+    }
+    // More iterations alone can terminate at the same tolerance. A tighter
+    // threshold resolves substantially more of this fixture's residual slip.
+    assert(std::abs(tighter.speed) < std::abs(corrected.speed)/100);
+    assert(std::abs(tighter.drift) < std::abs(corrected.drift)/100);
     std::puts("Friction impedance: load-balanced grasp drift isolated without changing friction or normal load.");
 }
