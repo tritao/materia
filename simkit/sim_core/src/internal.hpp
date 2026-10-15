@@ -282,6 +282,7 @@ public:
     nksim_result end_topology_update();
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result configure_friction_impedance(double ratio);
+    nksim_result configure_noslip(std::uint32_t iterations, double tolerance);
     nksim_result enable_contact_windows(std::uint32_t enabled);
     nksim_result step(nksim_step_result *out_result);
     nksim_result apply_forces(const nksim_body_force *forces, std::uint32_t count);

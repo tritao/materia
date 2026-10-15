@@ -452,6 +452,14 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_integration(
  * change friction coefficients or normal contact compliance. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
     nksim_world world, double ratio);
+/** Configures optional friction-only NoSlip post-processing at world clock zero.
+ * iterations is a nonnegative signed-32-bit work cap; zero disables the pass.
+ * tolerance must be finite and positive; it controls early termination, not
+ * a residual-slip bound. Unsupported backends return NKSIM_ERROR_UNSUPPORTED.
+ * NoSlip changes the contact solve and may destabilize complex contacts; it
+ * does not calibrate material friction or guarantee sticking. */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_noslip(
+    nksim_world world, uint32_t iterations, double tolerance);
 /** Enables opt-in substep contact recording while the world clock is zero.
  * Old contact and wrench APIs retain their instantaneous semantics. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_enable_contact_windows(

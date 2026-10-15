@@ -16,12 +16,13 @@ struct Fixture {
     nkscene_scene scene = 0;
     nksim_world world = 0;
     nksim_body sphere = 0, plane = 0;
-    Fixture(bool record, unsigned integrator = NKSIM_INTEGRATOR_IMPLICIT_FAST, bool deterministic = false, bool torsion = false) {
+    Fixture(bool record, unsigned integrator = NKSIM_INTEGRATOR_IMPLICIT_FAST, bool deterministic = false, bool torsion = false, bool noslip = false) {
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
         desc.fixed_timestep = 0.01; desc.physics_substeps = 40; desc.integrator = integrator;
         assert((deterministic ? nksim_world_create(&desc,&world) : nksim_mujoco_world_create(&desc,&world)) == NKSIM_OK);
         if (record) assert(nksim_world_enable_contact_windows(world,1) == NKSIM_OK);
+        if (noslip) assert(nksim_world_configure_noslip(world,30,1e-12) == NKSIM_OK);
         assert(nksim_world_begin_topology_update(world) == NKSIM_OK);
         nksim_shape shapes[2]{};
         const double normal[3] = {0,0,1};
@@ -74,8 +75,8 @@ struct Fixture {
     }
 };
 
-void impulse_tracks_actual_step(unsigned integrator, bool torsion = false) {
-    Fixture measured(true,integrator,false,torsion), control(false,integrator,false,torsion);
+void impulse_tracks_actual_step(unsigned integrator, bool torsion = false, bool noslip = false) {
+    Fixture measured(true,integrator,false,torsion,noslip), control(false,integrator,false,torsion,noslip);
     auto before = measured.capture(); assert(!measured.window(before).available); nksim_snapshot_destroy(before);
     std::thread foreign([&] {assert(nksim_world_enable_contact_windows(measured.world,1) == NKSIM_ERROR_WRONG_THREAD);}); foreign.join();
     measured.step(); control.step();
@@ -184,6 +185,7 @@ int main() {
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_EULER);
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_IMPLICIT_FAST);
     impulse_tracks_actual_step(NKSIM_INTEGRATOR_IMPLICIT_FAST,true);
+    impulse_tracks_actual_step(NKSIM_INTEGRATOR_IMPLICIT_FAST,true,true);
     Fixture unsupported(false,NKSIM_INTEGRATOR_RK4);
     assert(nksim_world_enable_contact_windows(unsupported.world,1) == NKSIM_ERROR_UNSUPPORTED);
     Fixture deterministic(false,NKSIM_INTEGRATOR_EULER,true);

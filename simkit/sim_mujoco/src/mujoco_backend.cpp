@@ -959,6 +959,13 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result configure_noslip(std::uint32_t iterations, double tolerance) override {
+        if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
+        spec->option.noslip_iterations = model->opt.noslip_iterations = static_cast<int>(iterations);
+        spec->option.noslip_tolerance = model->opt.noslip_tolerance = tolerance;
+        return NKSIM_OK;
+    }
+
     nksim_result enable_contact_windows(bool enabled) override {
         if (enabled && (!model || (model->opt.integrator != mjINT_EULER && model->opt.integrator != mjINT_IMPLICITFAST)))
             return NKSIM_ERROR_UNSUPPORTED;

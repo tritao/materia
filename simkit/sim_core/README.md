@@ -110,6 +110,25 @@ complete measurement. Proximity-only records have no solver wrench. Captured
 values remain unchanged after later ticks, resets and owner destruction, until
 the snapshot/frame itself is disposed.
 
+MuJoCo worlds can opt into friction-only NoSlip post-processing with
+`SimWorldOptions.noSlipIterations` and `noSlipTolerance`, or
+`configureNoSlip(iterations, tolerance)` (C: `nksim_world_configure_noslip`).
+Configuration requires the owner thread and world clock zero. The nonnegative
+iteration cap fits a signed 32-bit integer; zero disables the pass. Tolerance
+must be finite and positive, defaults to `1e-6` in the typed constructor, and
+requires an explicit iteration cap. Unsupported backends refuse the setting.
+Unset options retain the original solver. Existing C descriptors keep their
+layouts, and settings persist through topology recompiles and world reset.
+
+The tolerance is an early-termination criterion, not a bound on remaining slip.
+Public-API tests distinguish increasing the work cap from tightening convergence
+and verify disabling, reset/rebuild persistence, invalid inputs and owner-thread
+checks. NoSlip changes the contact solve through a friction post-processing
+correction; complex multi-contact stability needs separate evaluation, and
+contact inverse dynamics is no longer well-defined. It does not calibrate
+friction coefficients or guarantee zero slip. Applied contact windows record
+the corrected forces actually used by each native substep.
+
 For loads applied during a completed tick, enable `SimWorldOptions.contactWindows`
 before stepping (C: `nksim_world_enable_contact_windows`). This opt-in measurement
 currently supports MuJoCo Euler and implicit-fast integration; unsupported

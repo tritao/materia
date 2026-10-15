@@ -53,6 +53,8 @@ class SimulationSpace {
 			options.solverIterations = solver.solverIterations;
 			options.lineSearchIterations = solver.lineSearchIterations;
 			options.frictionImpedanceRatio = solver.frictionImpedanceRatio;
+			options.noSlipIterations = solver.noSlipIterations;
+			options.noSlipTolerance = solver.noSlipTolerance;
 			options.contactWindows = solver.contactWindows;
 		}
 		var scene = Scene.create();

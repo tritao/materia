@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <initializer_list>
 #include <thread>
 
 namespace {
@@ -40,7 +41,7 @@ double replay(nksim_world world, nksim_body part) {
     return state.position[2]-start;
 }
 
-double fixture(double ratio) {
+double fixture(double ratio, unsigned noslip = 0, double tolerance = 1e-6) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
@@ -50,11 +51,18 @@ double fixture(double ratio) {
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&desc,&world) == NKSIM_OK);
     assert(nksim_world_configure_friction_impedance(world,ratio) == NKSIM_OK);
+    assert(nksim_world_configure_noslip(world,noslip,tolerance) == NKSIM_OK);
+    assert(nksim_world_configure_noslip(world,0xffffffffu,tolerance) == NKSIM_ERROR_INVALID_ARGUMENT);
+    for (double invalid : {0.0,-1.0,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
+        assert(nksim_world_configure_noslip(world,3,invalid) == NKSIM_ERROR_INVALID_ARGUMENT);
     assert(nksim_world_configure_friction_impedance(world,0) == NKSIM_ERROR_INVALID_ARGUMENT);
     assert(nksim_world_configure_friction_impedance(world,-1) == NKSIM_ERROR_INVALID_ARGUMENT);
     assert(nksim_world_configure_friction_impedance(world,std::numeric_limits<double>::infinity()) == NKSIM_ERROR_INVALID_ARGUMENT);
     assert(nksim_world_configure_friction_impedance(world,std::numeric_limits<double>::quiet_NaN()) == NKSIM_ERROR_INVALID_ARGUMENT);
-    std::thread foreign([&] {assert(nksim_world_configure_friction_impedance(world,ratio) == NKSIM_ERROR_WRONG_THREAD);});
+    std::thread foreign([&] {
+        assert(nksim_world_configure_friction_impedance(world,ratio) == NKSIM_ERROR_WRONG_THREAD);
+        assert(nksim_world_configure_noslip(world,noslip,tolerance) == NKSIM_ERROR_WRONG_THREAD);
+    });
     foreign.join();
     nksim_body part = 0;
     for (int i = 0; i < 3; ++i) {
@@ -82,10 +90,11 @@ double fixture(double ratio) {
     // Body creation recompiles the backend after the profile was installed.
     const double drift = replay(world,part);
     assert(nksim_world_configure_friction_impedance(world,ratio) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_world_configure_noslip(world,noslip,tolerance) == NKSIM_ERROR_INVALID_STATE);
     assert(nksim_world_reset(world) == NKSIM_OK);
     const double repeated = replay(world,part);
     assert(std::abs(repeated-drift) < 1e-8);
-    std::printf("Public friction profile %.0f: drift %.9g m, reset drift %.9g m\n",ratio,drift,repeated);
+    std::printf("Public friction profile %.0f NoSlip %u tolerance %g: drift %.9g m, reset drift %.9g m\n",ratio,noslip,tolerance,drift,repeated);
     nksim_world_destroy(world); nkscene_scene_destroy(scene);
     return drift;
 }
@@ -93,6 +102,7 @@ double fixture(double ratio) {
 
 int main() {
     assert(nksim_world_configure_friction_impedance(0,10) == NKSIM_ERROR_INVALID_HANDLE);
+    assert(nksim_world_configure_noslip(0,3,1e-6) == NKSIM_ERROR_INVALID_HANDLE);
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
@@ -106,4 +116,15 @@ int main() {
     assert(std::abs(one) > 0.0002);
     assert(std::abs(ten) < std::abs(one)/5);
     assert(std::abs(hundred) < std::abs(one)/50);
+    const auto corrected = fixture(100,3), tighter = fixture(100,30,1e-12);
+    assert(std::abs(corrected) < std::abs(hundred)/5);
+    assert(std::abs(tighter) < std::abs(corrected)/100);
+    // Explicitly disabling NoSlip restores the original soft-friction response.
+    const auto disabled = fixture(100,0,1e-12);
+    assert(std::abs(disabled-hundred) < 1e-12);
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    desc.scene = scene;
+    assert(nksim_world_create(&desc,&world) == NKSIM_OK);
+    assert(nksim_world_configure_noslip(world,3,1e-6) == NKSIM_ERROR_UNSUPPORTED);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
 }

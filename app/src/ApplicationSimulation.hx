@@ -115,6 +115,7 @@ class ApplicationSimulation {
     this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,
       solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
       frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows,
+      noSlipIterations:solver.noSlipIterations,noSlipTolerance:solver.noSlipTolerance,
       physicsSubsteps:solver.physicsSubsteps};
   }
 

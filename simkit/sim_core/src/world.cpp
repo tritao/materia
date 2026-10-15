@@ -1373,6 +1373,13 @@ nksim_result nksim::World::configure_friction_impedance(double ratio) {
     return backend->configure_friction_impedance(ratio);
 }
 
+nksim_result nksim::World::configure_noslip(std::uint32_t iterations, double tolerance) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    if (iterations > 0x7fffffffu || !finite_positive(tolerance)) return NKSIM_ERROR_INVALID_ARGUMENT;
+    return backend->configure_noslip(iterations,tolerance);
+}
+
 nksim_result nksim::World::enable_contact_windows(std::uint32_t enabled) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
@@ -1410,6 +1417,11 @@ nksim_result NKSIM_CALL nksim_world_configure_integration(nksim_world world,
 nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world world, double ratio) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_friction_impedance(ratio) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_configure_noslip(nksim_world world, uint32_t iterations, double tolerance) {
+    const auto value = nksim::resolve_world(world);
+    return value ? value->configure_noslip(iterations,tolerance) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_enable_contact_windows(nksim_world world, uint32_t enabled) {

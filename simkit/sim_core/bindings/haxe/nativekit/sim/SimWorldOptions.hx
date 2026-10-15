@@ -13,6 +13,10 @@ typedef SimWorldOptions = {
     ?lineSearchIterations:Int,
     /** Friction/normal impedance ratio; requires an elliptic-friction backend. */
     ?frictionImpedanceRatio:Float,
+    /** Opt-in NoSlip friction post-processing work cap; zero disables it. */
+    ?noSlipIterations:Int,
+    /** NoSlip early-termination tolerance (default 1e-6), not a slip bound. Requires noSlipIterations. */
+    ?noSlipTolerance:Float,
     /** Opt-in applied contact impulses and substep peak pair loads. */
     ?contactWindows:Bool
 };

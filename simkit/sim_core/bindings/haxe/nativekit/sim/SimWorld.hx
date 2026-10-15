@@ -25,6 +25,9 @@ class SimWorld {
     public function enableContactWindows(enabled:Bool):Void {
         check(NativeKitSim.nksim_world_enable_contact_windows(nativeHandle(),enabled ? 1 : 0),"world.enableContactWindows");
     }
+    public function configureNoSlip(iterations:Int, tolerance:Float = 1e-6):Void {
+        check(NativeKitSim.nksim_world_configure_noslip(nativeHandle(),iterations,tolerance),"world.configureNoSlip");
+    }
 
     public function new(scene:Scene, ?options:SimWorldOptions,
             ?nativeOwner:Ownednksim_world) {
@@ -38,6 +41,10 @@ class SimWorld {
             owner = result.out_world;
         }
         try {
+            if (options != null && options.noSlipTolerance != null && options.noSlipIterations == null)
+                throw "NoSlip tolerance needs an explicit iteration cap";
+            if (options != null && options.noSlipIterations != null)
+                configureNoSlip(options.noSlipIterations,options.noSlipTolerance == null ? 1e-6 : options.noSlipTolerance);
             if (options != null && options.frictionImpedanceRatio != null)
                 configureFrictionImpedanceRatio(options.frictionImpedanceRatio);
             if (options != null && options.contactWindows == true) enableContactWindows(true);

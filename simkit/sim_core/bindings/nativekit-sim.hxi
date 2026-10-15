@@ -380,6 +380,15 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Configures drive-required integration before the first world step.
 	 */
 	extern fn nksim_world_configure_integration(world: nksim_world, substeps: u32, integrator: u32) -> nksim_result;
+	/**
+	 * Configures optional friction-only NoSlip post-processing at world clock zero.
+	 * iterations is a nonnegative signed-32-bit work cap; zero disables the pass.
+	 * tolerance must be finite and positive; it controls early termination, not
+	 * a residual-slip bound. Unsupported backends return NKSIM_ERROR_UNSUPPORTED.
+	 * NoSlip changes the contact solve and may destabilize complex contacts; it
+	 * does not calibrate material friction or guarantee sticking.
+	 */
+	extern fn nksim_world_configure_noslip(world: nksim_world, iterations: u32, tolerance: f64) -> nksim_result;
 	extern fn nksim_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
 	extern fn nksim_world_destroy(world: nksim_world) -> void;
 	/**

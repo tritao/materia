@@ -21,6 +21,8 @@ class MujocoSimWorld {
 
     public function enableContactWindows(enabled:Bool):Void
         world.enableContactWindows(enabled);
+    public function configureNoSlip(iterations:Int, tolerance:Float = 1e-6):Void
+        world.configureNoSlip(iterations,tolerance);
 
     public static function create(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld {
         var desc = SimWorld.makeDescription(scene, options);
