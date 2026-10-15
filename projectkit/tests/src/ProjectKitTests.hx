@@ -23,6 +23,15 @@ import materia.units.LengthUnit;
 
 class ProjectKitTests {
   static var assertions = 0;
+  static function rejectsSheet(action:Void->Void, code:String):Void {
+    try { action(); }
+    catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
+      check(failure.code == code, "shared named sheet-material diagnosis");
+      return;
+    }
+    throw 'Expected sheet material diagnosis $code';
+  }
+
   static function check(value:Bool, message:String):Void {
     assertions++;
     if (!value) throw message;
@@ -1441,14 +1450,14 @@ class ProjectKitTests {
     near(decodedSheet.kFactorTable[1].k, 0.38, "typed sheet defaults round trip");
     check(decodedSheet.grain, "rolling-direction requirement round trip");
     custom.mechanical = {uts: 200, yield: 300, youngs: 70000};
-    rejects(function() MaterialLibrary.validateCustom([custom]), "yield above UTS rejected");
+    rejectsSheet(function() MaterialLibrary.validateCustom([custom]), "sheet.invalid-mechanical-data");
     custom.mechanical = null;
     custom.sheet = {kFactorTable: [{ratio: 1, k: 0.4}, {ratio: 1, k: 0.4}],
       defaultRadiusRatio: 1, minRadiusRatio: 0.5, grain: false};
-    rejects(function() MaterialLibrary.validateCustom([custom]), "unordered or duplicate K rows rejected");
+    rejectsSheet(function() MaterialLibrary.validateCustom([custom]), "sheet.invalid-k-table");
     var customSheet = custom.sheet; if (customSheet == null) throw "missing custom sheet";
     customSheet.kFactorTable = [{ratio: 0, k: 0.6}];
-    rejects(function() MaterialLibrary.validateCustom([custom]), "K outside ANSI range rejected");
+    rejectsSheet(function() MaterialLibrary.validateCustom([custom]), "sheet.invalid-k-table");
     customSheet.kFactorTable = [{ratio: 0, k: 0.4}];
     customSheet.minRadiusRatio = 2;
     rejects(function() MaterialLibrary.validateCustom([custom]), "default radius below minimum rejected");

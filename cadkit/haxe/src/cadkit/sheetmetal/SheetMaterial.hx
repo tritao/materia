@@ -17,7 +17,7 @@ class SheetMaterial {
 	public final kFactors:Null<KFactorTable>;
 	/** Tooling and calibration that set air-bend radii; null when radii are authored. */
 	public final process:Null<ProcessBendRule>;
-	final mechanicalData:Null<MaterialMechanical>;
+	final mechanicalData:Null<SheetMechanical>;
 	public var mechanical(get, never):Null<MaterialMechanical>;
 	public final defaultRadiusRatio:Null<Float>;
 	public final minRadiusRatio:Null<Float>;
@@ -47,13 +47,7 @@ class SheetMaterial {
 		BendDimensions.validate(thickness, 0, 0);
 		if (id == null || id.length == 0)
 			throw new SheetDiagnosis("sheet.invalid-material", "A material needs an identity");
-		if (mechanical != null) {
-			if (!Math.isFinite(mechanical.uts) || !Math.isFinite(mechanical.yield) || !Math.isFinite(mechanical.youngs)
-				|| mechanical.uts <= 0 || mechanical.yield <= 0 || mechanical.youngs <= mechanical.yield || mechanical.yield > mechanical.uts)
-				throw new SheetDiagnosis("sheet.invalid-mechanical-data", "Strengths must be positive MPa, with yield no greater than UTS and elastic modulus above yield");
-			this.mechanicalData = {uts: mechanical.uts, yield: mechanical.yield, youngs: mechanical.youngs};
-		} else
-			this.mechanicalData = null;
+		mechanicalData = mechanical == null ? null : new SheetMechanical(mechanical.uts, mechanical.yield, mechanical.youngs);
 		this.id = id;
 		this.thickness = thickness;
 		this.kFactors = kFactors;
@@ -77,11 +71,11 @@ class SheetMaterial {
 	}
 	/** The same stock bent by `process` (null: radii authored again). */
 	public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
-		return new SheetMaterial(id, thickness, kFactors, process, mechanicalData, defaultRadiusRatio, minRadiusRatio, grainAngle);
+		return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio, grainAngle);
 	}
 	/** The same stock at another thickness. */
 	public function withThickness(thickness:Float):SheetMaterial {
-		return new SheetMaterial(id, thickness, kFactors, process, mechanicalData, defaultRadiusRatio, minRadiusRatio, grainAngle);
+		return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio, grainAngle);
 	}
 	/** Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`. */
 	public function neutralOffset(radius:Float):Float {

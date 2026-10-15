@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "package": {
+    "name": "cadkit-material"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "target": "host"
+}

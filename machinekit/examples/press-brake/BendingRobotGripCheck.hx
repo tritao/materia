@@ -35,12 +35,7 @@ class BendingRobotGripCheck implements GripCheck {
 		options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
 	}
 
-	public function check(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void {
-		switch checkCandidates(sheet, setup, [grip], gauge)[0] {
-			case GripAccepted(_):
-			case GripRejected(_, diagnosis): throw diagnosis;
-		}
-	}
+
 
 	public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>,
 			gauge:BackgaugeStroke):Array<GripCandidateResult> {

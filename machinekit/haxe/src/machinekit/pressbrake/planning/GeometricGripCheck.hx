@@ -47,13 +47,7 @@ class GeometricGripCheck implements GripCheck {
 	}
 	static function coordinates(low:Float, high:Float):Array<Float>
 		return high-low <= 1e-8 ? [low] : [low,low+(high-low)/4,(low+high)/2,high-(high-low)/4,high];
-	public function check(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void {
-		var result = checkCandidates(sheet,setup,[grip],gauge)[0];
-		switch result {
-			case GripAccepted(_):
-			case GripRejected(_,diagnosis): throw diagnosis;
-		}
-	}
+
 	/** Share sampled press and stock geometry across all grips tested for the same setup. */
 	public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult> {
 		var result:Array<GripCandidateResult> = [], supported:Array<Bool> = [], hasSupported = false;

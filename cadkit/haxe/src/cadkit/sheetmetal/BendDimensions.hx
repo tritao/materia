@@ -23,6 +23,12 @@ class BendDimensions {
 		return (radius + thickness) * Math.tan(Math.abs(angle) / 2);
 	}
 
+	public static function insideSetback(thickness:Float, radius:Float, angle:Float):Float {
+		validate(thickness, radius, angle);
+		sharpAngle(angle);
+		return radius * Math.tan(Math.abs(angle) / 2);
+	}
+
 	public static function deduction(material:SheetMaterial, radius:Float, angle:Float):Float {
 		return 2 * outsideSetback(material.thickness, radius, angle) - allowance(material, radius, angle);
 	}
@@ -34,9 +40,7 @@ class BendDimensions {
 		var offset = switch (spec) {
 			case Leg: 0.0;
 			case OuterSharp: outsideSetback(thickness, radius, angle);
-			case InnerSharp:
-				sharpAngle(angle);
-				radius * Math.tan(Math.abs(angle) / 2);
+			case InnerSharp: insideSetback(thickness, radius, angle);
 			case Tangential:
 				Math.abs(angle) > Math.PI / 2 ? radius + thickness : outsideSetback(thickness, radius, angle);
 		};

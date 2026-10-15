@@ -14,12 +14,10 @@ class SheetFlange {
 			throw new SheetDiagnosis("sheet.invalid-angle", "An edge flange requires a nonzero bend angle");
 		var shift = switch (position) {
 			case MaterialInside: -BendDimensions.outsideSetback(source.thickness(), radius, angle);
-			case MaterialOutside: -radius * Math.tan(Math.abs(angle) / 2);
+			case MaterialOutside: -BendDimensions.insideSetback(source.thickness(), radius, angle);
 			case BendOutside: 0.0;
 			case Offset: offset;
 		};
-		if (position == MaterialOutside && Math.abs(angle) > 179 * Math.PI / 180)
-			throw new SheetDiagnosis("sheet.sharp-length-angle", "Sharp flange alignment is undefined above 179 degrees");
 		var original = source.wall(wall).outline;
 		var boundary = original.segment(edge.loop, edge.segment);
 		if (!boundary.isLine())

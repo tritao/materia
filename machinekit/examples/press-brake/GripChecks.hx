@@ -41,6 +41,15 @@ class GripChecks {
 		try action() catch (failure:SheetDiagnosis) { if (failure.code == code) return failure; throw failure; }
 		throw "Expected " + code;
 	}
+	static function accept(checker:machinekit.pressbrake.planning.GripCheck, sheet:cadkit.sheetmetal.Sheet,
+		setup:machinekit.pressbrake.planning.BendSetupResult, grip:machinekit.pressbrake.planning.SheetGrip,
+		gauge:machinekit.pressbrake.planning.BackgaugeStroke):Void {
+		switch checker.checkCandidates(sheet, setup, [grip], gauge)[0] {
+			case GripAccepted(_):
+			case GripRejected(_, diagnosis): throw diagnosis;
+		}
+	}
+
 	public static function run():Void {
 		checks = 0;
 		var wallQuery = new PressWallPrismQuery();
@@ -67,9 +76,9 @@ class GripChecks {
 		var geometric = new GeometricGripCheck(geometry,envelope,new CoalPrismQuery()), checker:GripCheck = geometric;
 		var grip = new SheetGrip(root.id,new Point2(10,50),true);
 		check(envelope.supported(sheet,grip),"The complete patch lies on the chosen wall");
-		checker.check(sheet,setup,grip,withdrawal); checks++;
+		accept(checker,sheet,setup,grip,withdrawal); checks++;
 		var underside = new SheetGrip(root.id,new Point2(10,50),false);
-		checker.check(sheet,setup,underside,withdrawal); checks++;
+		accept(checker,sheet,setup,underside,withdrawal); checks++;
 		var unsupportedGrip = new SheetGrip(root.id,new Point2(1,50),true);
 		var outcomes = geometric.checkCandidates(sheet,setup,[grip,unsupportedGrip,underside],withdrawal);
 		check(outcomes.length == 3,"Batched grip clearance returns one typed result per authored candidate");
@@ -96,7 +105,7 @@ class GripChecks {
 		check(!envelope.supported(sheet,new SheetGrip(root.id,new Point2(1,50),true)),"Patch crossing a wall boundary is refused");
 		var oversized:GripCheck = new GeometricGripCheck(geometry,new GripperBox(10,10,350),new CoalPrismQuery());
 		var interference = diagnosis("press.grip-collision",function() {
-			oversized.check(sheet,setup,new SheetGrip(root.id,new Point2(30,50),true),withdrawal);
+			accept(oversized,sheet,setup,new SheetGrip(root.id,new Point2(30,50),true),withdrawal);
 		});
 		check(interference.elements.indexOf("machine:ram") >= 0,"Gripper collision names the actual ram body");
 		var candidates = geometric.candidates(sheet), repeated = geometric.candidates(sheet);
@@ -108,10 +117,10 @@ class GripChecks {
 		var rounded = sheet.cutHole(root.id,[Segment.arc(new Point2(30,50),1,0,-2*Math.PI)]);
 		var curvedSetup = planner.plan(sheet,sheet.flat(),bend.id,station,new BendOrientation(true,false,-10),
 			new GaugeEdge(bend.wallB,new WallEdge(1)),new AirBending());
-		checker.check(sheet,curvedSetup,grip,new BackgaugeStroke(curvedSetup.registration,20)); checks++;
+		accept(checker,sheet,curvedSetup,grip,new BackgaugeStroke(curvedSetup.registration,20)); checks++;
 		var punctured = sheet.cutHole(root.id,[Segment.arc(new Point2(12,52),1,0,-2*Math.PI)]);
 		check(!envelope.supported(sheet,grip),"An off-center hole invalidates the patch despite solid material at its center");
-		var unsupported = diagnosis("press.grip-support",function() { checker.check(sheet,curvedSetup,grip,withdrawal); });
+		var unsupported = diagnosis("press.grip-support",function() { accept(checker,sheet,curvedSetup,grip,withdrawal); });
 		check(unsupported.elements.indexOf("wall:"+root.id) >= 0,"Unsupported grip names the authored wall");
 		trace("Grip checks passed ("+checks+" assertions)");
 	}

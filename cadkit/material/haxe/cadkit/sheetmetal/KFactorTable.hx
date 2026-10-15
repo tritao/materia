@@ -1,6 +1,5 @@
 package cadkit.sheetmetal;
 
-import materia.project.MaterialDef.MaterialKFactorRow;
 
 /** Published or calibrated neutral-axis positions. Values are stored in the ANSI convention. */
 class KFactorTable {
@@ -8,7 +7,7 @@ class KFactorTable {
 	final factors:Array<Float>;
 
 	public function new(ratios:Array<Float>, factors:Array<Float>, din:Bool = false) {
-		if (ratios.length == 0 || ratios.length != factors.length)
+		if (ratios == null || factors == null || ratios.length == 0 || ratios.length != factors.length)
 			throw new SheetDiagnosis("sheet.invalid-k-table", "R/T and K columns must have the same nonzero length");
 		this.ratios = ratios.copy();
 		this.factors = [];
@@ -37,7 +36,7 @@ class KFactorTable {
 	}
 
 	/** Canonical ANSI rows for saved stock specifications; callers cannot mutate the table. */
-	public function rows():Array<MaterialKFactorRow> {
+	public function rows():Array<{ratio:Float, k:Float}> {
 		return [for (i in 0...ratios.length) {ratio: ratios[i], k: factors[i]}];
 	}
 }

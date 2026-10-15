@@ -6,5 +6,10 @@
   "sourceRoots": [
     "src"
   ],
-  "target": "host"
+  "target": "host",
+  "dependencies": {
+    "cadkit-material": {
+      "path": "../cadkit/material"
+    }
+  }
 }

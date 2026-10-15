@@ -14,7 +14,7 @@ haxeon_root="$repo_root/../haxeon"
 "$haxeon_root/.tools/haxe/haxe" --cwd "$haxeon_root" -cp src \
   --run compiler.tools.HaxeonCompiler --target=hl \
   "--output=$repo_root/build/haxeon/mounting-plate.hl" --entry=MountingPlate \
-  "--root=$repo_root/haxe/src" "--root=$repo_root/examples/modeling" \
+  "--root=$repo_root/haxe/src" "--root=$repo_root/material/haxe" "--root=$repo_root/examples/modeling" \
   "--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
   "--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
   "$repo_root/examples/modeling/MountingPlate.hx"
@@ -86,7 +86,7 @@ haxeon_root="$repo_root/../haxeon"
   --run compiler.tools.HaxeonCompiler --target=hl \
   "--output=$repo_root/build/haxeon/procedural-excavator.hl" \
   --entry=ProceduralExcavator \
-  "--root=$repo_root/haxe/src" \
+  "--root=$repo_root/haxe/src" "--root=$repo_root/material/haxe" \
   "--root=$repo_root/examples/modeling" \
   "--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
   "--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \

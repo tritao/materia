@@ -9,7 +9,7 @@ class ToolProfiles {
 		case Punch(p): p.id;
 		case SingleV(p): p.id;
 		case FourV(p, face):
-			var groove = p.groove(face);
+			p.groove(face);
 			p.id + '-face-$face';
 	};
 
@@ -47,7 +47,7 @@ class ToolProfiles {
 			key;
 		case SingleV(p): 'die|${p.id}|${p.width}|${p.height}|' + grooveKey(p.groove);
 		case FourV(p, face):
-			var selected = p.groove(face);
+			p.groove(face);
 			var key = 'four-v|${p.id}|${p.size}|$face';
 			for (i in 0...4) key += '|' + grooveKey(p.groove(i));
 			key;
@@ -78,7 +78,7 @@ class ToolProfiles {
 		case Punch(p): p.height;
 		case SingleV(p): p.height;
 		case FourV(p, face):
-			var groove = p.groove(face);
+			p.groove(face);
 			p.size;
 	};
 

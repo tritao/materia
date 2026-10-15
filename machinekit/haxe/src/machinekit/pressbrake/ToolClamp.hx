@@ -12,7 +12,6 @@ import machinekit.component.Solids;
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {
 	public final mode:ToolClampMode;
-	public var control(get, never):ToolClampControl;
 	public final width:Float;
 	public final depth:Float;
 	public final height:Float;
@@ -39,10 +38,6 @@ class ToolClamp extends MachineComponent {
 		}
 	}
 
-	function get_control():ToolClampControl return switch mode {
-		case Manual: ToolClampControl.Manual;
-		case Powered: ToolClampControl.Powered("lock", "unlock", "locked", "air");
-	};
 
 	override public function hasGeometry():Bool return true;
 	override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
@@ -65,4 +60,10 @@ class ToolClamp extends MachineComponent {
 	override public function componentType():Null<ComponentType> return recipeType();
 	override public function values():ComponentValues return new ComponentValues().setToken("mode", Std.string(mode))
 		.setNumber("width", width).setNumber("depth", depth).setNumber("height", height).setToken("material", materialSpec());
+}
+
+/** How the tooling clamp is operated. */
+enum ToolClampMode {
+	Manual;
+	Powered;
 }

@@ -2,7 +2,7 @@ import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetBlank;
-import cadkit.sheetmetal.SheetBlankOrder;
+import cadkit.sheetmetal.SheetBlank.SheetBlankOrder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;

@@ -23,11 +23,9 @@ class SheetChecks {
 				[Material(domains[i].owner, region), Material(domains[j].owner, region)]));
 		}
 		var evaluated = sheet.evaluate(sheet.flat());
-		for (bend in sheet.bends()) {
-			var zone = evaluated.bend(bend.id); var marks:Array<SheetCheckGeometry> = [];
-			var start = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, 0)));
-			var end = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, zone.width)));
-			var guide = Segment.line(new Point2(start.x, start.y), new Point2(end.x, end.y)); marks.push(BendMark(bend.id, guide));
+		for (flatBend in flat.bends()) {
+			var bend = sheet.bend(flatBend.id), guide = flatBend.guide;
+			var marks:Array<SheetCheckGeometry> = [BendMark(bend.id, guide)];
 			var minimumRadius = sheet.material.minRadiusRatio;
 			if (minimumRadius != null && bend.radius < minimumRadius * sheet.thickness() - 1e-8)
 				findings.push(new SheetFinding(SmallRadius, "Bend " + bend.id + " has an inner radius below the material minimum", false,
@@ -85,4 +83,13 @@ class SheetChecks {
 		}
 		return new SheetCheckReport(flat, findings);
 	}
+}
+
+/** Findings and their developed geometry share one immutable evaluation snapshot. */
+class SheetCheckReport {
+	public final flat:FlatPattern;
+	final findingData:Array<SheetFinding>;
+	public function new(flat:FlatPattern, findings:Array<SheetFinding>) { this.flat = flat; findingData = findings.copy(); }
+	public function findings():Array<SheetFinding> { return findingData.copy(); }
+	public function has(kind:SheetCheckKind):Bool { for (finding in findingData) if (finding.kind == kind) return true; return false; }
 }

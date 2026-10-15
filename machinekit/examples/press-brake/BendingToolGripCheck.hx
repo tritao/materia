@@ -55,12 +55,7 @@ class BendingToolGripCheck implements GripCheck {
 			part.close();
 		}
 	}
-	public function check(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void {
-		switch checkCandidates(sheet, setup, [grip], gauge)[0] {
-			case GripAccepted(_):
-			case GripRejected(_, diagnosis): throw diagnosis;
-		}
-	}
+
 	public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>,
 			gauge:BackgaugeStroke):Array<GripCandidateResult> {
 		var result = patch.checkCandidates(sheet, setup, grips, gauge);

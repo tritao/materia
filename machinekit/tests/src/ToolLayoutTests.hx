@@ -1,7 +1,7 @@
 import cadkit.ElementNames;
 import cadkit.modeling.Part;
 import machinekit.pressbrake.ToolClamp;
-import machinekit.pressbrake.ToolClampMode;
+import machinekit.pressbrake.ToolClamp.ToolClampMode;
 import machinekit.pressbrake.ToolProfiles;
 import machinekit.pressbrake.PunchProfile;
 import machinekit.pressbrake.PunchKind;
@@ -118,16 +118,16 @@ class ToolLayoutTests {
 			throw "Custom profile reused catalogue identity without matching its specification";
 		for (mode in [Manual, Powered]) {
 			var clamp = new ToolClamp(mode);
-			switch clamp.control {
+			switch clamp.mode {
 				case Manual:
 					if (mode != ToolClampMode.Manual || clamp.ports().length != 0) throw "Manual clamp interface";
-				case Powered(lock, unlock, locked, air):
+				case Powered:
 					if (mode != ToolClampMode.Powered || clamp.ports().length != 4) throw "Powered clamp interface";
-					if (clamp.port(lock).kind != Signal || clamp.port(unlock).kind != Signal
-						|| clamp.port(locked).kind != Signal || clamp.port(air).kind != Pneumatic)
+					if (clamp.port("lock").kind != Signal || clamp.port("unlock").kind != Signal
+						|| clamp.port("locked").kind != Signal || clamp.port("air").kind != Pneumatic)
 						throw "Powered clamp signal and air port kinds";
-					if (clamp.port(lock).role != Consumer || clamp.port(unlock).role != Consumer
-						|| clamp.port(locked).role != Supply) throw "Powered clamp command and feedback roles";
+					if (clamp.port("lock").role != Consumer || clamp.port("unlock").role != Consumer
+						|| clamp.port("locked").role != Supply) throw "Powered clamp command and feedback roles";
 			}
 			var recipe = clamp.componentType();
 			if (recipe == null) throw "Tool clamp recipe missing";
