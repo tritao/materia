@@ -4,7 +4,7 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.BendSetupResult;
-import machinekit.pressbrake.planning.LoadedSheetMotion;
+import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.SheetGrip;
@@ -13,16 +13,16 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
 
-/** The checked grip follows sheet FK at the measured ram position, independent of cycle timing. */
+/** The checked grip follows the physical sheet at the measured ram position, independent of cycle timing. */
 class PressBendFollowTarget implements BendFollowTarget {
 	final sheet:Sheet;
 	final grip:SheetGrip;
-	final motion:LoadedSheetMotion;
+	final motion:ManufacturedSheetMotion;
 	final openGapMm:Float;
 	final baseFromPress:Transform3;
 	final gripFromTcp:Transform3;
 
-	/** Placements use metres; the authored press and its ram input use millimetres. */
+	/** `initial` holds the measured angles before this stroke. Placements use metres; the press and its ram input use millimetres. */
 	public function new(sheet:Sheet, initial:SheetState, setup:BendSetupResult, grip:SheetGrip,
 			press:PressGeometry, baseFromPress:Transform3, gripFromTcp:Transform3) {
 		if (sheet == null || initial == null || setup == null || grip == null || press == null
@@ -35,7 +35,7 @@ class PressBendFollowTarget implements BendFollowTarget {
 		this.gripFromTcp = gripFromTcp;
 		var station = press.station(setup.station);
 		openGapMm = station.openTipHeight - station.dieTopHeight;
-		motion = new LoadedSheetMotion(this.sheet, initial, setup.bend, setup.process,
+		motion = new ManufacturedSheetMotion(this.sheet, initial, setup.bend,
 			press.installedStation(setup.station).processTooling(), station, setup.orientation);
 	}
 
@@ -43,7 +43,7 @@ class PressBendFollowTarget implements BendFollowTarget {
 		var depth = ramPositionMm - openGapMm;
 		// Subtracting the open gap can lose a few ulps at either exact contact endpoint.
 		if (Math.abs(depth - motion.contactDepth) <= 1e-9) depth = motion.contactDepth;
-		if (Math.abs(depth - motion.loadedDepth) <= 1e-9) depth = motion.loadedDepth;
+		if (Math.abs(depth - motion.limitDepth) <= 1e-9) depth = motion.limitDepth;
 		return atPose(sheet, motion.atDepth(depth), grip, baseFromPress, gripFromTcp);
 	}
 

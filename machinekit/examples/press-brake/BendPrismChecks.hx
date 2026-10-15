@@ -67,7 +67,7 @@ class BendPrismChecks {
 			var tooling = new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
 			var prediction = new AirBending().predict(graph.material, tooling, bend.angle, 100);
 			var loadedBend = graph.updateBend(bend.id, bend.angle, prediction.innerRadius);
-			var loadedZone = graph.evaluateStroke(graph.flat().set(bend.id, prediction.loadedAngle), bend.id, prediction).bend(bend.id);
+			var loadedZone = graph.evaluate(graph.flat().set(bend.id, prediction.loadedAngle)).bend(bend.id);
 			uncut(BendPrismProfile.of(loadedBend, loadedZone), loadedZone);
 			var allowance = graph.bendAllowance(loadedBend);
 			var hole = WallOutline.polygon([new Point2(allowance * 0.4, 40), new Point2(allowance * 0.6, 40),

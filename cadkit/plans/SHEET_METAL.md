@@ -1097,6 +1097,15 @@ Each review item has its own commit and gate; SM14 waits for the complete review
   `sheet.stroke-process-mismatch` into one named diagnosis per condition. The follow target
   (`PressBendFollowTarget`) and the physical sheet then use the same as-manufactured stroke model, so
   follow respects the measured angles of earlier bends.
+  Done: `Sheet.evaluate(SheetState)` refuses only a full turn (`sheet.angle-full-turn`) and a negative
+  inner radius for the fixed neutral length (`sheet.negative-inner-radius`); `ManufacturedSheetState`,
+  `SheetAngles`, `evaluateStroke`, `evaluateManufactured` and `LoadedSheetMotion` are deleted.
+  `Sheet.checkStroke(bend, process)` names each refusal (`sheet.stroke-nonfinite`, `-target`,
+  `-loaded-angle`, `-inner-radius`, `-loaded-radius`, `-neutral-length`, `sheet.ripped-stroke`), and
+  `PressSheetPose.at` keeps the active bend between flat and loaded (`press.stroke-state`). The follow
+  target and the simulated stock both use `ManufacturedSheetMotion` from measured initial angles; a
+  process's calibrated depth correction stays on the commanded depth (`PressSheetPose.at`), not on
+  the measured-ram model.
 - **R5. Springback in one place.** `SimulatedSheet.release()` uses one `AirBending` function that
   returns the released angle (no inline neutral offset or `< 0.5` check); deduplicate the child
   rebuild loop shared by `release()`/`reset()`; replace the raw `nksim_body` in `beginStroke` with a

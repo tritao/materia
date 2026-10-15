@@ -1,5 +1,4 @@
 import NativeKitSim;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -47,12 +46,12 @@ class SheetSimulationChecks {
 		for (bend in bends) for (reverse in [false, true]) {
 			var other = bends[0].id == bend.id ? bends[1] : bends[0];
 			var prior = other.angle * 1.01;
-			var initial = new ManufacturedSheetState(sheet.flat()).set(other.id, prior);
+			var initial = sheet.flat().set(other.id, prior);
 			var orientation = new BendOrientation(bend.angle > 0, reverse, 20);
 			var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
 			for (fraction in [0.0, 0.2, 0.6, 1.0]) {
 				var angle = bend.angle * fraction;
-				var actual = new ManufacturedSheetState(initial).set(bend.id, angle);
+				var actual = initial.copy().set(bend.id, angle);
 				var contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
 				var observed = motion.atDepth(contact.depth);
 				near(observed.evaluation.bend(bend.id).angle, angle, 1e-9, "Signed depth inversion survives reversed insertion");
@@ -99,7 +98,7 @@ class SheetSimulationChecks {
 			new BendOrientation(true, false, 0), Transform3.identity(), found.out_body);
 		for (i in 0...101) {
 			var angle = process.loadedAngle * i / 100;
-			var actual = new ManufacturedSheetState(sheet.flat()).set(bend.id, angle);
+			var actual = sheet.flat().set(bend.id, angle);
 			var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(sheet, actual, bend.id, tooling,
 				new PressStationGeometry("v12", 400, 0, 480), new BendOrientation(true, false, 0));
 			part.driveAtDepth(pose.depth); var time = session.step();

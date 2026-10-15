@@ -6765,7 +6765,7 @@ class ProjectSourceTests {
       var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle, bend.edgeA.span.length());
       stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame, body.out_body);
       for (i in 0...21) {
-        var state = new cadkit.sheetmetal.ManufacturedSheetState(graph.flat()).set(bend.id, process.loadedAngle * i / 20);
+        var state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
         var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station, orientation);
         stock.sheet.driveAtDepth(pose.depth); simulation.step();
       }

@@ -223,8 +223,7 @@ class SheetCoreSmoke {
 		var part = SheetDemoParts.p1();
 		failure("sheet.bend-edge-in-use", function() { var value = part.addBend(2, 1, new WallEdge(1), 2, new WallEdge(3), 1, 1); });
 		failure("sheet.invalid-state", function() { var value = part.evaluate(new SheetState()); });
-		failure("sheet.invalid-state", function() { var value = part.evaluate(new SheetState().set(1, -0.1)); });
-		failure("sheet.invalid-state", function() { var value = part.evaluate(new SheetState().set(1, 2)); });
+		failure("sheet.angle-full-turn", function() { var value = part.evaluate(part.flat().set(1, -2 * Math.PI)); });
 		failure("sheet.missing-bend", function() { var value = part.evaluate(part.flat().set(999, 0)); });
 		var previous = part.wall(2);
 		failure("sheet.bend-edge-mismatch", function() { var value = part.updateWall(2, WallOutline.rectangle(10, 99)); });

@@ -235,40 +235,35 @@ class Sheet {
 		return result;
 	}
 
-	public function evaluate(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
-		return evaluateAngles(state, root, tolerance, 0, 0);
-	}
-
-	/** Evaluate one manufacturing stroke without changing the authored target or developed blank. */
-	public function evaluateStroke(state:SheetState, activeBend:Int, process:BendProcessResult,
-			root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
-		var active = bend(activeBend);
-		if (isRipped(activeBend))
-			throw new SheetDiagnosis("sheet.ripped-stroke", "A ripped bend cannot carry a manufacturing stroke", ["bend:" + activeBend]);
-		var allowance = bendAllowance(active);
-		var neutralOffset = allowance / Math.abs(active.angle) - active.radius;
+	/** Refuse a process result that would not load this bend while conserving its authored blank. */
+	public function checkStroke(bendId:Int, process:BendProcessResult):Void {
+		var active = bend(bendId), refs = ["bend:" + bendId];
+		if (isRipped(bendId))
+			throw new SheetDiagnosis("sheet.ripped-stroke", "A ripped bend cannot carry a manufacturing stroke", refs);
 		if (!Math.isFinite(process.targetAngle) || !Math.isFinite(process.loadedAngle)
-			|| !Math.isFinite(process.innerRadius) || !Math.isFinite(process.loadedRadius)
-			|| Math.abs(process.targetAngle - active.angle) > 1e-8
-			|| process.loadedAngle * active.angle <= 0
-			|| Math.abs(process.loadedAngle) < Math.abs(active.angle)
-			|| Math.abs(process.loadedAngle) >= 2 * Math.PI
-			|| process.loadedRadius < 0
-			|| Math.abs(process.innerRadius - active.radius) > 1e-8
-			|| Math.abs(allowance / Math.abs(process.loadedAngle) - neutralOffset - process.loadedRadius) > 1e-8)
-			throw new SheetDiagnosis("sheet.stroke-process-mismatch",
-				"Loaded process geometry must conserve this bend's authored neutral length and radii", ["bend:" + activeBend]);
-		return evaluateAngles(state, root, tolerance, activeBend, process.loadedAngle);
+			|| !Math.isFinite(process.innerRadius) || !Math.isFinite(process.loadedRadius))
+			throw new SheetDiagnosis("sheet.stroke-nonfinite", "Stroke process angles and radii must be finite", refs);
+		if (Math.abs(process.targetAngle - active.angle) > 1e-8)
+			throw new SheetDiagnosis("sheet.stroke-target", "The stroke process targets a different angle than the bend", refs);
+		if (process.loadedAngle * active.angle <= 0 || Math.abs(process.loadedAngle) < Math.abs(active.angle)
+			|| Math.abs(process.loadedAngle) >= 2 * Math.PI)
+			throw new SheetDiagnosis("sheet.stroke-loaded-angle",
+				"The loaded angle must overbend the target in its direction and stay short of a full turn", refs);
+		if (Math.abs(process.innerRadius - active.radius) > 1e-8)
+			throw new SheetDiagnosis("sheet.stroke-inner-radius", "The stroke process releases a different inner radius than the bend", refs);
+		if (process.loadedRadius < 0)
+			throw new SheetDiagnosis("sheet.stroke-loaded-radius", "The loaded inner radius must not be negative", refs);
+		var allowance = bendAllowance(active);
+		if (Math.abs(allowance / Math.abs(process.loadedAngle) - (allowance / Math.abs(active.angle) - active.radius)
+			- process.loadedRadius) > 1e-8)
+			throw new SheetDiagnosis("sheet.stroke-neutral-length", "The loaded radius does not conserve the bend's neutral length", refs);
 	}
 
-	/** Evaluate actual angles without changing design limits, material or developed lengths. */
-	public function evaluateManufactured(state:ManufacturedSheetState, root:Int = 0,
-			tolerance:Float = 1e-8):SheetEvaluation {
-		return evaluateAngles(state, root, tolerance, 0, 0, true);
-	}
-
-	function evaluateAngles(state:SheetAngles, root:Int, tolerance:Float, activeBend:Int,
-			loadedAngle:Float, manufactured:Bool = false):SheetEvaluation {
+	/**
+		Evaluate explicit bend angles against physical limits only: finite, short of a full turn and
+		without a negative inner radius. Ranges against authored targets or loaded strokes belong to callers.
+	**/
+	public function evaluate(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
 		if (!Math.isFinite(tolerance) || tolerance <= 0)
 			throw new SheetDiagnosis("sheet.invalid-tolerance", "Closure tolerance must be finite and positive");
 		if (material.kFactors == null)
@@ -283,17 +278,12 @@ class Sheet {
 			validateBend(b);
 			validateMaterial(b);
 			var a = state.angle(b.id);
-			var limit = b.id == activeBend ? loadedAngle : b.angle;
-			if (!Math.isFinite(a))
-				throw new SheetDiagnosis("sheet.invalid-state", "State angles must be finite", ["bend:" + b.id]);
-			if (manufactured) {
-				var allowance = bendAllowance(b);
-				var neutralOffset = allowance / Math.abs(b.angle) - b.radius;
-				if (Math.abs(a) >= 2 * Math.PI || (a != 0 && allowance / Math.abs(a) < neutralOffset))
-					throw new SheetDiagnosis("sheet.invalid-manufactured-angle",
-						"Actual angle requires a complete turn or a negative inner radius", ["bend:" + b.id]);
-			} else if (a * limit < 0 || Math.abs(a) > Math.abs(limit))
-				throw new SheetDiagnosis("sheet.invalid-state", "State angle must lie between zero and its permitted target", ["bend:" + b.id]);
+			if (Math.abs(a) >= 2 * Math.PI)
+				throw new SheetDiagnosis("sheet.angle-full-turn", "A bend angle must stay short of a complete turn", ["bend:" + b.id]);
+			var allowance = bendAllowance(b);
+			if (a != 0 && allowance / Math.abs(a) < allowance / Math.abs(b.angle) - b.radius)
+				throw new SheetDiagnosis("sheet.negative-inner-radius",
+					"The bend angle would need a negative inner radius for its fixed neutral length", ["bend:" + b.id]);
 		}
 		var frames:Map<Int, Location> = new Map();
 		var tree:Map<Int, Bool> = new Map();

@@ -31,7 +31,7 @@ class BendFollowChecks {
 		var reference = SheetDemoParts.materialA();
 		var stock = new SheetMaterial(reference.id, reference.thickness,
 			SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling), reference.mechanical);
-		var planner = new BendSetup(geometry), count = 0, rotatedCount = 0;
+		var planner = new BendSetup(geometry), count = 0, rotatedCount = 0, priorCount = 0;
 		var baseFromPress = new Transform3(new Vec3(0.3, -0.5, 0.2),
 			Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.7));
 		var gripFromTcp = new Transform3(new Vec3(0.01, -0.02, 0.04),
@@ -84,7 +84,23 @@ class BendFollowChecks {
 				}
 			}
 			if (initial.angle(bend.id) != 0) throw "Following changed the caller's sheet state";
+			// A measured earlier bend turns the walls beyond it by its measured angle, not its design angle.
+			var contactRam = station.openTipHeight - station.dieTopHeight + setup.stroke()[0].depth;
+			for (other in sheet.bends()) if (other.id != bend.id) {
+				var shared = other.wallA == bend.wallA || other.wallA == bend.wallB ? other.wallA
+					: other.wallB == bend.wallA || other.wallB == bend.wallB ? other.wallB : 0;
+				if (shared == 0) continue;
+				var grip = new SheetGrip(shared == other.wallA ? other.wallB : other.wallA, new Point2(10, 60), faceA);
+				var measured = sheet.flat().set(other.id, other.angle * 0.97);
+				var flatTarget = new PressBendFollowTarget(sheet, initial, setup, grip, geometry, baseFromPress, gripFromTcp);
+				var measuredTarget = new PressBendFollowTarget(sheet, measured, setup, grip, geometry, baseFromPress, gripFromTcp);
+				var turn = flatTarget.atRamPosition(contactRam).rotation.angularDistance(measuredTarget.atRamPosition(contactRam).rotation);
+				if (Math.abs(turn - Math.abs(other.angle * 0.97)) > 1e-7)
+					throw "Follow target ignored the measured angle of an earlier bend: " + turn;
+				priorCount++;
+			}
 		}
-		trace("Measured bend follow target checks passed (" + count + " poses, " + rotatedCount + " rotated poses)");
+		if (priorCount == 0) throw "Follow fixture has no measured earlier bend";
+		trace("Measured bend follow target checks passed (" + count + " poses, " + rotatedCount + " rotated poses, " + priorCount + " measured prior bends)");
 	}
 }

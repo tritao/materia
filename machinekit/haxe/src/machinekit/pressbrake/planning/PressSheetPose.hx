@@ -7,7 +7,6 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetState;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.process.BendProcessResult;
 import cadkit.sheetmetal.process.ProcessTooling;
 
@@ -29,16 +28,20 @@ class PressSheetPose {
 			throw new SheetDiagnosis("press.stroke-angle", "Air-bending placement needs a loaded angle below 180 degrees", ["bend:" + bend]);
 		if ((target > 0) != orientation.faceAUp)
 			throw new SheetDiagnosis("press.bend-face", "The bend's concave face must face the punch", ["bend:" + bend]);
-		return fromEvaluation(sheet, sheet.evaluateStroke(state, bend, process), bend,
+		sheet.checkStroke(bend, process);
+		var angle = state.angle(bend);
+		if (angle * process.loadedAngle < 0 || Math.abs(angle) > Math.abs(process.loadedAngle))
+			throw new SheetDiagnosis("press.stroke-state", "The active bend must lie between flat and its loaded angle", ["bend:" + bend]);
+		return fromEvaluation(sheet, sheet.evaluate(state), bend,
 			tooling, station, orientation, process.depthOffset, process.loadedAngle);
 	}
 
 	/** Actual stock contact geometry is independent of a planner's learned depth correction. */
-	public static function manufactured(sheet:Sheet, state:ManufacturedSheetState, bend:Int,
+	public static function manufactured(sheet:Sheet, state:SheetState, bend:Int,
 			tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation):PressSheetPose {
 		if ((sheet.bend(bend).angle > 0) != orientation.faceAUp)
 			throw new SheetDiagnosis("press.bend-face", "The bend's concave face must face the punch", ["bend:" + bend]);
-		return fromEvaluation(sheet, sheet.evaluateManufactured(state), bend, tooling, station, orientation, 0, 1);
+		return fromEvaluation(sheet, sheet.evaluate(state), bend, tooling, station, orientation, 0, 1);
 	}
 
 	static function fromEvaluation(sheet:Sheet, evaluation:SheetEvaluation, bend:Int,

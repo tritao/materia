@@ -117,7 +117,7 @@ class SimulatedSheetStroke implements BendFollowTarget {
 	/** The measured root and actual released angles remain valid while rebuilt child handles settle. */
 	public function releasedGripPose():Transform3 {
 		if (phase != Released) throw new SheetDiagnosis("press.sheet-release-pose", "Stock has not physically released");
-		var evaluation = source.evaluateManufactured(stock.state()), root = source.walls()[0].id;
+		var evaluation = source.evaluate(stock.state()), root = source.walls()[0].id;
 		var worldFromSheet = stock.wallFrame(root).compose(transform(evaluation.wall(root)).inverse());
 		return baseFromWorld.compose(worldFromSheet).compose(transform(evaluation.wall(grip.wall)))
 			.compose(transform(grip.localFrame(source))).compose(gripFromTcp);

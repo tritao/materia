@@ -2,7 +2,6 @@ package app;
 
 import BendingPartPlan;
 import NativeKitSim;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.process.AirBending;
@@ -35,7 +34,7 @@ class BendingStrokeTests {
       case _: throw "Contact-frame check needs the reference part's geometric bend program";
     };
     var plannedContact = setup.stroke()[0];
-    var physicalContact = PressSheetPose.manufactured(source, new ManufacturedSheetState(source.flat()), bend.id,
+    var physicalContact = PressSheetPose.manufactured(source, source.flat(), bend.id,
       tooling, press.station(setup.station), setup.orientation);
     for (wall in source.walls()) {
       var planned = transform(plannedContact.wall(wall.id)), physical = transform(physicalContact.wall(wall.id));
@@ -50,7 +49,7 @@ class BendingStrokeTests {
     var carrier = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new SimPose(0, 0, -0.1));
     var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
     if (found.status != 0) throw "Stroke check lost its physical carrier";
-    var stock = SimulatedSheet.atContact(session, source, new ManufacturedSheetState(source.flat()),
+    var stock = SimulatedSheet.atContact(session, source, source.flat(),
       bend.id, tooling, station, orientation, Transform3.identity(), 7850);
     var grip = new SheetGrip(source.walls()[0].id, new Point2(9, 9), true);
     var gripFromTcp = new Transform3(new Vec3(0.003, -0.007, 0.0001),
@@ -71,7 +70,7 @@ class BendingStrokeTests {
     var worst = 0.0;
     for (i in 0...101) {
       var angle = process.loadedAngle * i / 100;
-      var actual = new ManufacturedSheetState(source.flat()).set(bend.id, angle);
+      var actual = source.flat().set(bend.id, angle);
       var pose = PressSheetPose.manufactured(source, actual, bend.id, tooling, station, orientation);
       stroke.update(feedback(gap + pose.depth, false), true, true);
       var stepped = session.step();
@@ -99,7 +98,7 @@ class BendingStrokeTests {
     stroke.update(feedback(0, true), false, false);
     if (stroke.releasedAngle != released) throw "A repeated decompression image must not release or rebuild the stock again";
 
-    var displaced = SimulatedSheet.atContact(session, source, new ManufacturedSheetState(source.flat()),
+    var displaced = SimulatedSheet.atContact(session, source, source.flat(),
       bend.id, tooling, station, orientation, new Transform3(new Vec3(0.001, 0, 0), Quat.identity()), 7850);
     var unregistered = new SimulatedSheetStroke(source, displaced, bend.id, tooling, station, orientation,
       Transform3.identity(), Transform3.identity(), found.out_body, grip, Transform3.identity(), 0.00005, 0.0001);

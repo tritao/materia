@@ -2,9 +2,8 @@ package machinekit.pressbrake;
 
 import NativeKitSim;
 import cadkit.modeling.Location;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetAngles;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.process.AirBending;
@@ -37,13 +36,13 @@ class SimulatedSheet {
 	final bodies:Array<SheetBody> = [];
 	final joints:Array<SimFixedJoint> = [];
 	final reference:Transform3;
-	final initial:ManufacturedSheetState;
-	var actual:ManufacturedSheetState;
+	final initial:SheetState;
+	var actual:SheetState;
 	var stroke:Null<SheetStroke> = null;
 	var disposed:Bool = false;
 
 	/** Prepare stock at first tool contact using the canonical CAD-to-physics placement. */
-	public static function atContact(session:SimSession, sheet:Sheet, initial:ManufacturedSheetState,
+	public static function atContact(session:SimSession, sheet:Sheet, initial:SheetState,
 			bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation,
 			pressFrame:Transform3, density:Float, maximumError:Float = 0.05,
 			?actualMechanical:MaterialMechanical):SimulatedSheet {
@@ -53,7 +52,7 @@ class SimulatedSheet {
 	}
 
 	/** Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank. */
-	public function new(session:SimSession, sheet:Sheet, initial:SheetAngles, placement:Transform3,
+	public function new(session:SimSession, sheet:Sheet, initial:SheetState, placement:Transform3,
 			density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical) {
 		if (!Math.isFinite(density) || density <= 0)
 			throw new SheetDiagnosis("press.stock-density", "Physical stock needs positive density in kg/m³");
@@ -64,9 +63,9 @@ class SimulatedSheet {
 			|| selected.yield <= 0 || selected.uts < selected.yield || selected.youngs <= selected.yield)
 			throw new SheetDiagnosis("sheet.invalid-mechanical-data", "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
 		mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
-		this.initial = new ManufacturedSheetState(initial);
-		actual = new ManufacturedSheetState(initial);
-		var evaluation = this.sheet.evaluateManufactured(actual);
+		this.initial = initial.copy();
+		actual = initial.copy();
+		var evaluation = this.sheet.evaluate(actual);
 		var total = 0.0;
 		// Body frames and collision error use the same physical resolution on every rebuild.
 		var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
@@ -94,7 +93,7 @@ class SimulatedSheet {
 		ensureLive();
 		return [for (body in bodies) {geometry: body.geometry, object: body.object}];
 	}
-	public function state():ManufacturedSheetState return new ManufacturedSheetState(actual);
+	public function state():SheetState return actual.copy();
 	public function wallObject(id:Int):SimObject {
 		for (body in bodies) if (body.geometry.wall == id) return body.object;
 		throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall body", ["wall:" + id]);
@@ -168,8 +167,8 @@ class SimulatedSheet {
 				released = (angle > 0 ? 1 : -1) * length / (finalRadius + offset);
 			}
 		}
-		var next = new ManufacturedSheetState(actual).set(bend.id, released);
-		var evaluation = sheet.evaluateManufactured(next);
+		var next = actual.copy().set(bend.id, released);
+		var evaluation = sheet.evaluate(next);
 		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
 		session.stop(); editTopology(() -> {
 			for (i in 1...bodies.length) {
@@ -188,7 +187,7 @@ class SimulatedSheet {
 	/** After the native session reset, restore child creation frames and actual angles without replacing the root. */
 	public function reset():Void {
 		ensureLive(); session.stop(); disconnect();
-		var restored = new ManufacturedSheetState(initial), evaluation = sheet.evaluateManufactured(restored);
+		var restored = initial.copy(), evaluation = sheet.evaluate(restored);
 		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
 		if (session.objectCarrier(root).rawValue() != 0) session.releaseObject(root);
 		editTopology(() -> {

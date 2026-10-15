@@ -8,7 +8,6 @@ import machinekit.pressbrake.SimulatedSheet;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressSheetPose;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
@@ -99,7 +98,7 @@ class PressBrakeSimulationChecks {
       var referenceStock = SheetDemoParts.materialA();
       var stockMaterial = referenceStock.withProcess(new ProcessBendRule(tooling));
       var blank = SheetDemoParts.p1(stockMaterial), bend = blank.bends()[0];
-      var part = withSheet ? SimulatedSheet.atContact(clock, blank, new ManufacturedSheetState(blank.flat()),
+      var part = withSheet ? SimulatedSheet.atContact(clock, blank, blank.flat(),
         bend.id, tooling, installed, new BendOrientation(true, false, 0), Transform3.identity(), 7850) : null;
       var nativeSimulation:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
       var bedId = press.pressGeometryDatums().bed;

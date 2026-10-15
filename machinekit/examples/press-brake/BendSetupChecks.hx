@@ -4,7 +4,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendOrientation;
-import machinekit.pressbrake.planning.LoadedSheetMotion;
+import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressStationGeometry;
 
@@ -25,7 +25,7 @@ class BendSetupChecks {
 			var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
 			var orientation = new BendOrientation(bend.angle > 0, reverse, -10);
 			var initial = sheet.flat();
-			var motion = new LoadedSheetMotion(sheet, initial, bend.id, process, tooling, station, orientation);
+			var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
 			// The physical driver owns a snapshot; edits to the caller's state cannot move it.
 			for (other in sheet.bends()) initial.set(other.id, other.angle);
 			for (fraction in [0.0, 1e-8, 0.25, 0.5, 0.75, 1.0]) {
@@ -50,7 +50,7 @@ class BendSetupChecks {
 					near(actual.plane.normal.subtract(expected.plane.normal).length(), 0, "Measured depth recovers the wall normal");
 				}
 			}
-			for (invalidDepth in [Math.NaN, motion.contactDepth - 0.01, motion.loadedDepth + 0.01]) {
+			for (invalidDepth in [Math.NaN, motion.contactDepth - 0.01, motion.limitDepth + 0.01]) {
 				var refused = false;
 				try { var invalid = motion.atDepth(invalidDepth); }
 				catch (failure:SheetDiagnosis) { refused = failure.code == "press.measured-depth"; }

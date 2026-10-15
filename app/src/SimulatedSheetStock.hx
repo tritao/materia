@@ -1,7 +1,6 @@
 package app;
 
 import cadkit.sheetmetal.SheetDefinitionCodec;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import machinekit.pressbrake.SimulatedSheet;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifactSheet;
@@ -39,7 +38,7 @@ class SimulatedSheetStock implements SessionMember {
     var centre = project.assemblyPreviewCenter(definition);
     if (parts.length != 1 || centre == null) throw 'Physical sheet stock "$id" has no unique material or preview frame';
     var graph = SheetDefinitionCodec.restore(record.graph);
-    var initial = new ManufacturedSheetState(graph.flat());
+    var initial = graph.flat();
     for (angle in record.initialAngles) { var applied = initial.set(angle.bend, angle.angle); }
     var rotation = object.rotation == null ? [0.0, 0.0, 0.0, 1.0] : object.rotation;
     var visual = new Transform3(new Vec3(object.x, object.y, object.z),
