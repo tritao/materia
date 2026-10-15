@@ -1661,9 +1661,37 @@ class MissionPlayer implements SessionMember {
           }
           var measuredTarget:SceneArtifactPlace = seat.target == null ? at : seat.target;
           var overtravel:Float = seat.overtravel == null ? 0.0 : cast seat.overtravel;
+          var regulation:Null<motionkit.robot.SeatingForcePolicy> = null;
+          if (seat.regulation != null) {
+            var config:materia.project.SceneArtifact.SceneArtifactSeatingForce = cast seat.regulation;
+            regulation = new motionkit.robot.SeatingForcePolicy({targetForceN:config.targetForceN,toleranceN:config.toleranceN,
+              virtualMassKg:config.virtualMassKg,dampingNsPerM:config.dampingNsPerM,maxSpeedMps:config.maxSpeedMps,
+              maxAccelerationMps2:config.maxAccelerationMps2,settleSeconds:config.settleSeconds,
+              timeoutSeconds:config.timeoutSeconds,restSpeedMps:config.restSpeedMps});
+          }
+          var parameters = new motionkit.robot.ContactSeatParameters(seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN,
+            seat.positionTolerance, seat.angleTolerance, bounds.maxObservationAgeSeconds, policy, overtravel,regulation);
+          var makeForce:Null<motionkit.robot.SeatingForceWindow->motionkit.robot.AxialForceRunner> = null;
+          if (regulation != null) {
+            var forcePolicy:motionkit.robot.SeatingForcePolicy = cast regulation;
+            makeForce = window -> {
+              var arm = toolArm(tool), state = robot.runtime.snapshot();
+              var planning = PlanningLimits.ofGroup(arm,new SteadyLoads(),ARM_ACCELERATION,null,state.modelRevision,state.calibrationRevision);
+              var servo = motionkit.robot.ServoSession.positionTracking(robot.robot,arm,timestep,1e-3,1e-4,planning);
+              try return new motionkit.robot.AxialForceRunner(servo,() -> {
+                var value = seatingContact(seat,measuredTarget), snapshot = robot.robot.snapshot();
+                var stamp = haxe.Int64.fromFloat(value.timeSeconds*1e9);
+                if (stamp != snapshot.sourceTimestampNs)
+                  throw "Contact feedback: seating physics and robot source times differ";
+                return {available:value.available,sourceClockId:snapshot.sourceClockId,timeNs:stamp,forceN:value.supportForceN};
+              },window.press,forcePolicy.tuning(window,timestep*1.5),bounds.maxObservationAgeSeconds,
+                forcePolicy.timeoutSeconds,forcePolicy.toleranceN,forcePolicy.settleSeconds,
+                seat.positionTolerance,seat.angleTolerance,forcePolicy.restSpeedMps)
+              catch (failure:Dynamic) {servo.dispose(); throw failure;}
+            };
+          }
           var guided = new motionkit.robot.ContactPlaceRunner(placeRunner, () -> seatingContact(seat, measuredTarget), simulation.simulationTime,
-            new motionkit.robot.ContactSeatParameters(seat.searchDistance, seat.searchSpeed, seat.minimumSupportForceN,
-              seat.positionTolerance, seat.angleTolerance, bounds.maxObservationAgeSeconds, policy, overtravel));
+            parameters,makeForce);
           contactSeats.set(stepIndex, guided); placementRunner = guided;
         }
         return withTimeout(step, guardContact(step, HandlePart.place(placementRunner, localization,
@@ -1739,6 +1767,14 @@ class MissionPlayer implements SessionMember {
       var observed:motionkit.robot.ContactPlaceRunner.SeatingContactObservation = {timeSeconds: frame.simulationTime(), available: available,
         positionErrorM: error, angleErrorRad: qa.angularDistance(qb), supportForceN: supportForce,
         actualMount: mount(actual), targetMount: mount(desired)};
+      var interval = frame.contactWindowOn(body,support);
+      if (interval != null) {
+        var mean = interval.meanWrenchOn(body);
+        observed.appliedMeanSupportForceN = normal.x*mean.forceX+normal.y*mean.forceY+normal.z*mean.forceZ;
+        observed.appliedPeakPairLoadN = interval.peakPairLoadN;
+        observed.appliedIntervalSeconds = interval.durationSeconds;
+        observed.appliedSubstepCount = interval.substepCount;
+      }
       frame.dispose(); return observed;
     } catch (error:Dynamic) {frame.dispose(); throw error;}
   }

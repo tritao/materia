@@ -8,16 +8,25 @@ import motionkit.path.OrientationPolicy;
 import motionkit.event.EventValue;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
+import robotkit.core.RobotCommand;
+import robotkit.core.JointTarget;
 import haxe.Int64;
 import robotkit.spatial.Transform3;
 
 typedef SeatingContactObservation = {
   timeSeconds:Float, available:Bool, supportForceN:Float, positionErrorM:Float, angleErrorRad:Float,
   /** Mount frames in HandlingPlanRunner.FRAME, from the same capture as the load. */
-  ?actualMount:Transform3, ?targetMount:Transform3
+  ?actualMount:Transform3, ?targetMount:Transform3,
+  /** Diagnostic solver-applied interval loads; never substituted for release feedback. */
+  ?appliedMeanSupportForceN:Float, ?appliedPeakPairLoadN:Float, ?appliedIntervalSeconds:Float, ?appliedSubstepCount:Int
 };
 typedef SeatingRecoveryAttempt = {attempt:Int, timeSeconds:Float, positionErrorM:Float, angleErrorRad:Float, goal:Pose3};
-private enum ContactPlacePhase {Idle; Searching; Braking; Retracting; Recovering; Releasing; Complete; Failed;}
+typedef SeatingForceEvidence = {targetForceN:Float, measuredForceN:Float, stableSeconds:Float, observationCount:Int,
+  lowerM:Float, upperM:Float, entry:Pose3, goal:Pose3};
+typedef SeatingForceProgress = {timeSeconds:Float, measuredForceN:Null<Float>,stableSeconds:Float,observationCount:Int,
+  actualTool:Pose3,referenceTool:Pose3,failure:Null<String>,?actualMount:Transform3,
+  ?appliedMeanSupportForceN:Float, ?appliedPeakPairLoadN:Float, ?appliedIntervalSeconds:Float, ?appliedSubstepCount:Int};
+private enum ContactPlacePhase {Idle; Searching; Braking; Retracting; Recovering; Regulating; ForceHandoff; Releasing; Complete; Failed;}
 
 /** Planned transport and a slow final search; measured support owns release, never a path event at nominal depth. */
 class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
@@ -25,6 +34,24 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
   final observe:Void->SeatingContactObservation;
   final now:Void->Float;
   final parameters:ContactSeatParameters;
+  final makeForce:Null<SeatingForceWindow->AxialForceRunner>;
+  var force:Null<AxialForceRunner>;
+  var forceWindow:Null<SeatingForceWindow>;
+  var forceEvidence:Null<SeatingForceEvidence>;
+  var forceProgressRecord:Null<SeatingForceProgress>;
+  public var forceProgress(get,never):Null<SeatingForceProgress>;
+  function get_forceProgress():Null<SeatingForceProgress> return forceProgressRecord == null ? null : {
+    timeSeconds:forceProgressRecord.timeSeconds,measuredForceN:forceProgressRecord.measuredForceN,
+    stableSeconds:forceProgressRecord.stableSeconds,observationCount:forceProgressRecord.observationCount,
+    actualTool:forceProgressRecord.actualTool,referenceTool:forceProgressRecord.referenceTool,failure:forceProgressRecord.failure,
+    actualMount:forceProgressRecord.actualMount,
+    appliedMeanSupportForceN:forceProgressRecord.appliedMeanSupportForceN,
+    appliedPeakPairLoadN:forceProgressRecord.appliedPeakPairLoadN,appliedIntervalSeconds:forceProgressRecord.appliedIntervalSeconds,appliedSubstepCount:forceProgressRecord.appliedSubstepCount};
+  public var regulatedSeat(get,never):Null<SeatingForceEvidence>;
+  function get_regulatedSeat():Null<SeatingForceEvidence> return forceEvidence == null ? null : {
+    targetForceN:forceEvidence.targetForceN, measuredForceN:forceEvidence.measuredForceN,
+    stableSeconds:forceEvidence.stableSeconds, observationCount:forceEvidence.observationCount,
+    lowerM:forceEvidence.lowerM, upperM:forceEvidence.upperM, entry:forceEvidence.entry, goal:forceEvidence.goal};
   var phase:ContactPlacePhase = Idle;
   var error:Null<String>;
   var above:Null<Pose3>;
@@ -46,14 +73,17 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
   public var measuredSeat(default, null):Null<SeatingContactObservation>;
 
   public function new(base:HandlingPlanRunner, observe:Void->SeatingContactObservation, now:Void->Float,
-      parameters:ContactSeatParameters) {
+      parameters:ContactSeatParameters, ?makeForce:SeatingForceWindow->AxialForceRunner) {
     if (base == null || observe == null || now == null || parameters == null ||
         parameters.searchDistance >= base.approachHeight || parameters.searchSpeed > base.contactSpeed ||
         (parameters.recovery != null && (parameters.recovery.clearance >= base.approachHeight ||
           parameters.recovery.maxTranslation >= base.approachHeight)))
       throw "Contact placement needs a bounded slow search inside its checked approach";
+    if ((parameters.regulation == null) != (makeForce == null))
+      throw "Contact placement force policy and exclusive servo factory must be supplied together";
     this.base = base; this.observe = observe; this.now = now;
     this.parameters = parameters;
+    this.makeForce = makeForce;
   }
   public function run(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void {
     if (contact == null || hold || orientation == null || running()) throw "Contact placement requires an idle runner and fixed release orientation";
@@ -64,7 +94,7 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
     recoveryRecords.resize(0);
     searchExhausted = false; contactDeadline = null; searchResumptions = 0;
     error = null; measuredSeat = null; phase = Searching;
-    reapproach = null;
+    reapproach = null; forceEvidence = null; forceWindow = null; forceProgressRecord = null;
     try base.motion.run(new MotionProgram([
       MoveL(above, HandlingPlanRunner.FRAME, base.travelSpeed, ExactStop, Interpolated),
       MoveL(pose(contact.add(lift.scale(parameters.searchDistance))), HandlingPlanRunner.FRAME, base.contactSpeed, ExactStop, Fixed),
@@ -87,7 +117,9 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
     value.positionErrorM <= parameters.positionTolerance && value.angleErrorRad <= parameters.angleTolerance;
   function retained(value:SeatingContactObservation):SeatingContactObservation return {timeSeconds: value.timeSeconds,
     available: value.available, supportForceN: value.supportForceN, positionErrorM: value.positionErrorM, angleErrorRad: value.angleErrorRad,
-    actualMount: value.actualMount, targetMount: value.targetMount};
+    actualMount: value.actualMount, targetMount: value.targetMount,
+    appliedMeanSupportForceN:value.appliedMeanSupportForceN,appliedPeakPairLoadN:value.appliedPeakPairLoadN,
+    appliedIntervalSeconds:value.appliedIntervalSeconds,appliedSubstepCount:value.appliedSubstepCount};
   function brake(atBound:Bool = false):Void {
     searchExhausted = atBound;
     // A finite contact-acquisition window prevents endless touch/unload chatter.
@@ -110,6 +142,33 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
   }
   function raised(pose:Pose3, distance:Float):Pose3 return new Pose3(pose.x+lift.x*distance, pose.y+lift.y*distance,
     pose.z+lift.z*distance, pose.qx, pose.qy, pose.qz, pose.qw);
+  function release(seat:SeatingContactObservation):Void {
+    measuredSeat = retained(seat);
+    base.motion.reset();
+    base.motion.run(new MotionProgram([
+      SetOutput(base.channel, Digital(false)), Dwell(base.dwell),
+      MoveL(above, HandlingPlanRunner.FRAME, base.contactSpeed, ExactStop, Fixed)
+    ], base.configuration));
+    phase = Releasing;
+  }
+  /** Active cancellation holds measured joints without depending on another owner update. */
+  function stopForce():Void {
+    var active = force;
+    if (active == null) return;
+    // The child already completed its observed stop and owns its terminal
+    // hold reference. Disposing that owner must not introduce a second,
+    // discontinuous rebase to all measured joint positions.
+    if (active.stopped) {
+      active.servo.dispose(); force = null; return;
+    }
+    active.cancel();
+    var snapshot = base.motion.robot.snapshot();
+    try base.motion.robot.submit(JointTargets([for (i in base.motion.jointIndices)
+      JointTarget.position(i,snapshot.positions.get(i))],null)) catch (failure:Dynamic) {
+      active.servo.dispose(); force = null; throw failure;
+    }
+    active.servo.dispose(); force = null;
+  }
   function recover(seat:SeatingContactObservation):Void {
     var policy = parameters.recovery;
     if (policy == null) throw "Seating search reached its bound without aligned fixture support";
@@ -134,7 +193,7 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
     if (!running()) return;
     try {
       if (!Math.isFinite(dt) || dt <= 0) throw "Contact placement needs a finite positive update interval";
-      if ((phase == Searching || phase == Braking) && contactDeadline != null && now() > contactDeadline)
+      if ((phase == Searching || phase == Braking || phase == Regulating || phase == ForceHandoff) && contactDeadline != null && now() > contactDeadline)
         throw "Seating contact acquisition did not settle within its bounded search window";
       switch phase {
         case Searching:
@@ -148,7 +207,7 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
           }
         case Braking:
           // The trajectory owner must observe rest and drain its stopping
-          // session before a release or reapproach can take ownership.
+          // session before a release, reapproach or servo can take ownership.
           base.motion.update(dt);
           if (base.motion.failure != stoppingFailure && base.motion.failure != null)
             throw base.motion.failure;
@@ -165,13 +224,58 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
             else recover(seat);
             return;
           }
-          measuredSeat = retained(seat);
-          base.motion.reset();
-          base.motion.run(new MotionProgram([
-            SetOutput(base.channel, Digital(false)), Dwell(base.dwell),
-            MoveL(above, HandlingPlanRunner.FRAME, base.contactSpeed, ExactStop, Fixed)
-          ], base.configuration));
-          phase = Releasing;
+          if (makeForce == null) release(seat);
+          else {
+            var current = base.motion.compiler.solver.forward([for (i in base.motion.jointIndices) snapshot.positions.get(i)]);
+            forceWindow = new SeatingForceWindow(goal,current,lift.scale(-1),parameters.searchDistance,parameters.overtravel);
+            var targetMount:Transform3 = cast seat.targetMount;
+            if (targetMount == null || forceWindow.press.dot(targetMount.rotation.rotate(new Vec3(0,1,0))) > -Math.cos(parameters.angleTolerance))
+              throw "Seating force regulation needs its press axis opposed to the measured fixture support normal";
+            base.motion.reset();
+            force = makeForce(forceWindow);
+            if (force == null) throw "Seating force factory did not provide its exclusive servo owner";
+            phase = Regulating;
+          }
+        case Regulating:
+          var active:AxialForceRunner = cast force;
+          var seat = measurement();
+          if (seat.positionErrorM > parameters.positionTolerance || seat.angleErrorRad > parameters.angleTolerance)
+            throw "Seating support alignment was lost during force regulation";
+          active.update();
+          var snapshot = base.motion.robot.snapshot();
+          forceProgressRecord = {timeSeconds:now(),measuredForceN:active.lastForceN,stableSeconds:active.stableSeconds,
+            observationCount:active.observationCount,failure:active.failure,
+            actualMount:seat.actualMount,
+            appliedMeanSupportForceN:seat.appliedMeanSupportForceN,appliedPeakPairLoadN:seat.appliedPeakPairLoadN,
+            appliedIntervalSeconds:seat.appliedIntervalSeconds,appliedSubstepCount:seat.appliedSubstepCount,
+            actualTool:base.motion.compiler.solver.forward([for (i in base.motion.jointIndices) snapshot.positions.get(i)]),
+            referenceTool:base.motion.compiler.solver.forward([for (i in base.motion.jointIndices) snapshot.setpointPositions.get(i)])};
+          if (!active.stopped) return;
+          if (!active.completed()) throw active.failure == null ? "Seating force regulation stopped without acceptance" : active.failure;
+          seat = measurement();
+          if (!seated(seat)) throw "Seating support and alignment must remain valid after force regulation stops";
+          var policy:SeatingForcePolicy = cast parameters.regulation, window:SeatingForceWindow = cast forceWindow;
+          var load:Float = cast active.lastForceN;
+          if (!Math.isFinite(load) || Math.abs(load-policy.targetForceN) > policy.toleranceN ||
+              Math.abs(seat.supportForceN-policy.targetForceN) > policy.toleranceN)
+            throw "Seating force regulation lost its load band before release";
+          forceEvidence = {targetForceN:policy.targetForceN,measuredForceN:load,stableSeconds:active.stableSeconds,
+            observationCount:active.observationCount,lowerM:window.lowerM,upperM:window.upperM,entry:window.entry,goal:window.goal};
+          active.servo.dispose(); force = null;
+          // The terminal servo update queued a position hold. A fresh owner
+          // tick must apply it before the runtime can accept a planned program.
+          stoppedAt = snapshot.sourceTimestampNs; phase = ForceHandoff;
+        case ForceHandoff:
+          var snapshot = base.motion.robot.snapshot();
+          if (snapshot.sourceTimestampNs <= stoppedAt) return;
+          if (snapshot.sourceTimestampNs-stoppedAt > Int64.fromFloat(2e9))
+            throw "Seating force handoff did not settle within two seconds";
+          if (snapshot.trajectoryActive) throw "Seating force handoff encountered unexpected planned motion";
+          for (i in base.motion.jointIndices) if (Math.abs(snapshot.velocities.get(i)) > 1e-4) return;
+          var seat = measurement(), policy:SeatingForcePolicy = cast parameters.regulation;
+          if (!seated(seat) || policy == null || Math.abs(seat.supportForceN-policy.targetForceN) > policy.toleranceN)
+            throw "Seating force handoff lost its supported alignment or load band before release";
+          release(seat);
         case Retracting:
           base.motion.update(dt);
           if (base.motion.failure != null) throw base.motion.failure;
@@ -211,10 +315,19 @@ class ContactPlaceRunner implements robotkit.skill.HandlingRunner {
           if (base.motion.completed) phase = Complete;
         case _:
       }
-    } catch (failure:Dynamic) {base.motion.abort(); error = Std.string(failure); phase = Failed;}
+    } catch (failure:Dynamic) {
+      var message = Std.string(failure);
+      try stopForce() catch (stopError:Dynamic) message += '; force stop: ${Std.string(stopError)}';
+      base.motion.abort(); error = message; phase = Failed;
+    }
   }
-  public function abort():Void {base.motion.abort(); phase = Failed; error = "Contact placement aborted";}
-  public function running():Bool return phase == Searching || phase == Braking || phase == Retracting || phase == Recovering || phase == Releasing;
+  public function abort():Void {
+    try stopForce() catch (stopError:Dynamic) {
+      base.motion.abort(); phase = Failed; error = 'Contact placement aborted; force stop: ${Std.string(stopError)}'; throw stopError;
+    }
+    base.motion.abort(); phase = Failed; error = "Contact placement aborted";
+  }
+  public function running():Bool return phase == Searching || phase == Braking || phase == Retracting || phase == Recovering || phase == Regulating || phase == ForceHandoff || phase == Releasing;
   public function completed():Bool return phase == Complete;
   public function failure():Null<String> return error;
   public function phaseName():String return Std.string(phase);

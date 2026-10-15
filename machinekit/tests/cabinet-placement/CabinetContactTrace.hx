@@ -13,6 +13,7 @@ typedef CabinetContactSample = {
 	var seatingPhase:String;
 	var positionM:Array<Float>;
 	var rotation:Array<Float>;
+	var forceRegulation:Null<motionkit.robot.ContactPlaceRunner.SeatingForceProgress>;
 	var observedBody:String;
 	var worldContacts:Int;
 	var worldActiveContacts:Int;
@@ -25,7 +26,8 @@ class CabinetContactTrace {
 	public final samples:Array<CabinetContactSample> = [];
 	public var peakSampledContactForceN(default, null) = 0.0;
 	public function new() {}
-	public function sample(session:SimSession, object:SimObject, step:Int, seatingPhase:String = ""):Void {
+	public function sample(session:SimSession, object:SimObject, step:Int, seatingPhase:String = "",
+			?forceRegulation:motionkit.robot.ContactPlaceRunner.SeatingForceProgress):Void {
 		var frame = session.capture();
 		try {
 			var body = object.nativeBody(), total = frame.contactWrenchOn(body);
@@ -55,6 +57,7 @@ class CabinetContactTrace {
 			var pose = frame.objectPose(object);
 			samples.push({timeSeconds: frame.simulationTime(), missionStep: step,
 				seatingPhase: seatingPhase, positionM: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw],
+				forceRegulation:forceRegulation,
 				observedBody:Std.string(body),worldContacts:frame.contactCount(),worldActiveContacts:worldCount,
 				largestWorldPairLoadN:worldLargest,largestWorldContactPairs:ranked.slice(0,8),
 				forceN: [total.forceX, total.forceY, total.forceZ], torqueNm: [total.torqueX, total.torqueY, total.torqueZ],

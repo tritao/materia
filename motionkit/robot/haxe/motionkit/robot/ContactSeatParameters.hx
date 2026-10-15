@@ -10,10 +10,12 @@ class ContactSeatParameters {
   public final maxObservationAgeSeconds:Float;
   public final recovery:Null<SeatingRecoveryPolicy>;
   public final overtravel:Float;
+  public final regulation:Null<SeatingForcePolicy>;
   /** Twice the full slow-search duration, plus two seconds for a measured stop. */
   public final contactWindowSeconds:Float;
   public function new(searchDistance:Float, searchSpeed:Float, minimumSupportForceN:Float,
-      positionTolerance:Float, angleTolerance:Float, maxObservationAgeSeconds:Float, ?recovery:SeatingRecoveryPolicy, overtravel:Float = 0.0) {
+      positionTolerance:Float, angleTolerance:Float, maxObservationAgeSeconds:Float, ?recovery:SeatingRecoveryPolicy, overtravel:Float = 0.0,
+      ?regulation:SeatingForcePolicy) {
     for (value in [searchDistance, searchSpeed, minimumSupportForceN, positionTolerance, angleTolerance, maxObservationAgeSeconds])
       if (!Math.isFinite(value) || value <= 0) throw "Contact seating parameters must be finite and positive";
     this.searchDistance = searchDistance; this.searchSpeed = searchSpeed;
@@ -26,5 +28,9 @@ class ContactSeatParameters {
     this.overtravel = overtravel;
     contactWindowSeconds = 2*(searchDistance+overtravel)/searchSpeed+2;
     if (!Math.isFinite(contactWindowSeconds)) throw "Contact seating needs a finite contact-acquisition window";
+    if (regulation != null && (regulation.maxSpeedMps > searchSpeed ||
+        regulation.targetForceN-regulation.toleranceN < minimumSupportForceN || regulation.timeoutSeconds >= contactWindowSeconds))
+      throw "Seating force regulation must preserve search speed, minimum support and contact-acquisition bounds";
+    this.regulation = regulation;
   }
 }

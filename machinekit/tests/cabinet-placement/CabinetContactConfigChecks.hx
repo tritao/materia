@@ -1,6 +1,9 @@
 import materia.project.SceneArtifact;
 
 class CabinetContactConfigChecks {
+	public static function regulation():materia.project.SceneArtifact.SceneArtifactSeatingForce return {
+		targetForceN:3.0,toleranceN:0.25,virtualMassKg:5000,dampingNsPerM:100000,maxSpeedMps:0.0002,
+		maxAccelerationMps2:0.02,settleSeconds:0.25,timeoutSeconds:3.0,restSpeedMps:0.00005};
 	static function rejects(action:Void->Void, message:String):Void {
 		var rejected = false; try action() catch (_:Dynamic) rejected = true;
 		if (!rejected) throw message;
@@ -10,6 +13,7 @@ class CabinetContactConfigChecks {
 		if (mission == null) throw "Contact cell needs a mission";
 		var authoredSeat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast mission.steps[1].contactSeat;
 		authoredSeat.target = {occurrence: "backplate", connector: "controller"};
+		authoredSeat.regulation = regulation();
 		var encoded = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(encoded).mission;
 		if (decoded == null || decoded.steps[1].contactSeat == null) throw "Contact seating was lost during serialization";
 		var restored:materia.project.SceneArtifact.SceneArtifactContactSeat = cast decoded.steps[1].contactSeat;
@@ -17,6 +21,22 @@ class CabinetContactConfigChecks {
 			restored.searchSpeed != 0.002 || restored.minimumSupportForceN != 0.5 || restored.positionTolerance != 0.0005 || restored.angleTolerance != 0.02)
 			throw "Contact seating must retain every authored acceptance parameter";
 		if (restored.overtravel != 0.0005) throw "The bounded contact-search overtravel must survive serialization";
+		if (haxe.Json.stringify(restored.regulation) != haxe.Json.stringify(regulation()))
+			throw "Every authored force regulation parameter must survive serialization";
+		var force:materia.project.SceneArtifact.SceneArtifactSeatingForce = cast authoredSeat.regulation;
+		force.maxSpeedMps = 0.003;
+		rejects(() -> SceneArtifact.encode(scene),"Regulation must not exceed the existing search speed");
+		force.maxSpeedMps = regulation().maxSpeedMps; force.targetForceN = 0.6;
+		rejects(() -> SceneArtifact.encode(scene),"The entire regulation band must provide minimum support");
+		force.targetForceN = 60;
+		rejects(() -> SceneArtifact.encode(scene),"The regulation band must remain below the independent pair-load guard");
+		force.targetForceN = 3; force.settleSeconds = 3;
+		rejects(() -> SceneArtifact.encode(scene),"Regulation must settle before its finite deadline");
+		force.settleSeconds = 0.25; force.timeoutSeconds = 6;
+		rejects(() -> SceneArtifact.encode(scene),"Regulation must not extend the contact-acquisition window");
+		force.timeoutSeconds = 3; force.virtualMassKg = Math.NaN;
+		rejects(() -> SceneArtifact.encode(scene),"Force tuning must be finite");
+		force.virtualMassKg = regulation().virtualMassKg;
 		var recovery:materia.project.SceneArtifact.SceneArtifactSeatingRecovery = cast restored.recovery;
 		if (restored.target == null || restored.target.connector != "controller" || recovery == null || recovery.maxAttempts != 2 ||
 			recovery.clearance != 0.006 || recovery.maxTranslation != 0.004 || recovery.maxAngle != 0.05 || recovery.maxAngularSpeed != 0.03)

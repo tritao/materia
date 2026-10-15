@@ -439,6 +439,7 @@ typedef SceneArtifactContactSeat = {
 	/** Independent measured seat datum; defaults to the approach step's target. */
 	@:optional var target:SceneArtifactPlace;
 	@:optional var recovery:SceneArtifactSeatingRecovery;
+	@:optional var regulation:SceneArtifactSeatingForce;
 	var searchDistance:Float;
 	/** Additional slow descent below the nominal tool goal; release still requires measured seating. */
 	@:optional var overtravel:Float;
@@ -446,6 +447,18 @@ typedef SceneArtifactContactSeat = {
 	var minimumSupportForceN:Float;
 	var positionTolerance:Float;
 	var angleTolerance:Float;
+}
+
+typedef SceneArtifactSeatingForce = {
+	var targetForceN:Float;
+	var toleranceN:Float;
+	var virtualMassKg:Float;
+	var dampingNsPerM:Float;
+	var maxSpeedMps:Float;
+	var maxAccelerationMps2:Float;
+	var settleSeconds:Float;
+	var timeoutSeconds:Float;
+	var restSpeedMps:Float;
 }
 
 typedef SceneArtifactSeatingRecovery = {
@@ -730,8 +743,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v34 requires consumers to honor independent seating datums and bounded recovery. */
-	public static inline var VERSION:Int = 34;
+	/** v35 requires consumers to enforce authored seating force regulation before release. */
+	public static inline var VERSION:Int = 35;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1660,6 +1673,19 @@ class SceneArtifact {
 						recovery.maxTranslation >= approach || recovery.maxAngle > Math.PI)
 						fail('step $index recovery must remain inside its approach envelope');
 				}
+				if (seat.regulation != null) {
+					var force:SceneArtifactSeatingForce = cast seat.regulation;
+					var limits:SceneArtifactContactLimits = cast step.contactLimits;
+					for (value in [force.targetForceN,force.toleranceN,force.virtualMassKg,force.dampingNsPerM,
+						force.maxSpeedMps,force.maxAccelerationMps2,force.settleSeconds,force.timeoutSeconds,force.restSpeedMps])
+						if (!finite(value) || value <= 0) fail('step $index needs finite positive force regulation parameters');
+					var window = 2*(seat.searchDistance+(seat.overtravel == null ? 0.0 : seat.overtravel))/seat.searchSpeed+2;
+					if (force.targetForceN-force.toleranceN < seat.minimumSupportForceN ||
+						force.targetForceN+force.toleranceN >= limits.maxPairLoadN || force.toleranceN >= force.targetForceN ||
+						force.maxSpeedMps > seat.searchSpeed || force.restSpeedMps > force.maxSpeedMps ||
+						force.settleSeconds >= force.timeoutSeconds || force.timeoutSeconds >= window)
+						fail('step $index force regulation must remain inside support, guarded load, search speed and time bounds');
+				}
 			}
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
@@ -2188,6 +2214,12 @@ class SceneArtifact {
 					positionTolerance: number(contactSeat, "positionTolerance"), angleTolerance: number(contactSeat, "angleTolerance")
 				};
 				var decodedSeat:SceneArtifactContactSeat = cast step.contactSeat;
+				var force:Dynamic = Reflect.field(contactSeat,"regulation");
+				if (force != null) decodedSeat.regulation = {
+					targetForceN:number(force,"targetForceN"),toleranceN:number(force,"toleranceN"),
+					virtualMassKg:number(force,"virtualMassKg"),dampingNsPerM:number(force,"dampingNsPerM"),
+					maxSpeedMps:number(force,"maxSpeedMps"),maxAccelerationMps2:number(force,"maxAccelerationMps2"),
+					settleSeconds:number(force,"settleSeconds"),timeoutSeconds:number(force,"timeoutSeconds"),restSpeedMps:number(force,"restSpeedMps")};
 				if (Reflect.field(contactSeat, "overtravel") != null) decodedSeat.overtravel = number(contactSeat, "overtravel");
 				if (Reflect.field(contactSeat, "target") != null) decodedSeat.target = place(Reflect.field(contactSeat, "target"));
 				var recovery:Dynamic = Reflect.field(contactSeat, "recovery");

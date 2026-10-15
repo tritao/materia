@@ -13,6 +13,17 @@ class SeatingRecoveryChecks {
     check(failed, message);
   }
   public static function run():Void {
+    // Entry-relative bounds must describe the same absolute window for every pose and approach direction.
+    for (direction in [new Vec3(0,0,-1),new Vec3(1,2,-3).normalized()]) for (offset in [-0.002,0.0,0.0003]) {
+      var goal = new Pose3(0.1,-0.2,0.3), entry = new Pose3(goal.x+direction.x*offset,goal.y+direction.y*offset,goal.z+direction.z*offset);
+      var window = new motionkit.robot.SeatingForceWindow(goal,entry,direction,0.003,0.0005);
+      check(Math.abs(window.lowerM+offset+0.003) < 1e-12 && Math.abs(window.upperM+offset-0.0005) < 1e-12,
+        "Force regulation must preserve the original absolute search bounds in any approach frame");
+    }
+    rejects(() -> new motionkit.robot.SeatingForceWindow(new Pose3(),new Pose3(0,0,-0.0006),new Vec3(0,0,-1),0.003,0.0005),
+      "An entry beyond the existing press endpoint must fail");
+    rejects(() -> new motionkit.robot.SeatingForceWindow(new Pose3(),new Pose3(0,0,0.004),new Vec3(0,0,-1),0.003,0.0005),
+      "An entry above the existing search region must fail");
     var search = new ContactSeatParameters(0.003, 0.002, 0.5, 0.0005, 0.02, 0.03, null, 0.0005);
     check(Math.abs(search.contactWindowSeconds-5.5) < 1e-12, "Contact acquisition must have a finite window derived from the bounded slow search");
     rejects(() -> new ContactSeatParameters(0.003, 1e-320, 0.5, 0.0005, 0.02, 0.03), "An overflowing contact-acquisition duration must fail");
