@@ -40,7 +40,7 @@ typedef struct nksim_host_desc {
     uint32_t mode;
     /** Wall-clock scheduling multiplier. Zero selects 1.0. */
     double time_scale;
-    /** Maximum queued command packets. Zero selects the default. */
+    /** Maximum queued command packets. Consecutive body edits share an ordered packet. Zero selects the default. */
     uint32_t command_capacity;
     uint64_t reserved[4];
 } nksim_host_desc;

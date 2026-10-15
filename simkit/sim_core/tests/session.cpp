@@ -60,6 +60,54 @@ nksim_shape_desc capsule(double radius, double length) {
     return shape;
 }
 
+// A formed sheet has hundreds of rigid patches. A handoff must not spend one
+// host command slot per patch or partially transfer ownership at the queue limit.
+void many_objects_share_a_carrier_tick() {
+    Space space;
+    nksim_object_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.shape = capsule(0.01, 0.02);
+    desc.motion_type = NKSIM_MOTION_KINEMATIC;
+    desc.pose = pose_at(0, 0, 10);
+    nksim_object support = 0;
+    assert(nksim_session_create_object(space.session, &desc, &support) == NKSIM_OK);
+    nksim_body carrier = 0;
+    assert(nksim_session_get_object_body(space.session, support, &carrier) == NKSIM_OK);
+    desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    desc.mass = 0.1;
+    std::vector<nksim_object> objects;
+    for (unsigned index = 0; index < 300; ++index) {
+        desc.pose = pose_at(index * 0.1, 0, 1);
+        nksim_object object = 0;
+        assert(nksim_session_create_object(space.session, &desc, &object) == NKSIM_OK);
+        objects.push_back(object);
+    }
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    for (unsigned tick = 0; tick < 2; ++tick) {
+        for (unsigned index = 0; index < objects.size(); ++index) {
+            auto offset = pose_at(tick, index * 0.1, 1);
+            assert(nksim_session_hold_object(space.session, objects[index], carrier, &offset) == NKSIM_OK);
+        }
+        assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+        nksim_frame frame = 0;
+        assert(nksim_session_capture(space.session, &frame) == NKSIM_OK);
+        for (unsigned index = 0; index < objects.size(); ++index) {
+            nksim_pose observed{}; observed.struct_size = sizeof(observed);
+            assert(nksim_frame_get_object_pose(frame, objects[index], &observed) == NKSIM_OK);
+            assert(std::abs(observed.position[0] - tick) < 1e-9);
+            assert(std::abs(observed.position[1] - index * 0.1) < 1e-9);
+            assert(std::abs(observed.position[2] - 11) < 1e-9);
+        }
+        nksim_frame_destroy(frame);
+    }
+    for (const auto object : objects) assert(nksim_session_release_object(space.session, object) == NKSIM_OK);
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    for (const auto object : objects) {
+        nksim_body held = carrier;
+        assert(nksim_session_get_object_carrier(space.session, object, &held) == NKSIM_OK && held == 0);
+    }
+}
+
 nksim_pose actor_pose(nksim_session session, nksim_actor actor, uint32_t part) {
     nksim_frame frame = 0;
     assert(nksim_session_capture(session, &frame) == NKSIM_OK);
@@ -851,6 +899,7 @@ int main() {
                reported == 0);
         assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
     }
+    many_objects_share_a_carrier_tick();
     planes_and_cylinders_are_objects();
     objects_follow_their_motion_type();
     presence_counts_only_free_boxes_in_its_volume();
