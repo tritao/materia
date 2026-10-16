@@ -1133,3 +1133,41 @@ fixed-state comparisons alone cannot establish full-operation equivalence.
 Ten checksum-verified files preserve the complete refusal stream, scene,
 frozen executable, native engine, runner and scope at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-full-cell-20261016`.
+
+### Isolated saturated spindle braking
+
+Checkpoint `e695b6610` adds the explicit native `servo_braking` probe and exports
+the cabinet tool's CAD-derived parameters from the native lifecycle fixture.
+Spindle inertia is 8.636477520317598e-7 kg m^2; feed mass is
+0.06925010602547277 kg. These values are not supplier measurements or the full
+coupled effective inertia.
+
+With that rotor inertia, the unchanged 0.2 N m/(rad/s) damping and 0.012 N m
+effort ceiling, an isolated contact-free rotor at the observed 0.68645148 rad/s
+alternates between +0.68645148 and -0.70300388 rad/s at 0.1 ms. Over two seconds
+it reverses 20,000 times, increases kinetic energy 10,000 times and never rests.
+Euler, implicitfast and discrete all show this saturated response. At 0.025 ms,
+implicitfast/discrete reach rest after one zero crossing; Euler still oscillates.
+The pinned engine skips velocity derivatives for force-clamped actuators, so
+its implicit schemes give the explicit response while this actuator is clamped.
+This isolates a mechanism that can prevent the spindle stop; the cabinet clamp
+overload still requires separate validation.
+
+The independent scalar backward-Euler force control reaches rest without energy
+increase or meaningful reversal, with the same gain, inertia, timestep and force
+bound. Its peak torque for the actual-inertia 0.1 ms case is 0.00568312 N m.
+Across the full 60-case comparison, all thirty scalar implicit controls pass
+energy/rest checks; the original affine actuator is dissipative in six cases
+and reaches rest in eight. The original engine `b8f6aa6d` and factorized
+prototype `b0b65405` produce byte-identical output. NoSlip is inactive in this
+contact-free test. Six invalid inertia inputs are also correctly refused.
+
+This scalar control assumes a known isolated inertia and is not installed as
+a production actuator. A general correction must solve bounded implicit
+actuation together with coupled robot/contact dynamics and report the force
+actually applied. No production gain, inertia, force cap, integrator or engine
+pin changes here. Native parameter/lifecycle checks pass again. Reproduction,
+analytic reference and limits are in `simkit/sim_mujoco/bench/SERVO_BRAKING.md`;
+22 checksum-verified source, binary, fixture, configuration and result files are
+preserved at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-braking-20261016`.
