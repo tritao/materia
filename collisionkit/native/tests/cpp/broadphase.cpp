@@ -51,6 +51,29 @@ const double identity[7]={0,0,0,0,0,0,1};
 }
 
 int main() {
+    // Compound policy may contain many possible pairs. Far geometry must not
+    // allocate a narrow-phase solver per pair before broad-phase filtering.
+    {
+        ck::World compound;
+        const auto moving=compound.add_body(0),fixed=compound.add_body(0);
+        compound.set_body_static(fixed,true);
+        for (int i=0;i<200;++i) {
+            const double a[7]={i*0.1,0,0,0,0,0,1},b[7]={i*0.1,1,0,0,0,0,1};
+            compound.add(moving,a,std::make_shared<coal::Box>(0.01,0.01,0.01),false);
+            compound.add(fixed,b,std::make_shared<coal::Box>(0.01,0.01,0.01),false);
+        }
+        const double table[1]={0.001};ck::Margins margins{1,table};bool found=false;
+        expect(compound.any_violation(margins,nullptr,found) && !found,"separated compound is clear");
+        expect(compound.cached_query_count()==0,"broad-phase-rejected compound pairs allocate no narrow-phase kernels");
+        const double contact[7]={0,1,0,0,0,0,1};compound.set_body_pose(moving,contact);
+        expect(compound.any_violation(margins,nullptr,found) && found,"moved compound lazily detects contact");
+        expect(compound.cached_query_count()==1,"boolean query allocates only the first actual blocker kernel");
+        ck::PairResult result;
+        expect(compound.pair_distance(1,2,result) && result.distance<0,"direct pair distances also initialize a distance kernel");
+        std::vector<ck::PairResult> measured;
+        expect(compound.distances(0.001,measured) && measured.size()==200,"ordered compound distances initialize all actual near pairs");
+        expect(compound.cached_query_count()<=201,"distance kernels stay proportional to nearby pairs");
+    }
     // One authored scene, run above and below the policy threshold. Exact
     // equality includes pair ordering and every numeric result field.
     ck_test::Cell loop(100,std::numeric_limits<size_t>::max()),tree(100,ck::World::kBroadphaseThreshold);

@@ -92,6 +92,8 @@ public:
     bool any_violation(const Margins &margins, const double *inflation, bool &found);
     /** As `violation`, for the closest checked pair; `found` is false only when none is checked. */
     bool closest(const Margins &margins, bool &found, PairResult &out);
+    /** Internal regression diagnostic; not part of the C ABI. */
+    size_t cached_query_count() const;
 
 private:
     struct Body {
@@ -113,7 +115,7 @@ private:
         uint32_t a, b;
         int32_t body_a, body_b;
         coal::CollisionObject *first, *second;
-        /** coal's own queries; no collision query for a height-field pair, which is checked by distance. */
+        /** Lazy coal queries: broad-phase-rejected pairs need no GJK state. */
         std::unique_ptr<coal::ComputeCollision> collide;
         std::unique_ptr<coal::ComputeDistance> distance;
         /** 1 when `first` is a height field, 2 when `second` is, else 0. */
@@ -158,6 +160,8 @@ private:
     static bool collides(Pair &pair, double margin, coal::CollisionRequest &request);
     /** The pair's signed distance with closest points into `out` (ids and bodies included). */
     static void measure(Pair &pair, PairResult &out);
+    static coal::ComputeDistance &distance_query(Pair &pair);
+    static coal::ComputeCollision &collision_query(Pair &pair);
     /** False when coal cannot compare the two objects' shapes (directly, or through height-field cells). */
     static bool supported(const Object &first, const Object &second);
 

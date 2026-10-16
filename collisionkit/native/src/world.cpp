@@ -181,15 +181,16 @@ int32_t World::status(uint32_t a, uint32_t b) const {
 bool World::supported(const Object &first, const Object &second) {
     const coal::CollisionGeometry *a = first.object->collisionGeometryPtr();
     const coal::CollisionGeometry *b = second.object->collisionGeometryPtr();
-    try {
-        // A height-field pair is checked through its distance alone (coal has no height-field collision against a
-        // mesh); two height fields cannot be compared.
-        if (!first.height_field && !second.height_field) coal::ComputeCollision collide(a, b);
-        coal::ComputeDistance distance(a, b);
-    } catch (const std::invalid_argument &) {
-        return false;
-    }
-    return true;
+    // The same dispatch matrices and ordering as coal's query constructors,
+    // without allocating a GJK solver just to ask whether a pair is supported.
+    static const coal::CollisionFunctionMatrix collisions;
+    static const coal::DistanceFunctionMatrix distances;
+    const bool swap = a->getObjectType() == coal::OT_GEOM &&
+                      (b->getObjectType() == coal::OT_BVH || b->getObjectType() == coal::OT_HFIELD);
+    const auto x = swap ? b->getNodeType() : a->getNodeType();
+    const auto y = swap ? a->getNodeType() : b->getNodeType();
+    return distances.distance_matrix[x][y] &&
+           (first.height_field || second.height_field || collisions.collision_matrix[x][y]);
 }
 
 void World::pose(Object &object) {
@@ -215,16 +216,25 @@ bool World::make_pair(uint32_t a, uint32_t b, Pair &pair) {
     pair.second = second.object.get();
     pair.field = first.height_field ? 1 : second.height_field ? 2 : 0;
     if (!supported(first, second)) return false;
-    try {
-        if (!pair.field)
-            pair.collide = std::make_unique<coal::ComputeCollision>(pair.first->collisionGeometryPtr(),
-                                                                    pair.second->collisionGeometryPtr());
-        pair.distance = std::make_unique<coal::ComputeDistance>(pair.first->collisionGeometryPtr(),
-                                                                pair.second->collisionGeometryPtr());
-    } catch (const std::invalid_argument &) {
-        return false;
-    }
     return true;
+}
+
+coal::ComputeDistance &World::distance_query(Pair &pair) {
+    if (!pair.distance) pair.distance = std::make_unique<coal::ComputeDistance>(
+        pair.first->collisionGeometryPtr(), pair.second->collisionGeometryPtr());
+    return *pair.distance;
+}
+
+coal::ComputeCollision &World::collision_query(Pair &pair) {
+    if (!pair.collide) pair.collide = std::make_unique<coal::ComputeCollision>(
+        pair.first->collisionGeometryPtr(), pair.second->collisionGeometryPtr());
+    return *pair.collide;
+}
+
+size_t World::cached_query_count() const {
+    size_t count = 0;
+    for (const auto &pair : pairs_) count += bool(pair.distance) + bool(pair.collide);
+    return count;
 }
 
 void World::rebuild_pairs() {
@@ -360,7 +370,7 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
         coal::DistanceResult result;
         // A contact interface may touch. This absolute precision allowance is
         // numerical (one nanometre), not an engineering clearance or compliance.
-        return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) < -1e-9;
+        return distance_query(pair)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) < -1e-9;
     }
     // Coal's no-contact convex fast path can miss a sphere wholly inside a
     // point hull, as well as contact made only by a swept-sphere radius.
@@ -371,12 +381,12 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
     if (pair.field || convex(pair.first) || convex(pair.second)) {
         coal::DistanceRequest distance_request(false, true);
         coal::DistanceResult result;
-        return (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) <=
+        return distance_query(pair)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) <=
                margin;
     }
     request.security_margin = margin;
     coal::CollisionResult result;
-    (*pair.collide)(pair.first->getTransform(), pair.second->getTransform(), request, result);
+    collision_query(pair)(pair.first->getTransform(), pair.second->getTransform(), request, result);
     return result.isCollision();
 }
 
@@ -387,7 +397,7 @@ void World::measure(Pair &pair, PairResult &out) {
     out.body_b = pair.body_b;
     coal::DistanceRequest request(true, true);
     coal::DistanceResult result;
-    out.distance = (*pair.distance)(pair.first->getTransform(), pair.second->getTransform(), request, result);
+    out.distance = distance_query(pair)(pair.first->getTransform(), pair.second->getTransform(), request, result);
     for (int k = 0; k < 3; ++k) {
         out.point_a[k] = result.nearest_points[0][k];
         out.point_b[k] = result.nearest_points[1][k];
