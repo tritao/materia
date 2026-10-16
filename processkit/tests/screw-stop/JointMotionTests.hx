@@ -44,5 +44,33 @@ class JointMotionTests {
     for (_ in 0...10000) {if (smooth.completed()) break;smooth.update(0.01);}
     check(smooth.completed() && smoothQ[0]==1 && seconds>3 && peakSpeed<=1 && peakAcceleration<=0.500001,
       "Smooth joint playback must preserve the same edge while bounding speed and acceleration from rest to rest");
+    var routedQ=[0.0,0.0],edges=0,routeWrites=0;
+    var path=[[0.0,0.0],[0.0,1.0],[1.0,1.0],[1.0,0.0]];
+    var routed=new JointScrewdrivingMotion(() -> routedQ,(q,_) -> {routedQ=q;routeWrites++;},_ -> [1.0,0.0],
+      (a,b,contact) -> {
+        if (contact || (a[1]==0 && b[1]==0 && a[0]!=b[0])) throw "Blocked direct path";
+        edges++;a[0]=999;b[0]=999;
+      },[1,1],0.1,null,(_,_,_) -> path);
+    routed.move(target(1,0),false);
+    check(edges==3 && routeWrites==0,"An entire route must qualify before any prefix plays");
+    path[1][0]=999;
+    routed.update(1);check(!routed.completed() && routedQ[0]==0 && routedQ[1]==1,"First checked detour edge must survive caller mutation");
+    routed.update(1);check(!routed.completed() && routedQ[0]==1 && routedQ[1]==1,"Second detour edge must preserve the selected joint path");
+    routed.update(1);check(routed.completed() && routedQ[0]==1 && routedQ[1]==0 && edges==3,"Only the last route edge completes the requested move");
+    for (fault in ["endpoint","late-edge","state-change"]) {
+      var state=[0.0,0.0],count=0;
+      var refusedRoute=new JointScrewdrivingMotion(() -> state,(q,_) -> {state=q;count++;},_ -> [1.0,0.0],
+        (a,b,_) -> {
+          if (fault=="late-edge" && b[0]==1) throw "Blocked final edge";
+          if (fault=="state-change") state[1]=0.01;
+        },[1,1],0.1,null,(_,_,_) -> [[0.0,0.0],[0.0,1.0],fault=="endpoint" ? [2.0,0.0] : [1.0,0.0]]);
+      var failed=false;try refusedRoute.move(target(1,0),false) catch (_:Dynamic) failed=true;
+      check(failed && count==0,"Changed endpoints, blocked later edges and changed state must refuse before playback");
+    }
+    path=[[1.0,0.0],[1.0,1.0],[1.0,0.0]];
+    routed.move(target(1,0),false);routed.update(0.2);routed.stop();
+    var last=routedQ.copy();routed.update(10);
+    check(routed.stopped() && routedQ[0]==last[0] && routedQ[1]==last[1],"Stopping must discard every pending route edge");
+
   }
 }

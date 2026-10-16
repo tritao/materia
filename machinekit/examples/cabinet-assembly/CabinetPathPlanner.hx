@@ -147,7 +147,7 @@ class CabinetPathPlanner {
           flangeTarget ? robot.solveFlange(sourcePose(target)) : robot.solveToolFrame(sourcePose(target))))
         throw 'Cabinet joint target is unreachable: ${target.translation.toArray()} from ${coordinates()}';
       return robot.coordinates();
-    },accelerations);
+    },accelerations,true);
   }
   /** Play the selected joint endpoint without solving IK again and potentially
    * selecting a different elbow branch. Requalify against the live scene first.
@@ -158,9 +158,15 @@ class CabinetPathPlanner {
     motion.move(Transform3.identity(),false);return motion;
   }
   function playback(speeds:Array<Float>,activeScrew:Void->Null<String>,solve:Transform3->Array<Float>,
-      accelerations:Null<Array<Float>>):processkit.simulation.JointScrewdrivingMotion {
+      accelerations:Null<Array<Float>>,planRoute:Bool=false):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision=revision;
+    var routing:Null<Array<Float>->Array<Float>->Bool->Array<Array<Float>>> = null;
+    if (planRoute) routing=(from,to,contact) -> {
+      if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
+      if (certify(from,to,activeScrew())) return [from,to];
+      return route(from,to,activeScrew());
+    };
     return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
       if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
@@ -169,7 +175,7 @@ class CabinetPathPlanner {
       if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
       if (!certify(from,to,activeScrew())) throw failure;
       qualifiedRevision=revision;
-    },speeds,0.1,accelerations);
+    },speeds,0.1,accelerations,routing);
   }
 
   function acceptCoordinates(q:Array<Float>,dt:Float):Void {

@@ -3,8 +3,9 @@ package processkit.simulation;
 import processkit.screwdriving.ScrewdrivingMotion;
 import robotkit.spatial.Transform3;
 
-/** Planning playback of a certified straight joint-space edge. IK supplies the
- * endpoint; the qualifier must certify this exact joint interpolation, including
+/** Planning playback of certified straight joint-space edges. An optional
+ * route provider supplies a detour; every edge is qualified before any motion.
+ * IK supplies the endpoint; the qualifier certifies the exact interpolation, including
  * its payload. Contact requests remain explicit to that qualifier: a joint
  * curve does not imply a straight TCP approach or contact-physics qualification.
  */
@@ -16,6 +17,9 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   final speeds:Array<Float>;
   final contactScale:Float;
   final accelerations:Null<Array<Float>>;
+  final route:Null<Array<Float>->Array<Float>->Bool->Array<Array<Float>>>;
+  var pending:Array<Array<Float>> = [];
+  var contact=false;
   var origin:Null<Array<Float>>;
   var goal:Null<Array<Float>>;
   var expected:Array<Float>;
@@ -24,7 +28,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   var fault:Null<String>;
 
   public function new(read:Void->Array<Float>,write:Array<Float>->Float->Void,solve:Transform3->Array<Float>,
-      qualify:Array<Float>->Array<Float>->Bool->Void,speeds:Array<Float>,contactScale:Float=0.1,?accelerations:Array<Float>) {
+      qualify:Array<Float>->Array<Float>->Bool->Void,speeds:Array<Float>,contactScale:Float=0.1,?accelerations:Array<Float>,?route:Array<Float>->Array<Float>->Bool->Array<Array<Float>>) {
     if (read==null || write==null || solve==null || qualify==null || speeds==null || speeds.length==0 ||
         !Math.isFinite(contactScale) || contactScale<=0 || contactScale>1)
       throw "Joint planning motion needs a state owner, IK, edge certifier and bounded speeds";
@@ -33,7 +37,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
       if (accelerations.length!=speeds.length) throw "Joint acceleration count must match the arm";
       for (value in accelerations) if (!Math.isFinite(value) || value<=0) throw "Joint accelerations must be positive and finite";
     }
-    this.read=read;this.write=write;this.solve=solve;this.qualify=qualify;
+    this.read=read;this.write=write;this.solve=solve;this.qualify=qualify;this.route=route;
     this.speeds=speeds.copy();this.contactScale=contactScale;
     this.accelerations=accelerations==null ? null : accelerations.copy();
     expected=coordinates(read());
@@ -42,8 +46,19 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     if (fault!=null) throw fault;
     if (target==null) throw "Joint planning motion needs a target";
     var start=coordinates(read()),end=coordinates(solve(target));
-    // Defensive copies prevent either callback from rewriting the certified edge.
-    qualify(start.copy(),end.copy(),contact);
+    var proposed=route==null ? [start,end] : route(start.copy(),end.copy(),contact);
+    if (proposed==null || proposed.length<2) throw "Joint route needs both endpoints";
+    var path=[for (point in proposed) coordinates(point)];
+    for (i in 0...speeds.length) if (path[0][i]!=start[i] || path[path.length-1][i]!=end[i])
+      throw "Joint route changed its requested endpoints";
+    // Qualify every edge before playing any prefix. Defensive copies prevent
+    // callbacks or a route owner from rewriting the accepted interpolation.
+    for (i in 1...path.length) qualify(path[i-1].copy(),path[i].copy(),contact);
+    var actual=coordinates(read());
+    for (i in 0...actual.length) if (actual[i]!=start[i]) throw "Joint state changed during route qualification";
+    this.contact=contact;pending=path.slice(2);beginEdge(start,path[1]);
+  }
+  function beginEdge(start:Array<Float>,end:Array<Float>):Void {
     duration=0;
     for (i in 0...speeds.length) {
       var distance=Math.abs(end[i]-start[i]),rate=speeds[i]*(contact ? contactScale : 1);
@@ -65,19 +80,22 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
       elapsed=Math.min(duration,elapsed+dt);
       var fraction=duration==0 ? 1.0 : elapsed/duration;
       var progress=accelerations==null ? fraction : fraction*fraction*fraction*(10+fraction*(-15+6*fraction));
-      var sample=[for (i in 0...speeds.length) start[i]+(end[i]-start[i])*progress];
+      var sample=fraction==1 ? end.copy() : [for (i in 0...speeds.length) start[i]+(end[i]-start[i])*progress];
       write(sample.copy(),dt);
       actual=coordinates(read());
       for (i in 0...actual.length) if (Math.abs(actual[i]-sample[i])>1e-9)
         throw "Joint pose owner did not commit the certified sample";
       expected=sample;
-      if (fraction==1) {goal=null;origin=null;}
-    } catch (error:Dynamic) {fault=Std.string(error);goal=null;origin=null;}
+      if (fraction==1) {
+        goal=null;origin=null;
+        if (pending.length>0) beginEdge(sample,cast pending.shift());
+      }
+    } catch (error:Dynamic) {fault=Std.string(error);goal=null;origin=null;pending=[];}
   }
   public function completed():Bool return goal==null && fault==null;
   public function failure():Null<String> return fault;
   public function synchronize():Void {if (fault!=null) throw fault;stop();}
-  public function stop():Void {goal=null;origin=null;}
+  public function stop():Void {goal=null;origin=null;pending=[];}
   public function stopped():Bool return completed();
   public function abort():Void {stop();if (fault==null) fault="Joint planning motion aborted";}
   function coordinates(q:Array<Float>):Array<Float> {
