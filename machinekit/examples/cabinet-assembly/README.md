@@ -26,14 +26,18 @@ screwdriver execution stack.
 
 ## Engaged-fastener process fixture
 
-`robotkit.manipulation.FasteningMonitor` owns the measured acceptance sequence:
+`robotkit.manipulation.FasteningAcceptance` evaluates the measured sequence:
 rundown with rotation/advance agreement, tightening at the authored torque band
 and measured rest, then zero spindle drive with observed retained clamp. Missing,
 stale, discontinuous, changed-clock or wrong-fastener feedback, excessive torque/clamp force,
 unexpected reversal, premature torque rise and time/depth violations latch a
-refusal and a zero drive request. Stable duration starts at the first qualifying
+refusal. Stable duration starts at the first qualifying
 observation; interrupted bands discard earlier stable time. The tool owner must
-apply the request and continue supervising the actuator.
+stop the drive when requested and continue supervising the actuator. The
+evaluator emits phases and owns no tool outputs. `FasteningMonitor` is only the
+reference velocity adapter used by the engaged-screw fixture; shared screwdriver
+execution retains its existing owner. Observations and phases have independent
+types so evidence consumers do not depend on the velocity adapter.
 
 `simkit/sim_mujoco/bench/fastening.cpp` provides a live command/observation fixture.
 Its starting condition is an aligned, engaged helical joint with the driver

@@ -44,12 +44,14 @@ entry search, recovery and identified attempt reports. Keep cabinet operation
 dependencies and assembly evidence in MachineKit. Keep the engaged-fastener
 native fixture as an isolated physics regression.
 
-The cabinet `FasteningMonitor` currently combines a velocity request with
-acceptance. Do not run it alongside the shared runner as a second actuator
-owner. Extract or adapt its useful acceptance checks into the shared process
-layer after reviewing the merged qualification logic. Recipe replay must use
-the same acceptance rules as execution. Retire overlapping cabinet logic only
-after equivalent regression coverage passes.
+`FasteningAcceptance` evaluates observations and returns a phase, with no
+actuator outputs. Recipe replay depends directly on that evaluator.
+`FasteningMonitor` now only adapts those phases to the isolated fixture's bounded
+velocity request. Do not run that adapter alongside the shared runner as a
+second actuator owner. Integrate useful acceptance checks through measured
+shared-process feedback after resolving the mapping below. Recipe replay and
+live acceptance must use the same rules. Shared screwdriver feedback is not yet
+connected to this evaluator; extracting it does not establish that integration.
 
 ## Measurement mapping to resolve
 

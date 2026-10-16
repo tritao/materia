@@ -1,8 +1,8 @@
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningMonitor;
-import robotkit.manipulation.FasteningMonitor.FasteningObservation;
-import robotkit.manipulation.FasteningMonitor.FasteningPhase;
+import robotkit.manipulation.FasteningObservation;
+import robotkit.manipulation.FasteningPhase;
 import sys.io.Process;
 import sys.io.ChildProcess;
 import sys.io.File;

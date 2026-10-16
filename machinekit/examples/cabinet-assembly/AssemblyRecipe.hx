@@ -1,9 +1,9 @@
 import haxe.Json;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
-import robotkit.manipulation.FasteningMonitor;
-import robotkit.manipulation.FasteningMonitor.FasteningObservation;
-import robotkit.manipulation.FasteningMonitor.FasteningPhase;
+import robotkit.manipulation.FasteningAcceptance;
+import robotkit.manipulation.FasteningObservation;
+import robotkit.manipulation.FasteningPhase;
 
 typedef AssemblyCheck = {
 	var id:String;
@@ -237,10 +237,10 @@ class AssemblyRun {
 				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
 				if (record.fasteningSamples == null || record.fasteningSamples.length == 0)
 					throw 'Fastener "${check.subject}" needs measured process observations';
-				var monitor=new FasteningMonitor(new FasteningPolicy(check.fasteningPolicy),check.subject);
+				var monitor=new FasteningAcceptance(new FasteningPolicy(check.fasteningPolicy),check.subject);
 				for (sample in record.fasteningSamples) {
 					if (monitor.stopped() || sample == null) throw "Fastening trace ends early or has trailing samples";
-					monitor.update(sample,sample.timeSeconds);
+					monitor.observe(sample,sample.timeSeconds);
 				}
 				if (monitor.phase != Complete) throw 'Fastener "${check.subject}" refused: ${monitor.failure}';
 			}
