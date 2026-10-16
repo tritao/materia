@@ -663,6 +663,14 @@ RK_API rk_result RK_CALL rk_simulation_set_joint_positions(
 RK_API rk_result RK_CALL rk_simulation_drive_process_joint(
     rk_simulation simulation, uint32_t robot_index, uint32_t joint,
     double position, double velocity, double max_effort);
+/** Commands the actual velocity of one process-owned tool joint, within its
+ * speed and effort ratings. Unlike a succession of short position targets this
+ * does not lose commanded speed to position-loop tracking lag. Zero requests
+ * braking; callers must observe rest before holding the stopped position.
+ */
+RK_API rk_result RK_CALL rk_simulation_drive_process_joint_velocity(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint,
+    double velocity, double max_effort);
 /** Makes one process-owned tool joint a passive spring: it rests at `rest_position` with `stiffness`
  * (N/m or N m/rad) and `damping` (N s/m or N m s/rad), its force capped by the joint's effort limit. A compliant
  * feed slide is this, mechanically. Called between physics ticks.

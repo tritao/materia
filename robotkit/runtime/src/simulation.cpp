@@ -1679,7 +1679,7 @@ rk_result Simulation::set_joint_positions(uint32_t robot_index, const double *po
 }
 
 rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
-                                            double position, double velocity, double max_effort) {
+                                            double position, double velocity, double max_effort, bool velocity_control) {
     Lock lock(session_);
     if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
     auto binding = bindings_[robot_index].lock();
@@ -1691,19 +1691,19 @@ rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
     const auto &limits = blueprint.joints[joint];
     const bool rated = (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort > 0.0;
     if ((limits.type != RK_RUNTIME_JOINT_PRISMATIC && limits.type != RK_RUNTIME_JOINT_REVOLUTE) ||
-        position < limits.lower_limit || position > limits.upper_limit ||
+        (!velocity_control && (position < limits.lower_limit || position > limits.upper_limit)) ||
         ((limits.limit_flags & RK_LIMIT_VELOCITY) && std::abs(velocity) > limits.max_velocity) ||
         (rated && max_effort > limits.max_effort))
         return RK_ERROR_INVALID_ARGUMENT;
     nksim_joint_target target{};
     target.struct_size = sizeof(target);
     target.joint = binding->joints_[joint];
-    target.mode = NKSIM_JOINT_TARGET_POSITION;
-    target.target = position;
+    target.mode = velocity_control ? NKSIM_JOINT_TARGET_VELOCITY : NKSIM_JOINT_TARGET_POSITION;
+    target.target = velocity_control ? velocity : position;
     target.max_force = max_effort > 0.0 ? max_effort
         : (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort == 0.0 ? -1.0 : limits.max_effort;
     const auto &gains = binding->servo_[joint];
-    if (gains.stiffness > 0.0) {
+    if (!velocity_control && gains.stiffness > 0.0) {
         target.mode = NKSIM_JOINT_TARGET_SERVO;
         target.stiffness = gains.stiffness;
         target.damping = gains.damping;

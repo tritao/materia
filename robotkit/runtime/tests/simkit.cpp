@@ -1622,6 +1622,8 @@ void process_joint_drive_requires_process_ownership() {
     process.joints[0].upper_limit = 0.1;
     process.external_joint[0] = 1;
     process.process_joint[0] = 1;
+    process.joints[0].limit_flags |= RK_LIMIT_VELOCITY;
+    process.joints[0].max_velocity = 0.1;
     assert(rk_robot_runtime_blueprint_validate(&process) == RK_OK);
     rk_robot_runtime process_runtime = RK_INVALID_ROBOT_RUNTIME;
     assert(rk_simulation_add_robot(fixture.simulation, &process, nullptr, &process_runtime) == RK_OK);
@@ -1634,6 +1636,12 @@ void process_joint_drive_requires_process_ownership() {
     assert(rk_simulation_drive_process_joint(fixture.simulation, 0, 0, 0.2, 0.0, 0.0) == RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint(fixture.simulation, 1, 0, 0.05, 0.0, 0.0) == RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint(fixture.simulation, 0, 0, 0.05, 0.0, -1.0) == RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,1.0)==RK_OK);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.2,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,std::nan(""),1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,101.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,-1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,0.05,1.0)==RK_ERROR_INVALID_ARGUMENT);
     // A compliant slide: a passive spring on the same process ownership rules.
     assert(rk_simulation_spring_process_joint(fixture.simulation, 0, 0, 0.0, 2000.0, 20.0) == RK_OK);
     assert(rk_simulation_spring_process_joint(fixture.simulation, 0, 0, 0.0, 0.0, 20.0) == RK_ERROR_INVALID_ARGUMENT);

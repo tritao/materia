@@ -898,6 +898,13 @@ class Simulation {
       maxEffort), "simulation.driveProcessJoint");
   }
 
+  /** Bounded velocity control for a device-owned spindle; arm joints are refused. */
+  public function driveProcessJointVelocity(robotIndex:Int,joint:Int,velocity:Float,maxEffort:Float = 0):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_drive_process_joint_velocity(owner.borrow(),robotIndex,joint,velocity,maxEffort),
+      "simulation.driveProcessJointVelocity");
+  }
+
   /**
    * Pushes a robot's base for the next tick: a world-frame force (N) and
    * torque (N m) at its centre of mass. Repeat every tick to push for longer.

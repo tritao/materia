@@ -1488,7 +1488,45 @@ static void shapeless_link_without_approximation_collides_with_nothing() {
     assert(pose.position[2] < -1.0);
 }
 
+static void process_velocity_tracks_speed_with_a_torque_ceiling() {
+    const auto run=[](bool velocity_control) {
+        SessionFixture fixture(0.01,10);
+        auto model=gravity_arm(1.0);
+        model.links[1].center_of_mass[0]=0;
+        model.joints[0].axis[1]=0; model.joints[0].axis[2]=1;
+        model.joints[0].limit_flags |= RK_LIMIT_VELOCITY;
+        model.joints[0].max_velocity=2;
+        model.process_joint[0]=1;model.external_joint[0]=1;
+        rk_robot_runtime robot=0;
+        assert(rk_simulation_add_robot(fixture.simulation,&model,nullptr,&robot)==RK_OK);
+        double peak_effort=0;
+        for (int tick=0;tick<100;++tick) {
+            const auto before=state(robot);
+            if (velocity_control)
+                assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,1.0,0.5)==RK_OK);
+            else assert(rk_simulation_drive_process_joint(fixture.simulation,0,0,before.position[0]+0.01,1.0,0.5)==RK_OK);
+            assert(fixture.step(tick*10'000'000u)==RK_OK);
+            peak_effort=std::max(peak_effort,std::abs(state(robot).effort[0]));
+        }
+        const double speed=state(robot).velocity[0];
+        assert(peak_effort<=0.5+1e-9);
+        assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0,0.5)==RK_OK);
+        for (int tick=100;tick<200;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
+        assert(std::abs(state(robot).velocity[0])<1e-6);
+        const auto stopped=state(robot).position[0];
+        assert(rk_simulation_drive_process_joint(fixture.simulation,0,0,stopped,0,0.5)==RK_OK);
+        for (int tick=200;tick<250;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
+        assert(std::abs(state(robot).position[0]-stopped)<1e-6);
+        return speed;
+    };
+    const auto position_fallback=run(false),velocity_target=run(true);
+    assert(position_fallback<0.5);
+    assert(std::abs(velocity_target-1)<0.01);
+    std::printf("Process spindle: position fallback %g rad/s, velocity target %g rad/s, 0.5 Nm ceiling\n",position_fallback,velocity_target);
+}
+
 int main() {
+    process_velocity_tracks_speed_with_a_torque_ceiling();
     shapeless_link_without_approximation_collides_with_nothing();
     link_shape_contact_filters_reach_the_backend();
     fixed_object_follower_tracks_and_releases_a_live_cad_body();
