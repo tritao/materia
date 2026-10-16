@@ -197,11 +197,14 @@ class ControllerPlanningTests {
     var bad=start.copy();bad[0]=1e6;
     check(!planner.certify(bad,atSecond,second.screw),"A geometrically convenient but out-of-limits path must be refused");
     bad[0]=Math.NaN;check(!planner.certify(bad,atSecond,second.screw),"Nonfinite joint paths must be refused");
-    check(planner.certify(atSecond,atSecond,second.screw),"A clear chord must certify before a new obstruction is observed");
-    var obstruction=approach2;
-    planner.obstacle("new-fixture",box(0.001)[0],point(obstruction.x*0.001,obstruction.y*0.001,obstruction.z*0.001));
-    check(!planner.certify(atSecond,atSecond,second.screw),"A new fixture must invalidate clearance even after a held-body snapshot was created");
-    check(planner.failure!=null && planner.failure.indexOf("new-fixture")>=0,"Refusal must identify the newly observed obstacle");
+    planner.withCollisionChecks(() -> {
+      check(planner.certify(atSecond,atSecond,second.screw),"A clear chord must certify before a new obstruction is observed");
+      var obstruction=approach2;
+      planner.obstacle("new-fixture",box(0.001)[0],point(obstruction.x*0.001,obstruction.y*0.001,obstruction.z*0.001));
+      check(!planner.certify(atSecond,atSecond,second.screw),"A new fixture must invalidate clearance even after a held-body snapshot was created");
+      check(planner.failure!=null && planner.failure.indexOf("new-fixture")>=0,"Refusal must identify the newly observed obstacle");
+      return true;
+    });
     var before=planner.coordinates(),clock=planner.timeSeconds;
     rejects(() -> motion.move(metric(approach2),false),"A blocked joint playback request must be refused before movement");
     check(planner.timeSeconds==clock,"A blocked request must not advance the planning clock");

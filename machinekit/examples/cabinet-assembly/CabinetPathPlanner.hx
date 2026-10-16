@@ -16,6 +16,10 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
 
+private typedef CabinetProofSpace = {
+  revision:Int,screw:Null<String>,world:NativeCollisionWorld,space:ManipulatorPlannerSpace
+};
+
 /** Actual robot-link and tool CAD checked by the existing conservative joint
  * edge certifier. Coordinates at this boundary are absolute source arm radians.
  * A certificate covers straight joint interpolation, not a straight TCP line;
@@ -33,6 +37,8 @@ class CabinetPathPlanner {
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
   var revision=0;
+  var queryDepth=0;
+  var querySpace:Null<CabinetProofSpace>;
   final certificates:Array<{revision:Int,screw:Null<String>,from:Array<Float>,to:Array<Float>}> = [];
   var observations:Null<CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot>;
   var contactPolicy:Null<robotkit.collision.CollisionSceneBuilder->Void>;
@@ -244,7 +250,46 @@ class CabinetPathPlanner {
     // payload identity and ordered coordinates; scene observations invalidate it.
     for (proof in certificates) if (proof.revision==revision && proof.screw==activeScrew &&
       sameCoordinates(proof.from,from) && sameCoordinates(proof.to,to)) {failure=null;return true;}
-    var first=[for (i in 0...6) from[i]-initial[i]],last=[for (i in 0...6) to[i]-initial[i]];
+    var current=collisionSpace(from,activeScrew);
+    try {
+      var first=[for (i in 0...6) from[i]-initial[i]],last=[for (i in 0...6) to[i]-initial[i]];
+      var invalid=current.space.invalid(first);
+      var valid=invalid==null && current.space.edgesClear(first.concat(last),1)[0];
+      failure=valid ? null : invalid;
+      if (!valid && failure==null) {
+        var obstacle=current.space.invalid(last);
+        if (obstacle==null) obstacle=current.space.invalid([for (i in 0...6) (first[i]+last[i])*0.5]);
+        failure="Joint path clearance could not be certified"+(obstacle==null ? "" : ": "+obstacle);
+      }
+      if (queryDepth==0) closeCollisionSpace();
+      if (valid) {
+        if (certificates.length>=64) certificates.resize(0);
+        certificates.push({revision:revision,screw:activeScrew,from:from.copy(),to:to.copy()});
+      }
+      return valid;
+    } catch (error:Dynamic) {closeCollisionSpace();throw error;}
+  }
+
+  /** Share compiled geometry during a bounded group of queries. Observed
+   * world/link-local geometry must remain unchanged within its scene revision.
+   * Invalidation rebuilds the space; exiting the outer scope releases it even
+   * after failure. Ordinary one-off queries keep their previous lifetime.
+   */
+  public function withCollisionChecks<T>(work:Void->T):T {
+    if (work==null) throw "Collision query scope needs work";
+    queryDepth++;
+    var result:T;
+    try result=work() catch (error:Dynamic) {leaveCollisionChecks();throw error;}
+    leaveCollisionChecks();return result;
+  }
+  function leaveCollisionChecks():Void {queryDepth--;if (queryDepth==0) closeCollisionSpace();}
+  function closeCollisionSpace():Void {
+    if (querySpace!=null) {querySpace.world.dispose();querySpace=null;}
+  }
+  function collisionSpace(from:Array<Float>,activeScrew:Null<String>):CabinetProofSpace {
+    var current=querySpace;
+    if (current!=null && current.revision==revision && current.screw==activeScrew) return current;
+    closeCollisionSpace();
     var reference=[for (_ in 0...6) 0.0];
     var source=carried==null ? snapshot : carried;
     if (observations!=null) source=observations(source,from);
@@ -262,21 +307,9 @@ class CabinetPathPlanner {
       var build=scene.build(world);
       var collisionSpace=new CollisionPlannerSpace(scene.description,build,scene.bodies,scene.margins());
       if (activeScrew!=null || contactPolicy!=null) collisionSpace.depthLimit=16;
-      var space=new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q);
-      var invalid=space.invalid(first);
-      var valid=invalid==null && space.edgesClear(first.concat(last),1)[0];
-      failure=valid ? null : invalid;
-      if (!valid && failure==null) {
-        var obstacle=space.invalid(last);
-        if (obstacle==null) obstacle=space.invalid([for (i in 0...6) (first[i]+last[i])*0.5]);
-        failure="Joint path clearance could not be certified"+(obstacle==null ? "" : ": "+obstacle);
-      }
-      world.dispose();
-      if (valid) {
-        if (certificates.length>=64) certificates.resize(0);
-        certificates.push({revision:revision,screw:activeScrew,from:from.copy(),to:to.copy()});
-      }
-      return valid;
+      current={revision:revision,screw:activeScrew,world:world,
+        space:new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q)};
+      querySpace=current;return current;
     } catch (error:Dynamic) {world.dispose();throw error;}
   }
 

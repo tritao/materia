@@ -204,7 +204,7 @@ class CabinetToolExchange {
       return first.concat(prepare(first[first.length-1].q,goal,depth+1));
     }
     var waypoints:Array<{pose:Transform3,q:Array<Float>}>;
-    try waypoints=prepare(planner.coordinates(),target,0) catch (error:Dynamic)
+    try waypoints=planner.withCollisionChecks(() -> prepare(planner.coordinates(),target,0)) catch (error:Dynamic)
       throw 'Dock path (active=$active, docking=$docking, target=${target.translation.toArray()}): $error';
     for (waypoint in waypoints) {
       var motion=planner.edgeMotion(waypoint.q,[for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5]);
@@ -213,6 +213,9 @@ class CabinetToolExchange {
     }
   }
   public function run():Void {
+    planner.withCollisionChecks(() -> {runExchange();return true;});
+  }
+  function runExchange():Void {
     if (active!="gripper") throw "Exchange needs the seated-placement gripper";
     var initial=cell.pose(gripperRoot);
     moveCoupling(new Transform3(initial.translation.add(new Vec3(0,0,0.08)),initial.rotation));
@@ -241,6 +244,9 @@ class CabinetToolExchange {
    * first presenter standoff. This is motion, not a reset to source coordinates.
    */
   public function approachFastening():Void {
+    planner.withCollisionChecks(() -> {approachPresenter();return true;});
+  }
+  function approachPresenter():Void {
     if (active!="driver") throw "Fastening approach requires the picked driver";
     var start=[for (part in assets.main) if (part.id==driverRoot) part][0];
     // Keep the dock attitude until the full driver has cleared the collar.
