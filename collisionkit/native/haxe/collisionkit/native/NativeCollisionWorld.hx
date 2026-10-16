@@ -9,13 +9,13 @@ import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionViolation;
-import collisionkit.RigidMotionCollisionWorld;
+import collisionkit.RelativeMotionCollisionWorld;
 
 /**
  * A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see
  * `collisionkit.h`). Owns the native handle; call `dispose` when done.
  */
-class NativeCollisionWorld implements RigidMotionCollisionWorld {
+class NativeCollisionWorld implements RelativeMotionCollisionWorld {
   final owner:Ownedck_world_handle;
   var disposed = false;
   var bodies = 0;
@@ -244,6 +244,18 @@ class NativeCollisionWorld implements RigidMotionCollisionWorld {
     var result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(), poses, inflation == null ? none : inflation,
       rigidGroups, margins.flat(), margins.contact ? 1 : 0, margins.ceiling == null ? -1.0 : margins.ceiling, sets);
     check(result.status, "violation_sets_rigid");
+    return [for (s in 0...sets) result.out_flags[s] != 0];
+  }
+
+  public function relativeViolations(poses:Array<Float>, margins:CollisionMargins, bodyPairs:Array<Int>,
+      relativeInflation:Array<Float>, ?inflation:Array<Float>):Array<Bool> {
+    requireLive();
+    if (bodyPairs == null || relativeInflation == null) throw "Relative motion requires body pairs and bounds";
+    var sets = bodies == 0 ? 0 : Std.int(poses.length / (7 * bodies));
+    var result = CollisionKitNative.ck_violation_sets_relative(owner.borrow(), poses, inflation == null ? none : inflation,
+      bodyPairs, relativeInflation, margins.flat(), margins.contact ? 1 : 0,
+      margins.ceiling == null ? -1.0 : margins.ceiling, sets);
+    check(result.status, "violation_sets_relative");
     return [for (s in 0...sets) result.out_flags[s] != 0];
   }
 

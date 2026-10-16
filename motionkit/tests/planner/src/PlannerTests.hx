@@ -62,6 +62,7 @@ class PlannerTests {
     testTimingCache();
     testTrajectoryClockBounds();
     testRigidMotionCertificates();
+    testRelativeMotionCertificates();
     testScratchRoots();
     testEndpointsInCollision();
     testEndpointRounding();
@@ -120,6 +121,51 @@ class PlannerTests {
       "foreign obstacle leaves the route's endpoints clear");
     check(!outside.space.edgesClear([-1.0,1.0],1)[0], "rigid tool certification preserves collisions with a foreign obstacle between endpoints");
     outside.world.dispose();
+  }
+
+  static function testRelativeMotionCertificates():Void {
+    var scene = rigidMotionScene(true), space = scene.space;
+    check(space.boxesClear([0.0,0.0],[1.0,0.0002],1)[0],
+      "a movable pair certifies its small relative motion despite a large shared ancestor rotation");
+    space.certifyRelativeMotion = false;
+    check(!space.boxesClear([0.0,0.0],[1.0,0.0002],1)[0],
+      "the independent-bound diagnostic retains its conservative common-motion inflation");
+    space.certifyRelativeMotion = true;
+    for(i in 0...41) for(j in 0...5)
+      check(space.invalid([i/20-1,0.0002*(j/2-1)]) == null,
+        "dense actual FK checks agree with the common-frame interval certificate");
+    check(!space.boxesClear([0.0,0.0],[1.0,0.002],1)[0],
+      "the relative certificate refuses descendant travel which can cross the required margin");
+    var edge = [-1.0,-0.0002,1.0,0.0002], before = space.queries;
+    check(space.edgesClear(edge,1)[0], "the full common-motion edge is conservatively clear");
+    var relativeQueries = space.queries-before;
+    space.certifyRelativeMotion = false; before = space.queries;
+    check(space.edgesClear(edge,1)[0], "the independent certificate agrees on the complete clear edge");
+    var independentQueries = space.queries-before;
+    check(relativeQueries*8 < independentQueries,
+      "common-frame bounds eliminate repeated halving while preserving the edge result");
+    Sys.println('Relative motion certificate: $relativeQueries queries versus $independentQueries independent queries');
+    scene.world.dispose();
+    var foreign = rigidMotionScene(true,true);
+    check(!foreign.space.boxesClear([0.0,0.0],[1.0,0.0002],1)[0],
+      "a foreign obstacle remains checked independently of the shared ancestor");
+    foreign.world.dispose();
+    // CAD bindings may omit a root without geometry; described-body order is not model-body order.
+    var source = rigidMotionScene(true), model = source.space.bodies.model;
+    var description = new CollisionDescription();
+    var link = description.addBody("link",0,false), tool = description.addBody("tool",0,false);
+    var first = description.addObject("bound-link",link,CollisionPose.identity(),CollisionGeometry.Sphere(0.1));
+    var second = description.addObject("bound-tool",tool,CollisionPose.identity(),CollisionGeometry.Sphere(0.1));
+    var bodies = ModelBodies.bind(description,model,new KinematicState(model));
+    description.setObjectRule(first,second,collisionkit.CollisionPairRule.Check,collisionkit.CollisionPairStatus.Checked);
+    bodies.declare();
+    var world = new NativeCollisionWorld(), build = description.build(world);
+    var sparse = new CollisionPlannerSpace(description,build,bodies,new CollisionMargins(1,0.004));
+    check(sparse.boxesClear([0.0,0.0],[1.0,0.0002],1)[0],
+      "a geometry-only CAD binding maps common-frame coefficients to the actual model bodies");
+    check(!sparse.boxesClear([0.0,0.0],[1.0,0.002],1)[0] && sparse.invalid([0.0,-0.01]) != null,
+      "omitting a shapeless model root cannot hide a descendant slide or actual penetration");
+    world.dispose(); source.world.dispose();
   }
 
   static function testRouteCacheLifetime():Void {

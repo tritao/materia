@@ -28,6 +28,7 @@ class KinematicsKitTests {
 
   public static function main():Void {
     testClearanceMotionBounds();
+    testRelativeMotionReach();
     testTransformAlgebra();
     testPlanar2R();
     testPrismaticAndRootPose();
@@ -106,6 +107,49 @@ class KinematicsKitTests {
       check(displacement <= bounds.tcp()+1e-12 && displacement <= envelope.tcp(error)+1e-12,
         "kit TCP bounds contain actual motion relative to a moving work frame");
     }
+  }
+
+  static function testRelativeMotionReach():Void {
+    var builder = new KinematicModelBuilder();
+    var root = builder.addBody("root"), shared = builder.addBody("shared"), a = builder.addBody("a");
+    var b = builder.addBody("b"), carried = builder.addBody("carried"), foreign = builder.addBody("foreign");
+    var z = new Vector3(0,0,1);
+    builder.addJoint("shared rotation", Revolute, root, shared, Transform.translation(3,0,0), Transform.identity(), z,-3,3);
+    builder.addJoint("a rotation", Revolute, shared,a,Transform.translation(0.5,0,0),Transform.identity(),z,-2,2);
+    builder.addJoint("b slide", Prismatic, shared,b,Transform.translation(-0.5,0,0),Transform.identity(),new Vector3(1,0,0),-0.4,0.4);
+    builder.addJoint("payload mount",Fixed,a,carried,Transform.translation(0.2,0,0),Transform.identity(),z);
+    builder.addJoint("foreign rotation",Revolute,root,foreign,Transform.translation(-1,0,0),Transform.identity(),z,-2,2);
+    // Sharing a source DOF is not sharing an ancestor transform: retain the follower below it.
+    builder.couple("a rotation","shared rotation",0.25,0.1);
+    builder.couple("a rotation","foreign rotation",-0.5,0);
+    var model = builder.build(), reach = new kinematicskit.RelativeMotionReach(model);
+    var c = reach.coefficients(carried,0.15,b,0.1);
+    var turn = model.dofIndex("shared rotation"), slide = model.dofIndex("b slide");
+    var other = model.dofIndex("foreign rotation");
+    check(c[turn] > 0 && c[turn] < 0.1, "common rotation cancels but its descendant affine follower remains");
+    check(c[slide] == 1, "independent descendant slide retains its translation bound");
+    check(c[other] > 0, "multi-source descendant follower keeps every source term");
+    var rigid = reach.coefficients(a,0.1,carried,0.15);
+    check([for(v in rigid) if(v!=0) v].length == 0, "a fixed carried body has zero relative motion");
+    var external = reach.coefficients(carried,0.15,foreign,0.1);
+    check(external[turn] > c[turn], "a different branch retains the otherwise common rotation");
+    var origin = new KinematicState(model), initial = KinematicSnapshot.of(origin);
+    var pa = initial.bodyPose(carried).transformPoint(0.1,0.05,0.01);
+    var pb = initial.bodyPose(b).transformPoint(-0.05,0.02,0.03);
+    var first = Math.sqrt(Math.pow(pa.x-pb.x,2)+Math.pow(pa.y-pb.y,2)+Math.pow(pa.z-pb.z,2));
+    for (i in 0...41) for (j in 0...11) {
+      var moved = origin.copy(); moved.q[turn] = 2*(i/20-1); moved.q[slide] = 0.4*(j/5-1);
+      moved.q[other] = 0.7*Math.sin(i+j);
+      var snapshot = KinematicSnapshot.of(moved);
+      var qa = snapshot.bodyPose(carried).transformPoint(0.1,0.05,0.01);
+      var qb = snapshot.bodyPose(b).transformPoint(-0.05,0.02,0.03);
+      var distance = Math.sqrt(Math.pow(qa.x-qb.x,2)+Math.pow(qa.y-qb.y,2)+Math.pow(qa.z-qb.z,2));
+      var bound = 0.0; for(k in 0...c.length) bound += c[k]*Math.abs(moved.q[k]);
+      check(Math.abs(distance-first) <= bound+0.000000000001,
+        "relative pair coefficients enclose actual FK separation with common motion, a slide and affine followers");
+    }
+    var refused = false;try reach.coefficients(a,-1,b,0.1) catch(_:Dynamic) refused=true;
+    check(refused,"relative motion coefficients reject invalid geometry radii");
   }
 
   static function testPlanar2R():Void {

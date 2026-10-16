@@ -38,6 +38,12 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   public var certifyRigidMotion:Bool = true;
   final rigidGroups:Array<Int>;
   final rigidWorld:Null<collisionkit.RigidMotionCollisionWorld>;
+  /** Remove common ancestor motion only with the model's conservative pair certificate. */
+  public var certifyRelativeMotion:Bool = true;
+  final relativeWorld:Null<collisionkit.RelativeMotionCollisionWorld>;
+  final relativePairs:Array<Int> = [];
+  final relativeCoefficients:Array<Array<Float>> = [];
+  final relativeBuffer:Array<Float> = [];
 
   final bodyLower:Array<Float>;
   final bodyUpper:Array<Float>;
@@ -68,14 +74,30 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       if (build.bodies[d] != d) throw "A collision planner space needs a world built from its description alone";
 
     rigidWorld = Std.isOfType(build.world, collisionkit.RigidMotionCollisionWorld) ? cast build.world : null;
+    relativeWorld = Std.isOfType(build.world, collisionkit.RelativeMotionCollisionWorld) ? cast build.world : null;
     rigidGroups = [for (_ in 0...build.bodies.length) 0];
     var fixedGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
     var all = bodies.all();
     for (i in 0...all.length) {
-      modelBody.push(i < bodies.bodies.length ? i : bodies.followed[i - bodies.bodies.length]);
+      modelBody.push(bodies.carrier(all[i]));
       radius.push(description.bodyRadius(all[i]));
       // Followers use the same model carrier's rigid group, including a held payload.
       rigidGroups[build.bodies[all[i]]] = fixedGroups[modelBody[i]] + 1;
+    }
+    if (relativeWorld != null) {
+      var relative = new kinematicskit.RelativeMotionReach(model), n = model.dofCount();
+      for (i in 0...all.length) for (j in i+1...all.length) {
+        var a = build.bodies[all[i]], b = build.bodies[all[j]];
+        var row = rigidGroups[a] == rigidGroups[b] ? [for (_ in 0...n) 0.0]
+          : relative.coefficients(modelBody[i], radius[i], modelBody[j], radius[j]);
+        var useful = false;
+        for (k in 0...n) {
+          var independent = reach.distance[modelBody[i]*n+k] + reach.angular[modelBody[i]*n+k]*radius[i]
+            + reach.distance[modelBody[j]*n+k] + reach.angular[modelBody[j]*n+k]*radius[j];
+          if (row[k] < independent) useful = true;
+        }
+        if (useful) { relativePairs.push(a); relativePairs.push(b); relativeCoefficients.push(row); }
+      }
     }
     // Bodies outside the model (the environment, other articulations) do not move: no inflation.
   }
@@ -130,7 +152,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       }
       if (live.length == 0) break;
       var poses = poseBuffer, inflation = inflationBuffer, middles:Array<Array<Float>> = [];
-      poses.resize(0); inflation.resize(0);
+      poses.resize(0); inflation.resize(0); relativeBuffer.resize(0);
       for (p in live) {
         var middle = [for (k in 0...n) 0.5 * (p.a[k] + p.b[k])];
         middles.push(middle);
@@ -139,6 +161,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         var offset = inflation.length;
         for (_ in 0...worldBodies) inflation.push(0.0);
         for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i], radius[i], travel);
+        appendRelative(travel);
       }
       queries += live.length;
       var inflated = sweptViolations(poses, inflation);
@@ -168,7 +191,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     if (count == 0) return [];
     var worldBodies = build.bodies.length, all = bodies.all();
     var poses = poseBuffer, inflation = inflationBuffer;
-    poses.resize(0); inflation.resize(0);
+    poses.resize(0); inflation.resize(0); relativeBuffer.resize(0);
     for (box in 0...count) {
       var travel = [for (k in 0...n) {
         var half = halfWidths[box * n + k];
@@ -179,13 +202,25 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       var offset = inflation.length;
       for (_ in 0...worldBodies) inflation.push(0.0);
       for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i], radius[i], travel);
+      appendRelative(travel);
     }
     queries += count;
     var blocked = sweptViolations(poses, inflation);
     return [for (box in 0...count) !blocked[box]];
   }
 
+  function appendRelative(travel:Array<Float>):Void {
+    for (row in relativeCoefficients) {
+      var value = 0.0;
+      for (k in 0...travel.length) if (travel[k] != 0) value += row[k]*travel[k];
+      relativeBuffer.push(value);
+    }
+  }
+
   function sweptViolations(poses:Array<Float>, inflation:Array<Float>):Array<Bool> {
+    var relative = relativeWorld;
+    if (certifyRigidMotion && certifyRelativeMotion && relative != null && relativePairs.length > 0)
+      return relative.relativeViolations(poses, margins, relativePairs, relativeBuffer, inflation);
     var world = rigidWorld;
     return certifyRigidMotion && world != null ? world.rigidViolations(poses, margins, rigidGroups, inflation)
       : build.world.violations(poses, margins, inflation);

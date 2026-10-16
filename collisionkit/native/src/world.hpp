@@ -35,6 +35,15 @@ struct Margins {
     }
 };
 
+/** Sparse bounds for relative motion, shared pair indices and this set's values. */
+struct RelativeInflation {
+    const std::unordered_map<uint64_t, uint32_t> *indices;
+    const double *values;
+};
+inline uint64_t relative_pair_key(uint32_t a, uint32_t b) {
+    return (uint64_t(std::min(a,b)) << 32) | uint64_t(std::max(a,b));
+}
+
 /**
  * Objects attached to bodies the caller poses, with every pair's status (see
  * `collisionkit.h`). Bodies are the world's own; it holds no model and no
@@ -90,7 +99,7 @@ public:
     bool violation(const Margins &margins, const double *inflation, bool &found, PairResult &out);
     /** Boolean-only planner query. Rechecks a recent blocker, then stops traversal at any violation. */
     bool any_violation(const Margins &margins, const double *inflation, bool &found,
-                       const int32_t *rigid_groups = nullptr);
+                       const int32_t *rigid_groups = nullptr, const RelativeInflation *relative = nullptr);
     /** As `violation`, for the closest checked pair; `found` is false only when none is checked. */
     bool closest(const Margins &margins, bool &found, PairResult &out);
 

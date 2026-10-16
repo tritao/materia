@@ -4130,3 +4130,26 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   bounded memory scope. Their exact binaries/artifacts and process handles are recorded in
   `p2-support-working-physical-run.json`, `p3-support-working-run.json` and
   `p4-support-working-run.json`.
+
+- SM14 common-ancestor motion certificates (2026-10-16): RelativeMotionReach derives
+  per-DOF bounds on pair separation in the lowest common ancestor's frame. Shared rigid
+  motion cancels; every descendant joint remains, including multi-source affine followers
+  driven by a DOF also used above that ancestor. All 824 kinematics assertions pass, with
+  451 explicit FK separation samples covering common rotation, prismatic motion and coupled
+  followers. Evidence: `relative-reach-tests.log`.
+- The additive `ck_violation_sets_relative` API accepts sparse caller-certified pair bounds.
+  It uses the smaller of the relative bound and independent body sum; unlisted pairs keep
+  their original bounds. The broadphase still encloses each complete independently moving
+  body. Shape uncertainty, actual overlap, rules and margins remain checked. Existing APIs
+  and ABI version remain unchanged. All five native collision programs and the portable
+  four-platform ABI audit pass, including loop/tree agreement, set-major values, malformed
+  input refusal, real overlap, geometric uncertainty and foreign-obstacle checks. Evidence:
+  `collision-relative/tests.json`, `collision-relative-bindings.log`.
+- CollisionPlannerSpace uses this optional capability with model-derived coefficients,
+  retaining rigid-only and independent diagnostics and fallback backends. All 578 planner
+  assertions pass; a conservatively clear common-motion edge takes one interval query versus
+  1,101 with independent motion inflation, with the same result. Sparse CAD bindings now use
+  the mapping's actual carrier ids; articulation declarations and packed poses omit absent
+  model bodies consistently. A shapeless-root regression checks both a clear interval and
+  actual descendant penetration. Evidence: `planner-relative-tests.log`. Full-cell timing,
+  physical regressions and real-time desktop acceptance remain required.

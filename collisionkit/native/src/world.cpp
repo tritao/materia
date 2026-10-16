@@ -561,7 +561,7 @@ double World::query_radius(const Margins &margins, const double *inflation) cons
     return radius;
 }
 
-bool World::any_violation(const Margins &margins, const double *inflation, bool &found, const int32_t *rigid_groups) {
+bool World::any_violation(const Margins &margins, const double *inflation, bool &found, const int32_t *rigid_groups, const RelativeInflation *relative) {
     found = false;
     rebuild_pairs();
     if (unsupported_) return false;
@@ -572,8 +572,13 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
         const bool rigid = rigid_groups && pair.body_a >= 0 && pair.body_b >= 0 &&
             rigid_groups[pair.body_a] > 0 && rigid_groups[pair.body_a] == rigid_groups[pair.body_b];
         if (inflation && pair.body_a != pair.body_b && !rigid) {
-            if (pair.body_a >= 0) required += inflation[pair.body_a];
-            if (pair.body_b >= 0) required += inflation[pair.body_b];
+            double motion = (pair.body_a >= 0 ? inflation[pair.body_a] : 0.0) +
+                            (pair.body_b >= 0 ? inflation[pair.body_b] : 0.0);
+            if (relative && pair.body_a >= 0 && pair.body_b >= 0) {
+                auto entry = relative->indices->find(relative_pair_key(pair.body_a, pair.body_b));
+                if (entry != relative->indices->end()) motion = std::min(motion, relative->values[entry->second]);
+            }
+            required += motion;
         }
         if (box_gap(*pair.first,*pair.second) > required || !collides(pair,required,request)) return false;
         recent_blocker_ = index;

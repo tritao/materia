@@ -53,6 +53,17 @@ void compare(ck::World &loop,ck::World &tree) {
                tree.any_violation(margins,inflation.data(),tree_blocked,rigid.data()) && loop_blocked==tree_blocked,
                "rigid relative bounds agree between pair loop and swept proxy tree");
     }
+    std::unordered_map<uint64_t,uint32_t> indices;
+    std::vector<double> relative_bounds;
+    for(uint32_t body=0;body+1<loop.body_count();++body) {
+        indices.emplace(ck::relative_pair_key(body,body+1),uint32_t(relative_bounds.size()));
+        relative_bounds.push_back(0.001*(body%5));
+    }
+    ck::RelativeInflation relative{&indices,relative_bounds.data()};
+    bool relative_loop=false,relative_tree=false;
+    expect(loop.any_violation(margins,inflation.data(),relative_loop,nullptr,&relative) &&
+           tree.any_violation(margins,inflation.data(),relative_tree,nullptr,&relative) && relative_loop==relative_tree,
+           "sparse relative bounds agree between exhaustive loop and independently inflated broadphase");
     bool fa=false,fb=false;ck::PairResult pa,pb;
     expect(loop.closest(margins,fa,pa)==tree.closest(margins,fb,pb),"closest support identical");
     expect(fa==fb && (!fa || equal(pa,pb)),"closest pair, distance, witnesses and required margin identical");

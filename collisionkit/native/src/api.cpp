@@ -639,10 +639,13 @@ CK_API ck_result CK_CALL ck_violation_sets(ck_world_handle handle, const double 
         nullptr, 0, margins, margin_count, contact, ceiling, out_flags, flag_capacity);
 }
 
-CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle handle, const double *poses, uint32_t pose_count,
+static ck_result violation_sets_impl(ck_world_handle handle, const double *poses, uint32_t pose_count,
                                            const double *inflation, uint32_t inflation_count,
-                                           const int32_t *rigid_groups, uint32_t rigid_group_count, const double *margins,
-                                           uint32_t margin_count, uint32_t contact, double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
+                                           const int32_t *rigid_groups, uint32_t rigid_group_count,
+                                           const int32_t *body_pairs, uint32_t pair_count,
+                                           const double *relative_inflation, uint32_t relative_count,
+                                           const double *margins, uint32_t margin_count, uint32_t contact,
+                                           double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
     return with_world(handle, [&](World &world) -> ck_result {
         const uint32_t bodies = world.body_count();
         ck::Margins table;
@@ -656,6 +659,18 @@ CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle handle, const d
         if (rigid_group_count && (!rigid_groups || rigid_group_count != bodies)) return CK_ERROR_INVALID_ARGUMENT;
         for (uint32_t body = 0; body < rigid_group_count; ++body)
             if (rigid_groups[body] < 0) return CK_ERROR_INVALID_ARGUMENT;
+        const uint32_t pairs = pair_count / 2;
+        if (pair_count % 2 || (pair_count && !body_pairs) ||
+            uint64_t(relative_count) != uint64_t(sets) * pairs || (relative_count && !relative_inflation))
+            return CK_ERROR_INVALID_ARGUMENT;
+        std::unordered_map<uint64_t, uint32_t> relative_indices;
+        for (uint32_t i = 0; i < pairs; ++i) {
+            const int32_t a = body_pairs[2*i], b = body_pairs[2*i+1];
+            if (a < 0 || b < 0 || uint32_t(a) >= bodies || uint32_t(b) >= bodies || a == b ||
+                !relative_indices.emplace(ck::relative_pair_key(a,b), i).second) return CK_ERROR_INVALID_ARGUMENT;
+        }
+        for (uint32_t i = 0; i < relative_count; ++i)
+            if (!std::isfinite(relative_inflation[i]) || relative_inflation[i] < 0) return CK_ERROR_INVALID_ARGUMENT;
         for (uint32_t s = 0; s < sets; ++s)
             if (inflation_count && !read_inflation(inflation + size_t(s) * bodies, bodies, bodies))
                 return CK_ERROR_INVALID_ARGUMENT;
@@ -668,11 +683,32 @@ CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle handle, const d
                 world.set_body_pose(body, pose);
             }
             bool found = false;
+            ck::RelativeInflation relative{&relative_indices, relative_count ? relative_inflation + size_t(s) * pairs : nullptr};
             if (!world.any_violation(table, inflation_count ? inflation + size_t(s) * bodies : nullptr, found,
-                                     rigid_group_count ? rigid_groups : nullptr))
+                                     rigid_group_count ? rigid_groups : nullptr, pairs ? &relative : nullptr))
                 return CK_ERROR_UNSUPPORTED;
             out_flags[s] = found ? 1 : 0;
         }
         return CK_OK;
     });
+}
+
+CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle handle, const double *poses, uint32_t pose_count,
+                                           const double *inflation, uint32_t inflation_count,
+                                           const int32_t *rigid_groups, uint32_t rigid_group_count, const double *margins,
+                                           uint32_t margin_count, uint32_t contact, double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
+    return violation_sets_impl(handle, poses, pose_count, inflation, inflation_count,
+        rigid_groups, rigid_group_count, nullptr, 0, nullptr, 0,
+        margins, margin_count, contact, ceiling, out_flags, flag_capacity);
+}
+
+CK_API ck_result CK_CALL ck_violation_sets_relative(ck_world_handle handle, const double *poses, uint32_t pose_count,
+                                           const double *inflation, uint32_t inflation_count,
+                                           const int32_t *body_pairs, uint32_t pair_count,
+                                           const double *relative_inflation, uint32_t relative_count,
+                                           const double *margins, uint32_t margin_count, uint32_t contact,
+                                           double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
+    return violation_sets_impl(handle, poses, pose_count, inflation, inflation_count,
+        nullptr, 0, body_pairs, pair_count, relative_inflation, relative_count,
+        margins, margin_count, contact, ceiling, out_flags, flag_capacity);
 }
