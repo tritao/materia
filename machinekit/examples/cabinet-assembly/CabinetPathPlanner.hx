@@ -1,0 +1,179 @@
+import cadbridge.AssemblySimulationBridge;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
+import cadbridge.CellCollisionSnapshot;
+import collisionkit.native.NativeCollisionWorld;
+import collisionkit.CollisionPairRule;
+import collisionkit.CollisionPairStatus;
+import motionkit.robot.CollisionPlannerSpace;
+import motionkit.robot.ManipulatorPlannerSpace;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Quat;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyDefinitionFlattener;
+import materia.project.SceneArtifact;
+import materia.project.SceneScrewDefinition.SceneScrew;
+
+/** Actual robot-link and tool CAD checked by the existing conservative joint
+ * edge certifier. Coordinates at this boundary are absolute source arm radians.
+ * A certificate covers straight joint interpolation, not a straight TCP line;
+ * playback must follow that same curve. Process coordinates remain held at
+ * the source snapshot: refresh it after a feed/spindle configuration change.
+ * No contact dynamics and no file-based evidence are involved.
+ */
+class CabinetPathPlanner {
+  var snapshot:CellCollisionSnapshot;
+  var carried:Null<CellCollisionSnapshot>;
+  var carriedId:Null<String>;
+  final screwSolids:Map<String,Array<Array<Float>>> = [];
+  final carrier:String;
+  final arm:Manipulator;
+  final converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
+  final initial:Array<Float>;
+  final jobs:Array<SceneScrew>;
+  final bit:String;
+  public var failure(default,null):Null<String>;
+
+  public function new(scene:SceneArtifact.SceneArtifactData) {
+    var definition=scene.assemblyDefinition;
+    if (definition==null) throw "Cabinet path planning needs its actual CAD definition";
+    var state=new cadkit.modeling.AssemblyState(definition,scene.assemblyState);
+    var tool=scene.robotTools[0],capacity=tool.screwdriver;
+    if (capacity==null) throw "Cabinet planning lost the fitted screwdriver";
+    bit=capacity.bitMember;
+    jobs=[];
+    for (step in scene.missions[0].steps) {
+      var job=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
+      if (job!=null) jobs.push(job);
+    }
+    var owned=[for (i in 1...7) 'arm/j$i'];owned.push(capacity.feedJoint);owned.push(capacity.spindleJoint);
+    initial=[for (i in 1...7) state.joint('arm/j$i')];
+    var physical=physicalData(scene);
+    converted=AssemblySimulationBridge.toRobotModel(definition,physical,scene.assemblyState,[for (job in jobs) job.screw],null,null,owned,[]);
+    var part=converted.partLinks.get("arm/toolFlange");
+    if (part==null) throw "Cabinet planner lost its actual flange carrier";
+    var flat=AssemblyDefinitionFlattener.flatten(definition);
+    var occurrence=[for (o in flat.occurrences) if (o.id=="arm/toolFlange") o][0];
+    var component=[for (d in flat.definitions) if (d.id==occurrence.definition) d][0];
+    var face=[for (c in component.connectors) if (c.name=="face") c][0];
+    var frame=AssemblyFrames.compose(part.offset,{x:face.frame.x*scene.metresPerUnit,y:face.frame.y*scene.metresPerUnit,
+      z:face.frame.z*scene.metresPerUnit,qx:face.frame.qx,qy:face.frame.qy,qz:face.frame.qz,qw:face.frame.qw});
+    var flange=new Frame("cabinet planning flange",converted.model.links[part.link],"cabinet-planning-flange");
+    flange.position=[frame.x,frame.y,frame.z];flange.rotation=[frame.qx,frame.qy,frame.qz,frame.qw];converted.model.addFrame(flange);
+    arm=new Manipulator(converted.model,converted.model.links[0].id,flange.id);
+    if (arm.dofCount()!=6) throw "Cabinet planning must select exactly the six arm joints";
+    for (i in 0...6) if (arm.group.jointIds[i]!='arm/j${i+1}') throw "Cabinet planner arm DOF order differs from CAD";
+    var members=[for (o in flat.occurrences) if (StringTools.startsWith(o.id,"arm/tool/")) o.id];
+    var tcpPart=converted.partLinks.get(tool.contact.occurrence);
+    if (tcpPart==null) throw "Cabinet planner lost its actual tool carrier";
+    carrier=converted.model.links[tcpPart.link].id;
+    for (job in jobs) {
+      var occurrence=[for (o in flat.occurrences) if (o.id==job.screw) o][0];
+      var definition=[for (d in flat.definitions) if (d.id==occurrence.definition) d][0];
+      var part=[for (p in physical.parts) if (p.id==occurrence.definition) p][0];
+      screwSolids.set(job.screw,[for (piece in AssemblySimulationBridge.collisionPieces(job.screw,definition,part))
+        [for (v in piece) v*scene.metresPerUnit]]);
+    }
+    snapshot=CellCollisionSnapshot.fromAssembly("cabinet-planning",definition,physical,state,converted,[],members);
+  }
+
+  /** World-space planning obstacle, e.g. a newly observed fixture. */
+  public function obstacle(id:String,hull:Array<Float>,pose:Transform3):Void {
+    if (snapshot.includes(id)) throw "Planning obstacles need unique observation identities";
+    snapshot.fixture(id,hull,pose);
+    var held=carried;if (held!=null) held.fixture(id,hull,pose);
+  }
+
+  /** Pickup transfers the actual body pose onto the moving tool's carrier.
+   * A caller can supply measured physics handoff data or a declared planning
+   * pose; this layer certifies geometry and does not claim a vacuum seal.
+   */
+  public function carry(screw:String,bodyWorld:Transform3,at:Array<Float>):Void {
+    if (carried!=null || at==null || at.length!=6) throw "Cabinet planner needs one newly captured screw and six arm coordinates";
+    if (!bounded(at) || bodyWorld==null) throw "Carried screw needs a finite in-bounds arm state and body pose";
+    var pieces=screwSolids.get(screw);
+    if (pieces==null) throw "Cabinet planner cannot carry an unidentified screw";
+    var relative=[for (i in 0...6) at[i]-initial[i]];
+    var local=arm.linkPoses(relative,[carrier])[0].inverse().compose(bodyWorld);
+    var observations=snapshot.hulls.copy();
+    for (i in 0...pieces.length) observations.push(CellCollisionSnapshot.observation(screw+"/held/"+i,
+      robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier),pieces[i],local,false,screw));
+    var next=new CellCollisionSnapshot("cabinet-planning",Transform3.identity(),[],observations);
+    for (part in snapshot.parts) if (part.member!=screw) next.part(part);
+    carried=next;carriedId=screw;
+  }
+
+  /** Update collision geometry after a body transfer. Process acceptance and
+   * attachment qualification belong to their owners, not this observation.
+   */
+  public function observeScrew(screw:String,world:Transform3):Void {
+    if (!screwSolids.exists(screw) || carriedId!=screw || world==null)
+      throw "Screw observation must identify the currently carried CAD body";
+    var next=new CellCollisionSnapshot("cabinet-planning",Transform3.identity(),[],snapshot.hulls);
+    var found=false;
+    for (part in snapshot.parts) {
+      if (part.member!=screw) next.part(part);
+      else {
+        found=true;var t=world.translation,r=world.rotation,s=part.metresPerUnit;
+        next.part({member:screw,frame:{x:t.x/s,y:t.y/s,z:t.z/s,qx:r.x,qy:r.y,qz:r.z,qw:r.w},
+          metresPerUnit:s,collision:part.collision,owner:part.owner});
+      }
+    }
+    if (!found) throw "Screw observation lost its original CAD geometry";
+    snapshot=next;carried=null;carriedId=null;
+  }
+
+  public function certify(from:Array<Float>,to:Array<Float>,?activeScrew:String):Bool {
+    if (from==null || to==null || from.length!=6 || to.length!=6) throw "Cabinet path needs six arm coordinates at each end";
+    if (!bounded(from) || !bounded(to)) {failure="Arm path endpoint is nonfinite or outside its authored joint limits";return false;}
+    var first=[for (i in 0...6) from[i]-initial[i]],last=[for (i in 0...6) to[i]-initial[i]];
+    var reference=[for (_ in 0...6) 0.0];
+    if (carriedId!=null && carriedId!=activeScrew) throw "Held path must name the screw actually carried";
+    var source=carried==null ? snapshot : carried;
+    var scene=source.describe(arm,reference,0.001);
+    for (pair in converted.jointInterfaces) for (a in scene.contacts([pair.first])) for (b in scene.contacts([pair.second]))
+      scene.pair(a,b,CollisionPairRule.Default,CollisionPairStatus.DeclaredContact,0.001);
+    var connections:Array<{screw:String,member:String}> = [];
+    for (job in jobs) {connections.push({screw:job.screw,member:job.frame});connections.push({screw:job.screw,member:job.clamped});}
+    if (carriedId!=null) for (name in scene.contacts([carriedId]))
+      scene.payload(name,scene.contacts([bit]),CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0.0);
+    processkit.screwdriving.ScrewCollisionPolicy.apply(scene,connections,activeScrew,activeScrew==null ? null : bit,0.001);
+    var world=new NativeCollisionWorld();
+    try {
+      var build=scene.build(world);
+      var collisionSpace=new CollisionPlannerSpace(scene.description,build,scene.bodies,scene.margins());
+      if (activeScrew!=null) collisionSpace.depthLimit=16;
+      var space=new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q);
+      var invalid=space.invalid(first);
+      var valid=invalid==null && space.edgesClear(first.concat(last),1)[0];
+      failure=valid ? null : invalid==null ? "Joint path clearance could not be certified" : invalid;
+      world.dispose();return valid;
+    } catch (error:Dynamic) {world.dispose();throw error;}
+  }
+
+  function bounded(q:Array<Float>):Bool {
+    if (q==null || q.length!=6) return false;
+    for (i in 0...6) {
+      var value=q[i]-initial[i],limit=arm.group.limitsOf(i);
+      if (!Math.isFinite(value) || value<limit.lower || value>limit.upper) return false;
+    }
+    return true;
+  }
+
+  /** Same bounded CAD mesh hull primitive used by the application preparer;
+   * authored compound solids still take precedence in collisionPieces.
+   */
+  static function physicalData(scene:SceneArtifact.SceneArtifactData):AssemblyPhysicalData {
+    return {metresPerUnit:scene.metresPerUnit,parts:[for (part in scene.parts) {
+      if (part.volume==null || part.centerOfMass==null || part.inertia==null) throw "Planning CAD must export its mass properties";
+      var material=part.materialId==null ? "neutral" : part.materialId;
+      var hull=cadkit.ConvexHullVertices.safeFromMesh(part.vertices,part.vertexCount,0.0005/scene.metresPerUnit);
+      {id:part.id,materialId:material,volume:cast part.volume,centerOfMass:cast part.centerOfMass,inertia:cast part.inertia,
+        density:part.materialDensity==null ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
+        physicalMassKg:part.physicalMassKg,physicalInertiaKgM2:part.physicalInertiaKgM2,physicalMassDeclared:part.physicalMassDeclared,
+        collisionHull:hull.vertices,collisionWarning:hull.warning,collisionErrorRatio:hull.errorRatio};
+    }]};
+  }
+}

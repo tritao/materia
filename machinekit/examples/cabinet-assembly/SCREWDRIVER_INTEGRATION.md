@@ -61,6 +61,19 @@ pose-owner failure propagation. It supplies planning rest only, never hardware
 stop evidence. Connecting this adapter to the cabinet's certified robot paths
 and existing physical pickup/entry handoff remains open.
 
+`CabinetPathPlanner` now uses `CellCollisionSnapshot`, the shared named screw
+contact policy and `CollisionPlannerSpace` for actual full-robot path checks.
+Both pickup approaches and carried-screw air paths pass; observed screw
+geometry is updated between operations. New obstacles remain checked after
+pickup, and nonfinite/out-of-limit arm coordinates are refused. The path
+fixture passes in 22.21 s including CAD generation, without a physics engine.
+The contact pickup/retract section is explicitly outside this air-path proof;
+its nominal handoff and first completed-screw pose are declared test boundaries,
+not fabricated physical or process measurements. Playback must follow the
+certified joint interpolation, and process coordinates remain held at the
+source snapshot. Physical handoff, tool exchange and continuous execution
+remain open; reference-pose or endpoint checks alone cannot close those gates.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver

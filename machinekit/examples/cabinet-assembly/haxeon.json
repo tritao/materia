@@ -2,9 +2,12 @@
 	"version": 1,
 	"package": {"name": "machinekit-cabinet-assembly-example"},
 	"entry": "CabinetAssembly",
-	"sources": ["CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "CabinetPlanningRobot.hx", "../machine-tending/PartTray.hx"],
+	"sources": ["CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "CabinetPlanningRobot.hx", "CabinetPathPlanner.hx", "../machine-tending/PartTray.hx"],
 	"sourceRoots": [".", "../machine-tending"],
 	"dependencies": {
+		"collisionkit-native": {"path": "../../../collisionkit/native"},
+		"cadbridge": {"path": "../../../robotkit/cadbridge"},
+		"processkit": {"path": "../../../processkit"},
 		"robotkit-core": {"path": "../../../robotkit/core"},
 		"projectkit": {"path": "../../../projectkit"},
 		"cadkit": {"path": "../../../cadkit"},

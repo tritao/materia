@@ -36,8 +36,12 @@ collision solids, without rendering BRep or running a physics engine. It
 checks actual through-hole clearance, refusal against surrounding material,
 and controller motion while supports remain fixed. Both controller socket
 frames pass the actual arm's joint-limited IK and independent FK checks with
-the fitted driver TCP. This takes about 2 s. It does not yet certify robot
-paths or the continuous placement/tool-change/fastening sequence.
+the fitted driver TCP. The normal fixture also certifies actual robot-link
+pickup approaches and carried-screw air paths for both screws, updates observed
+screw geometry between them, and refuses new obstacles or invalid joint limits.
+It takes about 25 s including CAD generation. Physical pickup/engagement,
+tool exchange and playback of the certified joint curves still need coupling
+in the continuous controller sequence.
 
 ## Controller screw execution
 
