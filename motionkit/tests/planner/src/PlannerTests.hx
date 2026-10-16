@@ -325,8 +325,11 @@ class PlannerTests {
     check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
       "handling certificate fixture has clear endpoints");
     var blocked = timing.trajectory([start, goal]);
-    check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16),
+    var reason = "";
+    check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16, value -> reason = value),
       "compiled motion rejects a fixture between clear pickup endpoints");
+    check(reason.indexOf("wall-high") >= 0 && reason.indexOf("ns:") >= 0,
+      "motion certificate identifies the obstructing member and its time interval");
     var badDimension = false, badSpeed = false;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5], 16)
       catch (_:Dynamic) badDimension = true;

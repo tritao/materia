@@ -130,7 +130,7 @@ class JointPathTiming {
 	 * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
 	 */
 	public static function certified(space:motionkit.planner.BoxClearanceSpace, motion:Trajectory, speed:Array<Float>,
-			depthLimit:Int):Bool {
+			depthLimit:Int, ?onFailure:String->Void):Bool {
 		if (space == null || motion == null || speed == null || depthLimit < 0
 			|| speed.length != space.dimension() || motion.jointCount() != speed.length)
 			throw "Motion certification requires matching space, trajectory and speed dimensions and a nonnegative depth";
@@ -173,8 +173,13 @@ class JointPathTiming {
 				var interval = pending[index], middle = middles[index];
 				var outside = false;
 				for (joint in 0...count) if (middle[joint] < lower[joint] || middle[joint] > upper[joint]) outside = true;
+				var violation = outside ? "joint limit" : space.invalid(middle);
 				if (interval.depth >= depthLimit || Int64.compare(interval.end - interval.start, Int64.ofInt(1)) <= 0
-					|| outside || space.invalid(middle) != null) return false;
+					|| violation != null) {
+					if (onFailure != null) onFailure('interval ${interval.start}..${interval.end} ns: '
+						+ (violation == null ? "clearance bound remains open" : violation));
+					return false;
+				}
 				var half = interval.start + (interval.end - interval.start) / two;
 				next.push({start: interval.start, end: half, depth: interval.depth + 1});
 				next.push({start: half, end: interval.end, depth: interval.depth + 1});

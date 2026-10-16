@@ -67,14 +67,14 @@ class BendingReachClearance {
 	/** Certify every polynomial interval of a compiled handling motion, including between samples. */
 	public function checkMotion(plan:motionkit.trajectory.ExecutionPlan, velocity:Array<Float>):Void {
 		var motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
-		var clear:Bool;
-		try clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16)
+		var clear:Bool, reason = "";
+		try clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value)
 		catch (failure:Dynamic) {
 			motion.dispose();
 			throw failure;
 		}
 		motion.dispose();
-		if (!clear) throw "Handling trajectory cannot be certified clear of the cell fixtures";
+		if (!clear) throw "Handling trajectory cannot be certified clear of the cell fixtures: " + reason;
 	}
 
 	public function dispose():Void space.dispose();

@@ -4065,3 +4065,14 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   fixtures. This fixture certificate is separate from stock/grip checks; carried-stock path
   certification and a fresh complete physical P2 replay remain required. Program-generation
   experiments are not physical or real-time acceptance.
+
+- SM14 support-access diagnosis (2026-10-16): strict endpoint checks reject the centred
+  P2 pickup because the tool bar overlaps the stand column by 0.335 mm, against a 5 mm
+  required margin. The first translated-placement search also rejects every candidate;
+  interval diagnostics identify real cup-to-support-top clearances below 5 mm, rather
+  than only an unresolved conservative bound. The certificate now reports the named pair
+  and failing nanosecond interval; all 364 planner assertions pass, including that diagnostic.
+  Evidence: `scene-p2-pickup-endpoint.log`, `support-access-diagnostic.log`,
+  `planner-handling-diagnostic-tests.log`. Searching more of the existing support surface,
+  full carried-stock path checks and complete physical replay remain open. No clearance
+  requirement or fixture geometry was relaxed.
