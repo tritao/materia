@@ -97,6 +97,9 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   public function synchronize():Void {if (fault!=null) throw fault;stop();}
   public function stop():Void {goal=null;origin=null;pending=[];}
   public function stopped():Bool return completed();
+  public function resetAfterSafety():Void {
+    var actual=coordinates(read());stop();expected=actual;fault=null;
+  }
   public function abort():Void {stop();if (fault==null) fault="Joint planning motion aborted";}
   function coordinates(q:Array<Float>):Array<Float> {
     if (q==null || q.length!=speeds.length) throw "Joint motion coordinate count differs from the qualified arm";

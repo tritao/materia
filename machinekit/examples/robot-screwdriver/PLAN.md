@@ -1470,7 +1470,7 @@ The rejected alternative, steps that name an arm in one shared mission, has no
 real controller behind it and couples two arms' planning into one sequence.
 
 Steps:
-- **SD15a.1 Schema (done, uncommitted).**
+- **SD15a.1 Schema (done, committed in `3bf6cca0c`).**
   - `mission` became `missions`, one per robot controller.
   - Every robot tool records its controller. One derivation,
     `SceneArtifact.toolController`, finds the controller that drives a joint on
@@ -1488,7 +1488,7 @@ Steps:
     - two programs on one controller refused;
     - a tool claiming a controller that does not carry it;
     - two programs without controllers.
-- **SD15a.2 Player (done, uncommitted).**
+- **SD15a.2 Player (done, committed in `3bf6cca0c`).**
   - `ApplicationSimulation` runs one `MissionPlayer` per program. Each has its
     controller's robot, tools, screwdrivers and welders, feeders and blow
     feeds, and cell I/O.
@@ -1498,7 +1498,7 @@ Steps:
   - Retry resets the failed program's robot.
   - The editor's mission panel follows one program and offers a selector
     when there are several.
-- **SD15a.3 Cell.** A pick, place and fasten example beside the screwdriving
+- **SD15a.3 Cell (done, 2026-10-16).** A pick, place and fasten example beside the screwdriving
   cell:
   - **Handling robot.** A second `RobotArm` with its own controller carries
     the MT12 dual gripper (`DualArmGripperTool`). Gripper A is sized to the
@@ -1527,7 +1527,31 @@ Steps:
     1. The cell CAD and controllers.
     2. Both programs with the plate fixed and only the housing handled.
     3. The plate handled and the unload.
-- **SD15a.4 Checks.** On both backends:
+  - **Constraints found in the code (2026-10-15):**
+    - The fastening analysis (`FastenedAssembly`) derives the CAD screw seats
+      from the flange seated on the plate, so the `flange-seat` mate stays in
+      the design.
+    - The free housing follows the screws' pattern instead: a dynamic part
+      that the runtime stages at its supply (here the infeed slot), with
+      planning still using the designed seat.
+    - The bearing is a separate occurrence inside the housing, so it must
+      travel with it as one rigid body. Either the bearing becomes a fixed
+      member of the housing's body, or the free part is the flange
+      subassembly as a whole.
+    - **Decision:** `dynamicParts` are per occurrence, so a housing listed as
+      dynamic would leave its bearing behind. The SD15a part is the housing
+      before its bearing is fitted, as lines that fasten housings before a
+      later press station do. It is sized from the same bearing, with the
+      same CAD fastenings. Free rigid subassemblies (one dynamic body from a
+      subtree's rigidly joined members) are a separate, general feature, not
+      needed here.
+    - `ControllerWiring` requires every motor in a cell with a cabinet to be
+      wired to one. Both arms get a `RobotController`, each wired to its six
+      drivers. The screwdriver tool declares no motors, so it needs no
+      cabinet.
+    - The gripper valves and air go to the handling controller and an air
+      supply.
+- **SD15a.4 Checks (done, 2026-10-16).** On both backends:
   - a full tray-to-finished-assembly cycle;
   - fixture not ready;
   - a missing or misplaced part;
@@ -2658,7 +2682,7 @@ still required. The earlier 21-test proof predates this wire extension.
 | SD12 | MuJoCo acceptance passes (Claude, 2026-10-14). Hybrid force/position entry search with spring feed, welded carriage and plan-streamed servo. Nominal seats in 32.9 s at 0 N; the 1 mm offset seats in 34.7 s, 7.5 N peak, 2 searched surfaces. Both hand over to the qualified OK tightening. Integrated acceptance passes; gate baseline exceptions are below. | `fef536bc7`, `92100bc7c`; `sd-main-sync` |
 | SD13 | MuJoCo acceptance passes (Claude, 2026-10-14). Screw-to-work helical joint (`NKSIM_JOINT_HELICAL`, `rk_simulation_create_object_screw_joint`) with socket coupling and a `Seated` hand-off. SimKit and RobotKit native suites pass; all 4 CAD fastenings seat with OK torque. Integrated acceptance passes; gate baseline exceptions are below. | `d8f548d09`, `fef536bc7`; `sd-main-sync` |
 | SD14 | done — drawing projection, CAD-derived thread symbols and callouts pass; ProjectKit passes 370 assertions and the editor passes all 855 cosmetic-thread checks; the three CAD SVG exports were previously rendered and inspected | `projectkit/tests/haxeon.json`; `machinekit/examples/robot-screwdriver/haxeon.drawing.json`; `sd-main-sync` |
-| SD15 | split (2026-10-14). SD15a is pick, place and fasten without a tool change; the tool change moved to `robotkit/plans/TOOL_CHANGE.md` (TC0 to TC6), seeded from the SD15 drafts. | SD15 drafts in `5a6ac41ae` |
+| SD15 | done (2026-10-16). SD15a.1–4 pass: all 14 physical two-arm cases on both backends, completed frozen full gate, and targeted validation after the latest-main rebase. The two confirmed main baseline failures are recorded below. Automatic tool change has its separate `robotkit/plans/TOOL_CHANGE.md` (TC0 to TC6). | SD15 drafts in `5a6ac41ae`; controller programs in `3bf6cca0c`; final acceptance below |
 
 ### SD8 hardware integration work (2026-10-11)
 
@@ -2873,3 +2897,1272 @@ the parent scratch directory.
 The SD15a.3 work remains in the stash named
 `SD15a.3 wip: unfitted bearing option and plan constraints`; restoring it and
 continuing the two-arm cell is separate follow-on work.
+
+
+### SD15a two-arm cell commissioning (2026-10-16)
+
+The SD15a.3 stash was applied without dropping its safety copy. Work continues in
+`/home/joao/dev/materia-worktrees/screwdriving`, based on local main `4a4996565`.
+The separate main working tree and its existing edits are untouched.
+
+Committed prerequisites:
+- `9724b8c26`: optional unfitted housing; all 95 fastening assertions pass,
+  including unchanged identities and engagement with the bearing omitted.
+- `28ab8b488`: independently commissioned A/B gripper widths and finger lengths;
+  the end-effector component group passes.
+- `75c577af3`: accepted final preload retains the named dynamic clamped member;
+  a snug-only pass leaves it free. The app screwdriver simulation case passes
+  306 checks across both backends, including a dynamic plate carrying its
+  retained housing and screw through the native carrier graph.
+- `552a543e1`: automatic preview sharing keeps separate definitions when same-name
+  connectors have different frames. Compatible occurrences still share geometry.
+- `05fa027c7`: explicitly wired discrete process joints own their cabinet runtime;
+  unactuated carried tool joints inherit the nearest driven ancestor's domain.
+  Presenters can include wired physical presence heads. The wiring and preview
+  sharing regression groups pass (85-group MachineKit build).
+- `982baf9cd`: free-body staging restores saved configurations through the state
+  record boundary, preserving coupled gripper jaws without commanding followers.
+- `2b061dbe1`: flush bit/socket CAD access uses an explicit 1e-6 mm weighted pose
+  residual, keeping the existing collision-volume threshold. Coarser reach checks
+  keep their existing defaults. No collision-engine tolerance was changed.
+
+The uncommitted cell has separate handling/fastening cabinets, independently
+sized dual grippers, sensed housing/plate/outfeed pockets, fixture presence, and
+CAD `part-ready` / `fastened` wires. Both programs use an acknowledgement handshake:
+handling parks before asserting readiness, fastening parks before asserting
+completion, and handling acknowledges before unloading. The first commissioning
+variant keeps the plate fixed; the full variant also loads and unloads it.
+
+CAD generation and the first two-controller MuJoCo rebuild succeed. Runtime
+commissioning is still incomplete: the first attempt waited on a fixture sensor
+whose placement connector pointed its sensing volume sideways. Its frame is
+corrected and is being rerun. The complete nominal cycle, required fault/recovery
+cases on both backends, example documentation/catalogue, and final frozen-source
+gate are still due. Do not mark SD15a.3 or SD15a.4 complete from the prerequisite
+checks above.
+
+Logs: `/home/joao/dev/materia-cache/claude-scratch/sd15-*.log` and
+`sd-cases-sd15-*`. The saved SD15a.3 stash remains available as a safety copy.
+
+
+Further commissioning evidence:
+- Native presence volumes intentionally observe only dynamic, unheld objects
+  (`simkit/sim_core/src/session.cpp`, `object_overlaps_volume`). The fixed-plate
+  commissioning variant therefore treats its bolted plate as a mechanical
+  precondition; the production variant still requires measured fixture presence
+  after loading its dynamic plate. The fixture sensing frame now points upward.
+- `sd-cases-sd15-housing7` builds in MuJoCo and picks the housing, then rejects the
+  placement path as unreachable. The handling base has moved from x=-700 to
+  x=-550 mm, with a half-turn of the housing TCP roll to bring the wrist closer
+  to the arm. `sd-cases-sd15-housing8` is the live rerun; its outcome remains open.
+- The production program must not assert `fastened` after an exhausted NOK.
+  An uncommitted `ScrewInvocation.Required(job)` wire constructor (ID 4) makes
+  that single-pass success requirement explicit while preserving the existing
+  batch/staged reporting semantics. Unknown enum constructors fail decoding in
+  older readers; no permissively ignored mission flag or format-version change
+  is used. ProjectKit passes, including 16 invocation checks. The app builds;
+  actual exhausted-NOK and downstream-signal acceptance still need testing.
+- Local robot recovery also needs no invented CNC reset output. The uncommitted
+  retry change sends a PLC fault-reset pulse only when the current controller
+  owns that declared wire. Robot-only retry and the existing tending reset
+  handshake both still need their integration checks.
+
+The above cell/runtime additions are work in progress, not SD15 acceptance.
+
+
+### SD15a contact and failure acceptance follow-up (2026-10-16)
+
+Committed and checked:
+- `57a382ec8` coalesces adjacent rectangular plate proxy cells with exactly the
+  same solid union. All 99 fastening assertions pass, including sampled material
+  occupancy, all cutouts, disjoint interiors and total volume. MuJoCo's seated
+  housing/plate contact count falls from 881 to 594. No opening, collision
+  threshold or engine tolerance is changed.
+- `1a407d57f` resolves native payload contact attribution through object carrier
+  chains. A screw retained on a carried plate reports its own contacting identity
+  at the robot's actual carrying link. MuJoCo and SimKit native suites pass. The
+  added nested regression fails against the previous app runtime at its missing
+  contact assertion, and passes against the fixed runtime. The geometric default
+  backend verifies ownership without claiming an unavailable physical wrench;
+  MuJoCo additionally verifies a real finite nonzero contact force.
+- `248cf95c3` commits `ScrewInvocation.Required`, its strict wire checks, controller
+  alarm and runtime guard. `screwdriver-required` passes on both backends, 719.8 s
+  wall / 426 MB peak. Two actual named screws each cross-thread and are rejected;
+  the controller retains both NOK reports and stops before the downstream job.
+
+Layout commissioning now reaches actual housing placement at the plate in
+MuJoCo. The handling table has moved to y=-920 mm so its slab does not overlap
+with the fastening table; the tray footprints remain supported. The long
+`sd-cases-sd15-housing8` run was explicitly stopped after its contact bottleneck
+was identified, not treated as an acceptance pass. `sd-cases-sd15-housing9` is a
+follow-up diagnostic using the merged proxy and an earlier successful app build.
+A temporary live comparison of dense versus automatic Jacobians showed no useful
+speed gain; automatic selection was restored and no solver setting was changed
+in source. This diagnostic run is not final acceptance evidence.
+
+Uncommitted, still to verify:
+- `MissionPlayer.cellCollisionSnapshot` follows the same ownership chain, including
+  a planned carrier assigned to a plate before pickup. This prevents retained
+  housing/screw geometry being left behind as loose obstacles during unload.
+- `clearance-retained` is a focused app regression: a small retained child must
+  have the parent's planned and then actual robot owner, and its future collision
+  must reject a joint plan while the parent itself stays clear. It is also part
+  of the default `clearance` case.
+- Robot-only recovery emits a machine reset only when the controller owns the
+  declared reset wire; its local retry acceptance and the tending reset regression
+  remain due.
+
+The new app build is queued with a 6 GB cap and 9 GB required host headroom
+(`--need 4G --margin 5G`): the preceding 3.3 GB compiler was terminated by earlyoom
+under concurrent workspace load. Once it succeeds, run `clearance-retained`,
+then continue the complete two-arm cycle and the SD15a.4 fault/recovery cases on
+both backends. Required fastening success is accepted; the full two-arm cell,
+its fault/recovery matrix, documentation/catalogue and final frozen-source gate
+are not complete.
+
+### SD15a retained clearance acceptance (2026-10-16)
+
+`66d8a076a` commits the app carrier-chain collision capture and retained-child
+regression. The completed app build passes `clearance-retained` (28 s), the
+complete `clearance` case (2.5 s with the generated-project cache warm), and
+`screwdriver-simulation` (2 s). Both planned pickup ownership and actual nested
+ownership preserve the child's geometry and reject its future obstacle contact.
+Logs are `sd-cases-sd15-retained` and `sd-cases-sd15-clearance` in the scratch
+directory above.
+
+The terminal `sd-cases-sd15-housing9` diagnostic completed all four required
+fastenings, then rejected its parking move with `Motion program op 0 joint
+limit 6`. The selected TCP included the process spindle in that move's chain.
+The uncommitted park now selects `arm/toolFlange:face`, commanding only the six
+arm joints. Fresh deterministic housing-only and full-cycle runs are in
+progress; this is not yet accepted. A focused missing-housing and robot-only
+stop/retry check is also being built. SD15a.3 and SD15a.4 remain open.
+
+### SD15a physical handling backend gap (2026-10-16)
+
+The fresh deterministic runs `sd-cases-sd15-housing10` and `sd-cases-sd15-full1`
+both reject their first pick with measured grasp unconfirmed, at 4.32 s and
+4.20 s respectively. This is a distinct prerequisite gap: the default SimKit
+`TestPhysicsBackend` stores `NKSIM_JOINT_TARGET_EFFORT`, but its step loop only
+advances existing joint velocities, without integrating joint effort. The
+parallel gripper's pressure drive correctly submits effort, so this backend
+cannot close those jaws. A standalone native probe applying 10 N to a 1 kg
+prismatic slider for 0.1 s returns q=0, velocity=0, stored effort=10. Its source
+and output are `sd15-effort-probe.cpp` / `.txt` in the scratch directory.
+The existing tending physical-gripper integration also explicitly selects
+MuJoCo; it does not establish default-backend pressure support.
+
+Do not substitute an assumed width switch, a kinematic attachment or a renamed
+MuJoCo backend for the required default-backend handling acceptance. Joint
+effort response and contact-constrained jaw motion need a sound implementation
+before the both-backend SD15a.4 requirement can pass.
+
+The MuJoCo full-cycle run `sd-cases-sd15-full2` has loaded the free plate,
+confirmed its fixture presence, placed the free housing and reached fastening;
+its final outcome is pending. `sd-cases-sd15-recovery` passes the missing-housing,
+targeted handling stop, local retry and measured restocking checks on MuJoCo;
+the deterministic counterpart remains running. The reset-wire change remains
+uncommitted pending its full verification. The first diagnostic build was
+terminated by earlyoom at 2696 MB under concurrent load; a retry is queued with
+12 GB required host headroom. Neither interrupted build is a test failure.
+
+### SD15a commissioning checkpoint (2026-10-16)
+
+`17f456949` checkpoints the two-controller CAD, sensed trays, fixed dual tools,
+programs and project manifests. It is a commissioning milestone, not complete
+SD15a.3 acceptance. The fresh full MuJoCo run `sd-cases-sd15-full2` places the
+plate and housing, confirms fixture readiness and completes the first screw,
+then times out on the second fastening at 101.54 s simulation time (714.7 s
+wall, 493 MB peak). The handler remains at its completion wait. Investigate the
+live work/tool state rather than weakening the tightening qualification.
+
+`sd-cases-sd15-recovery` now passes both backends (625.2 s total wall, 390 MB
+peak): missing housing, targeted handling emergency stop, local safety retry,
+measured empty-pocket timeout, restocking and retry of the presence wait.
+The reset-wire fix is still uncommitted while `tending-exchange` checks the
+existing CNC reset handshake. An independent small robot-only regression is
+queued for compilation so this fix need not depend on the cell's open nominal
+cycle acceptance.
+
+The fixture, supply and mid-fastening emergency-stop cases are being developed
+in the app test. `sd-cases-sd15-fixture1` was explicitly cancelled after its
+stimulus failed to fire: the test compared a collision-centre height with the
+CAD-origin height. The corrected trigger uses the CAD pose. No fixture-fault
+acceptance is claimed from that run. The live interruption case has observed
+actual screw rotation, stopped its controller and cleared the fault by retry;
+its successful fastening and downstream completion remain unproven.
+
+The default-backend full physical-cycle requirement remains unchanged. A scope
+question about its absent effort dynamics is pending; no answer is assumed.
+
+The reset-wire fix is now verified against both the cell's robot-only recovery
+case and `sd-cases-sd15-tending-reset`: `tending-exchange` passes in 391.6 s wall,
+1877 MB peak, including the existing emergency-stop, restocking, jaw/drop,
+door-jam and machine-alarm recovery checks before two physical machining cycles.
+The independently registered `robot-recovery` regression is still queued for
+compilation; its pending state does not replace the above integration evidence.
+
+### SD15a measured fault cases and physical retention diagnosis (2026-10-16)
+
+The standalone `robot-recovery` regression now passes both backends in 1 s,
+273 MB peak (`sd-cases-sd15-robot-recovery2`). It waits for an unconnected start
+input to isolate controller recovery from demonstration motion planning. The
+earlier motion-based fixture failed to establish its expected emergency alarm;
+it was not accepted as evidence for or against the reset fix.
+
+The current app acceptance scenarios compile and provide these MuJoCo results:
+- `sd-cases-sd15-fixture2`: remove the actually released plate before the
+  measured fixture wait; the handler stops before part-ready, no screw runs.
+  Pass, 85.4 s wall, 414 MB peak.
+- `sd-cases-sd15-supply2`: remove both identified screws for the first supply
+  to separate off-cell positions; stop before accepted fastening and keep the
+  physical fastened wire low. Pass, 166.9 s wall, 544 MB peak.
+- `sd-cases-sd15-interruption1`: on the fixed-plate commissioning stage, stop
+  the fastening controller after measured screw rotation begins, retry its
+  owning step, then complete all four accepted fastenings and the controller
+  acknowledgement. Pass, 757.7 s wall, 602 MB peak. Full free-plate interruption
+  acceptance remains due after its nominal cycle works.
+
+`sd-cases-sd15-full3` repeats the full free-plate timeout at exactly 101.54 s.
+The failure CAD pose is plate (19.33, -445.65, 243.06) mm rather than its seated
+(0, -500, 250) mm, with substantial yaw and tilt; the retained housing follows
+it. A read-only native snapshot at 84.38 s shows 26.7 mm plate/table penetration
+and 478 housing/plate contacts. Session `hold_object` changes a retained child
+to kinematic motion and drives it from its free parent's last measured pose.
+That is unsuitable as the final physical fastening of a housing onto a dynamic
+plate: the child can push its own free parent while following it with a lag.
+Investigate a real rigid connection for accepted clamped members, preserving
+the actual seated transform, dynamic mass and carrier ownership. Do not freeze
+the plate, relax contacts, or extend tightening time to mask this motion.
+
+Logs: the case directories above and `sd15-full3-native-contacts.log` in the
+scratch directory. The whole free-plate cycle, unload, default-backend physical
+support, final catalogue/gate and main integration remain open.
+
+### SD15a measured rigid retention prerequisite (2026-10-16)
+
+SimKit now has a separate measured-pose fixed-joint API for runtime fastening.
+It leaves the authored reference-frame API unchanged, keeps both bodies'
+physical mass/motion, reports the actual parent through object carrier lookup,
+and removes runtime connections on reset. MuJoCo uses a topology transaction
+to rebase a moved child's compiled reference without snapping its measured pose.
+
+Native checks pass with assertions enabled: the complete SimKit session suite
+includes a moved/rotated measured connection, subsequent carrying and reset;
+the complete MuJoCo session suite includes a 3 N force on a 2 kg retained child
+accelerating its combined 3 kg free assembly by the expected amount. This
+checks actual force transfer and added mass, beyond geometric following. The
+RobotKit MuJoCo and SimKit suites also pass with the updated native library.
+Logs: `sd15-measured-fixed-{session,mujoco-session,robot-mujoco,robot-simkit}.log`
+in the scratch directory. Temporary native wrapper targets are `sd_session_test`
+and `sd_mujoco_session_test` in the existing `sd-robotkit-tests` build.
+
+The app integration is not accepted yet: final preload now requests rigid
+retention of its clamped member when the fixture is a dynamic object. Its build
+is running; the screwdriver process regression and fresh full cell cycle remain
+due. Screws' in-process thread/holding representation is unchanged. This native
+prerequisite does not resolve the default backend's absent pressure dynamics.
+
+The app integration builds and `sd-cases-sd15-rigid-clamp-probe` passes all
+314 process assertions across both backends (130 transport, 124 retained
+engagement, 60 head-seat continuation checks; 2 s wall, 255 MB peak). The small
+dynamic-plate probe now uses physical rigid retention for its housing and
+checks both measured positions before carrying the assembly through the
+native ownership graph. The earlier `sd-cases-sd15-rigid-clamp` also passes
+`robot-recovery` and `clearance-retained` with the new native/API integration.
+The fresh full MuJoCo run `sd-cases-sd15-full4` is still active; do not infer
+full-cycle acceptance from these focused checks.
+
+`665f7ea68` commits the physical clamped-member retention. The full4 native
+snapshot after the first fastening confirms six fewer free coordinates,
+220 rather than 746 contacts, and plate/table penetration reduced from 26.7 mm
+to 0.175 mm. Screw two now completes. However, the full run still times out
+on screw three at 148.01 s (681.1 s wall, 507 MB peak). The plate then has a
+large yaw/tilt and CAD origin (-27.33,-575.73,212.15) mm: accepted screws still
+remain kinematic followers and can reproduce the internal-contact feedback.
+The housing-only change is therefore a verified prerequisite, not the full fix.
+
+The next uncommitted integration physically retains accepted screws as well,
+including snug releases, and detaches only the qualified retained screw at
+measured bit recontact for a continuation. The fixture owns the native joints;
+ordinary static-fixture retention stays compatible. A new dynamic-fixture
+retightening variant checks that path alongside the existing transport,
+ownership and head-seat checks. Build `sd15-rigid-screws-build` is running;
+its tests and the next full cell run remain due. No completed SD15a.3/4 claim
+is made from the partial improvement above.
+
+The screw-retention integration builds and passes `sd-cases-sd15-rigid-screws2`:
+374 process checks across both backends (130 transport, 184 retained engagement,
+60 head-seat continuation; 2 s wall, 257 MB peak). The added dynamic-fixture
+variant covers retained-body identity, actual-parent alias rejection, rigid
+release at qualified recontact, higher-target continuation and later carrying.
+Its first test attempt had an alias still bound to the robot link; that fixture
+was corrected to share the dynamic member's actual native parent. No check was
+relaxed. The fresh nominal cell run `sd-cases-sd15-full5` remains active; full
+tray-to-outfeed acceptance is still open.
+
+### SD15a unload clearance commissioning (2026-10-16)
+
+`8684042ce` commits physical retention of accepted screws and their qualified
+continuation release. `sd-cases-sd15-full5` completes all four required
+fastenings, parks the screwdriver and completes the acknowledgement handshake.
+It then fails the handler's unload pick at step 14, 203.64 s simulation time
+(540.6 s wall, 543 MB peak). This establishes the fastening improvement but is
+not a tray-to-outfeed pass.
+
+The `unload` diagnostic stages the same CAD-seated rigid assembly and runs the
+actual unload tail, without making a fastening acceptance claim. Its first
+two traces reproduce the empty-grasp failure from an initially level assembly.
+They show one pad contacting object 3 (`project:fixture-present`) while the
+other contacts the plate; the gripped-width switch briefly asserts, then the
+assembly slips during lift. Object 53 is the table. This is a field-head
+clearance error, not a reason to reduce load or loosen grasp confirmation.
+
+The fixture head now moves sideways by B's half finger depth, the sensor's
+half width and 5 mm clearance. Its wired plate-seat presence volume is
+unchanged. `sd-cases-sd15-unload2` passes the diagnostic at 11.41 s simulation
+time (51.5 s wall, 418 MB peak), retaining all five children through measured
+pickup, placement and outfeed presence. The preceding diagnostic fails with
+the head at its old position. Contact tracing is optional with
+`PICK_PLACE_TRACE=1`; normal acceptance remains the complete cycle.
+
+Fresh MuJoCo runs are active: `sd-cases-sd15-full6` for the nominal complete
+cycle, and `sd-cases-sd15-interruption-full1` for stop/retry during actual screw
+rotation followed by the full unload. The latter is also in the default
+acceptance case. Their outcomes remain open. The both-backend physical-cycle
+scope question remains unanswered; the plan's requirement is unchanged.
+
+### SD15a outfeed measurement and main rebase (2026-10-16)
+
+Rebased the 26 SD15 follow-on commits onto local main `bc3658a91` without
+conflicts; range-diff confirmed unchanged patches. The backup branch
+`backup/screwdriving-before-sd15-main-sync-20261016` preserves the old history.
+The feature branch remains separate from main, whose unrelated working changes
+were preserved. Rebuilt project-source and editor tests after the rebase;
+the editor test executable passed. The two-arm example now appears in the
+example browser (`8f1319348`).
+
+The `sd15-full6` MuJoCo run completed all four required screws and both robot
+programs, including unload, but failed the final 1 mm outfeed position check.
+The isolated unload diagnostic now applies that same check and prints its
+measured error (`5be2e616a`). `sd15-outfeed1` reproduced a 7.398 mm error:
+plate origin (-150.489, -847.047, 257.234) mm against the measured pocket datum
+(-150.000, -850.000, 264.000) mm, with about 7.3 degrees of roll. Program
+completion and presence alone therefore do not establish correct seating.
+Optional contact tracing has been extended through placement for diagnosis.
+
+The `sd15-interruption-full1` run also remains failed: the first screw timed
+out after targeted stop/retry and displaced the loose workpieces. Inspection
+shows mission retry reconstructs the screw invocation, whose ordinary runner
+starts from pickup. The interaction with an already engaged screw needs a
+qualified recovery path; the fixed-plate interruption pass is not evidence of
+full-cell recovery. Both acceptance items and the deterministic-backend force
+dynamics gap remain open. No tolerance or acceptance threshold was relaxed.
+
+The unload contact trace (`sd15-outfeed-trace1`) identifies the outfeed presence
+head, native object 18, under the B pad during placement. Contact rises to
+about 29 N as the plate shifts and tips. Tray heads now receive the relevant
+gripper's finger depth and sit laterally clear of its swept pad, just as the
+fixture head does. Their declared sensing volumes and I/O remain on their
+pocket datums. `sd15-outfeed-clear-head2` passes the isolated rigid-assembly
+unload with all five children retained and a measured final position error of
+0.200 mm (48.2 s wall, 417 MB). This proves the placement correction in that
+diagnostic; the complete fastening cycle must still be rerun for acceptance.
+
+The subsequent nominal `sd15-full7` run is failed (403.1 s wall, 500 MB),
+not a full-cycle acceptance pass. The first fastening completes, but the
+second reports NO_START and its recovery path is rejected by clearance:
+`work/flange/housing#14 / work/flange/screw3#1`, overlap 1.67 micrometres.
+The plate has pitched about 7.7 degrees and its origin is
+(-1.410, -504.504, 257.403) mm. The rigidly retained housing shares that tilt.
+Trace mode now also prints measured work poses at controller transitions and
+periodic feedback, so the next run can locate when seating is lost. The
+isolated outfeed pass remains valid only for its correctly staged assembly.
+
+### SD15a interrupted drive continuation prerequisite (2026-10-16)
+
+`ce7cfccf7` adds a resumable cancelled-skill contract and retains an unfinished
+screw drive's qualified plan and feed depth. Resume restores contact at work
+before spindle restart; it does not revisit supply, reconfigure the simulated
+joint model, erase accumulated angle, or create a replacement attempt. A
+process NOK is not eligible. The motion owner observes its outstanding stop
+acknowledgement and resets its motion session before contact restoration.
+The fastening report clears only its cancellation fault while preserving the
+attempt identity and prior dispositions.
+
+The focused native-backed Haxe harness `sd15-resume-focused4` passes 91 checks:
+70 recovery, 5 remaining-supply budget, 5 skipped-final and 11 final-pass checks.
+New assertions cover preserved vacuum, contact/feed restoration, spindle
+restart ordering, cumulative angle and reuse of the exact active attempt
+without calling the supply factory again. The mission's emergency-stop retry
+integration remains uncommitted pending app compilation and the complete
+loose-plate interruption test. This prerequisite is not SD15a.4 acceptance.
+
+### SD15a complete physical-thread cycle (2026-10-16)
+
+`sd15-full8` passes the complete loose-plate MuJoCo cycle: loading both parts,
+all four required accepted fastenings with observed physical thread attachments,
+both controller handshakes, and unloading all five retained children to outfeed.
+The final measured plate-origin error is 0.2003 mm against the unchanged 1 mm
+limit. Completion is at 209.10 simulated seconds (583.1 s wall, 585 MB peak).
+
+The cell now uses SD13's physical thread engagement, with its explicit 200 N
+axial cap and 1.0e7 N/m thread stiffness. Process-model kinematic retention of
+an actively advancing screw is inappropriate on the free dynamic plate: it
+can feed contact forces back through its lagging carrier pose. Physical thread
+joints carry run-down reactions, and seating converts to measured physical
+rigid retention rather than another kinematic follower. Final accepted preload
+still retains the named housing. No collision or acceptance tolerance changed.
+
+The trace also establishes that the plate's short placement tilt settles
+before readiness: its pose is flat at H8 and throughout fastening. The fixture
+therefore does not need a speculative additional clamp to explain this failure.
+The `sd15-resume-regressions` run passes the four-fastening physical-thread
+regression (272.5 s, 460 MB), plus all 374 screwdriver simulation checks across
+both backends. `sd15-physical-cell-cad` passes CAD and controller-program checks.
+
+The full-cell interrupted-drive run `sd15-interruption-full2` is running against
+the same compiled bytecode and recorded source hashes. Its mission integration
+remains uncommitted until validation. The remaining fault matrix, deterministic
+physical-handling gap, frozen-source full gate and local-main integration remain
+open; this nominal MuJoCo pass alone does not close SD15a.4.
+
+### SD15a safe output image and unfinished thread (2026-10-16)
+
+`sd15-interruption-full2` failed at 37.47 simulated seconds after targeted e-stop
+and retry (211.0 s wall, 494 MB). The safe channel image correctly turns vacuum
+off and selects program zero. The model incorrectly treated this as removal
+of the unfinished mechanical thread, then retried with lost screw feedback;
+its recovery clearance rejection at 5.48 nm was a downstream symptom. The
+runtime's declared stop policies remain unchanged.
+
+An unfinished physical thread now retains its mechanical engagement and exact
+qualified model through the idle safety image. Vacuum loss alone cannot unscrew
+it. Accepted release still transfers the screw to its member, and reversal can
+back out an unfinished thread. Feedback publishes the observed seal, independently
+of mechanical ownership: a screw may remain threaded with vacuum off. Seal
+confirmation uses the identified socket's measured distance and axis alignment.
+Resume restores the selected program, requests vacuum, and waits for fresh seal
+feedback before restoring contact motion and spindle operation.
+
+The isolated probe invokes the same pre-step carriage preparation as
+`SimulatedTools.feed()` before physics. It checks actual thread attachment and
+rotation, applies the declared idle output image, verifies the same screw and
+model with vacuum off, reseals without resetting accumulated angle, and finishes
+the qualified tightening. `sd15-safety-simulation5` passes all 396 checks:
+130 transport/process, 184 retained engagement, 60 head-seat continuation across
+both backends, plus 22 physical-thread safety-continuation checks on MuJoCo.
+The focused recovery/final-pass suite also passes 92 checks, including the new
+measured-seal wait. App compilation passes. The source hashes are recorded in
+`sd15-safety5-inputs.sha256`.
+
+The actual full-cell e-stop/retry case `sd15-interruption-full3` is running;
+its mission integration remains uncommitted pending that acceptance result.
+
+### SD15a full-cell emergency-stop retry acceptance on MuJoCo (2026-10-16)
+
+`sd15-interruption-full3` passes the complete loose-plate cycle with targeted
+fastening-controller emergency stop after measured screw rotation, followed by
+local retry. The same active resumable skill and cached motion world are kept
+through recovery; retry resumes its retained work contact rather than planning
+a new pickup. The other controller remains at its handshake wait. Four required
+fastenings are accepted, both programs finish, and the whole retained assembly
+reaches outfeed with 0.2009 mm measured origin error against the unchanged 1 mm
+limit. Completion is at 208.97 simulated seconds (589.4 s wall, 587 MB peak).
+The app mission integration is now validated by that actual e-stop cycle.
+
+The fresh missing-supply case `sd15-safety-supply` also passes on MuJoCo
+(185.5 s wall, 544 MB): both declared supplies are removed, no tightening is
+accepted, and the wired fastened output remains low. The missing-housing/local
+retry check has passed on MuJoCo; its deterministic run is still in progress.
+
+The fixture-not-ready stimulus in `sd15-safety-fixture` was explicitly cancelled
+at 104.5 s wall after authoritative transitions showed it had missed its
+injection window: H4's presence wait had already passed without removal. The
+old stimulus required the released plate to be within 1 mm of its final level
+pose during placement retreat, although the trace shows it settling afterward.
+This is not a fixture-fault acceptance pass. A prepared test-only correction
+uses the actual fixture-presence input after measured release, before the wait,
+instead of that timing-dependent coordinate predicate. Apply and validate it
+after the current frozen-input runs finish.
+
+The updated physical-thread regression is still running. Both-backend physical
+handling acceptance, the remaining matrix, the final frozen-source gate and
+local-main integration remain open.
+
+### SD15a measured fixture-fault stimulus (2026-10-16)
+
+The test-only correction is validated by `sd15-fixture-ready1`: remove the
+ungripped plate while the actual fixture-presence input detects it during
+placement, rather than requiring an exact level pose before removal. The
+plate is removed at 7.60 simulated seconds; handling reaches H4 and stops at
+its absent-fixture wait without starting fastening. The unchanged fault
+assertions pass (82.5 s wall, 415 MB). No controller behavior, sensing volume,
+collision setting or acceptance threshold changed.
+
+The updated four-fastening physical-thread regression also passes with the
+safe-output/observed-vacuum changes (`sd15-safety-physical-thread`, 297.2 s,
+460 MB). Missing-housing and local safety retry pass on both backends
+(`sd15-safety-recovery`, 613.4 s, 386 MB). The fixed-plate nominal and interrupted
+variants are now running on MuJoCo. Full-cycle and fault acceptance on the
+deterministic backend, the complete frozen-source gate and local-main sync
+remain open.
+
+A read-only temporary-index integration preview against local main `bc3658a91`
+reapplies all 14 currently modified tracked main files cleanly over the feature
+tip. No main working files were changed. Its evidence is in scratch directory
+`sd15-main-preview.XRC85F`; main state must be rechecked immediately before any
+actual integration, and its untracked work and dirty submodules preserved.
+
+### SD15a deterministic effort prototype (2026-10-16)
+
+The both-backend requirement remains intact. An isolated experimental copy of
+`simkit/sim_core/src/physics_backend.cpp` now assembles generalized inertia and
+bias for effort-controlled joints, coupled followers and free roots, while
+retaining prescribed motion for the other axes. It has not changed production
+sources or the running MuJoCo checks.
+
+`build/sd-dynamics-prototype/probe.cpp` passes nine analytical scenarios with
+25 numerical assertions: the original 10 N / 1 kg slider now has v=1 m/s and
+semi-implicit displacement 0.0505 m after 0.1 s; armature and unequal mirrored
+jaw masses contribute correctly; an internal drive gives equal/opposite
+floating-body reactions; helical inertia includes its lead; rotated gravity,
+COM-offset gravity moments, root quaternion integration and gyroscopic
+acceleration are checked. Results are in `sd15-dynamics-prototype.log`; the
+experimental patch and input hashes are saved in scratch.
+
+This is a prerequisite study, not default-backend cell acceptance. Contact
+manifolds, generalized contact impulses, friction, force-aware limits,
+inertial fallbacks, velocity/reset history and scaling remain to be implemented
+and validated before integrating it. The prototype README records the next
+steps and references. No assumed grasp signal or object attachment substitutes
+for the physical gripping requirement.
+
+The fixed-plate nominal stage also passes with the current production code:
+`sd15-housing-physical1`, four accepted fastenings and both programs complete at
+185.64 simulated seconds (1184.8 s wall, 549 MB peak). Its targeted-interruption
+variant remains running.
+
+### SD15a fixed-plate interruption and differential dynamics checks (2026-10-16)
+
+The current production fixed-plate interruption case passes on MuJoCo:
+`sd15-interruption-fixed-physical1`, four accepted fastenings and both controller
+programs complete at 185.60 simulated seconds (1128.2 s wall, 552 MB peak).
+Together with the previously recorded loose-plate interrupted cycle this covers
+both authored physical interruption variants on MuJoCo.
+
+The isolated deterministic prototype now passes 48 physical assertions across
+16 scenarios, with 6854 checked API operations. New differential checks exercise
+one follower driven by the sum of two independently force-controlled masters.
+Both unequal body inertia and follower armature contribute the required coupled
+mass terms: measured master velocities match 5/11 and -3/11 m/s without added
+armature, and 7/17 and -5/17 m/s with 2 kg-equivalent follower armature. The
+follower velocity and displacement match the sum in each case. Box-contact
+checks also prove measured weight support, frictional lift and release; explicit
+zero friction lets the work fall. No production backend sources were changed.
+Evidence: `sd15-dynamics-differential.log`; the experimental patch and source
+hashes in scratch have been refreshed. Convex/compound geometry, full material
+semantics, inertial fallbacks, reset/history and scaling remain prerequisites
+before production integration and actual deterministic cell acceptance.
+
+The isolated contact prototype now computes box edge-contact positions from
+closest witnesses on actual support segments, replacing the body-center
+approximation. Six analytical segment cases (skew, endpoint, parallel and
+degenerate segments) pass 18 coordinate assertions; the existing 48 physical
+assertions still pass. Evidence: `sd15-dynamics-edge.log`. This remains scratch
+implementation; generic convex/compound contacts and production integration
+are not yet accepted.
+
+### SD15a convex manifold prototype (2026-10-16)
+
+The isolated force solver now accepts primitive convex bodies as well as boxes.
+Hull planes produce ordered faces and actual boundary edges; separating face
+and edge axes select a clipped face manifold or closest support-edge witnesses.
+Geometry checks cover cube/tetrahedron topology, four-point face clipping,
+separation and containment; a box overlapping only the empty corner of a
+tetrahedron's bounds is correctly separated. The geometry evidence is
+`sd15-dynamics-convex-geometry.log`.
+
+An actual free convex cube under gravity settles on its four-point floor
+manifold, reaches rest and reports 9.81 N support from solved impulses. The
+physical probe now passes 51 assertions and 7864 checked API operations
+(`sd15-dynamics-convex-load.log`), including all existing effort/gripping tests.
+The prototype currently derives hull topology during contact collection;
+caching is required before application-scale use. Compound parts, full surface
+semantics, generic inertial fallbacks, history/reset and scaling are still open.
+Production sources remain unchanged; this is not both-backend cell acceptance.
+
+### SD15a compound contact prototype (2026-10-16)
+
+The isolated solver now traverses separate box/convex collision pieces, composes
+body and part transforms, and preserves source part indices in measured
+contacts. Explicit pair lookup selects the original piece indices. A rotated,
+translated two-piece fixture supports a free body on the selected piece and
+reports its 9.81 N weight; a second body over the actual central gap falls with
+zero invented support force. The complete probe passes 60 physical assertions
+and 8683 checked API calls (`sd15-dynamics-compound.log`).
+
+This removes the primitive-only contact restriction in the experiment. Dynamic
+convex/compound bodies still need supplied inertial properties; generic inertia
+fallbacks, full material/filter semantics, topology caching, reset/history and
+scaling remain before production integration. Production sources are unchanged
+and deterministic whole-cell acceptance remains open.
+
+### SD15a convex and compound inertia prototype (2026-10-16)
+
+The isolated solver derives uniform-density convex/compound mass properties by
+integrating oriented face tetrahedra, accumulating first/second moments and
+shifting inertia to the resulting center of mass. Separate collision pieces
+contribute their volumes and parallel-axis terms; empty gaps are not filled.
+Supplied inertial properties remain authoritative. Changing body mass scales
+its stored inertia with the mass ratio.
+
+Eighteen analytical assertions match the unit tetrahedron's COM and full
+inertia tensor and a separated two-box body's COM/parallel-axis inertia
+(`sd15-dynamics-inertia-analytical.log`). The physical probe now passes 62
+assertions and 9092 checked API operations: a convex body rests with correct
+measured support without supplied inertia; an actual compound body accelerates
+under torque according to its inferred inertia, and doubling mass halves its
+subsequent angular acceleration (`sd15-dynamics-inertia-motion.log`).
+
+These changes remain isolated from production. Non-polyhedral primitives,
+material/filter semantics, topology caching, reset/history and scaling still
+need review and coverage before integration and deterministic cell acceptance.
+
+### SD15a declared contact friction prototype (2026-10-16)
+
+The isolated solver now builds generalized angular-contact rows and publishes
+intrinsic contact couples from their solved impulses. Declared dimensions select
+normal-only, sliding, torsional and rolling rows. Piece settings mix symmetrically
+and an explicit pair overrides the mixed surface. The frictionless grip probe
+now uses the API's declared frictionless dimension 1, respecting its documented
+zero-field/default convention.
+
+A small supported body under 0.02 N m normal-axis torque spins with sliding-only
+contact, but declared torsional friction holds it and reports the actual opposing
+contact couple. All 65 physical assertions and 9511 checked API operations pass
+(`sd15-dynamics-torsion.log`). Rolling rows exist but their coupled limit and
+independent physical acceptance remain unverified. Full contact-filter/softness
+semantics, caching, history/reset, scaling and production integration remain
+open; this evidence does not establish deterministic whole-cell acceptance.
+
+### SD15a oblique rolling-friction prototype (2026-10-16)
+
+Rolling resistance now solves its two angular directions together and projects
+the accumulated couple onto one circular limit, reusing the sliding-friction
+block solver. It no longer gives each rolling axis the full independent limit.
+An oblique 0.02 N m load per axis is held with the measured opposing couple;
+0.09 N m per axis exceeds the combined limit and rotates in both directions.
+The measured couple magnitude stays below coefficient times normal force.
+
+All 72 physical assertions and 9931 checked API operations pass, including the
+previous torsional, grip, convex/compound and inertia checks
+(`sd15-dynamics-rolling.log`). The experiment still needs contact-filter and
+soft-contact semantics, topology caching, reset/history and scaling work before
+production integration and actual deterministic cell/fault acceptance.
+
+### SD15a contact-filter prototype (2026-10-16)
+
+The isolated force contact path now distinguishes layer contacts, explicit
+piece pairs and pairs-plus-environment surfaces. Explicit pairs are matched in
+either body order and operate independently of layer masks. Environment contacts
+use the declared surface, honor exclusions and stay outside the owning
+articulation. Ordinary layers accept either directed layer/mask match, matching
+the native MuJoCo path. Pairs-only pieces do not receive implicit contacts.
+
+Six new physical cases cover absent masks, pairs-only without a pair, a reversed
+explicit pair with zero masks, environment contact, excluded bodies and a single
+directed layer match. Enabled cases settle and report 9.81 N; disabled cases
+fall and report no support. The complete probe passes 84 physical assertions
+and 12387 checked API operations (`sd15-dynamics-filter.log`). Separate
+same-articulation environment acceptance, soft-contact semantics, caching,
+reset/history, scaling and production integration remain unverified.
+
+### SD15a hull topology caching (2026-10-16)
+
+The isolated contact solver caches each body's local piece hull topology and
+transforms its vertices/normals into world space during contact collection.
+Repeated steps no longer derive all support planes and face/edge connectivity.
+Body destruction removes its cached entries. Twenty-four coordinate assertions
+verify translated/rotated vertices and normals, plus cache reuse and destruction
+(`sd15-dynamics-cache-transform.log`). All 84 physical assertions and 12387
+checked API operations remain green (`sd15-dynamics-cached.log`).
+
+Joint acceleration history is now keyed by stable joint IDs rather than vector
+indices, and removed/reset entries are cleared explicitly. This prevents the
+index aliasing possible when deleting and adding joints without changing their
+count; dedicated topology/reset dynamics coverage remains due. Prescribed-root
+acceleration, full reset/mode history, soft-contact behavior, scaling and
+production integration remain open.
+
+### SD15a moving-carrier and history dynamics (2026-10-16)
+
+The isolated generalized solver now includes measured prescribed-root linear
+and angular acceleration in its bias recursion, using stable body-ID history.
+A free slider preserves world velocity when its carrier accelerates, maintains
+constant velocity and stops; a free rotor preserves world angular momentum
+when its carrier starts rotating. Ordinary prescribed-only steps also record
+history so returning to force dynamics does not reuse an obsolete sample.
+
+Dedicated physical tests replace a joint while preserving total joint count
+and verify the surviving prescribed parent's correct acceleration history and
+child momentum. Further checks explicitly reset a joint, start motion again,
+and switch an axis from effort through velocity control back to effort.
+All 95 physical assertions and 12557 checked API operations pass
+(`sd15-dynamics-history.log`). This validates the covered history cases, not
+all possible reset/topology combinations. Soft contacts, scaling, production
+integration and both-backend whole-cell/fault acceptance remain open.
+
+### SD15a inertia-block scaling prototype (2026-10-16)
+
+The isolated generalized solver partitions the mass matrix into independent
+components using every nonzero coupling, factors each component separately and
+solves contact responses only in touched components. Contact rows retain active
+Jacobian/response indices so iterative impulses skip unrelated inventory axes.
+Coupled armature, differential jaws and floating-parent reactions remain covered
+by the existing analytical probes.
+
+A new 64-body physical case verifies each independent mass's acceleration and
+displacement. Both the saved dense implementation and the block implementation
+pass the identical 223 physical assertions and 12954 checked API operations.
+One local comparison of the complete probe takes 0.554 s dense versus 0.213 s
+blocked (`sd15-dynamics-block-comparison.log`); this is a focused measurement,
+not a whole-cell performance result. Matrix storage and contact broad-phase
+remain dense/quadratic. Soft-contact semantics, production code cleanup/native
+integration and actual deterministic cell/fault acceptance remain open.
+
+### SD15a deterministic dynamics native integration (2026-10-16)
+
+The generalized effort/contact implementation is now in the production
+`simkit/sim_core/src/physics_backend.cpp`, with the analytical/physical probe
+promoted to `simkit/sim_core/tests/effort.cpp` and the standard CMake/CTest target
+`nativekit_sim_effort_tests` / `sim_effort`. Worlds without effort axes retain
+their existing prescribed-motion path. Force worlds include coupled body inertia,
+free-root reactions, polyhedral contacts, measured friction wrenches, joint
+limits, declared compliant normal contacts, cached hulls and inertia blocks.
+
+Declared time constant/damping use an implicit spring/damper normal constraint.
+Two time constants across 0.5, 1 and 2 ms physical steps settle at the predicted
+four-point spring equilibrium and report the supported weight. The integrated
+suite passes 241 physical assertions and 27014 checked API operations. All six
+standard core CTest groups pass after code formatting: dynamics, brake, core,
+C ABI, host and session (`sd15-dynamics-core-final-ctest.log`). The native
+RobotKit SimKit and MuJoCo suites and session wrapper also pass against the
+initial integrated build (`sd15-dynamics-native-*.log`); source hashes are in
+`sd15-dynamics-native-inputs.sha256`.
+
+This commits the tested native foundation, not whole-cell acceptance. Actual
+backend-0 cell/gripping and the fault matrix must now be rebuilt/run, with
+remaining integration issues fixed from those observations. Contact margins/gaps,
+non-polyhedral shapes and broader topology/reset combinations are not proven by
+this suite. The final editor/native/full gate and local-main merge remain due.
+
+### SD15a first deterministic cell profile and contact collection fix (2026-10-16)
+
+The app rebuilt its own native SimKit library and began the actual backend-0
+loose-plate cycle (`sd15-deterministic-native1`). At H2 / 0.02 simulated seconds,
+a live CPU profile identified repeated whole-compound descriptor copies in
+`part_body` and allocation overhead in contact collection. This diagnostic run
+was explicitly stopped to address that measured bottleneck; it is not a
+functional acceptance result. Profile: `sd15-deterministic-native1-profile.txt`.
+
+Contact collection now transforms each piece once per substep, copies only its
+own geometry and rejects non-overlapping body/piece world bounds before narrow
+phase. Environment articulation traversal runs only for relevant filter types.
+The broad-phase bounds conservatively enclose transformed boxes and all convex
+vertices, preserving exact narrow-phase geometry and compound gaps. All six
+standard core groups, including the 241-assertion dynamics suite, pass again
+(`sd15-dynamics-broadphase-ctest.log`). A fresh actual cell run remains required.
+
+The initial integrated dynamics suite also passed AddressSanitizer and
+UndefinedBehaviorSanitizer with leak detection before this collection change
+(`sd15-dynamics-sanitizer.log`). Sanitizer acceptance must be refreshed if needed
+for the final implementation.
+
+### SD15a convex separating-axis collection (2026-10-16)
+
+The second actual backend-0 diagnostic run (`sd15-deterministic-native2`)
+confirmed that compound descriptor allocation was no longer dominant. A fresh
+live profile attributes most samples to repeated hull vertex projections in
+separating-axis tests (`sd15-deterministic-native2-profile.txt`). The run was
+explicitly stopped to fix that diagnosed cost; it is not cell acceptance.
+The compound-collection implementation also passes refreshed ASan/UBSan with
+leak detection (`sd15-dynamics-broadphase-sanitizer.log`).
+
+The native hull manifold now deduplicates parallel edge directions before their
+cross products and avoids projecting vertices repeatedly onto equivalent axes.
+Original edge indices remain available for actual support-edge witnesses.
+A new 64-vertex, 32-sided free convex prism settles and reports its full 9.81 N
+weight. All 243 physical assertions and 27523 checked API operations pass; all
+six standard core groups remain green (`sd15-dynamics-prism-ctest.log`).
+Actual deterministic cell/fault acceptance and the final gate are still due.
+
+### SD15a indexed separating-axis lookup and current editor gate (2026-10-16)
+
+A live profile of `sd15-deterministic-native3` exposed quadratic scans in the
+new tested-axis list on complex hulls. That diagnostic cell run was explicitly
+stopped; it is not acceptance. Equivalent axes now use indexed canonical unit
+vectors quantized at 1e-12, avoiding the linear scan while retaining original
+feature witnesses. The 64-vertex complex-hull comparison has 124 faces and 186
+edges: indexed and dense solvers return the same contact normal, depth and
+four-point count. One measurement takes about 6 ms indexed versus 368 ms with
+linear duplicate lookup; the original dense reference takes about 4 ms on this
+mostly unique-axis hull (`sd15-dynamics-axis-lookup-comparison.log`).
+
+All six core groups pass again, including 243 physical assertions and 27523
+checked API operations (`sd15-dynamics-axis-lookup-ctest.log`). The current
+editor build and complete editor regression suite also pass, including the
+resumable mission integration (`sd15-editor-current-build.log`,
+`sd15-editor-current.log`). Deterministic whole-cell/fault acceptance and the
+final frozen-source full gate remain open.
+
+### SD15a relative-pose contact geometry cache (2026-10-16)
+
+Fresh native RobotKit SimKit/MuJoCo and both session wrappers pass against the
+indexed-axis implementation (`sd15-dynamics-current-*.log`). The fourth actual
+deterministic diagnostic run still spends most sampled time repeatedly deriving
+hull manifolds (`sd15-deterministic-native4-profile.txt`); it was explicitly
+stopped for a targeted geometry-cache change, not counted as acceptance.
+
+Manifolds are now cached by body/piece IDs and relative body pose, with points
+and normals stored in the first body's coordinates. Changed relative pose
+invalidates geometry; common rigid motion transforms the cached result. Solved
+impulses are never cached. Destruction removes related entries and the cache is
+bounded. The 1e-12 relative-pose tolerance only suppresses numerical pose noise.
+
+A new physical probe raises an existing support, checks the recomputed seated
+height and weight, then removes it and requires free fall with zero contact
+force. Its first 0.2 s observation was during the flight launched by the abrupt
+floor step; extending settling time to 2 s passes the unchanged height/force
+limits. All 247 physical assertions and 29937 checked API operations pass, as do
+all six core groups (`sd15-dynamics-manifold-motion2-ctest.log`). Actual
+whole-cell/fault acceptance and the final frozen-source gate remain open.
+
+### SD15a per-step body Jacobians and ineffective constraints (2026-10-16)
+
+The cached-contact implementation passes refreshed ASan/UBSan with leak detection
+(`sd15-dynamics-cached-sanitizer.log`). Its actual backend-0 diagnostic run
+`sd15-deterministic-native5` confirms that hull work is no longer dominant;
+allocation, contact Jacobians and friction solves now dominate the live profile
+(`sd15-deterministic-native5-profile.txt`). That run was explicitly stopped for
+these measured costs and is not a functional acceptance result.
+
+Body-origin linear/angular Jacobians are now cached per physical substep and
+used to derive contact-point rows. Rows without active coordinates return early;
+zero friction bounds release accumulated tangential impulse without solving an
+ineffective block. Contacts with zero normal response still publish geometric
+observations, but do not allocate/iterate unsolvable friction constraints.
+
+A dedicated prescribed-only overlap test requires all four contact observations,
+the exact penetration and an invalid measured-wrench flag. All 256 physical
+assertions and 29946 checked API operations pass, and all six core groups are
+green (`sd15-dynamics-prescribed-observation-ctest.log`). The actual deterministic
+cell/fault matrix, final frozen-source gate and local-main merge remain open.
+
+### SD15a deterministic first-grasp failure and structural collision filtering (2026-10-16)
+
+`sd15-deterministic-native6` reaches a genuine terminal failure at 4.20 simulated
+seconds: handling H2 does not confirm the plate grasp (210.0 s wall, 350 MB).
+Both jaw sensors report closed-empty and the plate is displaced downward. The
+measured contacts include a 5 mm jaw/carrier overlap with about 414.7 N self
+reaction. This is not a passing acceptance result.
+
+The pinned MuJoCo collision driver filters same-weld contacts and adjacent
+non-world moving weld groups; the deterministic force path lacked that filter.
+It now derives fixed-body groups and their moving-joint adjacency per substep.
+Implicit contacts follow that structural filter, while explicit pairs override
+it and world-static parent contacts remain possible. No grasp signal or test
+threshold was changed.
+
+Five dedicated physical cases verify direct and fixed-alias carrier/jaw
+filtering, preserve nonadjacent self-contact and explicit pair contact, and
+retain world-parent contact. All 263 physical assertions and 29988 checked API
+operations pass, with all six core groups green
+(`sd15-dynamics-adjacent-regression-ctest.log`). Earlier Jacobian implementation
+ASan/UBSan and native RobotKit/session checks also pass
+(`sd15-dynamics-jacobian-*.log`). A fresh actual deterministic cell run is due.
+
+The final-gate runner is prepared as ignored local helper
+`build/sd15-final-gate.sh`: fresh evidence directories, measured memory sizing,
+and recursive source fingerprints including nested submodules. Shell syntax,
+Python syntax and a complete preview fingerprint succeed. It has not run and
+is not final-gate acceptance.
+
+### SD15a seated plate and detailed closure trace (2026-10-16)
+
+`sd15-deterministic-native7` still fails the first plate grasp at 4.20 simulated
+seconds, but confirms the structural filtering correction: the plate stays at
+its 0.264 m seat, gripper A stays open, and the 414.7 N carrier/jaw self-contact
+is gone. Gripper B closes empty without a measured workpiece contact. Native
+RobotKit on both backends and both session wrappers pass against this filter
+(`sd15-dynamics-adjacent-*.log`).
+
+The app case now accepts optional `PICK_PLACE_TRACE_PERIOD` and traces measured
+handling joints/gripper switches when detailed tracing is enabled; the default
+progress period remains 10 s. The app rebuild passes, and
+`sd15-deterministic-trace1` is running with a 0.25 s trace period against unchanged
+native sources. Both grippers are observed open during approach; closure remains
+to be inspected.
+
+An isolated analytical probe identifies a separate explicit-damping instability:
+10 N on a 1 kg slider with 1000 N s/m damping produces -2000 m/s and a travel-limit
+hit instead of the physical 0.01 m/s terminal speed. Adding implicit damping to
+the generalized effective mass corrects terminal speed and displacement. The
+same isolated solver passes 271 assertions, including a highly damped two-jaw
+grip, actual support removal, measured load/normal forces, 100 mm friction lift
+and release (`sd15-dynamics-implicit-damping-probe.log`). That correction is not
+yet in production; the active closure trace keeps its frozen native inputs.
+
+### SD15a implicit joint damping (2026-10-16)
+
+The detailed native closure trace `sd15-deterministic-trace1` reaches the same
+terminal 4.20 s failure. Both grippers are open during approach; B briefly
+reaches its measured grip window near 3.26 s (about 8.10 mm travel), then reaches
+the empty closed stop during retreat while the plate stays on its tray. This
+narrows the failure to maintaining the physical grasp after closure; no test
+condition was relaxed.
+
+Joint damping is now implicit in the generalized effective inertia. The force
+and contact impulse solves use the same damped response so a blocked actuator's
+measured contact reaction is not attenuated by a separate damping update.
+The 10 N / 1 kg / 1000 N s/m analytical case reaches 0.01 m/s and 0.00999 m
+rather than the demonstrated explicit instability. A second, highly damped
+physical gripper case closes on a supported part, removes the support, measures
+its weight and 40 N per jaw, lifts about 100 mm through friction and releases
+the part to gravity.
+
+All 271 physical assertions and 33615 checked API operations pass, and all six
+core groups are green (`sd15-dynamics-implicit-damping-ctest.log`). This fixes
+the proven numerical instability; a fresh actual cell run must establish its
+application effect. Whole-cell/fault acceptance, final gate and main merge
+remain open.
+
+### SD15a prescribed position-cycle velocity (2026-10-16)
+
+`sd15-deterministic-native8` remains a first-grasp failure at 4.20 simulated
+seconds. Implicit damping fixes its independent analytical instability but does
+not complete the application grasp. A focused position-driven carrier probe
+reproduces a second defect: moving through position targets supplies zero
+prescribed contact velocity, so friction leaves the workpiece on its support.
+The former kinematic-carrier probe explicitly provided velocity and therefore
+did not cover the robot's position-target path.
+
+In force worlds, position-controlled joint velocity is now measured from the
+previous completed cycle's position and the full cycle duration, then retained
+across its physical substeps. First samples initialize without inventing a
+velocity; explicit reset and joint destruction clear the corresponding history.
+Worlds without effort axes keep their existing behavior.
+
+The physical grip test now also uses a position-controlled carrier, verifying
+measured weight/normal force, about 100 mm friction lift and release with one
+and four physical substeps. Both pass, along with all 283 physical assertions
+and 40659 checked API operations. All six core groups are green
+(`sd15-dynamics-position-velocity-ctest.log`). The preceding implicit-damping
+implementation also passed refreshed sanitizers and native RobotKit/session
+checks (`sd15-dynamics-implicit-*.log`). Actual deterministic cell/fault
+acceptance and the final gate/main integration remain open.
+
+### SD15a first physical pick and prescribed substep path (2026-10-16)
+
+`sd15-deterministic-native9` completes the actual first plate pick: B stays in
+its measured grip window and the free plate rises about 80 mm by H3 at 4.20 s.
+It subsequently slips during transfer, rotates and lands short of the fixture;
+B closes empty and H4 waits for absent fixture presence. The run was explicitly
+stopped after this diagnosed transport loss, not counted as whole-cell
+acceptance. Refreshed position-cycle implementation sanitizer and native
+RobotKit/session checks pass (`sd15-dynamics-position-*.log`).
+
+A focused four-kg narrow-pad turn test isolates the prescribed-motion path:
+position targets previously jumped to the cycle end before every physical
+substep. Substeps now interpolate from the previous completed position to the
+cycle target, using the same measured cycle velocity. Immediate target queries
+and final cycle positions retain their existing values; worlds without force
+axes retain their old path.
+
+With the same smooth quarter-turn input, observed height drift falls from
+1.46 mm to 0.28 mm and yaw error from about 0.216 degrees to 0.0016 degrees.
+The unchanged 1 mm/0.01 rad physical limits pass. The initial standalone setup
+was corrected to mirror the follower's travel bounds and allow its sub-millimetre
+support-removal transient before evaluating turning. All 286 physical assertions
+and 42280 checked API operations pass, with all six core groups green
+(`sd15-dynamics-position-path-ctest.log`). A fresh full-cell run remains due.
+
+A fresh read-only temporary-index main integration preview also succeeds
+(`sd15-main-preview-current._rohrqj6`); main remains `bc3658a91` with its working
+changes untouched. Final acceptance and main merge are not yet complete.
+
+### SD15a deterministic physical handling acceptance in progress (2026-10-16)
+
+The frozen-input `sd15-deterministic-native10` run completes the plate pick,
+turn/transfer, placement and actual fixture-presence check. It then completes
+the housing pick and placement, reaching H8 at 21.24 simulated seconds with
+both free parts at the fixture and both grippers released. This proves the
+observed handling segment, not the complete fastening/unload cycle; the same
+run remains active. Fixture acceptance here is presence-based. The explicit
+1 mm position assertion belongs to final outfeed and remains unchanged.
+
+All six core groups and the 286-assertion suite passed before this run. Fresh
+native RobotKit tests on both backends, both session wrappers and ASan/UBSan
+with leak detection also pass against the substep implementation
+(`sd15-dynamics-substep-*.log`). Its running source/library hashes are in
+`sd15-deterministic-native10-inputs.sha256` and remain unchanged.
+
+An isolated follow-up finds that a declared negative force ceiling (the explicit
+unpowered sentinel) is ignored without a per-command override. A two-line
+correction matches the pinned MuJoCo ceiling selection; six declared/override
+cases and the complete combined 292-assertion suite pass. It is staged only as
+scratch patch `sd15-force-cap-pending.patch`, not applied during the active run.
+
+A live profile now identifies friction solves as the largest native cost.
+An isolated candidate precomputes their constant two-axis effective-mass inverse,
+skips zero impulses and omits angular rows for absent angular friction. The
+same 292 assertions pass. Three local complete-probe measurements have median
+0.915 s before versus 0.694 s after (`sd15-dynamics-friction-metric-comparison.json`);
+this is not whole-cell performance acceptance. Its separate pending patch is
+`sd15-friction-metric-pending.patch`. Apply/validate these candidates after the
+frozen cell run ends, then run the required final gate and local-main sync.
+
+### SD15a full native MuJoCo gate preparation (2026-10-16)
+
+The full SimKit MuJoCo native test source also rebuilds and passes against the
+current integrated libraries (`sd15-dynamics-mujoco-core-build.log`,
+`sd15-dynamics-mujoco-core.log`). This supplements the already passing six core
+groups, RobotKit suites and session wrappers. The prepared final-gate runner now
+includes these native builds/runs before its original library/app/editor/project
+stages, and its shell syntax check passes. The full frozen-source gate has not
+started.
+
+The same `sd15-deterministic-native10` process remains live at H10/F1, with the
+first screw vacuum pickup confirmed. Its bytecode/native/source fingerprint
+still matches. Neither pending correction has been applied while it runs;
+complete fastening, unload and fault acceptance remain unproven.
+
+### SD15a first deterministic fastening and force-ceiling correction (2026-10-16)
+
+The same frozen `sd15-deterministic-native10` diagnostic run reports qualified
+OK at 16.5 N m and advances F1 to F2 at 48.10 simulated seconds. Both physical
+picks/transfers/placements and the first required fastening are therefore
+observed end to end. It was explicitly ended at that checkpoint to integrate
+the already proven pending corrections before the final gate. It is not a
+complete nominal-cycle or fault-matrix pass; the final gate must run all of it.
+
+The declared unpowered force ceiling is now honored when no command override
+is supplied. Ceiling selection matches the pinned MuJoCo implementation:
+nonzero command overrides select that ceiling, otherwise the declared limit
+applies; negative disables actuation, positive clamps it and zero is unspecified.
+Six analytical cases cover both disabled paths, declared positive limit,
+positive override, overriding the sentinel and unspecified force.
+
+All 292 assertions and the six standard core groups pass after integration
+(`sd15-dynamics-force-cap-integrated-ctest.log`). The performance candidates
+remain to be integrated and verified, then sources frozen for the complete gate.
+
+### SD15a integrated constraint-solve optimization (2026-10-16)
+
+The previously isolated performance changes are now integrated: constant two-axis
+friction metrics are prepared once per contact, absent friction directions do
+not allocate solver rows, zero impulses do not traverse response vectors, and
+the Cholesky buffer is reused instead of copied each substep. These preserve
+the same constraints and iteration budget.
+
+All 292 assertions and six core groups pass
+(`sd15-dynamics-cache-integrated-ctest.log`), and refreshed ASan/UBSan with leak
+detection passes (`sd15-dynamics-final-cache-sanitizer.log`). The independent
+factor-buffer comparison has median 0.658 s before versus 0.562 s after on the
+same complete probe (`sd15-dynamics-factor-reuse-comparison.json`). All pending
+native correctness/performance candidates are now integrated; the complete
+frozen-source gate remains required.
+
+### SD15a independently scheduled acceptance matrix (2026-10-16)
+
+The default project-source suite now exposes each of the seven cell scenarios
+on each backend as a separate case (14 cases). The aggregate focused case
+uses the same scenario list; all scenario assertions are retained. This lets
+the existing memory-aware runner schedule scenarios independently instead of
+serializing the entire matrix inside one case. The app compiles and its default
+case listing verifies all 14 distinct names alongside the other 48 cases.
+This registry verification does not establish cell acceptance; the complete
+frozen-source gate remains required.
+
+### SD15a rejection feedback regression (2026-10-16)
+
+The frozen `sd15-final-matrix1` gate passed the six native core groups,
+RobotKit/backend/session groups, CADKit, ProjectKit and the complete editor
+suite. MachineKit hit its 6 GiB cap because persistent compiler workers
+accumulated; the next invocation disables compiler-server reuse throughout.
+Its separate no-server retry was intentionally stopped with this gate after
+an actionable integration failure; neither partial run is acceptance.
+
+`screwdriver-required` failed on MuJoCo with “Reject vacuum did not release”.
+After reversal stops, the simulated tool retained its previous vacuum reading
+instead of publishing the current measured seal. The reading now updates on
+every selected cycle, including stopped reversal. The existing reverse/release
+probe additionally requires cleared vacuum feedback. That assertion fails on
+the old implementation (`sd-cases-sd15-vacuum-regression-red`), and the fixed
+`screwdriver-simulation` passes on both backends. The required-fastening
+integration passes MuJoCo with both actual rejected attempts; its deterministic
+run is still pending (`sd-cases-sd15-vacuum-regression-green`).
+
+The failed gate was intentionally stopped to apply this diagnosed correction;
+its source and runner checks both exit zero. Its partial two-arm cases are not
+full acceptance. The complete matrix and a fresh frozen-source gate remain due.
+
+### SD15a complete cell matrix and latest-main integration (2026-10-16)
+
+The frozen `sd15-final-matrix2` run passed all 14 physical two-arm cell
+acceptance cases: housing, full, recovery, supply, fixture, interruption and
+interruption-full on both MuJoCo and the deterministic backend. The four full
+cycle checks measured outfeed errors below 1 mm (MuJoCo about 0.201 mm;
+deterministic about 0.016 mm). Interruption cases stopped an actually rotating
+screw and retained the qualified attempt through retry. The required-fastening
+regression also completed both backends in the preceding focused green run.
+
+The native core/backend/session, CADKit, ProjectKit, MachineKit, app build and
+editor stages passed. The broader project-source stage was intentionally stopped
+before completion because local main gained overlapping asynchronous simulation
+retirement changes (`861c3e4fc`). Its completed matrix evidence is retained in
+`sd15-final-matrix2/cell-matrix-complete.json`; it is not a completed full gate.
+Both final source and runner integrity checks passed. Tending reproduced its
+previously documented utilization failure.
+
+All 66 feature commits were rebased onto `861c3e4fc` without textual conflicts;
+range-diff shows the patches unchanged. Temporary generated native objects and
+archives offloaded during disk pressure were all restored (2504 files, no
+unexpected replacements). The combined asynchronous stop, controller-local
+recovery and retained physical-thread behavior still require focused validation
+and a fresh complete frozen-source gate before final completion and local-main
+integration.
+
+### Latest-main Stop test setup race (2026-10-16)
+
+On the rebased app, focused core, background loading, robot-only recovery,
+screwdriver simulation and required fastening passed; the latter completed
+both backends (`sd15-main861-focused`). Main's new interactive Stop test
+failed before issuing Stop: playback had advanced to 0.01 seconds and its
+controlled-delay command remained queued. A captured native/Haxe stack showed
+playback waiting for motion planning (`ManipulatorMotion.waitForPlans`),
+not a simulation error. An isolated diagnostic run passed, then another
+reproduced the setup race.
+
+The test now queues its deliberate blocking command while playback is paused,
+before restarting it. This establishes the intended blocked-worker condition
+before a first tick can start planning. Stop's existing prompt-return, UI-frame,
+transport exclusion, retirement and restart assertions remain intact. The
+original failure logs and captured stacks are retained. Two consecutive
+corrected runs pass (`sd15-stop-setup-green-1.log` and `-2.log`): Stop returns
+in 0.108/0.231 ms and the slowest shutdown frames are 10.9/13.8 ms. Both
+complete retirement and restart. The fresh complete gate remains pending.
+
+### Complete baseline gate and shared-runtime rebase (2026-10-16)
+
+The frozen `sd15-final-main861-1` gate at `6d631f963` completed all 62
+default project-source cases: 60 passed. All 14 independently scheduled
+two-arm cell cases passed, along with all ten staged fastening scenarios,
+both-backend assembly/replacement, twelve blow-feed scenarios, feeder jam
+recovery, touch registration, lost-screw recovery, required fastening,
+physical threads and force search. Staged portable-export assertions passed.
+Native suites, CADKit, ProjectKit, MachineKit, editor and interactive Stop
+checks passed. Final source and runner fingerprint checks both passed.
+
+The only project-source failures were tending's previously measured
+utilization shortfall and printer-cube-short's operation 23, layer 3
+`path.time` error -6. The printer failed at G-code line 455 rather than
+the earlier line 444; this is a matching error signature, not an exact-text
+reproduction. Both logs and that distinction are retained for final review.
+
+Local main advanced to `db8f3ee86`, including MuJoCo instability rejection,
+foreground playback fault handling, zero-mass pieces within positive-mass
+bodies, and brake-held bootstrap behavior. All 68 feature commits rebased
+without conflicts; range-diff reports identical patches. The combined head
+is `1ff09a208`, preserved alongside the pre-rebase safety branch.
+All five focused RobotKit/session/MuJoCo native executables pass, including
+the new forced-instability regression. The rebased exporter generated the
+brake-held and slow-move reference scenes from a source-verified geometry
+fixture. Application reference checks and a fresh complete frozen gate on
+the combined code remain pending. SD15a final acceptance and local-main
+integration remain open.
+
+### Combined reference application checks (2026-10-16)
+
+At `fb3317c5a` (runtime code `1ff09a208`), both application checks pass
+using scenes exported by the rebased reference binary. The 60-second
+brake-held scene has maximum joint drift `3.2987987800299555e-8` rad.
+The slow J2 out-and-back and stationary brake handoff pass, with maximum
+speed `0.03335391981513514` rad/s and ten-second parked drift
+`9.134707729600986e-10` rad. These checks exercise the new zero-mass
+pieces, positive aggregate inertials and brake startup behavior through
+the actual application loader and simulator. They remain simulation checks
+with the reference's documented assumptions, not hardware qualification.
+
+The initial new application native build exceeded its isolated 6 GiB
+cap. An incremental rebuild with one Haxeon job and two native compiler
+jobs passed within the same cap. The fresh full-gate runner uses these
+build limits and runs native tests from its evidence directory so the
+intentional MuJoCo instability warning log does not alter source files.
+The full combined-code gate remains required before final sign-off.
+
+### Final two-arm acceptance and latest-main integration (2026-10-16)
+
+The frozen `sd15-final-db8-1` gate at `fd1044a56` completed every one of
+its 62 unique default project-source cases: 60 passed. All 14 independent
+cell cases passed, covering housing commissioning, the full free-plate cycle,
+missing-part local retry, exhausted screw supply, measured fixture removal,
+and both fixed-plate and full-cycle interruption/retry on both backends.
+The two controllers complete their own programs through the wired handshake.
+All four identified physical threads are accepted, the housing and screws
+remain carried by the plate, and the finished assembly reaches the actual
+outfeed pocket. Full-cycle outfeed errors were 0.0159211 mm on the deterministic
+backend and 0.200321 mm on MuJoCo; interrupted/retried cycles measured
+0.0159211 mm and 0.200870 mm respectively, all below the 1 mm limit.
+
+All ten staged scenarios, four assembly/replacement scenarios, twelve blow-feed
+scenarios, feeder recovery, touch registration, lost-screw recovery, required
+fastening, physical threads and force search passed. Native core, backend and
+session suites, CADKit, ProjectKit, MachineKit, editor and interactive Stop
+checks passed. Source and runner fingerprints both remained unchanged through
+the entire gate. The seat-plane fix is retained; Coal's distance tolerance was
+not changed. This completes SD15a.3 and SD15a.4, including the physical handling
+and fault/recovery requirements, rather than only a generated-scene check.
+
+The gate's two failures are confirmed main baselines. Tending reproduces the
+same 73.97676991150381% utilization and production intervals as the archived
+control. Printer-cube-short fails at operation 23, `path.time`, MotionKit error
+-6, layer 3. A separate checkout of committed main `32baef253`, with a fresh
+complete native build, reproduces that failure twice. Its final printed
+40-line infeasible LP diagnostic matches the gate. The exception text is not
+identical: the gate reports G-code line 445, current main line 440, and the
+older archived main control line 455, with different heater readings. These
+failures remain visible; no assertion or tolerance was relaxed to hide them.
+The initial control using older existing main libraries failed earlier at
+coupling projection and was superseded by the fresh native build.
+
+All 70 feature patches then rebased identically onto `32baef253`, producing
+runtime head `fc0cd453d`; the frozen gate is preserved on
+`backup/screwdriving-gate-db8-1-20261016`. Incoming main changes only imported
+reference-arm materials and their visual-only representation. Its shared
+loader branch applies to explicit empty collision-hull lists, which the old
+codec rejected. Artifact decoding validates before loading, and assembly
+flattening preserves absent versus authored hulls, so previously valid default
+case inputs retain their existing path. No native runtime source changed in
+this rebase. The completed gate is carried with that compatibility boundary,
+not presented as a second full run on the rebased head.
+
+On the rebased code, ProjectKit's 370 assertions and the editor suite, including
+855 cosmetic-thread checks, pass. Both reference-arm exporters and the app,
+editor and reference-application builds pass. Verified UR5e and Fairino input
+geometry was re-exported with current code, including Cartesian playback.
+The application checks pass for material regions, conserved link mass,
+collision-disabled visual-only regions, UR blue/black appearance, saved motion
+tracks and 200 actual simulator steps per arm. They observe 27 UR5e visual
+parts and seven Fairino parts with fault-free joint motion. The import Python
+suite also passes all eight tests using its pinned dependencies. An initial
+application check lacked the Cartesian exports; generating them with the
+current exporter resolved that setup omission without a source change.
+
+Evidence is retained under `sd15-final-db8-1`, including the completed gate,
+cell matrix, full-cycle interruption checks, printer control comparison,
+post-rebase results and unchanged-patch range-diff. Integration uses a local
+fast-forward with content-hashed backups of unrelated main working changes
+and no feature-path overlap. The existing SD15a stash is only a safety copy;
+it has already been applied. Automatic tool change remains the separate
+TC0–TC6 plan; these checks make no hardware qualification claim.

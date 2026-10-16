@@ -1267,6 +1267,10 @@ public:
             // mj_step leaves the solved contact forces used by this substep.
             // Capture them before a final-state mj_forward solves a new force.
             if (contact_windows_enabled) accumulate_contact_interval(model->opt.timestep);
+            // Preserve main\'s unstable-state rejection after the guarded engine step.
+            if (data->warning[mjWARN_BADQPOS].number || data->warning[mjWARN_BADQVEL].number ||
+                data->warning[mjWARN_BADQACC].number || data->warning[mjWARN_BADCTRL].number)
+                return NKSIM_ERROR_BACKEND;
         }
         // Any reaction mj_step computed back onto a kinematic root's free
         // joint (it has real mass so the contact solve treats it like any

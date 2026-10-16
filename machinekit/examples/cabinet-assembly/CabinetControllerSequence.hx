@@ -45,6 +45,7 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
   public function synchronize():Void active.synchronize();
   public function stop():Void active.stop();
   public function stopped():Bool return active.stopped();
+  public function resetAfterSafety():Void {air.resetAfterSafety();contact.resetAfterSafety();}
   public function abort():Void active.abort();
 }
 

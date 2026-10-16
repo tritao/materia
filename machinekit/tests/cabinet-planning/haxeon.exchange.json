@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-tool-exchange-tests",
   "sources": [
     "ToolExchangeTests.hx"
   ],

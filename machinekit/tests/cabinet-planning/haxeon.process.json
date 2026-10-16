@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-process-tests",
   "sources": [
     "CabinetProcessTests.hx"
   ],

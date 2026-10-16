@@ -12,6 +12,7 @@ private class StopMotion implements ScrewdrivingMotion {
   public function synchronize():Void {}
   public function stop():Void {}
   public function stopped():Bool return true;
+  public function resetAfterSafety():Void {}
   public function abort():Void {}
 }
 private class StopOutputs implements ScrewdriverOutputs {

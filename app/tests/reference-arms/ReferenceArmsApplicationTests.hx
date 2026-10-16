@@ -11,7 +11,94 @@ class ReferenceArmsApplicationTests {
     return out.toString();
   }
   static function check(condition:Bool,message:String):Void {if (!condition) throw message;}
+  static function checkBrakedReference():Void {
+    var root=app.editor.WorkerAssetPath.resolve("machinekit/examples/reference-arms");
+    var path=root+"/build/arm-design/zeroerr-braked.mtrg";
+    var loaded=ProjectSourceLoader.load(path);
+    check(loaded.robotMotions==null || loaded.robotMotions.length==0,"Inspection must have no motion program");
+    var editor=new ReferenceEditorApp(null,root+"/build/braked-test-workspace.json",null,null,null,null,null,null,true);
+    try {
+      editor.session.openGeneratedProject(loaded,path);
+      check(editor.simulation.rebuild(editor.sensors,editor.scene,editor.session),"Brake-held rebuild: "+editor.simulation.error);
+      var ids=editor.simulation.snapshot().robotIds();
+      check(ids.length==1,"Inspection needs one robot");
+      var initial=editor.simulation.snapshot().robot(ids[0]);
+      if(initial==null) throw "Missing inspection robot";
+      var before=initial.positions.toArray(),maximumDrift=0.0;
+      for(_ in 0...6000) {
+        editor.simulation.step();
+        var observed=editor.simulation.snapshot().robot(ids[0]);
+        if(observed==null) throw "Missing inspection observation";
+        check(observed.faultCode==0,"Brake-held simulation must remain fault-free");
+        var q=observed.positions.toArray();
+        for(i in 0...q.length) maximumDrift=Math.max(maximumDrift,Math.abs(q[i]-before[i]));
+      }
+      check(maximumDrift<0.005,"Applied brakes must hold pose for 60 seconds: "+maximumDrift);
+      editor.dispose();
+      Sys.println("Brake-held application scene: 60 seconds; maximum joint drift="+maximumDrift+" rad");
+    } catch(error:Dynamic) {editor.dispose();throw error;}
+  }
+
+  static function checkSlowReference():Void {
+    var root=app.editor.WorkerAssetPath.resolve("machinekit/examples/reference-arms"),path=root+"/build/arm-design/zeroerr-slow.mtrg";
+    var loaded=ProjectSourceLoader.load(path);
+    var editor=new ReferenceEditorApp(null,root+"/build/slow-test-workspace.json",null,null,null,null,null,null,true);
+    try {
+      editor.session.openGeneratedProject(loaded,path);
+      check(editor.simulation.rebuild(editor.sensors,editor.scene,editor.session),"Slow preview rebuild: "+editor.simulation.error);
+      var ids=editor.simulation.snapshot().robotIds();check(ids.length==1,"Expected one reference arm");
+      var robot=editor.world.robot(ids[0]);if(robot==null) throw "Missing reference robot";
+      var program=editor.simulation.programPlayer();if(program==null) throw "Missing single-pass program";
+      var maximumMotion=0.0,maximumSpeed=0.0,maximumEffort=0.0,released=false,finishedAt=-1;
+      var initial=robot.snapshot().positions.toArray(),samples:Array<Dynamic> = [];
+      for(i in 0...2000) {
+        editor.simulation.step();
+        var state=robot.snapshot(),q=state.positions.toArray(),v=state.velocities.toArray(),effort=state.efforts.toArray();
+        check(state.faultCode==0,"Slow move fault "+state.faultCode);
+        check(program.failure==null,"Slow program: "+program.failure);
+        maximumMotion=Math.max(maximumMotion,q[1]-initial[1]);
+        for(x in v) maximumSpeed=Math.max(maximumSpeed,Math.abs(x));
+        for(x in effort) maximumEffort=Math.max(maximumEffort,Math.abs(x));
+        var contacts=[for(sensor in state.sensors.toArray()) if(sensor.kind=="brake_released") sensor.values.toArray()[0]];
+        if(contacts.length==6 && [for(x in contacts) if(x==1) x].length==6) released=true;
+        if(i%10==0) samples.push({t:(i+1)*0.01,q:q,velocity:v,effort:effort,brakeReleased:contacts});
+        if(program.passes==1 && finishedAt<0) finishedAt=i;
+        if(finishedAt>=0 && i-finishedAt>=100) break;
+      }
+      check(released,"All six release contacts must acknowledge");
+      check(program.passes==1,"One out-and-back pass must complete");
+      check(maximumMotion>4*Math.PI/180 && maximumMotion<6*Math.PI/180,"J2 must execute the 5 degree excursion");
+      check(maximumSpeed<2.5*Math.PI/180,"Measured speed must remain slow: "+maximumSpeed);
+      var returned=robot.snapshot().positions.toArray();
+      for(j in 0...returned.length) check(Math.abs(returned[j]-initial[j])<0.005,"Must return to inspection pose");
+      // Exercise the existing latched power-off handoff only after the move has stopped.
+      robot.stop(robotkit.core.StopMode.Normal);
+      for(_ in 0...100) editor.simulation.step();
+      robot.stop(robotkit.core.StopMode.Emergency);
+      for(_ in 0...100) editor.simulation.step();
+      var parked=robot.snapshot(),parkedQ=parked.positions.toArray();
+      var contacts=[for(sensor in parked.sensors.toArray()) if(sensor.kind=="brake_released") sensor.values.toArray()[0]];
+      check(contacts.length==6 && [for(x in contacts) if(x==0) x].length==6,"Power-off must confirm all brakes applied");
+      var drift=0.0;
+      for(_ in 0...1000) {
+        editor.simulation.step();var state=robot.snapshot(),q=state.positions.toArray();
+        check(state.faultCode==0,"Parked arm must remain fault-free");
+        for(j in 0...q.length) drift=Math.max(drift,Math.abs(q[j]-parkedQ[j]));
+        for(x in state.efforts.toArray()) check(Math.abs(x)<1e-6,"Motor effort must be off after brake handoff");
+      }
+      check(drift<1e-5,"Brakes must retain parked pose");
+      File.saveContent(root+"/build/arm-design/zeroerr-slow-review.json",haxe.Json.stringify({
+        scope:"Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
+        passes:program.passes,maxMotionRad:maximumMotion,maxSpeedRadS:maximumSpeed,maxEffortNm:maximumEffort,
+        parked10SecondDriftRad:drift,brakesApplied:contacts,samples:samples},null,"  "));
+      Sys.println("One slow J2 out-and-back passed; max speed="+maximumSpeed+" rad/s; parked drift="+drift+" rad");
+      editor.dispose();
+    } catch(error:Dynamic) {editor.dispose();throw error;}
+  }
+
   public static function main():Void {
+    if(Sys.args().indexOf("--slow-reference")>=0) {checkSlowReference();return;}
+    if(Sys.args().indexOf("--braked-reference")>=0) {checkBrakedReference();return;}
     var root = app.editor.WorkerAssetPath.resolve("machinekit/examples/reference-arms");
     var entry = ExampleCatalog.find("reference-arms");
     check(entry != null,"Reference library must appear in the application catalogue");
@@ -19,7 +106,17 @@ class ReferenceArmsApplicationTests {
     var reports:Array<{model:String,parts:Int,jointMotion:Float,maxTrackingError:Float}> = [];
     for (id in ["ur5e","fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root+"/materia.project.json",null,null,id);
-      check(generated.objects.length == 7 && generated.projectJob == id,"Source model job must load seven visible links");
+      var manifest:Dynamic=haxe.Json.parse(File.getContent(root+"/build/"+id+"/manifest.json"));
+      var links:Array<Dynamic> = manifest.links,expectedVisuals=0,expectedMass=0.0;
+      for(link in links) {var visuals:Array<Dynamic> = link.visuals;expectedVisuals+=visuals.length;if(visuals.length>0) expectedMass+=link.massKg;}
+      check(generated.objects.length==expectedVisuals && generated.projectJob==id,"Source job must retain every visual material region");
+      var mass=0.0;for(object in generated.objects) mass+=object.mass;
+      check(Math.abs(mass-expectedMass)<1e-8,"Visual regions must not duplicate link mass");
+      for(object in generated.objects) if(object.mass==0) check(!object.collisionEnabled,"Visual-only material regions must not appear as editor collisions");
+      if(id=="ur5e") {
+        check([for(o in generated.objects) if(o.blue>0.7 && o.red<0.55 && o.green>0.6) o].length>0,"UR blue must survive the app loader");
+        check([for(o in generated.objects) if(o.red<0.05 && o.green<0.05 && o.blue<0.05) o].length>0,"UR black must survive the app loader");
+      }
       var path = root+"/build/"+id+"/"+id+"-cartesian.mtrg";
       var moving = ProjectSourceLoader.load(path);
       check(moving.robotMotions != null && moving.robotMotions.length == 6,"Cartesian artifact must retain six tracks");
@@ -47,6 +144,7 @@ class ReferenceArmsApplicationTests {
         editor.dispose();
       } catch (error:Dynamic) {editor.dispose(); throw error;}
     }
+    if(Sys.args().indexOf("--commercial-only")>=0) {Sys.println(haxe.Json.stringify(reports));return;}
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor","wall","ceiling"]) {
       var generated = ProjectSourceLoader.load(root+"/comparison.project.json",null,null,mounting);

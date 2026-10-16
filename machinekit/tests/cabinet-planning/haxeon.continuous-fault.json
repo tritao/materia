@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-continuous-fault-tests",
   "sources": [
     "ContinuousControllerFaultTests.hx",
     "ContinuousControllerTests.hx"

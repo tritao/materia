@@ -18,8 +18,8 @@ The examples in this directory are:
 - `materia.staged.project.json`: snug, then final tightening of installed screws.
 - `materia.feeder.project.json`: a bowl and buffered track replenish one pickup
   nest for all four primary screws. Replacement presenters remain separate.
-- `materia.blow-feed.project.json`: draft tube-to-tool delivery for the four
-  CAD fastenings; app/CAD acceptance is pending (see SD10 in the plan).
+- `materia.blow-feed.project.json`: tube-to-tool delivery for the four CAD
+  fastenings, with metering, an air pulse and measured receipt at the tool.
 - `materia.threads.project.json` and `materia.fastenings.project.json`: cosmetic
   threads and CAD fastening discovery.
 - `haxeon.drawing.json`: exports section, end and screw-side SVG drawing views
@@ -49,17 +49,70 @@ commissioned I/O profile and atomic timestamped acquisitions. Empty/jam inputs
 are optional: missing sensors remain unknown. The I/O host polls independently
 of planning and owns electrical polarity and its physical output watchdog.
 
-The SD10 draft adds metering and a separate air pulse, a receiving nosepiece
+The blow-feed variant adds metering and a separate air pulse, a receiving nosepiece
 and measured receipt before direct travel to the hole. Presenter jobs remain
 available through an explicit acquisition mode. The tube dimensions, local
 mass, pressure, timing, receiving-speed limits and external dress-pack routing
 are demonstration/commissioning assumptions recorded in [PLAN.md](PLAN.md).
-SD11's draft uses the screwdriver's digital TCP contact source and retains its
+Touch registration uses the screwdriver's digital TCP contact source and retains its
 typed measurement provenance and remaining pose bounds. Vision is deferred
 until a calibrated camera reference source is available. The scene format is
-v44. The generated touch sensor assumes a noise-free simulation contact; a
+v41. The generated touch sensor assumes a noise-free simulation contact; a
 hardware project must provide its commissioned calibration bound. The force-
 search example carries simulation-only commissioned limits and requires a
 fresh measured compression baseline followed by a confirmed force drop; it is
-not a hardware safety recipe. SD10–SD12 remain unaccepted until their
-native/app gates and required review pass; the disk reserve stopped validation.
+not a hardware safety recipe. Acceptance evidence through SD15a and known
+project-wide baseline failures are recorded in [PLAN.md](PLAN.md). The two-arm
+cell completes physical handling, fastening, outfeed and fault/recovery checks
+on both simulation backends. The final frozen gate completed all 62 default
+cases: 60 passed, with two confirmed main baseline failures recorded in the
+plan. Integration checks after rebasing onto the latest local main also pass.
+
+## Two-arm pick, place and fasten cell
+
+`materia.pick-place.project.json` loads a plate and an unfitted flange housing
+from sensed trays, fastens the four screws, and unloads the retained assembly
+to the outfeed pocket. `materia.housing-handling.project.json` is the earlier
+commissioning stage with the plate fixed in its fixture. The housing uses the
+same bearing-derived CAD and screw pattern; its bearing is fitted at a later
+station.
+
+The handling robot has independently sized fixed A/B grippers for the housing
+and plate. The fastening robot has its fixed screwdriver. Each robot has its
+own cabinet and program; CAD wires carry `part-ready` and `fastened`. Handling
+confirms plate presence and parks before asserting readiness. Fastening requires
+an accepted result for every screw and parks before asserting completion.
+Handling acknowledges completion before unloading. The accepted screws and
+housing retain their identities while following the plate.
+
+Run-down uses a physical thread joint between the screw and plate. Seated
+screws and the accepted housing are retained on the plate at their measured
+relative poses. The moving assembly keeps its physical mass.
+The 200 N axial-force cap and 1.0e7 N/m thread stiffness are the SD13 example's
+simulation commissioning inputs.
+
+Both MuJoCo and the deterministic backend execute the physical pressure-driven
+gripping cycle. The cell acceptance matrix runs seven scenarios on each backend:
+housing handling, the full cycle, missing-part recovery, screw-supply failure,
+fixture not ready, interrupted fastening and the interrupted full cycle. Full
+cycles require four accepted identified screws, physical retention of the
+assembly and measured outfeed error within 1 mm.
+
+CAD and controller-program checks run with:
+
+```sh
+./haxeon/scripts/haxeon run --project machinekit/examples/robot-screwdriver/haxeon.pick-place.json
+```
+
+The default project-source suite exposes 14
+`screwdriver-pick-place-<stage>-<backend>` cases. The focused
+`screwdriver-pick-place` aggregate runs the same scenario matrix. During
+development, `PICK_PLACE_STAGE` selects `housing`, `full`,
+`recovery`, `fixture`, `supply`, `interruption` (fixed plate), or
+`interruption-full` (including plate loading and unload); `PICK_PLACE_BACKEND` selects
+`0` or `1`. With no selectors, the focused aggregate exercises both backends.
+The 14 default cases bind their own stage and backend, so these environment
+selectors cannot reduce full-suite coverage.
+`unload` stages the CAD-seated rigid assembly for handling diagnostics; it
+does not qualify fastening. `PICK_PLACE_TRACE=1` adds jaw and contact traces
+for that diagnostic, and measured work poses during the complete cycle.

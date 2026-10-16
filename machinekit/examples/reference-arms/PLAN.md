@@ -1,4 +1,24 @@
-# Robot comparison and straight-link engineering plan
+# Robot arm design plan
+
+Current priority: [standalone arm design and reference validation](ARM-DESIGN.md).
+The cell/tending work below is historical and deferred. A complete commercial
+controller oracle, hardware capability and physical qualification are not implied
+by the earlier completed software checklist.
+
+## Active frozen-reference steps
+
+- [x] 1. Freeze original supplier geometry, archive modification experiments, replace shell masses with whole-module lumps and reconcile 5 kg static/duty checks. See [reconciliation](../zeroerr-arm/REFERENCE-RECONCILIATION.md).
+- [x] 2. Final [supplier-confirmation request](../zeroerr-arm/SUPPLIER-CONFIRMATION.txt); ready-to-send text saved, not sent.
+- [x] 3. [STEP-derived BOM, assembly/cable/EtherCAT wiring and rough cost](../zeroerr-arm/REFERENCE-BUILD.md); exact installed screws, harness details and quote remain supplier gaps.
+- [x] 4. [Drive profile, native timed paths, inverse-dynamics guards and EtherCAT/eRob stub](../zeroerr-arm/REFERENCE-CONTROLS.md); four simulation runs pass. Vendor assembled limits, exact curves/ESI and hardware backend remain pending.
+- [x] 5. [One 110T J2 bench package](../zeroerr-arm/J2-BENCH.md), measured-load template and validated reducer; physical test not performed.
+- [x] 6. [Independent manufacturer-DH validation](COMMERCIAL-REFERENCE-VALIDATION.md): 141 configurations per UR5e/FR5, native/Jacobian checks and frozen goldens; serial calibration remains outside scope.
+
+No geometry modifications. Treat the supplier 5 kg rating as trusted. CNC tending
+and the old 23 transfers are deferred; eventual cell design uses shared commercial
+and original-arm workspace.
+
+## Historical comparison and tending work
 
 Implementation and software/design review completed. Acceptance evidence and
 negative engineering findings are consolidated in [REVIEW.md](REVIEW.md).

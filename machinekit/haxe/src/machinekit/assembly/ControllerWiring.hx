@@ -72,30 +72,10 @@ class ControllerWiring {
 			owned(cabinet).channels.push(cylinder.valve + "/coilA");
 			if (other != null) owned(cabinet).channels.push(cylinder.valve + "/coilB");
 		}
-		// A mounted screwdriver's feed and spindle are device-controlled process
-		// joints. They share the carrying robot's runtime, rather than inventing a
-		// second arm drive bus or claiming unrelated joints by name prefix.
-		var incoming:Map<String,materia.assembly.AssemblyDefinition.KinematicJoint> = [];
-		for (joint in definition.joints) if (Std.string(joint.role) == "tree") incoming.set(joint.child,joint);
-		for (member in assembly.components()) {
-			var driver=machinekit.screwdriving.ScrewdriverFacet.of(member.component);
-			if (driver == null) continue;
-			var current=member.id, cabinet:Null<String> = null;
-			var chain=new Map<String,Bool>();
-			for (_ in 0...definition.occurrences.length+1) {
-				var edge=incoming.get(current);
-				if (edge == null) break;
-				chain.set(edge.id,true);
-				if (cabinet == null) cabinet=owner.get(edge.id);
-				current=edge.parent;
-			}
-			if (cabinet == null || owned(cabinet).kind != "robot")
-				throw 'Screwdriver "${member.id}" has no carrying robot controller';
-			var scope=member.id.substr(0,member.id.lastIndexOf("/")+1);
-			for (id in [scope+driver.feedJoint,scope+driver.spindleJoint]) {
-				if (!chain.exists(id)) throw 'Screwdriver "${member.id}" process joint "$id" is outside its mounting chain';
-				claim(id,cabinet);
-			}
+		// Process equipment can drive its own joint through a discrete control service rather than a motor bus.
+		for (joint in definition.joints) if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") {
+			var cabinet = terminal(joint.child, "control");
+			if (cabinet != null) claim(joint.id, cabinet);
 		}
 		// A transmission follower is part of the same motion domain as its leader.
 		var changed = true;
@@ -107,6 +87,26 @@ class ControllerWiring {
 				else if (target != null && source == null) {claim(coupling.source, target); changed = true;}
 				else if (source != null && target != null && source != target)
 					throw 'Coupling "${coupling.id}" crosses controllers';
+			}
+		}
+		// Unactuated tool joints (a screwdriver's spring feed and process spindle, for example) live in
+		// the carrying arm's runtime. Motors and cylinders were required to have explicit wiring above;
+		// only the remaining passive/process joints inherit their nearest driven ancestor's domain.
+		var bodyOwner = new Map<String, String>();
+		for (joint in definition.joints) if (Std.string(joint.role) == "tree") {
+			var cabinet = owner.get(joint.id);
+			if (cabinet != null) bodyOwner.set(joint.child, cabinet);
+		}
+		changed = true;
+		while (changed) {
+			changed = false;
+			for (joint in definition.joints) if (Std.string(joint.role) == "tree" && !bodyOwner.exists(joint.child)) {
+				var cabinet = bodyOwner.get(joint.parent);
+				if (cabinet != null) {
+					bodyOwner.set(joint.child, cabinet);
+					if (Std.string(joint.type) != "fixed") claim(joint.id, cabinet);
+					changed = true;
+				}
 			}
 		}
 		for (joint in definition.joints) if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") {

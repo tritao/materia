@@ -17,7 +17,7 @@ private enum ScrewPhase {
   Idle; ToolReceipt; PickupApproach; PickupContact; Sealing; PickupRetract;
   WorkApproach; EntrySearch; EntrySearchStopping; EntrySearchRecoveryRetraction;
   Engage; Driving; Stopping; Releasing; Retracting; Done; Failed;
-  FinalApproach; FinalContact; FinalSealing; FinalEngage;
+  FinalApproach; FinalContact; FinalSealing; FinalEngage; ResumeSealing;
   ProcessStop; RecoveryStop; Reversing; ReverseStop; RecoveryRetract; RejectTravel; RejectRelease; RejectRetract; Recovered;
 }
 
@@ -43,6 +43,7 @@ class ScrewdrivingRunner {
   var previousReverseAngle = 0.0;
   var recoveryHeld = false;
   var lossAtPickup = false;
+  var interruptedDriving = false;
   static inline var STOP_SPEED:Float = 0.01;
   static inline var ANGLE_RESOLUTION:Float = 1e-6;
   public var tighteningResult(default, null):Null<TighteningResult> = null;
@@ -61,8 +62,18 @@ class ScrewdrivingRunner {
   public function completed():Bool return phase == Done;
   public function recoveryCompleted():Bool return phase == Recovered;
   public function failure():Null<String> return failureMessage;
+  /** Only an interrupted drive retains enough process state to resume in place. */
+  public function canResume():Bool return interruptedDriving && phase == Failed && plan != null && tighteningResult == null;
+  public function resume():Void {
+    if (!canResume()) throw "Screw resume needs an interrupted, unfinished drive";
+    var selected:ScrewPlan = cast plan;
+    motion.resetAfterSafety();
+    outputs.start(false); outputs.reverse(false); outputs.selectProgram(selected.slot); outputs.vacuum(true);
+    interruptedDriving = false; failureMessage = null; elapsed = 0; phase = ResumeSealing;
+  }
   public function run(requested:ScrewPlan):Void {
     if (running() || requested == null) throw "Screw runner needs an idle runner and qualified plan";
+    interruptedDriving = false;
     var entrySearch = entrySearchFactory == null ? null : entrySearchFactory(requested);
     plan = requested; tighteningResult = null; failureMessage = null; elapsed = 0; followDepth = 0;
     this.entrySearch = entrySearch;
@@ -103,6 +114,12 @@ class ScrewdrivingRunner {
         case ToolReceipt:
           if (present() && reading.vacuum) {phase = WorkApproach; motion.move(ScrewPlan.along(selected.entry,-selected.approach),false);}
           else if (elapsed > 2) finishFailure(reading,ScrewdriverContract.NO_SCREW);
+        case ResumeSealing:
+          if (reading.vacuum) {
+            // Restore feed only after the safety-cleared tool confirms its actual seal.
+            motion.move(ScrewPlan.along(driveEntry(selected),followDepth),true);
+            phase = FinalEngage; elapsed = 0;
+          } else if (elapsed > 2) finishFailure(reading,ScrewdriverContract.NO_SCREW);
         case FinalApproach:
           if (motion.completed()) {
             var contact = selected.finalContact;
@@ -294,6 +311,7 @@ class ScrewdrivingRunner {
     return Math.isFinite(reading.speed) && Math.abs(reading.speed)<=STOP_SPEED &&
       (stopAcknowledged==null || stopAcknowledged());
   public function abort():Void {
+    interruptedDriving = phase == Driving && tighteningResult == null;
     outputs.start(false); outputs.reverse(false);
     if (entrySearch != null && entrySearch.running()) entrySearch.cancel();
     motion.abort(); phase = Failed;

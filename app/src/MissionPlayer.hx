@@ -219,7 +219,7 @@ private class MissionWaitSkill implements Skill {
 }
 
 /** Applies a simulation-time deadline to one asynchronous handling or motion skill. */
-private class MissionTimedSkill implements Skill {
+private class MissionTimedSkill implements robotkit.skill.ResumableSkill {
   final inner:Skill;
   final label:String;
   final timeout:Float;
@@ -230,6 +230,8 @@ private class MissionTimedSkill implements Skill {
     this.inner = inner; this.label = label; this.timeout = timeout;
   }
 
+  public function canResume():Bool return (switch lifecycle.status() {case Cancelled:true; case _:false;}) &&
+    Std.isOfType(inner,robotkit.skill.ResumableSkill) && cast(inner,robotkit.skill.ResumableSkill).canResume();
   public function start():Void {
     elapsed = 0.0;
     lifecycle.begin();
@@ -366,6 +368,7 @@ class MissionPlayer implements SessionMember {
   final blowFeeds:Array<SimulatedBlowFeed>;
   var screwArm:Null<Manipulator> = null;
   var screwing:Null<ScrewdrivingRunner> = null;
+  var interruptedScrewSkill:Null<robotkit.skill.ResumableSkill> = null;
   var recordedScrew:Null<ScrewdrivingRunner> = null;
   /** Why the mission stopped, or null while it runs. */
   public var failure(default, null):Null<String> = null;
@@ -811,16 +814,25 @@ class MissionPlayer implements SessionMember {
       var held = heldParts.get(channel), tool = toolKinematics.get(channel);
       if (held != null && tool != null) heldCarriers.set(held.occurrence, robot.model.links[tool.link].id);
     }
+    var objectsByBody = new Map<Int, GripObject>();
+    for (entry in objects) objectsByBody.set(simulation.objectBody(entry.object).rawValue(), entry);
     function carrier(entry:GripObject):Null<String> {
-      var name = StringTools.startsWith(entry.id, "project:") ? entry.id.substr(8) : entry.id;
-      var forced = forcedCarriers == null ? null : forcedCarriers.get(name);
-      if (forced != null) return forced;
-      var confirmed = heldCarriers.get(name);
-      if (confirmed != null) return confirmed;
-      var body = simulation.objectCarrier(entry.object);
-      for (index in 0...robot.model.links.length)
-        if (simulation.linkBody(robotIndex, index) == body) return robot.model.links[index].id;
-      return null;
+      var current:Null<GripObject> = entry;
+      // A fastened housing and its screws follow the plate, including while a planned pickup
+      // forces only the plate's future carrier. Preserve each descendant's own measured geometry.
+      for (_ in 0...(objects.length+1)) {
+        if (current == null) return null;
+        var name = StringTools.startsWith(current.id, "project:") ? current.id.substr(8) : current.id;
+        var forced = forcedCarriers == null ? null : forcedCarriers.get(name);
+        if (forced != null) return forced;
+        var confirmed = heldCarriers.get(name);
+        if (confirmed != null) return confirmed;
+        var body = simulation.objectCarrier(current.object);
+        for (index in 0...robot.model.links.length)
+          if (simulation.linkBody(robotIndex, index) == body) return robot.model.links[index].id;
+        current = objectsByBody.get(body.rawValue());
+      }
+      throw "Collision capture found a cycle in the physical object carrier graph";
     }
     for (other in cellRobots) if (other != robot && other.parts.length > 0) {
       var index = other.parts[0].robotIndex;
@@ -1511,7 +1523,7 @@ class MissionPlayer implements SessionMember {
     registeredWork = new Map<String, RegisteredWorkEvidence>();
     stepIndex = 0;
     completed = 0;
-    screwResults.resize(0); screwRuns.resize(0); screwing = null; recordedScrew = null; screwRun = null; recordedScrewRun = null;
+    screwResults.resize(0); screwRuns.resize(0); screwing = null; interruptedScrewSkill = null; recordedScrew = null; screwRun = null; recordedScrewRun = null;
     failure = null;
     alarmCode = null;
     failedStepIndex = -1;
@@ -1589,7 +1601,11 @@ class MissionPlayer implements SessionMember {
     // A latched mission fault must also abort the active motion or handling
     // plan; otherwise the robot would keep executing while the operator sees
     // a stopped mission.
+    var activeSkill = runner.activeSkill();
     runner.cancel();
+    interruptedScrewSkill = code == MissionAlarmCode.EmergencyStop && mission.steps[stepIndex].kind == "screw" &&
+      Std.isOfType(activeSkill,robotkit.skill.ResumableSkill) && cast(activeSkill,robotkit.skill.ResumableSkill).canResume()
+      ? cast activeSkill : null;
     deenergizeMissionOutputs();
   }
 
@@ -1627,7 +1643,10 @@ class MissionPlayer implements SessionMember {
     // The safety-reset command is asynchronous. Writing an energised controller
     // output in this call can race the runtime while it still reports the stop.
     // Defer the machine reset pulse until a later tick observes a ready robot.
-    recoveryOutputPending = true;
+    // A robot-only assembly cell has no CNC fault-reset wire. Reset a machine only when this
+    // controller actually owns its declared reset output; local robot safety is reset by the caller.
+    recoveryOutputPending = [for (wire in project.signals) if (wire.name == RobotInterfaceChannels.FAULT_RESET &&
+      wire.from.controller == mission.controllerId) wire].length > 0;
     recoveryPulsePending = false;
     recoveryElapsed = 0.0;
     recoveryStep = resume;
@@ -1690,7 +1709,11 @@ class MissionPlayer implements SessionMember {
         recoveryPending = false;
         recoveryOutputPending = false;
         runner = new SkillRunner();
-        clearJointMotions();
+        var continuation = interruptedScrewSkill;
+        interruptedScrewSkill = null;
+        if (continuation != null && continuation.canResume()) {
+          if (runner.start(continuation) != Running) settle();
+        } else clearJointMotions();
         return;
       }
     }
@@ -1710,6 +1733,18 @@ class MissionPlayer implements SessionMember {
     case Succeeded:
       recordScrewResult();
       var completedStep = mission.steps[stepIndex];
+      if (completedStep.kind == "screw" && completedStep.screw != null) switch completedStep.screw {
+        case Required(job):
+          var report = screwRun == null ? null : screwRun.runReport();
+          var result = screwing == null ? null : screwing.tighteningResult;
+          var accepted = report != null ? report.finished && !report.failed && report.installed() != null
+            : result != null && result.outcome == robotkit.tool.ScrewdriverContract.OK;
+          if (!accepted) {
+            failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts', MissionAlarmCode.FasteningFailure);
+            return;
+          }
+        case _: {}
+      }
       if (completedStep.kind == "pick" || completedStep.kind == "place") {
         var channel = handlingToolChannel(completedStep);
         if (completedStep.kind == "pick") {
@@ -2054,7 +2089,7 @@ class MissionPlayer implements SessionMember {
     screwRun = null;
     var job = materia.project.SceneScrewInvocation.job(invocation,mission.steps);
     if (job == null) throw "Screw invocation lost its qualified CAD job";
-    var pass:FasteningPass = switch invocation {case Single(_):SinglePass; case Snug(_,_):SnugPass; case Final(_):FinalPass;};
+    var pass:FasteningPass = switch invocation {case Single(_),Required(_):SinglePass; case Snug(_,_):SnugPass; case Final(_):FinalPass;};
     var stopAtSeat = pass == SnugPass;
     var slot = switch invocation {case Snug(_,slot):slot; case _:job.slot;};
     var prior:Null<FasteningRunReport> = null;
@@ -2187,6 +2222,9 @@ class MissionPlayer implements SessionMember {
     arm = ScrewdriverArmKinematics.atSpindle(robot.model,robot.rootLink,tcp.id,capacity.feedJoint,capacity.spindleJoint,driver.spindlePosition());
     screwArm = arm;
     var work = assemblyParts.get("project:"+job.frame), presenter = job.delivery == Presented ? assemblyParts.get("project:"+job.presenter) : null;
+    var clamped = assemblyParts.get("project:"+job.clamped);
+    var clampedBody = clamped.freeObject ? clamped.freeBody() : null;
+    if (clampedBody != null && clampedBody.motion != nativekit.sim.MotionType.Dynamic) clampedBody = null;
     var registeredFrame = requiresScrewRegistration(job);
     var workPose = () -> {
       if (registeredFrame) {
@@ -2215,8 +2253,10 @@ class MissionPlayer implements SessionMember {
     }
     var finalContact = driver.configure(qualifiedSlot,{program:new TighteningProgram(job.program,stopAtSeat),joint:screwJoint,
       screw:screw.freeBody(),hand:job.hand,fixture:work,retightening:retightening,
+      clamped:clampedBody,
       physicalThread:physicalThread,physicalTightening:physical,
       processClocked:threadEngagement!=null && threadEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
+
       threadLeadMm:job.leadMm,
       physicalThreadMaxForceN:threadEngagement == null ? null : threadEngagement.maximumAxialForceN,
       physicalThreadStiffnessNPerM:threadEngagement == null ? null : threadEngagement.threadStiffnessNPerM,

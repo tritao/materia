@@ -21,6 +21,8 @@ private class PhysicalMember implements SimulationObjectFixture {
   public function new(body:nksim_body) this.body=body;
   public function threadedBody():nksim_body return body;
   public function retain(screw:SimObject,pose:SimPose):Void throw "Physical tightening must not impose a fixture hold";
+  public function retainRigid(screw:SimObject):Void throw "Physical tightening must not impose a fixture hold";
+  public function releaseRigid(screw:SimObject):Void throw "Physical fixture has no retained body";
   public function carries(screw:SimObject):Bool return false;
 }
 

@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-closure-design-tests",
   "sources": [
     "ClosureDesignTests.hx"
   ],

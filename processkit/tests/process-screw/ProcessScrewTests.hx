@@ -31,6 +31,14 @@ private class ProcessMember implements SimulationObjectFixture {
       world.qx,world.qy,world.qz,world.qw));
     retainedPose=world;
   }
+  public function retainRigid(screw:SimObject):Void {
+    if (member.motion!=nativekit.sim.MotionType.Static) throw "Process fixture must be static";
+    retain(screw,session.objectPose(screw));
+  }
+  public function releaseRigid(screw:SimObject):Void {
+    if (!carries(screw)) throw "Process fixture lost its screw";
+    session.releaseObject(screw);retainedPose=null;
+  }
   public function carries(screw:SimObject):Bool return session.objectCarrier(screw)==member.nativeBody();
 }
 

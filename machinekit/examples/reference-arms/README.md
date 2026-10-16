@@ -1,8 +1,16 @@
 # Imported reference arms
 
+Current authority: [independent UR5e/FR5 manufacturer validation](COMMERCIAL-REFERENCE-VALIDATION.md) and the [frozen ZeroErr 5 kg reference](../zeroerr-arm/REFERENCE-RECONCILIATION.md). Geometry experiments and CNC tending are deferred/archived. Older load-screen and FR5-pending statements below are historical.
+
+The active work is the [standalone arm-design baseline](ARM-DESIGN.md).
+CNC tending and cell reconfiguration are deferred; their existing results are
+application-specific historical evidence. The new suite checks commercial
+references before interpreting standalone ZeroErr diagnostics.
+
 Official UR and FAIRINO robot descriptions converted to Materia's existing articulated
-scene format. The source URDF is the authority for transforms, axes, limits and declared
-inertias. There is no ROS runtime or hardware driver dependency.
+scene format. The pinned URDF defines imported transforms, axes, limits and declared
+inertias; manufacturer evidence is checked separately. Those source values are not
+a hardware qualification. There is no ROS runtime or hardware driver dependency.
 
 Run from the repository root:
 
@@ -47,8 +55,39 @@ declaration`; redistribution permission remains unresolved and its assets are no
 
 Visual meshes and source collision meshes are prepared separately. Imported collision
 pieces currently use enclosing 26-DOPs of source collision meshes. These are conservative
-convex approximations, not exact B-rep clearance evidence. Render colors currently use
-the URDF material or a neutral fallback; embedded DAE textures are not reproduced.
+convex approximations, not exact B-rep clearance evidence. Visual material regions
+retain URDF colors (including named materials), or embedded DAE base colors and
+metallic/roughness values. Each region is a fixed visual part; the link's declared
+mass/inertia and source collision pieces are assigned once. Explicit empty
+`collisionHulls` marks the additional pieces as visual-only.
+
+The prepared UR5e has 27 visual pieces, seven physical links, six moving joints,
+and four source colors (including blue and black). FR5's raw URDF declares pale grey. The user-requested
+`fairino5-appearance.json` overrides it with white housings, coral-red annular
+cover trim and a metallic flange, approximating the supplied product photo.
+The profile clips paint boundaries across the existing triangle surfaces in
+link-local coordinates, following the existing polygonal cover rim for the inner paint edge and using
+128-sided clipping for the outer radius. Aluminium covers the entire terminal
+head link up to its existing part seam. All 24 existing cover screw heads (four per
+ring) keep a metallic finish, using screw locations measured from the pinned mesh.
+The screw finish follows whole source triangles rather than adding screw geometry.
+New vertices stay within the original
+triangles; surface area, volume and bounds are preserved. It produces 17 visual pieces while preserving all seven physical
+links, six joints, source mass/inertia and collision shapes. Its basis and hash
+are recorded in the manifest diagnostics; it is not claimed as vendor material
+data. Neither model's current assets contain image textures.
+
+STL visuals reconstruct angle-weighted normals across coincident vertices,
+with a 40-degree crease threshold to keep cap edges and flange steps sharp.
+Paint clipping interpolates these normals, so color boundaries do not create
+shading seams. DAE visual normals are retained instead of overwritten. These
+are visual-only changes: collision meshes, mass/inertia and joint data are
+unchanged. The underlying vendor STL surface is retained; extreme close-up
+silhouettes still have the source tessellation's resolution limit. Sources with embedded image textures are rejected explicitly until UV
+and image import is implemented; they are not silently converted to flat grey.
+Regenerate with `prepare.py ur5e fairino5_v6`, then export with `--cartesian`.
+The app integration check `--commercial-only` verifies colors, mass and playback
+without running the archived cell-comparison cases.
 
 Source mass/inertia is preserved explicitly, including inertial-frame rotation. Exterior
 mesh volume is retained only as geometric metadata; its placeholder density must not be
@@ -74,8 +113,8 @@ promise complete branches or persistent geometric branch labels.
 Initial range verification exported 22 scenes: 14 UR models, seven standard FAIRINO
 models and FR5-WML. All passed 39 source-pose checks each (858 total). FR3-WML and
 FR3-WMS source URDFs reference an undeclared `tool_Link` and are rejected explicitly.
-Five importer tests cover source hash rejection, coordinate conventions, finite input,
-safe mesh paths and generated wire-field mapping. Run them with the preparation venv:
+Importer tests cover source hash rejection, coordinate conventions, finite input,
+safe mesh paths, material regions and generated wire-field mapping. Run them with the preparation venv:
 
 ```sh
 python -m unittest discover -s machinekit/examples/reference-arms -p 'test_*.py'
@@ -329,3 +368,8 @@ for matched original/modified loads, all nine base searches, a numerical-only
 IK control and reproduction commands. `--original-reference` and
 `--unrestricted-modified-reference` use isolated reports and projects; the
 standard three-arm comparison and modified planning restrictions remain intact.
+
+The [original-arm follow-up](../zeroerr-arm/ORIGINAL-REFINEMENT.md) adds
+`--refine-routes`, explicit entry waypoints, paired outfeed IK branch checks,
+configuration-load refresh and a source-bound supplier review. Baseline reports
+are preserved; the four recovered vise transfers use additional planning work.

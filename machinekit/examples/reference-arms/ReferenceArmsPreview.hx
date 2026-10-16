@@ -11,6 +11,12 @@ class ReferenceArmsPreview {
   static final ROOT:String = ReferenceAssetLocation.DIRECTORY + "/";
   static function check(value:Bool, message:String):Void {if (!value) throw message;}
   public static function main():Void {
+    if (Sys.args().indexOf("--slow-preview")>=0) {BrakedReferencePreview.slowMove();return;}
+    if (Sys.args().indexOf("--braked-preview")>=0) {BrakedReferencePreview.run();return;}
+    if (Sys.args().indexOf("--passive-dynamics")>=0) {PassiveDynamicsReview.run();return;}
+    if (Sys.args().indexOf("--manufacturer-checks")>=0) {CommercialManufacturerChecks.run();return;}
+    if (Sys.args().indexOf("--frozen-control")>=0) {FrozenReferenceControl.run();return;}
+    if (Sys.args().indexOf("--arm-design")>=0) {ArmDesignReview.run();return;}
     if (Sys.args().indexOf("--original-review")>=0) {OriginalArmReview.run();return;}
     if (Sys.args().indexOf("--registration-previews")>=0) {CellRegistration.previews();return;}
     if (Sys.args().indexOf("--registration-properties")>=0) {CellRegistration.properties();return;}
@@ -29,6 +35,12 @@ class ReferenceArmsPreview {
       sys.io.File.saveBytes(ROOT+id+"/"+id+".mtrg",bytes);
       var scene = SceneArtifact.decode(bytes);
       var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,AssemblyPhysicalPartView.fromSceneArtifact(scene));
+      var expectedMass=0.001,expectedCollisions=0;
+      for(link in source.manifest.links) if(link.visuals.length>0) {expectedMass+=(cast link.massKg:Float);expectedCollisions+=link.collisions.length;}
+      var mass=0.0,collisions=0;for(link in converted.model.links) {mass+=link.mass;collisions+=link.collisionShapes.length;}
+      check(converted.model.links.length==7,"Visual materials must retain seven physical links");
+      check(Math.abs(mass-expectedMass)<1e-8,"Visual materials must not duplicate mass");
+      check(collisions==expectedCollisions,"Visual materials must retain source collision pieces exactly once");
       var planningWindows:Array<String> = [];
       for (joint in converted.model.joints) if (joint.type == robotkit.model.JointType.Continuous) {
         // Analytic turn enumeration needs a finite study window. The saved source

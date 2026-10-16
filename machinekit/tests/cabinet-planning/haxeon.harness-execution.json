@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-harness-execution-tests",
   "sources": [
     "HarnessExecutionTests.hx"
   ],

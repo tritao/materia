@@ -40,6 +40,14 @@ private class CabinetThreadMember implements SimulationObjectFixture {
     owner.h.space.session.holdObject(screw,member.nativeBody(),ScrewScenePlan.pose(relative));
     retainedRelative=relative;
   }
+  public function retainRigid(screw:SimObject):Void {
+    if (member.motion!=MotionType.Static) throw "Cabinet contact fixtures must be static";
+    retain(screw,owner.h.space.session.objectPose(screw));
+  }
+  public function releaseRigid(screw:SimObject):Void {
+    if (!carries(screw)) throw "Cabinet fixture does not carry this screw";
+    owner.h.space.session.releaseObject(screw);retainedRelative=null;
+  }
   public function carries(screw:SimObject):Bool return owner.h.space.session.objectCarrier(screw)==member.nativeBody();
 }
 

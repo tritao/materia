@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-closure-preflight-tests",
   "sources": [
     "CabinetClosurePreflightTests.hx",
     "CabinetContinuousTests.hx"

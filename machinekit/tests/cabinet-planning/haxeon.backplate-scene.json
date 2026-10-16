@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-backplate-scene-tests",
   "sources": [
     "BackplateSceneTests.hx"
   ],

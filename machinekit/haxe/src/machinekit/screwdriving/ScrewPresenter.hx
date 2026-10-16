@@ -12,8 +12,8 @@ import materia.assembly.AssemblyFrames;
 class ScrewPresenter extends MachineAssembly {
 	public final screw:SocketHeadCapScrew;
 
-	/** Without an escapement this is a hand-loaded, unactuated single nest. */
-	public function new(screw:SocketHeadCapScrew, withEscapement:Bool = true) {
+	/** Hand-loaded nests may omit the escapement; fieldHead keeps main's argument position. */
+	public function new(screw:SocketHeadCapScrew, fieldHead:Bool = false, withEscapement:Bool = true) {
 		super(); this.screw = screw;
 		addComponent("nest", new PresenterNest(screw));
 		if (withEscapement) {
@@ -26,6 +26,12 @@ class ScrewPresenter extends MachineAssembly {
 		addMate("presented-screw", "fixed", "nest", "seat", "screw", "head");
 		exposeConnector("mount", "nest", "mount"); exposeConnector("pick", "screw", "head");
 		addPresence("part-present", "nest/sense", screw.spec.headHeight + 2);
+		if (fieldHead) {
+			addComponent("part-present", new machinekit.control.DigitalSensor("presence"),
+				AssemblyFrames.translation(35, 0, screw.length+5));
+			exposePort("presence", "part-present", "signal");
+		}
+
 	}
 }
 private class PresenterNest extends MachineComponent {

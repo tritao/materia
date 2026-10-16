@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-backplate-perception-tests",
   "sources": [
     "BackplatePerceptionTests.hx"
   ],

@@ -75,7 +75,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
   function addPresenter(id:String,y:Float,input:String):ScrewPresenter
     return addPresenterAt(id,AssemblyFrames.translation(250,y,CabinetPlacementCell.TABLE_Z),input);
   function addPresenterAt(id:String,pose:materia.assembly.AssemblyRecord.AssemblyFrame,input:String):ScrewPresenter {
-    var result=new ScrewPresenter(screw,false);
+    var result=new ScrewPresenter(screw,false,false);
     result.addComponent("part-present",new machinekit.control.DigitalSensor("presence"));
     result.addMemberConnector("nest","sensor-head",Solids.axial(32,0,screw.length+5));
     result.addMate("presence-mount","fixed","nest","sensor-head","part-present","mount");

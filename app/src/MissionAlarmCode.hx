@@ -12,7 +12,8 @@ enum abstract MissionAlarmCode(Int) from Int to Int {
   var RecoveryTimeout = 2008;
   var MotionFailure = 2009;
   var ViseFailure = 2010;
-  var ContactOverload = 2011;
-  var ContactFeedbackFailure = 2012;
-  var SeatingFailure = 2013;
+  var FasteningFailure = 2011;
+  var ContactOverload = 2012;
+  var ContactFeedbackFailure = 2013;
+  var SeatingFailure = 2014;
 }

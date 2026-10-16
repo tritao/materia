@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-closure-scene-tests",
   "sources": [
     "ClosureSceneTests.hx"
   ],

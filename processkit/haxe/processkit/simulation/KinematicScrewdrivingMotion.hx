@@ -48,5 +48,6 @@ class KinematicScrewdrivingMotion implements ScrewdrivingMotion {
   public function synchronize():Void {if (fault!=null) throw fault;target=null;}
   public function stop():Void target=null;
   public function stopped():Bool return completed();
+  public function resetAfterSafety():Void {target=null;fault=null;}
   public function abort():Void {target=null;if (fault==null) fault="Planning motion aborted";}
 }

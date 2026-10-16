@@ -19,7 +19,7 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
+  "outputDir": "build/cabinet-terminal-presentation-tests",
   "sources": [
     "TerminalPresentationTests.hx"
   ],
