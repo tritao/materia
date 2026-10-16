@@ -1290,11 +1290,15 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   by `82f160194`; both corrected P1 replay results above include the moved-patch model.
   The latest sheet-snapshot presentation change is checked separately through the normal
   background preview lifecycle. Complete P2/P3 programs use current configured-step wiring.
-- Current-wiring P4 regeneration against stronger support checks now finishes with exit 0,
-  producing a 6,913,886-byte artifact with four bends and three table regrips. The artifact
-  is preserved as `p4-ack-winding.scene`; its current physical replay is running. It
-  predates the new opening guard, so opening clearance still needs validation. Evidence:
-  `p4-ack-winding-generator-run.json`, `physical-p4-current.log`.
+- Current-wiring P4 generation against stronger support checks finishes with exit 0,
+  producing `p4-ack-winding.scene` (6,913,886 bytes). Its physical replay completes
+  three bends and all three table regrips, then fails step 13 at 198.79 s: the final
+  press-entry transfer exhausts 5,000 route-search iterations. Its direct midpoint
+  intersects arm/joint2 and arm/joint4 (6.19 mm penetration, 5 mm required clearance).
+  The fourth bend, outfeed and final acceptance are unverified. The artifact also
+  predates the opening guard. Test the final return route offline, including its
+  actual machine state and carried stock, before another complete physical replay.
+  Evidence: `p4-ack-winding-generator-run.json`, `p4-current-physical-run.json`.
 - Full carried-stock path certification remains open alongside robot/fixture certificates.
   No partial physical checkpoint establishes SM14 acceptance.
 - Relative collision bounds reduced one observed transfer search from 23.06 to 3.89 wall
@@ -1306,7 +1310,7 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   uncommitted work and reconcile only in the sheet-metal worktree.
 
 Immediate execution order: diagnose and correct P2's release/withdrawal contact; finish
-current P4 generation and replay it; finish carried-stock certification and final P1/clamp
+P4's final return route and replay it; finish carried-stock certification and final frozen-source
 regressions. Preserve the passing P3 physical result and rerun affected paths after new changes. Instrument
 preview preparation and physics alongside that diagnosis, finish background preparation/reuse
 and forming throughput, validate the real-time desktop contract, run the continuous batch, then
@@ -4428,3 +4432,27 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   headless lifecycle/presentation evidence; rendered full-cycle FPS, latency and 1×
   throughput are unverified. P1 and clamp physical replays both pass after `82f160194`;
   P4 remains active after two bends and two table regrips.
+
+- SM14 rotated-prism clipping correction (2026-10-16): probing non-cardinal P2 grips
+  exposes `sheet.invalid-outline` from a clipped edge shorter than the outline's
+  representable line length. A maintained skew-prism regression also proves the old
+  fixed-area hull turn tolerance can remove a real tiny corner. Projection now retains
+  positive hull turns and merges unrepresentable bevels outwards using neighboring
+  supporting lines, checking enclosure; ill-conditioned intersections use a containing
+  box rather than declaring the material absent. Collision margins are unchanged.
+  All 1,870 press-contact assertions pass, including containment of the clipped corners.
+  P1-P5 sequence checks pass. A controlled build using the old source first reproduces
+  the regression, then emits exactly the same five reference programs and timing rows
+  as the corrected build. Evidence: `short-bevel-before-tests.log` (exit 1),
+  `short-bevel-enclosure-tests.log`, `short-bevel-controlled-baseline-tests.log`,
+  `short-bevel-sequences-tests.log` and `short-bevel-verification.json` (all verified).
+- P2 candidate investigation remains negative: 600 diagonal grips and 1,200 shallow-angle
+  grips at its second setup now complete their geometry checks, but none passes the full
+  stroke/opening policy. Fourteen shallow-angle candidates include opening rejections.
+  The production candidate set is unchanged. Evidence: `diagonal-grip-fixed-tests.log`,
+  `shallow-grip-tests.log`. P4's physical run terminates at its final transfer after
+  three released bends (+90.03532°, -90.02534°, -90.00181°) and three regrips. A short
+  profile at that transfer is dominated by CollisionKit pair traversal/margin lookup;
+  it does not establish a deadlock or justify a larger search budget. Evidence:
+  `p4-third-regrip-transfer-perf-report.txt`. An offline return-via-ready check is in
+  progress and does not yet certify the carried-stock route or final bend.

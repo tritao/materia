@@ -100,6 +100,21 @@ class PressContactChecks {
 		check(section != null && Math.abs(section.area()-2)<1e-8,"Prism projection is clipped to the actual tool bed interval");
 		check(section != null && !query.overlap(section,rect(9,0.4,0.1,0.1)),"Clipped projection does not fill distant unoccupied material");
 		check(PressPrismSection.of(rod,10,11) == null,"Bed endpoint contact has no positive extrusion overlap");
+		var skew = new ConvexPrism("clipped-short-bevel",[new Vector(0,0,0),new Vector(1,1,0),
+			new Vector(2,1,1),new Vector(1,0,1)],new Vector(1,-1,-1));
+		for (epsilon in [1e-7,5e-10]) {
+			var clipped = PressPrismSection.of(skew,2-epsilon,3);
+			check(clipped != null && Math.abs(clipped.area()-1.5)<1e-6,"A clipped corner with a short bevel retains its section");
+			if (clipped == null) throw "Missing short-bevel section";
+			for (point in [new Point2(1,1),new Point2(1-epsilon,1),new Point2(1,1-epsilon),
+				new Point2(0,-1),new Point2(-epsilon,-1),new Point2(epsilon,-1+epsilon),
+				new Point2(-1,0),new Point2(-1,-epsilon),new Point2(-1+epsilon,epsilon)])
+				for (edge in clipped.loops()[0]) {
+					var dx=edge.end.x-edge.start.x,dy=edge.end.y-edge.start.y;
+					check((dx*(point.y-edge.start.y)-dy*(point.x-edge.start.x))/edge.length()>=-1e-12,
+						"Short-bevel cleanup conservatively contains every clipped corner");
+				}
+		}
 
 		var press = new PressBrake(true,null,null,30), geometry = PressGeometry.of(press), station = press.toolLayout.stations()[0];
 		var tooling = station.processTooling(), physical = geometry.station(station.id), contactQuery = new PressContactQuery();
