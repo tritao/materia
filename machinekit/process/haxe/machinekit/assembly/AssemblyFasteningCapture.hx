@@ -21,6 +21,8 @@ class AssemblyFasteningCapture {
   final generation:Int;
   final check:AssemblyCheck;
   public final operationId:String;
+  public final fastenerId:String;
+  public final requiresMeasuredStart:Bool;
   var drive:Null<FasteningEvidence> = null;
   var retention:Null<FasteningRetentionEvidence> = null;
   var start:Null<ScrewStartObservation> = null;
@@ -38,9 +40,25 @@ class AssemblyFasteningCapture {
     var checks=[for (item in ready[0].checks) if (item.id==checkId) item];
     if (checks.length!=1) throw "Fastening capture needs an identified recipe check";
     check=checks[0];
+    fastenerId=check.subject;requiresMeasuredStart=check.fasteningLeadInM!=null;
     if (check.kind!="fastener" || check.fasteningPolicy==null || check.fasteningTorqueSource==null ||
         (check.fasteningScope==Installed && check.fasteningRetention==null))
       throw "Fastening capture needs authored joint, torque and withdrawal qualifications";
+  }
+
+  /** Invalidates this capture without commanding its tool owner. Reset and
+   * observation-transport faults cannot leave a reusable accepted capture.
+   */
+  public function refuse(reason:String,?sample:FasteningRetentionAcquisition):FasteningPhase {
+    if (failure!=null) return Failed;
+    if (reason==null || StringTools.trim(reason).length==0) throw "Capture refusal needs a reason";
+    if (sample!=null && sample.acquisition!=null && sample.acquisition.observation!=null) {
+      var acquired=drive;
+      if (acquired!=null && acquired.phase==Complete && sample.withdrawal!=null)
+        rejectingWithdrawal=FasteningRetentionEvidence.copy(sample);
+      else rejectingDrive=FasteningEvidence.copy(sample.acquisition);
+    }
+    refusal=reason;return Failed;
   }
 
   function get_phase():FasteningPhase {

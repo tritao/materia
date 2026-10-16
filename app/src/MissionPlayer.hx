@@ -15,6 +15,8 @@ import motionkit.planner.RrtConnect;
 import app.SimulatedTools.GripObject;
 import cadkit.modeling.AssemblyState;
 import haxe.Int64;
+import machinekit.assembly.AssemblyFasteningCapture;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -356,6 +358,7 @@ class MissionPlayer implements SessionMember {
   /** Measured results from the named fastenings, including a failed pickup. */
   public final screwResults:Array<TighteningResult> = [];
   public final screwRuns:Array<FasteningRunReport> = [];
+  final assemblyFastenings:Array<{run:AssemblyRun,operationId:String,checkId:String,observer:AssemblyFasteningObserver,id:Int}> = [];
   var screwRun:Null<FasteningExecution> = null;
   var recordedScrewRun:Null<FasteningExecution> = null;
   final screwdrivers:Array<SimulatedScrewdriver>;
@@ -1485,6 +1488,7 @@ class MissionPlayer implements SessionMember {
 
   /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   public function beforeReset():Void {
+    closeAssemblyFastenings();
     runner.cancel();
     if (energyRunner != null) energyRunner.cancel();
     var power = energyPower;
@@ -1496,6 +1500,7 @@ class MissionPlayer implements SessionMember {
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
+    closeAssemblyFastenings();
     verifiedPlacements.clear();
     contactGuards.clear();
     contactSeats.clear();
@@ -1984,6 +1989,59 @@ class MissionPlayer implements SessionMember {
     if (result == null) return;
     screwResults.push({fastening:result.fastening,torqueNm:result.torqueNm,angle:result.angle,outcome:result.outcome});
     recordedScrew = active;
+  }
+
+  /** Bind product acceptance before this screw starts. The physical tool owner
+   * remains unchanged; completion of the product operation is explicit on the
+   * returned capture and still requires every other recipe check.
+   */
+  public function captureAssemblyFastening(run:AssemblyRun,operationId:String,checkId:String,targetStep:Int):AssemblyFasteningCapture {
+    if (run==null || run.mode!="simulation") throw "A simulated mission needs a simulation-domain assembly run";
+    if (mission.loop==true || finished || targetStep<stepIndex || targetStep<0 || targetStep>=mission.steps.length)
+      throw "Assembly fastening needs a pending step in a non-looping mission";
+    var step=mission.steps[targetStep],engagement=mission.screwEngagement;
+    if (step.kind!="screw" || step.screw==null || engagement==null ||
+        engagement.mode!=materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening)
+      throw "Acquired assembly fastening needs a physical-tightening screw step";
+    var job=materia.project.SceneScrewInvocation.job(step.screw,mission.steps);
+    if (job==null || job.physicalTightening==null || job.recovery!=null)
+      throw "Assembly fastening needs a qualified physical screw job";
+    switch step.screw {case Single(_): {} case _: throw "Physical assembly capture needs a single-pass fastening";}
+    for (entry in assemblyFastenings) if (entry.run==run && entry.operationId==operationId && entry.checkId==checkId)
+      throw "Assembly fastening check already has a live observer";
+    var capture=new AssemblyFasteningCapture(run,operationId,checkId);
+    if (capture.fastenerId!=job.screw) throw "Assembly recipe and mission identify different fasteners";
+    var tools=[for (tool in ownTools) if (tool.kind=="screwdriver") tool];
+    if (tools.length!=1 || tools[0].sensor==null) throw "Assembly fastening lost its identified screwdriver";
+    var tool=tools[0];
+    var owners=[for (driver in screwdrivers) if (driver.runtime==robot.runtime && driver.sensorId==tool.sensor &&
+      driver.channels.start==tool.channel) driver];
+    if (owners.length!=1) throw "Assembly fastening needs one mounted physical tool owner";
+    var owner=owners[0],started=owner.physicalStart();
+    if (started!=null && started.fastenerId==job.screw) throw "Assembly fastening capture must bind before the first drive acquisition";
+    var observer=new AssemblyFasteningObserver(capture,() -> owner.physicalWithdrawalAcquisition(),() -> owner.physicalStart(),
+      () -> {return {sequence:Int64.toStr(simulation.stepIndex()),timeSeconds:simulation.simulationTime()};});
+    var id=simulation.addStepObserver(observer);
+    assemblyFastenings.push({run:run,operationId:operationId,checkId:checkId,observer:observer,id:id});
+    return capture;
+  }
+
+  public function releaseAssemblyFastening(capture:AssemblyFasteningCapture):Void {
+    for (index in 0...assemblyFastenings.length) {
+      var entry=assemblyFastenings[index];
+      if (entry.observer.capture==capture) {
+        simulation.removeStepObserver(entry.id);entry.observer.close("Assembly fastening observer released");
+        assemblyFastenings.splice(index,1);return;
+      }
+    }
+    throw "Assembly fastening capture is not registered on this mission";
+  }
+
+  function closeAssemblyFastenings():Void {
+    for (entry in assemblyFastenings) {
+      simulation.removeStepObserver(entry.id);entry.observer.close("Assembly simulation session reset or replaced");
+    }
+    assemblyFastenings.resize(0);
   }
 
   static function livePart(part:SimulationAssemblyPart):Transform3 {

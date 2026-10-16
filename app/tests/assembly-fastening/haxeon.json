@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "package": {"name": "assembly-fastening-application-tests"},
+  "entry": "AssemblyFasteningTests",
+  "sourceRoots": ["."],
+  "dependencies": {
+    "app": {"path": "../.."},
+    "machinekit-cabinet-assembly-example": {"path": "../../../machinekit/examples/cabinet-assembly"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}

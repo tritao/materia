@@ -26,6 +26,7 @@
 		{ "path": "processkit/tests/moonraker/haxeon.json", "name": "processkit-moonraker" },
 		{ "path": "projectkit/tests/haxeon.json", "name": "projectkit" },
 		{ "path": "app/tests/simulation-profile/haxeon.json", "name": "simulation-profile", "tags": ["cadkit", "mujoco"], "cache": false },
+		{ "path": "app/tests/assembly-fastening/haxeon.json", "name": "assembly-fastening", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "robotkit/core/tests/haxeon.json", "name": "robotkit-core" },
 		{ "path": "robotkit/tests/haxeon.json", "name": "robotkit" },
 		{ "path": "robotkit/tests/integration/haxeon.json", "name": "robotkit-integration", "tags": ["peer"], "cache": false },
