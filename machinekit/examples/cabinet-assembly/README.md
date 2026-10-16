@@ -846,5 +846,8 @@ original schema and native bundle.
 The saved profile optionally accepts `jacobian: "auto"`, `"dense"` or `"sparse"`.
 The physical diagnostic CLI accepts the same optional fourth argument after
 report path, NoSlip iterations and timestep. This selects matrix representation;
-it does not replace NoSlip precision or qualify the cabinet joint. Sparse-mode
-full-cell performance and acceptance remain under evaluation.
+it does not replace NoSlip precision or qualify the cabinet joint. The measured
+sparse startup path is about 2.15 times slower than automatic storage and is
+not adopted for this cabinet. See `SCREWDRIVER_INTEGRATION.md` for the isolated
+factorized NoSlip experiment, its strict comparison discrepancy and the
+remaining full-cell qualification gates.
