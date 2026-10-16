@@ -4221,3 +4221,20 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   Evidence: `p2-registration-owned-run.json`, `p3-registration-owned-run.json`,
   `registration-owned-replay-build.json`. Current P4 generation and normal/clamp P1
   artifact regeneration run in memory-limited scopes; these are not physical acceptance.
+
+- SM14 native body-pair pruning (2026-10-16): the MuJoCo backend now mirrors its
+  existing non-dynamic/non-dynamic contact rejection in aggregate body masks before
+  geometry BVH traversal. Geom layers/masks, explicit contacts, proximity reporting,
+  timestep, substeps and solver settings remain unchanged. Masks are refreshed after
+  model construction and motion-type changes; held free bodies retain their ability
+  to contact dynamic/static objects when released. Unmarked/flex models retain the
+  normal policy. Both maintained native MuJoCo/session executables pass with the
+  isolated candidate; a freshly compiled full MuJoCo test executable also passes
+  against both normal and candidate libraries, including new non-default layer bits
+  proving permitted contacts rest and disabled contacts fall through. The four-platform
+  ABI audit passes. Diagnostic interleaved P2 runs advance 15.01 simulated seconds in
+  47.90/46.68 s normally versus 41.38/43.27 s with body pruning (10.5% lower mean wall
+  time). Concurrent cell replays/generation are uncontrolled: this is not a real-time
+  acceptance benchmark, and does not cover full forming throughput. Evidence:
+  `body-mask-comparison.json`, `mujoco-body-mask-regressions.json`,
+  `mujoco-coarse-current-tests.json`, `mujoco-body-mask-abi.log`.

@@ -348,6 +348,46 @@ void kinematic_scene_state_drives_mujoco() {
     nkscene_scene_destroy(scene);
 }
 
+// Body-level pruning must retain the caller's geom masks, including non-default bits.
+void body_prefilter_preserves_contact_layers() {
+    for (const bool allowed : {false, true}) {
+        nkscene_scene scene = 0;
+        assert(nkscene_scene_create(&scene) == NKS_OK);
+        nksim_world_desc world_desc{};
+        world_desc.struct_size = sizeof(world_desc);
+        world_desc.scene = scene;
+        world_desc.fixed_timestep = 0.005;
+        world_desc.physics_substeps = 2;
+        world_desc.gravity[2] = -9.81;
+        nksim_world world = 0;
+        assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+        const auto shape = make_box(world);
+        nksim_body_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.node = make_node_xyz(scene, 0, 0, 0);
+        desc.shape = shape;
+        desc.motion_type = NKSIM_MOTION_STATIC;
+        desc.collision_layer = 4;
+        desc.collision_mask = 8;
+        nksim_body floor = 0, falling = 0;
+        assert(nksim_body_create(world, &desc, &floor) == NKSIM_OK);
+        desc.node = make_node_xyz(scene, 0, 0, 1);
+        desc.motion_type = NKSIM_MOTION_DYNAMIC;
+        desc.mass = 1;
+        desc.collision_layer = allowed ? 8 : 16;
+        desc.collision_mask = allowed ? 4 : 16;
+        assert(nksim_body_create(world, &desc, &falling) == NKSIM_OK);
+        step_world(world, 200);
+        nksim_body_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_body_get_state(world, falling, &state) == NKSIM_OK);
+        if (allowed) assert(std::abs(state.position[2] - 0.2) < 0.01);
+        else assert(state.position[2] < -1);
+        nksim_world_destroy(world);
+        nkscene_scene_destroy(scene);
+    }
+}
+
 void plane_shape_stops_dynamic_body() {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
@@ -3351,6 +3391,7 @@ int main() {
     prismatic_joint_uses_mujoco_velocity_control();
     fixed_joint_rebuilds_and_can_be_removed();
     kinematic_scene_state_drives_mujoco();
+    body_prefilter_preserves_contact_layers();
     plane_shape_stops_dynamic_body();
     cylinder_rests_on_its_flat_end();
     mujoco_replay_is_deterministic();

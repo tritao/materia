@@ -669,6 +669,7 @@ public:
         record.desc.motion_type = motion_type;
         if (motion_type != NKSIM_MOTION_KINEMATIC) record.carrier.clear();
         mark_geoms(id);
+        update_body_collision_masks();
         return NKSIM_OK;
     }
 
@@ -680,6 +681,22 @@ public:
         refresh_derived();
         child->second.carrier.bind(relation, actual_body_state(id), actual_body_state(relation.carrier));
         return NKSIM_OK;
+    }
+
+    // Coarse body masks implement the same non-dynamic-pair rejection as
+    // contact_filter before MuJoCo descends into each pair's geometry BVHs.
+    // Original caller masks stay on the geoms and are checked by that filter.
+    void update_body_collision_masks() {
+        if (!model || model->nflex || model->nuser_geom < kGeomUser) return;
+        for (int geom = 0; geom < model->ngeom; ++geom)
+            if (model->geom_user[kGeomUser * geom] != kGeomMarker) return;
+        std::fill_n(model->body_contype, model->nbody, 0);
+        std::fill_n(model->body_conaffinity, model->nbody, 0);
+        for (int geom = 0; geom < model->ngeom; ++geom) {
+            const int body = model->geom_bodyid[geom];
+            model->body_contype[body] |= model->geom_user[kGeomUser * geom + 1] != 0.0 ? 1 : 0;
+            model->body_conaffinity[body] = 1;
+        }
     }
 
     /** Tells the contact filter whether a body's geoms belong to a body that is, or can become, dynamic. */
@@ -1647,6 +1664,7 @@ private:
             }
         }
         for (const auto body_id : body_order) mark_geoms(body_id);
+        update_body_collision_masks();
         proximity_candidates.clear();
         for (int first = 0; first < model->ngeom; ++first) {
             const auto first_owner = geom_owner.find(first);
