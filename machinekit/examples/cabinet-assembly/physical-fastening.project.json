@@ -1,0 +1,21 @@
+{
+  "format": "materia.project",
+  "version": 1,
+  "name": "Cabinet controller physical tightening reference",
+  "dynamicParts": [
+    "work/controller-screw1",
+    "work/controller"
+  ],
+  "defaultEntrypoint": "fastening",
+  "build": {
+    "system": "haxeon",
+    "manifest": "haxeon.json"
+  },
+  "entrypoints": {
+    "fastening": {
+      "kind": "cad-preview",
+      "module": "CabinetScrewdrivingCell",
+      "function": "physicalPreview"
+    }
+  }
+}

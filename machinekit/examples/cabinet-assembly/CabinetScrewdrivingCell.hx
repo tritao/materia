@@ -54,13 +54,14 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     connectPorts("presenter-presence","presenter/part-present","signal","robotController","input1");
   }
 
-  public static function scene():SceneArtifact.SceneArtifactData {
+  public static function scene(fullPhysical:Bool=false):SceneArtifact.SceneArtifactData {
     var cell=new CabinetScrewdrivingCell();
     // Explicit reference qualification for this simulated process model. Actual
     // cabinet joint limits remain absent from the product assembly recipe.
     var policies:Map<String,machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
-    policies.set("controller-screw1",{minimumDiameters:null,angleWindow:{minimum:0.2,maximum:1.0},
-      torqueTarget:{torqueNm:2.15,source:"simulation-reference:cabinet-controller/M3"}});
+    policies.set("controller-screw1",{minimumDiameters:null,angleWindow:{minimum:fullPhysical ? 0.0 : 0.2,maximum:1.0},
+      torqueTarget:{torqueNm:fullPhysical ? 0.012 : 2.15,
+        source:fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : "simulation-reference:cabinet-controller/M3"}});
     var found=machinekit.screwdriving.Fastenings.find(cell.work,policies).require();
     var candidates=[for (connection in found) if (connection.screw.member == "controller-screw1") connection];
     if (candidates.length != 1) throw "Controller screw sequence needs one named connection";
@@ -90,17 +91,38 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     var connection=candidates[0];
     var job=ScrewdrivingScene.fromFastening(cell.work,connection,"work/",scene,
       "presenter/nest","presenter/screw","presenter/part-present",1,
-      {runDownSpeed:20,finalSpeed:1,runDownTorqueLimit:0.2,finalTorqueLimit:2.15*1.3,
+      {runDownSpeed:fullPhysical ? 8 : 20,finalSpeed:1,runDownTorqueLimit:fullPhysical ? 0.003 : 0.2,
+        finalTorqueLimit:fullPhysical ? 0.02 : 2.15*1.3,
         maximumRunDownAngle:160,minimumStroke:2,maximumStroke:18},
       // Synthetic joint response: the 2.15 Nm catalog demonstration target is
       // reached 0.7 rad after snug, inside the declared reference window.
       // Neither the catalog maximum nor this stiffness qualifies a cabinet joint.
-      {leadInMm:0.5,maximumAxisAngle:0.1,prevailingTorque:0.05,stiffnessNmPerRad:3,stripTorque:2.15*1.5});
+      {leadInMm:0.5,maximumAxisAngle:0.1,prevailingTorque:fullPhysical ? 0.0002 : 0.05,
+        stiffnessNmPerRad:3,stripTorque:fullPhysical ? 0.025 : 2.15*1.5});
+    if (fullPhysical) job.physicalTightening={effectiveFrictionRadiusM:0.0003,spindleVelocityDampingNmPerRadps:0.02,
+      depthToleranceM:0.0001,leadToleranceM:0.00005,torqueToleranceNm:0.002,maximumRundownTorqueNm:0.006,
+      minimumClampN:10,maximumClampN:200,stableSeconds:0.2,timeoutSeconds:60,maximumSampleAgeSeconds:0.02,
+      restAngularSpeedRadps:0.01,restAxialSpeedMps:1e-6,reverseToleranceRad:0.02};
+    if (fullPhysical) {
+      var motion=scene.machineMotion;
+      if (motion==null) {motion={belts:[]};scene.machineMotion=motion;}
+      // Explicit assumed hard-contact reference, independent of actuator type.
+      // These values are not supplier calibration of the cabinet joint.
+      motion.contacts=[for (id in [job.screw,job.clamped,"work/controller-support1","work/controller-support2"])
+        {occurrence:id,surface:{friction:[0.15,0.0,0.0],frictionDimensions:3,contactTimeConstant:0.0005,
+          contactDampingRatio:1.0,filter:materia.project.SceneContactFilter.Layers}}];
+    }
     ScrewdrivingScene.stage(scene,[{body:job.screw,template:"presenter/screw",like:job.screw}]);
+    if (fullPhysical) {
+      machinekit.assembly.AssemblyStaging.freeAtCurrentPose(scene,[job.clamped]);
+      scene.project={dynamicParts:[job.screw,job.clamped],motions:[]};
+    }
     scene.missions=[{controllerId:"robotController",steps:[{kind:"screw",screw:materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}],
-      screwEngagement:{mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
+      screwEngagement:{mode:fullPhysical ? materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening :
+        materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
         maximumAxialForceN:200,threadStiffnessNPerM:1e7}}];
     return scene;
   }
+  public static function physicalPreview():Bytes return SceneArtifact.encode(scene(true));
   public static function preview():Bytes return SceneArtifact.encode(scene());
 }

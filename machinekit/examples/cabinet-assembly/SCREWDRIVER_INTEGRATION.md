@@ -437,3 +437,32 @@ contacts or changing acceptance limits. This permits initialization but does
 not yet establish whole-cell speed or physical acceptance. Its solver settings
 are currently harness inputs; portable scene-level solver configuration remains
 a reproducibility/integration task before claiming editor equivalence.
+
+## Opt-in cabinet physical evaluation
+
+`physical-fastening.project.json` stages the controller and selected screw as
+independent dynamic occurrences, preserving their CAD poses, and explicitly
+authors assumed contact response on the participating parts. The controller
+starts seated and the supports start fitted; neither is installed by this cell.
+
+`machinekit/tests/cabinet-screwdriving/haxeon.physical.json` evaluates the actual
+shared-tool sequence. Its executable accepts an output path followed by an
+optional NoSlip iteration count (default 8; zero is an explicit comparison).
+It records measured-start binding, independent evidence replay and a separate
+post-withdrawal clamp/rest interval. These withdrawal assertions remain an
+evaluation harness; a reusable recipe-level withdrawal gate is still required.
+The unqualified full-cell evaluation is not registered in the default workspace
+suite. Do not credit cabinet assembly from its configuration or from component
+regressions.
+
+Initial full-cell performance diagnostics with the same geometry, 2 ms ticks,
+eight substeps and 128 MiB constraint arena measured 0.564 simulated seconds in
+80.847 wall seconds with NoSlip 8, at approximately 670 contacts. The NoSlip 0
+comparison progressed substantially faster through pickup; its complete physical
+acceptance result remains pending. Both initial diagnostic runs were deliberately
+terminated for instrumentation/performance comparison and establish no accepted
+fastening. The comparison preserves all geometric and acceptance limits.
+
+Evidence for scene validation, component checks, staging, the passing legacy
+sequence and these diagnostic runs is archived with SHA-256 hashes under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/physical-scene-staging-20261016`.

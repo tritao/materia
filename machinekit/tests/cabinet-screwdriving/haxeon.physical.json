@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "package": {
+    "name": "cabinet-physical-screwdriving-tests"
+  },
+  "entry": "CabinetPhysicalScrewdrivingTests",
+  "sources": [
+    "CabinetScrewdrivingTests.hx",
+    "CabinetScrewToolChecks.hx",
+    "CabinetPhysicalScrewdrivingTests.hx",
+    "AssemblyStagingChecks.hx"
+  ],
+  "scopeSourceRoots": false,
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "app": {
+      "path": "../../../app"
+    },
+    "machinekit-cabinet-assembly-example": {
+      "path": "../../examples/cabinet-assembly"
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}

@@ -10,18 +10,22 @@ import sys.FileSystem;
 import haxe.Json;
 
 /** Actual shared-runner operation on the cabinet's named controller joint.
- * Process-model torque is recorded as such; no retained-clamp evidence is invented.
+ * Reference modeled tightening and opt-in full physical tightening share the
+ * actual tool sequence. Evidence retains its source and qualification scope.
  */
 class CabinetScrewdrivingTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void {
-    var args=Sys.args(),path=args.length == 0 ? "build/evaluation.json" : args[0];
+    var args=Sys.args();run(args.length==0 ? "build/evaluation.json" : args[0],false);
+  }
+  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8):Void {
+    if (noSlipIterations<0 || noSlipIterations>64) throw "NoSlip comparison iterations must be between zero and 64";
     if (FileSystem.exists(path)) FileSystem.deleteFile(path);
     FileSystem.createDirectory(path+".artifacts");
     if (FileSystem.exists(path+".artifacts/failure.json")) FileSystem.deleteFile(path+".artifacts/failure.json");
     AssemblyStagingChecks.run();
     CabinetScrewToolChecks.run();
-    var scene=CabinetScrewdrivingCell.scene(),bytes=SceneArtifact.encode(scene);
+    var scene=CabinetScrewdrivingCell.scene(fullPhysical),bytes=SceneArtifact.encode(scene);
     var hash=app.PreparedProjectCache.hex(haxe.crypto.Sha256.make(bytes));
     File.saveBytes(path+".artifacts/scene.mtrg",bytes);
     var definition=scene.missions[0];
@@ -35,29 +39,61 @@ class CabinetScrewdrivingTests {
       "Controller screw sequence must retain the exact three occurrence identities");
     var decoded=SceneArtifact.decode(bytes);
     var decodedJob=materia.project.SceneScrewInvocation.job(decoded.missions[0].steps[0].screw,decoded.missions[0].steps);
-    check(decodedJob != null && decodedJob.program.targetTorque==2.15 &&
-      decodedJob.program.targetTorqueSource=="simulation-reference:cabinet-controller/M3",
+    check(decodedJob != null && decodedJob.program.targetTorque==(fullPhysical ? 0.012 : 2.15) &&
+      decodedJob.program.targetTorqueSource==(fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : "simulation-reference:cabinet-controller/M3"),
       "Scene round-trip must preserve the explicit simulation target and its source");
+    if (!fullPhysical) {
     var referenceAngle=(job.program.targetTorque-job.simulation.prevailingTorque)/job.simulation.stiffnessNmPerRad;
     check(referenceAngle >= job.program.minimumAngle && referenceAngle <= job.program.maximumAngle &&
       job.simulation.stripTorque > job.program.targetTorque,
       "Reference joint response must reach its demonstration target inside its angle window before stripping");
+    } else {
+      var decodedEngagement=decoded.missions[0].screwEngagement;
+      check(decodedJob!=null && decodedJob.physicalTightening!=null && decodedEngagement!=null &&
+      decodedEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening,
+      "Saved scene must preserve the explicit full physical mode and joint qualification");
+    }
+    File.saveContent(path+".artifacts/job.json",Json.stringify(job,null,"\t")+"\n");
     var generated=new ProjectArtifactLoader().load(bytes);
-    for (object in generated.objects) if (object.id == "project:"+job.screw) object.dynamicBody=true;
-    var manifest=FileSystem.fullPath("../../examples/cabinet-assembly/fastening.project.json");
+    if (fullPhysical) {
+      for (id in [job.screw,job.clamped]) {
+        var objects=[for (object in generated.objects) if (object.id=="project:"+id) object];
+        check(objects.length==1 && objects[0].dynamicBody,"Saved physical scene must declare its independently simulated parts");
+        check([for (joint in assembly.joints) if (joint.parent==id || joint.child==id) joint].length==0,
+          "A staged dynamic part must not retain a finished-design joint");
+      }
+    } else for (object in generated.objects) if (object.id=="project:"+job.screw) object.dynamicBody=true;
+    var manifest=FileSystem.fullPath("../../examples/cabinet-assembly/"+(fullPhysical ? "physical-fastening.project.json" : "fastening.project.json"));
     var session=new ProjectDocumentSession(null,false);
-    var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO);
+    var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,fullPhysical ?
+      {physicsSubsteps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024)} : null);
+    if (fullPhysical) simulation.setTimestep(0.002);
     var trace:Array<Dynamic> = [];
+    var wallStarted=Sys.time();
+    var physics=fullPhysical ? {timestepSeconds:0.002,substeps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024} : null;
     try {
       session.openGeneratedProject(generated,manifest);
       check(simulation.rebuild(session.sensors,session.scene,session),'Controller screw cell: ${simulation.error}');
       var mission=simulation.missionPlayer(),clock=simulation.activeSession();
       if (mission == null || clock == null) throw "Controller screw cell lost its active mission";
+      if (fullPhysical) {
+        var clamped=mission.assemblyParts.get("project:"+job.clamped),threadedMember=mission.assemblyParts.get("project:"+job.frame);
+        var sameBody=clamped.nativeBody()==threadedMember.threadedBody();
+        File.saveContent(path+".artifacts/native-roles.json",Json.stringify({clamped:job.clamped,threaded:job.frame,
+          headSeatSharesThreadBody:sameBody},null,"\t")+"\n");
+        check(!sameBody,"Full physical clamp needs an independently simulated clamped member, outside the thread anchor's rigid body");
+      }
+      var nextWallReport=Sys.time()+10;
       var phases:Map<String,Bool> = [],picked=false,threaded=false,lastPhase="",nextTrace=0.0;
       var original=simulation.environmentObject("project:"+job.screw);
       if (original == null) throw "Controller screw cell lost its free screw";
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 180) {
         simulation.step();
+        if (Sys.time()>=nextWallReport) {
+          var frame=clock.capture();
+          Sys.println('Controller screw progress: ${clock.simulationTime()} simulated seconds in ${Sys.time()-wallStarted} wall seconds, ${frame.contactCount()} contacts');
+          frame.dispose();Sys.stdout().flush();nextWallReport=Sys.time()+10;
+        }
         var runner=@:privateAccess mission.screwing;
         var phase=runner == null ? "Preparing" : Std.string(@:privateAccess runner.phase);
         phases.set(phase,true);
@@ -68,7 +104,9 @@ class CabinetScrewdrivingTests {
           if (driver.physicalThreadAttached()) threaded=true;
           if (phase != lastPhase || clock.simulationTime() >= nextTrace) {
             var reading=driver.reading(),pose=simulation.simulation.objectPose(original);
-            trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose});
+            trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose,
+              physical:fullPhysical ? driver.physicalObservation() : null,failure:fullPhysical ? driver.physicalFailure() : null,
+              seatOffsetM:fullPhysical ? seatOffset(mission,job) : null});
             Sys.println('Controller screw $phase at ${clock.simulationTime()} s: ${Json.stringify(reading)}');
             Sys.stdout().flush();nextTrace=clock.simulationTime()+5;
           }
@@ -83,30 +121,72 @@ class CabinetScrewdrivingTests {
       check(mission.screwResults.length == 1,"Controller screw needs exactly one measured runner result");
       var result=mission.screwResults[0];
       check(result.fastening == job.fastening && result.outcome == ScrewdriverContract.OK &&
-        Math.abs(result.torqueNm-job.program.targetTorque) < 1e-8,"Reference process result must match its named qualified program");
+        (fullPhysical || Math.abs(result.torqueNm-job.program.targetTorque) < 1e-8),"Reference process result must match its named qualified program");
       var fixture=mission.assemblyParts.get("project:"+job.frame);
-      check(fixture.carries(original),"The named support must retain the actual installed screw");
-      var actual=mission.assemblyParts.get("project:"+job.screw).pose(),live=fixture.pose();
-      var socket=AssemblyFrames.compose({x:actual.position[0],y:actual.position[1],z:actual.position[2],
-        qx:actual.rotation[0],qy:actual.rotation[1],qz:actual.rotation[2],qw:actual.rotation[3]},job.socket);
-      var seat=AssemblyFrames.compose({x:live.position[0],y:live.position[1],z:live.position[2],
-        qx:live.rotation[0],qy:live.rotation[1],qz:live.rotation[2],qw:live.rotation[3]},job.seat);
-      var offset=AssemblyFrames.compose(AssemblyFrames.inverse(seat),socket);
+      var acquired:Array<robotkit.manipulation.FasteningEvidence.FasteningAcquisition> = [];
+      var withdrawn:Array<robotkit.manipulation.FasteningEvidence.FasteningAcquisition> = [];
+      var startBinding:Null<processkit.screwdriving.ScrewStartBinding.ScrewStartObservation> = null;
+      var resolvedPolicy:Null<robotkit.manipulation.FasteningPolicy> = null;
+      if (!fullPhysical) check(fixture.carries(original),"The named support must retain the actual installed screw");
+      else {
+        var tools=@:privateAccess simulation.tools;
+        if (tools==null || tools.screwdrivers.length!=1) throw "Physical reference lost its shared driver";
+        var driver=tools.screwdrivers[0],policy=processkit.screwdriving.ScrewScenePlan.physicalPolicy(job);
+        check(driver.model==null && !fixture.carries(original) && driver.carried()==null,
+          "Physical tightening must release the socket without a process model or fixture hold");
+        acquired=driver.physicalEvidence(job.screw);
+        startBinding=driver.physicalStart();
+        if (startBinding==null || acquired.length==0) throw "Actual cabinet screw has no qualified measured-start binding";
+        policy=processkit.screwdriving.ScrewStartBinding.policy(policy,job.simulation.leadInMm/1000,startBinding,acquired[0]);
+        resolvedPolicy=policy;
+        var replay=new robotkit.manipulation.FasteningEvidence(policy,job.screw,Actuator,"simulation");
+        for (sample in acquired) replay.observe(sample);
+        check(replay.phase==Complete,"Actual cabinet screw acquisitions must independently replay to acceptance");
+        var until=clock.simulationTime()+policy.stableSeconds;
+        while (clock.simulationTime()<until) {
+          simulation.step();var acquired=driver.physicalAcquisition();
+          if (acquired==null) throw "Post-withdrawal physics acquisition unavailable";
+          var observation=acquired.observation;
+          check(observation!=null && observation.fastenerId==job.screw && observation.driveStopped &&
+            observation.clampForceN>=policy.minimumClampN && observation.clampForceN<=policy.maximumClampN &&
+            Math.abs(observation.angularSpeedRadps)<=policy.restAngularSpeedRadps &&
+            Math.abs(observation.axialSpeedMps)<=policy.restAxialSpeedMps,
+            "Actual cabinet clamp and measured rest must survive tool withdrawal with zero applied drive");
+          withdrawn.push(acquired);
+        }
+      }
+      var offset=seatOffset(mission,job);
       check(Math.sqrt(offset.x*offset.x+offset.y*offset.y) <= job.simulation.leadInMm/1000 && Math.abs(offset.z) < 0.00015,
         'Controller screw did not remain on its named CAD seat: ${Json.stringify(offset)}');
       check(simulation.heldObjectIds().length == 0,"Controller screw must leave the bit after release");
       File.saveContent(path,Json.stringify({version:1,backend:"MuJoCo",sceneSha256:hash,
-        scope:"shared screwdriver reference operation",startingSetup:["controller already seated","supports initially fitted"],
-        exclusions:["support installation","vacuum seal performance","retained clamp qualification","cabinet recipe completion","hardware qualification"],
-        torqueProvenance:"joint process model after physical rundown",clampMeasurementAvailable:false,
+        scope:fullPhysical ? "shared screwdriver physical reference operation" : "shared screwdriver reference operation",startingSetup:[fullPhysical ? "controller initially seated as an independent dynamic part" : "controller already seated","supports initially fitted"],
+        exclusions:["support installation","vacuum seal performance",fullPhysical ? "supplier joint qualification" : "retained clamp qualification","cabinet recipe completion","hardware qualification"],
+        torqueProvenance:fullPhysical ? "actuator" : "joint process model after physical rundown",clampMeasurementAvailable:fullPhysical,
+        fasteningAcquisitions:acquired,withdrawalAcquisitions:withdrawn,fullPhysical:fullPhysical,
+        program:job.program,physicalProfile:job.physicalTightening,
+        nominalFasteningPolicy:fullPhysical ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job) : null,
+        fasteningPolicy:resolvedPolicy,startBinding:startBinding,
+        physics:physics,
         targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
-        timeSeconds:clock.simulationTime(),trace:trace},null,"\t")+"\n");
+        timeSeconds:clock.simulationTime(),wallSeconds:Sys.time()-wallStarted,trace:trace},null,"\t")+"\n");
       simulation.clear();session.dispose();
     } catch (error:Dynamic) {
-      File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,error:Std.string(error),trace:trace},null,"\t")+"\n");
+      File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,job:job,
+        wallSeconds:Sys.time()-wallStarted,error:Std.string(error),trace:trace},null,"\t")+"\n");
       simulation.clear();session.dispose();throw error;
     }
-    Sys.println("Controller screw: shared runner pickup, physical rundown, model tightening, release and retained seat passed.");
+    Sys.println(fullPhysical ? "Controller screw: full physical tightening, zero drive, socket release and post-withdrawal clamp passed." :
+      "Controller screw: shared runner pickup, physical rundown, model tightening, release and retained seat passed.");
   }
+  static function seatOffset(mission:app.MissionPlayer,job:materia.project.SceneScrewDefinition.SceneScrew):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var actual=mission.assemblyParts.get("project:"+job.screw).pose(),live=mission.assemblyParts.get("project:"+job.frame).pose();
+    var socket=AssemblyFrames.compose({x:actual.position[0],y:actual.position[1],z:actual.position[2],
+      qx:actual.rotation[0],qy:actual.rotation[1],qz:actual.rotation[2],qw:actual.rotation[3]},job.socket);
+    var seat=AssemblyFrames.compose({x:live.position[0],y:live.position[1],z:live.position[2],
+      qx:live.rotation[0],qy:live.rotation[1],qz:live.rotation[2],qw:live.rotation[3]},job.seat);
+    return AssemblyFrames.compose(AssemblyFrames.inverse(seat),socket);
+  }
+
 }
