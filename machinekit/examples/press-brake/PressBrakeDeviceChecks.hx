@@ -11,13 +11,14 @@ class PressBrakeDeviceChecks {
 			values.set(channel.id, safe);
 		}
 		values.set(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM, Analog(182.25));
+		values.set(processkit.pressbrake.PressBrakeChannels.CONFIGURED_STEP, Analog(3));
 		values.set(processkit.pressbrake.PressBrakeChannels.FINGER_LEFT, Digital(true));
 		values.set(processkit.pressbrake.PressBrakeChannels.FINGER_RIGHT, Digital(false));
 		var requests = new Map<String, motionkit.event.EventValue>();
 		var device = new processkit.tool.PressBrakeDevice(channel -> values.get(channel),
 			(channel, value) -> requests.set(channel, value));
 		var feedback = device.feedback();
-		if (feedback.ramPositionMm != 182.25 || !feedback.alarm || feedback.alarmCode != 19 ||
+		if (feedback.ramPositionMm != 182.25 || feedback.configuredStep != 3 || !feedback.alarm || feedback.alarmCode != 19 ||
 			!feedback.fingerLeft || feedback.fingerRight)
 			throw "Press device did not preserve measured travel and safe runtime alarm";
 		device.request(new processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));

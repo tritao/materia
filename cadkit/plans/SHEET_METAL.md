@@ -4191,3 +4191,13 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   (the generator subprocess received SIGTERM). This is a resource termination, not a completed
   program or a planning refusal. New configured-step wiring will require fresh artifacts;
   regenerate after the protocol checks, with memory controlled.
+
+- SM14 configured-step acknowledgement (2026-10-16): the press publishes its measured,
+  configured program index on a typed analogue wire, with -1 as the unacknowledged safe
+  value. The robot waits for that index to match its requested step before lowering; old
+  ready/backgauge/top flags cannot acknowledge a newly selected bend. A matching index
+  alone still cannot bypass the remaining readiness interlocks. Both cabinets derive the
+  extra terminal from the shared channel declarations; old saved cell artifacts require
+  regeneration with the new wire. The physical runner fixture, 126 press-interface assertions,
+  and measured follow checks pass (0.07558 mm maximum deviation). Evidence:
+  `ack-checks-tests.log`. Full physical P2 replay with newly generated wiring remains required.

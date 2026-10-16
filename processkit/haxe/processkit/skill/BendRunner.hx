@@ -138,7 +138,8 @@ class BendRunner implements Skill {
 			if (elapsed >= settings.phaseTimeout) throw 'Bend phase $phase exceeded its observation deadline';
 			switch phase {
 				case Positioning:
-					if (feedback.ready && feedback.backgaugeInPosition && feedback.atTop && feedback.decompressed) {
+					if (feedback.configuredStep == programStep && feedback.ready && feedback.backgaugeInPosition
+						&& feedback.atTop && feedback.decompressed) {
 						target.pose = new Transform3(target.pose.translation, registrationEntry.rotation);
 						enter(Lowering);
 					}

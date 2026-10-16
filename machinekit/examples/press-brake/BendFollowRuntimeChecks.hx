@@ -121,6 +121,7 @@ class BendFollowRuntimeChecks {
 			PressBrakeChannels.ALARM]) input.set(id, Digital(false));
 		for (bit in PressBrakeChannels.alarmCodeBits()) input.set(bit, Digital(false));
 		input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
+		input.set(PressBrakeChannels.CONFIGURED_STEP, Analog(1));
 		var device = new PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
 		var measured = robot.snapshot(), q = [for (index in arm.jointIndices()) measured.positions.get(index)];
 		var runner = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
@@ -145,6 +146,18 @@ class BendFollowRuntimeChecks {
 		for (id in [PressBrakeChannels.READY, PressBrakeChannels.BACKGAUGE_IN_POSITION,
 			PressBrakeChannels.AT_TOP, PressBrakeChannels.DECOMPRESSED, PressBrakeChannels.FINGER_LEFT]) input.set(id, Digital(true));
 		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true));
+		step(); step();
+		if (runner.registeredTravelMetres != 0 || digital(PressBrakeChannels.REQUEST_STROKE))
+			throw "Ready from the previous configured step must not start lowering";
+		input.set(PressBrakeChannels.READY, Digital(false));
+		input.set(PressBrakeChannels.BACKGAUGE_IN_POSITION, Digital(false));
+		input.set(PressBrakeChannels.CONFIGURED_STEP, Analog(-1));
+		step();
+		input.set(PressBrakeChannels.CONFIGURED_STEP, Analog(2));
+		step();
+		if (runner.registeredTravelMetres != 0) throw "A matching step alone must not bypass press readiness";
+		input.set(PressBrakeChannels.READY, Digital(true));
+		input.set(PressBrakeChannels.BACKGAUGE_IN_POSITION, Digital(true));
 		step(); step();
 		if (digital(PressBrakeChannels.REQUEST_STROKE))
 			throw "Finger feedback must not request a stroke before the measured lowering target settles";

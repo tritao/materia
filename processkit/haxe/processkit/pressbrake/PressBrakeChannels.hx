@@ -15,6 +15,8 @@ class PressBrakeChannels {
 	public static inline final DECOMPRESSED = "press.decompressed";
 	public static inline final ALARM = "press.alarm";
 	public static inline final RAM_POSITION_MM = "press.ram_position_mm";
+	/** Confirmed configured program index; -1 while no step is acknowledged. */
+	public static inline final CONFIGURED_STEP = "press.configured_step";
 	public static inline final REQUEST_STROKE = "robot.request_stroke";
 	public static inline final REQUEST_CLAMP_ONLY = "robot.request_clamp_only";
 	public static inline final REQUEST_OPEN = "robot.request_open";
@@ -76,6 +78,7 @@ class PressBrakeChannels {
 		for (index in 0...bits.length)
 			result.push(new ProcessChannelDeclaration(bits[index], Digital(alarmCodeBit(stopped, index)), true));
 		result.push(new ProcessChannelDeclaration(RAM_POSITION_MM, Analog(0), true));
+		result.push(new ProcessChannelDeclaration(CONFIGURED_STEP, Analog(-1), true));
 		return result;
 	}
 

@@ -164,6 +164,7 @@ class PressBrakeHost {
 			machine.writeOutput(channel, Digital(on));
 		writeAlarmCode(image.alarm);
 		machine.writeOutput(PressBrakeChannels.RAM_POSITION_MM, Analog(image.ramPositionMm));
+		machine.writeOutput(PressBrakeChannels.CONFIGURED_STEP, Analog(configured));
 	}
 
 	function writeAlarmCode(alarm:PressBrakeAlarm):Void {

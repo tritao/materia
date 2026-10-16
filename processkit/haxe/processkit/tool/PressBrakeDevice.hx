@@ -17,14 +17,15 @@ class PressBrakeFeedback {
 	public final alarm:Bool;
 	public final alarmCode:Int;
 	public final ramPositionMm:Float;
+	public final configuredStep:Int;
 
 	public function new(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool,
-		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool) {
+		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int = -1) {
 		this.fingerLeft = fingerLeft; this.fingerRight = fingerRight;
 		this.ready = ready; this.backgaugeInPosition = backgaugeInPosition;
 		this.atTop = atTop; this.clamping = clamping; this.atBottom = atBottom;
 		this.decompressed = decompressed; this.alarm = alarm; this.alarmCode = alarmCode;
-		this.ramPositionMm = ramPositionMm;
+		this.ramPositionMm = ramPositionMm; this.configuredStep = configuredStep;
 	}
 }
 
@@ -43,11 +44,14 @@ class PressBrakeDevice {
 		for (index in 0...bits.length) if (digital(input, bits[index])) code |= 1 << index;
 		if (PressBrakeChannels.alarmFromCode(code) == null) throw "Press handshake has an invalid alarm code";
 		var ram = analog(input, PressBrakeChannels.RAM_POSITION_MM);
+		var configured = analog(input, PressBrakeChannels.CONFIGURED_STEP);
+		if (configured < -1 || configured > 2147483647 || configured != Math.floor(configured))
+			throw "Press handshake has an invalid configured program step";
 		return new PressBrakeFeedback(digital(input, PressBrakeChannels.READY),
 			digital(input, PressBrakeChannels.BACKGAUGE_IN_POSITION), digital(input, PressBrakeChannels.AT_TOP),
 			digital(input, PressBrakeChannels.CLAMPING), digital(input, PressBrakeChannels.AT_BOTTOM),
 			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), code, ram,
-			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT));
+			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT), Std.int(configured));
 	}
 
 	public function request(image:PressBrakeRobotRequest):Void {
