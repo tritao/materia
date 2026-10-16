@@ -162,6 +162,10 @@ endif()
 
 if(NK_BUILD_TESTS)
     # Explicit performance experiment; not a production backend or acceptance test.
+    add_executable(nativekit_sim_mujoco_noslip_probe bench/noslip_probe.cpp)
+    target_compile_features(nativekit_sim_mujoco_noslip_probe PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_noslip_probe PRIVATE ${NK_MUJOCO_TARGET})
+
     add_executable(nativekit_sim_mujoco_dense_gram_benchmark bench/dense_gram.cpp)
     target_compile_features(nativekit_sim_mujoco_dense_gram_benchmark PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_dense_gram_benchmark PRIVATE ${NK_MUJOCO_TARGET})
