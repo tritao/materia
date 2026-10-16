@@ -3,6 +3,14 @@
 **Current scope:** [SCOPE.md](SCOPE.md) defines fidelity, remaining work and
 completion criteria. It supersedes the full-cell physical-fastening gates below.
 
+`CabinetClosureExecution` now coordinates the existing module, harness, panel
+transfer and process stages in one scene. It requires explicit pose, kit, pickup
+and measurement inputs, refuses premature closure before requesting measurements,
+and exposes one serializable unit record with recipe status, numerical process
+results and final attachments. The reference inputs are illustrative. The normal
+`cabinet-closure-preflight` workspace test covers the premature-closure boundary;
+full continuous execution and the new runtime budgets remain qualification gates.
+
 This example starts an end-to-end assembly workflow for a three-axis CNC
 controller cabinet. It provides CAD geometry, a BOM, a connection map, a
 validated operation graph, and an Inspector walkthrough. A separate placement

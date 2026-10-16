@@ -21,6 +21,7 @@ class ControllerPlanningTests {
     if (Sys.args().length==1 && Sys.args()[0]=="--terminal-presentation") {TerminalPresentationTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--cabinet-process-execution") {CabinetProcessExecutionTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--cabinet-process") {CabinetProcessTests.main();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--cabinet-run") {CabinetContinuousTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--fastening-fixture-follow") {FasteningPhaseTests.run(true);return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--fastening-phases") {FasteningPhaseTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--panel-transfer") {PanelTransferTests.main();return;}
