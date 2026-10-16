@@ -178,10 +178,16 @@ class SimulatedSheet {
 
 	public function dispose():Void {
 		if (disposed) return;
-		session.stop(); disconnect();
-		for (body in bodies) if (body.present() && session.objectCarrier(body.object).rawValue() != 0)
-			session.releaseObject(body.object);
-		editTopology(() -> { for (body in bodies) body.remove(); });
+		session.stop();
+		// Retire the joints, held bodies and shapes as one topology edit. Rebuilding
+		// the world after disconnecting bodies that are about to be removed is wasted work.
+		editTopology(() -> {
+			for (joint in joints) joint.dispose();
+			joints.resize(0);
+			for (body in bodies) if (body.present() && session.objectCarrier(body.object).rawValue() != 0)
+				session.releaseObject(body.object);
+			for (body in bodies) body.remove();
+		});
 		disposed = true;
 	}
 

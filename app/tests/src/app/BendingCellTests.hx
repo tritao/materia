@@ -19,6 +19,7 @@ class BendingCellTests {
   public static function run(root:String):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.cell.project.json";
     var generated = MateriaProjectRunner.loadProject(manifest);
+    BendingPreparedStockTests.run(root, generated);
     var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     try {
       project.openGeneratedProject(generated, manifest);

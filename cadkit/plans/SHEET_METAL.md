@@ -1283,8 +1283,11 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   is not reached after the collision failure. Evidence: `p2-moved-patches-run.json`,
   `physical-p2-contact-pairs.log`, `opening-checks-after-tests.log`,
   `opening-root-stroke-tests.log`.
-- P1/controller and clamp regressions above predate the moved-stock patch correction;
-  rerun them on final code. Complete P2/P3 programs use current configured-step wiring.
+- P1/controller and clamp passes above predate the moved-stock patch correction. The
+  current moved-patch P1 replay releases at 90.01746 degrees but fails withdrawal at
+  55.59 s with runtime.submitPlan status -10; final acceptance is not reached. Diagnose
+  this new final-code failure and rerun the clamp path. Evidence: `physical-p1-final-patch.log`.
+  Complete P2/P3 programs use current configured-step wiring.
 - Current-wiring P4 regeneration against stronger support checks now finishes with exit 0,
   producing a 6,913,886-byte artifact with four bends and three table regrips. The artifact
   is preserved as `p4-ack-winding.scene`; its current physical replay is running. It
@@ -4369,3 +4372,25 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   physical replay and final moved-patch P1 regression are active, with immutable
   runtimes; neither is accepted until its verifier finishes. P2 remains a planning
   failure under the stronger opening policy, with a separate witness diagnostic active.
+
+- SM14 prepared-preview stock ownership (2026-10-16): a new public native regression
+  fails before the fix with "Installing the background scene must retain its physical
+  stock". `installPrepared` now transfers `sheetStocks` and clears the donor's list.
+  The same regression then passes stock/native-root identity across installation,
+  stepping and reset, and retirement on clear. It also runs from the maintained
+  bending-cell test entry; its standalone manifest is
+  `app/haxeon.bending-prepared-stock-tests.json`. Stock disposal batches joint removal,
+  carrier release and body deletion into one topology update; the native full-stroke,
+  moved-stock, release/follow and disposal regression passes (2.23e-16 m maximum follow
+  discrepancy). Evidence: `prepared-stock-red-tests.log` (exit 1),
+  `prepared-stock-after-tests.log` (exit 0),
+  `stroke-batched-retirement-fixed-tests.log` (exit 0). The earlier clear probe still
+  measures 420 ms in one UI pump; no responsiveness or real-time acceptance is claimed.
+- P2 opening diagnosis: the complete diagnostic finishes with NoSequence and retains
+  36 robot-reach witnesses, 12 including the tool bridge losing the 5 mm rising-punch
+  margin. A geometry-only sampled probe of immediate straight withdrawal at the existing
+  0.1 m/s limit also fails (66 violating samples versus 51 while holding still). It does
+  not certify carried-stock geometry, dynamics or another retreat policy. Preserve the
+  guard and find a checked replacement. Evidence: `opening-search-tests.log`,
+  `opening-retreat-tests.log`. P4 has physically completed its first bend and first
+  table regrip; its later steps remain in progress.

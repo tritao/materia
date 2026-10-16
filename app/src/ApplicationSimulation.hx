@@ -785,6 +785,7 @@ class ApplicationSimulation {
     ownedRobots = prepared.ownedRobots;
     simulatedLinks = prepared.simulatedLinks;
     simulatedObjects = prepared.simulatedObjects;
+    sheetStocks = prepared.sheetStocks;
     motions = prepared.motions == null ? null : prepared.motions.inWorld(world);
     tools = prepared.tools;
     power = prepared.power;
@@ -818,6 +819,7 @@ class ApplicationSimulation {
     prepared.space = null;
     prepared.simulation = null;
     prepared.simulatedIds = [];
+    prepared.sheetStocks = [];
     prepared.detachedPreparedRobots = null;
   }
 
