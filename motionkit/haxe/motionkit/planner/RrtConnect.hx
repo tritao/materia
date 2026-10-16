@@ -31,6 +31,13 @@ class RrtConnect implements MotionPlanner {
   var checking:PlannerSpace;
   var checkSeconds = 0.0;
   var edgeChecks = 0;
+  var profile = false;
+  var profileBegan = 0.0;
+  var lastReport = 0.0;
+  var phase = "";
+  var iterations = 0;
+  var nodes = 0;
+
 
   public function new(space:PlannerSpace, seed:Int = 1) {
     if (space == null) throw "RRT-Connect needs a planner space";
@@ -46,6 +53,10 @@ class RrtConnect implements MotionPlanner {
     var began = Sys.time();
     checkSeconds = 0.0;
     edgeChecks = 0;
+    profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
+    profileBegan = began; lastReport = began;
+    iterations = 0; nodes = 0;
+    progress("endpoints", true);
     var n = space.dimension();
     if (start == null || goal == null || start.length != n || goal.length != n)
       throw 'RRT-Connect needs a start and a goal of $n joints';
@@ -67,19 +78,24 @@ class RrtConnect implements MotionPlanner {
     if (startProblem != null) return failed('start in collision: $startProblem', 0, 0, began);
     var goalProblem = timed(() -> checking.invalid(goal));
     if (goalProblem != null) return failed('goal in collision: $goalProblem', 0, 0, began);
+    nodes = 2;
+    progress("direct", true);
     if (clear([start, goal])[0]) return done([start.copy(), goal.copy()], 0, 2, began);
     var rng = new PlannerRandom(seed);
     var a = new PlannerTree(n, kdThreshold), b = new PlannerTree(n, kdThreshold);
     a.add(start, -1);
     b.add(goal, -1);
     var aIsStart = true;
+    progress("search", true);
     for (iteration in 0...maxIterations) {
+      iterations = iteration + 1;
+      progress("search");
       var sample = [for (k in 0...n) lower[k] + (upper[k] - lower[k]) * rng.next()];
       var near = a.nearest(sample);
       var from = a.node(near);
       var to = steer(from, sample);
       if (clear([from, to])[0]) {
-        var added = a.add(to, near);
+        var added = a.add(to, near); nodes++;
         var reached = connect(b, to);
         if (reached >= 0) {
           var path = a.pathTo(added);
@@ -121,7 +137,7 @@ class RrtConnect implements MotionPlanner {
       var flags = clear(points);
       for (i in 0...end - advanced) {
         if (!flags[i]) return -1;
-        parent = tree.add(points[i + 1], parent);
+        parent = tree.add(points[i + 1], parent); nodes++;
       }
       advanced = end;
     }
@@ -137,6 +153,7 @@ class RrtConnect implements MotionPlanner {
     }
     edgeChecks += points.length - 1;
     var began = Sys.time();
+    progress(phase);
     var flags = checking.edgesClear(edges, points.length - 1);
     checkSeconds += Sys.time() - began;
     return flags;
@@ -144,6 +161,7 @@ class RrtConnect implements MotionPlanner {
 
   function timed(check:Void->Null<String>):Null<String> {
     var began = Sys.time();
+    progress(phase);
     var result = check();
     checkSeconds += Sys.time() - began;
     return result;
@@ -158,6 +176,7 @@ class RrtConnect implements MotionPlanner {
 
   /** Random direct edges between waypoints, eight per batch, replacing what they skip when clear. */
   function shortcut(path:Array<Array<Float>>, rng:PlannerRandom):Array<Array<Float>> {
+    progress("shortcut", true);
     var rounds = 0;
     while (rounds < shortcutRounds && path.length > 2) {
       var tries:Array<Array<Int>> = [];
@@ -175,6 +194,7 @@ class RrtConnect implements MotionPlanner {
       }
       edgeChecks += tries.length;
       var began = Sys.time();
+      progress(phase);
       var flags = checking.edgesClear(edges, tries.length);
       checkSeconds += Sys.time() - began;
       // Apply the first clear one (later ones may index a changed path).
@@ -185,6 +205,7 @@ class RrtConnect implements MotionPlanner {
       }
     }
     if (shortcutRounds <= 0 || visibilityCheckLimit <= 0 || path.length <= 2) return path;
+    progress("visibility", true);
     var reduced = [path[0]], from = 0;
     var remaining = visibilityCheckLimit;
     while (from < path.length - 1) {
@@ -201,6 +222,7 @@ class RrtConnect implements MotionPlanner {
         edgeChecks += indices.length;
         remaining -= indices.length;
         var began = Sys.time();
+        progress(phase);
         var flags = checking.edgesClear(edges, indices.length);
         checkSeconds += Sys.time() - began;
         var found = false;
@@ -214,11 +236,31 @@ class RrtConnect implements MotionPlanner {
     return reduced;
   }
 
-  function done(path:Array<Array<Float>>, iterations:Int, nodes:Int, began:Float):MotionPlan
-    return new MotionPlan(path, "", iterations, nodes, edgeChecks, checkSeconds, Sys.time() - began);
+  /** Worker-side telemetry; it never changes the sampler, checker or selected path. */
+  function progress(nextPhase:String, force:Bool = false):Void {
+    phase = nextPhase;
+    if (!profile) return;
+    var now = Sys.time();
+    if (!force && now - lastReport < 5.0) return;
+    lastReport = now;
+    Sys.println("RRT_PROGRESS " + haxe.Json.stringify({phase:phase, iterations:iterations,
+      maxIterations:maxIterations, nodes:nodes, edges:edgeChecks,
+      collisionSeconds:checkSeconds, seconds:now-profileBegan}));
+    Sys.stdout().flush();
+  }
 
-  function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan
+  function done(path:Array<Array<Float>>, iterations:Int, nodes:Int, began:Float):MotionPlan {
+    this.iterations = iterations; this.nodes = nodes;
+    progress("complete", true);
+    return new MotionPlan(path, "", iterations, nodes, edgeChecks, checkSeconds, Sys.time() - began);
+  }
+
+  function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan {
+    this.iterations = iterations; this.nodes = nodes;
+    progress("failed", true);
     return new MotionPlan(null, why, iterations, nodes, edgeChecks, checkSeconds, Sys.time() - began);
+  }
+
 }
 
 /** A seeded generator (xorshift32), so plans repeat exactly. */

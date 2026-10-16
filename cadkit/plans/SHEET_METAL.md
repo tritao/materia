@@ -3953,3 +3953,13 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   setup, so this is not a forming-throughput or real-time acceptance result.
   Evidence: `patch-interfaces-tests.log` and `stroke-interface-comparison.json`; the current
   full P2 replay uses the earlier physics build and cannot certify this change.
+
+- SM14 P2 transfer result and route telemetry (2026-10-16): the fresh unwound transfer
+  succeeds in 11 RRT iterations, 26 nodes and 125 edge attempts, reaching the table above pose
+  at 59.11 simulated seconds and entering regrip. Its checks take 630.88 wall seconds: this
+  is expensive certification with bent payload geometry, not an exhausted search budget.
+  With `PROCESS_PATH_PROFILE=1`, RRT now emits phase transitions and throttled five-second
+  progress (iterations, nodes, edge attempts, collision and total seconds) between check
+  batches. Sampling, budgets and checking are unchanged; all 317 planner assertions pass.
+  A single native check may still take longer than the reporting interval. This is worker-side
+  diagnostic telemetry, not yet the editor's progress/cancellation flow.
