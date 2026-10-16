@@ -449,7 +449,9 @@ starts seated and the supports start fitted; neither is installed by this cell.
 shared-tool sequence. Its executable accepts an output path followed by an
 optional NoSlip iteration count (default 8; zero is an explicit comparison).
 It records measured-start binding, independent evidence replay and a separate
-post-withdrawal clamp/rest interval. These withdrawal assertions remain an
+post-withdrawal clamp/rest interval. It also compares the independently dynamic
+controller against its staged CAD target using the existing recipe position
+and angle limits; a seated screw cannot substitute for a seated module. These withdrawal assertions remain an
 evaluation harness; a reusable recipe-level withdrawal gate is still required.
 The unqualified full-cell evaluation is not registered in the default workspace
 suite. Do not credit cabinet assembly from its configuration or from component

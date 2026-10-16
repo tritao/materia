@@ -155,6 +155,25 @@ class CabinetScrewdrivingTests {
           withdrawn.push(acquired);
         }
       }
+      var moduleSeat:Dynamic=null;
+      if (fullPhysical) {
+        var target=new cadkit.modeling.AssemblyState(assembly,scene.assemblyState).worldPose(job.clamped);
+        var actual=mission.assemblyParts.get("project:"+job.clamped).pose();
+        var dx=actual.position[0]-target.x*scene.metresPerUnit;
+        var dy=actual.position[1]-target.y*scene.metresPerUnit;
+        var dz=actual.position[2]-target.z*scene.metresPerUnit;
+        var dot=Math.abs(actual.rotation[0]*target.qx+actual.rotation[1]*target.qy+
+          actual.rotation[2]*target.qz+actual.rotation[3]*target.qw);
+        var positionErrorMm=1000*Math.sqrt(dx*dx+dy*dy+dz*dz),angleErrorRad=2*Math.acos(Math.min(1,dot));
+        var checks=[for (c in new CabinetProduct().recipe().operation("place-controller").checks) if (c.kind=="pose") c];
+        if (checks.length!=1) throw "Controller reference needs its authored recipe pose check";
+        var limit=checks[0],positionLimit=checks[0].positionToleranceMm,angleLimit=checks[0].angleToleranceRad;
+        if (positionLimit==null || angleLimit==null) throw "Controller recipe pose bounds are unavailable";
+        check(positionErrorMm<=positionLimit && angleErrorRad<=angleLimit,
+          'Fastening displaced the module outside its authored placement bounds: $positionErrorMm mm / $angleErrorRad rad');
+        moduleSeat={positionErrorMm:positionErrorMm,angleErrorRad:angleErrorRad,reference:"staged CAD target",
+          positionToleranceMm:limit.positionToleranceMm,angleToleranceRad:limit.angleToleranceRad};
+      }
       var offset=seatOffset(mission,job);
       check(Math.sqrt(offset.x*offset.x+offset.y*offset.y) <= job.simulation.leadInMm/1000 && Math.abs(offset.z) < 0.00015,
         'Controller screw did not remain on its named CAD seat: ${Json.stringify(offset)}');
@@ -166,7 +185,7 @@ class CabinetScrewdrivingTests {
         fasteningAcquisitions:acquired,withdrawalAcquisitions:withdrawn,fullPhysical:fullPhysical,
         program:job.program,physicalProfile:job.physicalTightening,
         nominalFasteningPolicy:fullPhysical ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job) : null,
-        fasteningPolicy:resolvedPolicy,startBinding:startBinding,
+        fasteningPolicy:resolvedPolicy,startBinding:startBinding,moduleSeat:moduleSeat,
         physics:physics,
         targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
