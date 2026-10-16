@@ -46,7 +46,10 @@ void trial(const char* integrator,double inertia,double dt,double damping,double
       model->actuator_biasprm[0]=std::clamp(-damping*predicted,-limit,limit);
     }
     mj_step(model.get(),data.get());
-    if (data->ncon || data->nefc) throw std::runtime_error("Rotor probe must have no contact or constraint forces");
+    // The experimental engine can represent the motor as an internal bounded
+    // force row; it must reclassify that force into actuator accounting.
+    if (data->ncon || data->ne || data->nl || data->nefc!=data->nf || std::abs(data->qfrc_constraint[0])>1e-10)
+      throw std::runtime_error("Rotor probe must have no external constraint forces");
     if (!std::isfinite(data->qvel[0])) throw std::runtime_error("Nonfinite rotor speed");
     for (int i=0;i<mjNWARNING;++i) if (data->warning[i].number) throw std::runtime_error("Rotor simulation warning");
     const double speed=data->qvel[0];

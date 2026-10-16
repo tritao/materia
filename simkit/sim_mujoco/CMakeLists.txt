@@ -166,6 +166,12 @@ if(NK_BUILD_TESTS)
     target_compile_features(nativekit_sim_mujoco_servo_braking_probe PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_servo_braking_probe PRIVATE ${NK_MUJOCO_TARGET})
 
+    # Explicit diagnostic: the pinned engine is expected to fail this oracle.
+    # Keep it outside CTest until an engine implementation is qualified.
+    add_executable(nativekit_sim_mujoco_servo_coupled_probe bench/servo_coupled.cpp)
+    target_compile_features(nativekit_sim_mujoco_servo_coupled_probe PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_servo_coupled_probe PRIVATE ${NK_MUJOCO_TARGET})
+
     add_executable(nativekit_sim_mujoco_noslip_probe bench/noslip_probe.cpp)
     target_compile_features(nativekit_sim_mujoco_noslip_probe PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_noslip_probe PRIVATE ${NK_MUJOCO_TARGET})

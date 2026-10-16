@@ -64,3 +64,37 @@ with force/impulse reporting consistent with the applied step. Adding arbitrary
 rotor inertia, reducing the authored gain or removing torque clipping is not
 established by this diagnostic. The scalar oracle alone does not qualify an
 engine change or a cabinet joint.
+
+## Coupled and externally loaded diagnostic
+
+Build `nativekit_sim_mujoco_servo_coupled_probe` explicitly. This is deliberately
+outside CTest: the pinned engine fails the independent backward-Euler oracle.
+The diagnostic does not enable the experimental engine or change the pin.
+
+Two coaxial rotors have inertias `Ip=4e-6` and
+`Ic=8.636477520317598e-7 kg m^2`. A bounded velocity servo acts on their relative
+joint. For the coupled mass matrix `[[Ip+Ic,Ic],[Ic,Ic]]`, its exact step is:
+
+```
+F = clip(-D*vB/(1+h*D*(1/Ip+1/Ic)), -Fmax, Fmax)
+vA_next = vA - h*F/Ip
+vB_next = vB + h*F*(1/Ip+1/Ic)
+```
+
+Each of 216 configurations runs 1,000 steps and checks that solution, angular
+momentum, decreasing kinetic energy, torque bounds, actuator accounting and
+relative rest. The matrix covers Euler/implicitfast/discrete, Newton/CG/PGS,
+dense/sparse, NoSlip 0/1/8, islands on/off and 0.1/0.025 ms timesteps.
+Another 108 cases drive a rotor against a joint limit, then command stop.
+They require actual external constraint reaction and torque saturation, and
+check the bounded end-velocity force law and acceleration/force balance.
+They do not establish thread or contact retention.
+
+The isolated default-off bounded-servo prototype passes all 324 configurations;
+maximum velocity error in the free coupled fixture is below 3.9e-11 rad/s and
+maximum force error across both fixtures is below 2.8e-12 N m. Its scalar
+braking matrix also passes all 60 energy/rest records. The preceding factorized
+engine fails the coupled velocity oracle on its first configuration, a retained
+negative control. The new prototype is not production-qualified: staged API,
+force/acceleration field consistency, inverse dynamics, derivatives, eligibility
+changes, fallback, reset and actual cabinet/contact behavior still need audits.
