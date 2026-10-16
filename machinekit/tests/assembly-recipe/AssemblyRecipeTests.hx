@@ -57,6 +57,7 @@ class AssemblyRecipeTests {
     throw "Synthetic fixture failed to establish withdrawal acceptance";
   }
   public static function main():Void {
+    PlanningRecipeTests.run();
     var qualified=new FasteningPolicy(config()),exported=qualified.configuration();
     exported.maximumClampN=999;
     check(qualified.maximumClampN==100 && qualified.withAdvanceM(0.0012).maximumClampN==100,

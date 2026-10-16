@@ -1,6 +1,8 @@
 package machinekit.assembly;
 
 import haxe.Json;
+import machinekit.assembly.PlanningFasteningEvidence.PlanningFasteningPolicy;
+import machinekit.assembly.PlanningFasteningEvidence.PlanningFasteningReceipt;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningEvidence;
@@ -37,6 +39,8 @@ typedef AssemblyCheck = {
 	@:optional var fasteningRetention:AssemblyRetentionPolicy;
 	/** When set, require measured start geometry within this qualified lead-in. */
 	@:optional var fasteningLeadInM:Float;
+	/** Explicit planning/controller acceptance; it cannot qualify physical retention. */
+	@:optional var planningFastening:PlanningFasteningPolicy;
 }
 
 typedef AssemblyOperation = {
@@ -72,6 +76,7 @@ typedef AssemblyEvidence = {
 	@:optional var fasteningAcquisitions:Array<FasteningAcquisition>;
 	@:optional var fasteningRetentionAcquisitions:Array<FasteningRetentionAcquisition>;
 	@:optional var fasteningStart:ScrewStartObservation;
+	@:optional var planningFastening:PlanningFasteningReceipt;
 }
 
 /** Product operation graph. Evidence is an external observation, never inferred from a move. */
@@ -97,8 +102,20 @@ class AssemblyRecipe {
 				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
 					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
 					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check),fasteningTorqueSource:torqueSource(check),
-					fasteningScope:fasteningScope(check),fasteningRetention:retentionPolicy(check),fasteningLeadInM:number(check,"fasteningLeadInM")}]
+					fasteningScope:fasteningScope(check),fasteningRetention:retentionPolicy(check),fasteningLeadInM:number(check,"fasteningLeadInM"),planningFastening:planningPolicy(check)}]
 			}]});
+	}
+	static function planningPolicy(check:Dynamic):Null<PlanningFasteningPolicy> {
+		var p=Reflect.field(check,"planningFastening");if (p==null) return null;
+		var program=Reflect.field(p,"program");if (program==null) throw "Planning fastening needs its program";
+		var source=Reflect.field(program,"targetTorqueSource");
+		if (source!=null && !Std.isOfType(source,String)) throw "Planning torque reference needs a string";
+		return {fastening:string(p,"fastening"),member:string(p,"member"),maximumSeconds:requiredNumber(p,"maximumSeconds"),
+			program:{targetTorqueSource:source,runDownSpeed:requiredNumber(program,"runDownSpeed"),finalSpeed:requiredNumber(program,"finalSpeed"),
+				targetTorque:requiredNumber(program,"targetTorque"),minimumAngle:requiredNumber(program,"minimumAngle"),
+				maximumAngle:requiredNumber(program,"maximumAngle"),runDownTorqueLimit:requiredNumber(program,"runDownTorqueLimit"),
+				finalTorqueLimit:requiredNumber(program,"finalTorqueLimit"),maximumRunDownAngle:requiredNumber(program,"maximumRunDownAngle"),
+				minimumStroke:requiredNumber(program,"minimumStroke"),maximumStroke:requiredNumber(program,"maximumStroke")}};
 	}
 	static function fasteningScope(check:Dynamic):Null<AssemblyFasteningScope> {
 		var scope=Reflect.field(check,"fasteningScope");
@@ -230,6 +247,11 @@ class AssemblyRecipe {
 						throw "Fastener checks need an explicit installed or drive-stop scope";
 				} else if (check.fasteningScope!=null || check.fasteningRetention!=null)
 					throw "Fastening scope and withdrawal policy belong to a fastener check";
+				if (check.planningFastening!=null) {
+					if (check.kind!="fastener" || data.parts.indexOf(check.planningFastening.member)<0 || check.planningFastening.member==check.subject)
+						throw "Planning fastening needs a fastener check and named recipe member";
+					PlanningFasteningEvidence.validatePolicy(check.planningFastening);
+				}
 				var retention=check.fasteningRetention;
 				if (retention!=null && (check.fasteningScope!=AssemblyFasteningScope.Installed ||
 					retention.toolId==null || StringTools.trim(retention.toolId).length==0 || retention.toolId=="unspecified" ||
@@ -262,7 +284,7 @@ class AssemblyRecipe {
 
 /** One execution has one evidence domain; a walkthrough can never become a physical completion. */
 class AssemblyRun {
-	public static inline final REPORT_VERSION:Int = 5;
+	public static inline final REPORT_VERSION:Int = 6;
 	/** A detached view; editing it cannot change this execution's acceptance rules. */
 	public var recipe(get,never):AssemblyRecipe;
 	final boundRecipe:AssemblyRecipe;
@@ -273,7 +295,7 @@ class AssemblyRun {
 	final records:Map<String, Array<AssemblyEvidence>> = [];
 
 	public function new(recipe:AssemblyRecipe, mode:String) {
-		if (["walkthrough", "simulation", "physical"].indexOf(mode) < 0) throw 'Unknown assembly run mode "$mode"';
+		if (["walkthrough", "planning", "simulation", "physical"].indexOf(mode) < 0) throw 'Unknown assembly run mode "$mode"';
 		if (recipe == null) throw "Assembly run needs a validated recipe";
 		// Decode validates the entire graph and detaches all nested collections.
 		// Subsequent authoring edits belong to a new execution, never this one.
@@ -306,6 +328,10 @@ class AssemblyRun {
 			var checks = [for (check in op.checks) if (check.id == record.checkId) check];
 			if (checks.length != 1) throw 'Unknown check "${record.checkId}"';
 			var check = checks[0];
+			if (record.planningFastening!=null && (mode!="planning" || check.kind!="fastener"))
+				throw "Planning process receipts belong only to planning fastener checks";
+			if (mode=="planning" && (record.fasteningStart!=null || record.fasteningAcquisitions!=null || record.fasteningRetentionAcquisitions!=null))
+				throw "Planning process receipts cannot stand in for acquired qualification traces";
 			if (record.fasteningStart!=null && (check.kind!="fastener" || mode=="walkthrough"))
 				throw "Measured fastening start belongs to an acquired fastener check";
 			if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm) ||
@@ -313,7 +339,10 @@ class AssemblyRun {
 			if (record.fasteningRetentionAcquisitions!=null &&
 				(check.kind!="fastener" || check.fasteningScope!=AssemblyFasteningScope.Installed))
 				throw "Withdrawal evidence belongs to an installed-fastener check";
-			if (check.kind == "fastener" && mode != "walkthrough") {
+			if (check.kind=="fastener" && mode=="planning") {
+				if (check.planningFastening==null) throw 'Fastener "${check.subject}" needs an authored planning process policy';
+				PlanningFasteningEvidence.validate(check.subject,check.planningFastening,record.planningFastening,generation);
+			} else if (check.kind == "fastener" && mode != "walkthrough") {
 				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
 				if (check.fasteningTorqueSource == null) throw 'Fastener "${check.subject}" needs qualified torque provenance';
 				var acquisitions=record.fasteningAcquisitions;
@@ -330,6 +359,7 @@ class AssemblyRun {
 		}
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
 			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
+			planningFastening:record.planningFastening==null ? null : PlanningFasteningEvidence.copy(record.planningFastening),
 			fasteningStart:record.fasteningStart==null ? null : ScrewStartBinding.copy(record.fasteningStart),
 			fasteningAcquisitions:record.fasteningAcquisitions == null ? null :
 				[for (sample in record.fasteningAcquisitions) FasteningEvidence.copy(sample)],
