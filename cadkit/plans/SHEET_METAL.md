@@ -4394,3 +4394,17 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   guard and find a checked replacement. Evidence: `opening-search-tests.log`,
   `opening-retreat-tests.log`. P4 has physically completed its first bend and first
   table regrip; its later steps remain in progress.
+
+- SM14 streamed braking limit correction (2026-10-16): native ServoSession tests
+  reproduce RK_ERROR_LIMIT during braking when a declared rest threshold permits
+  snapping the residual to zero beyond the per-period acceleration bound. The
+  streamed controller now snaps only if zero is reachable within that bound and
+  marks the final segment at rest only with exact zero velocities. Otherwise it
+  queues the small residual and brakes it in a subsequent segment. The maintained
+  servo-plan test covers 0.001 and 0.05 rad/s thresholds alongside the ordinary
+  runtime and virtual-device trials. Before: `servo-brake-coarse-before-tests.log`
+  exits 1 at native submitPlan. After: `servo-brake-after-tests.log` exits 0 for
+  all plan trials and ordinary velocity servo checks. No runtime limit is relaxed.
+  P1's last accepted joint-6 velocity (0.02006384 rad/s) is just above its
+  0.01998 rad/s per-period braking allowance, consistent with this defect; rerun
+  the same saved scene on a fresh runtime to establish the physical outcome.

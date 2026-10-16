@@ -218,9 +218,15 @@ class ServoSession {
       var armV = plan.armVelocity();
       step = servo.step(plan.armPosition(), requested, controlPeriod, null, 1000, 1.0, armV,
         plan.accelerationLimits, true);
-      var velocity = step.velocity.copy();
-      if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
-      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity));
+      var velocity = step.velocity.copy(), endsAtRest = !live;
+      if (!live) for (i in 0...velocity.length) {
+        // The rest threshold does not permit a larger acceleration jump. Keep
+        // a tiny remainder for another chunk when zero is not yet reachable.
+        if (Math.abs(velocity[i]) <= restVelocity
+            && Math.abs(armV[i]) <= plan.accelerationLimits[i] * controlPeriod) velocity[i] = 0.0;
+        if (velocity[i] != 0.0) endsAtRest = false;
+      }
+      var submission = plan.chunk(velocity, periodNs, endsAtRest);
       var check = planCheck;
       if (check != null && check.checks()) {
         var result = check.checkSegments(new motionkit.robot.TrajectoryStream.ArrayStreamSegments(
