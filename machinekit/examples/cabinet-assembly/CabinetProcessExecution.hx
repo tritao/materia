@@ -2,7 +2,7 @@ import CabinetProcessProgram.CabinetProcessSample;
 import CabinetProcessProgram.CabinetProcessValue;
 
 typedef CabinetProcessReceipt = {
-  source:String,operation:String,generation:Int,startedAt:Float,finishedAt:Float,
+  unit:String,source:String,operation:String,generation:Int,startedAt:Float,finishedAt:Float,
   values:Array<CabinetProcessValue>,failed:Array<String>
 };
 
@@ -21,7 +21,7 @@ class CabinetProcessExecution {
    * planning run and cannot qualify electrical behavior on hardware.
    */
   public function results():Array<CabinetProcessReceipt> return [for (r in receipts)
-    {source:r.source,operation:r.operation,generation:r.generation,startedAt:r.startedAt,finishedAt:r.finishedAt,
+    {unit:r.unit,source:r.source,operation:r.operation,generation:r.generation,startedAt:r.startedAt,finishedAt:r.finishedAt,
       values:[for (v in r.values) {id:v.id,value:v.value}],failed:r.failed.copy()}];
   function retained(module:String):Void {
     var owner=assembly.owner;
@@ -55,7 +55,7 @@ class CabinetProcessExecution {
     if (operation=="release-fixture" && owner.cell.parent("work/backplate")!="fixture")
       throw "Fixture release needs its retained backplate";
     owner.planner.wait(result.seconds);
-    receipts.push({source:sample.source,operation:operation,generation:sample.generation,startedAt:sample.startedAt,
+    receipts.push({unit:sample.unit,source:sample.source,operation:operation,generation:sample.generation,startedAt:sample.startedAt,
       finishedAt:owner.cell.timeSeconds,values:[for (v in sample.values) {id:v.id,value:v.value}],failed:result.failed.copy()});
     if (result.failed.length!=0) throw 'Cabinet process $operation failed: ${result.failed.join(", ")}';
     recipe.run.complete(operation,"planning",[for (check in recipe.run.recipe.operation(operation).checks) {checkId:check.id,passed:true}]);

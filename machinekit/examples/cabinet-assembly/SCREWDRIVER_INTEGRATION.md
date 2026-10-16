@@ -15,11 +15,12 @@ numerical outcomes: eight continuities, isolation, bus voltage and four device
 responses. Limits and durations are explicit illustrative concept inputs. The
 live adapter corroborates module/screw/harness ownership and mating; measured
 failures consume modeled test time without completing acceptance. Wrong source,
-clock, operation, generation or test window refuses before time advances.
+unit, clock, operation, generation or test window refuses before time advances.
+Each program/result and detached process receipt now binds an explicit unit ID.
 Connection rework revokes testing/release, and returned numerical process results
-are detached from internal records. Pure policy/limit faults pass in 0.16 s;
+are detached from internal records. Pure policy/limit faults pass in 0.38 s;
 scene-backed installation, continuity/clamp faults, stale replay/generation,
-missing attachment refusal and rework recovery pass in 26.22 s. Both have
+missing attachment refusal and rework recovery pass in 27.75 s. Both have
 workspace profiles. This isolated process fixture prepares preceding seating and
 shared-model screw results; full continuous closure/acceptance qualification and
 full-source runtime remain open. No shared screwdriver or MuJoCo changes.

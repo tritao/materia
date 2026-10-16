@@ -1,6 +1,6 @@
 typedef CabinetProcessValue = {id:String,value:Float};
 typedef CabinetProcessSample = {
-  source:String,clock:String,operation:String,generation:Int,startedAt:Float,seconds:Float,
+  unit:String,source:String,clock:String,operation:String,generation:Int,startedAt:Float,seconds:Float,
   values:Array<CabinetProcessValue>
 };
 typedef CabinetProcessLimit = {id:String,minimum:Float,maximum:Float,nominal:Float};
@@ -13,9 +13,10 @@ typedef CabinetProcessEvaluation = {seconds:Float,failed:Array<String>};
 class CabinetProcessProgram {
   final product:CabinetProduct;
   public final source:String;
-  public function new(product:CabinetProduct,source:String="cabinet-reference-process") {
-    if (product==null || source==null || source.length==0) throw "Process program needs a product and identified result source";
-    this.product=product;this.source=source;
+  public final unit:String;
+  public function new(product:CabinetProduct,unit:String,source:String="cabinet-reference-process") {
+    if (product==null || unit==null || StringTools.trim(unit).length==0 || source==null || source.length==0) throw "Process program needs a product and identified result source";
+    this.product=product;this.unit=unit;this.source=source;
   }
   public function seconds(operation:String):Float return switch operation {
     case "inspect-backplate","inspect-cabinet": 2;
@@ -38,14 +39,14 @@ class CabinetProcessProgram {
     return result;
   }
   public function reference(operation:String,now:Float,generation:Int):CabinetProcessSample
-    return {source:source,clock:"cabinet-planning",operation:operation,generation:generation,startedAt:now,seconds:seconds(operation),
+    return {unit:unit,source:source,clock:"cabinet-planning",operation:operation,generation:generation,startedAt:now,seconds:seconds(operation),
       values:[for (limit in limits(operation)) {id:limit.id,value:limit.nominal}]};
   /** Malformed/stale inputs refuse without consuming time. Well-formed failing
    * measurements consume their modeled test duration and leave acceptance open.
    */
   public function evaluate(operation:String,sample:CabinetProcessSample,now:Float,generation:Int):CabinetProcessEvaluation {
     var policy=limits(operation);
-    if (sample==null || sample.source!=source || sample.clock!="cabinet-planning" || sample.operation!=operation ||
+    if (generation<0 || sample==null || sample.unit!=unit || sample.source!=source || sample.clock!="cabinet-planning" || sample.operation!=operation ||
       sample.generation!=generation || !Math.isFinite(now) || now<0 || !Math.isFinite(sample.startedAt) ||
       Math.abs(sample.startedAt-now)>1e-9 || !Math.isFinite(sample.seconds) || sample.seconds<seconds(operation) || sample.seconds>120 ||
       sample.values==null || sample.values.length!=policy.length)

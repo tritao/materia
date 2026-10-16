@@ -268,7 +268,8 @@ recipe checks all eight harness continuities (0–0.5 ohm), isolation (at least
 1 megohm), a 24 V bus (±5%) and responses from the controller/three drives.
 These values and 2/10/0.5 second inspection/test/release durations are concept
 inputs, not supplier specifications, electrical simulation or hardware acceptance.
-Inputs bind source, operation, planning clock, recipe generation and test window.
+Inputs bind unit identity, source, operation, planning clock, recipe generation
+and test window. Every caller supplies its unit ID; another unit’s results refuse.
 Incomplete, duplicate, stale or misidentified inputs refuse before time advances;
 valid failed measurements consume the test duration and leave the operation open.
 
@@ -277,10 +278,10 @@ screws and harness interfaces. Nominal process feedback cannot hide missing
 geometry/attachments. Reworking a connection revokes inspection, testing and
 fixture release through the existing recipe graph. Detached numerical process
 results retain failures and clock windows. The registered `cabinet-process`
-fixture passes nominal/all-channel limit faults and malformed inputs in 0.16 s;
+fixture passes nominal/all-channel limit faults and malformed inputs in 0.38 s;
 `cabinet-process-execution` passes actual harness installation, timed continuity/
 clamp failures, stale replay/generation, missing attachment refusal and rework
-recovery in 26.22 s. That isolated fixture declares preceding module seating and
+recovery in 27.75 s. That isolated fixture declares preceding module seating and
 shared-model screw results; it does not qualify continuous closure.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner

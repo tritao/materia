@@ -3,7 +3,7 @@ class CabinetProcessTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   static function refuses(action:Void->Void):Void {var failed=false;try action() catch (_:Dynamic) failed=true;check(failed,"Malformed process input must refuse");}
   public static function main():Void {
-    var product=new CabinetProduct(),program=new CabinetProcessProgram(product);
+    var product=new CabinetProduct(),program=new CabinetProcessProgram(product,"reference-policy-unit");
     for (op in ["inspect-backplate","test-backplate","release-fixture","inspect-cabinet","accept-product"]) {
       var nominal=program.reference(op,40,2),result=program.evaluate(op,nominal,40,2);
       check(result.failed.length==0 && result.seconds==program.seconds(op),"Every process stage needs a nominal clocked result");
@@ -23,9 +23,10 @@ class CabinetProcessTests {
         for (value in input.values) if (value.id==limit.id) value.value=Math.NaN;
         check(program.evaluate(op,input,40,2).failed.length==1,"Nonfinite measurements must fail acceptance");
       }
-      for (fault in ["source","clock","operation","generation","stale","future","duration","short","missing","duplicate","unknown"]) {
+      for (fault in ["unit","source","clock","operation","generation","stale","future","duration","short","missing","duplicate","unknown"]) {
         var input=program.reference(op,40,2);
         switch fault {
+          case "unit": input.unit="other-unit";
           case "source": input.source="unbound-source";
           case "clock": input.clock="native-clock";
           case "operation": input.operation="other-operation";

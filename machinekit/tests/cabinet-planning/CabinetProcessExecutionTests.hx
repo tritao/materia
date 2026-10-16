@@ -12,7 +12,7 @@ class CabinetProcessExecutionTests {
   public static function main():Void {
     var product=new CabinetProduct(),assets=CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false,true,product.modules),CabinetToolSet.backplateTools());
     var assembly=new CabinetBackplateAssembly(assets),owner=assembly.owner;
-    var program=new CabinetProcessProgram(product),process=new CabinetProcessExecution(assembly,program);
+    var program=new CabinetProcessProgram(product,"reference-process-unit"),process=new CabinetProcessExecution(assembly,program);
     try {
       var clock=owner.cell.timeSeconds;
       refuses(() -> process.execute("test-backplate",program.reference("test-backplate",clock,0)));
@@ -54,8 +54,9 @@ class CabinetProcessExecutionTests {
       var results=process.results(),failed=results.filter(r -> r.failed.length>0);
       check(failed.length==2 && failed[0].failed[0]=="continuity/power-controller" && failed[1].failed[0]=="clamps-clear",
         "Process results must retain the numerical failure channels and consumed clock windows");
-      results[0].values[0].value=0;
-      check(process.results()[0].values[0].value==1,"Editing an exported result must not change the accepted process record");
+      check(results.filter(r -> r.unit!="reference-process-unit").length==0,"Every result must retain its bound unit identity");
+      results[0].unit="mutated-unit";results[0].values[0].value=0;
+      check(process.results()[0].values[0].value==1 && process.results()[0].unit=="reference-process-unit","Editing an exported result must not change the accepted process record");
       check(owner.cell.timeSeconds==owner.planner.timeSeconds && !assembly.recipe.run.finished(),
         "Recovered bench acceptance must use the same clock and leave closure incomplete");
       Sys.println("Cabinet process execution: precedence, timed continuity/clamp failures, stale replay/generation, retained geometry and rework acceptance passed.");
