@@ -102,7 +102,7 @@ class AssemblyRecipeTests {
     check(run.invalidate("install").length==2 && !run.finished(),"Installed fastening rework must invalidate downstream inspection");
     var args=Sys.args(),path=args.length==0 ? "build/evaluation.json" : args[0];
     sys.FileSystem.createDirectory(haxe.io.Path.directory(path));
-    sys.io.File.saveContent(path,haxe.Json.stringify({version:1,scope:"synthetic recipe-boundary checks; no executed assembly",boundRecipe:haxe.Json.parse(run.recipe.encode()),assemblyRun:decoded},null,"\t")+"\n");
+    sys.io.File.saveContent(path,haxe.Json.stringify({version:1,scope:"synthetic recipe-boundary checks; no executed assembly",boundRecipeJson:run.recipe.encode(),boundRecipe:haxe.Json.parse(run.recipe.encode()),assemblyRun:decoded},null,"\t")+"\n");
     Sys.println("Assembly recipe: explicit fastening scope, continuous withdrawal replay, atomic refusal, bound policies, detached persistence and rework passed.");
   }
 }

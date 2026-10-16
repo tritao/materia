@@ -611,3 +611,18 @@ The new `assembly-recipe` workspace test covers these boundaries using explicitl
 synthetic evidence, including decimal sequences above 2^53, persistent record
 detachment and downstream invalidation. These checks qualify the product-level
 evidence boundary; live cabinet operation execution remains open.
+
+### One-millisecond full-cell refusal
+
+The 1 ms, NoSlip-zero comparison also refuses at 46.829 simulated seconds.
+Its first rejecting acquisition (sequence 46807, time 46.807 s) records
+203.58013 N instantaneous clamp, 2.15121 rad/s actual screw speed and
+0.00527623 Nm actuator torque. The following captured 1 ms applied-contact
+interval records a 203.58764 N pair-load peak and about 111.79 N mean upward
+force on the screw. Those interval quantities remain distinct from instantaneous
+clamp; the overload is not established solely by a later force query.
+
+An explicit NoSlip-one comparison is now running the same frozen executable
+with the same 1 ms timestep, geometry, control gains and acceptance limits.
+This investigates friction-solver convergence; it is not an accepted fastening
+or an implicit change to the cabinet's production configuration.
