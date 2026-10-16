@@ -30,10 +30,14 @@ class BendingReachClearance {
 		addFixtures(sheet, baseFromPress, 2);
 		if (fixtures != null) description.append(fixtures);
 		var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
-		// The nominal suction gap is smaller than the ordinary obstacle margin. Require
-		// half that explicit gap to stock, with every tool component still participating.
-		var stockMargin = robotkit.runtime.SimulatedSuctionTool.CLEARANCE / 2;
-		var set = margins.set(0, 2, stockMargin);
+		var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
+		var members = BendingStockClearance.contacts(tool, "bending-arm/arm/tool/");
+		var stockObjects = [for (i in 0...description.objects.length)
+			if (description.objects[i].body >= 0 && description.bodies[description.objects[i].body].group == 2) i];
+		var cupObjects = [for (i in 0...description.objects.length)
+			if (members.indexOf(description.objects[i].name) >= 0) i];
+		if (cupObjects.length == 0) throw "Bending reach lost the typed suction contact geometry";
+		BendingStockClearance.describe(description, stockObjects, cupObjects);
 		build = description.build(new NativeCollisionWorld());
 		space = new ManipulatorPlannerSpace(new CollisionPlannerSpace(description, build, robot.bodies, margins),
 			arm, reference);

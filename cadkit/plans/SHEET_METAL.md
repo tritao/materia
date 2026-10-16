@@ -3963,3 +3963,26 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   batches. Sampling, budgets and checking are unchanged; all 317 planner assertions pass.
   A single native check may still take longer than the reporting interval. This is worker-side
   diagnostic telemetry, not yet the editor's progress/cancellation flow.
+
+- SM14 current P1 physical regression (2026-10-16): the complete current cell passes using
+  the topology-capable native core and neighboring-bend-interface exclusions: 61.81 s simulated
+  cycle, 90.06249 degrees released angle, 0.21607 mm maximum follow error, no unintended
+  robot contacts, and 23.59% minimum joint margin. Prediction 60.60944 s differs by 1.94234%.
+  `physical-p1-interfaces.log` and `p1-interfaces-run.json` record the immutable runtime/artifact.
+  This is physical regression evidence, not desktop or real-time acceptance.
+- The earlier unwound P2 full replay completes the table regrip at 72.25 simulated seconds,
+  then correctly refuses the second transfer: tool bar to blank clearance is 2.62191 mm while
+  runtime requires 5 mm. The preflight grip checks incorrectly give every tool/arm shape the
+  smaller suction gap allowance. A draft correction applies that allowance only to components
+  carrying a typed SuctionFacet, keeping the ordinary bar/arm margin; focused policy/support
+  checks and fresh P2 generation are in progress. This failure is not repaired by disabling
+  runtime collision checks or accepting the partial cycle.
+
+- SM14 suction-margin policy follow-up (2026-10-16): a shared stock-clearance helper
+  identifies contact members through SuctionFacet. Reach collision descriptions retain the
+  ordinary 5 mm margin for the bar/arm and assign half the nominal suction gap only to the
+  reference tool's typed cups. Focused native checks pass for both direct-world and described
+  policy: a nominal-gap cup cannot hide a bar at 2.6 mm, while a bar at 10 mm passes. The
+  complete support checks also pass. The companion early tool-grip filter remains in the
+  SM14 feature draft, and fresh P2 generation/full replay must still validate grip selection.
+  Evidence: `support-contact-policy-tests.log`.
