@@ -9,5 +9,5 @@
     "machinekit-cabinet-assembly-example": {"path": "../../examples/cabinet-assembly"}
   },
   "target": "host",
-  "outputDir": "build"
+  "outputDir": "build/tool"
 }

@@ -52,7 +52,8 @@ class CabinetScrewToolChecks {
     var m6=SocketHeadCapScrew.metric("M6",20),m6bit=ScrewdriverBit.forSocketScrew(m6,45,null,0.05);
     near(m6bit.sleeveEnd,42,"The same factory must use the M6 socket depth");
 
-    // Ownership is derived from the typed device on the actual carrying chain.
+    // Main assigns passive process joints by their physical carrying chain.
+    // The scene/tool binding validates device references separately.
     var cell=new CabinetScrewdrivingCell(),model=new cadkit.modeling.AssemblyModel("mm");
     cell.addTo(model,"");
     var definition=model.definition("screwdriver-ownership");
@@ -64,8 +65,16 @@ class CabinetScrewToolChecks {
     var feeds=[for (joint in definition.joints) if (joint.id == "arm/tool/driver/feed") joint];
     check(feeds.length == 1,"Screwdriver ownership test needs its actual feed");
     feeds[0].id="unrelated-feed";
-    rejects(() -> {machinekit.assembly.ControllerWiring.of(cell,definition);},
-      "A device cannot claim an absent process joint from a name prefix");
+    var renamed=machinekit.assembly.ControllerWiring.of(cell,definition);
+    if (renamed==null) throw "Renamed physical process joint lost its carrying controller";
+    check(renamed.controllers[0].joints.indexOf("unrelated-feed")>=0 &&
+      renamed.controllers[0].joints.indexOf("arm/tool/driver/feed")<0,
+      "Physical process ownership must follow the actual joint rather than its name prefix");
+    var scene=CabinetScrewdrivingCell.scene(),capacity=scene.robotTools[0].screwdriver;
+    if (capacity==null) throw "Tool binding test needs its actual screwdriver packet";
+    capacity.feedJoint="missing-feed";
+    rejects(() -> {materia.project.SceneArtifact.encode(scene);},
+      "Exported screwdriver binding must reject an absent process joint");
     Sys.println("Screwdriver process ownership: actual mounting chain and wired presence passed.");
   }
 }
