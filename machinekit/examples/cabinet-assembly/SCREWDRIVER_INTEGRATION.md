@@ -10,6 +10,21 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Populated-backplate handling now passes an isolated planning-stage fixture:
+qualified panel/enclosure pose inputs, four measured cup/material contacts,
+explicit presence/release/seal feedback, actual lifter exchange, certified lift,
+carry, seating and retract on one clock. All 38 attached modules, supports,
+screws and harnesses retain their relative transforms. Pickup faults preserve
+the fixture and clock; tool/contact changes while carrying refuse. An obstacle
+at a lifted screw head confirms retained screw CAD follows its canonical
+attachment in collision queries. The fixture declares preceding module seating
+and prepares shared process-model fastening results; it does not qualify their
+continuous execution or native fixture migration. It passes in 83.97 s wall /
+201.48 modeled seconds, peak 968 MiB, and remains a development gate because
+runtime still misses the seconds-only workspace target. Cover transfer,
+phase-scoped fastening, native fixture following and closure recipe execution
+remain open. No shared screwdriver runner/model changes in this step.
+
 Whole-product closure inputs now reuse the shared CAD discovery and packet
 builder for twenty actual screws, including four plate and four cover jobs.
 Cover bosses expose their top 10 mm as M3 thread while retaining their 118 mm
@@ -21,8 +36,9 @@ and passes initial arm clearance plus eight closure approaches/independent FK
 A fourth, four-cup lifter uses the existing typed vacuum controls and pressure
 feedback. Its actual CAD dock transfer and panel approach, including the installed harness
 set, pass (55.33 s), after
-moving the dock and adding a standoff to clear the real forearm. This is tool
-preparation, not populated-panel retention or closure completion. Phase-scoped
+moving the dock and adding a standoff to clear the real forearm. This earlier gate is tool
+preparation; the populated-panel planning fixture above supersedes its capture
+boundary but does not establish full closure completion. Phase-scoped
 runner execution and moving native fixture/retained-body poses remain open
 cabinet adapters; shared screwdriver runner/model ownership is unchanged.
 

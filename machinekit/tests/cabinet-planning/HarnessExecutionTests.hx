@@ -14,7 +14,7 @@ import robotkit.tool.ScrewdriverContract;
 class HarnessExecutionTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   static function refuses(work:Void->Void):Void {var failed=false;try work() catch (_:Dynamic) failed=true;check(failed,"Invalid harness execution must refuse");}
-  static function prepare(assembly:CabinetBackplateAssembly):Void {
+  public static function prepare(assembly:CabinetBackplateAssembly):Void {
     var owner=assembly.owner,recipe=assembly.recipe;
     for (id in assembly.layout.product.modules) if (id!="controller") {
       owner.cell.attach("work/"+id,"work/backplate",owner.metricConnector("work/"+id,"mount"),owner.metricConnector("work/backplate",id),0.0005,0.02);
@@ -23,6 +23,7 @@ class HarnessExecutionTests {
     var scene=owner.assets.scene;
     for (step in scene.missions[0].steps) {
       var job=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);if (job==null) throw "Missing fixture fastening";
+      if (assembly.layout.product.modules.indexOf(job.clamped.substr(5))<0) continue;
       recipe.requireJob(job,recipe.run.generation);
       var model=new TighteningModel(new TighteningProgram(job.program),ScrewScenePlan.joint(job,1000));
       var process=new ClockedTighteningProcess(model,job.slot,{start:false,screwPresent:true,vacuum:true,angle:0,

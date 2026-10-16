@@ -88,7 +88,7 @@ planning seconds. `cabinet-continuous-fault` exercises an absent second screw;
 the already accepted first screw must remain attached. Placement contact
 qualification remains the retained independent campaign; the continuous scene
 begins at its declared seated boundary. The latest two-screw regression passes
-in 43.92 s wall / 67.05 modeled seconds. Whole-backplate runtime reduction and
+in 31.25 s wall / 67.05 modeled seconds. Whole-backplate runtime reduction and
 the remaining stages stay open.
 
 Stage-six preparation is now available through `CabinetBackplateCell.scene()`.
@@ -213,9 +213,26 @@ cups, valve, pressure sensor and typed changer vacuum/control services. The
 actual dock transfer and calibrated full-arm panel approach, including all eight
 installed harness envelopes, pass in 55.33 s.
 Vacuum seal, effective areas, payload and moment ratings need hardware data;
-there is no retention-physics qualification. Populated-plate capture/transfer,
-phase-specific fastening, native fixture pose following, cover placement and
-closure recipe execution still need their adapters before the full scene can run.
+there is no retention-physics qualification.
+
+`CabinetPanelTransfer` now consumes qualified panel/enclosure pose inputs, checks
+four distinct cup contacts against actual panel material and openings, and
+requires identified presence, fixture release and seal process feedback. Capture
+preserves the observed pose. The common arm planner certifies lift, carry,
+enclosure seating and retract while the populated attachment subtree follows.
+Retained screw CAD follows its canonical support attachment in collision queries.
+Tool changes and contact-identity changes refuse while a panel is carried.
+
+The development `--panel-transfer` fixture starts with declared seated modules
+and shared process-model screw results, then executes harness installation, the
+actual lifter exchange and populated-backplate transfer. It checks pickup faults,
+all 38 retained module/support/screw/harness transforms and collision refusal at
+a moved screw head. It is an isolated stage-eight fixture, not continuous recipe
+qualification. It passes in 83.97 s wall / 201.48 modeled seconds with a
+968 MiB peak; it remains outside the normal workspace suite while runtime misses
+the seconds-only target. Phase-specific fastening, native fixture pose following,
+cover placement and closure recipe execution remain open before the full scene
+can run.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in

@@ -18,6 +18,12 @@ class CabinetBackplateAssembly {
     if (assets.available.indexOf("terminals")<0) throw "Backplate assembly needs its actual smaller gripper";
     layout=new CabinetBackplateLayout();
     var moving=["work/backplate"];
+    var whole=[for (part in assets.main) if (part.id=="work/cover") part].length==1;
+    if (whole) {
+      moving.push("work/cover");
+      for (c in layout.product.connections) moving.push("work/"+c.harness);
+      for (i in 1...5) {moving.push('work/plate-support$i');moving.push('work/cover-boss$i');}
+    }
     for (id in layout.product.modules) {moving.push("work/"+id);for (i in 1...3) moving.push('work/$id-support$i');}
     owner=new CabinetToolExchange(assets,null,moving);
     try {
@@ -28,6 +34,10 @@ class CabinetBackplateAssembly {
         owner.cell.attach('work/$id-support$i',plate,owner.metricConnector('work/$id-support$i',"mount"),
           owner.metricConnector(plate,'$id-support$i'),0.0005,0.02);
       owner.cell.attach("work/controller",plate,owner.metricConnector("work/controller","mount"),owner.metricConnector(plate,"controller"),0.0005,0.02);
+      if (whole) for (prefix in ["plate-support","cover-boss"]) for (i in 1...5) {
+        var id=prefix+i;
+        owner.cell.attach("work/"+id,"work/enclosure",owner.metricConnector("work/"+id,"mount"),owner.metricConnector("work/enclosure",prefix=="plate-support" ? 'support$i' : id),0.0005,0.02);
+      }
       recipe=new CabinetRecipeExecution(layout.product,owner);
       harnesses=new CabinetHarnessExecution(layout.product,owner,recipe);
     } catch (error:Dynamic) {owner.dispose();throw error;}

@@ -55,6 +55,7 @@ class CabinetToolExchange {
   var payload:Null<String>;
   var gripContact:Null<String>;
   var closedOn:Null<String>;
+  var lifterContact:Null<String>;
   final toolStates:Map<String,AssemblyState> = [];
   final toolSweep:Map<String,Array<Array<Float>>> = [];
 
@@ -102,7 +103,7 @@ class CabinetToolExchange {
     for (part in assets.main) known.set(part.id,true);
     for (id in assets.available) {
       var tool=toolData(id);roots.set(id,tool.root);groups.set(id,tool.parts);
-      if (tool.definition!=null && id!="lifter") toolStates.set(id,new AssemblyState(tool.definition,tool.rest));
+      if (tool.definition!=null) toolStates.set(id,new AssemblyState(tool.definition,tool.rest));
     }
     for (step in assets.scene.missions[0].steps) {
       var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
@@ -160,18 +161,27 @@ class CabinetToolExchange {
   function toolData(id:String):CabinetExchangeTool {
     var value=assets.tools.get(id);if (value==null) throw "Unknown executed tool identity";return value;
   }
-  public function metricConnector(member:String,name:String):Transform3
+  public function metricConnector(member:String,name:String):Transform3 {
+    for (id in assets.available) {
+      var state=toolStates.get(id);
+      if (state!=null && [for (part in groups.get(id)) if (part.id==member) part].length==1)
+        return metric(state.worldPose(member)).inverse().compose(metric(state.worldConnector(member,name)));
+    }
     return metric(planner.state.worldPose(member)).inverse().compose(metric(planner.state.worldConnector(member,name)));
+  }
   function now():Int64 return Int64.fromFloat(cell.timeSeconds*1e9);
   function synchronize(dt:Float):Void {
     cell.observeAll([for (id in moving) {id:id,pose:metric(planner.state.worldPose(id))}]);
     if (dt>0) cell.wait(dt);
   }
   function observations(base:CellCollisionSnapshot,q:Array<Float>):CellCollisionSnapshot {
-    var hulls=[for (hull in base.hulls) if (assets.driver.indexOf(hull.member)<0 &&
+    // Accepted screws follow their live support/plate attachment, including
+    // during panel carrying. Loose screws retain the shared driver's observer.
+    var retained=[for (id in screws) if (cell.parent(id)!=null) id];
+    var hulls=[for (hull in base.hulls) if (assets.driver.indexOf(hull.member)<0 && retained.indexOf(hull.member)<0 &&
       (StringTools.startsWith(hull.member,"arm/") || screws.indexOf(hull.member)>=0 || !known.exists(hull.member))) hull];
     var carrier=planner.carrierLink(flange),world=planner.carrierPose(flange,planner.coordinates());
-    for (part in assets.main.concat(processParts)) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) {
+    for (part in assets.main.concat(processParts)) if (!StringTools.startsWith(part.id,"arm/") && (screws.indexOf(part.id)<0 || retained.indexOf(part.id)>=0)) {
       var held=carriedMember(part.id),pose=cell.pose(part.id);
       for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
         held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
@@ -190,7 +200,7 @@ class CabinetToolExchange {
       hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collar[i],docks.get(id),false,"dock/"+id));
     var result=new CellCollisionSnapshot(base.controller,base.root,[],hulls);
-    for (part in base.parts) if (screws.indexOf(part.member)>=0) result.part(part);
+    for (part in base.parts) if (screws.indexOf(part.member)>=0 && retained.indexOf(part.member)<0) result.part(part);
     return result;
   }
   function carriedMember(member:String):Bool {
@@ -198,7 +208,19 @@ class CabinetToolExchange {
     while (parent!=null) {if (parent==master) return true;parent=cell.parent(parent);}
     return false;
   }
+  function within(member:String,ancestor:String):Bool {
+    var at:Null<String> = member;
+    while (at!=null) {if (at==ancestor) return true;at=cell.parent(at);}
+    return false;
+  }
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
+    var interfaces=new collisionkit.UniformContactPolicy(scene.description);
+    if (lifterContact!=null && active=="lifter") {
+      // After measured capture these interfaces are fixed in the carried
+      // assembly. Before pickup and after seating they remain Touch checks.
+      for (i in 0...4) interfaces.pair('lifter/payload/cup$i',lifterContact,
+        payload==lifterContact ? CollisionPairRule.Allow : CollisionPairRule.Touch,CollisionPairStatus.ProcessContact);
+    }
     if (gripContact!=null && active!=null) {
       // The declared compliant pad/module interface is checked by grasp-frame
       // capture and jaw travel. Other tool parts and all external objects remain checked.
@@ -207,10 +229,27 @@ class CabinetToolExchange {
         scene.pair(a,b,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0);
     }
     if (payload!=null) {
+      // A completed panel and its measured, fixed attachment subtree are one
+      // rigid payload. Preserve all its external arm/environment checks; the
+      // source placement/fastening owners qualified its internal interfaces.
+      if (payload=="work/backplate" || payload=="work/cover") {
+        var members=[for (part in assets.main.concat(processParts)) if (within(part.id,payload)) part.id];
+        var bodies:Array<Int> = [];
+        for (name in scene.contacts(members)) {
+          var body=scene.description.objects[scene.object(name)].body;
+          if (bodies.indexOf(body)<0) bodies.push(body);
+        }
+        for (i in 0...bodies.length) for (j in i+1...bodies.length)
+          scene.description.setBodyRule(bodies[i],bodies[j],CollisionPairRule.Allow,CollisionPairStatus.Rigid);
+      }
       var module=payload.substr("work/".length);
-      var rests=['work/$module-support1','work/$module-support2'];
+      var rests=payload=="work/backplate" ? ["fixture","work/plate-support1","work/plate-support2","work/plate-support3","work/plate-support4"] :
+        payload=="work/cover" ? ["work/enclosure","work/cover-boss1","work/cover-boss2","work/cover-boss3","work/cover-boss4"] :
+        ['work/$module-support1','work/$module-support2'];
       for (part in assets.main) if (StringTools.startsWith(part.id,'kit/$module/')) rests.push(part.id);
-      for (a in scene.contacts([payload])) for (b in scene.contacts(rests))
+      if (payload=="work/backplate" || payload=="work/cover") {
+        for (rest in rests) interfaces.pair(payload,rest,CollisionPairRule.Touch,CollisionPairStatus.DeclaredContact);
+      } else for (a in scene.contacts([payload])) for (b in scene.contacts(rests))
         scene.pair(a,b,CollisionPairRule.Touch,CollisionPairStatus.DeclaredContact,0);
     }
     for (id in assets.available) {
@@ -252,7 +291,7 @@ class CabinetToolExchange {
   }
   public function run():Void select("driver");
   public function select(incoming:String):Void {
-    if (!groups.exists(incoming) || payload!=null || closedOn!=null) throw "Tool exchange needs an available tool and no carried module";
+    if (!groups.exists(incoming) || payload!=null || closedOn!=null || lifterContact!=null) throw "Tool exchange needs an available tool and no carried/contacting part";
     if (active==incoming) return;
     planner.withCollisionChecks(() -> {exchangeTo(incoming);return true;});
   }
@@ -292,7 +331,7 @@ class CabinetToolExchange {
    * accepted configuration and its clocked process duration. No grip forces are modeled.
    */
   public function gripWidth(width:Null<Float>,module:Null<String>):Void {
-    if (active==null || !toolStates.exists(active)) throw "Mounted tool is not a gripper";
+    if ((active!="gripper" && active!="terminals") || !toolStates.exists(active)) throw "Mounted tool is not a gripper";
     var id:String=active,state=toolStates.get(id),spec=CabinetToolSet.gripperTool(id).spec;
     if (state==null) throw "Mounted gripper has no actual CAD joint state";
     var travel=width==null ? 0.0 : (spec.maximumPartWidth()-width)/2;
@@ -340,6 +379,26 @@ class CabinetToolExchange {
     payload=null;planner.observationsChanged();
   }
   public function clearGripContact():Void {gripContact=null;planner.observationsChanged();}
+  public function setLifterContact(panel:Null<String>):Void {
+    if (active!="lifter" || (panel!=null && panel!="work/backplate" && panel!="work/cover"))
+      throw "Lifter contact needs its mounted tool and a named panel";
+    if (payload!=null && panel!=payload) throw "Cannot change contact identity while carrying a panel";
+    if (panel!=null) cell.pose(panel);
+    lifterContact=panel;planner.observationsChanged();
+  }
+  public function capturePanel(panel:String,grasp:Transform3,fixtureReleased:Bool,vacuumReady:Bool):Void {
+    if (active!="lifter" || lifterContact!=panel || payload!=null || !vacuumReady ||
+      (cell.parent(panel)!=null && cell.parent(panel)!="fixture") || (cell.parent(panel)=="fixture" && !fixtureReleased))
+      throw "Panel capture needs a sealed empty lifter and a released fixture/kit member";
+    cell.attach(panel,master,grasp,cell.pose(master).inverse().compose(activeToolFrame()),0.00005,0.0001);
+    payload=panel;planner.observationsChanged();
+  }
+  public function seatPanel(panel:String,parent:String,mount:Transform3,target:Transform3):Void {
+    if (active!="lifter" || payload!=panel || lifterContact!=panel) throw "Only the captured panel can be seated";
+    cell.attach(panel,parent,mount,target,0.0005,0.02);payload=null;planner.observationsChanged();
+  }
+  public function carriesPanel(panel:String):Bool return active=="lifter" && payload==panel && cell.parent(panel)==master;
+  public function hasPart(member:String):Bool return known.exists(member);
   public function requireSeatedModule(module:String):Void {
     if (!StringTools.startsWith(module,"work/")) throw "Cabinet fastening needs a named work module";
     var parent="work/backplate",id=module.substr(5);
@@ -406,6 +465,7 @@ class CabinetToolExchange {
     if (screws.indexOf(job.screw)<0 || cell.parent(job.screw)!=null) throw "Screw attachment needs a newly accepted declared screw";
     cell.observe(job.screw,pose);
     cell.attach(job.screw,job.frame,Transform3.identity(),cell.pose(job.frame).inverse().compose(pose),0.0002,0.001);
+    planner.observationsChanged();
   }
   public function dispose():Void cell.dispose();
   public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3

@@ -17,7 +17,12 @@ class CabinetHarnessExecution {
       var c=product.connections[i];
       var pose=CabinetToolExchange.metric(plan.kitFrame(i));
       kitPoses.set(c.id,pose);
-      owner.addProcessPart({id:"work/"+c.harness,hulls:plan.solids(c.id),pose:pose});
+      var member="work/"+c.harness;
+      if (owner.hasPart(member)) {
+        if (owner.cell.parent(member)!=null || owner.worldPose(member).translation.sub(pose.translation).norm()>0.000005 ||
+          owner.worldPose(member).rotation.angularDistance(pose.rotation)>0.00005)
+          throw "Prepared harness occurrence must match its independent kit datum";
+      } else owner.addProcessPart({id:member,hulls:plan.solids(c.id),pose:pose});
     }
   }
   public function install(id:String,observation:CabinetHarnessObservation):Void {

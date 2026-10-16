@@ -10,6 +10,7 @@ import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
 
 typedef CabinetPlacementEstimates = {part:AssemblyPoseEstimate,backplate:AssemblyPoseEstimate};
+typedef CabinetPosePair = {part:AssemblyPoseEstimate,fixture:AssemblyPoseEstimate};
 
 /** Consumes calibrated pose inputs; it has no access to simulator truth.
  * Both observations qualify atomically at operation start. The reference trays
@@ -25,7 +26,12 @@ class CabinetPoseInput {
     this.input=input;this.observe=observe;
   }
   public function placement(id:String,nowNs:Int64):CabinetPlacementEstimates {
-    var member="work/"+id,required=[member,"work/backplate"],observed=observe(required.copy(),nowNs);
+    var result=pair("work/"+id,"work/backplate",nowNs);
+    return {part:result.part,backplate:result.fixture};
+  }
+  public function pair(member:String,fixture:String,nowNs:Int64):CabinetPosePair {
+    if (member==null || fixture==null || member==fixture) throw "Placement needs distinct identified part/fixture poses";
+    var required=[member,fixture],observed=observe(required.copy(),nowNs);
     if (observed==null || observed.length!=2) throw "Placement needs both module and fixture pose estimates";
     for (value in observed) if (value==null || required.indexOf(value.member)<0)
       throw "Placement pose batch contains an unexpected member";
@@ -33,10 +39,10 @@ class CabinetPoseInput {
     for (value in accepted) if (value.frameId!="cabinet-cell" || value.clockId!="cabinet-planning")
       throw "Placement estimates must use the cabinet cell frame and planning clock";
     var part=[for (value in accepted) if (value.member==member) value][0];
-    var backplate=[for (value in accepted) if (value.member=="work/backplate") value][0];
-    if (part==null || backplate==null) throw "Placement is missing an identified pose";
+    var reference=[for (value in accepted) if (value.member==fixture) value][0];
+    if (part==null || reference==null) throw "Placement is missing an identified pose";
     for (value in accepted) history.push(value);
-    return {part:part,backplate:backplate};
+    return {part:part,fixture:reference};
   }
   public function used():Array<AssemblyPoseEstimate> return history.copy();
 

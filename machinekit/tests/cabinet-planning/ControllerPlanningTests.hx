@@ -17,6 +17,7 @@ class ControllerPlanningTests {
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-fastener-fault") {BackplateFasteningFaultTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-endpoints") {BackplateEndpointTests.main();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--panel-transfer") {PanelTransferTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--closure-scene") {ClosureSceneTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--closure-design") {ClosureDesignTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--lifter") {LifterToolTests.main();return;}
