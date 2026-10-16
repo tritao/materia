@@ -8,6 +8,8 @@ import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningEvidence.FasteningTorqueSource;
 import robotkit.manipulation.FasteningRetentionEvidence;
 import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
+import processkit.screwdriving.ScrewStartBinding;
+import processkit.screwdriving.ScrewStartBinding.ScrewStartObservation;
 
 /** Installed connections require tool withdrawal; isolated drive-stop references
  * must declare their narrower scope explicitly.
@@ -33,6 +35,8 @@ typedef AssemblyCheck = {
 	@:optional var fasteningTorqueSource:FasteningTorqueSource;
 	@:optional var fasteningScope:AssemblyFasteningScope;
 	@:optional var fasteningRetention:AssemblyRetentionPolicy;
+	/** When set, require measured start geometry within this qualified lead-in. */
+	@:optional var fasteningLeadInM:Float;
 }
 
 typedef AssemblyOperation = {
@@ -67,11 +71,12 @@ typedef AssemblyEvidence = {
 	@:optional var angleErrorRad:Float;
 	@:optional var fasteningAcquisitions:Array<FasteningAcquisition>;
 	@:optional var fasteningRetentionAcquisitions:Array<FasteningRetentionAcquisition>;
+	@:optional var fasteningStart:ScrewStartObservation;
 }
 
 /** Product operation graph. Evidence is an external observation, never inferred from a move. */
 class AssemblyRecipe {
-	public static inline final VERSION:Int = 3;
+	public static inline final VERSION:Int = 4;
 	public final data:AssemblyRecipeData;
 
 	public function new(data:AssemblyRecipeData) {
@@ -92,7 +97,7 @@ class AssemblyRecipe {
 				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
 					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
 					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check),fasteningTorqueSource:torqueSource(check),
-					fasteningScope:fasteningScope(check),fasteningRetention:retentionPolicy(check)}]
+					fasteningScope:fasteningScope(check),fasteningRetention:retentionPolicy(check),fasteningLeadInM:number(check,"fasteningLeadInM")}]
 			}]});
 	}
 	static function fasteningScope(check:Dynamic):Null<AssemblyFasteningScope> {
@@ -163,6 +168,19 @@ class AssemblyRecipe {
 		throw 'Unknown assembly operation "$id"';
 	}
 
+	/** Live collection and persisted replay bind the same nominal policy. */
+	public static function boundFasteningPolicy(check:AssemblyCheck,start:Null<ScrewStartObservation>,
+		first:Null<FasteningAcquisition>):FasteningPolicy {
+		if (check.kind!="fastener" || check.fasteningPolicy==null)
+			throw "Fastening needs authored joint acceptance limits";
+		var nominal=new FasteningPolicy(check.fasteningPolicy),lead=check.fasteningLeadInM;
+		if (lead==null) {
+			if (start!=null) throw "Measured fastening start needs a recipe-qualified lead-in";
+			return nominal;
+		}
+		return ScrewStartBinding.policy(nominal,lead,start,first);
+	}
+
 	public function ordered():Array<AssemblyOperation> {
 		var result:Array<AssemblyOperation> = [], done = new Map<String, Bool>();
 		while (result.length < data.operations.length) {
@@ -179,7 +197,7 @@ class AssemblyRecipe {
 
 	public function validate():Void {
 		if (data == null || data.version != VERSION || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
-			throw "Assembly recipe needs version 3, a product and millimetre units";
+			throw "Assembly recipe needs version 4, a product and millimetre units";
 		unique(data.parts, "part"); unique(data.tools, "tool"); unique(data.connections, "connection");
 		if (data.operations == null || data.operations.length == 0) throw "Assembly recipe needs operations";
 		unique([for (op in data.operations) op.id], "operation");
@@ -223,6 +241,9 @@ class AssemblyRecipe {
 					FasteningEvidence.parseTorqueSource(check.fasteningTorqueSource);
 					new FasteningPolicy(check.fasteningPolicy);
 				}
+				if (check.fasteningLeadInM!=null && (check.kind!="fastener" || !positive(check.fasteningLeadInM) ||
+					check.fasteningPolicy==null || check.fasteningTorqueSource==null))
+					throw "Measured fastening start needs a qualified positive lead-in and joint policy";
 			}
 		}
 		ordered();
@@ -241,12 +262,14 @@ class AssemblyRecipe {
 
 /** One execution has one evidence domain; a walkthrough can never become a physical completion. */
 class AssemblyRun {
-	public static inline final REPORT_VERSION:Int = 4;
+	public static inline final REPORT_VERSION:Int = 5;
 	/** A detached view; editing it cannot change this execution's acceptance rules. */
 	public var recipe(get,never):AssemblyRecipe;
 	final boundRecipe:AssemblyRecipe;
 	public final recipeSha256:String;
 	public final mode:String;
+	/** Rework invalidates in-flight captures as well as recorded completions. */
+	public var generation(default,null):Int = 0;
 	final records:Map<String, Array<AssemblyEvidence>> = [];
 
 	public function new(recipe:AssemblyRecipe, mode:String) {
@@ -283,6 +306,8 @@ class AssemblyRun {
 			var checks = [for (check in op.checks) if (check.id == record.checkId) check];
 			if (checks.length != 1) throw 'Unknown check "${record.checkId}"';
 			var check = checks[0];
+			if (record.fasteningStart!=null && (check.kind!="fastener" || mode=="walkthrough"))
+				throw "Measured fastening start belongs to an acquired fastener check";
 			if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm) ||
 				!within(record.angleErrorRad, check.angleToleranceRad))) throw 'Pose acceptance failed for "$id"';
 			if (record.fasteningRetentionAcquisitions!=null &&
@@ -291,7 +316,10 @@ class AssemblyRun {
 			if (check.kind == "fastener" && mode != "walkthrough") {
 				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
 				if (check.fasteningTorqueSource == null) throw 'Fastener "${check.subject}" needs qualified torque provenance';
-				var drive=FasteningEvidence.replay(new FasteningPolicy(check.fasteningPolicy),check.subject,
+				var acquisitions=record.fasteningAcquisitions;
+				var policy=AssemblyRecipe.boundFasteningPolicy(check,record.fasteningStart,
+					acquisitions==null || acquisitions.length==0 ? null : acquisitions[0]);
+				var drive=FasteningEvidence.replay(policy,check.subject,
 					check.fasteningTorqueSource,mode,record.fasteningAcquisitions);
 				if (check.fasteningScope==AssemblyFasteningScope.Installed) {
 					var retention=check.fasteningRetention;
@@ -302,6 +330,7 @@ class AssemblyRun {
 		}
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
 			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
+			fasteningStart:record.fasteningStart==null ? null : ScrewStartBinding.copy(record.fasteningStart),
 			fasteningAcquisitions:record.fasteningAcquisitions == null ? null :
 				[for (sample in record.fasteningAcquisitions) FasteningEvidence.copy(sample)],
 			fasteningRetentionAcquisitions:record.fasteningRetentionAcquisitions==null ? null :
@@ -316,6 +345,7 @@ class AssemblyRun {
 	/** Rework invalidates every dependent acceptance record, including testing and final acceptance. */
 	public function invalidate(id:String):Array<String> {
 		boundRecipe.operation(id);
+		generation++;
 		var affected = new Map<String, Bool>(); affected.set(id, true);
 		var changed = true;
 		while (changed) {

@@ -106,7 +106,7 @@ measured rest under zero drive. An early jam is not evidence that geometric
 cross-threading has been simulated. Robot screw pickup, driver engagement and
 thread-start acquisition remain open.
 
-Assembly recipes now use **version 3** and run reports **version 4**. Regenerate
+Assembly recipes now use **version 4** and run reports **version 5**. Regenerate
 older recipe exports before execution. Every fastener check declares its scope:
 `installed` requires an authored joint policy, torque provenance and a
 `fasteningRetention` policy naming the actual tool and minimum clearance.
@@ -117,6 +117,24 @@ An isolated `drive-stop` reference must declare that narrower scope explicitly.
 The cabinet's joint and withdrawal qualifications remain unset, so reference
 fixtures cannot complete its `fasten-controller` operation. Walkthrough review
 remains synthetic and separate.
+
+An optional qualified `fasteningLeadInM` requires `fasteningStart` geometry tied
+to the exact first acquired frame. Live collection and completion replay use
+the same `AssemblyRecipe.boundFasteningPolicy` function to derive remaining
+travel from the authored entry/seat and measured screw start. Missing binding,
+changed geometry, frame mismatch and starts outside the lead-in refuse the
+operation. A start binding cannot be supplied to a check without that explicit
+qualification. Torque, clamp, timing and retention limits remain unchanged.
+
+`AssemblyFasteningCapture` collects owner-supplied acquisition pairs for one
+ready recipe check in the run's declared domain. It continues through stopping
+and withdrawal, preserves the first rejection and exposes detached evidence.
+It commands no actuator and records no operation automatically. Its `complete`
+method still requires every sibling check and replays the whole operation
+before recording it. Rework invalidates all captures from the earlier run
+generation, including captures that have not yet completed. Production mission
+lifecycle wiring remains a separate integration step; the synthetic adapter
+tests do not establish executed cabinet assembly.
 
 The shared `machinekit.screwdriving.Fastenings` discovery now resolves both
 controller mounting screws to their own named internal M3 support threads.
@@ -206,8 +224,8 @@ checks and acyclic prerequisites, and round-trips a versioned JSON format.
 passes. Pose checks require finite, nonnegative position and angle errors within
 the authored tolerances. Fastener checks require the authored policy and measured
 acquisition evidence described above, including explicitly qualified torque
-provenance and live receipt timestamps. Assembly report v4 preserves detached
-drive and withdrawal acquisition envelopes. Installed checks additionally replay
+provenance and live receipt timestamps. Assembly report v5 preserves detached
+measured-start geometry, drive and withdrawal acquisition envelopes. Installed checks additionally replay
 `FasteningRetentionEvidence`, including socket release, actual tool clearance and
 continuous unpowered retention. Bare observations cannot complete fastening.
 Other checks receive a pass/fail result from the
