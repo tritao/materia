@@ -80,6 +80,7 @@ int main(int argc,char** argv) {
       }
       return std::max(0.0,clamp);
     };
+    unsigned long long sequence=0;
     auto publish=[&] {
       mj_forward(m.get(),d.get());
       for (int i=0;i<mjNWARNING;++i) if (d->warning[i].number) throw std::runtime_error("Fastening physics warning");
@@ -98,14 +99,21 @@ int main(int argc,char** argv) {
       }
       // The applied actuator control acknowledges zero drive independently of
       // measured rest: a stalled spindle can be stationary with nonzero drive.
-      std::printf("{\"sourceClock\":\"mujoco-fastening\",\"fastenerId\":\"fixture-screw\",\"timeSeconds\":%.17g,\"present\":%s,\"driveStopped\":%s,\"angleRad\":%.17g,\"advanceM\":%.17g,\"angularSpeedRadps\":%.17g,\"axialSpeedMps\":%.17g,\"torqueNm\":%.17g,\"clampForceN\":%.17g}\n",
-        d->time,present ? "true" : "false",d->ctrl[0] == 0 ? "true" : "false",d->qpos[angle_q],d->qpos[depth_q],d->qvel[angle_v],d->qvel[depth_v],d->actuator_force[0],std::max(0.0,clamp));
+      std::printf("{\"sequence\":\"%llu\",\"sourceClock\":\"mujoco-fastening\",\"fastenerId\":\"fixture-screw\",\"timeSeconds\":%.17g,\"present\":%s,\"driveStopped\":%s,\"angleRad\":%.17g,\"advanceM\":%.17g,\"angularSpeedRadps\":%.17g,\"axialSpeedMps\":%.17g,\"torqueNm\":%.17g,\"clampForceN\":%.17g}\n",
+        ++sequence,d->time,present ? "true" : "false",d->ctrl[0] == 0 ? "true" : "false",d->qpos[angle_q],d->qpos[depth_q],d->qvel[angle_v],d->qvel[depth_v],d->actuator_force[0],std::max(0.0,clamp));
       std::fflush(stdout);
     };
     publish();
     std::string command;
     while (std::getline(std::cin,command)) {
       if (command == "quit") return 0;
+      // A separate clock read after receipt does not refresh the acquisition.
+      // This fixture is paused between explicit step commands; its clock domain
+      // measures simulation freshness, not host wall-clock transport latency.
+      if (command == "clock") {
+        std::printf("{\"kind\":\"clock\",\"sourceClock\":\"mujoco-fastening\",\"timeSeconds\":%.17g}\n",d->time);
+        std::fflush(stdout);continue;
+      }
       std::istringstream input(command); std::string verb,extra; double speed;
       if (!(input >> verb >> speed) || verb != "step" || (input >> extra) ||
           !std::isfinite(speed) || speed < 0 || speed > 8)

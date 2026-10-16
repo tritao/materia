@@ -91,6 +91,22 @@ actuator outputs. Recipe replay depends directly on that evaluator.
 velocity request. Do not run that adapter alongside the shared runner as a
 second actuator owner. Recipe replay and live acceptance use the same evaluator.
 
+`robotkit.manipulation.FasteningEvidence` now owns the acquisition envelope and
+the common live/replay validation. It preserves decimal 64-bit sequence,
+acquisition clock/time, separately observed receipt clock/time, evidence domain,
+torque provenance, relative motion, clamp and applied-zero acknowledgement.
+The shared screwdriver adapter delegates to it rather than maintaining another
+sequence or replay implementation. Physical evidence cannot use process-model
+torque; simulation acquisitions cannot complete a physical assembly run.
+
+Recipe fastener checks now require an explicit torque source alongside their
+joint policy, and completion consumes `fasteningAcquisitions`, not a bare trace.
+Assembly run report v3 persists detached acquisition envelopes. Replay checks
+the recorded receipt time rather than replacing it with acquisition time.
+The native fixture supplies its own sequence and answers a separate clock query
+after receipt without refreshing the acquisition. Its paused simulation clock
+establishes simulation-time freshness, not wall-clock transport performance.
+
 `processkit.screwdriving.ScrewFasteningEvidence` now passively adapts existing
 `ScrewdriverAcquisition` frames plus synchronous joint observations. It requires
 exact clock/time agreement, increasing sequence, explicit torque provenance,
@@ -98,7 +114,8 @@ actual screw advance/speed, clamp force and the existing owner's applied-zero
 acknowledgement. It checks freshness at live receipt and preserves receipt time
 and clock in detached snapshots. Controller OK and tool feed stroke supply none
 of the missing channels. Only a completed evaluator can export accepted
-observations; snapshots additionally retain their receipt and torque provenance.
+observations; recipe completion uses the full snapshot to retain receipt and
+torque provenance.
 
 Synthetic boundary checks cover a complete rundown/tightening/retention stream,
 missing channels, wrong identity, stale/future frames, changed clocks, unmatched
@@ -109,9 +126,8 @@ The native engaged-screw fixture and recipe replay also require that zero drive
 is actually applied. Removing that acknowledgement from an otherwise passing
 native trace prevents recipe completion.
 
-This boundary is not yet wired to the cabinet recipe. The shared simulation
-still has no retained-clamp channel, and the recipe does not yet persist the
-full acquisition envelope. Independent sensor clocks require qualified
+The live cabinet cell is not yet supplying this evidence to its recipe. The
+shared simulation still has no retained-clamp channel. Independent sensor clocks require qualified
 synchronization before this strict boundary; labeling them with the same clock
 does not establish synchronization. Missing channels remain unavailable.
 

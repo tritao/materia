@@ -1,9 +1,9 @@
 import haxe.Json;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
-import robotkit.manipulation.FasteningAcceptance;
-import robotkit.manipulation.FasteningObservation;
-import robotkit.manipulation.FasteningPhase;
+import robotkit.manipulation.FasteningEvidence;
+import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
+import robotkit.manipulation.FasteningEvidence.FasteningTorqueSource;
 
 typedef AssemblyCheck = {
 	var id:String;
@@ -13,6 +13,7 @@ typedef AssemblyCheck = {
 	@:optional var angleToleranceRad:Float;
 	/** Unset while supplier/joint acceptance criteria are unknown. Planning remains possible. */
 	@:optional var fasteningPolicy:FasteningConfig;
+	@:optional var fasteningTorqueSource:FasteningTorqueSource;
 }
 
 typedef AssemblyOperation = {
@@ -45,7 +46,7 @@ typedef AssemblyEvidence = {
 	var passed:Bool;
 	@:optional var positionErrorMm:Float;
 	@:optional var angleErrorRad:Float;
-	@:optional var fasteningSamples:Array<FasteningObservation>;
+	@:optional var fasteningAcquisitions:Array<FasteningAcquisition>;
 }
 
 /** Example-local process graph. Evidence is an external observation, never inferred from a move. */
@@ -69,8 +70,14 @@ class AssemblyRecipe {
 				pick: frame(op, "pick"), place: frame(op, "place"), approachMm: number(op, "approachMm"),
 				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
 					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
-					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check)}]
+					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check),fasteningTorqueSource:torqueSource(check)}]
 			}]});
+	}
+	static function torqueSource(check:Dynamic):Null<FasteningTorqueSource> {
+		var source=Reflect.field(check,"fasteningTorqueSource");
+		if (source == null) return null;
+		if (!Std.isOfType(source,String)) throw "Fastening torque source needs a string";
+		return FasteningEvidence.parseTorqueSource(source);
 	}
 	static function fasteningPolicy(check:Dynamic):Null<FasteningConfig> {
 		var p=Reflect.field(check,"fasteningPolicy");
@@ -168,8 +175,10 @@ class AssemblyRecipe {
 					throw 'Pose check "${check.id}" needs finite positive tolerances';
 				if (check.kind == "fastener" && op.parts.indexOf(check.subject) < 0)
 					throw 'Fastener "${check.subject}" is missing from operation parts';
-				if (check.fasteningPolicy != null) {
-					if (check.kind != "fastener") throw "Fastening policy requires a fastener check";
+				if (check.fasteningPolicy != null || check.fasteningTorqueSource != null) {
+					if (check.kind != "fastener" || check.fasteningPolicy == null || check.fasteningTorqueSource == null)
+						throw "Fastening qualification needs a policy and explicit torque source on a fastener check";
+					FasteningEvidence.parseTorqueSource(check.fasteningTorqueSource);
 					new FasteningPolicy(check.fasteningPolicy);
 				}
 			}
@@ -235,21 +244,15 @@ class AssemblyRun {
 				!within(record.angleErrorRad, check.angleToleranceRad))) throw 'Pose acceptance failed for "$id"';
 			if (check.kind == "fastener" && mode != "walkthrough") {
 				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
-				if (record.fasteningSamples == null || record.fasteningSamples.length == 0)
-					throw 'Fastener "${check.subject}" needs measured process observations';
-				var monitor=new FasteningAcceptance(new FasteningPolicy(check.fasteningPolicy),check.subject);
-				for (sample in record.fasteningSamples) {
-					if (monitor.stopped() || sample == null) throw "Fastening trace ends early or has trailing samples";
-					monitor.observe(sample,sample.timeSeconds);
-				}
-				if (monitor.phase != Complete) throw 'Fastener "${check.subject}" refused: ${monitor.failure}';
+				if (check.fasteningTorqueSource == null) throw 'Fastener "${check.subject}" needs qualified torque provenance';
+				FasteningEvidence.replay(new FasteningPolicy(check.fasteningPolicy),check.subject,
+					check.fasteningTorqueSource,mode,record.fasteningAcquisitions);
 			}
 		}
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
 			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
-			fasteningSamples:record.fasteningSamples == null ? null : [for (s in record.fasteningSamples) {
-				sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,driveStopped:s.driveStopped,angleRad:s.angleRad,advanceM:s.advanceM,
-				angularSpeedRadps:s.angularSpeedRadps,axialSpeedMps:s.axialSpeedMps,torqueNm:s.torqueNm,clampForceN:s.clampForceN}]}]);
+			fasteningAcquisitions:record.fasteningAcquisitions == null ? null :
+				[for (sample in record.fasteningAcquisitions) FasteningEvidence.copy(sample)]}]);
 	}
 
 	static function within(value:Null<Float>, limit:Null<Float>):Bool
@@ -274,6 +277,6 @@ class AssemblyRun {
 		return removed;
 	}
 	public function completed():Array<String> return [for (op in boundRecipe.ordered()) if (records.exists(op.id)) op.id];
-	public function report():String return Json.stringify({version: 2, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
+	public function report():String return Json.stringify({version: 3, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
 		finished: finished(), completed: completed(), evidence: [for (id in completed()) {operationId: id, checks: records.get(id)}]}, null, "\t");
 }

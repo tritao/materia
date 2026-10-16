@@ -200,9 +200,14 @@ checks and acyclic prerequisites, and round-trips a versioned JSON format.
 `AssemblyRun` records an entire operation only after every acceptance check
 passes. Pose checks require finite, nonnegative position and angle errors within
 the authored tolerances. Fastener checks require the authored policy and measured
-process trace described above. Other checks receive a pass/fail result from the
+acquisition evidence described above, including explicitly qualified torque
+provenance and live receipt timestamps. Assembly report v3 preserves the full
+detached acquisition envelope; live acceptance and replay use RobotKit's same
+`FasteningEvidence` boundary. Bare observation arrays cannot complete fastening.
+Other checks receive a pass/fail result from the
 appropriate tool, operator or test adapter; no observation is fabricated by the
-run itself. The adapter to shared screwdriver execution remains to be implemented.
+run itself. The shared screwdriver acquisition adapter exists; the live cabinet
+cell still needs relative-motion/clamp observations and recipe execution wiring.
 
 Each run has an evidence domain: `walkthrough`, `simulation` or `physical`.
 Evidence from another domain is rejected. The CLI and Inspector only generate

@@ -3,6 +3,8 @@ import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningMonitor;
 import robotkit.manipulation.FasteningObservation;
 import robotkit.manipulation.FasteningPhase;
+import robotkit.manipulation.FasteningEvidence;
+import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import sys.io.Process;
 import sys.io.ChildProcess;
 import sys.io.File;
@@ -40,7 +42,7 @@ class CabinetFasteningTests {
     Sys.println("Engaged-fastener process: nominal and seven refusal/cancellation cases passed.");
   }
   static function exercise(executable:String,mode:String,directory:String):Dynamic {
-    for (name in ['failure-$mode.json','trial-$mode.json'])
+    for (name in ['failure-$mode.json','trial-$mode.json','recipe-$mode.json'])
       if (FileSystem.exists(directory+"/"+name)) FileSystem.deleteFile(directory+"/"+name);
     var input={fixture:mode,policy:policy(),modelSha256:"",nativeExecutableSha256:appHash(File.getBytes(executable))};
     File.saveContent(directory+'/input-$mode.json',Json.stringify(input,null,"\t")+"\n");
@@ -56,7 +58,7 @@ class CabinetFasteningTests {
         }
         if (mode == "cancel" && last.timeSeconds >= 0.75) monitor.cancel();
         var speed=monitor.update(last,last.timeSeconds);
-        trace.push({sample:last,requestedSpeedRadps:speed,phase:Std.string(monitor.phase)});
+        trace.push({sample:last,acquisition:pipe.acquisition(),requestedSpeedRadps:speed,phase:Std.string(monitor.phase)});
         if (monitor.stopped()) {pipe.step(0); break;}
         pipe.step(speed);
       }
@@ -72,7 +74,8 @@ class CabinetFasteningTests {
       check(monitor.stopped(),mode+": process did not terminate");
       check(Math.abs(last.angularSpeedRadps) < 0.05 && Math.abs(last.axialSpeedMps) < 0.00001,
         mode+": zero command did not reach measured rest");
-      recipeChecks([for (entry in trace) entry.sample],mode == "nominal");
+      var recipeReport=recipeChecks([for (entry in trace) entry.acquisition],mode == "nominal");
+      if (recipeReport != null) File.saveContent(directory+'/recipe-$mode.json',recipeReport+"\n");
       if (mode == "nominal") {
         check(monitor.phase == Complete,"Nominal fastening refused: "+monitor.failure);
         check(last.clampForceN >= policy().minimumClampN,"Clamp was not retained after drive stop");
@@ -102,14 +105,14 @@ class CabinetFasteningTests {
     for (i in 0...digest.length) result.add(StringTools.hex(digest.get(i),2).toLowerCase());
     return result.toString();
   }
-  static function recipeChecks(samples:Array<FasteningObservation>,shouldAccept:Bool):Void {
+  static function recipeChecks(samples:Array<FasteningAcquisition>,shouldAccept:Bool):Null<String> {
     // This is an isolated, engaged-screw operation. It never completes the
     // cabinet's two-screw operation or bypasses its placement prerequisite.
     var recipe=new AssemblyRecipe({version:2,product:"engaged-fastener-fixture",lengthUnit:"mm",
       parts:["fixture-screw"],tools:["fixture-driver"],connections:[],operations:[{
         id:"drive",label:"Drive engaged fixture screw",skill:"screwdrive",executor:"robot",requires:[],
         parts:["fixture-screw"],tools:["fixture-driver"],recovery:"Stop and inspect",
-        checks:[{id:"secured",kind:"fastener",subject:"fixture-screw",fasteningPolicy:configuration()}]
+        checks:[{id:"secured",kind:"fastener",subject:"fixture-screw",fasteningPolicy:configuration(),fasteningTorqueSource:Actuator}]
       }]});
     var run=new AssemblyRecipe.AssemblyRun(recipe,"simulation");
     var rejected=false;
@@ -117,37 +120,69 @@ class CabinetFasteningTests {
     check(rejected && !run.finished(),"A passing boolean cannot complete a fastener check");
     if (!shouldAccept) {
       rejected=false;
-      try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:samples}]) catch (_:Dynamic) rejected=true;
+      try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]) catch (_:Dynamic) rejected=true;
       check(rejected && !run.finished(),"A refused physical process trace completed its recipe operation");
-      return;
+      return null;
     }
     rejected=false;
-    try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:samples.slice(0,samples.length-1)}]) catch (_:Dynamic) rejected=true;
+    try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:samples.slice(0,samples.length-1)}]) catch (_:Dynamic) rejected=true;
     check(rejected && !run.finished(),"A truncated retention trace completed its recipe operation");
-    var unacknowledged:Array<FasteningObservation> = [for (s in samples) {
-      sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,
-      driveStopped:false,angleRad:s.angleRad,advanceM:s.advanceM,angularSpeedRadps:s.angularSpeedRadps,
-      axialSpeedMps:s.axialSpeedMps,torqueNm:s.torqueNm,clampForceN:s.clampForceN
-    }];
+    var unacknowledged=[for (s in samples) FasteningEvidence.copy(s)];
+    for (sample in unacknowledged) sample.observation.driveStopped=false;
     rejected=false;
-    try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:unacknowledged}]) catch (_:Dynamic) rejected=true;
+    try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:unacknowledged}]) catch (_:Dynamic) rejected=true;
     check(rejected && !run.finished(),"Rest and retained clamp without applied-zero acknowledgement completed a fastener");
+    for (fault in ["receipt-age","receipt-clock","receipt-order","source-clock","provenance","domain","sequence","sequence-overflow","trailing"]) {
+      var changed=[for (s in samples) FasteningEvidence.copy(s)];
+      switch fault {
+        case "receipt-age": changed[1].receivedAt+=configuration().maximumSampleAgeSeconds*2;
+        case "receipt-clock": changed[1].receivedClock="unmapped-host-clock";
+        case "receipt-order": changed[0].receivedAt+=configuration().maximumSampleAgeSeconds*0.75;
+        case "source-clock": changed[1].observation.sourceClock="changed";changed[1].receivedClock="changed";
+        case "provenance": changed[1].torqueSource=ProcessModel;
+        case "domain": changed[1].domain="physical";
+        case "sequence": changed[1].sequence=changed[0].sequence;
+        case "sequence-overflow": changed[1].sequence="18446744073709551617";
+        case "trailing": changed.push(FasteningEvidence.copy(changed[changed.length-1]));
+      }
+      rejected=false;
+      try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:changed}]) catch (_:Dynamic) rejected=true;
+      check(rejected && !run.finished(),fault+": altered acquisition envelope completed its recipe operation");
+    }
+    var physicalRun=new AssemblyRecipe.AssemblyRun(recipe,"physical");
+    rejected=false;
+    try physicalRun.complete("drive","physical",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]) catch (_:Dynamic) rejected=true;
+    check(rejected && !physicalRun.finished(),"Simulation acquisitions completed a physical operation");
     var other=AssemblyRecipe.decode(recipe.encode());
     other.data.parts=["different-screw"]; other.operation("drive").parts=["different-screw"];
     other.operation("drive").checks[0].subject="different-screw";
     var otherRun=new AssemblyRecipe.AssemblyRun(other,"simulation");
     rejected=false;
-    try otherRun.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:samples}]) catch (_:Dynamic) rejected=true;
+    try otherRun.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]) catch (_:Dynamic) rejected=true;
     check(rejected && !otherRun.finished(),"A fixture trace completed a different fastener");
     // Mutating authoring limits cannot relax the bound run's process gate.
     recipe.operation("drive").checks[0].fasteningPolicy.targetTorqueNm=1;
-    run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:samples}]);
+    run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]);
     var report=run.report();
     check(run.finished(),"Measured fixture trace did not complete the bound fixture operation");
-    var originalTorque=samples[0].torqueNm;
-    samples[0].torqueNm=123;
+    var originalTorque=samples[0].observation.torqueNm;
+    samples[0].observation.torqueNm=123;
     check(run.report() == report,"Caller mutation changed accepted fastening evidence");
-    samples[0].torqueNm=originalTorque;
+    samples[0].observation.torqueNm=originalTorque;
+    var originalReceipt=samples[0].receivedAt;
+    samples[0].receivedAt=100;
+    check(run.report() == report,"Caller mutation changed accepted acquisition receipt evidence");
+    samples[0].receivedAt=originalReceipt;
+    var persisted:Dynamic=Json.parse(report);
+    check(Reflect.field(persisted,"version")==3,"Acquisition-aware assembly reports need their new format version");
+    var persistedEvidence:Array<Dynamic> = Reflect.field(persisted,"evidence");
+    var persistedChecks:Array<Dynamic> = Reflect.field(persistedEvidence[0],"checks");
+    var persistedAcquisitions:Array<Dynamic> = Reflect.field(persistedChecks[0],"fasteningAcquisitions");
+    check(Reflect.field(persistedAcquisitions[0],"sequence")==samples[0].sequence &&
+      Reflect.field(persistedAcquisitions[0],"receivedClock")==samples[0].receivedClock &&
+      Reflect.field(persistedAcquisitions[0],"torqueSource")=="actuator",
+      "Serialized assembly evidence lost acquisition identity, receipt clock or torque provenance");
+    return report;
   }
 
 }
@@ -156,6 +191,11 @@ private class FasteningPipe {
   final process:ChildProcess;
   final buffer:Bytes=Bytes.alloc(4096);
   var pending:String="";
+  var latest:Null<FasteningAcquisition>;
+  public function acquisition():FasteningAcquisition {
+    if (latest == null) throw "No received fastening acquisition";
+    return FasteningEvidence.copy(latest);
+  }
   public function new(executable:String,mode:String,modelPath:String) {process=Process.spawn(executable,[mode,modelPath]);}
   public function step(speed:Float):Void {write('step $speed\n');}
   function write(text:String):Void {
@@ -168,23 +208,36 @@ private class FasteningPipe {
     }
   }
   public function sample():FasteningObservation {
+    var data=readData();
+    function number(object:Dynamic,key:String):Float {
+      var value:Dynamic=Reflect.field(object,key);
+      if (!Std.isOfType(value,Float) && !Std.isOfType(value,Int)) throw "Invalid native numeric sample: "+key;
+      return value;
+    }
+    for (key in ["sequence","sourceClock","fastenerId"])
+      if (!Std.isOfType(Reflect.field(data,key),String)) throw "Invalid native source identity or sequence";
+    for (key in ["present","driveStopped"])
+      if (!Std.isOfType(Reflect.field(data,key),Bool)) throw "Invalid native presence or applied-zero acknowledgement";
+    var sample:FasteningObservation={sourceClock:Reflect.field(data,"sourceClock"),fastenerId:Reflect.field(data,"fastenerId"),
+      present:Reflect.field(data,"present"),driveStopped:Reflect.field(data,"driveStopped"),
+      timeSeconds:number(data,"timeSeconds"),angleRad:number(data,"angleRad"),advanceM:number(data,"advanceM"),
+      angularSpeedRadps:number(data,"angularSpeedRadps"),axialSpeedMps:number(data,"axialSpeedMps"),
+      torqueNm:number(data,"torqueNm"),clampForceN:number(data,"clampForceN")};
+    write("clock\n");
+    var receipt=readData();
+    if (Reflect.field(receipt,"kind") != "clock" || !Std.isOfType(Reflect.field(receipt,"sourceClock"),String))
+      throw "Native fastening fixture did not provide its independently queried receipt clock";
+    latest={domain:"simulation",sequence:Reflect.field(data,"sequence"),receivedClock:Reflect.field(receipt,"sourceClock"),
+      receivedAt:number(receipt,"timeSeconds"),torqueSource:Actuator,observation:sample};
+    return sample;
+  }
+  function readData():Dynamic {
     var deadline=Sys.time()+5;
     while (true) {
       var newline=pending.indexOf("\n");
       if (newline >= 0) {
         var line=pending.substr(0,newline); pending=pending.substr(newline+1);
-        var data:Dynamic=Json.parse(line);
-        function number(key:String):Float {
-          var value:Dynamic=Reflect.field(data,key);
-          if (!Std.isOfType(value,Float) && !Std.isOfType(value,Int)) throw "Invalid native numeric sample: "+key;
-          return value;
-        }
-        if (!Std.isOfType(Reflect.field(data,"sourceClock"),String) || !Std.isOfType(Reflect.field(data,"fastenerId"),String) || !Std.isOfType(Reflect.field(data,"present"),Bool))
-          throw "Invalid native source identity or presence sample";
-        return {sourceClock:Reflect.field(data,"sourceClock"),fastenerId:Reflect.field(data,"fastenerId"),present:Reflect.field(data,"present"),driveStopped:Reflect.field(data,"driveStopped") == true,
-          timeSeconds:number("timeSeconds"),angleRad:number("angleRad"),advanceM:number("advanceM"),
-          angularSpeedRadps:number("angularSpeedRadps"),axialSpeedMps:number("axialSpeedMps"),
-          torqueNm:number("torqueNm"),clampForceN:number("clampForceN")};
+        return Json.parse(line);
       }
       var count=process.readStdout(buffer,0,buffer.length);
       if (count > 0) pending+=buffer.sub(0,count).toString();

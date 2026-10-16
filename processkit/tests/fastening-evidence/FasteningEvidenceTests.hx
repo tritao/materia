@@ -4,6 +4,7 @@ import processkit.screwdriving.ScrewFasteningEvidence.ScrewJointAcquisition;
 import processkit.screwdriving.ScrewFasteningEvidence.ScrewTorqueSource;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
 import robotkit.manipulation.FasteningPolicy;
+import robotkit.manipulation.FasteningEvidence;
 
 /** Synthetic boundary checks, not hardware or physical joint qualification. */
 class FasteningEvidenceTests {
@@ -29,7 +30,7 @@ class FasteningEvidenceTests {
   public static function main():Void {
     for (fault in ["missing-joint","missing-motion","missing-clamp","missing-stop-ack","identity","stale","future","clock",
         "time","receipt-clock","changed-clock","gap","sequence","provenance","nonfinite","controller-nok","invalid-frame","unspecified-clock"]) {
-      var evidence=new ScrewFasteningEvidence(policy(),"screw",MeasuredSpindle);
+      var evidence=new ScrewFasteningEvidence(policy(),"screw",MeasuredSpindle,"simulation");
       evidence.observe(acquisition(0),joint(0),MeasuredSpindle,{clockId:"test",receivedAt:0});
       var a=acquisition(1),j=joint(1),source=MeasuredSpindle,now=a.acquiredAt,receiptClock="test";
       switch fault {
@@ -59,7 +60,7 @@ class FasteningEvidenceTests {
         fault+": refusal must latch until a new attempt");
     }
 
-    var evidence=new ScrewFasteningEvidence(policy(),"screw",MeasuredSpindle);
+    var evidence=new ScrewFasteningEvidence(policy(),"screw",MeasuredSpindle,"simulation");
     refusesTrace(evidence);
     evidence.observe(acquisition(0),joint(0),MeasuredSpindle,{clockId:"test",receivedAt:0.001});
     for (i in 1...630) {
@@ -86,6 +87,11 @@ class FasteningEvidenceTests {
       i++;
     }
     check(stopObserved && evidence.phase == Complete,"Valid synchronized tightening/retention refused");
+    var replay=FasteningEvidence.replay(policy(),"screw",MeasuredSpindle,"simulation",evidence.snapshot());
+    check(replay.phase == Complete,"The shared recipe replay boundary disagrees with live acceptance");
+    var modelPhysicalRejected=false;
+    try new FasteningEvidence(policy(),"screw",ProcessModel,"physical") catch (_:Dynamic) modelPhysicalRejected=true;
+    check(modelPhysicalRejected,"A physical policy must not accept process-model torque");
     var accepted=evidence.acceptedObservations();accepted[0].fastenerId="edited";
     check(evidence.acceptedObservations()[0].fastenerId=="screw","Accepted recipe observations must be detached");
     var snapshot=evidence.snapshot();
