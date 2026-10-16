@@ -1020,10 +1020,57 @@ native core is byte-identical. Fourteen checksum-verified evidence files are at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-startup-20261016`.
 
 All 4,608 dense fixed-state cases pass the strict numerical gate; the twelve
-scalar discrepancies are confined to sparse cases. An isolated full-operation
-diagnostic is now running with candidate `b0b65405`, the same frozen cabinet
+scalar discrepancies are confined to sparse cases. The first isolated
+full-operation diagnostic with candidate `b0b65405` was interrupted by SIGTERM
+after its last progress sample at 12.385 simulated seconds. The system's
+earlyoom journal identifies that exact PID at low available memory. It has no
+assembly result and is preserved separately from a failed fastening.
+
+A new diagnostic uses fresh artifacts, the same frozen `ecac9f08c` cabinet
 executable, NoSlip-one/1 ms/automatic settings and continuous drive/withdrawal
 capture. Its native prefix is
 `/media/joao/DEV/materia-builds/cabinet-assembly/noslip-candidate-v1/out`.
-Its result remains pending. The original frozen reference trial continues
-independently; neither trial is a production qualification of the current branch.
+Its result remains pending; neither attempt qualifies the current branch.
+
+### Original NoSlip-one full-cell refusal
+
+The original frozen `5e109fa28` trial is now terminal with exit 1. It first
+rejects clamp overload at 46.053 simulated seconds, sequence 46053: 212.661413 N
+against the unchanged 200 N maximum. The following applied contact interval
+peaks at 212.894145 N. The later decrease in load does not replace this refusal.
+The older runner terminates at 46.084 s with its "no start" failure and no
+acknowledged zero drive; actual screw angular speed is 3.600331 rad/s and clamp
+is zero. This frozen source predates the current owner-confirmed stop guard and
+continuous capture, so it cannot establish those newer behaviors. NoSlip-one
+has not resolved the full-cell overload or qualified withdrawal.
+
+The original refusal and interrupted prototype attempt, including raw artifacts,
+frozen executables and the system memory-guard journal, are preserved in 17
+checksum-verified files at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/physical-noslip-one-outcomes-20261016`.
+
+### Recipe-bound continuous capture
+
+Checkpoint `c3ecd1148` adds `AssemblyFasteningCapture` to MachineKit. It binds a
+ready, qualified recipe check and the run's evidence domain; observes drive and
+withdrawal through the existing RobotKit gates; preserves rejecting frames;
+and provides detached evidence. It issues no tool commands. Explicit completion
+still replays the immutable recipe and requires every sibling acceptance check.
+Rework advances the run generation and invalidates existing captures, including
+pending ones. Production mission lifecycle wiring remains to be implemented.
+
+Recipe v4 optionally qualifies `fasteningLeadInM`. When present, report v5 must
+include `fasteningStart` bound to the exact first acquisition; both live capture
+and replay use `AssemblyRecipe.boundFasteningPolicy` to derive actual remaining
+travel from nominal CAD geometry. No start correction is allowed without that
+qualification, and no torque, clamp, freshness or retention limit is changed.
+The cabinet's supplier/joint qualifications remain unset.
+
+Synthetic tests pass valid measured-start capture/replay, identity and geometry
+refusals, discontinuity, malformed frames, first-failure preservation, atomic
+sibling checks, rework and detached persistence. Cabinet checks pass 57 parts,
+eight harness envelopes and 36 operations. The application/physical diagnostic
+compiles against this boundary (2,551 sources); that is compatibility evidence,
+not an executed assembly result. Fifteen checksum-verified source, binary,
+fixture and log files are preserved at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/recipe-fastening-capture-20261016`.
