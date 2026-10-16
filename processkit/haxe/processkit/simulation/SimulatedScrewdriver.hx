@@ -20,6 +20,7 @@ import processkit.screwdriving.*;
 import processkit.simulation.PhysicalScrewTightening.PhysicalTighteningSettings;
 import robotkit.manipulation.FasteningPhase;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
+import processkit.screwdriving.TighteningModel.TighteningInput;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 
 /** Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres. */
@@ -140,6 +141,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   var observed:ScrewdriverReading;
   /** Starting body relative to the live socket frame, after physical lead-in contact. */
   var anchoredBody:Null<Transform3> = null;
+  var lastProcessInput:Null<TighteningInput>;
+  var continuation:Null<ClockedTighteningProcess>;
   final retained:Array<RetainedEngagement> = [];
   var pendingEngagement:Null<RetainedEngagement> = null;
   var carriage:ScrewCarriage = Empty;
@@ -174,6 +177,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     observed = ScrewdriverSensor.idle();
   }
   public function configure(slot:Int, setup:ScrewdriverSetup):Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact> {
+    if (continuation!=null) throw "Release or reset the outstanding process continuation before configuring another screw";
     if (slot <= 0 || setup == null || setup.program == null || setup.joint == null || setup.work == null ||
         (setup.hand != 1 && setup.hand != -1)) throw "Screwdriver slot needs an identified screw, live frame and qualified program";
     if (lastStart) throw "Cannot configure a screwdriver while its start output is on";
@@ -275,12 +279,63 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     for (i in 0...measured.dq.length) if (Math.abs(measured.dq.get(i)) > (i == feedJoint ? feedSpeed : angularSpeed)) return false;
     return !digital(channels.start) && !digital(channels.direction);
   }
-  public function reading():ScrewdriverReading return supply == null ? ScrewdriverSensor.reading(ScrewdriverSensor.values(observed)) : supply.reading();
+  public function reading():ScrewdriverReading return continuation!=null ? continuation.reading() :
+    supply == null ? ScrewdriverSensor.reading(ScrewdriverSensor.values(observed)) : supply.reading();
+
+  /** Transfer the qualified entry to the planning clock. No native ticks are
+   * needed for the remainder of this tightening cycle. The live threaded member
+   * must remain stationary during this bounded process primitive.
+   */
+  public function continueProcess():ClockedTighteningProcess {
+    var setup=selected,process=model,input=lastProcessInput,anchor=anchoredBody;
+    if (continuation!=null || supply!=null || setup==null || setup.processClocked!=true ||
+        setup.physicalThread==true || setup.physicalTightening!=null || setup.retightening==true ||
+        setup.screw==null || setup.fixture==null || setup.connection==null || process==null || input==null ||
+        anchor==null || engagedScrew()!=setup.screw || !observed.vacuum || lastStart || digital(channels.start) ||
+        digital(channels.direction) || !digital(channels.vacuum))
+      throw "Process handoff needs a stopped clocked setup with its actual retained screw at qualified entry";
+    var fixture=setup.fixture,screw=setup.screw,state=setup.work();
+    var connection:{fastening:String,member:String,face:String}=cast setup.connection;
+    if (!fixture.carries(screw)) throw "Process handoff lost its qualified member attachment";
+    var head=transform(state.head),original=transform(state.screwPose),bodyToHead=original.inverse().compose(head);
+    var hole=state.hole.copy(),direction=state.direction.copy(),entry=state.engagementPoint.copy(),damaged=state.damagedLeadIn;
+    var axis=Vec3.fromArray(state.direction).normalized();
+    var starting=head.compose(anchor);
+    var handed:ClockedTighteningProcess=null;
+    handed=new ClockedTighteningProcess(process,activeSlot,input,() -> {
+      var work=setup.work(),live=transform(work.head),body=transform(work.screwPose);
+      if (live.translation.sub(head.translation).norm()>1e-9 || live.rotation.angularDistance(head.rotation)>1e-7 ||
+          body.translation.sub(original.translation).norm()>1e-9 || body.rotation.angularDistance(original.rotation)>1e-7 ||
+          work.damagedLeadIn!=damaged)
+        throw "Process continuation's threaded member moved; refresh its physical entry";
+      for (i in 0...3) if (Math.abs(work.hole[i]-hole[i])>1e-9 ||
+          Math.abs(work.direction[i]-direction[i])>1e-9 || Math.abs(work.engagementPoint[i]-entry[i])>1e-9)
+        throw "Process continuation's entry geometry changed; refresh its physical entry";
+      var advance=process.advanceAtAngle(process.reading.angle)/1000;
+      var seated=seatedOnPlane(starting,bodyToHead,axis,
+        head.translation.add(axis.scale(setup.joint.runDownMm/1000)),advance);
+      var placed=turnedPose(seated,seated.compose(bodyToHead).translation,axis.toArray(),setup.hand*process.reading.angle,advance);
+      fixture.retain(screw,placed);
+      if (!fixture.carries(screw)) throw "Process continuation did not attach its actual screw to the named member";
+      retained.push({fastening:connection.fastening,member:connection.member,face:connection.face,screw:screw,
+        hand:setup.hand,model:process,anchor:head.inverse().compose(seated),bodyToHead:bodyToHead,
+        leadInHead:head.inverse().transformPoint(Vec3.fromArray(entry)),fixture:fixture});
+      observed=handed.reading();observed.vacuum=false;
+      carriage=Empty;anchoredBody=null;continuation=null;lastProcessInput=null;
+    });
+    // Native outputs relinquish the process; only the returned owner advances it.
+    var outputs=new ChannelScrewdriverOutputs(runtime,channels);
+    outputs.start(false);outputs.reverse(false);outputs.vacuum(false);
+    simulation.unpowerProcessJoint(robotIndex,spindleJoint);
+    simulation.unpowerProcessJoint(robotIndex,feedJoint);
+    continuation=handed;return handed;
+  }
   public function reset():Void {
     beforeReset();
     holding.reset(); carriage = Empty; anchoredBody = null; model = null; selected = null; lastTime = null; angle = 0; reversed = false; reverseTargetAngle = 0; origin = 0;
     activeSlot = 0; lastStart = false; observed = ScrewdriverSensor.idle();
     retained.resize(0); pendingEngagement = null;
+    lastProcessInput=null;
     if (supply != null) supply.reset();
   }
   /** The identified screw the bit carries by any path, or null. */
@@ -309,6 +364,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   }
   /** Removes runtime screw joints before the session restores authored object poses. */
   public function beforeReset():Void {
+    if (continuation!=null) continuation.cancel();
+    continuation=null;lastProcessInput=null;
     var joint = jointOf();
     if (joint != null || physicalRetained.length != 0) simulation.stopForTopologyChange();
     if (joint != null) {simulation.destroyObjectJoint(joint);carriage = Empty;}
@@ -325,6 +382,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
    * is held by vacuum again at its measured pose. A physical thread engages after the mission's approach.
    */
   public function prepareCarriage():Void {
+    if (continuation!=null) return;
     var setup = selected;
     var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
@@ -504,6 +562,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return checked;
   }
   public function afterSimulationStep(timestamp:Int64):Void {
+    if (continuation!=null) return;
     var previous = lastTime; lastTime = timestamp;
     var dt = previous == null ? 0.0 : Math.max(0, Int64.toFloat(Int64.sub(timestamp, previous)) * 1e-9);
     var controls = supply == null ? null : supply.controls();
@@ -556,7 +615,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       if (setup == null && start) throw 'Screwdriver slot $slot has no qualified joint program';
       if ((threadedScrew() != null || seatedScrew() != null) && (setup == null || carried() != setup.screw))
         throw "Cannot select another fastening while a screw is threaded in the socket";
-      anchoredBody = null; selected = setup; activeSlot = slot; model = setup == null ? null : new TighteningModel(setup.program, setup.joint); angle = 0; reversed = false; reverseTargetAngle = 0; origin = joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition;
+      anchoredBody = null; lastProcessInput=null; selected = setup; activeSlot = slot; model = setup == null ? null : new TighteningModel(setup.program, setup.joint); angle = 0; reversed = false; reverseTargetAngle = 0; origin = joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition;
       pendingEngagement = null;
       if (setup != null) {
         if (setup.retightening == true) {
@@ -709,8 +768,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         if (start) angle = setup.processClocked==true ? angle+process.speed()*dt :
           Math.max(angle, setup.hand*((joints == null ? q.get(spindleJoint) : joints.spindlePosition)-origin));
         var screwRetained = setup.screw != null && carried() == setup.screw;
-        observed = process.step({screwPresent:setup.screw != null && screwRetained, vacuum:vacuum && screwRetained,
-          start:start, angle:angle, strokeMm:stroke, radialErrorMm:radial, axialErrorMm:along*1000, axisAngle:alignment, damagedLeadIn:state.damagedLeadIn});
+        lastProcessInput={screwPresent:setup.screw != null && screwRetained, vacuum:vacuum && screwRetained,
+          start:start, angle:angle, strokeMm:stroke, radialErrorMm:radial, axialErrorMm:along*1000, axisAngle:alignment, damagedLeadIn:state.damagedLeadIn};
+        observed = process.step(lastProcessInput);
         if (observed.result != ScrewdriverContract.NONE) angle = observed.angle;
         driveSpeed = observed.speed;
         var seatedPhase = observed.phase == ScrewdriverContract.SNUG || observed.phase == ScrewdriverContract.FINAL ||

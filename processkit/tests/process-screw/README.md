@@ -12,5 +12,21 @@ and named-member attachment independently of shaft motion. Missing screws,
 damaged lead-in, angle outside its window, stripped joints and unseated parts
 must fail. It writes no evidence bundles.
 
+`continueProcess()` transfers an already picked and geometrically engaged screw
+to `ClockedTighteningProcess`, which adopts the same model and sampled entry
+geometry. Tightening advances on the caller's planning clock, with no native
+ticks. On acceptance and modeled rest, release commits the actual screw's
+attachment transform to its named fixture; the native session applies that pose
+if physics resumes. A planning fixture can consume the same transform immediately.
+This bounded continuation requires a stationary work frame. Changed work,
+duplicate/premature handoffs, NOK release and stale owners after reset are
+refused. Backout requires a separate recovery primitive.
+
+The small fixture covers continuation success and damaged, angle, stripped and
+unseated faults, preserving the existing native-clock cases. It checks that
+native time stays fixed through the process and that a later native tick applies
+the committed attachment pose. This does not qualify cabinet paths or a physical
+thread helix.
+
 Run `haxeon workspace test --workspace materia.workspace.json --only processkit-process-screw --no-test-cache`.
 This shared code is owned by the screwdriving worktree.

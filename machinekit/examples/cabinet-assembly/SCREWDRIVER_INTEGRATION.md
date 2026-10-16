@@ -36,6 +36,16 @@ shared process nominal/five-fault regression already passes in 0.43 s.
 
 Final legacy full-physics run: refused on tightening-result timeout at 57.918 simulated seconds / 3764 wall seconds (exit 1); no further full-cell physical fastening runs.
 
+The shared driver's `continueProcess()` now hands an already retained screw and
+qualified entry to `ClockedTighteningProcess`, adopting its existing model. The
+caller advances the remainder on the planning clock without native ticks. An
+accepted, stopped release commits the modeled seat and named-member attachment;
+the native pose follows if physics resumes. The regression covers nominal and
+four process faults, duplicate/premature handoff, changed work and reset
+invalidation. The cabinet still needs to connect this bounded handoff to its
+continuous motion/tool-change scene. This is shared screwdriving-owned code,
+with modeled process feedback and no clamp or hardware-stop evidence.
+
 `robotkit.planning.KinematicCell` now supplies the fast continuous planning
 scene: pose-preserving attachments, a shared planning clock and CollisionKit
 swept translation checks. The two-tool exchange fixture uses the existing
