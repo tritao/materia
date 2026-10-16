@@ -47,6 +47,11 @@ class BendingCellTests {
           var image = press == null ? null : press.outputs;
           var feedback = image == null ? "no press image" : 'phase=${image.phase}, ram=${image.ramPositionMm} mm, left=${image.fingerLeft}, right=${image.fingerRight}';
           if (press != null && press.failure != null) feedback += '; controller=${press.failure}';
+          var contacts = robot.runtime.contacts();
+          for (contact in contacts) if (contact.linkIndex == carrier.linkIndex)
+            feedback += '; cupContact=${contact.otherKind}:${contact.otherRobot}/${contact.otherLink}'
+              + '/object=${contact.otherObject}/piece=${contact.toolPieceIndex}:${contact.otherPieceIndex}'
+              + '/payload=${contact.carriedObject}/active=${contact.active}/distance=${contact.distance}';
           var bend = mission.lastBend;
           if (bend != null) feedback += '; registration=${bend.runner.registeredTravelMetres} m, contactRam=${bend.stroke.contactRamPositionMm} mm, nominalContactRam=${bend.stroke.nominalContactRamPositionMm()} mm';
           if (bend != null) {
