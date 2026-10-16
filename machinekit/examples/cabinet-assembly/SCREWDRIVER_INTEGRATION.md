@@ -198,3 +198,48 @@ head-contact/thread-friction experiment. Replacing that handoff requires live
 whole-tool comparison, stable stop/retention and recovery checks; the standalone
 fixture is insufficient evidence. Neither model establishes geometric
 cross-thread behavior or calibrated hardware preload.
+
+## Native retained-clamp candidate
+
+SimKit now has an opt-in compliant-helix friction law:
+`friction_loss + effective_radius * abs(elastic_flank_load)`. The effective
+radius is an explicitly authored friction coefficient times radius in metres.
+The backend evaluates current flank spring extension at every physics substep
+and force query. It never supplies a motor command or a pose hold. The existing
+unconfigured helix and solver defaults are preserved. Nonphysical backends
+refuse the friction configuration.
+
+`nksim_joint_uncouple` removes a specified socket transmission while preserving
+both joints and their current coordinates. The spindle can then turn freely
+without turning the installed screw. This avoids destroying an arm's process
+joint to release its socket. Direct and batched topology changes are tested.
+An independent, clock-zero solver option selects exact projected constraint
+inertia for explicit numerical comparisons; the law does not select it silently.
+
+`simkit/sim_mujoco/tests/helix_friction.cpp` tests both thread hands, 1/2 ms
+world timesteps and enabled/disabled load friction with eight strict NoSlip
+iterations. Its reference geometry uses 1 mm/revolution lead and a 50 micrometre
+initial head gap. The explicit reference velocity servo has 0.003 Nm/(rad/s) damping
+gain and a 0.02 Nm effort ceiling; a torque ceiling alone does not establish the
+torque a free-motion velocity controller actually requests. With exact inertia,
+the reference law retains approximately 112 N after zero motor effort and
+socket uncoupling. The constant-friction control unloads to zero. Head-contact
+force agrees with independently computed elastic flank load within 1%; measured
+linear and angular rest, reversal, law disabling and reset/reload are checked.
+Reset clears preload while preserving the authored law. Both exact and
+approximate inertia configurations pass, with different numerical preload.
+
+```sh
+cmake --build simkit/build-assembly --target nativekit_sim_mujoco_helix_friction_tests --parallel 4
+ctest --test-dir simkit/build-assembly --output-on-failure -R '^sim_mujoco_helix_friction(_approximate)?$'
+```
+
+This establishes a native physical primitive, not a completed cabinet operation.
+The reference bodies, inertia, material response and friction radius are not
+supplier calibration. Shared-tool integration still needs to retain the helix
+through head seating, release only its socket, publish actual contact clamp and
+relative screw motion with their physics acquisition clock, and bind an authored
+joint torque program distinct from catalog guidance. Compare the real shared
+M3/M6 tool sequences and failure/recovery cases before replacing the existing
+model handoff. Cabinet acceptance must also verify retained clamp after actual
+tool withdrawal, with the original execution owner supervising stop/release.

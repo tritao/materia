@@ -83,6 +83,14 @@ set_target_properties(nativekit_sim_mujoco PROPERTIES
     SOVERSION 0)
 
 if(NK_BUILD_TESTS)
+    add_executable(nativekit_sim_mujoco_helix_friction_tests tests/helix_friction.cpp)
+    target_compile_features(nativekit_sim_mujoco_helix_friction_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_helix_friction_tests PRIVATE NativeKit::sim_mujoco)
+    add_test(NAME sim_mujoco_helix_friction COMMAND nativekit_sim_mujoco_helix_friction_tests)
+    add_test(NAME sim_mujoco_helix_friction_approximate COMMAND nativekit_sim_mujoco_helix_friction_tests --approximate)
+    set_tests_properties(sim_mujoco_helix_friction PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 60)
+    set_tests_properties(sim_mujoco_helix_friction_approximate PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 60)
+
     add_executable(nativekit_sim_mujoco_engine_error_tests tests/engine_errors.cpp)
     target_compile_features(nativekit_sim_mujoco_engine_error_tests PRIVATE cxx_std_20)
     target_include_directories(nativekit_sim_mujoco_engine_error_tests PRIVATE src)

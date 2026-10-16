@@ -100,6 +100,7 @@ struct JointRecord {
     /** NKSIM_JOINT_HELICAL: the advance coordinate, kept across recompilation like `state`. */
     double advance = 0.0;
     double advance_velocity = 0.0;
+    double helix_friction_radius = 0.0;
 };
 
 double dot(const Vec3 &a, const Vec3 &b) {
@@ -832,6 +833,22 @@ public:
         return topology_update ? NKSIM_OK : rebuild();
     }
 
+    nksim_result joint_configure_helix_friction(std::uint64_t id, double radius) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        const auto found = joints.find(id);
+        if (found == joints.end()) return NKSIM_ERROR_INVALID_HANDLE;
+        auto &joint = found->second;
+        if (joint.desc.type != NKSIM_JOINT_HELICAL || joint.desc.lead_stiffness <= 0 ||
+            joint.desc.lead_damping_ratio <= 0) return NKSIM_ERROR_INVALID_STATE;
+        joint.helix_friction_radius = radius;
+        const auto native = model_joint_id(joint);
+        if (native >= 0) model->dof_frictionloss[model->jnt_dofadr[native]] = joint.desc.friction_loss +
+            (joint.brake ? joint.brake->friction_effort() : 0.0);
+        rebuild_helix_friction_responses();
+        derived_stale = true;
+        return NKSIM_OK;
+    }
+
     nksim_result joint_configure_brake(std::uint64_t id, nksim::BrakeParameters parameters) override {
         if (engine_failed) return NKSIM_ERROR_BACKEND;
         const auto found = joints.find(id);
@@ -877,6 +894,25 @@ public:
             return NKSIM_ERROR_INVALID_ARGUMENT;
         }
         return topology_update ? NKSIM_OK : rebuild();
+    }
+
+    nksim_result joint_uncouple(std::uint64_t leader,std::uint64_t follower) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!joints.count(leader) || !joints.count(follower)) return NKSIM_ERROR_INVALID_HANDLE;
+        const auto at=std::find_if(couplings.begin(),couplings.end(),[&](const auto &c) {
+            return c.leader==leader && c.follower==follower;
+        });
+        if (at==couplings.end()) return NKSIM_ERROR_INVALID_STATE;
+        const auto saved=*at;
+        const auto index=at-couplings.begin();
+        couplings.erase(at);
+        if (topology_update) return NKSIM_OK;
+        const auto result=rebuild();
+        if (result!=NKSIM_OK) {
+            couplings.insert(couplings.begin()+index,saved);
+            if (rebuild()!=NKSIM_OK) engine_failed=true;
+        }
+        return result;
     }
 
     nksim_result closure_create(const nksim::BackendClosure &closure) override {
@@ -1056,6 +1092,16 @@ public:
         if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
         spec->option.noslip_iterations = model->opt.noslip_iterations = static_cast<int>(iterations);
         spec->option.noslip_tolerance = model->opt.noslip_tolerance = tolerance;
+        return NKSIM_OK;
+    }
+
+    nksim_result configure_exact_constraint_inertia(bool enabled) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
+        if (enabled) spec->option.enableflags |= mjENBL_DIAGEXACT;
+        else spec->option.enableflags &= ~mjENBL_DIAGEXACT;
+        model->opt.enableflags = spec->option.enableflags;
+        derived_stale = true;
         return NKSIM_OK;
     }
 
@@ -1742,11 +1788,15 @@ private:
             }
         }
         derived_stale = false;
+        rebuild_helix_friction_responses();
         rebuild_servo_coordinates();
         apply_joint_targets();
         if (!run_engine(false)) return NKSIM_ERROR_BACKEND;
         rebuild_coupling_responses();
         rebuild_brake_responses();
+        // Coupling calibration supplies the flank spring after the first
+        // forward pass. Refresh opted-in force observations using that spring.
+        if (!helix_friction_responses.empty()) derived_stale = true;
         return NKSIM_OK;
     }
 
@@ -1831,6 +1881,17 @@ private:
 
     // MuJoCo's mass-normalised equality response follows transmission compliance
     // and follower inertia. Resolve names and combine terms once per model rebuild.
+    void rebuild_helix_friction_responses() {
+        helix_friction_responses.clear();
+        if (!model) return;
+        for (auto &[id,joint] : joints) if (joint.helix_friction_radius > 0) {
+            const auto turn=model_joint_id(joint),advance=model_advance_id(joint);
+            if (turn >= 0 && advance >= 0)
+                helix_friction_responses.push_back({&joint,model->jnt_qposadr[turn],
+                    model->jnt_qposadr[advance],model->jnt_dofadr[turn]});
+        }
+    }
+
     void rebuild_brake_responses() {
         brake_responses.clear();
         for (auto &[id, joint] : joints) if (joint.brake) {
@@ -2523,7 +2584,21 @@ private:
     }
 
     bool run_engine(bool advance) {
-        if (engine_failed) return false;
+        if (engine_failed || !model || !data) return false;
+        // Use current qpos, including before force queries and topology replay;
+        // derived tendon values can still describe the previous substep. The
+        // constitutive law uses elastic load only, not dashpot force or a tool
+        // result. A separately configured brake adds its own passive effort.
+        for (const auto &response : helix_friction_responses) {
+            const auto &joint=*response.joint;
+            const double extension=data->qpos[response.advance_q] -
+                joint.desc.lead/kTwoPi * data->qpos[response.turn_q];
+            const double load=std::abs(joint.desc.lead_stiffness*extension);
+            const double friction=joint.desc.friction_loss+joint.helix_friction_radius*load+
+                (joint.brake ? joint.brake->friction_effort() : 0.0);
+            if (!std::isfinite(friction)) {engine_failed=true;return false;}
+            model->dof_frictionloss[response.dof]=friction;
+        }
         if (!engine_call(model,data,advance)) {
             engine_failed = true; invalidate_contact_interval(); return false;
         }
@@ -2819,6 +2894,11 @@ private:
         std::array<mjtNum, mjNIMP> impedance{};
     };
     std::vector<BrakeSolverResponse> brake_responses;
+    struct HelixFrictionResponse {
+        JointRecord *joint;
+        int turn_q,advance_q,dof;
+    };
+    std::vector<HelixFrictionResponse> helix_friction_responses;
     DriveCoordinateSpace servo_space;
     std::unique_ptr<ServoCoordinateMap> servo_coordinates;
     bool servo_coordinates_dirty = true;

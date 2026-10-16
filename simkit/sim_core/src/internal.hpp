@@ -283,6 +283,7 @@ public:
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result configure_friction_impedance(double ratio);
     nksim_result configure_noslip(std::uint32_t iterations, double tolerance);
+    nksim_result configure_exact_constraint_inertia(bool enabled);
     nksim_result configure_solver_memory(std::uint64_t bytes);
     nksim_result enable_contact_windows(std::uint32_t enabled);
     nksim_result step(nksim_step_result *out_result);
@@ -318,11 +319,13 @@ public:
     nksim_result reset();
     nksim_result create_joint(const nksim_joint_desc &desc, nksim_joint *out_joint);
     nksim_result couple_joint(const nksim_joint_coupling_desc &desc);
+    nksim_result uncouple_joint(nksim_joint leader, nksim_joint follower);
     nksim_result create_closure(const nksim_closure_desc &desc);
     nksim_result destroy_joint(nksim_joint joint);
     nksim_result get_joint_state(nksim_joint joint, nksim_joint_state *out_state) const;
     nksim_result set_joint_state(nksim_joint joint, double position, double velocity);
     nksim_result configure_joint_brake(nksim_joint joint, BrakeParameters parameters);
+    nksim_result configure_helix_friction(nksim_joint joint, double effective_radius);
     nksim_result set_brake_outputs(const nksim_brake_output *outputs, uint32_t count);
     nksim_result set_joint_brake_release(nksim_joint joint, bool energized);
 

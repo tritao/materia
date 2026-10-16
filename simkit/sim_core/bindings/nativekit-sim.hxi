@@ -143,6 +143,8 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Backends without physical friction return NKSIM_ERROR_UNSUPPORTED.
 	 */
 	extern fn nksim_joint_configure_brake(world: nksim_world, joint: nksim_joint, holding_effort: f64, release_delay: f64, application_delay: f64) -> nksim_result;
+	extern fn nksim_joint_configure_helix_friction(world: nksim_world, joint: nksim_joint, effective_radius: f64) -> nksim_result;
+	extern fn nksim_joint_uncouple(world: nksim_world, leader: nksim_joint, follower: nksim_joint) -> nksim_result;
 	extern fn nksim_joint_couple(world: nksim_world, desc: ptr<const<nksim_joint_coupling_desc>>) -> nksim_result;
 	extern fn nksim_joint_create(world: nksim_world, desc: ptr<const<nksim_joint_desc>>, out_joint: ptr<nksim_joint> @out) -> nksim_result;
 	extern fn nksim_joint_destroy(world: nksim_world, joint: nksim_joint) -> void;
@@ -393,6 +395,7 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * does not calibrate material friction or guarantee sticking.
 	 */
 	extern fn nksim_world_configure_noslip(world: nksim_world, iterations: u32, tolerance: f64) -> nksim_result;
+	extern fn nksim_world_configure_exact_constraint_inertia(world: nksim_world, enabled: u32) -> nksim_result;
 	/**
 	 * Sets an explicit positive solver arena/stack budget in bytes at clock zero.
 	 * The budget must fit the platform address space and signed 64-bit engine sizes.

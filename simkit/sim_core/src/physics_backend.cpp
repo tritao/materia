@@ -304,6 +304,16 @@ public:
         return recompute_articulated_poses(0.0);
     }
 
+    nksim_result joint_uncouple(std::uint64_t leader,std::uint64_t follower) override {
+        if (!find_joint(leader) || !find_joint(follower)) return NKSIM_ERROR_INVALID_HANDLE;
+        const auto at=std::find_if(couplings.begin(),couplings.end(),[&](const auto &c) {
+            return c.leader==leader && c.follower==follower;
+        });
+        if (at==couplings.end()) return NKSIM_ERROR_INVALID_STATE;
+        couplings.erase(at);order_followers();
+        return NKSIM_OK;
+    }
+
     nksim_result closure_create(const BackendClosure &) override {
         return NKSIM_ERROR_UNSUPPORTED;
     }

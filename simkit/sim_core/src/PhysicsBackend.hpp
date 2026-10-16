@@ -189,8 +189,12 @@ public:
                                       std::uint64_t *out_joint) = 0;
     virtual nksim_result joint_destroy(std::uint64_t joint) = 0;
     virtual nksim_result joint_configure_brake(std::uint64_t joint, BrakeParameters parameters) = 0;
+    virtual nksim_result joint_configure_helix_friction(std::uint64_t, double) {
+        return NKSIM_ERROR_UNSUPPORTED;
+    }
     virtual nksim_result joint_set_brake_release(std::uint64_t joint, bool energized) = 0;
     virtual nksim_result joint_couple(const BackendJointCoupling &coupling) = 0;
+    virtual nksim_result joint_uncouple(std::uint64_t, std::uint64_t) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result closure_create(const BackendClosure &closure) = 0;
     /** Backends without explicit pairs keep their own contact rules. */
     virtual nksim_result contact_pair_create(const BackendContactPair &) { return NKSIM_OK; }
@@ -210,6 +214,7 @@ public:
     virtual nksim_result configure_integration(std::uint32_t) { return NKSIM_OK; }
     virtual nksim_result configure_friction_impedance(double) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result configure_noslip(std::uint32_t, double) { return NKSIM_ERROR_UNSUPPORTED; }
+    virtual nksim_result configure_exact_constraint_inertia(bool) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result configure_solver_memory(std::uint64_t) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result enable_contact_windows(bool enabled) { return enabled ? NKSIM_ERROR_UNSUPPORTED : NKSIM_OK; }
     virtual nksim_result read_contact_interval(BackendContactInterval& out) const { out = {}; return NKSIM_OK; }

@@ -1239,6 +1239,16 @@ nksim_result World::create_joint(const nksim_joint_desc &desc, nksim_joint *out_
     return NKSIM_OK;
 }
 
+nksim_result World::configure_helix_friction(nksim_joint handle, double effective_radius) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (!std::isfinite(effective_radius) || effective_radius < 0) return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto *joint = joints.get(handle);
+    if (!joint) return NKSIM_ERROR_INVALID_HANDLE;
+    if (joint->desc.type != NKSIM_JOINT_HELICAL || joint->desc.lead_stiffness <= 0 ||
+        joint->desc.lead_damping_ratio <= 0) return NKSIM_ERROR_INVALID_STATE;
+    return backend->joint_configure_helix_friction(joint->backend_joint,effective_radius);
+}
+
 nksim_result World::configure_joint_brake(nksim_joint handle, BrakeParameters parameters) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (!parameters.valid())
@@ -1293,6 +1303,14 @@ nksim_result World::couple_joint(const nksim_joint_coupling_desc &desc) {
     if (!std::isfinite(desc.damping_ratio) || desc.damping_ratio < 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
     return backend->joint_couple({leader->backend_joint, follower->backend_joint,
                                   desc.ratio, desc.offset, stiffness, desc.damping_ratio});
+}
+
+nksim_result World::uncouple_joint(nksim_joint leader_handle, nksim_joint follower_handle) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (leader_handle == follower_handle) return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto *leader=joints.get(leader_handle),*follower=joints.get(follower_handle);
+    if (!leader || !follower) return NKSIM_ERROR_INVALID_HANDLE;
+    return backend->joint_uncouple(leader->backend_joint,follower->backend_joint);
 }
 
 nksim_result World::create_closure(const nksim_closure_desc &desc) {
@@ -1404,6 +1422,12 @@ nksim_result nksim::World::configure_noslip(std::uint32_t iterations, double tol
     return backend->configure_noslip(iterations,tolerance);
 }
 
+nksim_result nksim::World::configure_exact_constraint_inertia(bool enabled) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    return backend->configure_exact_constraint_inertia(enabled);
+}
+
 nksim_result nksim::World::configure_solver_memory(std::uint64_t bytes) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
@@ -1454,6 +1478,12 @@ nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world wor
 nksim_result NKSIM_CALL nksim_world_configure_noslip(nksim_world world, uint32_t iterations, double tolerance) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_noslip(iterations,tolerance) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_configure_exact_constraint_inertia(nksim_world world, uint32_t enabled) {
+    if (enabled > 1) return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto value = nksim::resolve_world(world);
+    return value ? value->configure_exact_constraint_inertia(enabled != 0) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_configure_solver_memory(nksim_world world, uint64_t bytes) {

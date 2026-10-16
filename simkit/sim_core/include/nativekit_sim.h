@@ -477,6 +477,13 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
  * does not calibrate material friction or guarantee sticking. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_noslip(
     nksim_world world, uint32_t iterations, double tolerance);
+/** At clock zero, explicitly select exact projected inverse inertia for the
+ * constraint diagonal (diag(J M^-1 J^T)). Useful for coupled rotary/linear
+ * coordinates whose approximate inertias have incompatible scales.
+ * enabled is zero or one. Unsupported backends refuse the option.
+ */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_exact_constraint_inertia(
+    nksim_world world, uint32_t enabled);
 /** Sets an explicit positive solver arena/stack budget in bytes at clock zero.
  * The budget must fit the platform address space and signed 64-bit engine sizes.
  * Unsupported backends refuse it. A rejected proposal preserves the live world;
@@ -585,6 +592,12 @@ NKSIM_API nksim_result NKSIM_CALL nksim_joint_create(
     nksim_world world, const nksim_joint_desc *desc, nksim_joint *out_joint NK_OUT);
 NKSIM_API nksim_result NKSIM_CALL nksim_joint_couple(
     nksim_world world, const nksim_joint_coupling_desc *desc);
+/** Remove one declared transmission term, preserving the joints and their
+ * current coordinates. Other terms retain their authored offsets. No pose hold
+ * is introduced. An absent term returns INVALID_STATE.
+ */
+NKSIM_API nksim_result NKSIM_CALL nksim_joint_uncouple(
+    nksim_world world, nksim_joint leader, nksim_joint follower);
 NKSIM_API nksim_result NKSIM_CALL nksim_closure_create(
     nksim_world world, const nksim_closure_desc *desc);
 NKSIM_API void NKSIM_CALL nksim_joint_destroy(nksim_world world, nksim_joint joint);
@@ -597,6 +610,14 @@ NKSIM_API nksim_result NKSIM_CALL nksim_joint_get_state(
  */
 NKSIM_API nksim_result NKSIM_CALL nksim_joint_set_state(
     nksim_world world, nksim_joint joint, double position, double velocity);
+/** Opt-in reduced Coulomb thread law for a compliant helical joint: passive
+ * friction effort is friction_loss + effective_radius * abs(elastic_flank_load).
+ * effective_radius is an authored mu*radius in metres, not a calibrated rating.
+ * Zero disables the load-dependent term. Does not add a drive or a pose hold.
+ * Unsupported physics backends refuse this configuration.
+ */
+NKSIM_API nksim_result NKSIM_CALL nksim_joint_configure_helix_friction(
+    nksim_world world, nksim_joint joint, double effective_radius);
 /** Attach one spring-applied brake to a one-DOF joint. Effort is N m for a
  * rotary joint or N for a prismatic joint; delays are seconds. The brake starts
  * applied and adds passive dry friction independently of motor targets.
