@@ -1,6 +1,7 @@
 package app;
 
 import haxe.Int64;
+import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.runtime.*;
 import robotkit.model.*;
 import robotkit.spatial.*;

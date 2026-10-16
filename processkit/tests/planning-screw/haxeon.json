@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "package": {
+    "name": "processkit-planning-screw-tests"
+  },
+  "entry": "PlanningScrewTests",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "processkit": {
+      "path": "../.."
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}

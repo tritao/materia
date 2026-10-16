@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "package": {
+    "name": "app-screwdriver-bench-tests"
+  },
+  "entry": "ScrewdriverBenchTests",
+  "sourceRoots": [
+    ".",
+    "../src"
+  ],
+  "scopeSourceRoots": false,
+  "sources": [
+    "ScrewdriverBenchTests.hx"
+  ],
+  "dependencies": {
+    "app": {
+      "path": "../.."
+    },
+    "processkit": {
+      "path": "../../../processkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}
