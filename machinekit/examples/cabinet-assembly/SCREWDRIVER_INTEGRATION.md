@@ -393,3 +393,19 @@ that earlier refusal, but still has no measured head-seat clamp and correctly
 refuses depth overshoot. Saved-scene/MissionPlayer integration and the actual
 cell's contact/body representation remain work in progress; this checkpoint
 does not qualify the cabinet fastening.
+
+## Saved physical-tightening configuration checkpoint
+
+Scene v44 adds an explicit `physical_tightening` mission mode and a versioned
+per-joint profile. CAD lead/travel and the authored program remain the single
+source of dimensional and torque targets. The profile supplies contact-friction,
+velocity-servo and acceptance limits; the runtime compiles the same data into
+`FasteningPolicy`. ProjectKit round-trip and invalid-profile/mode checks pass
+with the existing scene suite (385 top-level assertions).
+
+MissionPlayer passes this configuration to the existing shared screwdriver,
+including the actual screw identity and separately simulated clamped member.
+This mode currently refuses staged invocations and recovery; the existing
+physical-rundown/model-tightening mode remains available. Saved configuration
+and mission wiring do not qualify the actual cabinet joint. Full-cell physical
+execution and post-withdrawal recipe acceptance remain open.

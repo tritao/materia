@@ -436,12 +436,15 @@ typedef SceneArtifactToolChanger = {
 enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 	var ProcessModel = "process_model";
 	var PhysicalThread = "physical_thread";
+	var PhysicalTightening = "physical_tightening";
 }
 
 /** Mission-level thread-reaction selection, independent of hole-search sensing. */
 typedef SceneArtifactScrewEngagement = {
 	var mode:SceneArtifactScrewEngagementMode;
-	/** Required axial constraint-force cap for the physical simulation mode. */
+	/** Ideal axial equivalent used to cap commanded rundown torque. Measured
+	 * impact/clamp force can exceed it and needs independent supervision.
+	 */
 	@:optional var maximumAxialForceN:Float;
 	/** Required axial stiffness of the engaged thread for the physical simulation mode, in N/m. */
 	@:optional var threadStiffnessNPerM:Float;
@@ -880,8 +883,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v42 adds guarded placement and measured seating force regulation to v41. */
-	public static inline var VERSION:Int = 43;
+	/** v44 adds explicit per-joint physical tightening profiles and mission mode. */
+	public static inline var VERSION:Int = 44;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1965,7 +1968,8 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 				fail("process-model screw engagement cannot declare a physical axial-force cap or thread stiffness");
 			return;
 		}
-		if (engagement.mode != SceneArtifactScrewEngagementMode.PhysicalThread) {
+		if (engagement.mode != SceneArtifactScrewEngagementMode.PhysicalThread &&
+			engagement.mode != SceneArtifactScrewEngagementMode.PhysicalTightening) {
 			fail("screw engagement needs a supported simulation mode");
 			return;
 		}
@@ -1981,6 +1985,24 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		var stiffness = engagement.threadStiffnessNPerM;
 		if (stiffness == null || !finite(cast stiffness) || (cast stiffness : Float) <= 0)
 			fail("physical screw engagement needs an explicit positive thread stiffness");
+	}
+
+	static function validatePhysicalTighteningMode(mission:SceneArtifactMission,fail:String->Void):Void {
+		var fullPhysical=mission.screwEngagement!=null &&
+			mission.screwEngagement.mode==SceneArtifactScrewEngagementMode.PhysicalTightening;
+		for (step in mission.steps) if (step.kind=="screw") {
+			var job=SceneScrewInvocation.job(step.screw,mission.steps);
+			if (job==null) continue;
+			if (fullPhysical) {
+				if (job.physicalTightening==null) fail('fastening "${job.fastening}" needs its physical tightening profile');
+				if (job.recovery!=null) fail("full physical tightening recovery is not qualified");
+				switch step.screw {
+					case Single(_):
+					case _: fail("full physical tightening requires single-pass screw invocations");
+				}
+			} else if (job.physicalTightening!=null)
+				fail("a physical tightening profile requires the explicit physical_tightening mode");
+		}
 	}
 
 	static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
@@ -2412,6 +2434,7 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 			fail("combined handling and screwdriving changer must declare both tool capabilities");
 		validateScrewEntrySearch(mission.screwEntrySearch, screws, maximumApproachMeters, data, fail);
 		validateScrewEngagement(mission.screwEngagement, screws, fail);
+		validatePhysicalTighteningMode(mission,fail);
 		if ((screws || screwdriverRegistrations) && torches > 0)
 			fail("screwdriving registration and torch work need an automatic tool change before they can share a mission");
 		if (screws && registrations && registrationToolKind != "screwdriver")

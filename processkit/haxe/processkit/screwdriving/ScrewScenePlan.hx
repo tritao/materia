@@ -39,6 +39,20 @@ class ScrewScenePlan {
       maximumAxisAngle:response.maximumAxisAngle,springRate:springRate,prevailingTorque:response.prevailingTorque,
       stiffnessNmPerRad:response.stiffnessNmPerRad,stripTorque:response.stripTorque};
   }
+  /** Compile one source of CAD/program dimensions and per-joint qualification. */
+  public static function physicalPolicy(job:SceneScrew):robotkit.manipulation.FasteningPolicy {
+    materia.project.ScenePhysicalTightening.validate(job);
+    var profile=job.physicalTightening;
+    if (profile==null) throw "Physical screw lost its saved joint profile";
+    return new robotkit.manipulation.FasteningPolicy({pitchM:job.leadMm/1000,advanceM:SceneScrewDefinition.runDownMm(job)/1000,
+      depthToleranceM:profile.depthToleranceM,leadToleranceM:profile.leadToleranceM,
+      driveSpeedRadps:job.program.runDownSpeed,targetTorqueNm:job.program.targetTorque,torqueToleranceNm:profile.torqueToleranceNm,
+      maximumTorqueNm:job.program.finalTorqueLimit,maximumRundownTorqueNm:profile.maximumRundownTorqueNm,
+      minimumClampN:profile.minimumClampN,maximumClampN:profile.maximumClampN,stableSeconds:profile.stableSeconds,
+      timeoutSeconds:profile.timeoutSeconds,maximumSampleAgeSeconds:profile.maximumSampleAgeSeconds,
+      restAngularSpeedRadps:profile.restAngularSpeedRadps,restAxialSpeedMps:profile.restAxialSpeedMps,
+      reverseToleranceRad:profile.reverseToleranceRad});
+  }
   /** Body origins are collision centres, while socket and hole frames are CAD datums. */
   public static function work(job:SceneScrew, live:Transform3, center:Array<Float>, damagedLeadIn:Bool = false):ScrewdriverWorkState {
     if (center == null || center.length != 3) throw 'Fastening "${job.fastening}" needs the screw collision centre';

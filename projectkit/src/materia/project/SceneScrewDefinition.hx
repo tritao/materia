@@ -78,6 +78,7 @@ import materia.project.SceneArtifact.SceneArtifactData;
 	@:id(19) var delivery:ScrewDeliveryMode;
 	/** CAD-derived member under the screw head, selected by the fixed head-seat mate. */
 	@:id(20) var clamped:String;
+	@:id(21) @:optional var physicalTightening:materia.project.ScenePhysicalTightening.PhysicalTighteningProfile;
 }
 
 /** Strict saved-data boundary, shared with the live process program. No CAD or process dependency. */
@@ -142,6 +143,7 @@ class SceneScrewDefinition {
 		if (!Math.isFinite(screw.leadMm) || screw.leadMm <= 0 || !Math.isFinite(screw.approach) || screw.approach <= 0 || screw.approach > 1)
 			fail("lead and approach must be positive and finite");
 		validateProgram(screw.program);
+		if (screw.physicalTightening!=null) ScenePhysicalTightening.validate(screw);
 		if (screw.program.minimumStroke >= screw.program.maximumStroke) fail("feed window has no room to follow");
 		var response = screw.simulation;
 		if (response == null) { fail("qualified simulation response is missing"); return; }

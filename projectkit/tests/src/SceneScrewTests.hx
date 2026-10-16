@@ -88,7 +88,41 @@ class SceneScrewTests {
     refused('recovery occurrence "bin"');
     Sys.println("Scene screw recovery identity: 5 checks passed");
   }
+  static function physical():materia.project.ScenePhysicalTightening.PhysicalTighteningProfile
+    return {effectiveFrictionRadiusM:0.0003,spindleVelocityDampingNmPerRadps:0.02,
+      depthToleranceM:0.0001,leadToleranceM:0.0001,torqueToleranceNm:0.1,maximumRundownTorqueNm:3,
+      minimumClampN:10,maximumClampN:100,stableSeconds:0.1,timeoutSeconds:20,maximumSampleAgeSeconds:0.02,
+      restAngularSpeedRadps:0.01,restAxialSpeedMps:1e-6,reverseToleranceRad:0.02};
+  static function physicalChecks():Void {
+    var candidate=job();candidate.physicalTightening=physical();
+    var wire=haxeon.wire.JsonWire.encode(candidate);
+    var restored=SceneScrewDefinition.decode(wire);
+    check(restored.physicalTightening!=null && restored.physicalTightening.spindleVelocityDampingNmPerRadps==0.02 &&
+      restored.physicalTightening.minimumClampN==10,"Per-joint physical qualification survives wire serialization");
+    var mode:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+      mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening,
+      maximumAxialForceN:100,threadStiffnessNPerM:1e7};
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = {steps:[{kind:"screw",screw:Single(candidate)}],screwEngagement:mode};
+    var encoded=@:privateAccess materia.project.SceneArtifact.encodeMission(mission);
+    var decoded=@:privateAccess materia.project.SceneArtifact.decodeMission(haxe.Json.parse(encoded));
+    function accepted():Bool {
+      try { @:privateAccess materia.project.SceneArtifact.validatePhysicalTighteningMode(mission,(reason) -> {throw reason;});return true; }
+      catch (_:Dynamic) return false;
+    }
+    var decodedMode=decoded.screwEngagement;
+    check(decodedMode!=null && decodedMode.mode==mode.mode && accepted(),"Saved mission preserves the explicit physical tightening mode");
+    mode.mode=materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread;
+    check(!accepted(),"A physical profile cannot be ignored by a modeled-final mode");mode.mode=materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening;
+    candidate.physicalTightening=null;check(!accepted(),"Full physical mode cannot execute a missing joint profile");candidate.physicalTightening=physical();
+    mission.steps=[{kind:"screw",screw:Snug(candidate,2)}];check(!accepted(),"Unqualified physical staged tightening is refused");
+    mission.steps=[{kind:"screw",screw:Single(candidate)}];
+    for (value in [0.0,-1.0,Math.NaN]) bad(s -> {var p=physical();p.spindleVelocityDampingNmPerRadps=value;s.physicalTightening=p;},"positive qualification");
+    bad(s -> {var p=physical();p.depthToleranceM=0.02;s.physicalTightening=p;},"distinct travel");
+    bad(s -> {var p=physical();p.maximumSampleAgeSeconds=0.2;s.physicalTightening=p;},"distinct travel");
+    bad(s -> {s.physicalTightening=physical();s.program.targetTorqueSource=null;},"authored target source");
+  }
   public static function run():Void {
+    physicalChecks();
     var source = job();
     var restored = SceneScrewDefinition.decode(haxeon.wire.JsonWire.encode(source));
     SceneScrewDefinition.validate(restored,["screw1","work","clamp","nest"]);

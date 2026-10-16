@@ -2140,11 +2140,23 @@ class MissionPlayer implements SessionMember {
     var qualifiedSlot = slot == 0 ? job.slot : slot;
     var screwJoint = ScrewScenePlan.joint(job,capacity.springRate);
     var threadEngagement = mission.screwEngagement;
+    var fullPhysical=threadEngagement!=null &&
+      threadEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening;
     var physicalThread = threadEngagement != null &&
-      threadEngagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread;
+      (threadEngagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread || fullPhysical);
+    var physical:Null<processkit.simulation.PhysicalScrewTightening.PhysicalTighteningSettings> = null;
+    if (fullPhysical) {
+      var profile=job.physicalTightening;
+      if (profile==null || retightening || stopAtSeat || job.recovery!=null)
+        throw "Physical tightening needs a qualified single-pass job without modeled recovery";
+      var clamped=assemblyParts.get("project:"+job.clamped);
+      physical={fastenerId:job.screw,policy:ScrewScenePlan.physicalPolicy(job),clampedBody:clamped.nativeBody(),
+        effectiveFrictionRadiusM:profile.effectiveFrictionRadiusM,
+        spindleVelocityDampingNmPerRadps:profile.spindleVelocityDampingNmPerRadps};
+    }
     var finalContact = driver.configure(qualifiedSlot,{program:new TighteningProgram(job.program,stopAtSeat),joint:screwJoint,
       screw:screw.freeBody(),hand:job.hand,fixture:work,retightening:retightening,
-      physicalThread:physicalThread,
+      physicalThread:physicalThread,physicalTightening:physical,
       threadLeadMm:job.leadMm,
       physicalThreadMaxForceN:threadEngagement == null ? null : threadEngagement.maximumAxialForceN,
       physicalThreadStiffnessNPerM:threadEngagement == null ? null : threadEngagement.threadStiffnessNPerM,
