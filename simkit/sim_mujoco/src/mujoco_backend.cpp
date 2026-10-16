@@ -4,6 +4,7 @@
 #include "KinematicCarrier.hpp"
 #include "internal.hpp"
 #include "servo_feedforward.hpp"
+#include "convex_box.hpp"
 
 #include <mujoco/mujoco.h>
 
@@ -2339,6 +2340,8 @@ private:
             const auto geom_name = body_name + "_part_" + std::to_string(index);
             if (mjs_setName(geom->element, geom_name.c_str()) != 0)
                 return NKSIM_ERROR_BACKEND;
+            std::optional<ConvexBox> box;
+            if (part.type == NKSIM_SHAPE_CONVEX) box = exact_convex_box(part.vertices);
             switch (part.type) {
             case NKSIM_SHAPE_BOX:
                 geom->type = mjGEOM_BOX;
@@ -2359,6 +2362,10 @@ private:
                 if (part.vertices.size() < 12 || part.vertices.size() > 192 ||
                     part.vertices.size() % 3 != 0)
                     return NKSIM_ERROR_INVALID_ARGUMENT;
+                if (box) {
+                    geom->type = mjGEOM_BOX;
+                    break;
+                }
                 auto *mesh = mjs_addMesh(spec, nullptr);
                 if (!mesh) return NKSIM_ERROR_OUT_OF_MEMORY;
                 const auto name = *mjs_getName(body.element) + "_collision_" + std::to_string(index);
@@ -2403,6 +2410,13 @@ private:
                             part.type == NKSIM_SHAPE_CYLINDER
                         ? part.parameters[1] * 0.5 : part.parameters[1];
                     geom->size[2] = part.parameters[2];
+                }
+            }
+            if (box) {
+                const auto center = rotate(normalize(part.rotation), box->center);
+                for (int axis = 0; axis < 3; ++axis) {
+                    geom->pos[axis] += center[axis];
+                    geom->size[axis] = box->half[axis];
                 }
             }
             // This pinned MuJoCo adds geom margin and gap for detection, then

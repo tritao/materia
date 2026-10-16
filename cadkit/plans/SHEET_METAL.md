@@ -4564,3 +4564,33 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `preview-p1-awake-full-capture/`, `preview-p1-forming-perf-report.txt`,
   `mujoco-split-fresh-native-verification.json`, `mujoco-split-state-verification.json`,
   `mujoco-split-driven-benchmark-verification.json`.
+
+- SM14 exact native boxes (2026-10-16): a convex hull is represented by MuJoCo's
+  box primitive only when all eight bounding corners exist and its center/half extents
+  reconstruct the input bounds exactly. Interior/duplicate vertices are harmless;
+  a single-ULP clipped corner remains a mesh. The box center is composed with the
+  compound part's rotation and offset. Native tests cover that placement and the
+  clipped-corner guard; both native suites and the prepared-stock desktop lifecycle pass.
+  Comparing 11,558 recorded body/joint observations leaves joint values identical;
+  the largest body-state component difference is 1.283e-10. The wired follow check
+  retains 0.07557753245 mm maximum deviation. No collision margin, policy, integration
+  timestep or controller setting changes; the failed split-step experiment stays out.
+
+  The complete P1 physical verifier passes on the same saved artifact/runtime:
+  61.92 s cycle, 90.01435 degrees released, 0.21583 mm maximum follow error,
+  zero unintended contacts, 23.58965% minimum joint margin and 2.11654% prediction error.
+  Root identity and supported outfeed checks pass. Before this representation change,
+  that replay recorded 61.90 s, 90.01746 degrees and 0.21664 mm follow error. Intended
+  material-contact samples change from 1,347 to 1,194 with the primitive's contact
+  calculation; unintended contacts remain zero and contact reporting is retained.
+
+  Similar initial-forming samples show median native tick cost falling from 220.29 ms
+  (39 samples) to 166.39 ms (30 samples), under uncontrolled concurrent load. Both run
+  164 substeps per 10 ms controller tick, with 121 bodies, 528 geoms and 412 native
+  velocity coordinates after the stock partitions. These diagnostics explain the large
+  forming cost but do not establish 1x throughput: tick time is still far too high.
+  Further physics work, route preparation, affected clamp/multi-bend reruns and the
+  controlled desktop acceptance remain open. The verified library is installed atomically.
+  Evidence: `mujoco-exact-box-verification.json`, `physical-p1-native-boxes-tests.log`,
+  `mujoco-boxes-final-native-verification.json`, `mujoco-boxes-final-state-verification.json`,
+  `mujoco-boxes-wired-follow-tests.log`, `mujoco-boxes-prepared-stock-tests.log`.

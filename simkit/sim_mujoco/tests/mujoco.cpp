@@ -1,6 +1,7 @@
 #include "nativekit_scene.h"
 #include "nativekit_sim.h"
 #include "nativekit_sim_mujoco.h"
+#include "../src/convex_box.hpp"
 
 #include <algorithm>
 #include <array>
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -3373,7 +3375,79 @@ void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
     assert(std::abs(closed.effort) <= 2000.0001);
 }
 
+namespace {
+
+void exact_convex_box_keeps_clipped_corners() {
+    std::vector<float> vertices;
+    for (int corner = 0; corner < 8; ++corner)
+        for (int axis = 0; axis < 3; ++axis)
+            vertices.push_back((corner & (1 << axis)) ? 4.0f : 2.0f);
+    const auto box = nksim_mujoco::exact_convex_box(vertices);
+    assert(box);
+    for (int axis = 0; axis < 3; ++axis) {
+        assert(box->center[axis] == 3.0);
+        assert(box->half[axis] == 1.0);
+    }
+    auto redundant = vertices;
+    redundant.insert(redundant.end(), vertices.begin(), vertices.end());
+    redundant.insert(redundant.end(), {3.0f, 3.0f, 3.0f});
+    assert(nksim_mujoco::exact_convex_box(redundant));
+    auto clipped = vertices;
+    clipped[21] = std::nextafter(4.0f, 2.0f);
+    assert(!nksim_mujoco::exact_convex_box(clipped));
+    auto invalid = vertices;
+    invalid[0] = std::numeric_limits<float>::quiet_NaN();
+    assert(!nksim_mujoco::exact_convex_box(invalid));
+    auto flat = vertices;
+    for (std::size_t i = 2; i < flat.size(); i += 3) flat[i] = 2.0f;
+    assert(!nksim_mujoco::exact_convex_box(flat));
+    auto missing = vertices;
+    missing.resize(21);
+    assert(!nksim_mujoco::exact_convex_box(missing));
+}
+
+void convex_box_preserves_offset_and_compound_rotation() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.002;
+    desc.physics_substeps = 2;
+    desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    double vertices[24];
+    for (int corner = 0; corner < 8; ++corner) {
+        vertices[3 * corner] = (corner & 1) ? 3.0 : 1.0;
+        vertices[3 * corner + 1] = (corner & 2) ? 6.0 : 2.0;
+        vertices[3 * corner + 2] = (corner & 4) ? 1.5 : 0.5;
+    }
+    nksim_shape hull = 0, compound = 0, sphere = 0;
+    assert(nksim_shape_create_convex(world, vertices, 24, &hull) == NKSIM_OK);
+    nksim_shape_pose pose{};
+    pose.position[0] = 10.0; pose.position[1] = 20.0; pose.position[2] = 3.0;
+    pose.rotation[2] = std::sqrt(0.5); pose.rotation[3] = std::sqrt(0.5);
+    assert(nksim_shape_create_compound(world, &hull, &pose, 1, &compound) == NKSIM_OK);
+    make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0, compound);
+    assert(nksim_shape_create_sphere(world, 0.1, &sphere) == NKSIM_OK);
+    const auto ball = make_body(world, make_node_xyz(scene, 7.75, 22.0, 5.0),
+                               NKSIM_MOTION_DYNAMIC, 1.0, sphere);
+    step_world(world, 1000);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, ball, &state) == NKSIM_OK);
+    assert(std::abs(state.position[2] - 4.6) < 0.002);
+    assert(std::abs(state.position[0] - 7.75) < 0.002);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
+} // namespace
+
 int main() {
+    exact_convex_box_keeps_clipped_corners();
+    convex_box_preserves_offset_and_compound_rotation();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
     spring_applied_brake_holds_without_a_motor_target();
     joint_limit_softness_reaches_the_backend();
