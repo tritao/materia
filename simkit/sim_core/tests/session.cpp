@@ -60,6 +60,69 @@ nksim_shape_desc capsule(double radius, double length) {
     return shape;
 }
 
+// New bodies in a stopped, already-ticked session can acquire topology-owned
+// contact exclusions. Neither ordinary ticking nor a hosted session opens that edit.
+void exclusions_follow_explicit_topology_updates() {
+    Space space;
+    nksim_object_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.shape.struct_size = sizeof(desc.shape);
+    desc.shape.type = NKSIM_SHAPE_BOX;
+    desc.shape.parameters[0] = desc.shape.parameters[1] = desc.shape.parameters[2] = 0.01;
+    desc.motion_type = NKSIM_MOTION_KINEMATIC;
+    desc.pose = pose_at(0.0, 0.0, 1.0);
+    nksim_object first = 0, second = 0;
+    assert(nksim_session_create_object(space.session, &desc, &first) == NKSIM_OK);
+    desc.motion_type = NKSIM_MOTION_STATIC;
+    desc.pose = pose_at(0.005, 0.0, 1.0);
+    assert(nksim_session_create_object(space.session, &desc, &second) == NKSIM_OK);
+    nksim_body a = 0, b = 0;
+    assert(nksim_session_get_object_body(space.session, first, &a) == NKSIM_OK);
+    assert(nksim_session_get_object_body(space.session, second, &b) == NKSIM_OK);
+    desc.pose = pose_at(-0.005, 0.0, 1.0);
+    nksim_object third = 0;
+    nksim_body c = 0;
+    assert(nksim_session_create_object(space.session, &desc, &third) == NKSIM_OK);
+    assert(nksim_session_get_object_body(space.session, third, &c) == NKSIM_OK);
+    const auto touches = [&](nksim_body left, nksim_body right) {
+        uint32_t count = 0;
+        assert(nksim_world_get_contacts(space.world, nullptr, 0, &count) == NKSIM_OK);
+        std::vector<nksim_contact> contacts(count);
+        for (auto &contact : contacts) contact.struct_size = sizeof(contact);
+        assert(nksim_world_get_contacts(space.world, contacts.data(), count, &count) == NKSIM_OK);
+        return std::any_of(contacts.begin(), contacts.end(), [&](const auto &contact) {
+            return (contact.body_a == left && contact.body_b == right) ||
+                   (contact.body_a == right && contact.body_b == left);
+        });
+    };
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    assert(touches(a, b) && touches(a, c));
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_world_begin_topology_update(space.world) == NKSIM_OK);
+    nksim_result from_other_thread = NKSIM_OK;
+    std::thread visitor([&] { from_other_thread = nksim_session_exclude_body_pair(space.session, a, b); });
+    visitor.join();
+    assert(from_other_thread == NKSIM_ERROR_WRONG_THREAD);
+    assert(nksim_session_exclude_body_pair(space.session, a, a) == NKSIM_ERROR_INVALID_ARGUMENT);
+    assert(nksim_session_exclude_body_pair(space.session, a, 0) == NKSIM_ERROR_INVALID_HANDLE);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_OK);
+    assert(nksim_world_end_topology_update(space.world) == NKSIM_OK);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    assert(!touches(a, b) && touches(a, c));
+    nksim_session_status status{};
+    status.struct_size = sizeof(status);
+    assert(nksim_session_get_status(space.session, &status) == NKSIM_OK);
+    assert(status.step_index == 2 && status.sealed && !status.hosted);
+    assert(nksim_session_start(space.session) == NKSIM_OK);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    // Stopping restores ownership, but the sealed session still requires a batch.
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+}
+
 // A formed sheet has hundreds of rigid patches. A handoff must not spend one
 // host command slot per patch or partially transfer ownership at the queue limit.
 void many_objects_share_a_carrier_tick() {
@@ -755,6 +818,7 @@ void planes_and_cylinders_are_objects() {
 }
 
 int main() {
+    exclusions_follow_explicit_topology_updates();
     // A completed background builder hands an unstarted world to the UI owner.
     {
         std::unique_ptr<Space> prepared;

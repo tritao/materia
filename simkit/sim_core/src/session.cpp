@@ -768,8 +768,12 @@ public:
 
     nksim_result exclude_body_pair(nksim_body first, nksim_body second) {
         std::lock_guard lock(mutex);
-        if (host_ != 0 || sealed_) return NKSIM_ERROR_INVALID_STATE;
-        return nksim::resolve_world(world_)->exclude_body_pair(first, second);
+        if (host_ != 0) return NKSIM_ERROR_INVALID_STATE;
+        auto world = nksim::resolve_world(world_);
+        // Rebuilt material/assembly bodies may acquire new adjacency after a
+        // tick. Keep post-seal changes inside an explicit owner-thread edit.
+        if (sealed_ && !world->updating_topology()) return NKSIM_ERROR_INVALID_STATE;
+        return world->exclude_body_pair(first, second);
     }
 
     nksim_result find_object(nksim_body body, nksim_object &out) {

@@ -3924,3 +3924,18 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 - The older fourth MachineKit shard ended with exit 241 without a pass summary. It remains
   unverified and must be rerun; its earlier P4 progress line is not successful acceptance.
   A fresh P4 generator is running from the saved current planner (`plan-support-unwound.hl`).
+
+- SM14 topology lifecycle prerequisite (2026-10-16): session contact exclusions are now
+  permitted after the first tick only inside an explicit, unhosted world topology update.
+  Ordinary sealed-session calls and hosted calls remain refused, and world ownership is still
+  checked. Fresh native core and session tests pass; the new lifecycle test also verifies an
+  excluded overlapping pair disappears while another overlapping pair remains, bad handles
+  are rejected, and a foreign thread cannot change the policy. Existing host/session binaries
+  pass against the isolated core. An older core test binary fails its obsolete joint descriptor
+  setup; compiling current `sim_core.cpp` removes that failure. No sheet exclusions have been
+  added by this prerequisite. Evidence: `build/sm14-evidence/sim-topology-exclusions*`.
+- Fresh P2 completed its first bend at 54.41 simulated seconds; the revised table transfer
+  remains under test. The fresh P4 generator ended with exit 241 after 10m36s. Earlyoom's
+  journal explicitly records SIGTERM to its HL process (PID 2668049, resident 2599 MiB), so
+  this is a resource-terminated run, not a planner failure. Reattempt P4 with controlled memory
+  and concurrent load; do not count the run as a successful program or infer unreachable bends.
