@@ -243,3 +243,26 @@ joint torque program distinct from catalog guidance. Compare the real shared
 M3/M6 tool sequences and failure/recovery cases before replacing the existing
 model handoff. Cabinet acceptance must also verify retained clamp after actual
 tool withdrawal, with the original execution owner supervising stop/release.
+
+## Runtime socket lifecycle checkpoint
+
+RobotKit now exposes opt-in thread friction, owned socket release/re-engagement
+and explicit process-joint unpowering through its C and Haxe APIs. The existing
+thread descriptor ABI and default factory path remain unchanged. Screw sockets
+require a process-owned spindle. Socket edits require a stopped physics host,
+reject another Simulation's handles and preserve the actual screw pose.
+Re-engagement captures the current spindle/thread angle offset. It does not
+establish bit/head contact; the execution owner must qualify contact first.
+
+The native RobotKit SimKit and full MuJoCo suites pass, including both socket
+ratios, ownership refusals, release, free spindle rotation and re-engagement.
+The new `robotkit-screw-socket` Haxe/native test passes the same lifecycle through
+the public SDK. Native and Haxe coast checks prove that unpowering applies zero
+measured effort while allowing continued motion, rather than imposing a hidden
+velocity brake or position hold. The owner must brake and observe rest before
+using passive retention as acceptance evidence.
+
+These tests qualify the API lifecycle, not cabinet preload. The shared
+`SimulatedScrewdriver` still uses its original physical-rundown/model-tightening
+handoff; keeping the helix through tightening and publishing measured clamp
+remain the next integration work.

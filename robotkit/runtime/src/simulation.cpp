@@ -1713,6 +1713,21 @@ rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
         ? RK_OK : RK_ERROR_BACKEND;
 }
 
+rk_result Simulation::unpower_process_joint(uint32_t robot_index, uint32_t joint) {
+    Lock lock(session_);
+    if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    const auto binding=bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    const auto &blueprint=runtimes_[robot_index]->blueprint();
+    if (joint >= binding->joints_.size() || !blueprint.process_joint[joint] ||
+        (blueprint.joints[joint].type != RK_RUNTIME_JOINT_REVOLUTE &&
+         blueprint.joints[joint].type != RK_RUNTIME_JOINT_PRISMATIC)) return RK_ERROR_INVALID_ARGUMENT;
+    nksim_joint_target target{};target.struct_size=sizeof(target);
+    target.joint=binding->joints_[joint];target.mode=NKSIM_JOINT_TARGET_EFFORT;
+    target.target=0.0;target.max_force=-1.0;
+    return from_sim(nksim_session_submit_joint_targets(session_,&target,1));
+}
+
 rk_result Simulation::spring_process_joint(uint32_t robot_index, uint32_t joint, double rest_position,
                                           double stiffness, double damping) {
     Lock lock(session_);
@@ -1832,11 +1847,13 @@ rk_result Simulation::unbind_object(nksim_object object) {
 }
 
 rk_result Simulation::create_object_screw_joint(const rk_simulation_object_screw_desc &request,
-        nksim_joint &out_joint) {
+        nksim_joint &out_joint, double prevailing_torque, double friction_radius) {
     Lock lock(session_);
     out_joint = 0;
     const auto finite_positive = [](double value) { return std::isfinite(value) && value > 0.0; };
-    if (request.struct_size < sizeof(request) || request.reserved[0] || request.reserved[1] ||
+    if (!std::isfinite(prevailing_torque) || prevailing_torque < 0.0 ||
+        !std::isfinite(friction_radius) || friction_radius < 0.0 ||
+        request.struct_size < sizeof(request) || request.reserved[0] || request.reserved[1] ||
         request.member_body == 0 || request.screw_body == 0 || request.member_body == request.screw_body ||
         !std::isfinite(request.lead) || request.lead == 0.0 ||
         !std::isfinite(request.lower_limit) || !std::isfinite(request.upper_limit) ||
@@ -1860,6 +1877,7 @@ rk_result Simulation::create_object_screw_joint(const rk_simulation_object_screw
     const auto &blueprint = runtimes_[request.robot_index]->blueprint();
     if (request.spindle_joint_index >= binding->joints_.size() ||
         request.spindle_joint_index >= blueprint.joint_count ||
+        !blueprint.process_joint[request.spindle_joint_index] ||
         blueprint.joints[request.spindle_joint_index].type != RK_RUNTIME_JOINT_REVOLUTE)
         return RK_ERROR_INVALID_ARGUMENT;
     try {
@@ -1908,8 +1926,11 @@ rk_result Simulation::create_object_screw_joint(const rk_simulation_object_screw
     joint_desc.lead_stiffness = request.thread_stiffness;
     joint_desc.lead_damping_ratio = request.thread_damping_ratio;
     joint_desc.lead_armature = request.advance_armature;
+    joint_desc.friction_loss = prevailing_torque;
     nksim_joint helix = 0;
     auto result = nksim_joint_create(world, &joint_desc, &helix);
+    if (result == NKSIM_OK && (prevailing_torque > 0.0 || friction_radius > 0.0))
+        result = nksim_joint_configure_helix_friction(world, helix, friction_radius);
     if (result == NKSIM_OK) {
         // The socket: turn = ratio * spindle + offset, zero turn at the spindle's position now.
         nksim_joint_coupling_desc socket{};
@@ -1924,8 +1945,41 @@ rk_result Simulation::create_object_screw_joint(const rk_simulation_object_screw
     const auto committed = nksim_world_end_topology_update(world);
     if (result != NKSIM_OK) return from_sim(result);
     if (committed != NKSIM_OK) return from_sim(committed);
-    object_joints_.push_back({helix, request.screw_body, request.robot_index, 0, false});
+    object_joints_.push_back({helix, request.screw_body, request.robot_index, 0, false,
+        ScrewSocketOwner{spindle,request.socket_ratio,true}});
     out_joint = helix;
+    return RK_OK;
+}
+
+rk_result Simulation::set_object_screw_socket(nksim_joint joint, bool connected) {
+    Lock lock(session_);
+    const auto found = std::find_if(object_joints_.begin(),object_joints_.end(),
+        [joint](const ObjectJointOwner &owner) {return owner.joint == joint;});
+    if (found == object_joints_.end()) return RK_ERROR_INVALID_HANDLE;
+    if (!found->socket || found->socket->connected == connected) return RK_ERROR_INVALID_STATE;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    auto &socket = *found->socket;
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling);
+    coupling.leader = socket.leader;coupling.follower = joint;coupling.ratio = socket.ratio;
+    if (connected) {
+        nksim_joint_state spindle{},screw{};
+        spindle.struct_size = screw.struct_size = sizeof(nksim_joint_state);
+        if (nksim_joint_get_state(world,socket.leader,&spindle) != NKSIM_OK ||
+            nksim_joint_get_state(world,joint,&screw) != NKSIM_OK) return RK_ERROR_INVALID_HANDLE;
+        // Re-engagement captures both measured angles; the retained screw's
+        // coordinate and elastic preload must not be zeroed at the socket.
+        coupling.offset = screw.position - socket.ratio * spindle.position;
+    }
+    const auto began = nksim_world_begin_topology_update(world);
+    if (began != NKSIM_OK) return from_sim(began);
+    const auto result = connected ? nksim_joint_couple(world,&coupling)
+        : nksim_joint_uncouple(world,socket.leader,joint);
+    const auto committed = nksim_world_end_topology_update(world);
+    if (result != NKSIM_OK) return from_sim(result);
+    if (committed != NKSIM_OK) return from_sim(committed);
+    socket.connected = connected;
     return RK_OK;
 }
 

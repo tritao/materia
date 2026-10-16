@@ -1386,6 +1386,7 @@ void dual_home_removes_one_millimetre_startup_racking(bool full_targets) {
 void screw_threads_into_its_member_and_is_owned_by_the_shared_robot_simulation() {
     SessionFixture fixture(0.001, 4);
     auto model = blueprint(302);
+    model.process_joint[0] = model.external_joint[0] = 1;
     rk_robot_runtime robot = RK_INVALID_ROBOT_RUNTIME;
     assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
     const double rotation[] = {0.0, 0.0, 0.0, 1.0};
@@ -1428,6 +1429,10 @@ void screw_threads_into_its_member_and_is_owned_by_the_shared_robot_simulation()
     nksim_body_state before{};
     before.struct_size = sizeof(before);
     assert(nksim_session_get_body_state(fixture.session, screw_body, &before) == NKSIM_OK);
+    // The deterministic backend must not claim passive friction. A refused
+    // proposal must leave the body available to the existing creation path.
+    assert(rk_simulation_create_object_screw_joint_with_friction(fixture.simulation,&description,
+        0.001,0.0003,&thread)==RK_ERROR_BACKEND && thread==0);
     assert(rk_simulation_create_object_screw_joint(fixture.simulation, &description, &thread) == RK_OK);
     assert(thread != 0);
     // Threading measures the screw where it stands: nothing snaps.
@@ -1642,6 +1647,9 @@ void process_joint_drive_requires_process_ownership() {
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,101.0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,-1.0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,0.05,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_unpower_process_joint(fixture.simulation,0,0)==RK_OK);
+    assert(rk_simulation_unpower_process_joint(fixture.simulation,1,0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_unpower_process_joint(fixture.simulation,0,99)==RK_ERROR_INVALID_ARGUMENT);
     // A compliant slide: a passive spring on the same process ownership rules.
     assert(rk_simulation_spring_process_joint(fixture.simulation, 0, 0, 0.0, 2000.0, 20.0) == RK_OK);
     assert(rk_simulation_spring_process_joint(fixture.simulation, 0, 0, 0.0, 0.0, 20.0) == RK_ERROR_INVALID_ARGUMENT);

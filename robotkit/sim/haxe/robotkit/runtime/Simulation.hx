@@ -14,6 +14,9 @@ import robotkit.spatial.Vec3;
 
 private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};
 
+/** Explicit reduced constitutive inputs; neither field is a hardware rating. */
+typedef ScrewThreadFriction = {prevailingTorqueNm:Float,effectiveRadiusM:Float};
+
 /**
  * The robots taking part in one SimKit session.
  *
@@ -905,6 +908,15 @@ class Simulation {
       "simulation.driveProcessJointVelocity");
   }
 
+  /** Removes process-joint motor effort without imposing a hold or brake.
+   * Does not establish rest; the existing owner supervises the transition.
+   */
+  public function unpowerProcessJoint(robotIndex:Int,joint:Int):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_unpower_process_joint(owner.borrow(),robotIndex,joint),
+      "simulation.unpowerProcessJoint");
+  }
+
   /**
    * Pushes a robot's base for the next tick: a world-frame force (N) and
    * torque (N m) at its centre of mass. Repeat every tick to push for longer.
@@ -972,7 +984,7 @@ class Simulation {
   public function createObjectScrewJoint(robotIndex:Int, spindleJointIndex:Int, member:nksim_body,
       screw:nativekit.sim.SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float,
       upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float,
-      advanceArmature:Float):nksim_joint {
+      advanceArmature:Float,?friction:ScrewThreadFriction):nksim_joint {
     ensureLive();
     if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3 ||
         axis == null || axis.length != 3)
@@ -994,9 +1006,33 @@ class Simulation {
     desc.set_thread_stiffness(threadStiffness);
     desc.set_thread_damping_ratio(threadDampingRatio);
     desc.set_advance_armature(advanceArmature);
+    if (friction != null) {
+      var result = RobotKitSimKit.rk_simulation_create_object_screw_joint_with_friction(owner.borrow(),desc,
+        friction.prevailingTorqueNm,friction.effectiveRadiusM);
+      check(result.status,"simulation.createObjectScrewJointWithFriction");
+      return result.out_joint;
+    }
     var result = RobotKitSimKit.rk_simulation_create_object_screw_joint(owner.borrow(), desc);
     check(result.status, "simulation.createObjectScrewJoint");
     return result.out_joint;
+  }
+
+  /** Releases the socket while preserving the physical thread and spindle.
+   * The physics host must already be stopped between ticks.
+   */
+  public function releaseObjectScrewSocket(joint:nksim_joint):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_release_object_screw_socket(owner.borrow(),joint),
+      "simulation.releaseObjectScrewSocket");
+  }
+
+  /** Caller must first establish qualified bit/head contact. Captures both
+   * current angles without zeroing the installed screw or its preload.
+   */
+  public function engageObjectScrewSocket(joint:nksim_joint):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_engage_object_screw_socket(owner.borrow(),joint),
+      "simulation.engageObjectScrewSocket");
   }
 
   /**

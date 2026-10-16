@@ -33,6 +33,7 @@
 		{ "path": "toolpathkit/motion/tests/haxeon.json", "name": "toolpathkit-motion" },
 		{ "path": "visionkit/tests/haxeon.json", "name": "visionkit", "tags": ["opencv"] },
 		{ "path": "robotkit/tests/mujoco/haxeon.json", "name": "robotkit-mujoco", "tags": ["mujoco"] },
+		{ "path": "robotkit/tests/screw-socket/haxeon.json", "name": "robotkit-screw-socket", "tags": ["mujoco"], "cache": false },
 		{ "path": "robotkit/cadbridge/tests/mujoco/haxeon.json", "name": "cadbridge-mujoco", "tags": ["mujoco", "cadkit"] }
 	]
 }

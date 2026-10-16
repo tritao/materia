@@ -128,6 +128,9 @@ interface RobotKitSimKit @target("portable-abi64") @library("robotkit_runtime") 
 	 * the robot's: the spindle carries only the socket torque.
 	 */
 	extern fn rk_simulation_create_object_screw_joint(simulation: rk_simulation, desc: ptr<const<rk_simulation_object_screw_desc>>, out_joint: ptr<nksim_joint> @out) -> rk_result;
+	extern fn rk_simulation_create_object_screw_joint_with_friction(simulation: rk_simulation, desc: ptr<const<rk_simulation_object_screw_desc>>, prevailing_torque: f64, effective_friction_radius: f64, out_joint: ptr<nksim_joint> @out) -> rk_result;
+	extern fn rk_simulation_release_object_screw_socket(simulation: rk_simulation, joint: nksim_joint) -> rk_result;
+	extern fn rk_simulation_engage_object_screw_socket(simulation: rk_simulation, joint: nksim_joint) -> rk_result;
 	/**
 	 * Attaches a floating articulated robot root to a session body, such as a fixed tool dock, without snapping.
 	 * The session must be between ticks with its physics host stopped.
@@ -168,6 +171,7 @@ interface RobotKitSimKit @target("portable-abi64") @library("robotkit_runtime") 
 	 */
 	extern fn rk_simulation_drive_process_joint(simulation: rk_simulation, robot_index: u32, joint: u32, position: f64, velocity: f64, max_effort: f64) -> rk_result;
 	extern fn rk_simulation_drive_process_joint_velocity(simulation: rk_simulation, robot_index: u32, joint: u32, velocity: f64, max_effort: f64) -> rk_result;
+	extern fn rk_simulation_unpower_process_joint(simulation: rk_simulation, robot_index: u32, joint: u32) -> rk_result;
 	/**
 	 * Drives one attached robot's kinematic base to a pose for the next tick.
 	 *

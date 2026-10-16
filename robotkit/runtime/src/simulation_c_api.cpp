@@ -396,6 +396,11 @@ rk_result RK_CALL rk_simulation_drive_process_joint_velocity(rk_simulation simul
         : RK_ERROR_INVALID_HANDLE;
 }
 
+rk_result RK_CALL rk_simulation_unpower_process_joint(rk_simulation simulation,uint32_t robot_index,uint32_t joint) {
+    const auto value=resolve(simulation);
+    return value ? value->unpower_process_joint(robot_index,joint) : RK_ERROR_INVALID_HANDLE;
+}
+
 rk_result RK_CALL rk_simulation_get_robot_pose(rk_simulation simulation,uint32_t robot_index,
                                                 rk_simulation_pose *out_pose) {
     if(!out_pose)return RK_ERROR_INVALID_ARGUMENT;
@@ -445,6 +450,7 @@ rk_result RK_CALL rk_simulation_unbind_object(rk_simulation simulation,nksim_obj
 
 rk_result RK_CALL rk_simulation_create_object_screw_joint(rk_simulation simulation,
     const rk_simulation_object_screw_desc *desc, nksim_joint *out_joint) {
+    if (out_joint) *out_joint = 0;
     if (!desc || !out_joint || desc->struct_size < sizeof(*desc)) return RK_ERROR_INVALID_ARGUMENT;
     const auto value = resolve(simulation);
     if (!value) return RK_ERROR_INVALID_HANDLE;
@@ -455,6 +461,35 @@ rk_result RK_CALL rk_simulation_create_object_screw_joint(rk_simulation simulati
     } catch (...) {
         return RK_ERROR_BACKEND;
     }
+}
+
+rk_result RK_CALL rk_simulation_create_object_screw_joint_with_friction(rk_simulation simulation,
+    const rk_simulation_object_screw_desc *desc,double prevailing_torque,double effective_friction_radius,
+    nksim_joint *out_joint) {
+    if (out_joint) *out_joint = 0;
+    if (!desc || !out_joint || desc->struct_size < sizeof(*desc)) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->create_object_screw_joint(*desc,*out_joint,prevailing_torque,effective_friction_radius);
+    } catch (const std::bad_alloc &) {return RK_ERROR_OUT_OF_MEMORY;}
+      catch (...) {return RK_ERROR_BACKEND;}
+}
+
+rk_result RK_CALL rk_simulation_release_object_screw_socket(rk_simulation simulation,nksim_joint joint) {
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {return value->set_object_screw_socket(joint,false);}
+    catch (const std::bad_alloc &) {return RK_ERROR_OUT_OF_MEMORY;}
+    catch (...) {return RK_ERROR_BACKEND;}
+}
+
+rk_result RK_CALL rk_simulation_engage_object_screw_socket(rk_simulation simulation,nksim_joint joint) {
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {return value->set_object_screw_socket(joint,true);}
+    catch (const std::bad_alloc &) {return RK_ERROR_OUT_OF_MEMORY;}
+    catch (...) {return RK_ERROR_BACKEND;}
 }
 
 rk_result RK_CALL rk_simulation_create_object_fixed_follower(rk_simulation simulation,

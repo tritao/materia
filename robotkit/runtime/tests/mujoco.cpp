@@ -7,6 +7,7 @@
 #include <chrono>
 #include <thread>
 #include <memory>
+#include <limits>
 
 /** One sensor slot of a state or snapshot, its values copied out of the pool for reading. */
 struct SensorView {
@@ -100,7 +101,7 @@ static rk_result reset(nksim_session session) { return from_sim(nksim_session_re
 
 static nksim_object spawn_object(nksim_session session, uint32_t motion_type,
                                  const double position[3], const double rotation[4],
-                                 const double half_extents[3], double mass = 0.0) {
+                                 const double half_extents[3], double mass = 0.0, bool box_inertia = false) {
     nksim_object_desc desc{};
     desc.struct_size = sizeof(desc);
     desc.motion_type = motion_type;
@@ -111,6 +112,12 @@ static nksim_object spawn_object(nksim_session session, uint32_t motion_type,
     std::copy_n(position, 3, desc.pose.position);
     std::copy_n(rotation, 4, desc.pose.rotation);
     desc.mass = mass;
+    if (box_inertia) {
+        desc.has_inertial_properties = 1;
+        desc.inertia_tensor[0] = mass*(half_extents[1]*half_extents[1]+half_extents[2]*half_extents[2])/3.0;
+        desc.inertia_tensor[4] = mass*(half_extents[0]*half_extents[0]+half_extents[2]*half_extents[2])/3.0;
+        desc.inertia_tensor[8] = mass*(half_extents[0]*half_extents[0]+half_extents[1]*half_extents[1])/3.0;
+    }
     nksim_object object = 0;
     assert(nksim_session_create_object(session, &desc, &object) == NKSIM_OK);
     return object;
@@ -1510,12 +1517,18 @@ static void process_velocity_tracks_speed_with_a_torque_ceiling() {
         }
         const double speed=state(robot).velocity[0];
         assert(peak_effort<=0.5+1e-9);
+        const double coasting_from=state(robot).position[0];
+        assert(rk_simulation_unpower_process_joint(fixture.simulation,0,0)==RK_OK);
+        for (int tick=100;tick<120;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
+        assert(std::abs(state(robot).effort[0])<1e-12);
+        assert(std::abs(state(robot).velocity[0]-speed)<1e-6);
+        assert(std::abs(state(robot).position[0]-coasting_from-0.2*speed)<1e-6);
         assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0,0.5)==RK_OK);
-        for (int tick=100;tick<200;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
+        for (int tick=120;tick<220;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
         assert(std::abs(state(robot).velocity[0])<1e-6);
         const auto stopped=state(robot).position[0];
         assert(rk_simulation_drive_process_joint(fixture.simulation,0,0,stopped,0,0.5)==RK_OK);
-        for (int tick=200;tick<250;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
+        for (int tick=220;tick<270;++tick) assert(fixture.step(tick*10'000'000u)==RK_OK);
         assert(std::abs(state(robot).position[0]-stopped)<1e-6);
         return speed;
     };
@@ -1525,7 +1538,126 @@ static void process_velocity_tracks_speed_with_a_torque_ceiling() {
     std::printf("Process spindle: position fallback %g rad/s, velocity target %g rad/s, 0.5 Nm ceiling\n",position_fallback,velocity_target);
 }
 
+static void screw_socket_lifecycle_preserves_owned_process_joints(double ratio) {
+    SessionFixture fixture(0.001,8);
+    assert(nksim_world_configure_noslip(fixture.world,8,1e-12)==NKSIM_OK);
+    assert(nksim_world_configure_exact_constraint_inertia(fixture.world,1)==NKSIM_OK);
+    auto model=std::make_unique<rk_robot_runtime_blueprint>();
+    model->struct_size=sizeof(*model);model->link_count=2;model->joint_count=1;
+    for (int i=0;i<2;++i) {
+        model->links[i].mass=1;
+        model->links[i].inertia_tensor[0]=model->links[i].inertia_tensor[4]=model->links[i].inertia_tensor[8]=0.01;
+    }
+    auto &axis=model->joints[0];
+    axis={0,RK_RUNTIME_JOINT_REVOLUTE,0,1,-100,100,1};
+    axis.parent_frame_rotation[3]=axis.child_frame_rotation[3]=1;axis.axis[2]=1;
+    axis.limit_flags=RK_LIMIT_EFFORT|RK_LIMIT_VELOCITY;axis.max_velocity=5;
+    rk_robot_runtime arm=0,spindle=0;
+    assert(rk_simulation_add_robot(fixture.simulation,model.get(),nullptr,&arm)==RK_OK);
+    assert(rk_simulation_unpower_process_joint(fixture.simulation,0,0)==RK_ERROR_INVALID_ARGUMENT);
+    model->process_joint[0]=model->external_joint[0]=1;
+    assert(rk_simulation_add_robot(fixture.simulation,model.get(),nullptr,&spindle)==RK_OK);
+    const double rotation[]={0,0,0,1},half[]={0.005,0.005,0.005};
+    const double member_position[]={0.3,0,0.5},screw_position[]={0.3,0,0.6};
+    const auto member=spawn_object(fixture.session,NKSIM_MOTION_STATIC,member_position,rotation,half);
+    const auto screw=spawn_object(fixture.session,NKSIM_MOTION_DYNAMIC,screw_position,rotation,half,0.01,true);
+    nksim_body member_body=0,screw_body=0;
+    assert(nksim_session_get_object_body(fixture.session,member,&member_body)==NKSIM_OK);
+    assert(nksim_session_get_object_body(fixture.session,screw,&screw_body)==NKSIM_OK);
+    rk_simulation_object_screw_desc d{};d.struct_size=sizeof(d);
+    d.member_body=member_body;d.screw_body=screw_body;d.axis_point[0]=0.3;d.axis_point[2]=0.6;d.axis[2]=1;
+    d.lead=0.001;d.lower_limit=-100;d.upper_limit=100;d.socket_ratio=ratio;
+    d.thread_stiffness=1e7;d.thread_damping_ratio=1;d.advance_armature=1;
+    nksim_joint joint=42;
+    // An ordinary arm axis cannot acquire another process's spindle ownership.
+    assert(rk_simulation_create_object_screw_joint(fixture.simulation,&d,&joint)==RK_ERROR_INVALID_ARGUMENT && joint==0);
+    d.robot_index=1;
+    assert(rk_simulation_create_object_screw_joint_with_friction(fixture.simulation,&d,-1,0.0003,&joint)==RK_ERROR_INVALID_ARGUMENT && joint==0);
+    assert(rk_simulation_create_object_screw_joint_with_friction(fixture.simulation,&d,0,std::numeric_limits<double>::quiet_NaN(),&joint)==RK_ERROR_INVALID_ARGUMENT && joint==0);
+    assert(rk_simulation_create_object_screw_joint_with_friction(fixture.simulation,&d,0.00001,0.0003,&joint)==RK_OK && joint!=0);
+    rk_simulation other=0;
+    assert(rk_simulation_create_in_session(fixture.session,&other)==RK_OK);
+    assert(rk_simulation_release_object_screw_socket(other,joint)==RK_ERROR_INVALID_HANDLE);
+    assert(rk_simulation_engage_object_screw_socket(other,joint)==RK_ERROR_INVALID_HANDLE);
+    assert(rk_simulation_engage_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_STATE);
+    const double spare_position[]={0.2,0,0.6};
+    const auto spare=spawn_object(fixture.session,NKSIM_MOTION_DYNAMIC,spare_position,rotation,half,0.01,true);
+    nksim_body spare_body=0;assert(nksim_session_get_object_body(fixture.session,spare,&spare_body)==NKSIM_OK);
+    nksim_joint fixed=0;
+    assert(rk_simulation_create_object_fixed_follower(fixture.simulation,0,1,spare_body,&fixed)==RK_OK);
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,fixed)==RK_ERROR_INVALID_STATE);
+    assert(rk_simulation_engage_object_screw_socket(fixture.simulation,fixed)==RK_ERROR_INVALID_STATE);
+    assert(start(fixture.session)==RK_OK);
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_STATE);
+    assert(stop(fixture.session)==RK_OK);
+    uint64_t tick=0;
+    auto advance=[&](int count){for (int i=0;i<count;++i) assert(fixture.step(tick++*1'000'000u)==RK_OK);};
+    auto body_state=[&] {
+        nksim_body_state s{};s.struct_size=sizeof(s);
+        nksim_world borrowed=0;
+        if (nksim_session_get_world(fixture.session,&borrowed)==NKSIM_OK)
+            assert(nksim_body_get_state(borrowed,screw_body,&s)==NKSIM_OK);
+        else assert(nksim_session_get_body_state(fixture.session,screw_body,&s)==NKSIM_OK);
+        return s;
+    };
+    auto thread_state=[&] {
+        nksim_joint_state s{};s.struct_size=sizeof(s);
+        nksim_world borrowed=0;
+        if (nksim_session_get_world(fixture.session,&borrowed)==NKSIM_OK) {
+            assert(nksim_joint_get_state(borrowed,joint,&s)==NKSIM_OK);return s;
+        }
+        const auto snapshot=nksim_session_latest_snapshot(fixture.session);
+        assert(snapshot!=0);
+        uint64_t count=0;assert(nksim_snapshot_get_joint_count(snapshot,&count)==NKSIM_OK);
+        for (uint64_t i=0;i<count;++i) {
+            assert(nksim_snapshot_get_joint(snapshot,i,&s)==NKSIM_OK);
+            if (s.joint==joint) return s;
+        }
+        assert(false && "Owned screw missing from the published physics snapshot");return s;
+    };
+    const auto initial=body_state();
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,ratio,0.5)==RK_OK);
+    advance(1000);
+    std::printf("Socket initial drive ratio=%g: spindle=%g speed=%g effort=%g screw=%g speed=%g z=%g\n",
+        ratio,state(spindle).position[0],state(spindle).velocity[0],state(spindle).effort[0],
+        thread_state().position,thread_state().velocity,body_state().position[2]);std::fflush(stdout);
+    assert(thread_state().position>0.8);
+    assert(std::abs(body_state().position[2]-initial.position[2]-0.001/(2*3.14159265358979323846)*thread_state().position)<2e-6);
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,0,0.5)==RK_OK);
+    advance(400);assert(std::abs(state(spindle).velocity[0])<1e-5);
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_STATE);
+    assert(stop(fixture.session)==RK_OK);
+    const auto before_release=body_state();
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,joint)==RK_OK);
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_STATE);
+    assert(std::abs(body_state().position[2]-before_release.position[2])<1e-8);
+    const auto installed=thread_state().position,shaft=state(spindle).position[0];
+    assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,ratio,0.5)==RK_OK);
+    advance(1000);
+    assert(ratio*(state(spindle).position[0]-shaft)>0.8);
+    assert(std::abs(thread_state().position-installed)<0.01);
+    assert(rk_simulation_engage_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_STATE);
+    assert(stop(fixture.session)==RK_OK);
+    const auto before_engage=body_state();
+    const auto screw_angle=thread_state().position;
+    const auto shaft_angle=state(spindle).position[0];
+    assert(rk_simulation_engage_object_screw_socket(fixture.simulation,joint)==RK_OK);
+    assert(std::abs(body_state().position[2]-before_engage.position[2])<1e-8);
+    assert(std::abs(thread_state().position-screw_angle)<1e-8);
+    advance(500);
+    assert(thread_state().position-screw_angle>0.4);
+    assert(std::abs((thread_state().position-screw_angle)-ratio*(state(spindle).position[0]-shaft_angle))<0.005);
+    assert(stop(fixture.session)==RK_OK);
+    assert(rk_simulation_destroy_object_joint(fixture.simulation,joint)==RK_OK);
+    assert(rk_simulation_release_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_HANDLE);
+    assert(rk_simulation_engage_object_screw_socket(fixture.simulation,joint)==RK_ERROR_INVALID_HANDLE);
+    assert(rk_simulation_destroy_object_joint(fixture.simulation,fixed)==RK_OK);
+    rk_simulation_destroy(other);
+    std::printf("Owned screw socket ratio=%g: process ownership, stopped host, release, free spindle and measured-angle re-engagement passed\n",ratio);
+}
+
 int main() {
+    for (double ratio : {1.0,-1.0}) screw_socket_lifecycle_preserves_owned_process_joints(ratio);
     process_velocity_tracks_speed_with_a_torque_ceiling();
     shapeless_link_without_approximation_collides_with_nothing();
     link_shape_contact_filters_reach_the_backend();

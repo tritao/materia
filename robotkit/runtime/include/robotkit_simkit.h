@@ -671,6 +671,12 @@ RK_API rk_result RK_CALL rk_simulation_drive_process_joint(
 RK_API rk_result RK_CALL rk_simulation_drive_process_joint_velocity(
     rk_simulation simulation, uint32_t robot_index, uint32_t joint,
     double velocity, double max_effort);
+/** Removes motor effort from a process-owned joint, without a velocity brake
+ * or position hold. Does not zero measured velocity; its owner must supervise
+ * braking first and observe passive retention after applying this command.
+ */
+RK_API rk_result RK_CALL rk_simulation_unpower_process_joint(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint);
 /** Makes one process-owned tool joint a passive spring: it rests at `rest_position` with `stiffness`
  * (N/m or N m/rad) and `damping` (N s/m or N m s/rad), its force capped by the joint's effort limit. A compliant
  * feed slide is this, mechanically. Called between physics ticks.
@@ -767,6 +773,25 @@ typedef struct rk_simulation_object_screw_desc {
 RK_API rk_result RK_CALL rk_simulation_create_object_screw_joint(
     rk_simulation simulation, const rk_simulation_object_screw_desc *desc,
     nksim_joint *out_joint RK_OUT);
+/** Opt-in reduced thread friction on the same owned process spindle. Units:
+ * prevailing torque in N m; effective mu*radius in metres. The existing
+ * descriptor ABI and frictionless creation entrypoint remain unchanged.
+ */
+RK_API rk_result RK_CALL rk_simulation_create_object_screw_joint_with_friction(
+    rk_simulation simulation, const rk_simulation_object_screw_desc *desc,
+    double prevailing_torque, double effective_friction_radius,
+    nksim_joint *out_joint RK_OUT);
+/** Release only this simulation's screw socket, leaving the helix physical.
+ * Requires a stopped physics host; duplicate releases and fixed followers are refused.
+ */
+RK_API rk_result RK_CALL rk_simulation_release_object_screw_socket(
+    rk_simulation simulation, nksim_joint joint);
+/** Reconnect the original process spindle at both current measured angles.
+ * The caller must establish qualified bit/head contact first. Captures angle
+ * offset without snapping the screw or changing its retained preload.
+ */
+RK_API rk_result RK_CALL rk_simulation_engage_object_screw_socket(
+    rk_simulation simulation, nksim_joint joint);
 /**
  * Attaches a dynamic session body to a robot link with a removable fixed joint.
  * Its current measured relative pose is captured without snapping. The session

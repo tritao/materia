@@ -9,6 +9,7 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -95,7 +96,9 @@ public:
     rk_result bind_object_to_link(nksim_object object, uint32_t robot_index, uint32_t link_index);
     rk_result unbind_object(nksim_object object);
     rk_result create_object_screw_joint(const rk_simulation_object_screw_desc &desc,
-        nksim_joint &out_joint);
+        nksim_joint &out_joint, double prevailing_torque = 0.0, double friction_radius = 0.0);
+    rk_result set_object_screw_socket(nksim_joint joint, bool connected);
+    rk_result unpower_process_joint(uint32_t robot_index, uint32_t joint);
     rk_result create_object_fixed_follower(uint32_t robot_index, uint32_t parent_link_index,
         nksim_body follower_body, nksim_joint &out_joint);
     rk_result destroy_object_joint(nksim_joint joint);
@@ -199,6 +202,11 @@ private:
         double tilt[4] = {0.0, 0.0, 0.0, 1.0};
         double rates[3] = {0.0, 0.0, 0.0};
     };
+    struct ScrewSocketOwner {
+        nksim_joint leader = 0;
+        double ratio = 1.0;
+        bool connected = true;
+    };
     struct ObjectJointOwner {
         nksim_joint joint = 0;
         nksim_body follower = 0;
@@ -206,6 +214,7 @@ private:
         uint32_t parent_link_index = 0;
         /** Whether the follower's contacts load the robot link: false for a screw threaded into its work. */
         bool tool_load = true;
+        std::optional<ScrewSocketOwner> socket;
     };
     struct RobotJointOwner {
         nksim_joint joint = 0;
