@@ -770,3 +770,13 @@ The modeled reference operation passes again at 31.75 simulated seconds, with
 report v2 preserving its narrower modeled-tightening scope and empty physical
 acceptance streams. The corrected NoSlip-zero diagnostic is running; no positive
 full-cell physical retention result is established by this checkpoint.
+
+The corrected NoSlip-zero diagnostic has now terminated with the same clamp-limit
+refusal as the earlier damped 2 ms trial: 200.170720 N at 47.154 s, sequence
+23577. Its live stream contains 14,615 consecutive accepted acquisitions from
+sequence 8962 through 23576; the rejecting acquisition is preserved separately.
+The later runner-failure sample at 47.516 s is distinct and does not acknowledge
+applied zero drive. Neither that braking sample nor its reduced 52.54 N clamp
+establishes drive-stop or installation acceptance. No withdrawal evidence was
+accepted and no success report was written. Exact outputs extend the existing
+`continuous-cabinet-withdrawal-20261016` evidence archive.
