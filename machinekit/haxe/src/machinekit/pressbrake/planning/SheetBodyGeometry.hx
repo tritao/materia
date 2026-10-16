@@ -65,12 +65,12 @@ class SheetBodyGeometry {
 
 	/** Exact flat strips stay whole; only the active bend reserves patches for future motion. */
 	public static function atState(sheet:Sheet, state:SheetState, maximumError:Float = 0.05,
-			activeBend:Int = 0):Array<SheetBodyGeometry> {
+			activeBend:Int = 0, activeMaximumAngle:Float = Math.PI):Array<SheetBodyGeometry> {
 		if (!Math.isFinite(maximumError) || maximumError <= 0)
 			throw new SheetDiagnosis("press.body-resolution", "Rigid patches need positive error in mm");
 		sheet.evaluate(state);
 		if (activeBend != 0) sheet.bend(activeBend);
-		return build(sheet, maximumError, id -> id == activeBend ? Math.PI : Math.abs(state.angle(id)));
+		return build(sheet, maximumError, id -> id == activeBend ? activeMaximumAngle : Math.abs(state.angle(id)));
 	}
 
 	static function build(sheet:Sheet, maximumError:Float, angleFor:Int->Float):Array<SheetBodyGeometry> {

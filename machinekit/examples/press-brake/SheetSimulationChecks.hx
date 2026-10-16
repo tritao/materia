@@ -51,6 +51,21 @@ class SheetSimulationChecks {
 		for (part in worstCase) volume += part.properties.volume;
 		for (part in compact) compactVolume += part.properties.volume;
 		near(compactVolume, volume, volume * 1e-9, "Flat coalescing conserves developed volume and mass");
+		var activeBend = sheet.bends()[0].id;
+		var unrestricted = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend);
+		var limited = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend, 1.7);
+		checks++;
+		if (limited.length >= unrestricted.length)
+			throw "A smaller tooling travel envelope must avoid unnecessary physical patches";
+		var limitState = flat.copy().set(activeBend, sheet.bends()[0].angle < 0 ? -1.7 : 1.7);
+		var limitEvaluation = sheet.evaluate(limitState), limitedVolume = 0.0;
+		for (part in limited) {
+			part.frame(limitEvaluation);
+			limitedVolume += part.properties.volume;
+			checks++;
+			if (part.error > 0.05) throw "Tool-limited patches must retain the full geometric error guarantee";
+		}
+		near(limitedVolume, volume, volume * 1e-9, "Tool-limited patching conserves material at maximum travel");
 		for (bend in sheet.bends()) {
 			var state = flat.copy().set(bend.id, bend.angle * 1.01);
 			var next = sheet.bends()[0].id == bend.id ? sheet.bends()[1] : sheet.bends()[0];

@@ -3863,3 +3863,18 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   assertions pass, including an identical seeded cached/uncached route and clear/blocked/clear
   scene changes through the same planner instance. Full-cell timing with this change remains
   to be measured; this does not yet establish preparation reuse across steps or real-time playback.
+- SM14 cache timing follow-up (2026-10-16): the current integer-clock/cached-query replay
+  reaches 15.01 simulated seconds without a mission failure. The first transfer searches its
+  second leg in 38.23 s (previously 53.83 s), certifies the fly-by in 8.56 s, and retains
+  exactly the same 4.359800872 s trajectory and four-waypoint second-leg route. The total
+  101.92 s wall time still fails real-time acceptance. The full physical replay is also slow
+  during forming; a separate profile shows substantial MuJoCo mesh-support/GJK and contact
+  solving work, so improving route search alone cannot establish a real-time cycle.
+- SM14 tooling-bounded patches (2026-10-16): physical strip resolution now reserves the
+  complete signed angle range permitted by the installed tooling's canonical depth inversion,
+  rather than always reserving pi radians. The same 0.05 mm error bound, developed mass,
+  physics timestep and full collision checking remain. The geometric-angle limit is exposed
+  from ManufacturedSheetMotion, where it was already derived. Sheet physical checks pass
+  937 assertions, including material conservation and the error guarantee at the narrower
+  maximum travel; stroke ownership/follow checks pass with 2.23e-16 m target disagreement.
+  Full-cell forming performance and multi-bend acceptance still require fresh replays.

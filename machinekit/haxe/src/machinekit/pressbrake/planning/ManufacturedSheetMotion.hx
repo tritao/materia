@@ -13,6 +13,8 @@ class ManufacturedSheetMotion {
 	public final bend:Int;
 	public final contactDepth:Float;
 	public final limitDepth:Float;
+	/** Signed geometric limit imposed by the installed punch and die. */
+	public final limitAngle:Float;
 	final sheet:Sheet;
 	final initial:SheetState;
 	final tooling:ProcessTooling;
@@ -26,6 +28,7 @@ class ManufacturedSheetMotion {
 		if (sheet.isRipped(bend)) throw new SheetDiagnosis("sheet.ripped-stroke", "A ripped bend cannot carry a manufacturing stroke", ["bend:" + bend]);
 		var angle = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle) - 1e-8;
 		if (sheet.bend(bend).angle < 0) angle = -angle;
+		limitAngle = angle;
 		inverse = new PressDepthInversion(bend, angle, atAngle);
 		contactDepth = inverse.contactDepth; limitDepth = inverse.limitDepth;
 	}

@@ -119,7 +119,7 @@ class SimulatedSheet {
 		if (actual.angle(bend) != 0) throw new SheetDiagnosis("press.sheet-rebend", "A new stroke requires an unbent active strip", ["bend:" + bend]);
 		var motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
 		var first = motion.atDepth(motion.contactDepth);
-		session.stop(); rebuildChildren(actual, bend, false);
+		session.stop(); rebuildChildren(actual, bend, false, Math.abs(motion.limitAngle));
 		stroke = new SheetStroke(motion, pressFrame, carrier);
 		drive(first);
 	}
@@ -186,9 +186,10 @@ class SimulatedSheet {
 	}
 
 	/** Repartition bend patches without replacing the root or changing the geometric error budget. */
-	function rebuildChildren(state:SheetState, activeBend:Int = 0, rigid:Bool = true):Void {
+	function rebuildChildren(state:SheetState, activeBend:Int = 0, rigid:Bool = true,
+			activeMaximumAngle:Float = Math.PI):Void {
 		var evaluation = sheet.evaluate(state);
-		var geometry = SheetBodyGeometry.atState(sheet, state, maximumError, activeBend);
+		var geometry = SheetBodyGeometry.atState(sheet, state, maximumError, activeBend, activeMaximumAngle);
 		var rootFrame = transform(geometry[0].frame(evaluation));
 		// During clamp handoff the tool can still be sealed to any wall. Only
 		// repartition bend strips until that seal has been released.
