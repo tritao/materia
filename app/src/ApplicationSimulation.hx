@@ -386,6 +386,7 @@ class ApplicationSimulation {
       var unlayeredWorkpieceSurface = hasPneumaticActuator
         ? SimulationContactSurfaces.environmentPart(SimContactFilter.PairsAndEnvironment)
         : new SimContactSurface(null, 0, 0, 0, SimContactFilter.PairsAndEnvironment);
+      var authoredContacts=SimulationContactSurfaces.byOccurrence(session==null ? null : session.machineMotion);
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       var flatEnvironment = assembly == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenView(assembly);
@@ -430,6 +431,8 @@ class ApplicationSimulation {
         var surface = object.collisionEnabled
           ? (object.dynamicBody ? pneumaticWorkpieceSurface : null)
           : unlayeredWorkpieceSurface;
+        var authored=authoredContacts.get(StringTools.startsWith(object.id,"project:") ? object.id.substr(8) : object.id);
+        if (authored!=null) surface=SimulationContactSurfaces.environmentOverride(authored,object.collisionEnabled);
         var created=createdSpace.session.createObject(
           object.dynamicBody?MotionType.Dynamic:MotionType.Static,shape,
           new SimPose(centerX,centerY,centerZ,rotation[0],rotation[1],rotation[2],rotation[3]),

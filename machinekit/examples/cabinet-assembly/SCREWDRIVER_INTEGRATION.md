@@ -409,3 +409,31 @@ This mode currently refuses staged invocations and recovery; the existing
 physical-rundown/model-tightening mode remains available. Saved configuration
 and mission wiring do not qualify the actual cabinet joint. Full-cell physical
 execution and post-withdrawal recipe acceptance remain open.
+
+## Independent clamped-member staging and contact profiles
+
+Full physical tightening now refuses an unavailable native contact-wrench
+channel or a clamped member coalesced with the threaded support's rigid body.
+The shared-driver component suite passes both thread hands, retaining about
+48.18 N with load-dependent friction and correctly refusing the controls.
+
+`AssemblyStaging.freeAtCurrentPose` removes fixed design connections before
+simulation creation. It preserves solved world poses for every resulting root,
+including children detached by releasing their parent, and refuses moving-joint
+ownership and invalid/duplicate identities without changing the saved scene.
+Targeted rotated-parent and middle-member checks pass. This is startup staging,
+not an operation that releases a live fixture or evidence of executed assembly.
+
+Authored per-occurrence contact surfaces now apply to independent free CAD
+objects as well as rigid robot-link hulls. Both paths share the occurrence map;
+existing defaults remain unchanged when no surface is authored. The existing
+one-M3 physical-rundown/model-tightening reference passes again at 31.75 simulated
+seconds with the integrated changes.
+
+The experimental independent-controller physical cell initially refused setup
+because 624 generated contacts exceeded MuJoCo's automatic 14 MiB constraint
+arena. Its evaluation harness now explicitly allocates 128 MiB without removing
+contacts or changing acceptance limits. This permits initialization but does
+not yet establish whole-cell speed or physical acceptance. Its solver settings
+are currently harness inputs; portable scene-level solver configuration remains
+a reproducibility/integration task before claiming editor equivalence.

@@ -301,10 +301,7 @@ class AssemblyRobot {
           if (joint.id == left || joint.id == right) rolling.set(converted.model.links.indexOf(joint.child), true);
       case _:
     }
-    var contacts = new Map<String, materia.project.SceneContactSurface>();
-    var motion = session.machineMotion;
-    if (motion != null && motion.contacts != null)
-      for (contact in motion.contacts) contacts.set(contact.occurrence, contact.surface);
+    var contacts=SimulationContactSurfaces.byOccurrence(session.machineMotion);
     var simulationShapes:Array<RobotRuntimeLinkShape> = [];
     // CAD physical-part hulls retain their exact convex geometry. A pneumatic
     // joint's connected links need an explicit contact response: the simulator's
