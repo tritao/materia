@@ -216,6 +216,13 @@ class CollisionDescription {
       value == null || value.contact < 0 ? null : value.contact);
   }
 
+  /** The authored object override, excluding body/group defaults. */
+  public function objectMargin(a:Int,b:Int,contact:Bool=false):Null<Float> {
+    if (a<0 || b<0 || a>=objects.length || b>=objects.length) throw "Margins need described object ids";
+    var pair=objectMargins.get(pairKey(a,b)),value=pair==null ? -1.0 : contact ? pair.contact : pair.air;
+    return value<0 ? null : value;
+  }
+
   public function marginBetweenObjects(a:Int, b:Int, contact:Bool = false):Float {
     if (a < 0 || b < 0 || a >= objects.length || b >= objects.length) throw "Margins need described object ids";
     var pair = objectMargins.get(a < b ? '$a\n$b' : '$b\n$a');
