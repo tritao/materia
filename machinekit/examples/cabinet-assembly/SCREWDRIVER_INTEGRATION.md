@@ -816,3 +816,39 @@ installation, unprofiled default restoration, and actual physical source-project
 export preserving both dynamic participants and the saved reference profile.
 The updated physical cabinet test compiles (2,550 sources); full fastening on the
 new v45 artifact has not been qualified or substituted for frozen trials.
+
+
+## Owner-confirmed physical drive stop
+
+The continuous NoSlip-zero diagnostic exposed a distinct terminal-stop gap:
+the shared runner could finalize its NOK once spindle speed fell below its
+threshold, while the physical owner still applied braking effort. The earlier
+47.516 s terminal acquisition explicitly had no applied-zero acknowledgement.
+That is failure evidence, not a confirmed shutdown or installed connection.
+
+`ScrewdrivingRunner` now accepts an optional passive owner-stop acknowledgement.
+Its normal tightening stop, transport-loss stop, recovery preparation and
+reverse-stop transitions require that acknowledgement alongside their existing
+measured-rest requirements when supplied. The physical mission supplies it;
+legacy callers retain their existing speed contract. A missing acknowledgement
+still reaches the existing bounded stop fault and cannot complete or release a
+successful screw. Cancellation and exceptional faults are not reclassified as
+confirmed shutdowns by this observer.
+
+`SimulatedScrewdriver.physicalStopAcknowledged(fastenerId)` requires the actual
+cycle identity, that cycle's source/receipt clock, the current native step/time,
+owner-applied zero effort, a matching runtime timestamp and measured zero torque
+and spindle rest. A different device clock is not relabeled as the cycle clock.
+A failed physical cycle continues owner braking until spindle rest before
+unpowering. Shutdown acknowledgement establishes no joint geometry or clamp
+acceptance. First refusal and terminal acknowledgements remain separate report
+fields in the cabinet diagnostic.
+
+Runner fixtures pass success/NOK gating, measured speed plus acknowledgement,
+transport loss, recovery/reverse inhibition, bounded missing acknowledgement
+and legacy behavior. Both hands of the native shared component pass loaded
+retention/withdrawal and unloading refusal, with current-frame acknowledgement
+checks, wrong-identity refusal, an intentionally unobserved-step refusal and
+reset clearing. The physical cabinet mission compiles. Its new overload-stop
+diagnostic remains to execute; this checkpoint does not qualify full-cell
+physical fastening or physical reverse/recovery.

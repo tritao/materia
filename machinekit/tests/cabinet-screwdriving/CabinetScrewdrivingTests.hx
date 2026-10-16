@@ -89,6 +89,7 @@ class CabinetScrewdrivingTests {
     // incoming data. Product/supplier installation policies remain unset.
     var withdrawalToolId="arm/tool/driver/carrier.screwdriver",minimumWithdrawalClearanceM=0.019;
     var terminalAcquisition:Null<FasteningAcquisition> = null;
+    var terminalDriveStopAcknowledged:Null<Bool> = null;
     var rejectingDrive:Null<FasteningAcquisition> = null;
     var rejectingWithdrawal:Null<FasteningRetentionAcquisition> = null;
     var wallStarted=Sys.time();
@@ -119,6 +120,7 @@ class CabinetScrewdrivingTests {
         var sample=driver.physicalWithdrawalAcquisition();
         if (sample==null) throw "Physical drive/withdrawal lost its matched owner acquisition";
         terminalAcquisition=FasteningEvidence.copy(sample.acquisition);
+        terminalDriveStopAcknowledged=driver.physicalStopAcknowledged(job.screw);
         if (driveEvidence==null) {
           startBinding=binding;
           var nominal=processkit.screwdriving.ScrewScenePlan.physicalPolicy(job);
@@ -178,7 +180,8 @@ class CabinetScrewdrivingTests {
               captured.dispose();
             }
             trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose,
-              physical:fullPhysical ? driver.physicalObservation() : null,failure:fullPhysical ? driver.physicalFailure() : null,
+              physical:fullPhysical ? driver.physicalObservation() : null,
+              ownerDriveStopAcknowledged:fullPhysical ? driver.physicalStopAcknowledged(job.screw) : null,failure:fullPhysical ? driver.physicalFailure() : null,
               rejectingAcquisition:fullPhysical ? driver.physicalFailureAcquisition() : null,
               withdrawal:fullPhysical ? driver.physicalWithdrawalAcquisition() : null,
               clampedPose:fullPhysical ? mission.assemblyParts.get("project:"+job.clamped).pose() : null,contactInterval:intervalEvidence,
@@ -258,7 +261,7 @@ class CabinetScrewdrivingTests {
         program:job.program,physicalProfile:job.physicalTightening,
         nominalFasteningPolicy:fullPhysical ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job) : null,
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,moduleSeat:moduleSeat,
-        physics:physics,
+        physics:physics,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,
         targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
         timeSeconds:clock.simulationTime(),wallSeconds:Sys.time()-wallStarted,trace:trace},null,"\t")+"\n");
@@ -270,7 +273,7 @@ class CabinetScrewdrivingTests {
         fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,
         fasteningRetention:fullPhysical ? {toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM} : null,
-        terminalAcquisition:terminalAcquisition,rejectingDrive:rejectingDrive,rejectingWithdrawal:rejectingWithdrawal},null,"\t")+"\n");
+        terminalAcquisition:terminalAcquisition,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,rejectingDrive:rejectingDrive,rejectingWithdrawal:rejectingWithdrawal},null,"\t")+"\n");
       simulation.clear();session.dispose();throw error;
     }
     Sys.println(fullPhysical ? "Controller screw: full physical tightening, zero drive, socket release and post-withdrawal clamp passed." :

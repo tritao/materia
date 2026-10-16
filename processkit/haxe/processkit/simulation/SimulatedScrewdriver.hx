@@ -2,6 +2,7 @@ package processkit.simulation;
 
 import haxe.Int64;
 import robotkit.manipulation.FasteningRetentionEvidence;
+import robotkit.manipulation.FasteningEvidence.FasteningTorqueSource;
 import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import NativeKitSim;
 import nativekit.sim.SimObject;
@@ -764,6 +765,24 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return physicalCycle==null ? null : physicalCycle.startBinding();
   public function physicalAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
     return physicalCycle==null ? null : physicalCycle.acquisition();
+  /** Owner-applied zero effort and measured spindle rest in the current physics
+   * acquisition. This is drive shutdown, independent of fastening acceptance;
+   * a failed joint can acknowledge shutdown without qualifying its installation.
+   */
+  public function physicalStopAcknowledged(fastenerId:String):Bool {
+    var cycle=physicalCycle;
+    if (cycle==null || cycle.fastenerId!=fastenerId || !physicalUnpowered) return false;
+    var acquired=cycle.acquisition();if (acquired==null) return false;
+    var observation=acquired.observation,measured=runtime.snapshot(),time=simulation.simulationTime();
+    return acquired.domain=="simulation" && acquired.torqueSource==Actuator &&
+      acquired.sequence==Int64.toStr(simulation.stepIndex()) && observation.fastenerId==fastenerId &&
+      acquired.receivedClock==cycle.clock && observation.sourceClock==cycle.clock &&
+      acquired.receivedAt==time && observation.timeSeconds==time && observation.driveStopped &&
+      Int64.compare(measured.sourceTimestampNs,Int64.fromFloat(time*1e9))==0 &&
+      Math.isFinite(measured.dq.get(spindleJoint)) &&
+      Math.abs(measured.dq.get(spindleJoint))<=cycle.settings.policy.restAngularSpeedRadps &&
+      Math.abs(measured.effort.get(spindleJoint))<1e-12;
+  }
   public function physicalWithdrawalAcquisition():Null<FasteningRetentionAcquisition> {
     var current=physicalWithdrawal;return physicalCycle==null || current==null ? null : FasteningRetentionEvidence.copy(current);
   }
@@ -847,7 +866,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         // socket disconnects. Acceptance independently uses actual screw motion.
         observed.speed=setup.hand*ratio*measured.dq.get(spindleJoint);
         observed.angle=Math.max(0,setup.hand*ratio*(measured.q.get(spindleJoint)-origin));
-        if (cycle.unpower) {simulation.unpowerProcessJoint(robotIndex,spindleJoint);physicalUnpowered=true;}
+        var unpower=cycle.unpower && (cycle.phase!=Failed ||
+          Math.abs(measured.dq.get(spindleJoint))<=cycle.settings.policy.restAngularSpeedRadps);
+        if (unpower) {simulation.unpowerProcessJoint(robotIndex,spindleJoint);physicalUnpowered=true;}
         else {
           simulation.driveProcessJointVelocityServo(robotIndex,spindleJoint,setup.hand*ratio*cycle.requestedSpeed,
             cycle.settings.spindleVelocityDampingNmPerRadps,cycle.phase==Rundown ? cycle.rundownTorqueLimitNm : cycle.program.settings.targetTorque);

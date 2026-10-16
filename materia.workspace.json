@@ -22,6 +22,7 @@
 		{ "path": "processkit/tests/haxeon.json", "name": "processkit" },
 		{ "path": "processkit/tests/fastening-evidence/haxeon.json", "name": "processkit-fastening-evidence" },
 		{ "path": "processkit/tests/physical-screw/haxeon.json", "name": "processkit-physical-screw", "tags": ["mujoco"], "cache": false },
+		{ "path": "processkit/tests/screw-stop/haxeon.json", "name": "processkit-screw-stop" },
 		{ "path": "processkit/tests/moonraker/haxeon.json", "name": "processkit-moonraker" },
 		{ "path": "projectkit/tests/haxeon.json", "name": "projectkit" },
 		{ "path": "app/tests/simulation-profile/haxeon.json", "name": "simulation-profile", "tags": ["cadkit", "mujoco"], "cache": false },

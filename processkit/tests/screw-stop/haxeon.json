@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "processkit-screw-stop-tests"},
+  "entry": "ScrewStopTests",
+  "sourceRoots": ["."],
+  "dependencies": {"processkit": {"path": "../.."}},
+  "target": "host",
+  "outputDir": "build"
+}

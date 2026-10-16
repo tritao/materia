@@ -96,11 +96,12 @@ class PhysicalScrewTests {
       var clampedBody=physical.clampedBody;physical.clampedBody=fixture.threadedBody();
       rejects(() -> {var ignored=driver.configure(1,setup);});physical.clampedBody=clampedBody;
       driver.configure(1,setup);
-      sim.addStepObserver(driver);
+      var driverObserver=sim.addStepObserver(driver);
       var outputs=new ChannelScrewdriverOutputs(runtime,channels);outputs.selectProgram(1);outputs.vacuum(true);
       var tick=0;
       function step():Void {driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));}
       check(driver.physicalWithdrawalAcquisition()==null,"An unstarted tool must not publish withdrawal measurements");
+      check(!driver.physicalStopAcknowledged("reference-screw"),"An unstarted tool has no identified physical stop acknowledgement");
       step();check(driver.carried()==screw,"The existing tool owner must pick the identified screw");
       outputs.start(true);
       for (_ in 0...12000) {
@@ -142,6 +143,8 @@ class PhysicalScrewTests {
           "The stopped control joint must lose its required preload with zero applied drive");
       } else {
         check(driver.physicalFailureAcquisition()==null,"Accepted physics must not invent a rejecting acquisition");
+        check(driver.physicalStopAcknowledged("reference-screw") && !driver.physicalStopAcknowledged("reference-joint"),
+          "An accepted stop must acknowledge its actual screw with current-frame zero effort and spindle rest");
         check(reading.result==ScrewdriverContract.OK && observation!=null && observation.clampForceN>30 && observation.driveStopped,
           "Shared driver success needs measured torque, rest, retained clamp and applied-zero acknowledgement");
         var elasticLoad=1e7*Math.abs(policy.pitchM*observation.angleRad/(2*Math.PI)-observation.advanceM);
@@ -198,6 +201,12 @@ class PhysicalScrewTests {
         check(retained!=null && retained.clampForceN>30 && Math.abs(sim.objectPose(screw).z-before.z)<1e-6,
           "Measured clamp and the dynamic screw must survive socket release and actual carrier withdrawal");
       }
+      check(driver.physicalStopAcknowledged("reference-screw"),
+        "Accepted and refused joints must independently acknowledge actual zero-effort spindle shutdown");
+      sim.removeStepObserver(driverObserver);step();
+      check(!driver.physicalStopAcknowledged("reference-screw"),"An old acknowledgement cannot survive an unobserved physics step");
+      driverObserver=sim.addStepObserver(driver);step();
+      check(driver.physicalStopAcknowledged("reference-screw"),"A new matched acquisition restores an observed shutdown acknowledgement");
       var finalObservation=driver.physicalObservation();
       var name=(hand>0 ? "right" : "left")+(loaded ? "-retained" : "-control");
       var result:Dynamic={version:1,domain:"simulation",caseName:name,hand:hand,loadDependentFriction:loaded,
@@ -214,6 +223,7 @@ class PhysicalScrewTests {
       check(ScrewdriverSensor.valid(ScrewdriverSensor.values(driver.reading())),"Shared physical feedback must retain the device contract");
       h.stop();driver.beforeReset();
       check(driver.physicalWithdrawalAcquisition()==null,"Reset must clear the previous joint's withdrawal acquisition");
+      check(!driver.physicalStopAcknowledged("reference-screw"),"Reset must clear the previous screw's physical stop acknowledgement");
       h.dispose();
     } catch (error:Dynamic) {h.dispose();throw error;}
   }

@@ -2229,7 +2229,7 @@ class MissionPlayer implements SessionMember {
       }
       var present = missionInput(job.presentSensor);
       return present == null ? false : switch present {case Digital(value):value;case _:false;};
-    }, searchFactory);
+    },searchFactory,physical==null ? null : () -> driver.physicalStopAcknowledged(job.screw));
     screwing = active;
     var supplies = [for (feeder in screwFeeders) if (feeder.definition.presenter == job.presenter && feeder.definition.inventory.indexOf(job.screw) >= 0) feeder];
     if (supplies.length > 1) throw "Screw attempt has ambiguous feeder ownership";
