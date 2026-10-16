@@ -37,8 +37,9 @@ screwdriver execution stack.
 reference cell. It starts with the controller seated and its supports fitted;
 the second screw is absent. The shared screwdriver runner picks the actual
 first screw from a hand-loaded presenter, approaches its named support thread,
-executes physical helical rundown, and hands final tightening to the existing
-joint process model. This operation cannot complete the cabinet recipe.
+uses the actual screw pose to qualify thread engagement, and runs tightening
+with the existing joint process model. Successful release retains the screw
+on its named support; clamp force and helical rundown are outside this gate. This operation cannot complete the cabinet recipe.
 
 The selected M3 tool has a screw-sized rigid vacuum nose. Native CAD checks
 verify socket clearance, its head-plane sealing land and controller housing
@@ -54,8 +55,11 @@ marks the presented screw as dynamic. Run its repeatable evaluation with:
 ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only cabinet-screwdriving --no-test-cache
 ```
 
-The test records the exact scene hash, picked screw identity, observed phases,
-process-model torque and final retained seat. The explicitly authored simulation
+The normal test checks the exact scene hash, picked screw identity, observed phases,
+process-model torque and final retained seat, without writing per-attempt bundles.
+The explicit `process_model` option integrates program angle and speed on the
+shared session clock, so spindle braking dynamics do not gate modeled completion.
+Pickup and engagement still qualify the identified body against the live frames. The explicitly authored simulation
 target is 2.15 Nm, with source `simulation-reference:cabinet-controller/M3`,
 synthetic 3 Nm/rad final joint stiffness and a 0.2–1.0 rad final-angle window. These are reference execution inputs, not
 cabinet joint specifications. CAD-derived programs now require an explicit

@@ -8,6 +8,23 @@ remaining acceptance adapter. The original comparison used screwdriver commit
 `9bae25674` and cabinet commit `602d47192`; the checkpoints below supersede that
 comparison where implemented.
 
+## Scope transition (2026-10-16)
+
+The default cabinet reference now explicitly selects the existing shared
+`process_model` mode: identified-body pickup and geometric engagement, modeled
+torque/angle, and member attachment on success. The existing shared simulated driver has a small explicit `processClocked`
+option for this mode: program angle/speed follow the session clock, with modeled
+feedback distinct from actuator measurements. This code is owned by the
+screwdriving worktree. No cabinet-only runner was added. The optional physical scene remains historical and is not a gate.
+
+The bounded spindle check used pinned MuJoCo `b8f6aa6`: reference rotor
+[Maxon RE25, 10.5 g cm²](https://www.maxongroup.com/maxon/view/product/motor/dcmotor/re/re25/118755)
+with an assumed 20:1 ratio gives armature `0.00042 kg m²` (not supplier calibration).
+CAD-only braking oscillated at 1 ms and 0.1 ms; armature settled at both with
+peak effort 0.012 Nm. All four small shared loaded/control fixtures passed in
+2.12 s: both handed loaded joints accepted and retained ~60.15 N after stop;
+unloaded controls correctly refused reversal. No engine or pin changes.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver

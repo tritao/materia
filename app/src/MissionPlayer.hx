@@ -2216,6 +2216,7 @@ class MissionPlayer implements SessionMember {
     var finalContact = driver.configure(qualifiedSlot,{program:new TighteningProgram(job.program,stopAtSeat),joint:screwJoint,
       screw:screw.freeBody(),hand:job.hand,fixture:work,retightening:retightening,
       physicalThread:physicalThread,physicalTightening:physical,
+      processClocked:threadEngagement!=null && threadEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
       threadLeadMm:job.leadMm,
       physicalThreadMaxForceN:threadEngagement == null ? null : threadEngagement.maximumAxialForceN,
       physicalThreadStiffnessNPerM:threadEngagement == null ? null : threadEngagement.threadStiffnessNPerM,

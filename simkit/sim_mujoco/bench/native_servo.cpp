@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <stdexcept>
 
 namespace {
@@ -14,7 +15,7 @@ struct Fixture {
   nksim_world world=0;
   nksim_joint joint=0;
   static constexpr double inertia=8.636477520317598e-7;
-  Fixture(double h,unsigned integrator,unsigned jacobian,unsigned noslip) {
+  Fixture(double h,unsigned integrator,unsigned jacobian,unsigned noslip,double armature=0) {
     check(nkscene_scene_create(&scene)==NKS_OK,"Create scene");
     nksim_world_desc d{};d.struct_size=sizeof(d);d.scene=scene;d.fixed_timestep=h;d.physics_substeps=1;
     check(nksim_mujoco_world_create(&d,&world)==NKSIM_OK,"Create MuJoCo world");
@@ -23,7 +24,7 @@ struct Fixture {
     check(nksim_world_configure_noslip(world,noslip,1e-12)==NKSIM_OK,"Configure NoSlip");
     auto base=body(0),rotor=body(.001);
     nksim_joint_desc j{};j.struct_size=sizeof(j);j.type=NKSIM_JOINT_REVOLUTE;
-    j.body_a=base;j.body_b=rotor;j.axis_a[2]=1;j.lower_limit=-1;j.upper_limit=1;j.max_force=.02;
+    j.body_a=base;j.body_b=rotor;j.axis_a[2]=1;j.lower_limit=-1;j.upper_limit=1;j.max_force=.02;j.armature=armature;
     check(nksim_joint_create(world,&j,&joint)==NKSIM_OK,"Create rotor joint");
     check(nksim_joint_set_state(world,joint,0,.6864514779427751)==NKSIM_OK,"Initialize rotor velocity");
   }
@@ -101,9 +102,33 @@ bool trial(double h,unsigned integrator,unsigned jacobian,unsigned noslip) {
       integrator,jacobian,noslip,h,maximumError,maximumEffort,rested ? "true" : "false",passed ? "true" : "false");
   return passed;
 }
+// Pinned-engine motor inertia check, independent of the optional bounded solver.
+bool armatureTrial(double armature,double h) {
+  Fixture f(h,NKSIM_INTEGRATOR_EULER,NKSIM_JACOBIAN_AUTO,8,armature);
+  f.command(true);
+  double peak=0,effort=0;
+  for (int i=0;i<1000;i++) {
+    f.step();auto s=f.state();
+    check(std::isfinite(s.velocity),"Nonfinite braking feedback");
+    peak=std::max(peak,std::abs(s.velocity));effort=std::max(effort,std::abs(s.effort));
+  }
+  const auto last=f.state();
+  const bool rested=std::abs(last.velocity)<.01;
+  std::printf("armature=%.9g dt=%.6g peakSpeed=%.9g finalSpeed=%.9g peakEffort=%.9g rested=%s\n",
+      armature,h,peak,last.velocity,effort,rested ? "true" : "false");
+  return rested;
 }
-int main() {
+
+}
+int main(int argc,char** argv) {
   try {
+    if (argc==2 && std::strcmp(argv[1],"--armature-check")==0) {
+      // RE25 reference rotor 10.5 g cm^2, assumed 20:1 reduction: J*n^2.
+      // This is an engineering assumption, not a calibrated screwdriver.
+      for (double h:{.001,.0001}) {armatureTrial(0,h);armatureTrial(.00042,h);}
+      return 0; // Diagnostic: reports both outcomes; neither gates cabinet assembly.
+    }
+    if (argc!=1) throw std::runtime_error("Usage: native-servo [--armature-check]");
     bool passed=true;
     for (unsigned integrator:{NKSIM_INTEGRATOR_EULER,NKSIM_INTEGRATOR_IMPLICIT_FAST})
       for (unsigned jacobian:{NKSIM_JACOBIAN_AUTO,NKSIM_JACOBIAN_DENSE,NKSIM_JACOBIAN_SPARSE})

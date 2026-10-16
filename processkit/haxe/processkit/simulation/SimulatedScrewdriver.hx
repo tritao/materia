@@ -46,6 +46,11 @@ typedef ScrewdriverSetup = {
   @:optional var retightening:Bool;
   /** Selects the solver-coupled screw body instead of the process-model pose. */
   @:optional var physicalThread:Bool;
+  /** Planning fidelity: integrate program angle/speed on the shared session
+   * clock. Feedback is modeled, never actuator torque or measured braking.
+   * Pickup, work-frame qualification and attachment still use the actual body.
+   */
+  @:optional var processClocked:Bool;
   /** Explicit opt-in: retain the physical helix through tightening and release. */
   @:optional var physicalTightening:PhysicalTighteningSettings;
   /** CAD thread lead, distinct from the qualified feed-stroke model, in millimetres per revolution. */
@@ -176,6 +181,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       throw "Release the physical screw socket before configuring another pass";
     if (threadedScrew() != null && threadedScrew() != setup.screw)
       throw "Cannot replace the qualified screw while its physical thread slide is attached";
+    if (setup.processClocked==true && (setup.physicalThread==true || setup.physicalTightening!=null))
+      throw "Clocked process tightening cannot also select physical thread dynamics";
     var settings = setup.program.settings;
     if (settings.runDownSpeed > maxSpeed || settings.finalSpeed > maxSpeed || settings.finalTorqueLimit > maxTorque ||
         settings.maximumStroke > strokeLimitMm || setup.joint.springRate != springRate)
@@ -691,7 +698,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         if (seatedScrew() != null) throw "Backing out a physically seated screw is not modelled; release it first";
         if (!reversed) { reversed = true; reverseTargetAngle = angle; }
         reverseTargetAngle = Math.max(0, reverseTargetAngle - setup.program.settings.runDownSpeed * dt);
-        angle = Math.max(0, setup.hand*((joints == null ? q.get(spindleJoint) : joints.spindlePosition)-origin));
+        angle = setup.processClocked==true ? reverseTargetAngle : Math.max(0, setup.hand*((joints == null ? q.get(spindleJoint) : joints.spindlePosition)-origin));
         // Numerical zero for a settled spindle, while retaining measured reversal feedback.
         if (angle < 1e-6) angle = 0;
         observed.torqueNm = 0; observed.angle = angle; observed.speed = -setup.program.settings.runDownSpeed;
@@ -699,7 +706,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         driveSpeed = observed.speed;
         observed.strokeMm = stroke; observed.vacuum = carried() != null;
       } else if (!reversed) {
-        if (start) angle = Math.max(angle, setup.hand*((joints == null ? q.get(spindleJoint) : joints.spindlePosition)-origin));
+        if (start) angle = setup.processClocked==true ? angle+process.speed()*dt :
+          Math.max(angle, setup.hand*((joints == null ? q.get(spindleJoint) : joints.spindlePosition)-origin));
         var screwRetained = setup.screw != null && carried() == setup.screw;
         observed = process.step({screwPresent:setup.screw != null && screwRetained, vacuum:vacuum && screwRetained,
           start:start, angle:angle, strokeMm:stroke, radialErrorMm:radial, axialErrorMm:along*1000, axisAngle:alignment, damagedLeadIn:state.damagedLeadIn});
@@ -727,7 +735,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         simulation.driveProcessJointVelocity(robotIndex,spindleJoint,setup.hand*driveSpeed,threadTorqueLimit(setup));
       else simulation.driveProcessJoint(robotIndex, spindleJoint, origin + setup.hand*targetAngle,
         setup.hand*driveSpeed, threadedScrew() != null ? threadTorqueLimit(setup) : 0);
-      observed.speed = setup.hand*(joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed);
+      observed.speed = setup.processClocked==true ? driveSpeed :
+        setup.hand*(joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed);
       var anchoredScrew = suctionScrew() != null ? suctionScrew() : engagedScrew();
       if (anchoredScrew != null && anchor != null) {
         var advance = process.advanceAtAngle(angle)/1000;
@@ -745,9 +754,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       simulation.driveProcessJoint(robotIndex,feedJoint,0,0);
       simulation.driveProcessJoint(robotIndex,spindleJoint,joints == null ? measured.q.get(spindleJoint) : joints.spindlePosition,0);
     }
-    // The process result retains its final angle. Live feedback follows the
-    // measured shaft through stopping and reversal, including physical coast.
-    var measuredAngle = selected == null ? observed.angle : Math.max(0,selected.hand*((joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition)-origin));
+    // Clocked planning feedback retains the modeled angle; other modes follow
+    // the measured shaft through stopping and reversal, including physical coast.
+    var measuredAngle = selected == null || selected.processClocked==true ? observed.angle : Math.max(0,selected.hand*((joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition)-origin));
     observed = {torqueNm:observed.torqueNm,angle:measuredAngle,speed:observed.speed,
       strokeMm:observed.strokeMm,phase:observed.phase,result:observed.result,
       vacuum:carried() != null};

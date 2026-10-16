@@ -23,21 +23,21 @@ import machinekit.assembly.AssemblyFasteningCapture;
 class CabinetScrewdrivingTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void {
-    var args=Sys.args();run(args.length==0 ? "build/evaluation.json" : args[0],false);
+    var args=Sys.args();run(args.length==0 ? "build/evaluation.json" : args[0],false,8,0.002,"auto",8,false);
   }
-  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8,timestepSeconds:Float=0.002,jacobianMode:String="auto",physicsSubsteps:Int=8):Void {
+  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8,timestepSeconds:Float=0.002,jacobianMode:String="auto",physicsSubsteps:Int=8,writeArtifacts:Bool=false):Void {
     if (physicsSubsteps<1 || physicsSubsteps>256) throw "Physics substep floor must be 1..256";
     if (["auto","dense","sparse"].indexOf(jacobianMode)<0) throw "Jacobian comparison mode must be auto, dense or sparse";
     if (!Math.isFinite(timestepSeconds) || timestepSeconds<=0 || timestepSeconds>0.01) throw "Physical comparison timestep must be positive and at most 10 ms";
     if (noSlipIterations<0 || noSlipIterations>64) throw "NoSlip comparison iterations must be between zero and 64";
-    if (FileSystem.exists(path)) FileSystem.deleteFile(path);
-    FileSystem.createDirectory(path+".artifacts");
-    if (FileSystem.exists(path+".artifacts/failure.json")) FileSystem.deleteFile(path+".artifacts/failure.json");
+    if (writeArtifacts) if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+    if (writeArtifacts) FileSystem.createDirectory(path+".artifacts");
+    if (writeArtifacts) if (FileSystem.exists(path+".artifacts/failure.json")) FileSystem.deleteFile(path+".artifacts/failure.json");
     AssemblyStagingChecks.run();
     CabinetScrewToolChecks.run();
     var scene=CabinetScrewdrivingCell.scene(fullPhysical),bytes=SceneArtifact.encode(scene);
     var hash=app.PreparedProjectCache.hex(haxe.crypto.Sha256.make(bytes));
-    File.saveBytes(path+".artifacts/scene.mtrg",bytes);
+    if (writeArtifacts) File.saveBytes(path+".artifacts/scene.mtrg",bytes);
     var definition=scene.missions[0];
     var assembly=scene.assemblyDefinition;
     if (assembly == null) throw "Controller screw cell lost its assembly";
@@ -53,6 +53,9 @@ class CabinetScrewdrivingTests {
       decodedJob.program.targetTorqueSource==(fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : "simulation-reference:cabinet-controller/M3"),
       "Scene round-trip must preserve the explicit simulation target and its source");
     if (!fullPhysical) {
+    var processEngagement=decoded.missions[0].screwEngagement;
+    check(processEngagement!=null && processEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
+      "Cabinet reference must explicitly select shared process-model fastening");
     var referenceAngle=(job.program.targetTorque-job.simulation.prevailingTorque)/job.simulation.stiffnessNmPerRad;
     check(referenceAngle >= job.program.minimumAngle && referenceAngle <= job.program.maximumAngle &&
       job.simulation.stripTorque > job.program.targetTorque,
@@ -70,7 +73,7 @@ class CabinetScrewdrivingTests {
         savedProfile.solverMemoryBytes=="134217728" && savedProfile.contactWindows==true,
         "Saved physical cell must preserve its explicit reference physics; trial overrides remain separate");
     }
-    File.saveContent(path+".artifacts/job.json",Json.stringify(job,null,"\t")+"\n");
+    if (writeArtifacts) File.saveContent(path+".artifacts/job.json",Json.stringify(job,null,"\t")+"\n");
     var generated=new ProjectArtifactLoader().load(bytes);
     if (fullPhysical) {
       for (id in [job.screw,job.clamped]) {
@@ -124,7 +127,7 @@ class CabinetScrewdrivingTests {
         referenceCapture=mission.captureAssemblyFastening(referenceRun,"install-reference-screw","installed",0);
         var clamped=mission.assemblyParts.get("project:"+job.clamped),threadedMember=mission.assemblyParts.get("project:"+job.frame);
         var sameBody=clamped.nativeBody()==threadedMember.threadedBody();
-        File.saveContent(path+".artifacts/native-roles.json",Json.stringify({clamped:job.clamped,threaded:job.frame,
+        if (writeArtifacts) File.saveContent(path+".artifacts/native-roles.json",Json.stringify({clamped:job.clamped,threaded:job.frame,
           headSeatSharesThreadBody:sameBody},null,"\t")+"\n");
         check(!sameBody,"Full physical clamp needs an independently simulated clamped member, outside the thread anchor's rigid body");
       }
@@ -236,7 +239,8 @@ class CabinetScrewdrivingTests {
       if (retentionEvidence!=null) check(retentionEvidence.phase!=Failed,'Live cabinet withdrawal refused: ${retentionEvidence.failure}');
       check(mission.finished && mission.failure == null && mission.completed == 1,
         'Controller screw refused: ${mission.failure}, phase $lastPhase at ${clock.simulationTime()} s');
-      check(picked && threaded,"Controller screw must be picked from its presenter and driven through the physical thread");
+      check(picked,"Controller screw must be picked from its identified presenter");
+      check(fullPhysical ? threaded : !threaded,"Only the optional physical scene may retain a physical thread during tightening");
       for (phase in ["PickupApproach","PickupContact","Sealing","PickupRetract","WorkApproach","Engage","Driving","Stopping","Releasing","Retracting"])
         check(phases.exists(phase),'Controller screw skipped observed phase $phase');
       check(mission.screwResults.length == 1,"Controller screw needs exactly one measured runner result");
@@ -299,10 +303,10 @@ class CabinetScrewdrivingTests {
       check(Math.sqrt(offset.x*offset.x+offset.y*offset.y) <= job.simulation.leadInMm/1000 && Math.abs(offset.z) < 0.00015,
         'Controller screw did not remain on its named CAD seat: ${Json.stringify(offset)}');
       check(simulation.heldObjectIds().length == 0,"Controller screw must leave the bit after release");
-      File.saveContent(path,Json.stringify({version:3,backend:"MuJoCo",sceneSha256:hash,
+      if (writeArtifacts) File.saveContent(path,Json.stringify({version:3,backend:fullPhysical ? "MuJoCo" : "deterministic",sceneSha256:hash,
         scope:fullPhysical ? "shared screwdriver physical reference operation" : "shared screwdriver reference operation",startingSetup:[fullPhysical ? "controller initially seated as an independent dynamic part" : "controller already seated","supports initially fitted"],
         exclusions:["support installation","vacuum seal performance",fullPhysical ? "supplier joint qualification" : "retained clamp qualification","cabinet recipe completion","hardware qualification"],
-        torqueProvenance:fullPhysical ? "actuator" : "joint process model after physical rundown",clampMeasurementAvailable:fullPhysical,
+        torqueProvenance:fullPhysical ? "actuator" : "joint process model after geometric engagement",clampMeasurementAvailable:fullPhysical,
         fasteningAcquisitions:acquired,fasteningRetentionAcquisitions:withdrawn,fullPhysical:fullPhysical,
         fasteningRetention:fullPhysical ? {toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM} : null,
         program:job.program,physicalProfile:job.physicalTightening,
@@ -316,7 +320,7 @@ class CabinetScrewdrivingTests {
         timeSeconds:clock.simulationTime(),wallSeconds:Sys.time()-wallStarted,trace:trace},null,"\t")+"\n");
       simulation.clear();session.dispose();
     } catch (error:Dynamic) {
-      File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,actuatorStats:lastActuatorStats,job:job,
+      if (writeArtifacts) File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,actuatorStats:lastActuatorStats,job:job,
         wallSeconds:Sys.time()-wallStarted,error:Std.string(error),missionFailure:terminalMissionFailure,trace:trace,
         fasteningAcquisitions:driveEvidence==null ? [] : driveEvidence.snapshot(),
         fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
@@ -331,7 +335,7 @@ class CabinetScrewdrivingTests {
       simulation.clear();session.dispose();throw error;
     }
     Sys.println(fullPhysical ? "Controller screw: full physical tightening, zero drive, socket release and post-withdrawal clamp passed." :
-      "Controller screw: shared runner pickup, physical rundown, model tightening, release and retained seat passed.");
+      "Controller screw: shared runner pickup, geometric engagement, model tightening, release and retained seat passed.");
   }
   static function seatOffset(mission:app.MissionPlayer,job:materia.project.SceneScrewDefinition.SceneScrew):materia.assembly.AssemblyRecord.AssemblyFrame {
     var actual=mission.assemblyParts.get("project:"+job.screw).pose(),live=mission.assemblyParts.get("project:"+job.frame).pose();

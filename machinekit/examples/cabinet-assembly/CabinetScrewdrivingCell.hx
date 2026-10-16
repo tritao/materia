@@ -119,10 +119,15 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         physicsSubsteps:8,integrator:"default",noSlipIterations:8,noSlipTolerance:1e-12,
         solverMemoryBytes:"134217728",contactWindows:true}};
     }
+    // Cabinet planning uses the shared process owner after geometric engagement.
+    // Physical pickup/search still observes the identified dynamic screw; no
+    // helical rundown or clamp-force dynamics are part of this reference gate.
+    var engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement=fullPhysical ?
+      {mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening,
+        maximumAxialForceN:200,threadStiffnessNPerM:1e7} :
+      {mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel};
     scene.missions=[{controllerId:"robotController",steps:[{kind:"screw",screw:materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}],
-      screwEngagement:{mode:fullPhysical ? materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening :
-        materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
-        maximumAxialForceN:200,threadStiffnessNPerM:1e7}}];
+      screwEngagement:engagement}];
     return scene;
   }
   public static function physicalPreview():Bytes return SceneArtifact.encode(scene(true));

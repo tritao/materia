@@ -435,6 +435,7 @@ typedef SceneArtifactToolChanger = {
 
 /** Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint. */
 enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
+	/** Program angle/speed use the session clock; torque is modeled and success attaches the screw. */
 	var ProcessModel = "process_model";
 	var PhysicalThread = "physical_thread";
 	var PhysicalTightening = "physical_tightening";

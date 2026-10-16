@@ -26,6 +26,7 @@ private class PhysicalMember implements SimulationObjectFixture {
 
 class PhysicalScrewTests {
   static var directory:String;
+  static var armatureCheck=false;
   static var reports:Array<Dynamic> = [];
   static var contactDiagnostic:Bool = false;
   static var physicsSubsteps:Int = 8;
@@ -36,6 +37,8 @@ class PhysicalScrewTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void {
     var args=Sys.args();
+    armatureCheck=args.length==1 && args[0]=="--armature-check";
+    if (armatureCheck) args=[];
     if (args.length>3 || (args.length>=2 && args[1]!="applied-contact-diagnostic"))
       throw "Usage: physical-screw [directory [applied-contact-diagnostic [physics-substeps]]]";
     directory=args.length==0 ? "build/evidence" : args[0];
@@ -46,12 +49,12 @@ class PhysicalScrewTests {
       if (parsed<1 || parsed>256 || Std.string(parsed)!=args[2]) throw "Physics substeps must be 1..256";
       physicsSubsteps=parsed;
     }
-    sys.FileSystem.createDirectory(directory);
-    for (name in ["right-control","right-retained","left-control","left-retained","summary"])
+    if (!armatureCheck) sys.FileSystem.createDirectory(directory);
+    if (!armatureCheck) for (name in ["right-control","right-retained","left-control","left-retained","summary"])
       for (suffix in [".json","-drive-diagnostic.json"])
         if (sys.FileSystem.exists(directory+"/"+name+suffix)) sys.FileSystem.deleteFile(directory+"/"+name+suffix);
     for (hand in [1.0,-1.0]) for (loaded in [false,true]) trial(hand,loaded);
-    sys.io.File.saveContent(directory+"/summary.json",haxe.Json.stringify({version:1,cases:reports},null,"\t")+"\n");
+    if (!armatureCheck) sys.io.File.saveContent(directory+"/summary.json",haxe.Json.stringify({version:1,cases:reports},null,"\t")+"\n");
   }
   static function trial(hand:Float,loaded:Bool):Void {
     var h=new SimulationHarness(0.001,physicsSubsteps,SimulationSpace.MUJOCO,{noSlipIterations:8,noSlipTolerance:1e-12,contactWindows:contactDiagnostic});
@@ -69,6 +72,9 @@ class PhysicalScrewTests {
       // Match the existing screwdriver fixture's compliant extended end stop.
       feed.limits.overtravel=0.0011;
       var spindle=model.addJoint(new Joint("spindle",Revolute,slide,rotor));
+      // Reference RE25 rotor reflected through an assumed 20:1 gearbox.
+      // Explicit diagnostic only; no change to the normal physical qualification.
+      if (armatureCheck) spindle.armature=0.00042;
       spindle.axis=[0,0,-1];spindle.limits=new JointLimits(-100,100,10,0.03,100);
       var sensor=model.addSensor(new Sensor("driver","tool_screwdriver",0));
       var blueprint=RobotRuntimeCompiler.compile(model,new robotkit.profile.RobotProfile());
@@ -153,7 +159,7 @@ class PhysicalScrewTests {
       if (observation==null) throw "Shared physical cycle produced no joint observation";
       Sys.println('Shared physical hand=$hand loaded=$loaded reading=${haxe.Json.stringify(reading)} failure=${driver.physicalFailure()} observation=${haxe.Json.stringify(observation)}');
       var acquisitions=driver.physicalEvidence("reference-screw"),startBinding=driver.physicalStart();
-      if (contactDiagnostic || (loaded && reading.result!=ScrewdriverContract.OK)) {
+      if (!armatureCheck && (contactDiagnostic || (loaded && reading.result!=ScrewdriverContract.OK))) {
         var name=(hand>0 ? "right" : "left")+(loaded ? "-retained" : "-control");
         sys.io.File.saveContent(directory+"/"+name+"-drive-diagnostic.json",haxe.Json.stringify({version:1,
           scope:"Diagnostic applied contact intervals versus final-state evaluated contact; acceptance gates unchanged",
@@ -267,7 +273,7 @@ class PhysicalScrewTests {
         acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),
         rejectingAcquisition:driver.physicalFailureAcquisition(),
         resultObservation:observation,finalObservation:finalObservation,carrierPositionM:runtime.snapshot().q.get(0)};
-      sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");
+      if (!armatureCheck) sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");
       reports.push({caseName:name,outcome:Reflect.field(result,"outcome"),acquisitions:driver.physicalEvidence("reference-screw").length});
       check(ScrewdriverSensor.valid(ScrewdriverSensor.values(driver.reading())),"Shared physical feedback must retain the device contract");
       h.stop();driver.beforeReset();
