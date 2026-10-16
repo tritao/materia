@@ -21,9 +21,11 @@ template<class Data> void implicitField(Data* d,double expected) {
 }
 void fields(const mjModel* m,mjData* d) {
   constexpr double parent=4e-6,child=8.636477520317598e-7;
+  const double pa=d->efm_active ? m->opt.timestep*m->dof_damping[0] : 0;
+  const double pb=d->efm_active ? m->opt.timestep*m->dof_damping[1] : 0;
   const double a=d->qacc_smooth[0],b=d->qacc_smooth[1];
-  close((parent+child)*a+child*b,d->qfrc_smooth[0],"Smooth force/acceleration baseline mismatch (parent)");
-  close(child*(a+b),d->qfrc_smooth[1],"Smooth force/acceleration baseline mismatch (child)");
+  close((parent+child+pa)*a+child*b,d->qfrc_smooth[0],"Smooth force/acceleration baseline mismatch (parent)");
+  close(child*a+(child+pb)*b,d->qfrc_smooth[1],"Smooth force/acceleration baseline mismatch (child)");
   close(d->qfrc_actuator[0],0,"Unexpected parent actuator force");
   close(d->qfrc_actuator[1],d->actuator_force[0]+(m->nout==2 ? d->actuator_force[1] : 0),"Actuator-space and joint-space force mismatch");
   // This fixture has no ordinary friction rows. A solver friction row therefore
@@ -35,10 +37,10 @@ void fields(const mjModel* m,mjData* d) {
     close(d->actuator_force[0],std::clamp(.2*(target-d->qvel[1]-m->opt.timestep*d->qacc[1]),-.012,.012),
           "Implicit force does not match the bounded end-velocity/control law");
   }
-  close(d->qfrc_smooth[0],d->qfrc_applied[0],"Unexpected parent smooth force");
-  close(d->qfrc_smooth[1]+implicit,d->qfrc_applied[1]+d->qfrc_actuator[1],"Implicit actuator was omitted or counted twice");
-  close((parent+child)*d->qacc[0]+child*d->qacc[1],d->qfrc_smooth[0]+d->qfrc_constraint[0],"Applied parent force balance mismatch");
-  close(child*(d->qacc[0]+d->qacc[1]),d->qfrc_smooth[1]+implicit+d->qfrc_constraint[1],"Applied child force balance mismatch");
+  close(d->qfrc_smooth[0],d->qfrc_applied[0]+d->qfrc_passive[0],"Unexpected parent smooth force");
+  close(d->qfrc_smooth[1]+implicit,d->qfrc_applied[1]+d->qfrc_passive[1]+d->qfrc_actuator[1],"Implicit actuator was omitted or counted twice");
+  close((parent+child+pa)*d->qacc[0]+child*d->qacc[1],d->qfrc_smooth[0]+d->qfrc_constraint[0],"Applied parent force balance mismatch");
+  close(child*d->qacc[0]+(child+pb)*d->qacc[1],d->qfrc_smooth[1]+implicit+d->qfrc_constraint[1],"Applied child force balance mismatch");
   check(std::abs(d->actuator_force[0])<=.012+1e-12,"Servo force exceeded its bound");
   for (int r=0;r<d->nefc;r++) {
     double jq=0;
@@ -49,13 +51,13 @@ void fields(const mjModel* m,mjData* d) {
   }
   for (int i=0;i<mjNWARNING;i++) check(!d->warning[i].number,"Servo API fixture generated a warning");
 }
-void trial(const char* integrator,const char* solver,const char* jacobian,int noslip,bool explicitMotor) {
+void trial(const char* integrator,const char* solver,const char* jacobian,int noslip,bool explicitMotor,bool damped) {
   std::ostringstream xml;
   xml << "<mujoco><option gravity='0 0 0' timestep='.0001' integrator='" << integrator
       << "' solver='" << solver << "' jacobian='" << jacobian << "' iterations='200' tolerance='1e-14' noslip_iterations='" << noslip
-      << "' noslip_tolerance='1e-14'/><worldbody><body><joint type='hinge' axis='0 0 1'/>"
+      << "' noslip_tolerance='1e-14'/><worldbody><body><joint type='hinge' axis='0 0 1' damping='" << (damped ? .01 : 0) << "'/>"
       << "<inertial pos='0 0 0' mass='.001' diaginertia='4e-6 4e-6 4e-6'/><body>"
-      << "<joint name='relative' type='hinge' axis='0 0 1'/><inertial pos='0 0 0' mass='.001' "
+      << "<joint name='relative' type='hinge' axis='0 0 1' damping='" << (damped ? .005 : 0) << "'/><inertial pos='0 0 0' mass='.001' "
       << "diaginertia='8.636477520317598e-7 8.636477520317598e-7 8.636477520317598e-7'/></body></body></worldbody>"
       << "<actuator><general joint='relative' gainprm='.2' biastype='affine' biasprm='0 0 -.2' ctrllimited='true' ctrlrange='-.1 .1' forcelimited='true' forcerange='-.012 .012'/>";
   if (explicitMotor) xml << "<motor joint='relative'/>";
@@ -78,19 +80,20 @@ void trial(const char* integrator,const char* solver,const char* jacobian,int no
   // unsaturated region. qpos advances using end velocity for all three schemes.
   if (primary->nf) {
     constexpr double h=.0001,D=.2,Ip=4e-6,Ic=8.636477520317598e-7;
-    constexpr double gamma=1/Ip+1/Ic,denominator=1+h*D*gamma;
+    const double aa=Ip+Ic+h*(damped ? .01 : 0),bb=Ic+h*(D+(damped ? .005 : 0));
+    const double determinant=aa*bb-Ic*Ic;
     double A[16]{},B[8]{};
     mjd_transitionFD(m,primary.get(),1e-6,true,A,B,nullptr,nullptr);
-    close(B[2*m->nu],-h*D/(Ip*denominator),"Transition derivative has incorrect parent control sensitivity");
-    close(B[3*m->nu],h*D*gamma/denominator,"Transition derivative has incorrect child control sensitivity");
+    close(B[2*m->nu],-h*D*Ic/determinant,"Transition derivative has incorrect parent control sensitivity");
+    close(B[3*m->nu],h*D*aa/determinant,"Transition derivative has incorrect child control sensitivity");
     close(B[0],h*B[2*m->nu],"Transition parent position derivative mismatch");
     close(B[m->nu],h*B[3*m->nu],"Transition child position derivative mismatch");
     if (explicitMotor) {
-      close(B[2*m->nu+1],-h/(Ip*denominator),"Explicit motor coupling derivative mismatch (parent)");
-      close(B[3*m->nu+1],h*gamma/denominator,"Explicit motor coupling derivative mismatch (child)");
+      close(B[2*m->nu+1],-h*Ic/determinant,"Explicit motor coupling derivative mismatch (parent)");
+      close(B[3*m->nu+1],h*aa/determinant,"Explicit motor coupling derivative mismatch (child)");
     }
-    close(A[2*4+3],h*D/(Ip*denominator),"Transition relative-velocity coupling derivative mismatch");
-    close(A[3*4+3],1/denominator,"Transition damping derivative mismatch");
+    close(A[2*4+3],Ic*(bb-Ic)/determinant,"Transition relative-velocity coupling derivative mismatch");
+    close(A[3*4+3],Ic*(aa-Ic)/determinant,"Transition damping derivative mismatch");
     mj_copyData(primary.get(),m,split.get());
   }
   for (int step=0;step<20;step++) {
@@ -136,14 +139,14 @@ void trial(const char* integrator,const char* solver,const char* jacobian,int no
   mj_resetData(m,staged.get());
   close(staged->qfrc_actuator[1],0,"Reset retained previous actuator force");
   implicitField(staged.get(),0);
-  std::printf("{\"integrator\":\"%s\",\"solver\":\"%s\",\"jacobian\":\"%s\",\"noslip\":%d,\"explicitMotor\":%s,\"passed\":true}\n",integrator,solver,jacobian,noslip,explicitMotor ? "true" : "false");
+  std::printf("{\"integrator\":\"%s\",\"solver\":\"%s\",\"jacobian\":\"%s\",\"noslip\":%d,\"explicitMotor\":%s,\"jointDamping\":%s,\"passed\":true}\n",integrator,solver,jacobian,noslip,explicitMotor ? "true" : "false",damped ? "true" : "false");
 }
 }
 int main() {
   try {
     for (const char* integrator:{"Euler","implicitfast","discrete"})
       for (const char* solver:{"Newton","CG","PGS"}) for (const char* jacobian:{"dense","sparse"})
-        for (int noslip:{0,1,8}) for (bool motor:{false,true}) trial(integrator,solver,jacobian,noslip,motor);
+        for (int noslip:{0,1,8}) for (bool motor:{false,true}) for (bool damped:{false,true}) trial(integrator,solver,jacobian,noslip,motor,damped);
     return 0;
   } catch (const std::exception& error) {std::fprintf(stderr,"Servo API diagnostic: %s\n",error.what());return 1;}
 }

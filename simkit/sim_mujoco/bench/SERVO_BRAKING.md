@@ -127,3 +127,26 @@ effective inertia for these additional dampers. That defect is preserved as an
 open engine gate. Earlier discrete-only thread retention failed separately;
 these numbers do not justify switching the cabinet integrator or adopting the
 candidate. Both new probes remain explicit diagnostics outside CTest.
+
+## Consistent metric follow-up
+
+The damping probe now covers 324 configurations, adding damping supplied by
+another actuator or a fixed tendon. Its independent 2x2 solution preserves each
+integrator's existing implicit classes: Euler keeps only joint damping implicit,
+and discrete+PGS keeps tendon/actuator rank couplings explicit. All cases still
+require the bounded servo to agree with the actual end velocity.
+
+The updated experimental engine passes all 324, with maximum velocity error
+below 1.1e-15 rad/s. Euler/implicitfast use the same effective velocity metric in
+the constraint solve and integration, without importing discrete spring terms.
+For discrete rank couplings, NoSlip now uses full effective inverse-Jacobian
+rows when bounded servos are present; the preceding backbone approximation
+failed eight expanded cases. Both intermediate failure matrices are retained.
+
+The API probe now adds passive joint damping and passes 216 cases, including
+independent analytic derivatives for the damped 2x2 operator. The 324 previous
+coupled/loaded cases, 60 scalar records, ten thread/contact regressions and four
+shared physical screwdriver fixtures also pass. These results do not qualify a
+complete cabinet, large-model cost or all unsupported fallbacks. The production
+engine pin remains unchanged. Evidence is preserved under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-metric-20261016`.

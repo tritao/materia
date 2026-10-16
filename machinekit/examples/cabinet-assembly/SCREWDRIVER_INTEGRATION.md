@@ -1251,3 +1251,40 @@ is not qualified by this reduced fixture. No cabinet run or production pin
 change is claimed. Exact sources, binaries, negative control, engine bundle and
 results are checksummed at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-accounting-20261016`.
+
+### Consistent bounded-servo metric
+
+Isolated engine `9a38016a` makes effective-mass usage distinct from discrete
+spring-row integration. Euler retains its joint-damping diagonal; implicitfast
+uses its existing lower-pattern velocity derivative. Both solve the bounded
+rows and advance velocity with that same operator. Public actuation refreshes
+the metric before constraint regularization, preserving public staged behavior.
+Constraint-coupled free bodies stay in the shared symmetric solve; decoupled
+standalone bodies retain their local gyroscopic correction. Flex, plugins and
+passive callbacks remain outside the experimental servo subset.
+
+The damping matrix expands to 324 cases with joint, other-actuator and tendon
+damping. Initial results passed 316: eight discrete/tendon/NoSlip cases exposed
+the old NoSlip backbone approximation. When bounded servos coexist with rank
+couplings, NoSlip now uses inverse-Jacobian rows from the full effective solve,
+allocated only for the current island. It avoids a rows-squared Gram matrix;
+large-model cost of this exact path remains unmeasured. All 324 cases now pass,
+with maximum velocity error below 1.1e-15 rad/s. Prior failures remain archived.
+
+The API matrix expands to 216 passing cases with passive joint damping and an
+extra explicit motor, including independent analytic derivatives of the damped
+2x2 system. The prior 324 coupled/loaded cases, 60 scalar records and ten
+thread/contact regressions also pass. Four shared physical screwdriver cases
+pass with the frozen candidate bundle: both loaded handedness cases retain
+clamp through withdrawal, and both unloading controls refuse.
+
+Two initial native attempts failed before physics because the copied `.so`
+aliases became separate files, loading duplicate simulation-core registries.
+The corrected `servo-metric-candidate-v3/out` preserves aliases to one inode per
+library and uses matching freshly built NativeKit libraries. Those bootstrap
+refusals are distinct from the passing physical fixture. No live runtime library
+is overwritten. Exact sources, compiled probes, native bundle, fixture evidence,
+intermediate failures and scope are checksummed at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-metric-20261016`.
+The production engine pin remains unchanged. Full cabinet execution, broader
+fallback/API coverage and unfactorized-path comparison remain separate gates.
