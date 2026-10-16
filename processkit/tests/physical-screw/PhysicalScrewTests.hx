@@ -100,6 +100,7 @@ class PhysicalScrewTests {
       var outputs=new ChannelScrewdriverOutputs(runtime,channels);outputs.selectProgram(1);outputs.vacuum(true);
       var tick=0;
       function step():Void {driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));}
+      check(driver.physicalWithdrawalAcquisition()==null,"An unstarted tool must not publish withdrawal measurements");
       step();check(driver.carried()==screw,"The existing tool owner must pick the identified screw");
       outputs.start(true);
       for (_ in 0...12000) {
@@ -160,22 +161,24 @@ class PhysicalScrewTests {
         }
         check(unacknowledged.phase!=Complete,"Measured rest cannot replace applied-zero acknowledgement in shared replay");
         check(driver.model==null,"Physical tightening must never substitute process-model torque or seating");
-        var withdrawal=new robotkit.manipulation.FasteningRetentionEvidence(replay,"reference-driver",0.019);
+        var withdrawal=new robotkit.manipulation.FasteningRetentionEvidence(replay,"driver",0.019);
         function withdrawalStep():Void {
           step();
           if (withdrawal.phase==Complete) return;
-          var a=driver.physicalAcquisition();
-          if (a==null) throw "Withdrawal lost its physical screw acquisition";
+          var supplied=driver.physicalWithdrawalAcquisition();
+          if (supplied==null) throw "Withdrawal lost the shared driver's matched physical acquisition";
           var frame=sim.captureFrame();
           var measuredTime=frame.simulationTime(),measuredSequence=Int64.toStr(frame.stepIndex());
           var tip=frame.bodyState(sim.linkBody(0,3)).pose;
           var screwHead=frame.bodyState(sim.objectBody(screw)).pose;
           frame.dispose();
-          check(measuredTime==a.observation.timeSeconds && measuredSequence==a.sequence,
-            "Tool clearance must come from the screw acquisition's exact physics frame and step");
-          withdrawal.observe({acquisition:a,withdrawal:{sourceClock:a.observation.sourceClock,timeSeconds:measuredTime,
-            sequence:measuredSequence,fastenerId:"reference-screw",toolId:"reference-driver",
-            socketReleased:!driver.physicalThreadAttached() && driver.carried()==null,clearanceM:tip.z-screwHead.z}});
+          check(measuredTime==supplied.withdrawal.timeSeconds && measuredSequence==supplied.withdrawal.sequence &&
+            Math.abs(supplied.withdrawal.clearanceM-(tip.z-screwHead.z))<1e-9 && supplied.withdrawal.toolId==driver.sensorId,
+            "The shared driver must measure actual tool/screw clearance in the same physics frame and step");
+          withdrawal.observe(supplied);
+          supplied.withdrawal.clearanceM=999;
+          var unchanged=driver.physicalWithdrawalAcquisition();
+          check(unchanged!=null && unchanged.withdrawal.clearanceM!=999,"Published withdrawal data must be detached");
           check(withdrawal.phase!=Failed,'Measured withdrawal refused: ${withdrawal.failure}');
         }
         outputs.start(false);withdrawalStep();
@@ -189,7 +192,7 @@ class PhysicalScrewTests {
         check(runtime.snapshot().q.get(0)>0.019,"The actual tool carrier must physically withdraw after release");
         check(withdrawal.phase==Complete,"The actual measured carrier withdrawal must complete the shared retention gate");
         withdrawalAcquisitions=withdrawal.snapshot();
-        check(robotkit.manipulation.FasteningRetentionEvidence.replay(replay,"reference-driver",0.019,withdrawalAcquisitions).phase==Complete,
+        check(robotkit.manipulation.FasteningRetentionEvidence.replay(replay,"driver",0.019,withdrawalAcquisitions).phase==Complete,
           "Measured physical withdrawal acquisitions must replay through the same gate");
         var retained=driver.physicalObservation();
         check(retained!=null && retained.clampForceN>30 && Math.abs(sim.objectPose(screw).z-before.z)<1e-6,
@@ -200,7 +203,7 @@ class PhysicalScrewTests {
       var result:Dynamic={version:1,domain:"simulation",caseName:name,hand:hand,loadDependentFriction:loaded,
         outcome:loaded ? "accepted-stop-and-checked-withdrawal" : "refused-post-stop-unloading",
         scope:"shared driver reference joint; accepted stop and shared measured socket/clearance retention gate",
-        withdrawalToolId:loaded ? "reference-driver" : null,minimumWithdrawalClearanceM:loaded ? 0.019 : null,withdrawalAcquisitions:withdrawalAcquisitions,
+        withdrawalToolId:loaded ? "driver" : null,minimumWithdrawalClearanceM:loaded ? 0.019 : null,withdrawalAcquisitions:withdrawalAcquisitions,
         exclusions:["complete cabinet","presenter/search","supplier calibration","physical tool collision geometry","hardware"],
         connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,nominalPolicy:policy,policy:resolvedPolicy,startBinding:startBinding,spindleVelocityDampingNmPerRadps:0.03,
         acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),
@@ -209,7 +212,9 @@ class PhysicalScrewTests {
       sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");
       reports.push({caseName:name,outcome:Reflect.field(result,"outcome"),acquisitions:driver.physicalEvidence("reference-screw").length});
       check(ScrewdriverSensor.valid(ScrewdriverSensor.values(driver.reading())),"Shared physical feedback must retain the device contract");
-      h.stop();driver.beforeReset();h.dispose();
+      h.stop();driver.beforeReset();
+      check(driver.physicalWithdrawalAcquisition()==null,"Reset must clear the previous joint's withdrawal acquisition");
+      h.dispose();
     } catch (error:Dynamic) {h.dispose();throw error;}
   }
 }

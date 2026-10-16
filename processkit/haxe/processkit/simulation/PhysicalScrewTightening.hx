@@ -1,6 +1,8 @@
 package processkit.simulation;
 
 import NativeKitSim;
+import haxe.Int64;
+import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import nativekit.sim.SimFrame;
 import nativekit.sim.SimPose;
 import robotkit.spatial.Transform3;
@@ -183,6 +185,23 @@ class PhysicalScrewTightening {
    */
   public function failureAcquisition():Null<FasteningAcquisition> {
     var rejected=rejectedAcquisition;return rejected==null ? null : FasteningEvidence.copy(rejected);
+  }
+  /** Socket state and tool/screw datums measured in this exact acquisition frame. */
+  public function withdrawalAcquisition(frame:SimFrame,toolBody:nksim_body,tipLocal:Array<Float>,toolId:String,
+      socketReleased:Bool):FasteningRetentionAcquisition {
+    var current=latestAcquisition;
+    var sequence=Int64.toStr(frame.stepIndex()),time=frame.simulationTime();
+    if (current==null || current.sequence!=sequence || current.observation.timeSeconds!=time)
+      throw "Withdrawal tool state must match the screw acquisition frame";
+    if (toolId==null || StringTools.trim(toolId).length==0 || tipLocal==null || tipLocal.length!=3)
+      throw "Withdrawal needs an identified tool and its qualified local datum";
+    for (v in tipLocal) if (!Math.isFinite(v)) throw "Withdrawal tool datum must be finite";
+    var work=transform(frame.bodyState(member).pose);
+    var head=transform(frame.bodyState(screw).pose).compose(bodyToHead).translation;
+    var tip=transform(frame.bodyState(toolBody).pose).transformPoint(Vec3.fromArray(tipLocal));
+    var clearance=-tip.sub(head).dot(work.rotation.rotate(axis));
+    return {acquisition:FasteningEvidence.copy(current),withdrawal:{sourceClock:clock,timeSeconds:time,sequence:sequence,
+      fastenerId:fastenerId,toolId:toolId,socketReleased:socketReleased,clearanceM:clearance}};
   }
   public function startBinding():Null<ScrewStartObservation> {
     var current=startObservation;return current==null ? null : ScrewStartBinding.copy(current);

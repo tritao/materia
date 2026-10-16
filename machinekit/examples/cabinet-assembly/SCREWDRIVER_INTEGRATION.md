@@ -541,3 +541,35 @@ latest diagnostics measure eight substeps per 2 ms tick before thread attachment
 and twenty afterward; the authored eight-substep setting is a floor. Cabinet
 mission supervision, recipe serialization/replay and both-screw continuous
 assembly still need integration with the shared withdrawal gate.
+
+### Shared driver's matched-frame withdrawal acquisition
+
+`SimulatedScrewdriver.physicalWithdrawalAcquisition()` now publishes the screw
+acquisition together with native socket-release state and signed axial clearance
+between the actual tool TCP and screw-head datum. Both poses come from the same
+immutable frame used for screw acceptance; clock, timestamp and 64-bit step
+sequence must match. The tool identity is its existing sensor identity. No feed
+stroke or commanded retreat distance substitutes for measured clearance.
+
+Both-hand component tests consume this owner-provided acquisition through the
+shared retention gate and independently compare its clearance with native poses.
+Detached snapshots, unavailable-before-start and clear-after-reset checks pass.
+The same loaded/control outcomes and approximately 48.18 N retained clamp remain.
+This supplies the acquisition adapter; cabinet mission/recipe supervision is
+still separate integration work.
+
+### Damped trial refusal and control-cadence comparison
+
+The slower 0.1 rad/s, higher-damping reference still refuses at 47.516 simulated
+seconds. Its first rejecting acquisition (sequence 23577, time 47.154 s) measures
+200.17072 N clamp, 1.59007 rad/s screw speed, 0.000266237 m/s axial speed and
+0.00376029 Nm actuator torque. The 200 N limit remains unchanged. Slowing the
+request alone has not qualified the remaining seating oscillation.
+
+The opt-in evaluator now accepts a third argument for the control timestep in
+seconds. The next explicit comparison uses 1 ms, NoSlip 0, the same geometry,
+friction, program, damping and acceptance limits. Its trace additionally records
+the owner-provided withdrawal acquisition, actual clamped-member pose and native
+last-step pair-load/mean-force interval. These interval quantities are diagnostics
+and do not replace instantaneous clamp acceptance. No complete cabinet fastening
+or production joint qualification is established by either refusal.

@@ -1,6 +1,8 @@
 package processkit.simulation;
 
 import haxe.Int64;
+import robotkit.manipulation.FasteningRetentionEvidence;
+import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import NativeKitSim;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
@@ -137,6 +139,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   var carriage:ScrewCarriage = Empty;
   var physicalCycle:Null<PhysicalScrewTightening>;
   var physicalUnpowered:Bool = false;
+  var physicalWithdrawal:Null<FasteningRetentionAcquisition>;
   final physicalRetained:Array<{screw:SimObject,joint:nksim_joint,cycle:PhysicalScrewTightening}> = [];
   static var nextPhysicalClock:Int = 0;
 
@@ -302,7 +305,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (joint != null || physicalRetained.length != 0) simulation.stopForTopologyChange();
     if (joint != null) {simulation.destroyObjectJoint(joint);carriage = Empty;}
     for (installed in physicalRetained) simulation.destroyObjectJoint(installed.joint);
-    physicalRetained.resize(0);physicalCycle=null;physicalUnpowered=false;
+    physicalRetained.resize(0);physicalCycle=null;physicalWithdrawal=null;physicalUnpowered=false;
   }
   /** Whether the qualified screw is in the socket on a physical thread: running down or seated on its member. */
   public function physicalThreadAttached():Bool return threadedScrew() != null || seatedScrew() != null;
@@ -449,7 +452,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     } catch (error:Dynamic) {
       var created=jointOf();
       if (created!=null) simulation.destroyObjectJoint(created);
-      carriage=Empty;physicalCycle=null;
+      carriage=Empty;physicalCycle=null;physicalWithdrawal=null;
       grip(screw, pose(actualBody));
       throw error;
     }
@@ -505,7 +508,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     var candidate=setups.get(slot);
     if (physicalCycle!=null && threadedScrew()==null && slot!=activeSlot &&
         (candidate==null || candidate.physicalTightening==null)) {
-      physicalCycle=null;selected=null;activeSlot=0;
+      physicalCycle=null;physicalWithdrawal=null;selected=null;activeSlot=0;
     }
     if (physicalCycle != null || (candidate != null && candidate.physicalTightening != null)) {
       try afterPhysicalStep(start,vacuum,reverse,slot) catch (error:Dynamic) {
@@ -761,6 +764,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return physicalCycle==null ? null : physicalCycle.startBinding();
   public function physicalAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
     return physicalCycle==null ? null : physicalCycle.acquisition();
+  public function physicalWithdrawalAcquisition():Null<FasteningRetentionAcquisition> {
+    var current=physicalWithdrawal;return physicalCycle==null || current==null ? null : FasteningRetentionEvidence.copy(current);
+  }
   public function physicalFailureAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
     return physicalCycle==null ? null : physicalCycle.failureAcquisition();
   public function physicalObservation():Null<robotkit.manipulation.FasteningObservation>
@@ -789,7 +795,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       if (carried()!=null && threadedScrew()!=null) throw "Cannot replace a physical screw still in its socket";
       var next=setups.get(slot);
       if (next==null || next.physicalTightening==null) throw "Select a physical tightening setup only after releasing its socket";
-      selected=next;activeSlot=slot;model=null;physicalCycle=null;physicalUnpowered=false;cycle=null;
+      selected=next;activeSlot=slot;model=null;physicalCycle=null;physicalWithdrawal=null;physicalUnpowered=false;cycle=null;
       origin=measured.q.get(spindleJoint);
     }
     lastStart=start;
@@ -833,6 +839,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         cycle.observe(frame,Int64.toStr(frame.stepIndex()),setup.hand*ratio*measured.effort.get(spindleJoint),
           physicalUnpowered && Math.abs(measured.effort.get(spindleJoint))<1e-12,
           simulation.simulationTime(),start,carried()!=null,stroke);
+        physicalWithdrawal=cycle.withdrawalAcquisition(frame,simulation.linkBody(robotIndex,linkIndex),tipPosition,sensorId,
+          !physicalThreadAttached() && carried()==null);
         frame.dispose();
         observed=cycle.reading;
         // The device contract remains spindle feedback, including after its

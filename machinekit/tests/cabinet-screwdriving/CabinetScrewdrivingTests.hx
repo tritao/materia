@@ -18,7 +18,8 @@ class CabinetScrewdrivingTests {
   public static function main():Void {
     var args=Sys.args();run(args.length==0 ? "build/evaluation.json" : args[0],false);
   }
-  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8):Void {
+  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8,timestepSeconds:Float=0.002):Void {
+    if (!Math.isFinite(timestepSeconds) || timestepSeconds<=0 || timestepSeconds>0.01) throw "Physical comparison timestep must be positive and at most 10 ms";
     if (noSlipIterations<0 || noSlipIterations>64) throw "NoSlip comparison iterations must be between zero and 64";
     if (FileSystem.exists(path)) FileSystem.deleteFile(path);
     FileSystem.createDirectory(path+".artifacts");
@@ -67,10 +68,10 @@ class CabinetScrewdrivingTests {
     var session=new ProjectDocumentSession(null,false);
     var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,fullPhysical ?
       {physicsSubsteps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024),contactWindows:true} : null);
-    if (fullPhysical) simulation.setTimestep(0.002);
+    if (fullPhysical) simulation.setTimestep(timestepSeconds);
     var trace:Array<Dynamic> = [];
     var wallStarted=Sys.time();
-    var physics=fullPhysical ? {timestepSeconds:0.002,physicsSubstepFloor:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
+    var physics=fullPhysical ? {timestepSeconds:timestepSeconds,physicsSubstepFloor:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
     try {
       session.openGeneratedProject(generated,manifest);
       check(simulation.rebuild(session.sensors,session.scene,session),'Controller screw cell: ${simulation.error}');
@@ -105,9 +106,22 @@ class CabinetScrewdrivingTests {
           if (driver.physicalThreadAttached()) threaded=true;
           if (phase != lastPhase || clock.simulationTime() >= nextTrace) {
             var reading=driver.reading(),pose=simulation.simulation.objectPose(original);
+            var intervalEvidence:Dynamic=null;
+            if (fullPhysical) {
+              var captured=clock.capture();
+              var interval=captured.contactWindowOn(clock.objectBody(original),mission.assemblyParts.get("project:"+job.clamped).nativeBody());
+              if (interval!=null) {
+                var mean=interval.meanWrenchOn(clock.objectBody(original));
+                intervalEvidence={startTimeSeconds:interval.startTimeSeconds,endTimeSeconds:interval.endTimeSeconds,
+                  substepCount:interval.substepCount,peakPairLoadN:interval.peakPairLoadN,meanForceOnScrewN:[mean.forceX,mean.forceY,mean.forceZ]};
+              }
+              captured.dispose();
+            }
             trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose,
               physical:fullPhysical ? driver.physicalObservation() : null,failure:fullPhysical ? driver.physicalFailure() : null,
               rejectingAcquisition:fullPhysical ? driver.physicalFailureAcquisition() : null,
+              withdrawal:fullPhysical ? driver.physicalWithdrawalAcquisition() : null,
+              clampedPose:fullPhysical ? mission.assemblyParts.get("project:"+job.clamped).pose() : null,contactInterval:intervalEvidence,
               seatOffsetM:fullPhysical ? seatOffset(mission,job) : null});
             Sys.println('Controller screw $phase at ${clock.simulationTime()} s: ${Json.stringify(reading)}');
             Sys.stdout().flush();nextTrace=clock.simulationTime()+5;
