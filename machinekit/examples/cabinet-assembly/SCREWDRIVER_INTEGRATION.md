@@ -266,3 +266,13 @@ These tests qualify the API lifecycle, not cabinet preload. The shared
 `SimulatedScrewdriver` still uses its original physical-rundown/model-tightening
 handoff; keeping the helix through tightening and publishing measured clamp
 remain the next integration work.
+
+The public-SDK check also runs a separate reduced head/seat contact fixture for
+both thread hands, with and without load-dependent friction. With the explicit
+reference spindle inertia and a 0.02 Nm drive ceiling, it measures approximately
+154 N retained after unpowering and socket disconnection. Contact clamp agrees
+with independently computed elastic thread extension within 1%. The
+constant-friction controls unload to zero. After disconnection the spindle
+rotates freely while the screw remains at measured rest with retained clamp.
+This extends SDK qualification through actual physical seating; it does not
+include the cabinet, vacuum nose, axial feed or shared runner.

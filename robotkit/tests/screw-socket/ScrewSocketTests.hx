@@ -75,6 +75,7 @@ class ScrewSocketTests {
       rejects(() -> sim.releaseObjectScrewSocket(thread),"A destroyed thread must lose its socket ownership");
       other.dispose();h.dispose();
     } catch (error:Dynamic) {other.dispose();h.dispose();throw error;}
+    ScrewClampTests.run();
     Sys.println("Screw socket Haxe/native integration: physical advance, owned release and measured-angle re-engagement passed.");
   }
 }
