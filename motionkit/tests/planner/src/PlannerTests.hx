@@ -59,6 +59,7 @@ class PlannerTests {
     testExactQueryCache();
     testSavedRoutes();
     testTimingCache();
+    testTrajectoryClockBounds();
     testScratchRoots();
     testEndpointsInCollision();
     testEndpointRounding();
@@ -68,6 +69,22 @@ class PlannerTests {
     var bench = Sys.getEnv("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     Sys.println('Planner tests passed ($assertions assertions)');
+  }
+
+  static function testTrajectoryClockBounds():Void {
+    var epoch = Int64.parseString("9000000000000000000"), at = epoch + Int64.ofInt(123456789);
+    var motion = motionkit.trajectory.Trajectory.fromSegments([{timeFromStartNs:epoch,
+      durationNs:Int64.ofInt(1000000000), coefficients:[[0.0,1.0]]}]);
+    var first = motion.evaluateNanoseconds(at).positions[0];
+    var second = motion.evaluateNanoseconds(at + Int64.ofInt(1)).positions[0];
+    check(Math.abs(first - 0.123456789) < 1e-16 && second > first,
+      "executor evaluation preserves adjacent nanoseconds at a long epoch");
+    var bounds = motion.positionBounds(at, at + Int64.ofInt(1));
+    check(bounds != null && bounds.lower[0] <= first && bounds.upper[0] >= second,
+      "closed polynomial enclosure contains both adjacent executor ticks");
+    check(bounds != null && bounds.upper[0] - bounds.lower[0] < 1.01e-9,
+      "a small motion interval stays tightly bounded independently of its epoch");
+    motion.dispose();
   }
 
   static function testExactQueryCache():Void {

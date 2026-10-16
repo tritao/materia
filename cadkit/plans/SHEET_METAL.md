@@ -3838,3 +3838,21 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   interior peaks, quintic cancellation, point intervals, discontinuities and invalid inputs.
   The generated binding passes ABI audits on Linux, Windows and both macOS architectures.
   Applying the tighter bounds to fly-by certification and measuring the full cell remain next.
+- SM14 fly-by certification sub-step (2026-10-16): the checker now covers actual trajectory
+  polynomial enclosures instead of assuming every joint travels at its maximum permitted speed.
+  Integer nanosecond windows cover the entire executor clock without gaps; actual midpoint
+  checks, joint limits and subdivision depth remain, and unrepresentable enclosures retain the
+  conservative speed-bound fallback. All 313 planner assertions pass, including adjacent executor
+  ticks at a long epoch, narrow passages, dense independent clearance samples and continuity.
+  In the initial full-cell comparison, P2 fly-by certification fell from 105.71 to 8.64 s with
+  the same five waypoints and exactly the same 4.359800872 s motion. The final integer-clock
+  version still needs the frozen-source full-cell regression. Local native-library copies in
+  app, MotionKit and TrajectoryKit were updated atomically after discovering an older duplicate
+  was selected first; the failed missing-symbol replay is not an acceptance result.
+  Route search remains about 54 s and preparation/whole-cycle real-time acceptance is open.
+- The older immutable P2 replay has now terminated with a diagnosed failure after its first
+  bend: the transfer to the regrip table exhausts 5,000 RRT iterations; its direct midpoint
+  collides between arm/joint2 and arm/joint4. This is not proof that no alternative transfer
+  exists. The complete transit must be checked during planning, with another reachable branch,
+  route or support placement selected when needed; endpoint/grip checks alone are insufficient.
+  The updated compact-stock replay is running to establish its current behavior.
