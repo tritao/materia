@@ -82,7 +82,9 @@ class SimulatedSheetStroke implements BendFollowTarget {
 			phase = HeldByPress;
 		}
 		if (loading) {
-			stock.driveAtDepth(depth);
+			// Ram settling can separate the punch again after first contact. Until it
+			// returns, the sheet stays at contact; there is no negative forming stroke.
+			stock.driveAtDepth(Math.max(motion.contactDepth, depth));
 			var deepest = deepestDepthMm;
 			deepestDepthMm = deepest == null ? depth : Math.max(deepest, depth);
 		}
@@ -108,7 +110,8 @@ class SimulatedSheetStroke implements BendFollowTarget {
 			throw new SheetDiagnosis("press.sheet-ram-feedback", "Physical bending needs finite measured ram travel");
 		// A PLC may acknowledge clamp within its position tolerance before actual tool contact.
 		// Free stock keeps its registered contact pose until measured contact transfers ownership.
-		var pose = motion.atDepth(phase == WaitingForContact ? motion.contactDepth : depthAt(ramPositionMm));
+		var pose = motion.atDepth(phase == WaitingForContact ? motion.contactDepth
+			: Math.max(motion.contactDepth, depthAt(ramPositionMm)));
 		return PressBendFollowTarget.atPose(source, pose, grip,
 			baseFromWorld.compose(worldFromPress), gripFromTcp);
 	}

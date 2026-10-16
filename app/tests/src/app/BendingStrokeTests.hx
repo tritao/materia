@@ -68,6 +68,20 @@ class BendingStrokeTests {
       throw "Ram travel alone must not transfer the stock without a tool-contact observation";
     stroke.update(feedback(gap + initial.depth, false), false, true);
     if (stroke.heldByPress()) throw "Tool contact without an active loading request must not start a stroke";
+    stroke.update(feedback(gap + initial.depth, false), true, true);
+    session.step();
+    // The measured clamp can settle just above contact while the backgauge withdraws.
+    // Neither the physical sheet nor the shared follow target may extrapolate a negative bend.
+    stroke.update(feedback(gap + initial.depth - 0.05, false), true, true);
+    session.step();
+    if (!stroke.heldByPress() || session.objectCarrier(stock.root).rawValue() != carrierBody.out_body.rawValue())
+      throw "Pre-contact ram settling must preserve the press's stroke ownership";
+    near(stock.measuredAngle(bend.id), 0, Math.PI / 1800, "An unloaded punch cannot bend the sheet backwards");
+    var settled = stroke.atRamPosition(gap + initial.depth - 0.05);
+    near(settled.translation.sub(contactTcp.translation).norm(), 0, 0.00005,
+      "Ram settling above contact keeps the registered follow target");
+    near(settled.rotation.angularDistance(contactTcp.rotation), 0, 0.0001,
+      "Ram settling above contact keeps the registered tool rotation");
     var worst = 0.0;
     for (i in 0...101) {
       var angle = process.loadedAngle * i / 100;
