@@ -1272,9 +1272,11 @@ SM14 checkpoint (2026-10-16, updated after complete P4 generation):
   and participates in grip-transition selection before a program is accepted. A strict-air
   run selects a different second grip and generates successfully; the current working-contact
   policy selects an upward pickup on the regrip table and also generates successfully.
-  Both complete physical replays are running. The stricter program has completed its first
-  bend at 54.40 s, transfer at 59.13 s and regrip at 72.57 s; second bend and outfeed remain
-  unverified. The current-policy program has completed its first bend and table transfer.
+  The stricter program completed its first bend at 54.40 s, transfer at 59.13 s and regrip at
+  72.57 s, then was deliberately stopped after the common-ancestor improvement superseded
+  that experiment. Current-policy P2 completed its regrip at 68.71 s with the older checker;
+  that baseline remains running alongside a new replay of the same artifact with the relative
+  checker. Second bend and outfeed remain unverified.
 - A fresh complete P3 program also generates with the current support-access policy; its
   physical replay is running. P4 needs regeneration against these new transfer checks, then
   complete physical replay. Full carried-stock path certification remains open alongside the
@@ -4153,3 +4155,15 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   model bodies consistently. A shapeless-root regression checks both a clear interval and
   actual descendant penetration. Evidence: `planner-relative-tests.log`. Full-cell timing,
   physical regressions and real-time desktop acceptance remain required.
+
+- SM14 first cell observation with relative bounds (2026-10-16): commit `5add9ab0b`
+  is installed by atomic library replacement; existing processes retain their older mapped
+  inode. Fresh `runtime-relative.hl` replays the same current P2 artifact. Its first transfer's
+  main route takes 3.89206 s versus 23.05990 s in the older run, with the same 11 iterations,
+  128 edge checks and four route waypoints. The joined trajectory remains 4.359800872 s.
+  Concurrent load is not controlled, so this is a diagnostic observation, not a performance
+  acceptance run. Evidence: `relative-first-transfer-comparison.json`,
+  `p2-relative-physical-run.json`, `physical-p2-relative.log`. The stricter alternative-program
+  replay was deliberately ended after its successful regrip; it is not a full-cycle pass.
+  The current-artifact baseline, new relative-checker replay, P3 replay and P4 generation
+  remain active; physical completion and real-time preview acceptance remain open.
