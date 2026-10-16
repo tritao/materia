@@ -4011,3 +4011,25 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   recorded in `p2-suction-faces-run.json`, with the cup-face adapter and bend-interface physics.
   It has completed the first bend and is checking the table transfer. It started before the
   corrected native contact-ownership library was installed, so it does not validate that fix.
+
+- SM14 rigid co-motion certificates (2026-10-16): interval collision queries can now carry
+  a caller-certified rigid partition, through the additive `ck_violation_sets_rigid` C API
+  and optional RigidMotionCollisionWorld capability. The planner derives groups from the
+  existing KinematicBodyPairs.rigidGroups model facts, mapping carried followers to their
+  carrier. For two members in one fixed group, relative motion inflation is zero; their actual
+  separation, object geometric inflation, pair rules and required margins are still queried.
+  Other bodies, movable joints and unsupported backends keep independent motion bounds.
+  An uncoupled diagnostic path remains available via certifyRigidMotion=false.
+- All five isolated native collision programs pass, including the broadphase comparison and
+  benchmark; the four-platform generated ABI audit passes. All 356 planner assertions pass.
+  New checks independently sweep a rotating/translating small-gap pair, retain rejection for
+  geometric error and real overlap, refuse invalid group arrays, prevent grouping a prismatic
+  joint with its parent, and reject a foreign obstacle between otherwise clear endpoints.
+  Evidence: `collision-rigid-groups/tests.json`, `collision-rigid-bindings.log`,
+  `planner-rigid-tests.log`. Full-cell timing is not yet measured for this change.
+- The cup-face P2 replay (before the corrected native ownership library) now fails safely
+  during table pickup at 72.24 simulated seconds: no seal is confirmed. Its preceding transfer
+  completes in 242.31 wall seconds with the same 11 iterations/125 edge attempts; this is not
+  a controlled throughput comparison. Inspect face/contact diagnostics before another grip
+  change. The corrected-native P1 clamp replay has completed its bend at 59.63 simulated
+  seconds, including its previously failing new seal; outfeed/full acceptance remains running.

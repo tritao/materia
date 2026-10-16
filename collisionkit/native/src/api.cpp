@@ -635,6 +635,14 @@ CK_API ck_result CK_CALL ck_decomposition_piece(ck_decomposition_handle handle, 
 CK_API ck_result CK_CALL ck_violation_sets(ck_world_handle handle, const double *poses, uint32_t pose_count,
                                            const double *inflation, uint32_t inflation_count, const double *margins,
                                            uint32_t margin_count, uint32_t contact, double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
+    return ck_violation_sets_rigid(handle, poses, pose_count, inflation, inflation_count,
+        nullptr, 0, margins, margin_count, contact, ceiling, out_flags, flag_capacity);
+}
+
+CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle handle, const double *poses, uint32_t pose_count,
+                                           const double *inflation, uint32_t inflation_count,
+                                           const int32_t *rigid_groups, uint32_t rigid_group_count, const double *margins,
+                                           uint32_t margin_count, uint32_t contact, double ceiling, int32_t *out_flags, uint32_t flag_capacity) {
     return with_world(handle, [&](World &world) -> ck_result {
         const uint32_t bodies = world.body_count();
         ck::Margins table;
@@ -645,6 +653,9 @@ CK_API ck_result CK_CALL ck_violation_sets(ck_world_handle handle, const double 
         if (flag_capacity != sets || (sets && !out_flags) ||
             (inflation_count && (!inflation || inflation_count != sets * bodies)))
             return CK_ERROR_INVALID_ARGUMENT;
+        if (rigid_group_count && (!rigid_groups || rigid_group_count != bodies)) return CK_ERROR_INVALID_ARGUMENT;
+        for (uint32_t body = 0; body < rigid_group_count; ++body)
+            if (rigid_groups[body] < 0) return CK_ERROR_INVALID_ARGUMENT;
         for (uint32_t s = 0; s < sets; ++s)
             if (inflation_count && !read_inflation(inflation + size_t(s) * bodies, bodies, bodies))
                 return CK_ERROR_INVALID_ARGUMENT;
@@ -657,7 +668,8 @@ CK_API ck_result CK_CALL ck_violation_sets(ck_world_handle handle, const double 
                 world.set_body_pose(body, pose);
             }
             bool found = false;
-            if (!world.any_violation(table, inflation_count ? inflation + size_t(s) * bodies : nullptr, found))
+            if (!world.any_violation(table, inflation_count ? inflation + size_t(s) * bodies : nullptr, found,
+                                     rigid_group_count ? rigid_groups : nullptr))
                 return CK_ERROR_UNSUPPORTED;
             out_flags[s] = found ? 1 : 0;
         }

@@ -9,13 +9,13 @@ import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionViolation;
-import collisionkit.CollisionWorld;
+import collisionkit.RigidMotionCollisionWorld;
 
 /**
  * A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see
  * `collisionkit.h`). Owns the native handle; call `dispose` when done.
  */
-class NativeCollisionWorld implements CollisionWorld {
+class NativeCollisionWorld implements RigidMotionCollisionWorld {
   final owner:Ownedck_world_handle;
   var disposed = false;
   var bodies = 0;
@@ -234,6 +234,17 @@ class NativeCollisionWorld implements CollisionWorld {
     check(result.status, "violation_sets");
     var flags = result.out_flags;
     return [for (s in 0...sets) flags[s] != 0];
+  }
+
+  public function rigidViolations(poses:Array<Float>, margins:CollisionMargins, rigidGroups:Array<Int>,
+      ?inflation:Array<Float>):Array<Bool> {
+    requireLive();
+    if (rigidGroups == null || rigidGroups.length != bodies) throw "Rigid motion groups need one entry per body";
+    var sets = bodies == 0 ? 0 : Std.int(poses.length / (7 * bodies));
+    var result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(), poses, inflation == null ? none : inflation,
+      rigidGroups, margins.flat(), margins.contact ? 1 : 0, margins.ceiling == null ? -1.0 : margins.ceiling, sets);
+    check(result.status, "violation_sets_rigid");
+    return [for (s in 0...sets) result.out_flags[s] != 0];
   }
 
   public function dispose():Void {

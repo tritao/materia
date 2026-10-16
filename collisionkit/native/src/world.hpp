@@ -89,7 +89,8 @@ public:
      */
     bool violation(const Margins &margins, const double *inflation, bool &found, PairResult &out);
     /** Boolean-only planner query. Rechecks a recent blocker, then stops traversal at any violation. */
-    bool any_violation(const Margins &margins, const double *inflation, bool &found);
+    bool any_violation(const Margins &margins, const double *inflation, bool &found,
+                       const int32_t *rigid_groups = nullptr);
     /** As `violation`, for the closest checked pair; `found` is false only when none is checked. */
     bool closest(const Margins &margins, bool &found, PairResult &out);
 

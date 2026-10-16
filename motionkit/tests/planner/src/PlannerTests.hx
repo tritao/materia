@@ -61,6 +61,7 @@ class PlannerTests {
     testSavedRoutes();
     testTimingCache();
     testTrajectoryClockBounds();
+    testRigidMotionCertificates();
     testScratchRoots();
     testEndpointsInCollision();
     testEndpointRounding();
@@ -70,6 +71,48 @@ class PlannerTests {
     var bench = Sys.getEnv("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     Sys.println('Planner tests passed ($assertions assertions)');
+  }
+
+  static function rigidMotionScene(movable:Bool = false, obstacle:Bool = false):{space:CollisionPlannerSpace,
+      world:NativeCollisionWorld, second:Int} {
+    var builder = new KinematicModelBuilder();
+    var root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
+    builder.addJoint("turn", JointKind.Revolute, root, link, Transform.identity(), Transform.identity(),
+      new Vector3(0,0,1), -Math.PI, Math.PI);
+    builder.addJoint("tool", movable ? JointKind.Prismatic : JointKind.Fixed, link, tool,
+      Transform.translation(0.205,0,0), Transform.identity(), new Vector3(1,0,0), movable ? -0.02 : 0, movable ? 0.02 : 0);
+    var model = builder.build(), description = new CollisionDescription();
+    var bodies = ModelBodies.describe(description, model, "rigid", 0, new KinematicState(model), "reference", true);
+    var first = description.addObject("first", bodies.bodies[link], CollisionPose.identity(), CollisionGeometry.Sphere(0.1));
+    var second = description.addObject("second", bodies.bodies[tool], CollisionPose.identity(), CollisionGeometry.Sphere(0.1));
+    // Held workpieces deliberately restore checks even against rigid tool members.
+    description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check, collisionkit.CollisionPairStatus.Checked);
+    if (obstacle) description.addFixed("obstacle", CollisionPose.translation(0.205,0,0), CollisionGeometry.Sphere(0.01), 1);
+    var world = new NativeCollisionWorld(), build = description.build(world);
+    return {space:new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(description.groupCount(),0.004)),
+      world:world, second:build.objects[second]};
+  }
+
+  static function testRigidMotionCertificates():Void {
+    var scene = rigidMotionScene(), space = scene.space;
+    space.depthLimit = 0;
+    space.certifyRigidMotion = false;
+    check(!space.edgesClear([-1.0,1.0],1)[0], "independent swept bounds cannot prove the small rigid tool gap without subdivision");
+    space.certifyRigidMotion = true;
+    check(space.edgesClear([-1.0,1.0],1)[0] && space.boxesClear([0.0],[1.0],1)[0],
+      "fixed-joint motion preserves its checked separation across a whole joint interval");
+    for (i in 0...33) check(space.invalid([-1.0+2.0*i/32]) == null, "independent point checks retain the rigid pair's margin");
+    scene.world.setInflation(scene.second,0.002);
+    check(!space.edgesClear([-1.0,1.0],1)[0], "rigid interval certification still rejects geometric uncertainty inside the margin");
+    scene.world.dispose();
+    var variable = rigidMotionScene(true);
+    check(!variable.space.boxesClear([0.0,0.0],[0.1,0.01],1)[0], "a movable joint cannot inherit its parent's rigid motion group");
+    variable.world.dispose();
+    var outside = rigidMotionScene(false,true);
+    check(outside.space.invalid([-1.0]) == null && outside.space.invalid([1.0]) == null,
+      "foreign obstacle leaves the route's endpoints clear");
+    check(!outside.space.edgesClear([-1.0,1.0],1)[0], "rigid tool certification preserves collisions with a foreign obstacle between endpoints");
+    outside.world.dispose();
   }
 
   static function testRouteCacheLifetime():Void {

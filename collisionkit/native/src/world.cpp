@@ -561,7 +561,7 @@ double World::query_radius(const Margins &margins, const double *inflation) cons
     return radius;
 }
 
-bool World::any_violation(const Margins &margins, const double *inflation, bool &found) {
+bool World::any_violation(const Margins &margins, const double *inflation, bool &found, const int32_t *rigid_groups) {
     found = false;
     rebuild_pairs();
     if (unsupported_) return false;
@@ -569,7 +569,9 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
     auto blocked = [&](size_t index) {
         Pair &pair = pairs_[index];
         double required = required_margin(pair,margins);
-        if (inflation && pair.body_a != pair.body_b) {
+        const bool rigid = rigid_groups && pair.body_a >= 0 && pair.body_b >= 0 &&
+            rigid_groups[pair.body_a] > 0 && rigid_groups[pair.body_a] == rigid_groups[pair.body_b];
+        if (inflation && pair.body_a != pair.body_b && !rigid) {
             if (pair.body_a >= 0) required += inflation[pair.body_a];
             if (pair.body_b >= 0) required += inflation[pair.body_b];
         }

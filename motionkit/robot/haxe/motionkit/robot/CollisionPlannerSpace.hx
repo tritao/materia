@@ -34,6 +34,11 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   public final margins:CollisionMargins;
   public final reach:MotionReach;
   public var depthLimit:Int = 14;
+  /** Preserve the independent-bound path for diagnostics and backends without rigid interval queries. */
+  public var certifyRigidMotion:Bool = true;
+  final rigidGroups:Array<Int>;
+  final rigidWorld:Null<collisionkit.RigidMotionCollisionWorld>;
+
   final bodyLower:Array<Float>;
   final bodyUpper:Array<Float>;
   /** Per described body of the model (`bodies.all()` order): its model body and radius about its frame. */
@@ -61,10 +66,16 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     bodyUpper = [for (dof in 0...model.dofCount()) model.dofUpper[dof]];
     for (d in 0...build.bodies.length)
       if (build.bodies[d] != d) throw "A collision planner space needs a world built from its description alone";
+
+    rigidWorld = Std.isOfType(build.world, collisionkit.RigidMotionCollisionWorld) ? cast build.world : null;
+    rigidGroups = [for (_ in 0...build.bodies.length) 0];
+    var fixedGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
     var all = bodies.all();
     for (i in 0...all.length) {
       modelBody.push(i < bodies.bodies.length ? i : bodies.followed[i - bodies.bodies.length]);
       radius.push(description.bodyRadius(all[i]));
+      // Followers use the same model carrier's rigid group, including a held payload.
+      rigidGroups[build.bodies[all[i]]] = fixedGroups[modelBody[i]] + 1;
     }
     // Bodies outside the model (the environment, other articulations) do not move: no inflation.
   }
@@ -130,7 +141,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i], radius[i], travel);
       }
       queries += live.length;
-      var inflated = build.world.violations(poses, margins, inflation);
+      var inflated = sweptViolations(poses, inflation);
       var flagged = [for (k in 0...live.length) if (inflated[k]) k];
       if (flagged.length == 0) continue;
       var exact = exactBuffer;
@@ -170,8 +181,14 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i], radius[i], travel);
     }
     queries += count;
-    var blocked = build.world.violations(poses, margins, inflation);
+    var blocked = sweptViolations(poses, inflation);
     return [for (box in 0...count) !blocked[box]];
+  }
+
+  function sweptViolations(poses:Array<Float>, inflation:Array<Float>):Array<Bool> {
+    var world = rigidWorld;
+    return certifyRigidMotion && world != null ? world.rigidViolations(poses, margins, rigidGroups, inflation)
+      : build.world.violations(poses, margins, inflation);
   }
 
   /**
