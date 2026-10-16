@@ -707,3 +707,25 @@ retention issue. No new integrator or numerical profile is exposed by this
 checkpoint. Continue qualifying the existing NoSlip path and investigating its
 cost before adopting a replacement. The frozen full-cabinet NoSlip-one trial
 continues independently.
+
+
+## Current-main integration follow-up
+
+Committed local main `bc3658a91` is integrated by `16a7bcfc6`, adding the reference
+robot and tending-cell work without copying the root checkout's uncommitted
+changes. The merge required no conflict resolution. The assembly-recipe suite
+passes against this integrated source, including installed-fastener withdrawal,
+replay, policy binding, persistence and rework. The cabinet product checks also
+pass for 57 parts, eight harness envelopes, 36 operations, CAD/BOM/scenes and the
+two named controller M3 connections.
+
+After removing the discrete-integrator prototype, all four native helix tests
+pass again, including the one-minute passive-retention regression. These are
+reduced-fixture and product/integration checks; they do not rerun or extend the
+frozen placement campaign and do not qualify full-cell physical fastening.
+
+The physical cabinet mission test also compiles against the integrated
+application (2,548 source files). This is compile-only compatibility evidence;
+its new bytecode has not replaced or restarted the live frozen NoSlip-one
+comparison. Solver settings remain harness-only until a portable profile is
+implemented and qualified.
