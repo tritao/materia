@@ -1256,10 +1256,10 @@ Each review item has its own commit and gate; SM14 waits for the complete review
   profile found roughly 42–48 % of sampled CPU time in CollisionKit. This identifies substantial
   collision work, not yet its complete cause or a validated fix.
 
-SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
+SM14 checkpoint (2026-10-16, updated through extraction-hold controller groundwork):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `b11abcc93`.
+  supporting correctness and performance changes are committed through `0d5142690`.
 - Current moved-patch/braking P1 passes its full physical cycle (verifier exit 0):
   61.90 simulated seconds, 90.01746° released angle, 0.21664 mm maximum follow error,
   zero unintended contacts, 23.59% minimum joint margin and 2.085% predicted-time error.
@@ -1309,14 +1309,29 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   `bc3658a91`; this branch was rebased onto `a61406111`. Preserve the shared main checkout's
   uncommitted work and reconcile only in the sheet-metal worktree.
 
-Immediate execution order: diagnose and correct P2's release/withdrawal contact; finish
-P4's final return route and replay it; finish carried-stock certification and final frozen-source
-regressions. Preserve the passing P3 physical result and rerun affected paths after new changes. Instrument
-preview preparation and physics alongside that diagnosis, finish background preparation/reuse
-and forming throughput, validate the real-time desktop contract, run the continuous batch, then
-reconcile main and gate. Commit coherent verified sub-steps throughout.
+Immediate execution order: establish the normal desktop P1 preview baseline and expose its
+preparation/execution state and timing; use that baseline to finish background route preparation,
+responsive controls and actual 1× physics throughput. Deliver and measure a complete P1 preview
+before extending preview acceptance to the remaining parts. Alongside that work, wire and prove
+the press-owned extraction hold, including measured hold-ready feedback and bounded stopping
+travel; certify full carried-stock exits before regenerating P2/P4. Finish P4's final return route,
+replay affected complete cycles and finish carried-stock certification. Preserve the passing P3
+physical result and rerun affected paths after changes. Run the continuous batch in the same
+real-time desktop preview, then reconcile latest main and run the frozen-source gate. Commit
+coherent verified sub-steps throughout.
 A generated program, a headless physical pass and a responsive renderer each cover only part of
 SM14 acceptance. Preview launch instructions and measured results must accompany the milestone.
+
+Preview delivery checkpoints (part of SM14, not a later optional demo):
+
+- **P1 desktop preview:** provide a reproducible launch command and explicit Prepare/Play flow;
+  show preparation progress, named execution/wait/failure state, simulated/wall elapsed time and
+  playback ratio. Exercise Pause, Step, Reset and Stop with the physical sheet visible.
+- **Measured P1 acceptance:** record a full uninterrupted normal desktop cycle at 1× within 5%
+  of wall time, sustained 30 rendered FPS and UI response p95 below 100 ms, under recorded load.
+  Preparation is measured separately; lifecycle tests or a headless replay do not meet this check.
+- **Multi-bend preview:** apply the same acceptance to corrected P2/P3/P4, then to one continuous
+  P2→P3→P4 cell batch. Keep real physics, controllers, material ownership and collision policy.
 
 SM14 remaining implementation and acceptance order (updated 2026-10-16):
 
@@ -1517,7 +1532,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Native P1 pickup, automatic finger registration, one-bend follow and outfeed now pass: 64.89 s, 0.693 mm maximum follow error, 90.067-degree released angle, zero unintended contacts and 23.59 percent minimum joint margin. Before the latest main merge, quick gate and complete default project-source pass (`sm13-cell-complete`). After merging main `84cc38d7a`, exact cup-contact permissions and process-owned tooling withdrawal pass the complete default project-source suite: 63.49 s, 0.688 mm maximum follow error, 90.056-degree released angle, zero unintended contacts. Quick gate `sm13-main-cap-reconciled` passes all five suites; complete project-source exits 0. Full acceptance remains blocked by the six diagnosed workspace actions; restructuring results are recorded below. | existing foundation checkpoints; implementation verified |
 | SM13R | implemented and verified (broader gate failures recorded below): R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up initially extended preview settling after SM12 changed hydraulic closure. Local-main `17908acce` now fixes the missing explicit ram-cap response; the merged model removes the extra dwell and retains the original 0.2 s schedule, with one assumed 50 µm cap allowance and critical response derived from maximum flow speed. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. 2026-10-14: local main merged (`5ec8a39dd`); R9a (bounds-first prism distance, lazy grips, four MachineKit shards) done early; R1 done (gate `sm13r-r1`: P1–P5 1–12 ms shorter, P1 stock 0.11433 kg, cell 63.07 s, 0.677 mm follow, 90.028° released); R2 done (flanges, hems and corners store wall + segment identity, picked once; gate `sm13r-r2`, programs unchanged); R3 done (the ledger is the only id allocator; gate `sm13r-r3`); 2026-10-15: local main merged again (`06d9d915b`: per-case project-source runner, stored tending reach layout); follow-ups build sheet stock after the environment topology batch, publish project wrappers atomically (parallel loads read them truncated) and leave the artifact format version out of the reach fingerprint. R4 done (one physical `Sheet.evaluate`, named stroke refusals, follow from measured angles) and R5 done (one springback function, typed press carrier), gate `sm13r-r45m`: MachineKit 510 s in four shards; cell 62.62 s (main's via-point fly-by), 0.680 mm follow, 90.023° released, no collisions. R7 done (hosted press program in MachineKit, typed cabinet kinds and terminals, artifact v39), gate `sm13r-r7`; R8 done (part carriers, one flat mesher, suction resumes only at its sealed pose); R9 done (exact bounds certificates and per-pose bend sections: P4 132 → 21 s, P5 120 → 27 s, programs unchanged), gate `sm13r-r89`. R10 implemented and verified (2026-10-15): generic fluid rod/manifold, hydraulic package, one saved cylinder record; all 38 project-source cases pass with unchanged cell numbers. Broader gates retain the pre-existing failures recorded below. R11 implemented and verified (shared material validation, flat guides/setbacks, one grip API, removal of dead SAT/clamp metadata and small type files); quick gate and all 38 project-source cases pass, workspace retains its five existing failures. Rebased onto local main `fa9a50dd1607bcac66c5066214591f06189a5f90`. R12 implemented and verified (2026-10-15): welded frame, physical seats, supported services/gauges/robot, generic support and sampled travel checks. Cell 61.60 s, 0.609 mm follow, 90.024° released, no collisions; both regrips pass. All 89 MachineKit groups pass. Project-source 37/38 pass; printer path timing fails identically with R12 shelved. Broader workspace retains its five existing failures. R6 implemented and verified: all geometric machine members follow compiled assembly FK, including independent depth-stop positioning; 217 collision assertions, P1–P5 planning, measured follow checks and all seven affected project-source cases pass. Physical cell results exactly match R12. SM14 is next. | 73f06fc26, f718efd5c; home follow-up verified |
-| SM14 | in progress: P3 full physical cycle passes at 128.07 s with both bends within tolerance and no unintended contacts. P2 completes its steps but fails on release/withdrawal contacts; named-pair replay is running. P1/clamp have prior passing regressions and need final-code reruns. Current P4 regeneration remains active. Deferred desktop Pause/Reset/Stop requests and typed-fixture migration pass the focused project-source gate. Route planning still occurs during playback; full rendered real-time acceptance, teardown responsiveness, carried-stock certification, continuous batch and integration remain open. Feature foundation remains a draft. See SM14a–f. | `b11abcc93`, `7c9f07b39`, `decd73fbf` and earlier supporting commits |
+| SM14 | in progress: P1 and clamp full physical replays pass after streamed-braking correction; P3 full physical cycle passes. P2 fails on opening contacts and guarded regeneration finds no sequence. P4 completes three bends/regrips, then fails final entry routing; its final grip also fails opening checks. Press-owned extraction-hold controller groundwork is committed and tested, but cell wiring and measured stop-window proof remain open. Background sheet presentation/lifecycle passes focused tests. Measured real-time desktop preview, checked route preparation/reuse, complete carried-stock certification, continuous batch and latest-main integration remain open. See SM14a–f and preview checkpoints. | `0d5142690`, `5cd152d37`, `5f99988c7`, `82f160194`, `4f4a5c8fc` and earlier supporting commits |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
