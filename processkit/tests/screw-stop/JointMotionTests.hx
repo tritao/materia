@@ -33,5 +33,16 @@ class JointMotionTests {
     var ignored=new JointScrewdrivingMotion(() -> [0.0],(_,_) -> {},_ -> [1.0],(_,_,_) -> {},[1]);
     ignored.move(target(1,0),false);ignored.update(1);
     check(ignored.failure()!=null && !ignored.completed(),"An uncommitted joint sample cannot be reported as successful playback");
+    var smoothQ=[0.0],velocity=0.0,peakSpeed=0.0,peakAcceleration=0.0,seconds=0.0;
+    var smooth=new JointScrewdrivingMotion(() -> smoothQ,(next,dt) -> {
+      var speed=(next[0]-smoothQ[0])/dt;
+      peakSpeed=Math.max(peakSpeed,Math.abs(speed));
+      peakAcceleration=Math.max(peakAcceleration,Math.abs(speed-velocity)/dt);
+      velocity=speed;smoothQ=next;seconds+=dt;
+    },_ -> [1.0],(_,_,_) -> {},[1],0.1,[0.5]);
+    smooth.move(target(1,0),false);
+    for (_ in 0...10000) {if (smooth.completed()) break;smooth.update(0.01);}
+    check(smooth.completed() && smoothQ[0]==1 && seconds>3 && peakSpeed<=1 && peakAcceleration<=0.500001,
+      "Smooth joint playback must preserve the same edge while bounding speed and acceleration from rest to rest");
   }
 }

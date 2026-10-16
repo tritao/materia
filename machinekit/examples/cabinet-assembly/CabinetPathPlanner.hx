@@ -41,7 +41,7 @@ class CabinetPathPlanner {
   final bit:String;
   public var failure(default,null):Null<String>;
 
-  public function new(scene:SceneArtifact.SceneArtifactData) {
+  public function new(scene:SceneArtifact.SceneArtifactData,?prepared:AssemblyPhysicalData) {
     var definition=scene.assemblyDefinition;
     if (definition==null) throw "Cabinet path planning needs its actual CAD definition";
     scale=scene.metresPerUnit;
@@ -56,7 +56,7 @@ class CabinetPathPlanner {
     }
     var owned=[for (i in 1...7) 'arm/j$i'];owned.push(capacity.feedJoint);owned.push(capacity.spindleJoint);
     initial=[for (i in 1...7) state.joint('arm/j$i')];
-    var physical=physicalData(scene);
+    var physical=prepared==null ? physicalData(scene) : prepared;
     converted=AssemblySimulationBridge.toRobotModel(definition,physical,scene.assemblyState,[for (job in jobs) job.screw],null,null,owned,[]);
     var part=converted.partLinks.get("arm/toolFlange");
     if (part==null) throw "Cabinet planner lost its actual flange carrier";
@@ -87,23 +87,29 @@ class CabinetPathPlanner {
 
   public function coordinates():Array<Float> return [for (i in 1...7) state.joint('arm/j$i')];
 
+  /** Kinematic arm sample owned by the bounded contact primitive. Contact
+   * qualification comes from that physical owner, not an air-path certificate.
+   */
+  public function contactCoordinates(q:Array<Float>,dt:Float):Void {
+    if (!bounded(q) || !Math.isFinite(dt) || dt<=0) throw "Invalid contact-primitive arm sample";
+    acceptCoordinates(q,dt);revision++;
+  }
+  public function wait(dt:Float):Void {
+    if (!Math.isFinite(dt) || dt<=0) throw "Planning clock needs positive finite elapsed time";
+    timeSeconds+=dt;
+  }
+
   /** Air motion only, with the exact certified joint curve. Contact primitives
    * own their physical approach and entry, rather than borrowing this proof.
    */
-  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>):processkit.simulation.JointScrewdrivingMotion {
+  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var robot=new CabinetPlanningRobot();
     var qualifiedRevision=revision;
     return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
       if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
-      for (i in 0...6) state.setJoint('arm/j${i+1}',q[i]);
-      var local=carriedLocal,id=carriedId;
-      if (local!=null && id!=null) {
-        var world=arm.linkPoses([for (i in 0...6) q[i]-initial[i]],[carrier])[0].compose(local);
-        state.setRootPose(id,sourcePose(world));
-      }
-      state.forwardKinematics();timeSeconds+=dt;
+      acceptCoordinates(q,dt);
     },target -> {
       robot.setCoordinates(coordinates());
       if (!robot.solveDriverSocket(sourcePose(target))) throw "Cabinet joint target is unreachable";
@@ -112,7 +118,16 @@ class CabinetPathPlanner {
       if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
       if (!certify(from,to,activeScrew())) throw failure;
       qualifiedRevision=revision;
-    },speeds);
+    },speeds,0.1,accelerations);
+  }
+  function acceptCoordinates(q:Array<Float>,dt:Float):Void {
+    for (i in 0...6) state.setJoint('arm/j${i+1}',q[i]);
+    var local=carriedLocal,id=carriedId;
+    if (local!=null && id!=null) {
+      var world=arm.linkPoses([for (i in 0...6) q[i]-initial[i]],[carrier])[0].compose(local);
+      state.setRootPose(id,sourcePose(world));
+    }
+    state.forwardKinematics();timeSeconds+=dt;
   }
 
   function sourcePose(world:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame {
@@ -213,7 +228,7 @@ class CabinetPathPlanner {
   /** Same bounded CAD mesh hull primitive used by the application preparer;
    * authored compound solids still take precedence in collisionPieces.
    */
-  static function physicalData(scene:SceneArtifact.SceneArtifactData):AssemblyPhysicalData {
+  public static function physicalData(scene:SceneArtifact.SceneArtifactData):AssemblyPhysicalData {
     return {metresPerUnit:scene.metresPerUnit,parts:[for (part in scene.parts) {
       if (part.volume==null || part.centerOfMass==null || part.inertia==null) throw "Planning CAD must export its mass properties";
       var material=part.materialId==null ? "neutral" : part.materialId;

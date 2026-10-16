@@ -10,6 +10,22 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The new `cabinet-controller-sequence` workspace gate uses one persistent local
+contact scene and the existing shared runner for both actual screws. Full CAD
+arm air paths use joint speed/acceleration limits; local CAD driver dynamics
+cover pickup and geometric entry. `ProcessScrewdriverHandoff` then keeps that
+runner and model on the planning clock through tightening and withdrawal,
+without native ticks. On the return to contact fidelity, feed/spindle map back
+to rest with `setJointPositions`; the local tool sensor sampler restarts,
+while bodies, attachments, native time and the cabinet planning clock persist.
+This explicitly omits release/braking dynamics. The nominal sequence passes in
+about 31 s including CAD generation, at 40.51 planning seconds (13.15 modeled
+tightening). The normal workspace gate includes nominal plus absent-second-screw
+execution and passes in 51.01 s; the fault preserves the completed first screw.
+It starts seated with the screwdriver fitted; placement and tool exchange are
+still open integration work. This supersedes the slow dynamic-arm process gate
+below, and changes shared screwdriving-owned output/motion adapters.
+
 The default cabinet reference now explicitly selects the existing shared
 `process_model` mode: identified-body pickup and geometric engagement, modeled
 torque/angle, and member attachment on success. The existing shared simulated driver has a small explicit `processClocked`

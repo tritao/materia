@@ -29,10 +29,34 @@ engine or per-attempt artifacts.
 
 The post-pickup poses and completed first-screw pose are declared planning
 boundaries in this fixture. They do not count as vacuum, physical pickup,
-thread-engagement or tightening evidence. The contact pickup/retract primitive,
-tool change, physical handoff and process continuation still need coupling in
-one controller sequence. The existing contact-placement campaign remains the
-seating physics gate. The certificate applies to joint interpolation, not to
+thread-engagement or tightening evidence. This geometry fixture omits contact
+pickup/retract and process execution; the separate controller fixture below
+connects those owners. Placement and tool exchange remain open integration
+work. The existing contact-placement campaign remains the seating physics
+gate. The certificate applies to joint interpolation, not to
 a different Cartesian trajectory played between the same endpoints.
 
 Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-planning --no-test-cache`.
+
+The separate `cabinet-controller-sequence` gate runs the shared screwdriver
+runner continuously for both screws. It retains actual CAD driver mass,
+inertia, joints and collision solids, plus both screws, presenters and work
+surfaces in one local native scene. The full arm remains kinematic, with
+certified air joint paths and smooth timing bounded at 1 rad/s and 0.5 rad/s².
+Contact approaches use actual arm IK and the local tool/screw physics; they
+are outside the air-edge certificate. Thread start is the existing qualified
+geometric lead-in, without modeled thread teeth. Tightening and withdrawal
+freeze native physics and use the planning/process clock. Returning to contact
+maps only the local feed/spindle back to rest, rather than simulating their
+release/braking. All screw identities and member attachments persist.
+
+The nominal fixture checks both CAD seats against the actual retained native
+bodies. A physically absent second screw must fail the shared runner's presence
+gate while preserving the first completed attachment. This still starts with
+a seated controller and fitted driver; placement and tool exchange are not
+covered by this combined fixture.
+Nominal plus fault runs take about 51 seconds including CAD generation. The
+separate shared process/stop fixtures cover additional torque/angle/lead-in
+faults and motion failures in under one second.
+
+Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-controller-sequence --no-test-cache`.

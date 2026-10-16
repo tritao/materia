@@ -15,6 +15,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   final qualify:Array<Float>->Array<Float>->Bool->Void;
   final speeds:Array<Float>;
   final contactScale:Float;
+  final accelerations:Null<Array<Float>>;
   var origin:Null<Array<Float>>;
   var goal:Null<Array<Float>>;
   var expected:Array<Float>;
@@ -23,13 +24,18 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   var fault:Null<String>;
 
   public function new(read:Void->Array<Float>,write:Array<Float>->Float->Void,solve:Transform3->Array<Float>,
-      qualify:Array<Float>->Array<Float>->Bool->Void,speeds:Array<Float>,contactScale:Float=0.1) {
+      qualify:Array<Float>->Array<Float>->Bool->Void,speeds:Array<Float>,contactScale:Float=0.1,?accelerations:Array<Float>) {
     if (read==null || write==null || solve==null || qualify==null || speeds==null || speeds.length==0 ||
         !Math.isFinite(contactScale) || contactScale<=0 || contactScale>1)
       throw "Joint planning motion needs a state owner, IK, edge certifier and bounded speeds";
     for (speed in speeds) if (!Math.isFinite(speed) || speed<=0) throw "Joint playback speeds must be positive and finite";
+    if (accelerations!=null) {
+      if (accelerations.length!=speeds.length) throw "Joint acceleration count must match the arm";
+      for (value in accelerations) if (!Math.isFinite(value) || value<=0) throw "Joint accelerations must be positive and finite";
+    }
     this.read=read;this.write=write;this.solve=solve;this.qualify=qualify;
     this.speeds=speeds.copy();this.contactScale=contactScale;
+    this.accelerations=accelerations==null ? null : accelerations.copy();
     expected=coordinates(read());
   }
   public function move(target:Transform3,contact:Bool):Void {
@@ -39,7 +45,14 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     // Defensive copies prevent either callback from rewriting the certified edge.
     qualify(start.copy(),end.copy(),contact);
     duration=0;
-    for (i in 0...speeds.length) duration=Math.max(duration,Math.abs(end[i]-start[i])/(speeds[i]*(contact ? contactScale : 1)));
+    for (i in 0...speeds.length) {
+      var distance=Math.abs(end[i]-start[i]),rate=speeds[i]*(contact ? contactScale : 1);
+      if (accelerations==null) duration=Math.max(duration,distance/rate);
+      else {
+        // Quintic time law: peak s'=15/8 and peak |s''|=10/sqrt(3).
+        duration=Math.max(duration,Math.max(1.875*distance/rate,Math.sqrt((10/Math.sqrt(3))*distance/accelerations[i])));
+      }
+    }
     origin=start;goal=end;expected=start.copy();elapsed=0;
   }
   public function update(dt:Float):Void {
@@ -51,7 +64,8 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
         throw "Joint playback state changed outside its certified edge";
       elapsed=Math.min(duration,elapsed+dt);
       var fraction=duration==0 ? 1.0 : elapsed/duration;
-      var sample=[for (i in 0...speeds.length) start[i]+(end[i]-start[i])*fraction];
+      var progress=accelerations==null ? fraction : fraction*fraction*fraction*(10+fraction*(-15+6*fraction));
+      var sample=[for (i in 0...speeds.length) start[i]+(end[i]-start[i])*progress];
       write(sample.copy(),dt);
       actual=coordinates(read());
       for (i in 0...actual.length) if (Math.abs(actual[i]-sample[i])>1e-9)

@@ -28,5 +28,12 @@ native time stays fixed through the process and that a later native tick applies
 the committed attachment pose. This does not qualify cabinet paths or a physical
 thread helix.
 
+`ProcessScrewdriverHandoff` preserves one runner/output contract across this
+transition. It refreshes the physical entry before adopting the model, then
+keeps native physics frozen through modeled release and withdrawal. Selecting
+the next program returns control to the caller's contact owner, which must map
+the tool configuration at rest. The cabinet sequence covers this adapter with
+actual CAD driver/screws and a missing-second-screw refusal.
+
 Run `haxeon workspace test --workspace materia.workspace.json --only processkit-process-screw --no-test-cache`.
 This shared code is owned by the screwdriving worktree.

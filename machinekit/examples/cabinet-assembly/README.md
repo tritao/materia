@@ -42,8 +42,21 @@ screw geometry between them, and plays the certified joint curves in the full
 CAD state on one planning clock. Carried screws follow the actual link FK; the
 first screw remains seated during the second path. New observations invalidate
 outstanding paths before playback can advance. It takes about 30 s including
-CAD generation. Physical pickup/engagement, process continuation and tool
-exchange still need coupling in the continuous controller sequence.
+CAD generation and uses declared pickup/seat boundaries; the separate sequence
+below connects the physical/process handoff.
+
+`cabinet-controller-sequence` now couples physical pickup and geometric thread
+entry to the shared process continuation for both screws, using the existing
+`ScrewdrivingRunner`. One local native scene retains the actual CAD driver,
+presenters, screws and mounting solids; the full arm follows certified joint
+air paths with bounded speed/acceleration. Tightening and withdrawal run on the
+planning clock with native physics frozen. At the next contact boundary, the
+local feed/spindle coordinates map back to rest; objects, attachments and the
+cell clock persist. This supplies process results, not physical clamp/braking
+qualification. The sequence still starts seated with the driver fitted:
+preceding placement and tool exchange remain to be coupled.
+The nominal plus missing-second-screw workspace gate passes in about 51 s;
+the fault preserves the first completed attachment.
 
 ## Controller screw execution
 
