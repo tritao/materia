@@ -41,10 +41,11 @@ class CabinetScrewdrivingTests {
     var definition=scene.missions[0];
     var assembly=scene.assemblyDefinition;
     if (assembly == null) throw "Controller screw cell lost its assembly";
-    check([for (part in assembly.occurrences) if (part.id == "work/controller-screw2") part].length == 0,
-      "The first-screw operation must not preinstall the second screw");
+    check([for (part in assembly.occurrences) if (part.id == "work/controller-screw2") part].length == (fullPhysical ? 0 : 1),
+      "The process reference must include both actual screws; the legacy physical scene remains single-screw");
     var job=materia.project.SceneScrewInvocation.job(definition.steps[0].screw,definition.steps);
     if (job == null) throw "Controller screw sequence lost its CAD job";
+    var jobs=[for (step in definition.steps) materia.project.SceneScrewInvocation.job(step.screw,definition.steps)];
     check(job.screw == "work/controller-screw1" && job.frame == "work/controller-support1" && job.clamped == "work/controller",
       "Controller screw sequence must retain the exact three occurrence identities");
     var decoded=SceneArtifact.decode(bytes);
@@ -82,7 +83,8 @@ class CabinetScrewdrivingTests {
         check([for (joint in assembly.joints) if (joint.parent==id || joint.child==id) joint].length==0,
           "A staged dynamic part must not retain a finished-design joint");
       }
-    } else for (object in generated.objects) if (object.id=="project:"+job.screw) object.dynamicBody=true;
+    } else for (object in generated.objects) for (planned in jobs)
+      if (planned!=null && object.id=="project:"+planned.screw) object.dynamicBody=true;
     var manifest=FileSystem.fullPath("../../examples/cabinet-assembly/"+(fullPhysical ? "physical-fastening.project.json" : "fastening.project.json"));
     var session=new ProjectDocumentSession(null,false);
     var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,fullPhysical ?
@@ -133,6 +135,7 @@ class CabinetScrewdrivingTests {
       }
       var nextWallReport=Sys.time()+10;
       var phases:Map<String,Bool> = [],picked=false,threaded=false,lastPhase="",nextTrace=0.0;
+      var pickedIds:Map<String,Bool> = [];
       var original=simulation.environmentObject("project:"+job.screw);
       if (original == null) throw "Controller screw cell lost its free screw";
       function observePhysical(driver:processkit.simulation.SimulatedScrewdriver):Void {
@@ -205,6 +208,8 @@ class CabinetScrewdrivingTests {
               boundedServoCompiled:stats.get_bounded_servo_compiled()==1,maximumBoundedServoRows:maximumBoundedServoRows};
           }
           if (driver.carried() == original) picked=true;
+          for (planned in jobs) if (planned!=null && driver.carried()==simulation.environmentObject("project:"+planned.screw))
+            pickedIds.set(planned.screw,true);
           if (driver.physicalThreadAttached()) threaded=true;
           observePhysical(driver);
           if (phase != lastPhase || clock.simulationTime() >= nextTrace) {
@@ -237,20 +242,31 @@ class CabinetScrewdrivingTests {
       terminalMissionFailure=mission.failure;
       if (driveEvidence!=null) check(driveEvidence.phase!=Failed,'Live cabinet drive evidence refused: ${driveEvidence.failure}');
       if (retentionEvidence!=null) check(retentionEvidence.phase!=Failed,'Live cabinet withdrawal refused: ${retentionEvidence.failure}');
-      check(mission.finished && mission.failure == null && mission.completed == 1,
+      check(mission.finished && mission.failure == null && mission.completed == jobs.length,
         'Controller screw refused: ${mission.failure}, phase $lastPhase at ${clock.simulationTime()} s');
       check(picked,"Controller screw must be picked from its identified presenter");
       check(fullPhysical ? threaded : !threaded,"Only the optional physical scene may retain a physical thread during tightening");
       for (phase in ["PickupApproach","PickupContact","Sealing","PickupRetract","WorkApproach","Engage","Driving","Stopping","Releasing","Retracting"])
         check(phases.exists(phase),'Controller screw skipped observed phase $phase');
-      check(mission.screwResults.length == 1,"Controller screw needs exactly one measured runner result");
+      check(mission.screwResults.length == jobs.length,"Each controller screw needs its own shared-runner result");
       var result=mission.screwResults[0];
       check(result.fastening == job.fastening && result.outcome == ScrewdriverContract.OK &&
         (fullPhysical || Math.abs(result.torqueNm-job.program.targetTorque) < 1e-8),"Reference process result must match its named qualified program");
       var fixture=mission.assemblyParts.get("project:"+job.frame);
       var acquired:Array<FasteningAcquisition> = [];
       var withdrawn:Array<FasteningRetentionAcquisition> = [];
-      if (!fullPhysical) check(fixture.carries(original),"The named support must retain the actual installed screw");
+      if (!fullPhysical) for (planned in jobs) {
+        if (planned==null) throw "Controller process lost a screw job";
+        var installed=simulation.environmentObject("project:"+planned.screw);
+        var results=[for (value in mission.screwResults) if (value.fastening==planned.fastening) value];
+        check(pickedIds.exists(planned.screw),"Each actual screw must be picked from its own presenter");
+        check(results.length==1 && results[0].outcome==ScrewdriverContract.OK &&
+          Math.abs(results[0].torqueNm-planned.program.targetTorque)<1e-8,"Each screw needs its own successful modeled result");
+        check(mission.assemblyParts.get("project:"+planned.frame).carries(installed),"Each named support must retain its identified screw");
+        var error=seatOffset(mission,planned);
+        check(Math.sqrt(error.x*error.x+error.y*error.y)<=planned.simulation.leadInMm/1000 && Math.abs(error.z)<0.00015,
+          "Both screws must remain at their independently named seats");
+      }
       else {
         var tools=@:privateAccess simulation.tools;
         if (tools==null || tools.screwdrivers.length!=1) throw "Physical reference lost its shared driver";

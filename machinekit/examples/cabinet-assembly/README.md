@@ -22,9 +22,9 @@ issue. Full assembly and hardware acceptance remain open.
 
 Fastening has a separate engaged-screw process fixture: one successful
 tightening/retention cycle and seven measured refusal/cancellation cases pass.
-A one-controller-screw reference cell also passes shared-runner pickup,
-physical rundown, model tightening, release and retained seat. This starts from
-a seated controller and fitted supports; full controller assembly remains open.
+The controller reference uses the shared runner for pickup, geometric
+engagement, clocked model tightening, release and retained attachment. It starts
+from a seated controller and fitted supports; full controller assembly remains open.
 
 The shared screwdriver stack supplies the planned robot fastening execution.
 See [the integration plan](SCREWDRIVER_INTEGRATION.md) for ownership, measurement
@@ -33,13 +33,13 @@ screwdriver execution stack.
 
 ## Controller screw execution
 
-`CabinetAssembly fastening-scene OUTPUT.mtrg` exports a separate one-screw
-reference cell. It starts with the controller seated and its supports fitted;
-the second screw is absent. The shared screwdriver runner picks the actual
-first screw from a hand-loaded presenter, approaches its named support thread,
-uses the actual screw pose to qualify thread engagement, and runs tightening
-with the existing joint process model. Successful release retains the screw
-on its named support; clamp force and helical rundown are outside this gate. This operation cannot complete the cabinet recipe.
+`CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference
+cell. It starts with the controller seated and its supports fitted; each screw
+has its own hand-loaded presenter. The shared runner picks each identified
+screw, approaches its named support thread, qualifies geometric engagement and
+runs the joint process model. Successful release retains the screw on its
+support. Clamp force and helical rundown are outside this gate. Placement and
+tool-change integration remain open before this can complete controller assembly.
 
 The selected M3 tool has a screw-sized rigid vacuum nose. Native CAD checks
 verify socket clearance, its head-plane sealing land and controller housing

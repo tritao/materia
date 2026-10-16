@@ -25,6 +25,15 @@ peak effort 0.012 Nm. All four small shared loaded/control fixtures passed in
 2.12 s: both handed loaded joints accepted and retained ~60.15 N after stop;
 unloaded controls correctly refused reversal. No engine or pin changes.
 
+The default reference now executes both controller screws continuously, each
+from its own wired presenter. Both identified bodies pass their own runner
+result and remain on their independently named supports/seats. This integration
+test passes at 65.12 simulated seconds / 95 s wall including CAD checks and
+setup. It still starts seated with the screwdriver fitted, and its dynamic arm
+execution is too slow for the intended normal test gate. Next is continuous
+placement plus tool change with kinematic motion/collision execution; the
+shared process nominal/five-fault regression already passes in 0.43 s.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver
