@@ -58,6 +58,8 @@ class BendFollowRuntimeChecks {
 			null, null, null, converted.profile);
 		converted.model.addSensor(new robotkit.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
 		var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile);
+		blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("fixture.hold",
+			robotkit.execution.ProcessEventValue.Digital(false), true));
 		var harness = new SimulationHarness(0.01);
 		var runtime = harness.simulation.addRobot(blueprint);
 		var robot = new SimulatedRobot("bend-follow", runtime, converted.model.name,
@@ -107,7 +109,14 @@ class BendFollowRuntimeChecks {
 		}
 		if (!stopped) throw "Follow execution stream did not brake to rest";
 		follow.dispose();
-		if (withRunner) checkRunner(robot, arm, harness, tick, blueprint.revision, blueprint.calibrationRevision);
+		if (withRunner) {
+			runtime.writeDigitalOutput("fixture.hold", true);
+			checkRunner(robot, arm, harness, tick, blueprint.revision, blueprint.calibrationRevision);
+			switch runtime.channelValue("fixture.hold") {
+				case Digital(true):
+				case _: throw "Stopping registration creep must retain the declared suction hold output";
+			}
+		}
 		harness.dispose();
 		trace('Bend follow runtime passed: maximum deviation ${worst * 1000} mm');
 	}
@@ -130,6 +139,7 @@ class BendFollowRuntimeChecks {
 			() -> true, () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
 			new Transform3(arm.tcpPose(q).translation.add(new Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation), new Vec3(0, 0, 0.001));
 		var clock = [initialTick];
+
 		function step():Void {
 			var status = runner.update(robot.snapshot(), 0.01);
 			switch status { case Failed(reason): throw 'Bend runner wire fixture: $reason'; case _: }
@@ -166,7 +176,20 @@ class BendFollowRuntimeChecks {
 		if (runner.registeredTravelMetres <= 0 || digital(PressBrakeChannels.REQUEST_STROKE))
 			throw "One finger contact must keep the robot creeping without requesting a stroke";
 		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true)); step();
-		if (!digital(PressBrakeChannels.REQUEST_STROKE)) throw "Both finger contacts must request the configured stroke";
+		if (digital(PressBrakeChannels.REQUEST_STROKE)) throw "Confirmed fingers must stop queued creep before requesting a stroke";
+		var stopped = false;
+		for (_ in 0...200) {
+			var measured = robot.snapshot();
+			step();
+			if (digital(PressBrakeChannels.REQUEST_STROKE)) {
+				if (measured.trajectoryActive || measured.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE)
+					throw "A press stroke must wait for the queued creep to be discarded";
+				for (index in arm.jointIndices()) if (Math.abs(measured.velocities.get(index)) > 0.0001)
+					throw "A press stroke must wait for measured robot rest";
+				stopped = true; break;
+			}
+		}
+		if (!stopped) throw "A stopped, registered robot must request the configured stroke";
 		switch output.get(PressBrakeChannels.PROGRAM_STEP) {
 			case Analog(value): if (value != 2) throw "Bend runner changed the configured program step";
 			case _: throw "Bend runner did not write the program-step analog request";

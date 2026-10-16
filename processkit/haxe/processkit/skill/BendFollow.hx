@@ -104,6 +104,17 @@ class BendFollow {
 	/** Keep ticking the stopped session until its execution stream has braked to rest. */
 	public function stop():Void { session.stop(); previous = null; previousTime = null; }
 	public function brake():Bool { var tick = session.update(); return tick.atRest; }
+	/** Discard queued registration creep through the robot's controlled abort, retaining
+	 * process outputs whose declared stop policy keeps the gripper or vacuum engaged. */
+	public function halt():Void {
+		stop(); session.robot.submit(robotkit.core.RobotCommand.Abort);
+	}
+	/** The controller must acknowledge the abort and the actual joints must settle. */
+	public function halted():Bool {
+		var snapshot = session.robot.snapshot();
+		return snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && !snapshot.trajectoryActive
+			&& session.isMeasuredAtRest();
+	}
 	/** Release the servo solver after braking has completed. */
 	public function dispose():Void session.dispose();
 

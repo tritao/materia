@@ -56,6 +56,7 @@ private enum BendRunnerPhase {
 	Positioning;
 	Lowering;
 	Registering;
+	RegistrationBraking;
 	Closing;
 	Following;
 	Opening;
@@ -126,7 +127,8 @@ class BendRunner implements Skill {
 		try {
 			if (!Math.isFinite(durationSeconds) || durationSeconds <= 0)
 				throw "Bend runner requires finite positive control time";
-			if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
+			if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
+				&& !(phase == RegistrationBraking && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING))
 				throw 'Bend robot runtime fault ${snapshot.faultCode}, safety ${snapshot.safety}';
 			var stream = follow;
 			if (stream == null) throw "Bend runner lost its execution stream";
@@ -162,13 +164,23 @@ class BendRunner implements Skill {
 				case Registering:
 					if (!feedback.ready || !feedback.backgaugeInPosition) throw "Bend registration lost press readiness";
 					if (feedback.fingerLeft && feedback.fingerRight) {
-						request(true, false, true); enter(Closing);
+						stream.halt(); enter(RegistrationBraking);
 					} else {
 						var advance = settings.creepSpeed * durationSeconds;
 						if (registeredTravelMetres + advance > settings.maximumCreep)
 							throw 'Bend registration exhausted its creep bound: left=${feedback.fingerLeft}, right=${feedback.fingerRight}';
 						registeredTravelMetres += advance;
 						target.pose = new Transform3(target.pose.translation.add(settings.registrationAxis.scale(advance)), target.pose.rotation);
+					}
+				case RegistrationBraking:
+					if (!feedback.ready || !feedback.backgaugeInPosition || !feedback.fingerLeft || !feedback.fingerRight)
+						throw "Bend registration was lost while stopping creep";
+					if (stream.halted()) {
+						stream.dispose();
+						target.pose = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
+						follow = new BendFollow(robot, arm, target, plans, settings.period, settings.gain,
+							settings.maximumLinearSpeed, settings.maximumAngularSpeed);
+						request(true, false, true); enter(Closing);
 					}
 				case Closing:
 					if (feedback.clamping) { target.following = true; request(false, false, true); enter(Following); }
@@ -205,7 +217,7 @@ class BendRunner implements Skill {
 				case Braking:
 					if (stream.brake()) { stream.dispose(); follow = null; lifecycle.succeed("bend released, press at top and stock withdrawn from tooling"); }
 			}
-			if (phase != Braking && lifecycle.isRunning()) {
+			if (phase != Braking && phase != RegistrationBraking && lifecycle.isRunning()) {
 				stream.update(feedback.ramPositionMm);
 				observation = stream.observation;
 				if (target.following) {

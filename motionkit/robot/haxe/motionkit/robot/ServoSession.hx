@@ -243,6 +243,9 @@ class ServoSession {
     return new ServoTick(commanded.copy(), !live, false, step);
   }
 
+  /** Measured rest uses this session's declared per-joint speed threshold. */
+  public function isMeasuredAtRest():Bool return measuredAtRest(robot.snapshot());
+
   public function dispose():Void servo.dispose();
 
   function isAtRest(velocity:Array<Float>):Bool {
