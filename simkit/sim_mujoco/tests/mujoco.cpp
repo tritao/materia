@@ -3403,6 +3403,67 @@ void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
     assert(std::abs(closed.effort) <= 2000.0001);
 }
 
+// The nominal speed response is insufficient for an extraction stop envelope.
+// Exercise a pressure-saturated neutral stop with known moving inertia and an
+// adverse body load. This fixture has one translational DOF and no contacts;
+// a complete press must separately establish its inertia/load envelope.
+void neutral_flow_stop_respects_force_limited_travel(uint32_t integrator) {
+    for (const double mass : {100.0, 1000.0}) {
+        for (const uint32_t substeps : {1u, 4u}) {
+            for (const int scans : {1, 2}) {
+                constexpr double tick = 0.01, speed = 0.07, adverse_acceleration = 2.0;
+                const double ceiling = mass * 2.5;
+                const double deceleration = ceiling / mass - adverse_acceleration;
+                nkscene_scene scene = 0;
+                assert(nkscene_scene_create(&scene) == NKS_OK);
+                nksim_world_desc desc{};
+                desc.struct_size = sizeof(desc); desc.scene = scene;
+                desc.fixed_timestep = tick; desc.physics_substeps = substeps; desc.integrator = integrator;
+                desc.gravity[0] = -adverse_acceleration;
+                nksim_world world = 0;
+                assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+                const auto base = make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_STATIC, 0);
+                const auto slider = make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_DYNAMIC, mass, make_box(world));
+                nksim_joint_desc joint_desc{};
+                joint_desc.struct_size = sizeof(joint_desc); joint_desc.type = NKSIM_JOINT_PRISMATIC;
+                joint_desc.body_a = base; joint_desc.body_b = slider; joint_desc.axis_a[0] = 1;
+                joint_desc.lower_limit = -10; joint_desc.upper_limit = 10; joint_desc.max_force = ceiling;
+                nksim_joint joint = 0;
+                assert(nksim_joint_create(world, &joint_desc, &joint) == NKSIM_OK);
+                nksim_joint_target target{};
+                target.struct_size = sizeof(target); target.joint = joint;
+                target.mode = NKSIM_JOINT_TARGET_FLOW; target.target = -speed; target.max_force = ceiling;
+                assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+                step_world(world, 200);
+                nksim_joint_state state{}; state.struct_size = sizeof(state);
+                assert(nksim_joint_get_state(world, joint, &state) == NKSIM_OK);
+                assert(std::abs(state.velocity + speed) < 1e-8);
+                const double release_position = state.position;
+                step_world(world, scans); // Detection and output transport are not instantaneous.
+                target.target = 0;
+                assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+                double travel = 0, maximum_effort = 0;
+                for (int step = 0; step < 100; ++step) {
+                    step_world(world, 1);
+                    assert(nksim_joint_get_state(world, joint, &state) == NKSIM_OK);
+                    travel = std::max(travel, release_position - state.position);
+                    maximum_effort = std::max(maximum_effort, std::abs(state.effort));
+                }
+                const double stopping = speed * speed / (2 * deceleration);
+                const double bound = speed * scans * tick + stopping + speed * tick / substeps;
+                assert(travel <= bound + 1e-9);
+                assert(maximum_effort <= ceiling + 1e-6);
+                assert(std::abs(state.velocity) < 1e-8);
+                // Force saturation makes this materially longer than one substep.
+                assert(travel > speed * scans * tick + stopping * 0.5);
+                std::printf("neutral flow stop: integrator=%u mass=%g substeps=%u scans=%d travel=%g bound=%g\n",
+                    integrator, mass, substeps, scans, travel, bound);
+                nksim_world_destroy(world); nkscene_scene_destroy(scene);
+            }
+        }
+    }
+}
+
 void pressure_source_resolves_contact_load_with_carried_geometry() {
     const auto powered = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, true, 1.0,
         NKSIM_MOTION_DYNAMIC, false, true);
@@ -3489,6 +3550,8 @@ void convex_box_preserves_offset_and_compound_rotation() {
 } // namespace
 
 int main() {
+    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_EULER);
+    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_IMPLICIT_FAST);
     pressure_source_resolves_contact_load_with_carried_geometry();
     exact_convex_box_keeps_clipped_corners();
     convex_box_preserves_offset_and_compound_rotation();

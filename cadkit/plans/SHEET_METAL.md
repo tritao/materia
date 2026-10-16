@@ -4695,3 +4695,19 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `extraction-wiring-verification.json`, `extraction-wire-project-source-tests.log`,
   `extraction-host-sheet-tests.log`, `extraction-host-full-open-tests.log`,
   `extraction-host-legacy-tests.log`.
+
+- SM14 extraction stopping-envelope prerequisite (2026-10-16): native tests now
+  exercise pressure-saturated neutral braking with known translational inertia and
+  adverse body acceleration, at 70 mm/s, one/two 10 ms scan delays, one/four physics
+  substeps, 100/1000 kg and Euler/implicit-fast integration (16 cases). All stay
+  within `v*delay + v²/(2*a_min) + v*substep`, where this fixture's verified minimum
+  net deceleration is `forceCeiling/mass - adverseAcceleration = 0.5 m/s²`.
+  Observed total travel is 5.25–6.2125 mm. This is a counterexample to treating
+  neutral flow as an unconditional one-substep stop; pressure limits still apply.
+  The complete native MuJoCo test executable passes. No backend law or cell
+  settings changed. Before hold admission, establish the assembled press's
+  inertia/load/braking-force envelope, reject nonpositive available deceleration,
+  include cabinet transport and measurement uncertainty, and compare the resulting
+  bound with continuously certified grip/stock opening clearance. The earlier
+  0.510025 mm cell observation does not substitute for that bound. Evidence:
+  `mujoco-neutral-stop-tests.log`, `mujoco-neutral-stop-verification.json`.
