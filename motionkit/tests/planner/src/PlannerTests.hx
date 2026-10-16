@@ -57,6 +57,7 @@ class PlannerTests {
     testNarrowPassage();
     testLargeEdgeBatch();
     testExactQueryCache();
+    testRouteCacheLifetime();
     testSavedRoutes();
     testTimingCache();
     testTrajectoryClockBounds();
@@ -69,6 +70,23 @@ class PlannerTests {
     var bench = Sys.getEnv("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     Sys.println('Planner tests passed ($assertions assertions)');
+  }
+
+  static function testRouteCacheLifetime():Void {
+    var raw = new CountingSpace(), planner = new RrtConnect(raw);
+    planner.maxIterations = 0;
+    check(planner.plan([0.0],[0.5]).found(), "first route uses the current clear scene");
+    raw.blocked = true;
+    check(!planner.plan([0.0],[0.5]).found(), "the next route cannot inherit clearance after the scene changes");
+    raw.blocked = false;
+    check(planner.plan([0.0],[0.5]).found(), "a previously blocked route is rechecked in the restored scene");
+    var scene = maze(), from = [-0.8,0.6], to = [0.8,0.5];
+    var baseline = new RrtConnect(scene.space,17); baseline.cacheQueries = false;
+    var cached = new RrtConnect(scene.space,17);
+    var expected = baseline.plan(from,to), actual = cached.plan(from,to);
+    check(expected.found() && actual.found() && haxe.Json.stringify(expected.waypoints) == haxe.Json.stringify(actual.waypoints),
+      "exact query reuse preserves the seeded checked route");
+    scene.world.dispose();
   }
 
   static function testTrajectoryClockBounds():Void {

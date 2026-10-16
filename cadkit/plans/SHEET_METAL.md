@@ -3856,3 +3856,10 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   exists. The complete transit must be checked during planning, with another reachable branch,
   route or support placement selected when needed; endpoint/grip checks alone are insufficient.
   The updated compact-stock replay is running to establish its current behavior.
+- SM14 route-query reuse (2026-10-16): RRT now uses the existing bounded exact-query cache
+  for one immutable planning context, discarding it at every new plan. Nearby floating-point
+  coordinates remain distinct, and no answers survive a later geometry/root/payload/policy
+  change. The original uncached mode remains available for comparison. All 317 planner
+  assertions pass, including an identical seeded cached/uncached route and clear/blocked/clear
+  scene changes through the same planner instance. Full-cell timing with this change remains
+  to be measured; this does not yet establish preparation reuse across steps or real-time playback.

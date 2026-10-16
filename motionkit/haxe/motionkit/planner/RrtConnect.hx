@@ -26,16 +26,23 @@ class RrtConnect implements MotionPlanner {
   /** Maximum edge checks in the final visibility pass; zero disables it. */
   public var visibilityCheckLimit:Int = 1024;
   public var kdThreshold:Int = 64;
+  /** A plan uses one immutable scene/policy; exact repeated queries need not reach the checker twice. */
+  public var cacheQueries:Bool = true;
+  var checking:PlannerSpace;
   var checkSeconds = 0.0;
   var edgeChecks = 0;
 
   public function new(space:PlannerSpace, seed:Int = 1) {
     if (space == null) throw "RRT-Connect needs a planner space";
     this.space = space;
+    this.checking = space;
     this.seed = seed;
   }
 
   public function plan(start:Array<Float>, goal:Array<Float>):MotionPlan {
+    // Never retain answers across plans: roots, geometry, attachments or
+    // policy may have changed since the previous motion.
+    checking = cacheQueries ? new CachedPlannerSpace(space) : space;
     var began = Sys.time();
     checkSeconds = 0.0;
     edgeChecks = 0;
@@ -56,9 +63,9 @@ class RrtConnect implements MotionPlanner {
         else if (Math.isFinite(q[k]) && q[k] > upper[k] && q[k] - upper[k] <= tolerance) q[k] = upper[k];
         else return failed('${q == start ? "start" : "goal"} outside the joint bounds: joint $k (${q[k]}), ${lower[k]}..${upper[k]}', 0, 0, began);
       }
-    var startProblem = timed(() -> space.invalid(start));
+    var startProblem = timed(() -> checking.invalid(start));
     if (startProblem != null) return failed('start in collision: $startProblem', 0, 0, began);
-    var goalProblem = timed(() -> space.invalid(goal));
+    var goalProblem = timed(() -> checking.invalid(goal));
     if (goalProblem != null) return failed('goal in collision: $goalProblem', 0, 0, began);
     if (clear([start, goal])[0]) return done([start.copy(), goal.copy()], 0, 2, began);
     var rng = new PlannerRandom(seed);
@@ -89,7 +96,7 @@ class RrtConnect implements MotionPlanner {
       aIsStart = !aIsStart;
     }
     var middle = [for (k in 0...n) 0.5 * (start[k] + goal[k])];
-    var obstruction = timed(() -> space.invalid(middle));
+    var obstruction = timed(() -> checking.invalid(middle));
     var detail = obstruction == null ? "direct edge could not be certified" : 'direct midpoint: $obstruction';
     return failed('no path found in $maxIterations iterations ($detail)',
       maxIterations, a.count + b.count, began);
@@ -130,7 +137,7 @@ class RrtConnect implements MotionPlanner {
     }
     edgeChecks += points.length - 1;
     var began = Sys.time();
-    var flags = space.edgesClear(edges, points.length - 1);
+    var flags = checking.edgesClear(edges, points.length - 1);
     checkSeconds += Sys.time() - began;
     return flags;
   }
@@ -168,7 +175,7 @@ class RrtConnect implements MotionPlanner {
       }
       edgeChecks += tries.length;
       var began = Sys.time();
-      var flags = space.edgesClear(edges, tries.length);
+      var flags = checking.edgesClear(edges, tries.length);
       checkSeconds += Sys.time() - began;
       // Apply the first clear one (later ones may index a changed path).
       for (k in 0...tries.length) if (flags[k]) {
@@ -194,7 +201,7 @@ class RrtConnect implements MotionPlanner {
         edgeChecks += indices.length;
         remaining -= indices.length;
         var began = Sys.time();
-        var flags = space.edgesClear(edges, indices.length);
+        var flags = checking.edgesClear(edges, indices.length);
         checkSeconds += Sys.time() - began;
         var found = false;
         for (index in 0...indices.length) if (flags[index]) {
