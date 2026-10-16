@@ -311,7 +311,7 @@ class ApplicationSimulation {
           var ownsPress = kind == CabinetKind.PressBrake;
           var interfaceManaged = ownsJob && control != null && session.controllers.length > 1;
           var processChannels = switch kind {
-            case PressBrake: processkit.pressbrake.PressBrakeChannels.declarations();
+            case PressBrake: processkit.pressbrake.PressBrakeChannels.declarations(pressConfig != null && pressConfig.extraction != null);
             case Cnc: ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
             case Robot: control == null ? null : MissionPlayer.processChannels(session.mission, control);
             case _: throw 'Controller cabinet kind "$kind" hosts no program';

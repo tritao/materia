@@ -11,6 +11,7 @@ typedef PressBrakeControlSettings = {
 	/** Explicit simulation unloading criterion, not a chamber-pressure measurement. */
 	var releaseTravelMm:Float;
 	var releaseClosingForceN:Float;
+	@:optional var extraction:materia.project.SceneArtifact.SceneArtifactPressExtraction;
 }
 
 /** A press cabinet's program record; its joint and switch roles are the press's own datums. */
@@ -26,7 +27,7 @@ class PressBrakeControlRecord {
 			topSwitch: prefix + datums.topSwitch, fingerSwitches: [for (id in datums.fingerSwitches) prefix + id],
 			steps: steps, positionToleranceMm: settings.positionToleranceMm,
 			requestTimeoutSeconds: settings.requestTimeoutSeconds, releaseTravelMm: settings.releaseTravelMm,
-			releaseClosingForceN: settings.releaseClosingForceN
+			releaseClosingForceN: settings.releaseClosingForceN, extraction: settings.extraction
 		};
 	}
 }

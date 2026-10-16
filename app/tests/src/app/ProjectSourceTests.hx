@@ -6934,6 +6934,8 @@ class ProjectSourceTests {
       suite("press-brake", checkPressBrake),
       suite("press-controller", checkPressController),
       suite("sheet-press", root -> PressBrakeSimulationChecks.run(root, true)),
+      suite("press-extraction", root -> PressBrakeSimulationChecks.run(root, false, true)),
+      suite("sheet-extraction", root -> PressBrakeSimulationChecks.run(root, true, true)),
       suite("screwdriver-simulation", _ -> ScrewdriverSimulationTests.run()),
       suite("screwdriver-equipment", checkScrewdrivingEquipment),
       suite("screwdriver-cad", root -> checkScrewdrivingOne(root)),

@@ -40,8 +40,8 @@ class BendingControllers extends MachineAssembly {
 			addMate('arm-$seat-support', "fixed", "armServices/top", seat, 'arm/$seat', "mount");
 		}
 		// Each handshake wire lands on a terminal of its value type: digital I/O, or analog for measured travel and step.
-		var feedback = [for (c in PressBrakeChannels.declarations()) if (!analog(c)) c];
-		var feedbackAnalog = [for (c in PressBrakeChannels.declarations()) if (analog(c)) c];
+		var feedback = [for (c in PressBrakeChannels.declarations(true)) if (!analog(c)) c];
+		var feedbackAnalog = [for (c in PressBrakeChannels.declarations(true)) if (analog(c)) c];
 		var requests = [for (c in PressBrakeChannels.requestDeclarations()) if (!analog(c)) c];
 		var requestsAnalog = [for (c in PressBrakeChannels.requestDeclarations()) if (analog(c)) c];
 		var drives = press.withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
@@ -108,7 +108,7 @@ class BendingControllers extends MachineAssembly {
 				{station: step.setup.station, gaugeXmm: step.gauge.registeredX, gaugeRmm: step.gauge.r,
 					clampTravelMm: station.ramTravel(-part.sheet.thickness()),
 					depthTravelMm: step.setup.ramTravel, withdrawalMm: step.gauge.strokeX - step.gauge.registeredX};
-			}], PressBrakeControlSettings.reference());
+			}], PressBrakeControlSettings.reference(true));
 		return scene;
 	}
 }

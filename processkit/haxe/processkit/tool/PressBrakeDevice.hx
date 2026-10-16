@@ -18,14 +18,15 @@ class PressBrakeFeedback {
 	public final alarmCode:Int;
 	public final ramPositionMm:Float;
 	public final configuredStep:Int;
+	public final extractionReady:Bool;
 
 	public function new(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool,
-		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int = -1) {
+		atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int = -1, extractionReady:Bool = false) {
 		this.fingerLeft = fingerLeft; this.fingerRight = fingerRight;
 		this.ready = ready; this.backgaugeInPosition = backgaugeInPosition;
 		this.atTop = atTop; this.clamping = clamping; this.atBottom = atBottom;
 		this.decompressed = decompressed; this.alarm = alarm; this.alarmCode = alarmCode;
-		this.ramPositionMm = ramPositionMm; this.configuredStep = configuredStep;
+		this.ramPositionMm = ramPositionMm; this.configuredStep = configuredStep; this.extractionReady = extractionReady;
 	}
 }
 
@@ -33,10 +34,11 @@ class PressBrakeFeedback {
 class PressBrakeDevice {
 	final input:String->Null<EventValue>;
 	final output:String->EventValue->Void;
+	final extraction:Bool;
 
-	public function new(input:String->Null<EventValue>, output:String->EventValue->Void) {
+	public function new(input:String->Null<EventValue>, output:String->EventValue->Void, extraction:Bool = false) {
 		if (input == null || output == null) throw "Press handshake needs wired input and output callbacks";
-		this.input = input; this.output = output;
+		this.input = input; this.output = output; this.extraction = extraction;
 	}
 
 	public function feedback():PressBrakeFeedback {
@@ -51,7 +53,7 @@ class PressBrakeDevice {
 			digital(input, PressBrakeChannels.BACKGAUGE_IN_POSITION), digital(input, PressBrakeChannels.AT_TOP),
 			digital(input, PressBrakeChannels.CLAMPING), digital(input, PressBrakeChannels.AT_BOTTOM),
 			digital(input, PressBrakeChannels.DECOMPRESSED), digital(input, PressBrakeChannels.ALARM), code, ram,
-			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT), Std.int(configured));
+			digital(input, PressBrakeChannels.FINGER_LEFT), digital(input, PressBrakeChannels.FINGER_RIGHT), Std.int(configured), extraction && digital(input, PressBrakeChannels.EXTRACTION_READY));
 	}
 
 	public function request(image:PressBrakeRobotRequest):Void {

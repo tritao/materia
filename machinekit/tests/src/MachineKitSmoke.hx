@@ -2600,6 +2600,7 @@ class MachineKitSmoke {
 			{name: "ToolProfileTests.run", run: () -> ToolProfileTests.run(), weight: 0.1},
 			{name: "ToolLayoutTests.run", run: () -> ToolLayoutTests.run(), weight: 0.1},
 			{name: "PressBrakeInterfaceTests.run", run: () -> PressBrakeInterfaceTests.run(), weight: 0.1},
+			{name: "PressRamStandstillTests.run", run: () -> PressRamStandstillTests.run(), weight: 0.1},
 			{name: "PressBrakePartTests.run", run: () -> PressBrakePartTests.run(), weight: 0.1},
 			{name: "PressBrakeChecks.run", run: () -> PressBrakeChecks.run(), weight: 1.5},
 			{name: "BendSequenceChecks.timeBounds", run: () -> BendSequenceChecks.checkTimeBounds(), weight: 0.1},

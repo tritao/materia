@@ -13,6 +13,7 @@ class PressBrakeChannels {
 	public static inline final CLAMPING = "press.clamping";
 	public static inline final AT_BOTTOM = "press.at_bottom";
 	public static inline final DECOMPRESSED = "press.decompressed";
+	public static inline final EXTRACTION_READY = "press.extraction_ready";
 	public static inline final ALARM = "press.alarm";
 	public static inline final RAM_POSITION_MM = "press.ram_position_mm";
 	/** Confirmed configured program index; -1 while no step is acknowledged. */
@@ -71,7 +72,7 @@ class PressBrakeChannels {
 		case _: null;
 	};
 
-	public static function declarations():Array<ProcessChannelDeclaration> {
+	public static function declarations(extraction:Bool = false):Array<ProcessChannelDeclaration> {
 		var result = [for (id in [READY, BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED, FINGER_LEFT, FINGER_RIGHT])
 			new ProcessChannelDeclaration(id, Digital(false), true)];
 		// A stopped controller reports a runtime alarm through the native safe-output image.
@@ -81,6 +82,7 @@ class PressBrakeChannels {
 			result.push(new ProcessChannelDeclaration(bits[index], Digital(alarmCodeBit(stopped, index)), true));
 		result.push(new ProcessChannelDeclaration(RAM_POSITION_MM, Analog(0), true));
 		result.push(new ProcessChannelDeclaration(CONFIGURED_STEP, Analog(-1), true));
+		if (extraction) result.push(new ProcessChannelDeclaration(EXTRACTION_READY, Digital(false), true));
 		return result;
 	}
 

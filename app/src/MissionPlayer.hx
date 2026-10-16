@@ -2185,7 +2185,7 @@ class MissionPlayer implements SessionMember {
       if ([for (wire in wires) if (wire.name == channel.id && wire.from.controller == mission.controllerId
         && wire.to.controller == controller) wire].length != 1)
         throw 'Bend mission has no unique robot-to-press wire "${channel.id}"';
-    for (channel in PressBrakeChannels.declarations())
+    for (channel in PressBrakeChannels.declarations(configured.extraction != null))
       if ([for (wire in wires) if (wire.name == channel.id && wire.from.controller == controller
         && wire.to.controller == mission.controllerId) wire].length != 1)
         throw 'Bend mission has no unique press-to-robot wire "${channel.id}"';
@@ -2226,7 +2226,7 @@ class MissionPlayer implements SessionMember {
       control.registrationDistanceMetres, control.registrationAngleRadians);
     var channel = handlingToolChannel(step), tool = handlingTools.get(channel);
     if (tool == null) throw "Bend mission lost its selected handling tool";
-    var device = new PressBrakeDevice(missionInput, write);
+    var device = new PressBrakeDevice(missionInput, write, configured.extraction != null);
     var baseFromPress = baseFromWorld.compose(worldFromPress);
     var registrationAxis = baseFromPress.rotation.rotate(new Vec3(job.registrationAxis[0], job.registrationAxis[1], job.registrationAxis[2]));
     var settings = new BendRunnerSettings(registrationAxis,

@@ -153,6 +153,13 @@ typedef SceneArtifactProjectMotion = {
   @:id(4) var depthTravelMm:Float;
   @:id(5) var withdrawalMm:Float;
   @:id(6) var station:String;
+  /** Press-owned return mode; omitted steps complete the ordinary full opening. */
+  @:id(7) @:optional var holdAfterDecompression:Bool;
+}
+
+@:wire typedef SceneArtifactPressExtraction = {
+  @:id(1) var stationarySpeedMmPerSecond:Float;
+  @:id(2) var stationarySeconds:Float;
 }
 
 /** Runtime bindings are authored semantic ids; geometry supplies each program step. */
@@ -170,6 +177,8 @@ typedef SceneArtifactProjectMotion = {
   /** Explicit simulation unloading criterion, not a chamber-pressure measurement. */
   @:id(11) var releaseTravelMm:Float;
   @:id(12) var releaseClosingForceN:Float;
+  /** Declares the cabinet's measured extraction-readiness capability. */
+  @:id(15) @:optional var extraction:SceneArtifactPressExtraction;
   @:id(13) @:optional var bending:SceneArtifactPressBending;
 }
 
@@ -1141,6 +1150,8 @@ class SceneArtifact {
       }
       for (value in [press.positionToleranceMm, press.requestTimeoutSeconds, press.releaseTravelMm, press.releaseClosingForceN])
         if (!finite(value) || value <= 0) throw "Press controller needs positive finite tolerances and unloading limits";
+      if (press.extraction != null) for (value in [press.extraction.stationarySpeedMmPerSecond, press.extraction.stationarySeconds])
+        if (!finite(value) || value <= 0) throw "Press extraction needs positive finite standstill limits";
       if (press.steps == null || press.steps.length == 0 || press.steps.length > 10000)
         throw "Press controller needs a bounded nonempty program";
       function pressTravel(id:String, millimetres:Float):Void {
@@ -1154,6 +1165,8 @@ class SceneArtifact {
       }
       for (step in press.steps) {
         if (step.station == null || step.station.length == 0) throw "Press program step needs an installed station identity";
+        if (step.holdAfterDecompression == true && press.extraction == null)
+          throw "An extraction hold needs the measured readiness capability";
         for (value in [step.gaugeXmm, step.gaugeRmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm])
           if (!finite(value) || value < 0) throw "Press program coordinates must be finite and nonnegative";
         if (step.depthTravelMm <= step.clampTravelMm || step.clampTravelMm <= press.positionToleranceMm ||

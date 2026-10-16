@@ -21,7 +21,7 @@ class BendingControllersChecks {
 		var press = [for (c in cabinets) if (c.id == "pressController") c][0];
 		var robot = [for (c in cabinets) if (c.id == "robotController") c][0];
 		check(press.kind == materia.project.CabinetKind.PressBrake && robot.kind == materia.project.CabinetKind.Robot, "Each cabinet retains its own process kind");
-		for (channel in PressBrakeChannels.declarations())
+		for (channel in PressBrakeChannels.declarations(true))
 			check(press.channels.indexOf(channel.id) >= 0 &&
 				[for (wire in signals) if (wire.name == channel.id && wire.from.controller == press.id &&
 					wire.to.controller == robot.id) wire].length == 1, 'Measured press channel ${channel.id} has one actual wire');

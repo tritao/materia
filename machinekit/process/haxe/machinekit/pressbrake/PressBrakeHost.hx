@@ -31,6 +31,7 @@ class PressBrakeHost {
 	var wasClosing:Bool = false;
 	var releaseFromMm:Null<Float>;
 	var readyAt:Float;
+	var standstill:Null<PressRamStandstill>;
 	public var outputs(default, null):Null<PressBrakeOutputs>;
 	/** Last complete measured image submitted to the controller logic. */
 	public var inputs(default, null):Null<PressBrakeInput>;
@@ -43,7 +44,17 @@ class PressBrakeHost {
 		if ((authored.gaugeR != null) != machine.hasGaugeR()) throw "Press program and machine disagree on the R axis";
 		this.authored = haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(authored));
 		this.machine = machine; this.requests = requests;
+		if (authored.extraction != null) {
+			var limits = authored.extraction;
+			if (limits.stationarySeconds < 2 * machine.timestep() ||
+				!Math.isFinite(machine.ramReturnSpeedMmPerSecond()) ||
+				limits.stationarySpeedMmPerSecond >= machine.ramReturnSpeedMmPerSecond())
+				throw "Extraction standstill needs at least two controller scans and a speed below return travel";
+			standstill = new PressRamStandstill(limits.stationarySpeedMmPerSecond, limits.stationarySeconds, authored.positionToleranceMm);
+		}
 		for (step in authored.steps) {
+			if (step.holdAfterDecompression == true && standstill == null)
+				throw "Press extraction needs configured measured standstill";
 			bound(Depth, step.depthTravelMm); bound(GaugeX, step.gaugeXmm);
 			bound(GaugeX, step.gaugeXmm + step.withdrawalMm);
 			if (authored.gaugeR != null) bound(GaugeR, step.gaugeRmm);
@@ -87,7 +98,7 @@ class PressBrakeHost {
 			fail(InvalidProgramStep, 'Unknown press program step ${request.programStep}'); return;
 		}
 		var axes = [Depth, GaugeX].concat(authored.gaugeR == null ? [] : [GaugeR]);
-		if (!Math.isFinite(machine.ramTravelMm()) || [for (axis in axes) if (!Math.isFinite(machine.axisMm(axis))) axis].length > 0) {
+		if (!Math.isFinite(machine.ramTravelMm()) || !Math.isFinite(machine.ramVelocityMmPerSecond()) || [for (axis in axes) if (!Math.isFinite(machine.axisMm(axis))) axis].length > 0) {
 			fail(InvalidFeedback, "Press axis feedback is not finite"); return;
 		}
 		if (!Math.isFinite(machine.closingForceN())) { fail(InvalidFeedback, "Press cylinder effort feedback is not finite"); return; }
@@ -137,11 +148,13 @@ class PressBrakeHost {
 		var releaseOrigin = releaseFromMm;
 		var unloaded = !wasClosing || releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm &&
 			Math.max(0, machine.closingForceN()) <= authored.releaseClosingForceN &&
-			prior != null && (prior.phase == Decompressing || prior.phase == Opening || prior.phase == Idle || prior.phase == Positioning);
+			prior != null && (prior.phase == Decompressing || prior.phase == AwaitingExtraction || prior.phase == Opening || prior.phase == Idle || prior.phase == Positioning);
+		var stationary = standstill != null && standstill.update(machine.sampleSequence(), machine.simulationTime(),
+			travelMm, machine.ramVelocityMmPerSecond(), prior != null && prior.phase == AwaitingExtraction && prior.command == Hold);
 		var image = new PressBrakeInput(request.requestStroke, request.requestClampOnly, request.requestOpen,
 			request.programStep, request.clear, request.holding, request.faultReset, request.safetyReady,
 			fingerLeft, fingerRight, configured < 0 ? selected : configured, registered, depthInPosition, withdrawn,
-			atTop, atClamp, atBottom, unloaded, travelMm);
+			atTop, atClamp, atBottom, unloaded, travelMm, step.holdAfterDecompression == true, stationary);
 		inputs = image;
 		var result = logic.update(image, machine.timestep());
 		outputs = result;
@@ -162,6 +175,7 @@ class PressBrakeHost {
 				PressBrakeChannels.AT_BOTTOM => image.atBottom, PressBrakeChannels.DECOMPRESSED => image.decompressed,
 				PressBrakeChannels.ALARM => image.alarm != None])
 			machine.writeOutput(channel, Digital(on));
+		if (authored.extraction != null) machine.writeOutput(PressBrakeChannels.EXTRACTION_READY, Digital(image.extractionReady));
 		writeAlarmCode(image.alarm);
 		machine.writeOutput(PressBrakeChannels.RAM_POSITION_MM, Analog(image.ramPositionMm));
 		machine.writeOutput(PressBrakeChannels.CONFIGURED_STEP, Analog(configured));
@@ -186,6 +200,7 @@ class PressBrakeHost {
 		}
 		if (measured == null || !ready) {
 			machine.writeOutput(PressBrakeChannels.READY, Digital(false));
+			if (authored.extraction != null) machine.writeOutput(PressBrakeChannels.EXTRACTION_READY, Digital(false));
 			machine.writeOutput(PressBrakeChannels.ALARM, Digital(true));
 			writeAlarmCode(ready ? logic.alarm : RuntimeFailure);
 		}
@@ -199,6 +214,7 @@ class PressBrakeHost {
 		request = new PressBrakeRobotRequest(); selected = 0; configured = -1;
 		positioning = false; withdrawing = false; wasClosing = false; releaseFromMm = null;
 		inputs = null; outputs = null; failure = null;
+		if (standstill != null) standstill.reset();
 		readyAt = machine.simulationTime() + machine.timestep();
 	}
 }

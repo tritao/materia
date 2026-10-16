@@ -33,7 +33,7 @@ class PressBrakeSimulationChecks {
   }
 
   /** A scripted robot request uses real registration switches and measured ram feedback. */
-  public static function run(root:String, withSheet:Bool):Void {
+  public static function run(root:String, withSheet:Bool, extraction:Bool = false):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.controllers.project.json";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
@@ -53,7 +53,7 @@ class PressBrakeSimulationChecks {
       Math.PI / 2, 100).depth;
     var fixtureGap = fixtureInstalled.openTipHeight - fixtureInstalled.dieTopHeight;
     cellPress.steps = [{station: fixtureStation.id, gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: fixtureGap - fixtureStock.thickness,
-      depthTravelMm: fixtureGap + fixtureDepth, withdrawalMm: 20}];
+      depthTravelMm: fixtureGap + fixtureDepth, withdrawalMm: 20, holdAfterDecompression: extraction}];
     generated.objects.push({id: "registration-sheet", label: "Rigid registration fixture", type: "rectangle",
       x: 0, y: -1, z: stockHeight + 0.00075, width: 0.7, height: 0.1, depth: 0.0015,
       collisionEnabled: true, dynamicBody: false, mass: 0.7 * 0.1 * 0.0015 * 7850,
@@ -210,7 +210,7 @@ class PressBrakeSimulationChecks {
       }
       var released:Null<Float> = null;
       var checkedReleased = false;
-      request(simulation, new processkit.pressbrake.PressBrakeRobotRequest(false, false, true, 0, true, false));
+      request(simulation, new processkit.pressbrake.PressBrakeRobotRequest(false, false, true, 0, true, extraction));
       var returnStarted = clock.simulationTime();
       var returnSnapshot = robot.robot.snapshot();
       var returnPosition = returnSnapshot.positions.get(ramIndex);
@@ -218,6 +218,13 @@ class PressBrakeSimulationChecks {
       var homeAcknowledgedAt:Null<Float> = null;
       var firstHomeSwitchAt:Null<Float> = null, firstUnloadedAt:Null<Float> = null;
       var minimumReturnMm = returnPosition * 1000;
+      var holdEnteredAt:Null<Float> = null, holdFinishedAt:Null<Float> = null;
+      var holdReadyTicks = 0, droppedEarlyClear = false, resumedExtraction = false;
+      var firstHoldMm:Null<Float> = null, holdMinimumMm = Math.POSITIVE_INFINITY;
+      var wiredBus = simulation.cellSignalBus();
+      if (wiredBus == null) throw "Press return lost its cabinet wiring";
+      var wiredDevice = new processkit.tool.PressBrakeDevice(wiredBus.inputFor("robotController"),
+        wiredBus.valueOutputFor("robotController"), true);
       ticks = 0;
       while (player.failure == null && ticks++ < 3000) {
         simulation.step(); Sys.sleep(0.001);
@@ -227,6 +234,31 @@ class PressBrakeSimulationChecks {
         minimumReturnMm = Math.min(minimumReturnMm, image.ramPositionMm);
         if (firstHomeSwitchAt == null && image.atTop) firstHomeSwitchAt = returnElapsed;
         if (firstUnloadedAt == null && image.decompressed) firstUnloadedAt = returnElapsed;
+        if (extraction && image.phase == processkit.pressbrake.PressBrakePhase.AwaitingExtraction) {
+          if (holdEnteredAt == null) holdEnteredAt = clock.simulationTime();
+          holdMinimumMm = Math.min(holdMinimumMm,image.ramPositionMm);
+          if (wiredDevice.feedback().extractionReady) {
+            var limits = authoredPress.extraction;
+            if (limits == null) throw "Extraction fixture lost standstill limits";
+            check(image.extractionReady && image.decompressed && !image.atTop && !image.clamping,
+              "wired extraction readiness acknowledges unloaded hold independently of top");
+            check(Math.abs(robot.robot.snapshot().velocities.get(ramIndex)*1000) <= limits.stationarySpeedMmPerSecond,
+              "the wired hold acknowledgement requires actual measured ram standstill");
+            if (firstHoldMm == null) firstHoldMm = image.ramPositionMm;
+            check(Math.abs(image.ramPositionMm-firstHoldMm) <= authoredPress.positionToleranceMm,
+              "the neutral ram stays in its acknowledged hold band");
+            holdReadyTicks++;
+            if (holdReadyTicks >= 10 && !droppedEarlyClear) {
+              request(simulation,new processkit.pressbrake.PressBrakeRobotRequest(false,false,false,0,false,true));
+              droppedEarlyClear = true;
+            } else if (droppedEarlyClear && player.inputs != null && !player.inputs.clear && !resumedExtraction) {
+              request(simulation,new processkit.pressbrake.PressBrakeRobotRequest(false,false,false,0,true,false));
+              resumedExtraction = true;
+            }
+          }
+        }
+        if (extraction && resumedExtraction && holdFinishedAt == null && image.phase == processkit.pressbrake.PressBrakePhase.Opening)
+          holdFinishedAt = clock.simulationTime();
         if (part != null && released != null && !checkedReleased) {
           check(Math.abs(part.measuredAngle(bend.id) - released) <= Math.PI / 1800,
             "Native springback agrees with the released process angle");
@@ -245,6 +277,14 @@ class PressBrakeSimulationChecks {
       if (part != null) check(checkedReleased, "The physical sheet releases after measured unloading");
       check(player.failure == null && player.outputs != null && player.outputs.ready && player.outputs.atTop,
         'press returns home and restores gauge readiness: ${player.failure}');
+      if (extraction) {
+        check(holdReadyTicks >= 10 && resumedExtraction && holdEnteredAt != null && holdFinishedAt != null,
+          "stale clearance holds through standstill; fresh clearance resumes through the wired cabinets");
+        if (holdEnteredAt == null || holdFinishedAt == null) throw "Extraction hold has no measured interval";
+        var heldSeconds = holdFinishedAt - holdEnteredAt;
+        Sys.println('Press extraction hold: opening travel=${returnPosition*1000-holdMinimumMm} mm, ready ticks=$holdReadyTicks, hold=$heldSeconds s');
+        if (returnTime != null) returnTime -= heldSeconds;
+      }
       var returnExpected = pressTravelTime(returnPosition, 0, returnSnapshot.velocities.get(ramIndex),
         hydraulic, false, clock.fixedTimestep());
       check(returnTime != null && Math.abs(returnTime / returnExpected - 1) <= 0.05,

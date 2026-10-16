@@ -1343,7 +1343,7 @@ recognition and P5 segmented-tool execution in the remaining scope.
 
 Current evidence: the native two-cabinet extraction fixture holds after approximately
 0.517 mm of opening travel, rejects stale clearance and resumes on a fresh clearance
-edge; return and fault/reset checks pass. This wiring is still uncommitted, and the
+edge; return and fault/reset checks pass. The
 fixture does not establish a safe carried-sheet exit or a bounded stop window.
 The latest normal desktop sample renders about 30 FPS but advances only 50.96 simulated
 seconds in 179.99 wall seconds (0.2831×). Real-time preview remains a delivery requirement,
@@ -4671,3 +4671,27 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   and the continuous batch still required. Evidence:
   `preview-step-reuse-baseline-verification.json`, `preview-p1-step-reuse-capture/`,
   `preview-p1-step-reuse-forming-perf-report.txt`.
+
+- SM14 wired extraction capability (2026-10-16): optional per-step decompression hold
+  and explicitly declared measured standstill limits round-trip through the scene codec.
+  New cabinets wire extraction readiness; legacy programs omit the capability and keep
+  ordinary full opening. The host requires fresh measured sequence/time, neutral valves,
+  speed below the configured band and a stable position dwell before readiness. Unit
+  checks cover replay, time regression, drift, motion and reset (25 assertions).
+  ProjectKit passes 404 assertions in the feature worktree. Native empty and physical-sheet
+  extraction fixtures pass through both cabinets, including stale-clear rejection,
+  fresh-clear resume, springback, normal return timing and fault/reset. The standard
+  project-source registry now includes `press-extraction` and `sheet-extraction`; both
+  pass. Loaded opening travel is 0.510025 mm, measured hold 0.16 s. Ordinary full opening
+  and the saved legacy P1 complete cycle pass (61.92 simulated seconds).
+  Isolation limit: unchanged HEAD ProjectKit already fails on missing `analogChannels`
+  in a fixture; supplying current fixture records exposes a missing `decodeWeld` helper.
+  The extraction-only codec probe reproduces the initial baseline failure. Working-tree
+  results do not claim a complete isolated application or workspace gate pass.
+  A scripted holding request is not a robot extraction certificate. Generated bend
+  programs still use ordinary opening: stopping-window bounds, complete carried-sheet
+  exit certification and production runner sequencing remain required before P2/P4
+  hold policies are admitted. Real-time preview acceptance remains open. Evidence:
+  `extraction-wiring-verification.json`, `extraction-wire-project-source-tests.log`,
+  `extraction-host-sheet-tests.log`, `extraction-host-full-open-tests.log`,
+  `extraction-host-legacy-tests.log`.

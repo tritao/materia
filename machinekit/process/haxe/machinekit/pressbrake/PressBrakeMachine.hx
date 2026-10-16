@@ -23,6 +23,10 @@ interface PressBrakeMachine {
 	function hasGaugeR():Bool;
 	/** Downward ram travel from the top. */
 	function ramTravelMm():Float;
+	function ramVelocityMmPerSecond():Float;
+	function ramReturnSpeedMmPerSecond():Float;
+	/** Sequence of the measured image retained by sample(). */
+	function sampleSequence():haxe.Int64;
 	function axisMm(axis:PressAxis):Float;
 	function axisLowerMm(axis:PressAxis):Float;
 	function axisUpperMm(axis:PressAxis):Float;

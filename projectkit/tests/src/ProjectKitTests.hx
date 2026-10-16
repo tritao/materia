@@ -664,7 +664,28 @@ class ProjectKitTests {
     motion.pressBrake = press;
     var pressSaved = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     if (pressSaved == null || pressSaved.pressBrake == null) throw "Press controller disappeared";
-    near(pressSaved.pressBrake.steps[0].depthTravelMm, 83, "typed press depth round trip");
+    var savedPress = pressSaved.pressBrake;
+    if (savedPress == null) throw "Press controller disappeared";
+    near(savedPress.steps[0].depthTravelMm, 83, "typed press depth round trip");
+    check(savedPress.extraction == null && savedPress.steps[0].holdAfterDecompression != true,
+      "legacy press programs retain full opening without extraction wiring");
+    press.steps[0].holdAfterDecompression = true;
+    rejects(function() SceneArtifact.encode(data), "hold mode requires measured extraction capability");
+    press.extraction = {stationarySpeedMmPerSecond: 0.1, stationarySeconds: 0.02};
+    var extractionSaved = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
+    if (extractionSaved == null || extractionSaved.pressBrake == null) throw "Extraction program disappeared";
+    var savedExtractionPress = extractionSaved.pressBrake;
+    if (savedExtractionPress == null || savedExtractionPress.extraction == null) throw "Extraction capability disappeared";
+    var savedLimits = savedExtractionPress.extraction;
+    if (savedLimits == null) throw "Extraction limits disappeared";
+    check(savedExtractionPress.steps[0].holdAfterDecompression == true,
+      "press-owned extraction mode and measured standstill capability round trip");
+    near(savedLimits.stationarySeconds, 0.02, "standstill duration round trip");
+    press.extraction = {stationarySpeedMmPerSecond: 0, stationarySeconds: 0.02};
+    rejects(function() SceneArtifact.encode(data), "extraction speed tolerance must be positive");
+    press.extraction = {stationarySpeedMmPerSecond: 0.1, stationarySeconds: -1};
+    rejects(function() SceneArtifact.encode(data), "extraction dwell must be positive");
+    press.extraction = null; press.steps[0].holdAfterDecompression = false;
     press.fingerSwitches[1] = "left";
     rejects(function() SceneArtifact.encode(data), "press needs independent registration switches");
     press.fingerSwitches[1] = "right"; press.depthAxis = "hinge";

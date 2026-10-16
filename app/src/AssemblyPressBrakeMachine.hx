@@ -73,6 +73,12 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
 	}
 	public function hasGaugeR():Bool return axes.exists(GaugeR);
 	public function ramTravelMm():Float return snapshot().positions.get(ram) * 1000;
+	public function ramVelocityMmPerSecond():Float return snapshot().velocities.get(ram) * 1000;
+	public function ramReturnSpeedMmPerSecond():Float {
+		for (drive in cylinders) if (drive.joint == ram) return drive.returnSpeed * 1000;
+		throw "Press machine lost its primary ram cylinder";
+	}
+	public function sampleSequence():haxe.Int64 return snapshot().sourceSequence;
 	public function axisMm(axis:PressAxis):Float return snapshot().positions.get(axisJoint(axis)) * 1000;
 	public function axisLowerMm(axis:PressAxis):Float return robot.model.joints[axisJoint(axis)].limits.lower * 1000;
 	public function axisUpperMm(axis:PressAxis):Float return robot.model.joints[axisJoint(axis)].limits.upper * 1000;
