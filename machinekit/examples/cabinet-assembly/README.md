@@ -234,6 +234,24 @@ the seconds-only target. Phase-specific fastening, native fixture pose following
 cover placement and closure recipe execution remain open before the full scene
 can run.
 
+Fastening phases now use explicit screw identities through
+`CabinetControllerSequence.runJobs`. The complete requested phase is checked
+before motion: jobs must be known, distinct, not previously accepted and seated;
+the caller can preflight recipe/program/generation guards. Later unseated panels
+are excluded from earlier phase prerequisites. Success retains the same native
+contact owner, shared runner, planner and clock for the next phase. Runtime
+failure preserves accepted attachments and prevents implicit retry. The backplate
+coordinator selects only its twelve module screws from the full twenty-job source;
+plate and cover phases remain gated by their separate recipe operations.
+The development `--fastening-phases` gate uses the twenty-job source and runs
+the two controller fasteners separately, preserving native/canonical attachments
+and completing their recipe operation only after both receipts. It also checks
+whole-phase refusal without clock or attachment changes. The gate passes in
+179.34 s wall / 81.15 modeled seconds; full-source runtime remains unqualified.
+Panel seating/placement receipts use their actual enclosure targets.
+Native fixture following after a panel moves still needs its explicit fidelity
+boundary before the later physical pickup/entry phases can run.
+
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in
 source joint coordinates before the same edge is played; a changed scene

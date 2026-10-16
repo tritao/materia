@@ -65,11 +65,22 @@ class CabinetControllerSequence {
   final process:ProcessScrewdriverHandoff;
   final runner:ScrewdrivingRunner;
   final onCompleted:Null<CabinetCompletedFastening->Void>;
-  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,?exchange:CabinetToolExchange,?onCompleted:CabinetCompletedFastening->Void) {
+  final jobs:Map<String,SceneScrew> = [];
+  final initialJobs:Array<String>;
+  final accepted:Map<String,Bool> = [];
+  var failed=false;
+  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,?exchange:CabinetToolExchange,?onCompleted:CabinetCompletedFastening->Void,?initialJobs:Array<String>) {
     this.scene=scene;this.exchange=exchange;this.onCompleted=onCompleted;
     if (exchange!=null && (exchange.assets.scene!=scene || exchange.active!="driver"))
       throw "Controller continuation needs this scene and its picked driver";
-    requireSeated(scene,exchange);
+    var all:Array<String> = [];
+    for (step in scene.missions[0].steps) {
+      var selected=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
+      if (selected==null || jobs.exists(selected.screw)) throw "Cabinet fastening needs distinct actual screw jobs";
+      jobs.set(selected.screw,selected);all.push(selected.screw);
+    }
+    this.initialJobs=initialJobs==null ? all : initialJobs.copy();
+    requireSeated(resolve(this.initialJobs),scene,exchange);
     var prepared=physical==null ? CabinetPathPlanner.physicalData(scene) : physical;
     planner=exchange==null ? new CabinetPathPlanner(scene,prepared) : exchange.planner;
     var flange=metric(planner.state.worldConnector("arm/toolFlange","face"));
@@ -87,11 +98,20 @@ class CabinetControllerSequence {
     var at=scene.robotTools[0].contact;
     return metric(planner.state.worldConnector(at.occurrence,at.connector));
   }
-  static function requireSeated(scene:SceneArtifact.SceneArtifactData,exchange:Null<CabinetToolExchange>):Void {
-    // Validate before allocating a native contact scene, then again at execution.
-    for (step in scene.missions[0].steps) {
-      var candidate=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
-      if (candidate==null) throw "Cabinet fastening needs actual jobs";
+  function resolve(ids:Array<String>):Array<SceneScrew> {
+    if (ids==null || ids.length==0) throw "Fastening phase needs explicit nonempty screw identities";
+    var seen:Map<String,Bool> = [];
+    var selected:Array<SceneScrew> = [];
+    for (id in ids) {
+      var bound=jobs.get(id);
+      if (bound==null || bound.screw!=id || seen.exists(id) || accepted.exists(id)) throw "Unknown, repeated or already accepted phase screw: "+id;
+      seen.set(id,true);selected.push(bound);
+    }
+    return selected;
+  }
+  static function requireSeated(selected:Array<SceneScrew>,scene:SceneArtifact.SceneArtifactData,exchange:Null<CabinetToolExchange>):Void {
+    // Validate the complete requested phase before native allocation or motion.
+    for (candidate in selected) {
       if (exchange!=null) exchange.requireSeatedModule(candidate.clamped);
       else {
         var tree=[for (joint in materia.assembly.AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition).joints)
@@ -100,12 +120,21 @@ class CabinetControllerSequence {
       }
     }
   }
-  public function run():Void {
-    if (results.length!=0) throw "Controller sequence already ran";
-    requireSeated(scene,exchange);
-    for (step in scene.missions[0].steps) {
-      var selected=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
-      if (selected==null) throw "Controller sequence needs its actual screw jobs";
+  public function run():Void runJobs(initialJobs);
+  /** Execute an explicit phase on this persistent runner/contact scene. Later
+   * unseated jobs are not preconditions; accepted screws can never run twice.
+   * The optional recipe guard is checked for every job before phase motion.
+   */
+  public function runJobs(ids:Array<String>,?validate:SceneScrew->Void,?completed:CabinetCompletedFastening->Void):Void {
+    if (failed) throw "Failed fastening sequence needs explicit recovery before reuse";
+    if (exchange!=null && exchange.active!="driver") throw "Fastening phase requires the picked driver";
+    var selectedJobs=resolve(ids);
+    requireSeated(selectedJobs,scene,exchange);
+    if (validate!=null) for (selected in selectedJobs) validate(selected);
+    try execute(selectedJobs,completed==null ? onCompleted : completed) catch (error:Dynamic) {failed=true;throw error;}
+  }
+  function execute(selectedJobs:Array<SceneScrew>,completed:Null<CabinetCompletedFastening->Void>):Void {
+    for (selected in selectedJobs) {
       job=selected;
       var startedAt=planner.timeSeconds;
       try contact.configure(job) catch (error:Dynamic)
@@ -137,8 +166,8 @@ class CabinetControllerSequence {
       }
       if (!runner.completed() || !attached || runner.tighteningResult==null)
         throw 'Controller screw ${job.screw} failed: ${runner.failure()}';
-      results.push(cast runner.tighteningResult);
-      if (onCompleted!=null) onCompleted({job:job,result:cast runner.tighteningResult,startedAt:startedAt,
+      accepted.set(job.screw,true);results.push(cast runner.tighteningResult);
+      if (completed!=null) completed({job:job,result:cast runner.tighteningResult,startedAt:startedAt,
         finishedAt:planner.timeSeconds,socketReleased:!process.reading().vacuum && contact.driver.carried()==null});
       Sys.println('Fastened ${job.screw} at ${planner.timeSeconds} planning seconds.');Sys.stdout().flush();
     }

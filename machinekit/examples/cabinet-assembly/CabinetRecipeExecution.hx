@@ -25,8 +25,8 @@ class CabinetRecipeExecution {
       seen.set(screw,true);
       var check=[for (check in recipe.operation('fasten-$module').checks) if (check.subject==screw) check][0];
       if (check==null) throw "Executed fastening does not belong to its product operation";
-      // Reference cycle budget, not supplier qualification. Remaining closure
-      // jobs must be bound by the complete-cell author before they can execute.
+      // Reference cycle budget, not supplier qualification. Every supplied
+      // module/panel job is bound; recipe precedence gates its execution.
       check.planningFastening={fastening:job.fastening,member:member,
         program:materia.project.SceneScrewDefinition.copyProgram(job.program),maximumSeconds:120};
     }
@@ -60,10 +60,12 @@ class CabinetRecipeExecution {
       throw "Planning job changed its bound program/member, generation or initial attachment";
   }
   public function placed(id:String):Void {
-    requireReady('place-$id');owner.requireSeatedModule('work/$id');
+    var operation=id=="backplate" ? "install-backplate" : 'place-$id';
+    requireReady(operation);owner.requireSeatedModule('work/$id');
     var actual=owner.cell.pose('work/$id').compose(owner.metricConnector('work/$id',"mount"));
-    var target=owner.cell.pose("work/backplate").compose(owner.metricConnector("work/backplate",id));
-    run.complete('place-$id',"planning",[{checkId:'$id-seated',passed:true,
+    var parent=(id=="backplate" || id=="cover") ? "work/enclosure" : "work/backplate";
+    var target=owner.cell.pose(parent).compose(owner.metricConnector(parent,id));
+    run.complete(operation,"planning",[{checkId:'$id-seated',passed:true,
       positionErrorMm:actual.translation.sub(target.translation).norm()*1000,
       angleErrorRad:actual.rotation.angularDistance(target.rotation)}]);
   }

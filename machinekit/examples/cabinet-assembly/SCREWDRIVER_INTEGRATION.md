@@ -10,6 +10,20 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Explicit fastening phases now preflight only their requested screw identities,
+seating and recipe guards, then reuse the persistent shared runner/contact owner.
+Unknown, duplicate, previously accepted, unseated or recipe-blocked jobs refuse
+the entire phase before motion. Runtime failures prevent implicit retries while
+retaining earlier accepted attachments. The whole-cabinet backplate continuation
+now selects only its twelve module jobs; panel recipe receipts use enclosure
+mating targets. The twenty-job development fixture executes the two controller
+screws in separate phases with actual pickup/entry, modeled tightening and
+native/canonical attachment checks. The gate passes in 179.34 s wall / 81.15
+modeled seconds; it remains outside the workspace suite. Native fixture following
+after panel movement, actual later panel fastening and full closure qualification
+remain open. This changes cabinet adapters only; shared screwdriver runner/model
+ownership and implementation are unchanged.
+
 Populated-backplate handling now passes an isolated planning-stage fixture:
 qualified panel/enclosure pose inputs, four measured cup/material contacts,
 explicit presence/release/seal feedback, actual lifter exchange, certified lift,

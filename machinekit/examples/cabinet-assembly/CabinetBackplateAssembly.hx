@@ -85,18 +85,27 @@ class CabinetBackplateAssembly {
     owner.select("terminals");place("terminals");
     for (id in layout.product.modules) owner.requireSeatedModule("work/"+id);
     owner.select("driver");owner.approachFastening();
-    for (id in layout.product.modules) recipe.requireReady('fasten-$id');
+    var jobs=[for (step in owner.assets.scene.missions[0].steps)
+      materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps)];
+    fastenJobs([for (job in jobs) if (job!=null && layout.product.modules.indexOf(job.clamped.substr(5))>=0) job.screw],absentScrew);
+  }
+  /** Module, plate and cover phases share the same local contact identities. */
+  public function fastenJobs(screws:Array<String>,?absentScrew:String):Void {
+    if (screws==null || screws.length==0) throw "Fastening phase needs explicit screw identities";
     var generation=recipe.run.generation;
-    for (step in owner.assets.scene.missions[0].steps) {
-      var job=materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps);
-      if (job==null) throw "Missing planned fastening";
-      recipe.requireJob(job,generation);
+    for (id in screws) {
+      var jobs=[for (step in owner.assets.scene.missions[0].steps)
+        materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps)];
+      var selected=[for (job in jobs) if (job!=null && job.screw==id) job];
+      if (selected.length!=1) throw "Unknown phase screw";
+      recipe.requireJob(selected[0],generation);
     }
-    fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner,completed -> {
+    if (fastening!=null && absentScrew!=null) throw "Missing-screw input must be configured before contact allocation";
+    if (fastening==null) fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner,null,screws);
+    fastening.runJobs(screws,job -> recipe.requireJob(job,generation),completed -> {
       if (fastening==null || !fastening.contact.attached(completed.job)) throw "Recipe needs the native retained attachment";
       recipe.fastened(completed,generation);
     });
-    fastening.run();
   }
   public function dispose():Void {if (fastening!=null) fastening.dispose();owner.dispose();}
   public function installHarnesses(observe:String->CabinetHarnessPlan.CabinetHarnessObservation):Void {

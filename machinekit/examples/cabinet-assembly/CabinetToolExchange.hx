@@ -401,7 +401,7 @@ class CabinetToolExchange {
   public function hasPart(member:String):Bool return known.exists(member);
   public function requireSeatedModule(module:String):Void {
     if (!StringTools.startsWith(module,"work/")) throw "Cabinet fastening needs a named work module";
-    var parent="work/backplate",id=module.substr(5);
+    var id=module.substr(5),parent=(id=="backplate" || id=="cover") ? "work/enclosure" : "work/backplate";
     var actual=cell.pose(module).compose(metricConnector(module,"mount"));
     var target=cell.pose(parent).compose(metricConnector(parent,id));
     var declared=[for (joint in materia.assembly.AssemblyDefinitionFlattener.flatten(assets.scene.assemblyDefinition).joints)
