@@ -4167,3 +4167,27 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   replay was deliberately ended after its successful regrip; it is not a full-cycle pass.
   The current-artifact baseline, new relative-checker replay, P3 replay and P4 generation
   remain active; physical completion and real-time preview acceptance remain open.
+
+- SM14 press-return winding prerequisite (2026-10-16): the current P2 table pickup ends
+  near +111 degrees on the base axis, while the next generated press target uses -134 degrees.
+  A nearer +226-degree lift can preserve all endpoint geometry. KinematicPeriods checks every
+  compiled joint, retaining fractional geared and translational affine followers; its full
+  suite passes 844 assertions. BendingStrokeWinding chooses among legal lifts only when the
+  complete sampled stroke retains its joint margin and wrist conditioning. Focused checks
+  preserve every physical link pose, refuse a later sample crossing the limit, and refuse a
+  singular later sample. Evidence: `kinematic-periods-tests.log`, `stroke-winding-tests.log`.
+  Transfer collision certification remains required; the mission/predictor wiring is a draft.
+- Fresh current-checker P2 replay reaches the second bend entry at 75.99 simulated seconds,
+  then refuses lowering at 76.02 s because press readiness drops during the new program
+  selection. The robot can still see the previous step's ready image. A configured-step wire
+  acknowledgement and stale-ready regression are in progress; no fixed delay is substituted.
+  Evidence: `physical-p2-relative.log`. P3 completes its regrip at 70.99 s and reaches the
+  second bend, then its press runtime refuses a passive angular joint at +0.001060219 rad
+  against upper limit 0 with 0.001 rad allowed overtravel. Identify that joint and correct the
+  physical/control cause without widening its fault tolerance. Evidence:
+  `physical-p3-support-working.log` (observed-limit diagnostic).
+- Current-policy P4 regeneration was terminated by earlyoom at 04:55:03 local time, PID
+  3077609, with 2,975 MiB RSS and global available memory at 9.36%. The session exits 241
+  (the generator subprocess received SIGTERM). This is a resource termination, not a completed
+  program or a planning refusal. New configured-step wiring will require fresh artifacts;
+  regenerate after the protocol checks, with memory controlled.

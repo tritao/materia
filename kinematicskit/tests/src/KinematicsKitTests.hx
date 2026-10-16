@@ -29,6 +29,7 @@ class KinematicsKitTests {
   public static function main():Void {
     testClearanceMotionBounds();
     testRelativeMotionReach();
+    testKinematicPeriods();
     testTransformAlgebra();
     testPlanar2R();
     testPrismaticAndRootPose();
@@ -150,6 +151,40 @@ class KinematicsKitTests {
     }
     var refused = false;try reach.coefficients(a,-1,b,0.1) catch(_:Dynamic) refused=true;
     check(refused,"relative motion coefficients reject invalid geometry radii");
+  }
+
+  static function testKinematicPeriods():Void {
+    for(ratio in [1.0,0.5]) {
+      var b = new KinematicModelBuilder(), root = b.addBody("root"), drive = b.addBody("drive"), gear = b.addBody("gear");
+      b.addJoint("drive",Revolute,root,drive,Transform.identity(),Transform.identity(),new Vector3(0,0,1),-20,20);
+      b.addJoint("gear",Revolute,drive,gear,Transform.translation(0.2,0,0),Transform.identity(),new Vector3(0,0,1),-20,20);
+      b.couple("gear","drive",ratio,0.1);
+      var model=b.build();
+      check(kinematicskit.KinematicPeriods.equivalent(model,[0.0],[2*Math.PI]) == (ratio == 1),
+        "a rotary turn must also preserve its fractional geared follower");
+      check(kinematicskit.KinematicPeriods.equivalent(model,[0.0],[4*Math.PI]),
+        "two turns preserve a half-speed mechanical follower");
+      var first=KinematicSnapshot.of(new KinematicState(model,[0.0]));
+      var next=KinematicSnapshot.of(new KinematicState(model,[4*Math.PI]));
+      for(body in 0...model.bodyCount()) for(point in [[0.0,0.0,0.0],[0.1,0.2,0.3]]) {
+        var a=first.bodyPose(body).transformPoint(point[0],point[1],point[2]);
+        var c=next.bodyPose(body).transformPoint(point[0],point[1],point[2]);
+        check(Math.abs(a.x-c.x)+Math.abs(a.y-c.y)+Math.abs(a.z-c.z)<0.000000001,
+          "certified periodic coordinates preserve full FK, beyond just the tool frame");
+      }
+    }
+    var b=new KinematicModelBuilder(),root=b.addBody("root"),drive=b.addBody("drive"),slide=b.addBody("slide");
+    b.addJoint("drive",Revolute,root,drive,Transform.identity(),Transform.identity(),new Vector3(0,0,1),-20,20);
+    b.addJoint("slide",Prismatic,drive,slide,Transform.identity(),Transform.identity(),new Vector3(1,0,0),-1,1);
+    b.couple("slide","drive",0.01,0);
+    var model=b.build();
+    check(!kinematicskit.KinematicPeriods.equivalent(model,[0.0],[2*Math.PI]),
+      "a driven translation prevents wrapping its rotary source");
+    check(kinematicskit.KinematicPeriods.equivalent(model,[0.3],[0.3]),"identical coordinates retain every mechanical pose");
+    var refused=false;try kinematicskit.KinematicPeriods.equivalent(model,[0.0],[Math.NaN]) catch(_:Dynamic) refused=true;
+    check(refused,"nonfinite periodic configurations are refused");
+    check(!kinematicskit.KinematicPeriods.equivalent(model,[-1e308],[1e308]),
+      "a nonrepresentable periodic coordinate difference cannot certify equivalent geometry");
   }
 
   static function testPlanar2R():Void {
