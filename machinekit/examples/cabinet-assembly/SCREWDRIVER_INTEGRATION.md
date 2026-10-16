@@ -658,3 +658,31 @@ throughput than NoSlip zero. Next investigate an explicit per-joint friction
 solver response before relying on global friction post-processing for all
 cabinet contacts. Any candidate must preserve passive torque limits, zero-drive
 retention, backout and reset, then pass the actual cabinet sequence.
+
+## Rejecting a drifting thread-friction precision candidate
+
+An experimental per-helix friction response used a 0.5 ms time constant and
+constant 0.9999 impedance without global NoSlip. It preserved the original
+friction-capacity law and passed the short both-hand, 1/2 ms reference lifecycle
+with both inertia modes. However the one-minute approximate-inertia reference
+loses clamp from 44.5721 N to 30.7481 N, about 31%, exceeding the existing 25%
+retention-loss gate. Passing a short settling window does not qualify that
+response for cabinet assembly.
+
+The candidate API and backend changes were removed. Its exact source patch,
+binaries and short/long traces remain archived under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/rejected-thread-response-20261016`.
+No runtime profile or default behavior was adopted.
+
+The native fixture now accepts `--retention-seconds=60`, retaining the original
+800-tick behavior when omitted. The new registered long-retention regression
+uses NoSlip 1 and approximate inertia, and checks one minute after zero drive
+and another minute after socket removal for both thread hands at 1/2 ms. All
+four registered helix tests pass. Acceptance thresholds are unchanged.
+
+The pinned MuJoCo checkout already implements `mjINT_DISCRETE`, including an
+implicit stiffness/constraint metric, but SimKit currently exposes only Euler,
+implicit-fast and RK4. That existing implementation is a candidate for explicit
+integrator comparisons before adding a custom solver. Neither its suitability
+for the cabinet nor its contact-window/actuator semantics has been qualified.
+The frozen large-cell NoSlip-one run continues independently.

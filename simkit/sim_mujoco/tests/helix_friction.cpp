@@ -8,6 +8,7 @@
 #include <initializer_list>
 #include <cstring>
 #include <cstdlib>
+#include <algorithm>
 #include <thread>
 
 namespace {
@@ -18,6 +19,7 @@ double contact_time_constant=0.001;
 double lead_m=0.001;
 double maximum_effort=0.02;
 double tightening_effort=0;
+double retention_seconds=0;
 struct Fixture {
     nkscene_scene scene=0;
     nksim_world world=0;
@@ -134,7 +136,8 @@ void run(double dt,double hand,bool loaded) {
     const auto driven=f.clamp(),angle=f.state(f.thread).position;
     std::printf("helix dt=%g hand=%g loaded=%d driven=%g N flank=%g N angle=%g drive=%g Nm\n",dt,hand,loaded,driven,f.flank_load(),angle,f.state(f.motor).effort);std::fflush(stdout);
     assert(driven>10 && driven<250);
-    f.drive(0);f.step(800);
+    const int retention_ticks=std::max(800,static_cast<int>(std::ceil(retention_seconds/dt)));
+    f.drive(0);f.step(retention_ticks);
     const auto retained=f.clamp();
     std::printf("  zero effort: clamp=%g N, flank=%g N, speed=%g rad/s, axial=%g m/s, drive=%g Nm\n",retained,f.flank_load(),f.state(f.thread).velocity,f.pose().linear_velocity[2],f.state(f.motor).effort);std::fflush(stdout);
     assert(std::abs(f.state(f.motor).effort)<1e-12);
@@ -161,7 +164,7 @@ void run(double dt,double hand,bool loaded) {
     assert(std::abs(orientation_dot)>1-1e-10);
     assert(std::abs(f.state(f.motor).position-motor_before.position)<1e-8);
     assert(std::abs(f.state(f.thread).position-thread_before.position)<1e-8);
-    f.step(800);
+    f.step(retention_ticks);
     std::printf("  socket removed: clamp=%g N\n",f.clamp());std::fflush(stdout);
     if (loaded) assert(f.clamp()>0.75*tightened);
     else assert(f.clamp()<0.25*tightened);
@@ -186,12 +189,13 @@ void run(double dt,double hand,bool loaded) {
 int main(int argc,char** argv) {
     for (int i=1;i<argc;++i) {
         if (std::strcmp(argv[i],"--approximate")==0) {exact_inertia=false;continue;}
-        const char* value=nullptr;enum {NoSlip,Contact,Lead,Effort,Tightening} option=NoSlip;
+        const char* value=nullptr;enum {NoSlip,Contact,Lead,Effort,Tightening,Retention} option=NoSlip;
         if (std::strncmp(argv[i],"--noslip=",9)==0) value=argv[i]+9;
         else if (std::strncmp(argv[i],"--contact-time-constant=",24)==0) {value=argv[i]+24;option=Contact;}
         else if (std::strncmp(argv[i],"--lead-mm=",10)==0) {value=argv[i]+10;option=Lead;}
         else if (std::strncmp(argv[i],"--maximum-effort=",17)==0) {value=argv[i]+17;option=Effort;}
         else if (std::strncmp(argv[i],"--tightening-effort=",20)==0) {value=argv[i]+20;option=Tightening;}
+        else if (std::strncmp(argv[i],"--retention-seconds=",20)==0) {value=argv[i]+20;option=Retention;}
         else {std::fprintf(stderr,"Unknown helix characterization option: %s\n",argv[i]);return 2;}
         char* end=nullptr;const double parsed=std::strtod(value,&end);
         if (end==value || *end || !std::isfinite(parsed) ||
@@ -202,14 +206,16 @@ int main(int argc,char** argv) {
         else if (option==Contact) contact_time_constant=parsed;
         else if (option==Lead) lead_m=parsed/1000;
         else if (option==Effort) maximum_effort=parsed;
-        else tightening_effort=parsed;
+        else if (option==Tightening) tightening_effort=parsed;
+        else retention_seconds=parsed;
     }
     if (tightening_effort==0) tightening_effort=maximum_effort;
-    if (tightening_effort>maximum_effort || !(lead_m>0)) {
-        std::fprintf(stderr,"Tightening effort must fit the tool ceiling and lead must remain positive\n");return 2;
+    if (tightening_effort>maximum_effort || !(lead_m>0) || retention_seconds>3600) {
+        std::fprintf(stderr,"Invalid effort, lead or retention horizon (maximum 3600 s)\n");return 2;
     }
     std::printf("Constraint inertia: %s; NoSlip %u; contact time constant %g s; lead %g m; tightening %g Nm; tool ceiling %g Nm\n",
         exact_inertia ? "exact" : "approximate",no_slip_iterations,contact_time_constant,lead_m,tightening_effort,maximum_effort);std::fflush(stdout);
+    std::printf("Retention horizon: %g s (zero preserves the 800-tick default)\n",retention_seconds);std::fflush(stdout);
     {Fixture f(0.001,1,false);
         assert(nksim_joint_configure_helix_friction(f.world,f.thread,0.0003)==NKSIM_ERROR_UNSUPPORTED);
         assert(nksim_world_configure_exact_constraint_inertia(f.world,1)==NKSIM_ERROR_UNSUPPORTED);
