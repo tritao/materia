@@ -61,7 +61,9 @@ both-screw execution, recipe evidence integration and hardware remain open.
 
 `robotkit.manipulation.FasteningAcceptance` evaluates the measured sequence:
 rundown with rotation/advance agreement, tightening at the authored torque band
-and measured rest, then zero spindle drive with observed retained clamp. Missing,
+and measured rest, then retained clamp with the existing actuator owner's
+acknowledgement that zero drive is applied. A stationary stalled spindle is
+insufficient. Missing,
 stale, discontinuous, changed-clock or wrong-fastener feedback, excessive torque/clamp force,
 unexpected reversal, premature torque rise and time/depth violations latch a
 refusal. Stable duration starts at the first qualifying

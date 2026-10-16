@@ -248,7 +248,7 @@ class AssemblyRun {
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
 			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
 			fasteningSamples:record.fasteningSamples == null ? null : [for (s in record.fasteningSamples) {
-				sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,angleRad:s.angleRad,advanceM:s.advanceM,
+				sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,driveStopped:s.driveStopped,angleRad:s.angleRad,advanceM:s.advanceM,
 				angularSpeedRadps:s.angularSpeedRadps,axialSpeedMps:s.axialSpeedMps,torqueNm:s.torqueNm,clampForceN:s.clampForceN}]}]);
 	}
 

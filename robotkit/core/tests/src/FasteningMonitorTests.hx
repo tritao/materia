@@ -16,7 +16,7 @@ class FasteningMonitorTests {
     restAxialSpeedMps:0.00001,reverseToleranceRad:0.1
   };
   static function sample(t:Float):FasteningObservation return {sourceClock:"test",fastenerId:"test-screw",timeSeconds:t,present:true,
-    angleRad:0,advanceM:0,angularSpeedRadps:0,axialSpeedMps:0,torqueNm:0,clampForceN:0};
+    driveStopped:false,angleRad:0,advanceM:0,angularSpeedRadps:0,axialSpeedMps:0,torqueNm:0,clampForceN:0};
   public static function run():Void {
     for (fault in ["stale","future","duplicate","gap","clock","identity","reverse","nonfinite","overclamp","cancel"]) {
       var monitor=new FasteningAcceptance(new FasteningPolicy(config()),"test-screw"); monitor.observe(sample(0),0);

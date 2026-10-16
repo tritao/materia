@@ -96,8 +96,10 @@ int main(int argc,char** argv) {
         const double sign=m->geom_bodyid[c.geom[1]] == spindle ? 1 : -1;
         for (int j=0;j<3;++j) clamp += sign*c.frame[3*j+2]*wrench[j];
       }
-      std::printf("{\"sourceClock\":\"mujoco-fastening\",\"fastenerId\":\"fixture-screw\",\"timeSeconds\":%.17g,\"present\":%s,\"angleRad\":%.17g,\"advanceM\":%.17g,\"angularSpeedRadps\":%.17g,\"axialSpeedMps\":%.17g,\"torqueNm\":%.17g,\"clampForceN\":%.17g}\n",
-        d->time,present ? "true" : "false",d->qpos[angle_q],d->qpos[depth_q],d->qvel[angle_v],d->qvel[depth_v],d->actuator_force[0],std::max(0.0,clamp));
+      // The applied actuator control acknowledges zero drive independently of
+      // measured rest: a stalled spindle can be stationary with nonzero drive.
+      std::printf("{\"sourceClock\":\"mujoco-fastening\",\"fastenerId\":\"fixture-screw\",\"timeSeconds\":%.17g,\"present\":%s,\"driveStopped\":%s,\"angleRad\":%.17g,\"advanceM\":%.17g,\"angularSpeedRadps\":%.17g,\"axialSpeedMps\":%.17g,\"torqueNm\":%.17g,\"clampForceN\":%.17g}\n",
+        d->time,present ? "true" : "false",d->ctrl[0] == 0 ? "true" : "false",d->qpos[angle_q],d->qpos[depth_q],d->qvel[angle_v],d->qvel[depth_v],d->actuator_force[0],std::max(0.0,clamp));
       std::fflush(stdout);
     };
     publish();

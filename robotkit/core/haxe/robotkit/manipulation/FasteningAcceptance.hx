@@ -33,6 +33,13 @@ class FasteningAcceptance {
   }
   public function stopped():Bool return phase == Complete || phase == Failed;
   public function cancel():Void fail("Fastening cancelled");
+  /** An acquisition adapter can refuse unavailable or incompatible evidence.
+   * This never acknowledges a stop or emits an actuator command.
+   */
+  public function refuse(reason:String):FasteningPhase {
+    if (reason == null || reason.length == 0) throw "Fastening refusal needs a reason";
+    return fail(reason);
+  }
   function fail(reason:String):FasteningPhase {
     if (!stopped()) {failure=reason; phase=Failed; stableSeconds=0;}
     return phase;
@@ -95,7 +102,7 @@ class FasteningAcceptance {
       }
     } else if (phase == Stopping) {
       if (!atDepth || s.clampForceN < policy.minimumClampN) return fail("Fastening clamp lost after drive stop");
-      observeStable(atRest,s.timeSeconds);
+      observeStable(atRest && s.driveStopped == true,s.timeSeconds);
       if (stableSeconds >= policy.stableSeconds) {retainedClampN=s.clampForceN; phase=Complete;}
       return phase;
     }

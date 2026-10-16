@@ -7,6 +7,10 @@ package robotkit.manipulation;
  */
 typedef FasteningObservation = {
   sourceClock:String, fastenerId:String, timeSeconds:Float, present:Bool,
+  /** The existing actuator owner confirms zero drive is applied. Rest alone
+   * cannot establish this, for example when a driven spindle is stalled.
+   */
+  driveStopped:Bool,
   angleRad:Float, advanceM:Float, angularSpeedRadps:Float, axialSpeedMps:Float,
   torqueNm:Float, clampForceN:Float
 };

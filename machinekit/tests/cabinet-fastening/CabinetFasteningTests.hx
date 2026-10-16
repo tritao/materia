@@ -124,6 +124,14 @@ class CabinetFasteningTests {
     rejected=false;
     try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:samples.slice(0,samples.length-1)}]) catch (_:Dynamic) rejected=true;
     check(rejected && !run.finished(),"A truncated retention trace completed its recipe operation");
+    var unacknowledged:Array<FasteningObservation> = [for (s in samples) {
+      sourceClock:s.sourceClock,fastenerId:s.fastenerId,timeSeconds:s.timeSeconds,present:s.present,
+      driveStopped:false,angleRad:s.angleRad,advanceM:s.advanceM,angularSpeedRadps:s.angularSpeedRadps,
+      axialSpeedMps:s.axialSpeedMps,torqueNm:s.torqueNm,clampForceN:s.clampForceN
+    }];
+    rejected=false;
+    try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningSamples:unacknowledged}]) catch (_:Dynamic) rejected=true;
+    check(rejected && !run.finished(),"Rest and retained clamp without applied-zero acknowledgement completed a fastener");
     var other=AssemblyRecipe.decode(recipe.encode());
     other.data.parts=["different-screw"]; other.operation("drive").parts=["different-screw"];
     other.operation("drive").checks[0].subject="different-screw";
@@ -173,7 +181,7 @@ private class FasteningPipe {
         }
         if (!Std.isOfType(Reflect.field(data,"sourceClock"),String) || !Std.isOfType(Reflect.field(data,"fastenerId"),String) || !Std.isOfType(Reflect.field(data,"present"),Bool))
           throw "Invalid native source identity or presence sample";
-        return {sourceClock:Reflect.field(data,"sourceClock"),fastenerId:Reflect.field(data,"fastenerId"),present:Reflect.field(data,"present"),
+        return {sourceClock:Reflect.field(data,"sourceClock"),fastenerId:Reflect.field(data,"fastenerId"),present:Reflect.field(data,"present"),driveStopped:Reflect.field(data,"driveStopped") == true,
           timeSeconds:number("timeSeconds"),angleRad:number("angleRad"),advanceM:number("advanceM"),
           angularSpeedRadps:number("angularSpeedRadps"),axialSpeedMps:number("axialSpeedMps"),
           torqueNm:number("torqueNm"),clampForceN:number("clampForceN")};
