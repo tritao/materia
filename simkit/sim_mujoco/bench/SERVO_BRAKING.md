@@ -150,3 +150,19 @@ shared physical screwdriver fixtures also pass. These results do not qualify a
 complete cabinet, large-model cost or all unsupported fallbacks. The production
 engine pin remains unchanged. Evidence is preserved under
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-metric-20261016`.
+
+## Fresh inverse dynamics
+
+`nativekit_sim_mujoco_servo_inverse_probe` creates a second inverse input using
+only state, controls and acceleration, without copying forward force caches.
+Its 162 configurations include another joint's position/velocity actuator under
+negative clamp, no clamp and positive clamp. At engine `9a38016a`, all primed
+cases pass but 60 fresh cases fail (maximum force error 0.007099 N m).
+The follow-up derives force-clamp state directly for supported memoryless
+scalar affine joint actuators. All 162 cases then pass, with maximum error below
+2e-18 N m; API, damping and coupled/loaded checks remain passing. It does not
+establish inverse behavior for delayed, dynamic, plugin or nonlinear actuators.
+
+The four previous probe matrices also pass at `9a38016a` with factorized NoSlip
+disabled. That comparison covers 216 API, 324 damping, 324 coupled/loaded cases
+and 60 scalar records. The default-off bounded-servo comparison remains separate.

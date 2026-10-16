@@ -1288,3 +1288,21 @@ intermediate failures and scope are checksummed at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-metric-20261016`.
 The production engine pin remains unchanged. Full cabinet execution, broader
 fallback/API coverage and unfactorized-path comparison remain separate gates.
+
+### Unfactorized comparison and fresh inverse input
+
+Engine `9a38016a` also passes the 216 API, 324 damping, 324 coupled/loaded cases
+and 60 scalar records with factorized NoSlip OFF. This closes that reduced
+option-comparison gate; it does not establish full cabinet equivalence or the
+bounded-servo-OFF comparison.
+
+An independent 162-case inverse fixture supplies only state, controls and
+acceleration to fresh data. Another joint's position/velocity actuator exercises
+negative-clamped, unclamped and positive-clamped force. All primed cases passed,
+but 60 fresh cases failed at `9a38016a`, maximum force error 0.007099 N m.
+Engine `16859bc6` evaluates force-clamp state from current inputs for supported
+memoryless scalar fixed-gain none/affine-bias joint actuators. It leaves dynamic,
+delayed, plugin and nonlinear actuator handling unchanged. All 162 fresh and
+primed cases now pass, maximum force error below 2e-18 N m, and the existing
+API, damping and coupled/loaded matrices still pass. The ongoing cabinet trial
+continues using frozen `9a38016a`; it is not evidence for this later inverse fix.
