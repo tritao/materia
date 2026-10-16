@@ -9,7 +9,7 @@ import materia.project.SceneArtifact.SceneArtifactData;
  * parts. Preserves solved world poses; never moves bodies in a live simulation.
  */
 class AssemblyStaging {
-  public static function freeAtCurrentPose(scene:SceneArtifactData,ids:Array<String>):Void {
+  public static function freeAtCurrentPose(scene:SceneArtifactData,ids:Array<String>,preserveChildren:Bool=false):Void {
     var definition=scene.assemblyDefinition,previous=scene.assemblyState;
     if (definition==null || previous==null) throw "Assembly staging needs its authored assembly and solved state";
     var flat=AssemblyDefinitionFlattener.flatten(definition),state=new AssemblyState(flat,previous);
@@ -23,8 +23,13 @@ class AssemblyStaging {
         throw 'Cannot free "$id" while it owns moving joint "${joint.id}"';
       freed.set(id,true);
     }
-    flat.joints=[for (joint in flat.joints) if (!freed.exists(joint.parent) && !freed.exists(joint.child)) joint];
-    if (flat.mates!=null) flat.mates=[for (mate in flat.mates) if (!freed.exists(mate.first) && !freed.exists(mate.second)) mate];
+    // A populated subassembly may be freed from its parent while retaining
+    // its fixed children. The original independent-part mode still severs
+    // both sides, as needed when staging loose screws/modules.
+    flat.joints=[for (joint in flat.joints) if (!freed.exists(joint.child) && (preserveChildren || !freed.exists(joint.parent))) joint];
+    if (flat.mates!=null) flat.mates=[for (mate in flat.mates) if ((!freed.exists(mate.first) && !freed.exists(mate.second)) ||
+      (preserveChildren && [for (joint in flat.joints) if (joint.parent==mate.first && joint.child==mate.second ||
+        joint.parent==mate.second && joint.child==mate.first) joint].length>0)) mate];
     var execution=new AssemblyState(flat),joints:Map<String,Bool> = [];
     for (joint in flat.joints) joints.set(joint.id,true);
     for (coordinate in state.record().jointCoordinates) if (joints.exists(coordinate.joint)) execution.setJoint(coordinate.joint,coordinate.value);

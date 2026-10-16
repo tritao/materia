@@ -23,8 +23,8 @@ class CabinetBackplateLayout {
     var slot=index(id);
     return AssemblyFrames.translation(-450+(slot%3)*150,150+Std.int(slot/3)*150,CabinetPlacementCell.TABLE_Z+PartTray.SEAT_Z+CONTACT_GAP_MM);
   }
-  public function presenterOrigin(slot:Int):AssemblyFrame {
-    if (slot<0 || slot>=12) throw "Backplate screw presenter slot is outside its twelve-part kit";
+  public function presenterOrigin(slot:Int,capacity:Int=12):AssemblyFrame {
+    if ((capacity!=12 && capacity!=20) || slot<0 || slot>=capacity) throw "Screw presenter slot is outside its declared cabinet kit";
     return AssemblyFrames.translation(230+(slot%4)*80,-540+Std.int(slot/4)*80,CabinetPlacementCell.TABLE_Z);
   }
   /** The flange and upper housing have different widths. Select a closing

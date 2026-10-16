@@ -187,6 +187,36 @@ present (30.28 s). The development
 whole-backplate entry now calls the same harness stage after its actual twelve
 fastenings. That extended continuous run still needs final qualification.
 
+Closure preparation is available through `CabinetClosureCell.scene()`. It
+contains all 57 product occurrences and twenty independent presented screw jobs,
+using the same CAD fastening discovery and shared packet builder as the smaller
+cells. The purchased shell retains its plate supports and cover bosses; the
+backplate starts on the original fixture, the cover stays in its kit, and the
+five loose modules and eight harnesses remain uninstalled. Staging can now free
+a populated root while retaining its fixed children, so the prepared controller
+and supports follow the plate. The 0.02 mm fixture gap remains a conservative
+planning assumption. `cabinet-closure-scene` passes serialization, retained
+subtrees, initial arm clearance and IK/independent FK for all eight actual closure
+approaches in 22.48 s; this is preparation, not closure execution.
+
+The cover bosses now use the same M3 support implementation with a 118 mm body,
+a through bore and only their top 10 mm declared threaded. All twenty product
+fasteners discover their intended support with 9 mm engagement; the
+`cabinet-closure-design` gate passes in 1.60 s. These dimensions and the reference
+torque/angle programs remain concept inputs, not supplier joint qualification.
+
+`CabinetToolSet.cabinetTools()` adds a fourth interchangeable tool: a reference
+four-cup lifter. Its 310 by 270 mm spreader has a central standoff and a 230 mm
+contact depth, placing four 20 mm cups at the plate perimeter (±145, ±125 mm)
+while leaving the modules and cable lanes clear. It reuses the generic suction
+cups, valve, pressure sensor and typed changer vacuum/control services. The
+actual dock transfer and calibrated full-arm panel approach, including all eight
+installed harness envelopes, pass in 55.33 s.
+Vacuum seal, effective areas, payload and moment ratings need hardware data;
+there is no retention-physics qualification. Populated-plate capture/transfer,
+phase-specific fastening, native fixture pose following, cover placement and
+closure recipe execution still need their adapters before the full scene can run.
+
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in
 source joint coordinates before the same edge is played; a changed scene

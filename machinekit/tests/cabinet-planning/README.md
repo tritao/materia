@@ -141,3 +141,21 @@ geometry invalidates robot-path certificates. The route-envelope installation
 is an operator process transition, not a rigid robot carrying path or flexible
 cable simulation. The development `--backplate-run` now calls this same stage
 after actual module fastening; the extended continuous run remains unqualified.
+
+`cabinet-closure-design` discovers every one of the twenty product fasteners
+from the actual CAD, with exactly one intended support and 9 mm engagement
+(1.60 s). It checks the 118 mm cover bosses keep a full through bore but declare
+only their top 10 mm threaded. These remain reference joint assumptions.
+
+`cabinet-closure-scene` checks the prepared whole-cabinet source: 57 product
+occurrences, twenty separate presented screw packets, independent cover/module/
+harness kits, retained plate support/controller subtree, initial arm CAD
+clearance, scene serialization and all eight closure approaches with separate
+source FK (22.48 s). This source is not a completed or continuously executed
+cabinet. Phase selection and the closure execution adapters remain open.
+
+`cabinet-lifter` checks the fourth actual changer tool, its four cup datums,
+typed vacuum/control path and derived pressure feedback, certified dock transfer
+and actual full-arm approach with all eight installed harness envelopes (55.33 s). The spreader uses a central standoff to
+clear the forearm. Effective seal areas, moment/payload ratings and retention
+physics are not qualified; populated-plate capture/transfer remains open.

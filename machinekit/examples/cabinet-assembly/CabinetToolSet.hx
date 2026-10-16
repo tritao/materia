@@ -40,8 +40,8 @@ class CabinetToolSet implements ArmTool {
   var fitted:Null<EndEffector>;
   final available:Array<String>;
   public function new(selected:String,?available:Array<String>) {
-    if (selected!="gripper" && selected!="driver" && selected!="master" && selected!="terminals") throw "Unknown cabinet changer tool";
-    this.selected=selected;this.available=available==null ? (selected=="terminals" ? backplateTools() : ["gripper","driver"]) : available.copy();
+    if (selected!="gripper" && selected!="driver" && selected!="master" && selected!="terminals" && selected!="lifter") throw "Unknown cabinet changer tool";
+    this.selected=selected;this.available=available==null ? (selected=="lifter" ? cabinetTools() : selected=="terminals" ? backplateTools() : ["gripper","driver"]) : available.copy();
   }
   public function build(flange:RobotFlange):EndEffector {
     var design=reference(flange,available);set=design;
@@ -81,6 +81,7 @@ class CabinetToolSet implements ArmTool {
     return result;
   }
   public static function backplateTools():Array<String> return ["gripper","terminals","driver"];
+  public static function cabinetTools():Array<String> return ["gripper","terminals","driver","lifter"];
   public static function gripperTool(id:String):ArmGripperTool return switch id {
     case "gripper":new ArmGripperTool(32,70,40,16);
     case "terminals":new ArmGripperTool(25,20,40,8);
@@ -92,6 +93,7 @@ class CabinetToolSet implements ArmTool {
       case "gripper":gripperTool(id).build(flange);
       case "terminals":gripperTool(id).build(flange);
       case "driver":new ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(SocketHeadCapScrew.metric("M3",12),45,4,0.03)).build(flange);
+      case "lifter":new CabinetLifterTool().build(flange);
       case _:throw "Unknown cabinet changer payload";
     };
     var result=new EndEffector();
@@ -119,6 +121,8 @@ class CabinetToolSet implements ArmTool {
     case ["driver","power"]:"powerOut";
     case ["driver","control"]:"driverControlOut";
     case ["driver","vacuum"]:"vacuumOut";
+    case ["lifter","vacuum"]:"vacuumOut";
+    case ["lifter","vacuumEnable"]:"vacuumEnableOut";
     case _:throw 'Unknown cabinet tool service $tool/$port';
   };
   public static function services():Array<{name:String,kind:PortKind,iface:PortInterface}> return [
@@ -126,6 +130,7 @@ class CabinetToolSet implements ArmTool {
     {name:"driverControl",kind:Signal,iface:machinekit.screwdriving.ScrewdrivingInterfaces.tool()},
     {name:"vacuum",kind:Vacuum,iface:machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()},
     {name:"open",kind:Signal,iface:Plug("24V-input",2)},
-    {name:"close",kind:Signal,iface:Plug("24V-input",2)}
+    {name:"close",kind:Signal,iface:Plug("24V-input",2)},
+    {name:"vacuumEnable",kind:Signal,iface:Plug("digital-valve",2)}
   ];
 }

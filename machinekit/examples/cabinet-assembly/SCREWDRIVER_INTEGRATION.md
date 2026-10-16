@@ -10,6 +10,22 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Whole-product closure inputs now reuse the shared CAD discovery and packet
+builder for twenty actual screws, including four plate and four cover jobs.
+Cover bosses expose their top 10 mm as M3 thread while retaining their 118 mm
+through-bored geometry; all product fasteners find their intended support with
+9 mm engagement (1.60 s). The whole source retains the fitted controller/support
+subtree on a separately staged plate, keeps cover/modules/harnesses in their kits,
+and passes initial arm clearance plus eight closure approaches/independent FK
+(22.48 s). The existing twelve-job backplate source still passes (13.47 s).
+A fourth, four-cup lifter uses the existing typed vacuum controls and pressure
+feedback. Its actual CAD dock transfer and panel approach, including the installed harness
+set, pass (55.33 s), after
+moving the dock and adding a standoff to clear the real forearm. This is tool
+preparation, not populated-panel retention or closure completion. Phase-scoped
+runner execution and moving native fixture/retained-body poses remain open
+cabinet adapters; shared screwdriver runner/model ownership is unchanged.
+
 Harness planning now provides eight distinct sockets/routes with retained
 backplate attachments and shared-clock operator installation. The route/access
 query uses actual CAD, checks all installed harnesses and keeps every segment

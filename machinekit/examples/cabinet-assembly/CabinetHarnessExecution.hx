@@ -1,7 +1,5 @@
 import CabinetHarnessPlan.CabinetHarnessObservation;
 import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Clocked operator process, sharing the live cell, attachment graph and recipe.
  * Route envelopes are process state: this transition is not a rigid robot path
@@ -17,7 +15,7 @@ class CabinetHarnessExecution {
     this.owner=owner;this.recipe=recipe;plan=new CabinetHarnessPlan(product);
     for (i in 0...product.connections.length) {
       var c=product.connections[i];
-      var pose=new Transform3(new Vec3(2+(i%4)*0.45,-1.2-Std.int(i/4)*0.4,0.2),Quat.identity());
+      var pose=CabinetToolExchange.metric(plan.kitFrame(i));
       kitPoses.set(c.id,pose);
       owner.addProcessPart({id:"work/"+c.harness,hulls:plan.solids(c.id),pose:pose});
     }

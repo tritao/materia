@@ -32,6 +32,10 @@ class CabinetHarnessPlan {
   public function referenceKit(id:String):CabinetHarnessObservation {
     var c=connection(id);return {harness:c.harness,present:true,from:c.from,to:c.to};
   }
+  public function kitFrame(slot:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
+    if (slot<0 || slot>=product.connections.length) throw "Harness kit slot is outside the product connection set";
+    return materia.assembly.AssemblyFrames.translation((2+(slot%4)*0.45)*1000,(-1.2-Std.int(slot/4)*0.4)*1000,200);
+  }
   public function target(backplate:Transform3):Transform3
     return backplate.compose(CabinetToolExchange.metric(product.member("backplate").target).inverse());
   public function solids(id:String):Array<Array<Float>> {

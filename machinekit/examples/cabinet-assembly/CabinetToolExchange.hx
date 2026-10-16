@@ -72,9 +72,11 @@ class CabinetToolExchange {
     for (id in selected) if (id!="driver") {
       var gripper=CabinetToolSet.tool(new machinekit.robotics.RobotFlange(50),id);
       var tooling=new machinekit.assembly.MachineAssembly();tooling.include(id,gripper);
-      tooling.addComponent("air",new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),AssemblyFrames.translation(1000,0,0));
-      var inlet=gripper.port("air1");tooling.connectPorts("gripper-air","air","air",id+"/"+inlet.instanceId,inlet.portName);
-      for (name in gripper.portNames()) if (name!="air1") {
+      if (id!="lifter") {
+        tooling.addComponent("air",new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),AssemblyFrames.translation(1000,0,0));
+        var inlet=gripper.port("air1");tooling.connectPorts("gripper-air","air","air",id+"/"+inlet.instanceId,inlet.portName);
+      }
+      for (name in gripper.portNames()) if (id=="lifter" || name!="air1") {
         var port=gripper.port(name);tooling.exposePort(name,id+"/"+port.instanceId,port.portName);
       }
       var gripScene=machinekit.assembly.AssemblyPreview.scene(tooling,"cabinet-parked-"+id);
@@ -100,7 +102,7 @@ class CabinetToolExchange {
     for (part in assets.main) known.set(part.id,true);
     for (id in assets.available) {
       var tool=toolData(id);roots.set(id,tool.root);groups.set(id,tool.parts);
-      if (tool.definition!=null) toolStates.set(id,new AssemblyState(tool.definition,tool.rest));
+      if (tool.definition!=null && id!="lifter") toolStates.set(id,new AssemblyState(tool.definition,tool.rest));
     }
     for (step in assets.scene.missions[0].steps) {
       var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
@@ -123,6 +125,7 @@ class CabinetToolExchange {
     docks.set("gripper",new Transform3(new Vec3(0.4,-0.15,0.5),new Quat(1,0,0,0)));
     docks.set("driver",new Transform3(new Vec3(0.3,0.15,0.55),new Quat(1,0,0,0)));
     docks.set("terminals",new Transform3(new Vec3(-0.55,0.15,0.6),new Quat(1,0,0,0)));
+    docks.set("lifter",new Transform3(new Vec3(0.05,0.45,0.6),new Quat(1,0,0,0)));
     var dock=new CabinetToolDock(),facet=machinekit.component.CollisionHullFacet.of(dock);
     if (facet==null) throw "Dock lost its authored CAD solids";
     collar=[for (piece in facet.hulls) [for (v in piece) v*0.001]];
