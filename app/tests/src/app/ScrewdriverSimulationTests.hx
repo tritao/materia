@@ -1,5 +1,8 @@
 package app;
 
+import app.SimulationAssemblyParts.ArticulatedPartCarrier;
+import app.SimulationAssemblyParts.RigidObjectCarrier;
+
 import haxe.Int64;
 import robotkit.runtime.*;
 import robotkit.model.*;
@@ -183,8 +186,9 @@ class ScrewdriverSimulationTests {
         model.turningInertia(spindle),model.turningInertia(feed));
       var head = new SimPose(0.02,0,0.1,0,0,0,1);
       var body = new SimPose(0.02,0,0.101,0,0,0,1);
-      var fixture = new SimulationAssemblyPart("work-fixture",harness.simulation,[0.0,0.0,0.0],[],
-        {id:"work-fixture",robotIndex:0,linkIndex:4,offset:materia.assembly.AssemblyFrames.identity(),center:[0.0,0.0,0.0]},null);
+      var fixture = new SimulationAssemblyPart("work-fixture",[0.0,0.0,0.0],
+        new ArticulatedPartCarrier(harness.simulation,
+          {id:"work-fixture",robotIndex:0,linkIndex:4,offset:materia.assembly.AssemblyFrames.identity(),center:[0.0,0.0,0.0]},[]));
       observer.configure(1,{program:new TighteningProgram(program().settings,headSeat),joint:joint(),screw:screw,hand:1,
         fixture:fixture,
         connection:{fastening:"transport-probe",member:"work-fixture",face:"bore"},
@@ -258,14 +262,16 @@ class ScrewdriverSimulationTests {
         var wrong:ScrewdriverSetup = {program:qualified.program,joint:qualified.joint,screw:other,hand:1,
           fixture:fixture,connection:identity,retightening:true,work:qualified.work};
         refuses(() -> {var contact = observer.configure(2,wrong);});
-        var wrongFixture = new SimulationAssemblyPart("different-fixture",harness.simulation,[0.0,0.0,0.0],[],null,freeFixture);
+        var wrongFixture = new SimulationAssemblyPart("different-fixture",[0.0,0.0,0.0],
+        new RigidObjectCarrier(harness.simulation,freeFixture,[0.0,0.0,0.0],[]));
         var misplaced:ScrewdriverSetup = {program:qualified.program,joint:qualified.joint,screw:screw,hand:1,
           fixture:wrongFixture,connection:identity,retightening:true,work:qualified.work};
         refuses(() -> {var contact = observer.configure(2,misplaced);});
         // CAD members can share a native rigid parent. That parent alone does
         // not identify the member on which this particular joint was released.
-        var alias = new SimulationAssemblyPart("another-member",harness.simulation,[0.0,0.0,0.0],[],
-          {id:"another-member",robotIndex:0,linkIndex:4,offset:materia.assembly.AssemblyFrames.identity(),center:[0.0,0.0,0.0]},null);
+        var alias = new SimulationAssemblyPart("another-member",[0.0,0.0,0.0],
+        new ArticulatedPartCarrier(harness.simulation,
+          {id:"another-member",robotIndex:0,linkIndex:4,offset:materia.assembly.AssemblyFrames.identity(),center:[0.0,0.0,0.0]},[]));
         var aliased:ScrewdriverSetup = {program:qualified.program,joint:qualified.joint,screw:screw,hand:1,
           fixture:alias,connection:identity,retightening:true,work:qualified.work};
         if (!alias.carries(screw)) throw "Alias probe must share the actual native parent";
@@ -326,7 +332,8 @@ class ScrewdriverSimulationTests {
       var moved = harness.simulation.objectPose(screw);
       check(Math.abs(moved.y-released.y-0.01) < 0.0001 && Math.abs(moved.z-released.z) < 0.0001,
         "The seated screw follows its moving fixture independently of the withdrawn bit");
-      var member = new SimulationAssemblyPart("free-fixture",harness.simulation,[0.0,0.0,0.0],[],null,freeFixture);
+      var member = new SimulationAssemblyPart("free-fixture",[0.0,0.0,0.0],
+        new RigidObjectCarrier(harness.simulation,freeFixture,[0.0,0.0,0.0],[]));
       harness.simulation.releaseObject(screw);
       member.retain(screw,moved);
       freeFixture.drive(new SimPose(0.02,0.02,0.1));
