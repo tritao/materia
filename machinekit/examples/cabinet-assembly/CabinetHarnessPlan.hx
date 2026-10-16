@@ -1,0 +1,100 @@
+import CabinetProduct.CabinetConnection;
+import CabinetToolExchange.CabinetExchangePart;
+import machinekit.component.CollisionHullFacet;
+import collisionkit.native.NativeCollisionWorld;
+import collisionkit.CollisionPose;
+import collisionkit.CollisionMargins;
+import collisionkit.CollisionPairRule;
+import collisionkit.CollisionPairStatus;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Quat;
+
+typedef CabinetHarnessObservation = {
+  harness:String,present:Bool,from:{part:String,connector:String},to:{part:String,connector:String}
+};
+typedef CabinetHarnessQualification = {positionErrorM:Float,angleErrorRad:Float,seconds:Float};
+
+/** Operator route/plug process at planning fidelity. Checks actual CAD route
+ * pieces and endpoint access; does not certify flexible routing motion, latch
+ * forces or electrical continuity. Only each endpoint's own socket contact is
+ * allowed; every other route-piece/environment pair remains checked.
+ */
+class CabinetHarnessPlan {
+  public final product:CabinetProduct;
+  public function new(product:CabinetProduct) this.product=product;
+  public function connection(id:String):CabinetConnection {
+    for (value in product.connections) if (value.id==id) return {id:value.id,harness:value.harness,
+      from:{part:value.from.part,connector:value.from.connector},to:{part:value.to.part,connector:value.to.connector}};
+    throw "Unknown cabinet connection";
+  }
+  public function observation(id:String):CabinetHarnessObservation {
+    var c=connection(id);return {harness:c.harness,present:true,from:c.from,to:c.to};
+  }
+  public function target(backplate:Transform3):Transform3
+    return backplate.compose(new Transform3(new Vec3(0,0,-0.012),Quat.identity()));
+  public function solids(id:String):Array<Array<Float>> {
+    var facet=CollisionHullFacet.of(product.member(connection(id).harness).component);
+    if (facet==null) throw "Harness lost its authored route solids";
+    return [for (hull in facet.hulls) [for (value in hull) value*0.001]];
+  }
+  public function qualify(id:String,pose:Transform3,parts:Array<CabinetExchangePart>,observation:CabinetHarnessObservation):CabinetHarnessQualification {
+    var c=connection(id);
+    if (observation==null || !observation.present || observation.harness!=c.harness || observation.from==null || observation.to==null ||
+      observation.from.part!=c.from.part || observation.from.connector!=c.from.connector ||
+      observation.to.part!=c.to.part || observation.to.connector!=c.to.connector) throw "Missing harness or wrong endpoint identity";
+    var component=product.member(c.harness).component,position=0.0,angle=0.0;
+    var endpoints:Array<{part:String,pose:Transform3}> = [];
+    for (end in ["from","to"]) {
+      var expected=end=="from" ? c.from : c.to;
+      var matched=[for (part in parts) if (part.id=="work/"+expected.part) part];
+      if (matched.length!=1) throw "Harness endpoint module is missing or ambiguous";
+      var actual=pose.compose(CabinetToolExchange.metric(component.connector(end).frame));
+      var destination=matched[0].pose.compose(CabinetToolExchange.metric(product.member(expected.part).component.connector(expected.connector).frame));
+      position=Math.max(position,actual.translation.sub(destination.translation).norm());
+      angle=Math.max(angle,actual.rotation.angularDistance(destination.rotation));
+      endpoints.push({part:matched[0].id,pose:actual});
+    }
+    if (!Math.isFinite(position) || !Math.isFinite(angle) || position>0.0005 || angle>0.02) throw "Harness endpoint poses exceed the reference mating tolerance";
+    var world=new NativeCollisionWorld(),objects:Map<Int,String> = [];
+    try {
+      var environment:Map<String,Array<Int>> = [];
+      for (part in parts) if (part.id!="work/"+c.harness) {
+        if (environment.exists(part.id)) throw "Harness clearance needs distinct scene members";
+        var body=world.addBody(0);world.setBodyStatic(body,true);world.setBodyPose(body,collisionPose(part.pose));
+        var shapes=[];
+        for (hull in part.hulls) {var object=world.add(body,CollisionPose.identity(),Convex(hull));shapes.push(object);objects.set(object,part.id);}
+        environment.set(part.id,shapes);
+      }
+      var cableBody=world.addBody(0);world.setBodyPose(cableBody,collisionPose(pose));
+      var pieces=solids(id);
+      for (i in 0...pieces.length) {
+        var shape=world.add(cableBody,CollisionPose.identity(),Convex(pieces[i]));objects.set(shape,"route/"+id+"/"+i);
+        var mate=i==0 ? endpoints[0].part : i==pieces.length-1 ? endpoints[1].part : null;
+        if (mate!=null) for (object in environment.get(mate))
+          world.setObjectRule(shape,object,Allow,ProcessContact);
+      }
+      // Reference operator plug-access envelope: a 6 mm diameter approach,
+      // 15 mm above each socket. This is not robot/tool reach qualification.
+      for (end in endpoints) {
+        var body=world.addBody(0),approach=end.pose.compose(new Transform3(new Vec3(0,0.0105,0),Quat.identity()));
+        world.setBodyPose(body,collisionPose(approach));
+        var shape=world.add(body,CollisionPose.identity(),Box(0.003,0.0075,0.003));objects.set(shape,"access/"+end.part);
+        // The candidate's own cable occupies this access envelope during plug
+        // insertion; all installed cables and other objects remain checked.
+        world.setBodyRule(body,cableBody,Allow,ProcessContact);
+      }
+      var violation=world.violation(CollisionMargins.uniform(0.001));
+      if (violation!=null) throw 'Harness $id blocked: ${objects.get(violation.a)} / ${objects.get(violation.b)}';
+      world.dispose();
+    } catch (error:Dynamic) {world.dispose();throw error;}
+    var cable:CabinetParts.CabinetHarness=cast component,length=0.0;
+    for (i in 1...cable.points.length) {
+      var a=cable.points[i-1],b=cable.points[i];length+=Math.sqrt(Math.pow(b.x-a.x,2)+Math.pow(b.y-a.y,2)+Math.pow(b.z-a.z,2))*0.001;
+    }
+    // Reference operator handling and two plug checks, not measured cycle data.
+    return {positionErrorM:position,angleErrorRad:angle,seconds:4+length/0.05};
+  }
+  static function collisionPose(p:Transform3):CollisionPose
+    return new CollisionPose(p.translation.x,p.translation.y,p.translation.z,p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w);
+}

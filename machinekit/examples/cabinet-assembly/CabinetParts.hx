@@ -77,7 +77,18 @@ class CabinetHarness extends MachineComponent {
 	public final points:Array<{x:Float, y:Float, z:Float}>;
 	public function new(id:String, points:Array<{x:Float, y:Float, z:Float}>) {
 		super("CUSTOM-HARNESS-" + id.toUpperCase(), "Pre-made harness " + id, "plastic", true);
-		this.points = points;
+		if (points==null || points.length<2) throw "Harness needs a route with two endpoints";
+		this.points = [for (point in points) {x:point.x,y:point.y,z:point.z}];
+		var boxes:Array<Array<Float>> = [];
+		for (i in 1...points.length) {
+			var a=points[i-1],b=points[i];
+			for (value in [a.x,a.y,a.z,b.x,b.y,b.z]) if (!Math.isFinite(value)) throw "Harness route must be finite";
+			var axes=0;for (distance in [b.x-a.x,b.y-a.y,b.z-a.z]) if (Math.abs(distance)>1e-9) axes++;
+			if (axes>1) throw "Reference harness envelopes need orthogonal route segments";
+			boxes.push([Math.min(a.x,b.x)-1.5,Math.min(a.y,b.y)-1.5,Math.min(a.z,b.z)-1.5,
+				Math.max(a.x,b.x)+1.5,Math.max(a.y,b.y)+1.5,Math.max(a.z,b.z)+1.5]);
+		}
+		addFacet(CollisionHullFacet.fromBoxes(boxes));
 		addConnector("mount", Mount, Solids.axial(0, 0, 0));
 		addConnector("grasp", Face, Solids.axial(points[0].x, points[0].y, points[0].z));
 		for (i in [0, points.length - 1]) {

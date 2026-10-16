@@ -155,6 +155,16 @@ modules, twelve accepted screw attachments and corresponding planning recipe ope
 modeled seconds. The first complete run took 906.06 s wall / peak 3.4 GiB.
 That runtime does not qualify it as the requested normal workspace gate.
 
+Harness route preflight now uses eight distinct physical socket pairs and
+separate authored 3 mm route-envelope segments, with 4.5 mm routing layers.
+`cabinet-harness-plans` checks every route against module/support CAD and all
+other installed harnesses, plus reference 6 mm plug-access envelopes along the
+CAD mating axis. Only each route's endpoint segment may contact its named
+socket module. A 1 mm clearance and enclosure/cover bounds are reference
+assumptions; they do not qualify a real cable, plug or electrical connection.
+Nominal and wrong/missing/displaced/obstructed cases pass in 1.66 s. Timed
+operator execution and continuous recipe integration are the next harness work.
+
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in
 source joint coordinates before the same edge is played; a changed scene

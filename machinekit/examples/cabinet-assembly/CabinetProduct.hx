@@ -31,6 +31,7 @@ class CabinetProduct {
 	public final plate:CabinetParts;
 	public final enclosure:CabinetParts;
 	public final cover:CabinetParts;
+	final connectorCounts:Map<String,Int> = [];
 	final screw = SocketHeadCapScrew.metric("M3", 12);
 	final mountHoles:Array<{x:Float, y:Float}> = [{x: -160, y: -140}, {x: 160, y: -140}, {x: -160, y: 140}, {x: 160, y: 140}];
 
@@ -96,13 +97,19 @@ class CabinetProduct {
 		var a = member(from), b = member(to);
 		var ac:CabinetParts = cast a.component, bc:CabinetParts = cast b.component;
 		var index = connections.length;
-		var ax = a.target.x + (index % 3 - 1) * 8, bx = b.target.x + (index % 3 - 1) * 8;
+		function terminal(part:String, component:CabinetParts):Float {
+			var count=connectorCounts.exists(part) ? connectorCounts.get(part) : 0;
+			connectorCounts.set(part,count+1);
+			return -(component.width-22)/2+10+count*8;
+		}
+		var ax=a.target.x+terminal(from,ac),bx=b.target.x+terminal(to,bc);
+		var level=78.0+index*4.5;
 		var ay = a.target.y + (ac.depth - 8) / 2, by = b.target.y + (bc.depth - 8) / 2;
 		var az = a.target.z + ac.height, bz = b.target.z + bc.height;
 		ac.target(id, ax - a.target.x, ay - a.target.y, ac.height);
 		bc.target(id, bx - b.target.x, by - b.target.y, bc.height);
-		var route = [{x: ax, y: ay, z: az}, {x: ax, y: ay, z: 90.0}, {x: ax, y: lane, z: 90.0},
-			{x: bx, y: lane, z: 90.0}, {x: bx, y: by, z: 90.0}, {x: bx, y: by, z: bz}];
+		var route = [{x: ax, y: ay, z: az}, {x: ax, y: ay, z: level}, {x: ax, y: lane, z: level},
+			{x: bx, y: lane, z: level}, {x: bx, y: by, z: level}, {x: bx, y: by, z: bz}];
 		add('harness-$id', new CabinetHarness(id, route), 0, 0, 0, "", "");
 		connections.push({id: id, harness: 'harness-$id', from: {part: from, connector: id}, to: {part: to, connector: id}});
 	}
