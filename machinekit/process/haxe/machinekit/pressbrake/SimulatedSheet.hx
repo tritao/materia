@@ -191,6 +191,10 @@ class SimulatedSheet {
 		var evaluation = sheet.evaluate(state);
 		var geometry = SheetBodyGeometry.atState(sheet, state, maximumError, activeBend, activeMaximumAngle);
 		var rootFrame = transform(geometry[0].frame(evaluation));
+		// Free stroke patches must be born beside the measured root, not fly from
+		// its source-table frame when the carrier interpolates their first tick.
+		// Rigid children keep creation frames because fixed joints derive their rest offsets there.
+		var creationRoot = rigid ? reference : observed(root);
 		// During clamp handoff the tool can still be sealed to any wall. Only
 		// repartition bend strips until that seal has been released.
 		var retained:Map<Int, SheetBody> = [];
@@ -208,7 +212,7 @@ class SimulatedSheet {
 			for (i in 1...geometry.length) {
 				var part = geometry[i], local = rootFrame.inverse().compose(transform(part.frame(evaluation)));
 				var body = retained.get(part.wall);
-				if (body == null) body = new SheetBody(part, createBody(part, reference.compose(local)));
+				if (body == null) body = new SheetBody(part, createBody(part, creationRoot.compose(local)));
 				bodies.push(body);
 				if (rigid) joints.push(session.createFixedJoint(root, body.object));
 			}

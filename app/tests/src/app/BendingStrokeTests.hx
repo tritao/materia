@@ -122,7 +122,54 @@ class BendingStrokeTests {
     catch (error:SheetDiagnosis) { if (error.code != "press.sheet-registration") throw error; rejected = true; }
     if (!rejected || session.objectCarrier(displaced.root).rawValue() != 0)
       throw "Misregistered stock must fail without snapping to the press or transferring ownership";
-    displaced.dispose(); stock.dispose(); session.dispose(); world.dispose(); scene.dispose();
+    displaced.dispose(); stock.dispose();
+    // A picked blank reaches the press far from its creation frame. Repartitioned
+    // bend patches must start there, without a one-tick flight from the source table.
+    var destination = new Transform3(new Vec3(1, 1, 0.5),
+      Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.4));
+    var origin = new Transform3(new Vec3(-1, -1, 0.5), Quat.identity());
+    var moved = SimulatedSheet.atContact(session, source, source.flat(),
+      bend.id, tooling, station, orientation, origin, 7850);
+    var flat = source.evaluate(source.flat());
+    var pressContact = PressSheetPose.manufactured(source, source.flat(), bend.id, tooling, station, orientation);
+    var rootTarget = destination.compose(transform(pressContact.placement))
+      .compose(transform(moved.physicalParts()[0].geometry.frame(flat)));
+    var binding = PressCarrier.ofObject(session, carrier);
+    binding.hold(moved.root, binding.pose().inverse().compose(rootTarget));
+    session.step();
+    moved.beginStroke(bend.id, tooling, station, orientation, destination, binding);
+    var patches = 0;
+    for (part in moved.physicalParts()) if (part.geometry.bend != 0) {
+      var expected = destination.compose(transform(pressContact.placement))
+        .compose(transform(part.geometry.frame(flat)));
+      var measured = session.objectPose(part.object);
+      near(new Vec3(measured.x, measured.y, measured.z).sub(expected.translation).norm(), 0, 0.00005,
+        "New bend patches must be created at the measured stock placement before physics");
+      near(new Quat(measured.qx, measured.qy, measured.qz, measured.qw).angularDistance(expected.rotation),
+        0, 0.0001, "New bend patches must retain the moved stock rotation");
+      patches++;
+    }
+    if (patches == 0) throw "Moved-stock regression needs newly partitioned bend patches";
+    session.step();
+    near(moved.measuredAngle(bend.id), 0, Math.PI / 1800,
+      "Starting a moved blank must retain its flat material state");
+    moved.release(); session.step();
+    for (part in moved.physicalParts()) {
+      var expected = destination.compose(transform(pressContact.placement))
+        .compose(transform(part.geometry.frame(flat)));
+      var measured = session.objectPose(part.object);
+      near(new Vec3(measured.x, measured.y, measured.z).sub(expected.translation).norm(), 0, 0.00005,
+        "Releasing moved stock must preserve its rigid child offsets");
+    }
+    session.reset(); moved.reset();
+    for (part in moved.physicalParts()) {
+      var expected = origin.compose(transform(pressContact.placement))
+        .compose(transform(part.geometry.frame(flat)));
+      var measured = session.objectPose(part.object);
+      near(new Vec3(measured.x, measured.y, measured.z).sub(expected.translation).norm(), 0, 0.00005,
+        "Resetting moved stock must restore its original creation placement");
+    }
+    moved.dispose(); session.dispose(); world.dispose(); scene.dispose();
     Sys.println('Physical sheet stroke ownership and shared follow target passed: $worst m');
   }
   static function feedback(ram:Float, decompressed:Bool):PressBrakeFeedback
