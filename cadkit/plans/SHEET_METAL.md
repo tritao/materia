@@ -4732,3 +4732,27 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   Real-time preview and all later plan stages remain open. Evidence:
   `ram-braking-verification.json`, `ram-facts-tests.log`,
   `press-ram-assembly-facts.json`.
+
+- SM14 complete carried-sheet clearance (2026-10-16): handling pose selection now
+  checks the supplied complete folded stock against cell fixtures, as well as the
+  mounted arm/tool. The stock's reference is attached at each converged IK branch;
+  fixture-held stock retains the existing released-tool semantics. The new carried
+  clearance mode binds every stock piece to the tool carrier with no inherited
+  structural overlap exemptions and preserves the typed cup margin and normal
+  5 mm air margins. It supports continuous joint-line and compiled-motion checking.
+  Ten focused native assertions pass: clear endpoints with a non-root wall collision
+  between them are rejected; the same path certifies without the obstacle; checking
+  only the root misses it; pose selection rejects reachable tool targets with a
+  sheet/fixture overlap; and an empty material decomposition is refused.
+  Fresh P1 and P3 generation pass with byte-identical mission records to their
+  previous programs. The regenerated P1 complete physical replay passes unchanged:
+  61.92 simulated seconds, 90.014352 degrees, 0.215830 mm follow, zero unintended
+  robot contacts, 23.58965 percent joint margin and 2.11654 percent timing error.
+  Its 1194 carried-material contact samples remain separately reported, not proved
+  harmless by the robot-contact count. A current P3 physical replay is running.
+  No P2/P4 hold is enabled: stopping/contact/constraint bounds, actual ram/backgauge
+  state and intended material/tool contact policy still need the extraction proof.
+  The continuous cell batch, real-time preview and later milestones remain open.
+  Evidence: `carried-clearance-verification.json`, `carried-clearance-tests.log`,
+  `carried-endpoints-p1-tests.log`, `carried-endpoints-p3-tests.log`,
+  `carried-endpoints-p1-physical-tests.log`.

@@ -50,13 +50,15 @@ class BendingHandlingReach {
 		var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
 		var actual = evaluation == null ? sheet.evaluate(sheet.flat()) : evaluation;
 		var stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
-		return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound);
+		return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound, null, true);
 	}
 
 	/** A fixture-held sheet stays fixed while the released tool approaches a different material face. */
 	public static function solveFixed(arm:Manipulator, reference:Array<Float>, target:Transform3, rootFromPress:Transform3,
-			press:Array<PressCollisionBody>, stock:Array<PressCollisionBody>, fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String):Array<Float> {
-		var clearance = new BendingReachClearance(arm, reference, rootFromPress, press, stock, fixtures, supportContact);
+			press:Array<PressCollisionBody>, stock:Array<PressCollisionBody>, fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String, stockCarried:Bool = false):Array<Float> {
+		if (stockCarried && supportContact != null) throw "Carried stock needs its own checked material contact policy";
+		var clearance:Null<BendingReachClearance> = stockCarried ? null
+			: new BendingReachClearance(arm, reference, rootFromPress, press, stock, fixtures, supportContact);
 		var starts = [reference.copy()], reasons:Array<String> = [];
 		var lifts = BendingRobotGeometry.lifts(arm);
 		var inverse = motionkit.robot.BranchIk.of(arm, new motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
@@ -75,14 +77,21 @@ class BendingHandlingReach {
 				if (preferUnwound || BendingRobotGripCheck.marginFailure(arm, result.q) != null)
 					q = BendingRobotGeometry.leastWound(arm, lifts, result.q);
 				if (q == null) { if (reasons.indexOf("No bounded joint lift has the required margin") < 0) reasons.push("No bounded joint lift has the required margin"); continue; }
+				if (stockCarried) {
+					if (clearance != null) { clearance.dispose(); clearance = null; }
+					// The stock was placed at this Cartesian target. Attach it at this
+					// converged branch, so other IK windings cannot move its reference.
+					clearance = BendingReachClearance.carrying(arm, q, rootFromPress, press, stock, fixtures);
+				}
+				if (clearance == null) throw "Handling reach lost its clearance world";
 				var reason = clearance.violation(q);
 				if (reason != null) { if (reasons.indexOf(reason) < 0) reasons.push(reason); continue; }
 				var cost = 0.0;
 				for (index in 0...reference.length) cost += (q[index] - reference[index]) * (q[index] - reference[index]);
 				if (cost < distance) { chosen = q.copy(); distance = cost; }
 			}
-		} catch (failure:Dynamic) { clearance.dispose(); throw failure; }
-		clearance.dispose();
+		} catch (failure:Dynamic) { if (clearance != null) clearance.dispose(); throw failure; }
+		if (clearance != null) clearance.dispose();
 		if (chosen == null) {
 			if (converged == 0) throw new SheetDiagnosis("press.handling-reach", 'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad');
 			throw new SheetDiagnosis("press.handling-reach", "No converged IK branch clears the target: " + reasons.join("; "));
