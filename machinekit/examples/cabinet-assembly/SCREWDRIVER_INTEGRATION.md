@@ -944,3 +944,30 @@ qualification or a measured full-cell speed improvement.
 The new native core/plugin bundle is isolated at
 `/media/joao/DEV/materia-builds/cabinet-assembly/jacobian-native-v1/out`.
 The original frozen NoSlip-one trial continues with its original libraries.
+
+
+### Sparse full-cell startup result
+
+A matched startup comparison uses the same `ecac9f08c` source, native bundle,
+NoSlip-one/1 ms settings and byte-identical v46 scene
+`c342f76c8cf2993bfb2d85d1b7cba8a4771937f95c822d644937fe9470b4f6aa`.
+Only the requested Jacobian representation differs. Over the common 0.05–0.28 s
+simulation interval, interpolated progress samples measure 50.75 wall seconds
+for automatic storage and 109.36 seconds for sparse storage, about 2.15 times
+slower. The older frozen trial remained active during both measurements. This
+is a startup-window result, not a whole-operation throughput claim.
+
+The sparse CPU profile attributes 53.87% to numeric matrix assembly, 29.04% to
+sparse symbolic assembly, 9.16% to residuals and 3.32% to diagonal lookup.
+Sparse storage therefore adds substantial pattern work without avoiding the
+large constraint-space matrix in this cell. It is not adopted as a cabinet
+performance fix. The automatic comparison was intentionally bounded to a
+0.25-second minimum simulation window; the sparse experiment was deliberately
+terminated after the regression was established. Neither partial run claims
+assembly acceptance. The original frozen NoSlip-one trial continues unchanged.
+
+The explicit representation option remains available for controlled diagnostics
+and other geometries, with its API and reduced retention gates already tested.
+The next solver experiment should target matrix materialization and residual
+work directly, preserve the same friction law and force limits, and qualify
+both dense and sparse Jacobians before any production adoption.
