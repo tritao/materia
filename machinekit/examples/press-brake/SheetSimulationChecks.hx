@@ -13,6 +13,7 @@ import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressStationGeometry;
 import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressSheetPose;
+import machinekit.pressbrake.planning.SheetBodyGeometry;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
@@ -32,12 +33,41 @@ class SheetSimulationChecks {
 			throw label + ": " + actual + " != " + expected;
 	}
 	public static function main():Void {
+		checkStatePatches();
 		checkSignedContactMotion();
 		var steel = exercise("A", 1.5, 7850, 400, 250, 205000);
 		var aluminium = exercise("B", 1, 2700, 228, 193, 70000);
 		checks++;
 		if (aluminium <= steel) throw "Material B must spring back further than material A";
 		trace("Sheet physical adapter checks passed (" + checks + " assertions)");
+	}
+	static function checkStatePatches():Void {
+		var sheet = SheetDemoParts.p3(), flat = sheet.flat();
+		var worstCase = SheetBodyGeometry.of(sheet), compact = SheetBodyGeometry.atState(sheet, flat);
+		checks++;
+		if (compact.length != sheet.walls().length + sheet.bends().length)
+			throw "A rectangular flat bend must remain one exact physical patch";
+		var volume = 0.0, compactVolume = 0.0;
+		for (part in worstCase) volume += part.properties.volume;
+		for (part in compact) compactVolume += part.properties.volume;
+		near(compactVolume, volume, volume * 1e-9, "Flat coalescing conserves developed volume and mass");
+		for (bend in sheet.bends()) {
+			var state = flat.copy().set(bend.id, bend.angle * 1.01);
+			var next = sheet.bends()[0].id == bend.id ? sheet.bends()[1] : sheet.bends()[0];
+			var patches = SheetBodyGeometry.atState(sheet, state, 0.05, next.id);
+			var total = 0.0, active = 0, previous = 0;
+			for (part in patches) {
+				total += part.properties.volume;
+				checks++;
+				if (part.error > 0.05) throw "Adaptive patches must retain the physical geometry tolerance";
+				part.frame(sheet.evaluate(state));
+				if (part.bend == next.id) active++;
+				if (part.bend == bend.id) previous++;
+			}
+			near(total, volume, volume * 1e-9, "Repartitioning preserves all material after signed earlier bends");
+			checks++;
+			if (active <= 1 || previous <= 1) throw "Both the earlier curve and the next stroke need resolved geometry";
+		}
 	}
 	static function checkSignedContactMotion():Void {
 		var sheet = SheetDemoParts.p3(), bends = sheet.bends();
@@ -95,6 +125,12 @@ class SheetSimulationChecks {
 		part.beginStroke(bend.id, tooling, new PressStationGeometry("v12", 400, 0, 480),
 			new BendOrientation(true, false, 0), Transform3.identity(),
 			machinekit.pressbrake.PressCarrier.ofObject(session, carrier));
+		var clampedContacts = suction.contactObjects();
+		for (i in 0...contactBodies.length) {
+			checks++;
+			if (clampedContacts[i] != contactBodies[i])
+				throw "Preparing curved patches must preserve every wall's existing suction seal";
+		}
 		for (i in 0...101) {
 			var angle = process.loadedAngle * i / 100;
 			var actual = sheet.flat().set(bend.id, angle);
@@ -127,7 +163,8 @@ class SheetSimulationChecks {
 		near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Rebuilt physical bodies carry the released angle");
 		near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");
 		// Carry stock clear of the tooling before testing free rest on the table.
-		session.stop(); session.holdObject(part.root, found.out_body, new SimPose(0.8, 0, 0.2));
+		session.stop(); machinekit.pressbrake.PressCarrier.ofObject(session, carrier).hold(part.root,
+			new Transform3(new Vec3(0.8, 0, 0.2), Quat.identity()));
 		var transferTick = session.step();
 		near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Transfer preserves the manufactured bend");
 		for (_ in 0...10) { var stationaryTick = session.step(); }
@@ -143,7 +180,8 @@ class SheetSimulationChecks {
 		near(part.wallFrame(bend.wallA).rotation.angularDistance(resting.rotation), 0, Math.PI / 1800,
 			"The resting part keeps its orientation");
 		// A completed part can transfer to a carrier with its fixed children intact.
-		session.stop(); session.holdObject(part.root, found.out_body, new SimPose(0.8, 0, 0.2));
+		session.stop(); machinekit.pressbrake.PressCarrier.ofObject(session, carrier).hold(part.root,
+			new Transform3(new Vec3(0.8, 0, 0.2), Quat.identity()));
 		var heldTick = session.step();
 		near(session.objectPose(part.root).x, 0.8, 0.00005, "Regrip carries the completed rigid tree");
 		near(session.objectPose(part.root).z, 0.6, 0.00005, "Regrip follows the carrier frame");

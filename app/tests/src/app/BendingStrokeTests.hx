@@ -48,6 +48,8 @@ class BendingStrokeTests {
     var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
     var session = new SimSession(scene, world.nativeHandle());
     var carrier = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new SimPose(0, 0, -0.1));
+    var carrierBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
+    if (carrierBody.status != 0) throw "Stroke fixture carrier has no native body";
     var stock = SimulatedSheet.atContact(session, source, source.flat(),
       bend.id, tooling, station, orientation, Transform3.identity(), 7850);
     var grip = new SheetGrip(source.walls()[0].id, new Point2(9, 9), true);
@@ -73,7 +75,7 @@ class BendingStrokeTests {
       var pose = PressSheetPose.manufactured(source, actual, bend.id, tooling, station, orientation);
       stroke.update(feedback(gap + pose.depth, false), true, true);
       var stepped = session.step();
-      if (!stroke.heldByPress() || session.objectCarrier(stock.root).rawValue() != found.out_body.rawValue())
+      if (!stroke.heldByPress() || session.objectCarrier(stock.root).rawValue() != carrierBody.out_body.rawValue())
         throw "A registered contact stroke must retain motion ownership on its press carrier";
       near(stock.measuredAngle(bend.id), angle, Math.PI / 1800, "Measured depth drives the physical bend within 0.1 degrees");
       var predicted = stroke.atRamPosition(gap + pose.depth);

@@ -10,6 +10,7 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetSolid;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.Wall;
 import cadkit.sheetmetal.WallOutline;
 
@@ -59,11 +60,28 @@ class SheetBodyGeometry {
 		if (!Math.isFinite(maximumAngle) || maximumAngle <= 0 || maximumAngle > Math.PI
 			|| !Math.isFinite(maximumError) || maximumError <= 0)
 			throw new SheetDiagnosis("press.body-resolution", "Rigid patches need an angle in (0, pi] and positive error in mm");
+		return build(sheet, maximumError, _ -> maximumAngle);
+	}
+
+	/** Exact flat strips stay whole; only the active bend reserves patches for future motion. */
+	public static function atState(sheet:Sheet, state:SheetState, maximumError:Float = 0.05,
+			activeBend:Int = 0):Array<SheetBodyGeometry> {
+		if (!Math.isFinite(maximumError) || maximumError <= 0)
+			throw new SheetDiagnosis("press.body-resolution", "Rigid patches need positive error in mm");
+		sheet.evaluate(state);
+		if (activeBend != 0) sheet.bend(activeBend);
+		return build(sheet, maximumError, id -> id == activeBend ? Math.PI : Math.abs(state.angle(id)));
+	}
+
+	static function build(sheet:Sheet, maximumError:Float, angleFor:Int->Float):Array<SheetBodyGeometry> {
 		var thickness = sheet.thickness(), result:Array<SheetBodyGeometry> = [];
 		for (wall in sheet.walls()) result.push(new SheetBodyGeometry("wall:" + wall.id, wall.id, 0,
-			wall.outline, thickness, 0, 0, maximumError, maximumAngle));
+			wall.outline, thickness, 0, 0, maximumError, Math.PI));
 		var developed = sheet.evaluate(sheet.flat());
 		for (bend in sheet.bends()) {
+			var maximumAngle = angleFor(bend.id);
+			if (!Math.isFinite(maximumAngle) || maximumAngle < 0 || maximumAngle > Math.PI)
+				throw new SheetDiagnosis("press.body-resolution", "A bend patch budget must be in [0, pi]", ["bend:" + bend.id]);
 			var length = developed.bend(bend.id).allowance;
 			var count = 1, error = patchError(length, thickness, maximumAngle, count);
 			while (error > maximumError / 2) {

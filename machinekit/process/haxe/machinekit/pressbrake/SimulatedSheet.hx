@@ -5,7 +5,6 @@ import cadkit.modeling.Location;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendOrientation;
@@ -33,6 +32,7 @@ class SimulatedSheet {
 	final sheet:Sheet;
 	final density:Float;
 	final mechanical:MaterialMechanical;
+	final maximumError:Float;
 	final bodies:Array<SheetBody> = [];
 	final joints:Array<SimFixedJoint> = [];
 	final reference:Transform3;
@@ -56,7 +56,7 @@ class SimulatedSheet {
 			density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical) {
 		if (!Math.isFinite(density) || density <= 0)
 			throw new SheetDiagnosis("press.stock-density", "Physical stock needs positive density in kg/m³");
-		this.session = session; this.sheet = sheet.copy(); this.density = density;
+		this.session = session; this.sheet = sheet.copy(); this.density = density; this.maximumError = maximumError;
 		var selected = actualMechanical == null ? sheet.material.mechanical : actualMechanical;
 		if (selected == null) throw new SheetDiagnosis("sheet.no-mechanical-data", "Physical stock needs strength and elastic modulus");
 		if (!Math.isFinite(selected.uts) || !Math.isFinite(selected.yield) || !Math.isFinite(selected.youngs)
@@ -67,8 +67,8 @@ class SimulatedSheet {
 		actual = initial.copy();
 		var evaluation = this.sheet.evaluate(actual);
 		var total = 0.0;
-		// Body frames and collision error use the same physical resolution on every rebuild.
-		var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
+		// Flat strips are exact whole regions; curved strips retain the same error budget.
+		var geometry = SheetBodyGeometry.atState(this.sheet, actual, maximumError);
 		var placements = [for (part in geometry) placement.compose(transform(part.frame(evaluation)))];
 		session.stop(); editTopology(() -> {
 			for (i in 0...geometry.length) {
@@ -119,7 +119,7 @@ class SimulatedSheet {
 		if (actual.angle(bend) != 0) throw new SheetDiagnosis("press.sheet-rebend", "A new stroke requires an unbent active strip", ["bend:" + bend]);
 		var motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
 		var first = motion.atDepth(motion.contactDepth);
-		session.stop(); disconnect();
+		session.stop(); rebuildChildren(actual, bend, false);
 		stroke = new SheetStroke(motion, pressFrame, carrier);
 		drive(first);
 	}
@@ -162,7 +162,7 @@ class SimulatedSheet {
 		var released = AirBending.releasedAngle(measuredAngle(bend.id), zone.allowance,
 			zone.allowance / Math.abs(bend.angle) - bend.radius, sheet.thickness(), mechanical);
 		var next = actual.copy().set(bend.id, released);
-		session.stop(); rebuildChildren(sheet.evaluate(next));
+		session.stop(); rebuildChildren(next);
 		session.releaseObject(root); actual = next; stroke = null;
 		return released;
 	}
@@ -172,7 +172,7 @@ class SimulatedSheet {
 		ensureLive(); session.stop(); disconnect();
 		var restored = initial.copy();
 		if (session.objectCarrier(root).rawValue() != 0) session.releaseObject(root);
-		rebuildChildren(sheet.evaluate(restored));
+		rebuildChildren(restored);
 		actual = restored; stroke = null;
 	}
 
@@ -185,17 +185,31 @@ class SimulatedSheet {
 		disposed = true;
 	}
 
-	/** Recreate every child body at its frame relative to the unchanged root, fixed to it. */
-	function rebuildChildren(evaluation:SheetEvaluation):Void {
-		var rootFrame = transform(bodies[0].geometry.frame(evaluation));
+	/** Repartition bend patches without replacing the root or changing the geometric error budget. */
+	function rebuildChildren(state:SheetState, activeBend:Int = 0, rigid:Bool = true):Void {
+		var evaluation = sheet.evaluate(state);
+		var geometry = SheetBodyGeometry.atState(sheet, state, maximumError, activeBend);
+		var rootFrame = transform(geometry[0].frame(evaluation));
+		// During clamp handoff the tool can still be sealed to any wall. Only
+		// repartition bend strips until that seal has been released.
+		var retained:Map<Int, SheetBody> = [];
+		if (activeBend != 0) for (body in bodies) if (body.geometry.wall != 0)
+			retained.set(body.geometry.wall, body);
+		disconnect();
 		editTopology(() -> {
 			for (i in 1...bodies.length) {
 				var body = bodies[i];
+				if (retained.exists(body.geometry.wall)) continue;
 				if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
 				body.remove();
-				var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
-				body.object = createBody(body.geometry, reference.compose(local));
-				joints.push(session.createFixedJoint(root, body.object));
+			}
+			bodies.resize(1);
+			for (i in 1...geometry.length) {
+				var part = geometry[i], local = rootFrame.inverse().compose(transform(part.frame(evaluation)));
+				var body = retained.get(part.wall);
+				if (body == null) body = new SheetBody(part, createBody(part, reference.compose(local)));
+				bodies.push(body);
+				if (rigid) joints.push(session.createFixedJoint(root, body.object));
 			}
 		});
 	}

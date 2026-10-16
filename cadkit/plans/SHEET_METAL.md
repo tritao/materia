@@ -3802,3 +3802,20 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   regression alternating large, tiny and zero bounds and ordinary queries. The benchmark runs,
   but small-scene timings under concurrent load do not establish a consistent speedup. Full-cell
   replay profiling and the real-time contract remain open; no playback performance is claimed.
+- SM14 physical-patch sub-step (2026-10-16): the P2 baseline represented its flat blank with
+  259 physical patches, producing 1,036 active table contacts across 164 substeps per 10 ms
+  tick. Flat bend strips now remain exact whole regions; the active strip is repartitioned
+  before bending and released curves retain the same 0.05 mm geometric error bound. The root
+  is retained throughout, and wall handles are preserved while the tool can still hold a seal
+  during clamp handoff. Mass comes from the same developed material and all 164 substeps remain.
+  The native probe now reports 69 world bodies instead of 323 and 20 initial table contacts.
+  SheetSimulationChecks passes 867 assertions (including both materials, signed bend geometry,
+  mass, seal handles, root identity, release and free rest); BendingStrokeTests passes ownership
+  and measured-depth follow with maximum target disagreement 2.23e-16 m. Two stale fixture
+  references left by the typed press-carrier conversion were repaired so these suites compile.
+  On the same P2 artifact under concurrent workstation load, pickup completes at the same
+  4.35 simulated seconds in 8.86 wall seconds, versus 69.08 wall seconds before the patch change.
+  This is a diagnostic improvement, not real-time acceptance: transfer planning and complete
+  cycle/batch performance remain unverified. Evidence is under `build/sm14-evidence/`, including
+  `patch-checks.log`, `timeline-p2-inflated.log`, `timeline-p2-compact.log` and the physics-detail
+  probes; those generated artifacts are ignored by Git.
