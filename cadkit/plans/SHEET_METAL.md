@@ -1334,6 +1334,21 @@ Preview delivery checkpoints (part of SM14, not a later optional demo):
 - **Multi-bend preview:** apply the same acceptance to corrected P2/P3/P4, then to one continuous
   P2→P3→P4 cell batch. Keep real physics, controllers, material ownership and collision policy.
 
+Delivery priority (2026-10-16): finish the measured extraction handshake and its
+loaded-sheet/legacy compatibility checks, then establish a complete P1 desktop preview
+meeting the contract above. Continue P2/P4 extraction and transfer certification and
+extend the accepted preview to P2–P4 and the continuous batch. Keep calibration,
+recovery, tooling, hardware, deflection, electric/protocol presses, deferred SM5
+recognition and P5 segmented-tool execution in the remaining scope.
+
+Current evidence: the native two-cabinet extraction fixture holds after approximately
+0.517 mm of opening travel, rejects stale clearance and resumes on a fresh clearance
+edge; return and fault/reset checks pass. This wiring is still uncommitted, and the
+fixture does not establish a safe carried-sheet exit or a bounded stop window.
+The latest normal desktop sample renders about 30 FPS but advances only 50.96 simulated
+seconds in 179.99 wall seconds (0.2831×). Real-time preview remains a delivery requirement,
+with physics throughput, full-cycle performance and input latency still to prove.
+
 SM14 remaining implementation and acceptance order (updated 2026-10-16):
 
 1. **SM14a — Establish the preview baseline and finish diagnosis.** Instrument preparation,
