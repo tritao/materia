@@ -372,6 +372,19 @@ void write_pose(const Vec3 &position, const Quat &rotation, mjsBody &body) {
 
 class MujocoBackend final : public nksim::PhysicsBackend {
 public:
+    nksim_result actuator_stats(nksim_mujoco_actuator_stats &out) const {
+        if (engine_failed || !model || !data) return NKSIM_ERROR_BACKEND;
+        out.actuator_count = static_cast<uint32_t>(model->nu);
+        out.bounded_servo_rows = 0;
+        out.bounded_servo_compiled = 0;
+#ifdef NKSIM_MUJOCO_BOUNDED_SERVOS
+        out.bounded_servo_compiled = 1;
+        for (int row = 0; row < data->nefc; ++row)
+            if (data->efc_type[row] == mjCNSTR_BOUNDED_SERVO) ++out.bounded_servo_rows;
+#endif
+        return NKSIM_OK;
+    }
+
     ~MujocoBackend() override {
         if (data)
             mj_deleteData(data);
@@ -2921,6 +2934,17 @@ uint64_t NKSIMMUJOCO_CALL nksim_mujoco_distance_call_count(void) {
 
 double NKSIMMUJOCO_CALL nksim_mujoco_velocity_response_rate(void) {
     return nksim_mujoco::velocity_response_rate;
+}
+
+nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_get_actuator_stats(
+    nksim_world world, nksim_mujoco_actuator_stats *out_stats) {
+    if (!out_stats || out_stats->struct_size < sizeof(*out_stats))
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto value = nksim::resolve_world(world);
+    if (!value) return NKSIM_ERROR_INVALID_HANDLE;
+    if (!value->owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    const auto *backend = dynamic_cast<const nksim_mujoco::MujocoBackend *>(value->backend_view());
+    return backend ? backend->actuator_stats(*out_stats) : NKSIM_ERROR_UNSUPPORTED;
 }
 
 nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_create(

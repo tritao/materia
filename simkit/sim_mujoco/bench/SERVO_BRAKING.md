@@ -219,3 +219,12 @@ speed oscillates above the qualified rest limit. All four cases pass at 16,
 The loaded 32/64 results agree within 0.01% in retained clamp and 0.077 micrometre
 in depth. These are reference-fixture convergence results, not cabinet
 qualification; the eight-substep failure remains preserved.
+
+`nksim_mujoco_world_get_actuator_stats` reports compiled experimental support
+separately from actual bounded rows in the latest constraint evaluation.
+It neither steps nor refreshes physics. The native probe now requires one row
+in servo mode and zero in effort/coast mode, and verifies that reading the
+diagnostic preserves rotor feedback. The diagnostic API test also runs against
+the pinned engine (compiled support false), and checks handle, backend, size
+and owner-thread validation. Cabinet traces retain these counts so a fallback
+cannot be mistaken for qualification of the experimental solve.

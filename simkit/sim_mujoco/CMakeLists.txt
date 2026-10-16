@@ -51,6 +51,9 @@ add_library(NativeKit::sim_mujoco ALIAS nativekit_sim_mujoco)
 
 target_compile_features(nativekit_sim_mujoco PRIVATE cxx_std_20)
 target_compile_definitions(nativekit_sim_mujoco PRIVATE NKSIMMUJOCO_BUILDING_LIBRARY)
+if(MUJOCO_BOUNDED_SERVOS)
+    target_compile_definitions(nativekit_sim_mujoco PRIVATE NKSIM_MUJOCO_BOUNDED_SERVOS)
+endif()
 target_include_directories(nativekit_sim_mujoco
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -83,6 +86,15 @@ set_target_properties(nativekit_sim_mujoco PROPERTIES
     SOVERSION 0)
 
 if(NK_BUILD_TESTS)
+    add_executable(nativekit_sim_mujoco_actuator_stats_tests tests/actuator_stats.cpp)
+    target_compile_features(nativekit_sim_mujoco_actuator_stats_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_actuator_stats_tests PRIVATE NativeKit::sim_mujoco)
+    if(MUJOCO_BOUNDED_SERVOS)
+        target_compile_definitions(nativekit_sim_mujoco_actuator_stats_tests PRIVATE NKSIM_MUJOCO_BOUNDED_SERVOS)
+    endif()
+    add_test(NAME sim_mujoco_actuator_stats COMMAND nativekit_sim_mujoco_actuator_stats_tests)
+    set_tests_properties(sim_mujoco_actuator_stats PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+
     add_executable(nativekit_sim_mujoco_helix_friction_tests tests/helix_friction.cpp)
     target_compile_features(nativekit_sim_mujoco_helix_friction_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_helix_friction_tests PRIVATE NativeKit::sim_mujoco)

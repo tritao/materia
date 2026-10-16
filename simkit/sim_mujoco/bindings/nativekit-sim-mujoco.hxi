@@ -12,4 +12,16 @@ interface NativeKitSimMujoco @target("portable-abi64") @library("nativekit_sim_m
 	 * Creates a Sim world whose internal backend is MuJoCo.
 	 */
 	extern fn nksim_mujoco_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
+	extern fn nksim_mujoco_world_get_actuator_stats(world: nksim_world, out_stats: ptr<nksim_mujoco_actuator_stats> @inout) -> nksim_result;
+	/**
+	 * Read-only diagnostics of the current model and its most recent constraint evaluation.
+	 * Reading does not evaluate physics or apply pending commands. Counts can change
+	 * after a step, topology edit or another operation that evaluates constraints.
+	 */
+	struct nksim_mujoco_actuator_stats @layout(16, 4) {
+		struct_size: u32 @offset(0) @struct_size;
+		actuator_count: u32 @offset(4);
+		bounded_servo_rows: u32 @offset(8);
+		bounded_servo_compiled: u32 @offset(12);
+	}
 }

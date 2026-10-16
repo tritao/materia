@@ -331,6 +331,8 @@ public:
     nksim_result set_joint_brake_release(nksim_joint joint, bool energized);
 
     const nksim_world_desc &desc() const noexcept { return world_desc; }
+    /** Internal backend-specific diagnostics; callers must check world ownership. */
+    const PhysicsBackend *backend_view() const noexcept { return backend.get(); }
 
 private:
     nksim_result refresh_kinematic_bodies();
@@ -366,7 +368,8 @@ struct RuntimeRegistry {
 };
 
 RuntimeRegistry &registry() noexcept;
-std::shared_ptr<World> resolve_world(nksim_world world) noexcept;
+/** Backend plugins retain the world while reading owner-thread diagnostics. */
+NKSIM_API std::shared_ptr<World> resolve_world(nksim_world world) noexcept;
 /** Queue a motion switch on a host's owner thread before its next step. */
 nksim_result host_submit_body_motion_type(nksim_host host, nksim_body body,
                                           std::uint32_t motion_type);

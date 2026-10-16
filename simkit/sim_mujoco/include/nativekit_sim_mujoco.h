@@ -29,6 +29,20 @@ NKSIMMUJOCO_API uint64_t NKSIMMUJOCO_CALL nksim_mujoco_distance_call_count(void)
 /** Velocity-mode response rate in inverse seconds, before force limits and contacts. */
 NKSIMMUJOCO_API double NKSIMMUJOCO_CALL nksim_mujoco_velocity_response_rate(void);
 
+/** Read-only diagnostics of the current model and its most recent constraint evaluation.
+ * Reading does not evaluate physics or apply pending commands. Counts can change
+ * after a step, topology edit or another operation that evaluates constraints.
+ */
+typedef struct nksim_mujoco_actuator_stats {
+    uint32_t struct_size NK_STRUCT_SIZE;
+    uint32_t actuator_count;
+    uint32_t bounded_servo_rows;
+    uint32_t bounded_servo_compiled;
+} nksim_mujoco_actuator_stats;
+
+NKSIMMUJOCO_API nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_get_actuator_stats(
+    nksim_world world, nksim_mujoco_actuator_stats *out_stats NK_INOUT);
+
 #ifdef __cplusplus
 }
 #endif

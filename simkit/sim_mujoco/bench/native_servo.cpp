@@ -48,6 +48,16 @@ struct Fixture {
     nksim_joint_state s{};s.struct_size=sizeof(s);
     check(nksim_joint_get_state(world,joint,&s)==NKSIM_OK,"Read rotor state");return s;
   }
+  unsigned boundedRows() {
+    const auto before=state();
+    nksim_mujoco_actuator_stats stats{};stats.struct_size=sizeof(stats);
+    check(nksim_mujoco_world_get_actuator_stats(world,&stats)==NKSIM_OK,"Read actuator diagnostics");
+    check(stats.actuator_count==1 && stats.bounded_servo_compiled==1,"Expected one drive with bounded-servo support");
+    const auto after=state();
+    check(before.position==after.position && before.velocity==after.velocity && before.effort==after.effort,
+        "Actuator diagnostics changed rotor state");
+    return stats.bounded_servo_rows;
+  }
   void step() {
     nksim_step_result r{};r.struct_size=sizeof(r);
     check(nksim_world_step(world,&r)==NKSIM_OK,"Step rotor");nkscene_change_set_destroy(r.scene_changes);
@@ -61,6 +71,7 @@ bool trial(double h,unsigned integrator,unsigned jacobian,unsigned noslip) {
     const double force=std::clamp(-.2*before/(1+h*.2/Fixture::inertia),-.012,.012);
     const double expected=before+h*force/Fixture::inertia;
     f.step();auto after=f.state();
+    check(f.boundedRows()==1,"Velocity servo silently fell back to legacy integration");
     check(std::isfinite(after.velocity) && std::isfinite(after.effort),"Nonfinite native rotor feedback");
     maximumError=std::max(maximumError,std::abs(after.velocity-expected));
     maximumEffort=std::max(maximumEffort,std::abs(after.effort));
@@ -71,9 +82,11 @@ bool trial(double h,unsigned integrator,unsigned jacobian,unsigned noslip) {
   // The same physical drive changes law; another actuator must not keep a
   // position/velocity bias alive while a constant effort is requested.
   f.command(false,.004);double before=f.state().velocity;f.step();auto driven=f.state();
+  check(f.boundedRows()==0,"Effort mode retained a bounded-servo row");
   maximumError=std::max(maximumError,std::abs(driven.velocity-before-h*.004/Fixture::inertia));
   check(std::abs(driven.effort-.004)<1e-12,"Effort mode retained an old servo law");
   f.command(false,0);before=driven.velocity;f.step();auto coast=f.state();
+  check(f.boundedRows()==0,"Coasting retained a bounded-servo row");
   maximumError=std::max(maximumError,std::abs(coast.velocity-before));
   check(std::abs(coast.effort)<1e-12,"Zero effort retained an old servo law");
   f.command(true);for (int i=0;i<64;i++) servoStep();
