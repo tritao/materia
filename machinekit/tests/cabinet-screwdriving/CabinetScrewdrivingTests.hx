@@ -66,11 +66,11 @@ class CabinetScrewdrivingTests {
     var manifest=FileSystem.fullPath("../../examples/cabinet-assembly/"+(fullPhysical ? "physical-fastening.project.json" : "fastening.project.json"));
     var session=new ProjectDocumentSession(null,false);
     var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,fullPhysical ?
-      {physicsSubsteps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024)} : null);
+      {physicsSubsteps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024),contactWindows:true} : null);
     if (fullPhysical) simulation.setTimestep(0.002);
     var trace:Array<Dynamic> = [];
     var wallStarted=Sys.time();
-    var physics=fullPhysical ? {timestepSeconds:0.002,substeps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024} : null;
+    var physics=fullPhysical ? {timestepSeconds:0.002,physicsSubstepFloor:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
     try {
       session.openGeneratedProject(generated,manifest);
       check(simulation.rebuild(session.sensors,session.scene,session),'Controller screw cell: ${simulation.error}');
@@ -91,7 +91,8 @@ class CabinetScrewdrivingTests {
         simulation.step();
         if (Sys.time()>=nextWallReport) {
           var frame=clock.capture();
-          Sys.println('Controller screw progress: ${clock.simulationTime()} simulated seconds in ${Sys.time()-wallStarted} wall seconds, ${frame.contactCount()} contacts');
+          var interval=fullPhysical ? frame.contactWindowOn(clock.objectBody(original),mission.assemblyParts.get("project:"+job.clamped).nativeBody()) : null;
+          Sys.println('Controller screw progress: ${clock.simulationTime()} simulated seconds in ${Sys.time()-wallStarted} wall seconds, ${frame.contactCount()} contacts, ${interval==null ? "unavailable" : Std.string(interval.substepCount)} measured substeps');
           frame.dispose();Sys.stdout().flush();nextWallReport=Sys.time()+10;
         }
         var runner=@:privateAccess mission.screwing;

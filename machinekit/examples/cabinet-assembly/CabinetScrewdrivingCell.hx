@@ -91,7 +91,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     var connection=candidates[0];
     var job=ScrewdrivingScene.fromFastening(cell.work,connection,"work/",scene,
       "presenter/nest","presenter/screw","presenter/part-present",1,
-      {runDownSpeed:fullPhysical ? 8 : 20,finalSpeed:1,runDownTorqueLimit:fullPhysical ? 0.003 : 0.2,
+      {runDownSpeed:fullPhysical ? 8 : 20,finalSpeed:fullPhysical ? 0.1 : 1,runDownTorqueLimit:fullPhysical ? 0.003 : 0.2,
         finalTorqueLimit:fullPhysical ? 0.02 : 2.15*1.3,
         maximumRunDownAngle:160,minimumStroke:2,maximumStroke:18},
       // Synthetic joint response: the 2.15 Nm catalog demonstration target is
@@ -99,7 +99,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       // Neither the catalog maximum nor this stiffness qualifies a cabinet joint.
       {leadInMm:0.5,maximumAxisAngle:0.1,prevailingTorque:fullPhysical ? 0.0002 : 0.05,
         stiffnessNmPerRad:3,stripTorque:fullPhysical ? 0.025 : 2.15*1.5});
-    if (fullPhysical) job.physicalTightening={effectiveFrictionRadiusM:0.0003,spindleVelocityDampingNmPerRadps:0.02,
+    if (fullPhysical) job.physicalTightening={effectiveFrictionRadiusM:0.0003,spindleVelocityDampingNmPerRadps:0.2,
       depthToleranceM:0.0001,leadToleranceM:0.00005,torqueToleranceNm:0.002,maximumRundownTorqueNm:0.006,
       minimumClampN:10,maximumClampN:200,stableSeconds:0.2,timeoutSeconds:60,maximumSampleAgeSeconds:0.02,
       restAngularSpeedRadps:0.01,restAxialSpeedMps:1e-6,reverseToleranceRad:0.02};

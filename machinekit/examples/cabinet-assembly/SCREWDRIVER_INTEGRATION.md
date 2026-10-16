@@ -486,3 +486,26 @@ without guessing its peak from later frames. Both-hand component controls pass
 checks that later settling and caller mutation cannot overwrite this evidence;
 accepted cases have no rejecting acquisition. No acceptance limits have been
 relaxed.
+
+### Captured seating overload and damped reference trial
+
+The instrumented repeat reproduces the refusal at 34.132 simulated seconds.
+Its detached first rejecting acquisition is sequence 17014 at 34.028 seconds:
+227.439 N clamp, 3.19790 rad/s actual screw speed, 0.000423859 m/s axial speed
+and 0.00226936 Nm actuator torque. The final-speed request was 1 rad/s. Later
+braking readings remain separate and cannot overwrite this acquisition. The
+exact failing scene and acquisition are archived with verified hashes.
+
+A new unqualified reference trial uses 0.1 rad/s final speed and 0.2 Nm/(rad/s)
+spindle velocity damping, versus the previous 1 rad/s and 0.02 gain. This lowers
+the seating approach speed while increasing damping; available stall effort is
+still sufficient to reach the unchanged 0.012 Nm reference target. It changes
+no force, torque, geometric, rest or retention acceptance limit. The legacy
+mode's program and gains are unchanged. Full physical acceptance remains open.
+
+The evaluator now enables native contact-window diagnostics and reports the
+measured substep count beside contact count and elapsed wall time. Its recorded
+`physicsSubstepFloor` is explicitly a minimum, since compliant mechanics may
+require more integration steps. A five-second CPU sample of the NoSlip-zero
+reference shows substantial native collision work; it is archived as a local
+profile, not a cabinet-wide performance qualification.
