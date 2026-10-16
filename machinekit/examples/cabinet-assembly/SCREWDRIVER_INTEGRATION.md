@@ -1400,3 +1400,38 @@ lifetime after world/session destruction, and a frozen servo snapshot retaining
 its row after the live drive changes to effort mode. Both the experimental and
 pinned engines pass the diagnostic API checks; the experimental native braking
 matrix and the MuJoCo world/session/contact-window regressions also pass.
+
+The immutable snapshot path and its frozen native runtime are retained under
+`.../snapshot-actuator-diagnostics-20261016`. Both the experimental 32-substep
+fixture set and the pinned default fixture set pass after this change; each
+set's four reports and summary are byte-identical to its preceding reference.
+The follow-up diagnostic uses `nactuator`, independently of scalar control-slot
+count `nu`; pinned and experimental diagnostic checks still pass, including
+all 36 experimental braking cases. The full cabinet trial remains a separate
+qualification gate; these fixture results cannot complete it.
+
+### Current-main lifecycle integration
+
+Main `b56526d18` is merged in `da616f88e`, retaining the shared CAD collision
+path while adopting asynchronous simulation retirement. The screwdriver
+branch's deterministic Stop setup fix (`6d631f963`) is reused in `378531c2a`.
+The tending fixture initially refuses its old reach fingerprint. Normal reach
+revalidation checks all 96 saved poses and 23 production paths against current
+inputs; only the input fingerprint changes (`a22c7bf92`). All layout, pose and
+route values remain identical.
+
+The lifecycle check then exposes dependence on first-path planning: playback is at 0.01 seconds,
+with one planner active and no simulation/playback error. The controlled test
+fixture now holds the real cell's production mission on its measured initial
+blank-presence input before planning. It verifies that input through the
+mission's sensor route and requires zero planners during setup. All original
+clock-publication, busy-worker Stop, responsive-frame, transport-exclusion,
+retirement and restart checks remain. Two consecutive runs pass: Stop returns
+in 0.092/0.059 ms and the slowest shutdown UI frames are 7.92/7.70 ms. Core and
+background loading checks also pass. This establishes lifecycle behavior in
+the controlled fixture, not execution of the tending production cycle.
+
+Source snapshots, the original refusals, successful runs, certificate comparison
+and frozen pinned runtime are checksummed under
+`.../main-lifecycle-integration-20261016`. The complete cabinet objective and
+all stages in `assembly-plan.json` remain unchanged.
