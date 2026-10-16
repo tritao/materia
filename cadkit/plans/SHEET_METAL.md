@@ -4711,3 +4711,24 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   bound with continuously certified grip/stock opening clearance. The earlier
   0.510025 mm cell observation does not substitute for that bound. Evidence:
   `mujoco-neutral-stop-tests.log`, `mujoco-neutral-stop-verification.json`.
+
+- SM14 assembled braking facts (2026-10-16): `PressRamBraking` derives moving
+  mass, neutral cylinder force and return speed from the model used to build the
+  runtime. It accepts only fixed-base, parallel root sliders, rigid unit coupling
+  trees, rigid carried subtrees and one hydraulic cylinder per slider on a shared
+  valve. It rejects unsupported topology, unknown mass/force and nonpositive net
+  braking. Its conditional travel calculation takes explicit upper bounds for
+  opening speed, signal delay, physics interval, gravity, adverse contact force
+  and position uncertainty. Cylinder force is already SI; the assembly-to-SI
+  transmission ratio must not multiply it. The reference cell yields 175.332997 kg,
+  392266 N and 70 mm/s. Twenty unit assertions pass, including unit conversion,
+  fixed tooling inertia, cycles, compliance, missing drives and force exhaustion.
+  The fresh assembled controller check passes 31 assertions; the saved P1 artifact
+  independently produces the same braking facts. Tests are registered in MachineKit.
+  These are nominal rigid-model facts, not a bound on backend constraint softness
+  or future material contact. No extraction policy is admitted by this change.
+  Establish those uncertainties, validate transport/speed bounds and continuously
+  certify the complete carried sheet's safe exit before enabling P2/P4 holds.
+  Real-time preview and all later plan stages remain open. Evidence:
+  `ram-braking-verification.json`, `ram-facts-tests.log`,
+  `press-ram-assembly-facts.json`.

@@ -37,6 +37,15 @@ class BendingControllersChecks {
 		check(configuration.controllerId == press.id && configuration.steps[0].gaugeXmm == program.steps()[0].gauge.registeredX &&
 			configuration.steps[0].depthTravelMm == program.steps()[0].setup.ramTravel,
 			"Press commands derive from the actual checked setup");
+		var definition = scene.assemblyDefinition;
+		if (definition == null) throw "Ram braking needs the compiled assembly";
+		var converted = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
+			cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene));
+		var braking = machinekit.pressbrake.PressRamBraking.of(converted.model, configuration.ramJoint);
+		check(braking.joints().length == 2 && braking.returnSpeedMmPerSecond == part.press.phaseSpeeds.returning,
+			"Ram braking follows both installed cylinders and their authored return flow");
+		check(Math.abs(braking.neutralForceN - part.press.capacityN) < 1e-6,
+			"Neutral pressure force is already SI and matches installed hydraulic capacity");
 		trace('Bending controller checks passed ($checks assertions)');
 	}
 	public static function main():Void run();
