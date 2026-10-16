@@ -188,7 +188,9 @@ class CabinetScrewdrivingTests {
           if (fullPhysical) {
             var stats=new NativeKitSimMujoco.nksim_mujoco_actuator_stats();
             stats.set_struct_size(NativeKitSimMujoco.nksim_mujoco_actuator_stats.size());
-            var status=NativeKitSimMujoco.nksim_mujoco_world_get_actuator_stats(@:privateAccess clock.world,stats);
+            var frame=clock.capture();
+            var status=NativeKitSimMujoco.nksim_mujoco_frame_get_actuator_stats(frame.nativeHandle(),stats);
+            frame.dispose();
             nativekit.sim.SimWorld.check(status.status,"cabinet.actuatorStats");
             var rows=stats.get_bounded_servo_rows();
             if (rows>maximumBoundedServoRows) {

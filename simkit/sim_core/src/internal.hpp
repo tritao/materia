@@ -256,6 +256,7 @@ struct Joint {
 
 struct Snapshot {
     Clock clock;
+    std::shared_ptr<const BackendDiagnostics> backend_diagnostics;
     std::uint32_t features = 0;
     std::vector<nksim_body_state> bodies;
     std::vector<nksim_joint_state> joints;
@@ -375,7 +376,7 @@ nksim_result host_submit_body_motion_type(nksim_host host, nksim_body body,
                                           std::uint32_t motion_type);
 /** Queue a free body's mass update on a host's owner thread before its next step. */
 nksim_result host_submit_body_mass(nksim_host host, nksim_body body, double mass);
-std::shared_ptr<Snapshot> resolve_snapshot(nksim_snapshot snapshot) noexcept;
+NKSIM_API std::shared_ptr<Snapshot> resolve_snapshot(nksim_snapshot snapshot) noexcept;
 std::shared_ptr<Host> resolve_host(nksim_host host) noexcept;
 
 NKSIM_API nksim_result create_world_with_backend(

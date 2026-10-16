@@ -26,6 +26,7 @@ output=${1:-"$module_dir/bindings/nativekit-sim-mujoco.hxi"}
     --include="$scenekit_dir/scene/include" \
     --include="$nativekit_dir/include" \
     --exclude-header="$simkit_dir/sim_core/include/nativekit_sim.h" \
+    --exclude-header="$simkit_dir/sim_core/include/nativekit_sim_session.h" \
     --exclude-header="$scenekit_dir/scene/include/nativekit_scene.h" \
     --exclude-header="$nativekit_dir/include/nativekit.h" \
     --source-label=sim_mujoco/bindings/nativekit_sim_mujoco_import.h \

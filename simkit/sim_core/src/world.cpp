@@ -620,6 +620,7 @@ nksim_result World::snapshot(std::shared_ptr<Snapshot> &out_snapshot) const {
             result->contact_windows.push_back(window);
         }
     }
+    result->backend_diagnostics = backend->snapshot_diagnostics();
     out_snapshot = std::move(result);
     return NKSIM_OK;
 }

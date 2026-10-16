@@ -228,3 +228,10 @@ diagnostic preserves rotor feedback. The diagnostic API test also runs against
 the pinned engine (compiled support false), and checks handle, backend, size
 and owner-thread validation. Cabinet traces retain these counts so a fallback
 cannot be mistaken for qualification of the experimental solve.
+
+The live-world reader requires the physics owner thread. Hosted consumers use
+`nksim_mujoco_snapshot_get_actuator_stats` or the retained-session-frame wrapper
+`nksim_mujoco_frame_get_actuator_stats`. The owner publishes immutable metadata
+inside the ordinary snapshot, keeping engine-specific fields out of the core
+C ABI. Tests cover concurrent readers, retained lifetimes and mode changes;
+the original world reader still rejects foreign-thread access.

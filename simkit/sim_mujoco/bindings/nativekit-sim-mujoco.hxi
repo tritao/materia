@@ -5,6 +5,14 @@ interface NativeKitSimMujoco @target("portable-abi64") @library("nativekit_sim_m
 	 */
 	extern fn nksim_mujoco_distance_call_count() -> u64;
 	/**
+	 * Diagnostics from a retained session frame, including frames captured while hosted.
+	 */
+	extern fn nksim_mujoco_frame_get_actuator_stats(frame: nksim_frame, out_stats: ptr<nksim_mujoco_actuator_stats> @inout) -> nksim_result;
+	/**
+	 * Immutable published diagnostics; safe to read on any thread while the snapshot is alive.
+	 */
+	extern fn nksim_mujoco_snapshot_get_actuator_stats(snapshot: nksim_snapshot, out_stats: ptr<nksim_mujoco_actuator_stats> @inout) -> nksim_result;
+	/**
 	 * Velocity-mode response rate in inverse seconds, before force limits and contacts.
 	 */
 	extern fn nksim_mujoco_velocity_response_rate() -> f64;

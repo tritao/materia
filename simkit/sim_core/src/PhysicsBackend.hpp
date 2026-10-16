@@ -160,6 +160,11 @@ struct BackendContactInterval {
     std::vector<BackendContactImpulse> pairs;
 };
 
+/** Immutable backend-specific metadata, published with the same tick as a snapshot. */
+struct BackendDiagnostics {
+    virtual ~BackendDiagnostics() = default;
+};
+
 /** Internal backend contract. It is intentionally not part of the C ABI. */
 class PhysicsBackend {
 public:
@@ -168,6 +173,8 @@ public:
     virtual nksim_result initialize(const nksim_world_desc &desc) = 0;
     /** `NKSIM_WORLD_FEATURE_*` flags of what this backend simulates beyond rigid joints. */
     virtual std::uint32_t features() const noexcept { return 0; }
+    /** Called only by the world owner; readers never access the live backend. */
+    virtual std::shared_ptr<const BackendDiagnostics> snapshot_diagnostics() const { return {}; }
 
     virtual nksim_result body_create(const BackendBodyDesc &desc,
                                      std::uint64_t *out_body) = 0;

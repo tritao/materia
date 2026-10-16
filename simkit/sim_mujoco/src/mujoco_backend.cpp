@@ -370,8 +370,19 @@ void write_pose(const Vec3 &position, const Quat &rotation, mjsBody &body) {
     body.quat[3] = normalized[2];
 }
 
+struct MujocoDiagnostics final : nksim::BackendDiagnostics {
+    nksim_mujoco_actuator_stats actuators{};
+};
+
 class MujocoBackend final : public nksim::PhysicsBackend {
 public:
+    std::shared_ptr<const nksim::BackendDiagnostics> snapshot_diagnostics() const override {
+        auto result = std::make_shared<MujocoDiagnostics>();
+        result->actuators.struct_size = sizeof(result->actuators);
+        if (actuator_stats(result->actuators) != NKSIM_OK) return {};
+        return result;
+    }
+
     nksim_result actuator_stats(nksim_mujoco_actuator_stats &out) const {
         if (engine_failed || !model || !data) return NKSIM_ERROR_BACKEND;
         out.actuator_count = static_cast<uint32_t>(model->nu);
@@ -2945,6 +2956,22 @@ nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_get_actuator_stats(
     if (!value->owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     const auto *backend = dynamic_cast<const nksim_mujoco::MujocoBackend *>(value->backend_view());
     return backend ? backend->actuator_stats(*out_stats) : NKSIM_ERROR_UNSUPPORTED;
+}
+
+nksim_result NKSIMMUJOCO_CALL nksim_mujoco_snapshot_get_actuator_stats(
+    nksim_snapshot snapshot, nksim_mujoco_actuator_stats *out_stats) {
+    if (!out_stats || out_stats->struct_size < sizeof(*out_stats)) return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto value = nksim::resolve_snapshot(snapshot);
+    if (!value) return NKSIM_ERROR_INVALID_HANDLE;
+    const auto *metadata = dynamic_cast<const nksim_mujoco::MujocoDiagnostics *>(value->backend_diagnostics.get());
+    if (!metadata) return NKSIM_ERROR_UNSUPPORTED;
+    *out_stats = metadata->actuators;
+    return NKSIM_OK;
+}
+
+nksim_result NKSIMMUJOCO_CALL nksim_mujoco_frame_get_actuator_stats(
+    nksim_frame frame, nksim_mujoco_actuator_stats *out_stats) {
+    return nksim_mujoco_snapshot_get_actuator_stats(nksim_frame_snapshot(frame), out_stats);
 }
 
 nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_create(

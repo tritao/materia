@@ -1387,3 +1387,16 @@ and `.../physical-contact-convergence-20261016`. The next full cabinet run uses
 successful physical cabinet installation, the continuous placement/tool-change/
 two-screw sequence, and product qualification remain open. The production
 MuJoCo pin is unchanged.
+
+The first diagnostic-enabled cabinet launch (`b971e0575`) stopped before
+driving: the application attempted the owner-thread-only world query after
+hosting began, correctly receiving `NKSIM_ERROR_WRONG_THREAD`. Its frozen
+bootstrap refusal is under `.../single-drive-host-query-refusal-20261016` and
+does not establish a physical fastening outcome. The follow-up publishes an
+immutable backend diagnostic payload with each simulation snapshot and exposes
+MuJoCo snapshot/frame readers. Cabinet observations use the retained frame.
+Tests cover hosted session reads, concurrent snapshot readers, snapshot/frame
+lifetime after world/session destruction, and a frozen servo snapshot retaining
+its row after the live drive changes to effort mode. Both the experimental and
+pinned engines pass the diagnostic API checks; the experimental native braking
+matrix and the MuJoCo world/session/contact-window regressions also pass.

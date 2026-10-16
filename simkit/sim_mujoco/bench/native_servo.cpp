@@ -79,10 +79,16 @@ bool trial(double h,unsigned integrator,unsigned jacobian,unsigned noslip) {
   f.command(true);
   for (int i=0;i<64;i++) servoStep();
   const bool rested=std::abs(f.state().velocity)<1e-8;
+  nksim_snapshot frozenServo=0;
+  check(nksim_world_snapshot(f.world,&frozenServo)==NKSIM_OK,"Capture servo diagnostics");
   // The same physical drive changes law; another actuator must not keep a
   // position/velocity bias alive while a constant effort is requested.
   f.command(false,.004);double before=f.state().velocity;f.step();auto driven=f.state();
   check(f.boundedRows()==0,"Effort mode retained a bounded-servo row");
+  nksim_mujoco_actuator_stats frozenStats{};frozenStats.struct_size=sizeof(frozenStats);
+  const auto frozenStatus=nksim_mujoco_snapshot_get_actuator_stats(frozenServo,&frozenStats);
+  nksim_snapshot_destroy(frozenServo);
+  check(frozenStatus==NKSIM_OK && frozenStats.bounded_servo_rows==1,"Published diagnostics followed live actuator mode");
   maximumError=std::max(maximumError,std::abs(driven.velocity-before-h*.004/Fixture::inertia));
   check(std::abs(driven.effort-.004)<1e-12,"Effort mode retained an old servo law");
   f.command(false,0);before=driven.velocity;f.step();auto coast=f.state();

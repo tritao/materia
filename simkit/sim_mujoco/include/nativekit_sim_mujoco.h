@@ -2,6 +2,7 @@
 #define NATIVEKIT_SIM_MUJOCO_H
 
 #include "nativekit_sim.h"
+#include "nativekit_sim_session.h"
 
 #if defined(_WIN32)
 #if defined(NKSIMMUJOCO_STATIC)
@@ -42,6 +43,12 @@ typedef struct nksim_mujoco_actuator_stats {
 
 NKSIMMUJOCO_API nksim_result NKSIMMUJOCO_CALL nksim_mujoco_world_get_actuator_stats(
     nksim_world world, nksim_mujoco_actuator_stats *out_stats NK_INOUT);
+/** Immutable published diagnostics; safe to read on any thread while the snapshot is alive. */
+NKSIMMUJOCO_API nksim_result NKSIMMUJOCO_CALL nksim_mujoco_snapshot_get_actuator_stats(
+    nksim_snapshot snapshot, nksim_mujoco_actuator_stats *out_stats NK_INOUT);
+/** Diagnostics from a retained session frame, including frames captured while hosted. */
+NKSIMMUJOCO_API nksim_result NKSIMMUJOCO_CALL nksim_mujoco_frame_get_actuator_stats(
+    nksim_frame frame, nksim_mujoco_actuator_stats *out_stats NK_INOUT);
 
 #ifdef __cplusplus
 }
