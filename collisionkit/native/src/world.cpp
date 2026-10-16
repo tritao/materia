@@ -296,7 +296,7 @@ void World::rebuild_tree() {
     moving_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
     fixed_tree_ = std::make_unique<coal::DynamicAABBTreeCollisionManager>();
     object_ids_.clear(); pair_indices_.clear(); unbounded_pairs_.clear();
-    checked_fixed_pairs_ = false;
+    checked_fixed_pairs_.clear();
     for (auto &entry : objects_) {
         auto *object = entry.second.object.get();
         object_ids_.emplace(object, entry.first);
@@ -309,7 +309,7 @@ void World::rebuild_tree() {
         if (!bounded(pair.first) || !bounded(pair.second)) unbounded_pairs_.push_back(i);
         else {
             pair_indices_.emplace(pair_index_key(pair.a,pair.b),i);
-            if (is_static(pair.body_a) && is_static(pair.body_b)) checked_fixed_pairs_ = true;
+            if (is_static(pair.body_a) && is_static(pair.body_b)) checked_fixed_pairs_.push_back(i);
         }
     }
     moving_tree_->setup(); fixed_tree_->setup();
@@ -344,7 +344,10 @@ World::Candidates World::candidates(double radius) {
     moving_tree_->distance(&callback);
     moving_tree_->distance(fixed_tree_.get(),&callback);
     // Explicit Check rules may override the ordinary static-static exclusion.
-    if (checked_fixed_pairs_) fixed_tree_->distance(&callback);
+    for (size_t index : checked_fixed_pairs_) {
+        const auto &pair = pairs_[index];
+        if (box_gap(*pair.first, *pair.second) <= radius) result.indices.push_back(index);
+    }
     std::sort(result.indices.begin(),result.indices.end());
     result.indices.erase(std::unique(result.indices.begin(),result.indices.end()),result.indices.end());
     return result;
@@ -526,7 +529,9 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
     AnyViolationCallback<decltype(test)> callback(test,radius);
     moving_tree_->distance(&callback);
     if (!callback.found) moving_tree_->distance(fixed_tree_.get(),&callback);
-    if (!callback.found && checked_fixed_pairs_) fixed_tree_->distance(&callback);
+    if (!callback.found) for (size_t index : checked_fixed_pairs_) {
+        if (blocked(index)) { callback.found = true; break; }
+    }
     found = callback.found;
     return true;
 }

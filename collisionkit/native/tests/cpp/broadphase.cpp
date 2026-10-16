@@ -152,6 +152,30 @@ int main() {
         double away[7]={10,0,0,0,0,0,1};world->set_body_pose(0,away);
     }
     compare(small,large);
+    // A dock touch rule must not require a stationary-tree self traversal.
+    // Retain its exact contact/air margins, ordering and pose/rule invalidation,
+    // including scenes with no moving objects at all.
+    ck::World fixedLoop(std::numeric_limits<size_t>::max()),fixedTree(0);
+    for(auto *world : {&fixedLoop,&fixedTree}) {
+        auto body=world->add_body(0);world->set_body_static(body,true);
+        auto first=world->add(body,identity,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        double at[7]={0.21,0,0,0,0,0,1};
+        auto second=world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        world->set_object_rule(first,second,CK_RULE_TOUCH,CK_PAIR_DECLARED_CONTACT);
+        world->set_object_margins(first,second,0.02,0.0);
+        // Dense, intentionally overlapping stationary fixture geometry remains
+        // excluded by the ordinary static policy.
+        for(int k=0;k<64;++k) world->add(-1,identity,std::make_shared<coal::Box>(0.1,0.1,0.1),false);
+    }
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) {
+        double at[7]={0.05,0,0,0,0,0,1};world->set_body_pose(0,at);
+    }
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) world->set_object_rule(1,2,CK_RULE_DEFAULT,0);
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) world->set_body_static(0,false);
+    compare(fixedLoop,fixedTree);
     // Unsupported checked pairs must still refuse, even after a supported
     // query found a blocker that could otherwise short-circuit the query.
     coal::MatrixXs unsupportedHeights=coal::MatrixXs::Zero(3,3);

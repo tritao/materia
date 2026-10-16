@@ -167,7 +167,10 @@ private:
     bool pairs_dirty_ = true, unsupported_ = false;
     size_t broadphase_threshold_;
     std::unique_ptr<coal::DynamicAABBTreeCollisionManager> moving_tree_, fixed_tree_;
-    bool tree_dirty_ = true, checked_fixed_pairs_ = false;
+    bool tree_dirty_ = true;
+    // Authored checks between stationary objects are sparse. Query these pairs
+    // directly instead of traversing every overlapping fixture/fixture pair.
+    std::vector<size_t> checked_fixed_pairs_;
     std::set<coal::CollisionObject *> moved_;
     std::unordered_map<const coal::CollisionObject *, uint32_t> object_ids_;
     std::unordered_map<uint64_t, size_t> pair_indices_;
