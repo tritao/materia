@@ -891,3 +891,24 @@ simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_dense_gram_benchmark
 Optional positional arguments select `ROWS WIDTH REPEATS`. Performance data was
 collected while both cabinet trials were active, so it is an engineering
 microbenchmark rather than a dedicated-machine throughput claim.
+
+
+## Full-cell owner-stop diagnostic outcome
+
+The `f85cfce60` v45 NoSlip-zero, 2 ms diagnostic terminates with the same first
+clamp overload as the prior case: 200.170720 N at 47.154 s, sequence 23577,
+after 14,615 consecutive accepted drive acquisitions. The new owner guard
+prevents the earlier speed-only terminal transition. At 49.156 s (sequence
+24578), however, owner shutdown is still unacknowledged: actual spindle speed
+is -0.0219492 rad/s and actuator torque is 0.00438983 Nm. The screw's measured
+angular speed is -0.000957584 rad/s. The two-second stop bound is retained.
+
+This verifies refusal of an unacknowledged shutdown, not a physically completed
+stop. The primary overload remains unchanged, and neither lower later clamp nor
+small screw speed replaces measured spindle rest and applied zero drive.
+The exact failure report extends `owner-confirmed-screw-stop-20261016`.
+Future cabinet diagnostic reports additionally persist the mission failure and
+per-phase runner failure separately from the primary fastening refusal, so a
+stop-confirmation fault cannot be hidden by the earlier clamp refusal. No stop
+or fastening threshold is relaxed. NoSlip-zero full-cell shutdown remains
+unqualified; the older frozen NoSlip-one comparison continues independently.

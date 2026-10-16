@@ -90,6 +90,7 @@ class CabinetScrewdrivingTests {
     var withdrawalToolId="arm/tool/driver/carrier.screwdriver",minimumWithdrawalClearanceM=0.019;
     var terminalAcquisition:Null<FasteningAcquisition> = null;
     var terminalDriveStopAcknowledged:Null<Bool> = null;
+    var terminalMissionFailure:Null<String> = null;
     var rejectingDrive:Null<FasteningAcquisition> = null;
     var rejectingWithdrawal:Null<FasteningRetentionAcquisition> = null;
     var wallStarted=Sys.time();
@@ -180,6 +181,7 @@ class CabinetScrewdrivingTests {
               captured.dispose();
             }
             trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose,
+              runnerFailure:runner==null ? null : runner.failure(),
               physical:fullPhysical ? driver.physicalObservation() : null,
               ownerDriveStopAcknowledged:fullPhysical ? driver.physicalStopAcknowledged(job.screw) : null,failure:fullPhysical ? driver.physicalFailure() : null,
               rejectingAcquisition:fullPhysical ? driver.physicalFailureAcquisition() : null,
@@ -192,6 +194,7 @@ class CabinetScrewdrivingTests {
         }
         lastPhase=phase;
       }
+      terminalMissionFailure=mission.failure;
       if (driveEvidence!=null) check(driveEvidence.phase!=Failed,'Live cabinet drive evidence refused: ${driveEvidence.failure}');
       if (retentionEvidence!=null) check(retentionEvidence.phase!=Failed,'Live cabinet withdrawal refused: ${retentionEvidence.failure}');
       check(mission.finished && mission.failure == null && mission.completed == 1,
@@ -268,7 +271,7 @@ class CabinetScrewdrivingTests {
       simulation.clear();session.dispose();
     } catch (error:Dynamic) {
       File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,job:job,
-        wallSeconds:Sys.time()-wallStarted,error:Std.string(error),trace:trace,
+        wallSeconds:Sys.time()-wallStarted,error:Std.string(error),missionFailure:terminalMissionFailure,trace:trace,
         fasteningAcquisitions:driveEvidence==null ? [] : driveEvidence.snapshot(),
         fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,
