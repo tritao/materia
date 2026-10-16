@@ -15,7 +15,11 @@ import materia.project.SceneArtifact;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 
-typedef CabinetExchangePart = {id:String,hulls:Array<Array<Float>>,pose:Transform3};
+typedef CabinetExchangePart = {
+  var id:String;var hulls:Array<Array<Float>>;var pose:Transform3;
+  @:optional var capsules:Array<CabinetCollisionProxies.CabinetProxyPrimitive>;
+  @:optional var refine:Void->Array<Array<Float>>;
+};
 typedef CabinetExchangeTool = {
   root:String,parts:Array<CabinetExchangePart>,rootTtcp:Transform3,
   definition:Null<materia.assembly.AssemblyDefinition>,rest:Null<materia.assembly.AssemblyStateRecord>
@@ -52,6 +56,8 @@ class CabinetToolExchange {
   final flangeTcoupling:Transform3;
   final halfMate:Transform3;
   var docking:Null<String>;
+  var pickupContact:Null<materia.project.SceneScrewDefinition.SceneScrew>;
+  var threadContact:Null<materia.project.SceneScrewDefinition.SceneScrew>;
   var payload:Null<String>;
   var gripContact:Null<String>;
   var closedOn:Null<String>;
@@ -60,13 +66,15 @@ class CabinetToolExchange {
   final toolSweep:Map<String,Array<Array<Float>>> = [];
 
   public static function prepare(?preparedScene:SceneArtifact.SceneArtifactData,?available:Array<String>):CabinetExchangeAssets {
-    var scene=preparedScene==null ? CabinetScrewdrivingCell.scene(false,true) : preparedScene;
+    var scene=preparedScene==null ? CabinetScrewdrivingCell.scene(false,true,null,false,true) : preparedScene;
     var selected=available==null ? ["gripper","driver"] : available.copy();
     if (selected.indexOf("gripper")<0 || selected.indexOf("driver")<0) throw "Cabinet ownership needs its initial gripper and driver";
     var physical=CabinetPathPlanner.physicalData(scene),tools:Map<String,CabinetExchangeTool> = [];
     var toolRoot="arm/tool/tool/half",state=new AssemblyState(scene.assemblyDefinition,scene.assemblyState);
     var detached=AssemblySimulationBridge.subtree(scene.assemblyDefinition,toolRoot,scene.assemblyState);
     var main=parts(scene,physical,"");
+    var routing=new CabinetHarnessPlan(new CabinetProduct());
+    for (c in routing.product.connections) for (part in main) if (part.id=="work/"+c.harness) part.capsules=routing.capsules(c.id);
     var at=scene.robotTools[0].contact;
     tools.set("driver",{root:toolRoot,parts:[for (part in main) if (detached.occurrences.indexOf(part.id)>=0) part],
       rootTtcp:metric(state.worldPose(toolRoot)).inverse().compose(metric(state.worldConnector(at.occurrence,at.connector))),definition:null,rest:null});
@@ -80,7 +88,7 @@ class CabinetToolExchange {
       for (name in gripper.portNames()) if (id=="lifter" || name!="air1") {
         var port=gripper.port(name);tooling.exposePort(name,id+"/"+port.instanceId,port.portName);
       }
-      var gripScene=machinekit.assembly.AssemblyPreview.scene(tooling,"cabinet-parked-"+id);
+      var gripScene=machinekit.assembly.AssemblyPreview.scene(tooling,"cabinet-parked-"+id,false);
       var gripPhysical=CabinetPathPlanner.physicalData(gripScene);
       tools.set(id,{root:id+"/half",parts:[for (part in parts(gripScene,gripPhysical,"")) if (StringTools.startsWith(part.id,id+"/")) part],
         rootTtcp:metric(gripper.memberConnectorFrame("half","master")).compose(metric(gripper.mountTFrame("contact").raw())),
@@ -94,8 +102,13 @@ class CabinetToolExchange {
     return [for (o in flat.occurrences) {
       var definition=[for (d in flat.definitions) if (d.id==o.definition) d][0];
       var data=[for (p in physical.parts) if (p.id==o.definition) p][0];
-      {id:prefix+o.id,pose:metric(state.worldPose(o.id)),
-        hulls:[for (piece in AssemblySimulationBridge.collisionPieces(o.id,definition,data)) [for (v in piece) v*scene.metresPerUnit]]};
+      var hulls=[for (piece in AssemblySimulationBridge.collisionPieces(o.id,definition,data)) [for (v in piece) v*scene.metresPerUnit]];
+      var mesh=[for (part in scene.parts) if (part.id==o.definition) part][0];
+      var exact:Null<Array<Array<Float>>> = definition.collisionHulls==null ? null : hulls;
+      {id:prefix+o.id,pose:metric(state.worldPose(o.id)),hulls:hulls,refine:() -> {
+        if (exact==null) exact=[[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices,mesh.vertexCount,0.0005/scene.metresPerUnit).vertices) v*scene.metresPerUnit]];
+        return exact;
+      }};
     }];
   }
   public function new(assets:CabinetExchangeAssets,?observedController:Transform3,?movable:Array<String>) {
@@ -123,7 +136,8 @@ class CabinetToolExchange {
     var robot=new CabinetPlanningRobot(assets.scene);
     if (!robot.solveFlange(source(desired))) throw "Seated-placement gripper pose is outside actual arm reach";
     var initial=robot.coordinates();for (i in 0...6) state.setJoint('arm/j${i+1}',initial[i]);state.forwardKinematics();
-    docks.set("gripper",new Transform3(new Vec3(0.4,-0.15,0.5),new Quat(1,0,0,0)));
+    // Keep the parked gripper clear of the final row of screw presenters.
+    docks.set("gripper",new Transform3(new Vec3(0.55,0.05,0.5),new Quat(1,0,0,0)));
     docks.set("driver",new Transform3(new Vec3(0.3,0.15,0.55),new Quat(1,0,0,0)));
     docks.set("terminals",new Transform3(new Vec3(-0.55,0.15,0.6),new Quat(1,0,0,0)));
     docks.set("lifter",new Transform3(new Vec3(0.05,0.45,0.6),new Quat(1,0,0,0)));
@@ -136,10 +150,13 @@ class CabinetToolExchange {
         var driver=assets.driver.indexOf(part.id)>=0;
         var pose=driver ? part.pose : metric(state.worldPose(part.id));
         var arm=StringTools.startsWith(part.id,"arm/") && !driver;
-        cell.add(part.id,part.id=="work/controller" ? observed : pose,part.hulls,!arm && !driver && screws.indexOf(part.id)<0 && (movable==null || movable.indexOf(part.id)<0));
+        cell.add(part.id,part.id=="work/controller" ? observed : pose,
+          part.capsules==null ? [CabinetCollisionProxies.box(part.hulls)] : null,
+          !arm && !driver && screws.indexOf(part.id)<0 && (movable==null || movable.indexOf(part.id)<0),
+          part.capsules==null ? null : [for (cap in part.capsules) {pose:cap.pose,geometry:cap.geometry}]);
         if (arm) moving.push(part.id);
       }
-      for (id in assets.available) if (id!="driver") for (part in groups.get(id)) cell.add(part.id,part.pose,part.hulls);
+      for (id in assets.available) if (id!="driver") for (part in groups.get(id)) cell.add(part.id,part.pose,[CabinetCollisionProxies.box(part.hulls)]);
       for (id in assets.available) {
         var root=roots.get(id),origin=cell.pose(root);
         for (part in groups.get(id)) if (part.id!=root)
@@ -155,7 +172,7 @@ class CabinetToolExchange {
       cell.attach(gripperRoot,master,halfMate,masterMate,0.0002,0.001);
       lock=new SimulatedChangerLock("gripper","cabinet-exchange");
       runtime=cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(assets.design,"contact","gripper",now(),Int64.ofInt(100000000),null,lock);
-      planner.observeScene(observations,policy,synchronize);
+      planner.observeScene(observations,policy,synchronize,exactGeometry);
     } catch (error:Dynamic) {cell.dispose();throw error;}
   }
   function toolData(id:String):CabinetExchangeTool {
@@ -174,6 +191,15 @@ class CabinetToolExchange {
     cell.observeAll([for (id in moving) {id:id,pose:metric(planner.state.worldPose(id))}]);
     if (dt>0) cell.wait(dt);
   }
+  function exactGeometry(member:String):Null<Array<Array<Float>>> {
+    // Arm source hulls already use the mechanism's link-local offsets.
+    if (StringTools.startsWith(member,"arm/") && assets.driver.indexOf(member)<0) return null;
+    if (StringTools.startsWith(member,"dock/")) return collar;
+    for (part in assets.main.concat(processParts)) if (part.id==member) return part.refine==null ? part.hulls : (cast part.refine : Void->Array<Array<Float>>)();
+    for (id in assets.available) for (part in groups.get(id)) if (part.id==member)
+      return toolSweep.exists(member) ? toolSweep.get(member) : part.refine==null ? part.hulls : (cast part.refine : Void->Array<Array<Float>>)();
+    return null;
+  }
   function observations(base:CellCollisionSnapshot,q:Array<Float>):CellCollisionSnapshot {
     // Accepted screws follow their live support/plate attachment, including
     // during panel carrying. Loose screws retain the shared driver's observer.
@@ -183,10 +209,14 @@ class CabinetToolExchange {
     var carrier=planner.carrierLink(flange),world=planner.carrierPose(flange,planner.coordinates());
     for (part in assets.main.concat(processParts)) if (!StringTools.startsWith(part.id,"arm/") && (screws.indexOf(part.id)<0 || retained.indexOf(part.id)>=0)) {
       var held=carriedMember(part.id),pose=cell.pose(part.id);
-      for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
-        held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
-          robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
-        part.hulls[i],held ? world.inverse().compose(pose) : pose,false,part.id));
+      var owner=held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
+        robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture;
+      var local=held ? world.inverse().compose(pose) : pose;
+      if (part.capsules!=null) for (i in 0...part.capsules.length) {
+        var cap=part.capsules[i];hulls.push(CellCollisionSnapshot.observation(part.id+"/capsule/"+i,owner,
+          cap.bounds,local.compose(cap.pose),false,part.id,cap.geometry));
+      } else for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
+        owner,part.hulls[i],local,false,part.id));
     }
     for (id in assets.available) for (part in groups.get(id)) {
       var attached=active==id,pose=cell.pose(part.id);
@@ -215,6 +245,36 @@ class CabinetToolExchange {
   }
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
     var interfaces=new collisionkit.UniformContactPolicy(scene.description);
+    if (pickupContact!=null) {
+      var pickup:materia.project.SceneScrewDefinition.SceneScrew=cast pickupContact;
+      for (a in scene.contacts([pickup.screw])) for (b in scene.contacts([pickup.presenter]))
+        scene.pair(a,b,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0,0);
+    }
+    if (threadContact!=null) {
+      var thread:materia.project.SceneScrewDefinition.SceneScrew=cast threadContact;
+      // The head/mating face has a bounded CAD seating tolerance. Its shank
+      // remains checked against the exact through-bore throughout the process.
+      for (a in scene.memberObjects([thread.screw])) {
+        var head=switch scene.description.objects[a].geometry {
+          case Convex(points):
+            var above=true;for (i in 0...Std.int(points.length/3)) if (points[i*3+2]< -1e-9) above=false;above;
+          case _: false;
+        };
+        if (head) for (b in scene.contacts([thread.clamped]))
+          scene.pair(scene.description.objects[a].name,b,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0,0);
+      }
+      for (a in scene.contacts([driverCapacity().bitMember])) for (b in scene.contacts([thread.clamped,thread.frame]))
+        scene.pair(a,b,CollisionPairRule.Touch,CollisionPairStatus.ProcessContact,0,0);
+      // The module stack also ends at the backplate bore/mating face. Check
+      // actual material there at contact clearance, rather than inflating the
+      // designed bore/short screw-tip gap by the free-space margin.
+      var backing=thread.clamped=="work/backplate" ? "work/enclosure" : thread.clamped=="work/cover" ? null : "work/backplate";
+      if (backing!=null)
+        for (a in scene.contacts([thread.screw])) for (b in scene.contacts([backing]))
+          scene.pair(a,b,CollisionPairRule.Touch,CollisionPairStatus.ProcessContact,0,0);
+      for (a in scene.contacts([thread.screw])) for (b in scene.contacts([thread.frame]))
+        scene.pair(a,b,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0);
+    }
     if (lifterContact!=null && active=="lifter") {
       // After measured capture these interfaces are fixed in the carried
       // assembly. Before pickup and after seating they remain Touch checks.
@@ -282,13 +342,13 @@ class CabinetToolExchange {
       throw 'Dock path (active=$active, docking=$docking, target=${target.translation.toArray()}): $error';
     for (waypoint in waypoints) {
       var motion=planner.edgeMotion(waypoint,[for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5]);
-      for (_ in 0...100000) {if (motion.completed() || motion.failure()!=null) break;motion.update(0.02);}
+      for (_ in 0...100000) {if (motion.completed() || motion.failure()!=null) break;motion.finishEdge();}
       if (!motion.completed()) throw 'Dock joint playback failed: ${motion.failure()}';
     }
   }
   public function run():Void select("driver");
   public function select(incoming:String):Void {
-    if (!groups.exists(incoming) || payload!=null || closedOn!=null || lifterContact!=null) throw "Tool exchange needs an available tool and no carried/contacting part";
+    if (!groups.exists(incoming) || payload!=null || closedOn!=null || lifterContact!=null || [for (id in screws) if (carriedMember(id)) id].length>0) throw "Tool exchange needs an available tool and no carried/contacting part";
     if (active==incoming) return;
     planner.withCollisionChecks(() -> {exchangeTo(incoming);return true;});
   }
@@ -432,18 +492,24 @@ class CabinetToolExchange {
   public function addProcessPart(part:CabinetExchangePart):Void {
     if (part==null || known.exists(part.id) || part.hulls==null || part.hulls.length==0)
       throw "Process kit needs a distinct member with actual collision solids";
-    var copy={id:part.id,pose:part.pose,hulls:[for (hull in part.hulls) hull.copy()]};
-    cell.add(copy.id,copy.pose,copy.hulls);processParts.push(copy);known.set(copy.id,true);
+    var copy:CabinetExchangePart={id:part.id,pose:part.pose,hulls:[for (hull in part.hulls) hull.copy()],capsules:part.capsules,refine:part.refine};
+    cell.add(copy.id,copy.pose,copy.capsules==null ? [CabinetCollisionProxies.box(copy.hulls)] : null,false,
+      copy.capsules==null ? null : [for (cap in copy.capsules) {pose:cap.pose,geometry:cap.geometry}]);processParts.push(copy);known.set(copy.id,true);
     planner.observationsChanged();
   }
   /** Current actual CAD, including jaw configurations, parked tools, docks and
    * process parts. A frozen query snapshot, never the source design's poses.
    */
-  public function collisionParts():Array<CabinetExchangePart> {
+  public function collisionParts(?precise:Array<String>):Array<CabinetExchangePart> {
     var parts=[for (part in assets.main) if (assets.driver.indexOf(part.id)<0) part];
     for (id in assets.available) for (part in groups.get(id)) parts.push(part);
     for (part in processParts) parts.push(part);
-    var result=[for (part in parts) {id:part.id,pose:cell.pose(part.id),hulls:[for (hull in part.hulls) hull.copy()]}];
+    var result:Array<CabinetExchangePart> = [for (part in parts) {
+      var selected=precise!=null && precise.indexOf(part.id)>=0;
+      var exact=selected && part.refine!=null ? (cast part.refine : Void->Array<Array<Float>>)() : part.hulls;
+      {id:part.id,pose:cell.pose(part.id),hulls:selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],
+        capsules:part.capsules,refine:part.refine};
+    }];
     for (id in assets.available) result.push({id:"dock/"+id,pose:docks.get(id),hulls:[for (hull in collar) hull.copy()]});
     return result;
   }
@@ -451,18 +517,65 @@ class CabinetToolExchange {
     if (active!="driver" || cell.parent(driverRoot)!=master) throw "Fastening requires the picked driver";
     return activeToolFrame();
   }
-  /** Physics owns loose screw observations until accepted process attachment. */
-  public function observeScrews(contact:CabinetDriverContact):Void {
-    var observations=[];
-    for (id in screws) if (cell.parent(id)==null && contact.bodies.exists(id))
-      observations.push({id:id,pose:contact.partPose(id)});
-    cell.observeAll(observations);
+  function driverCapacity():SceneArtifact.SceneArtifactScrewdriver return assets.scene.robotTools[0].screwdriver;
+  public function prepareScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (pickupContact!=null || threadContact!=null || cell.parent(job.screw)!=null) throw "Screw phase needs a fresh supplied job";
+    var pickup=worldPose(job.presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(job.pickup));
+    var actual=worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    if (actual.translation.sub(pickup.translation).norm()>0.00005 || actual.rotation.angularDistance(pickup.rotation)>0.0001)
+      throw "Supplied screw does not match its named presenter mate";
+    pickupContact=job;planner.observationsChanged();
+  }
+  public function leavePickup(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (pickupContact==null) return;
+    if (pickupContact!=job || cell.parent(job.screw)!=driverCapacity().bitMember) throw "Pickup departure needs its retained screw";
+    var pickup=worldPose(job.presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(job.pickup));
+    var expected=processkit.screwdriving.ScrewPlan.along(pickup,-job.approach);
+    if (toolFrame().translation.sub(expected.translation).norm()>0.00005 || toolFrame().rotation.angularDistance(expected.rotation)>0.0001)
+      throw "Pickup departure needs its qualified retraction";
+    pickupContact=null;planner.observationsChanged();
+  }
+  public function pickupScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (screws.indexOf(job.screw)<0 || cell.parent(job.screw)!=null || active!="driver")
+      throw "Pickup needs a new supplied screw and the mounted driver";
+    var bit=driverCapacity().bitMember;
+    cell.attach(job.screw,bit,processkit.screwdriving.ScrewScenePlan.frame(job.socket),
+      cell.pose(bit).inverse().compose(toolFrame()),0.00005,0.0001);
+    planner.observationsChanged();
+  }
+  /** Prepare a single identified entry at its actual approach frame. This
+   * changes contact policy, not any body pose or clock. */
+  public function engageScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (threadContact!=null || cell.parent(job.screw)!=driverCapacity().bitMember)
+      throw "Entry requires its retained screw and no other active thread";
+    var plan=processkit.screwdriving.ScrewScenePlan.plan(job,worldPose(job.presenter),worldPose(job.frame));
+    var expected=processkit.screwdriving.ScrewPlan.along(plan.entry,-plan.approach);
+    if (toolFrame().translation.sub(expected.translation).norm()>0.00005 ||
+      toolFrame().rotation.angularDistance(expected.rotation)>0.0001) throw "Entry must start at its qualified actual approach";
+    threadContact=job;planner.observationsChanged();
+    planner.requireExact([job.screw,job.clamped,job.frame,driverCapacity().bitMember]);
+  }
+  public function requireEngagedScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (threadContact!=job || cell.parent(job.screw)!=driverCapacity().bitMember)
+      throw "Modeled start requires its identified canonical engagement";
+    var entry=worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.entry));
+    var actual=worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    if (actual.translation.sub(entry.translation).norm()>0.00005 || actual.rotation.angularDistance(entry.rotation)>0.0001)
+      throw "Modeled start is outside its actual CAD entry";
   }
   public function attachScrew(job:materia.project.SceneScrewDefinition.SceneScrew,pose:Transform3):Void {
-    if (screws.indexOf(job.screw)<0 || cell.parent(job.screw)!=null) throw "Screw attachment needs a newly accepted declared screw";
-    cell.observe(job.screw,pose);
-    cell.attach(job.screw,job.frame,Transform3.identity(),cell.pose(job.frame).inverse().compose(pose),0.0002,0.001);
+    if (threadContact!=job || cell.parent(job.screw)!=driverCapacity().bitMember)
+      throw "Accepted retention needs its actually carried engaged screw";
+    var seat=worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+    var actual=pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+    if (actual.translation.sub(seat.translation).norm()>0.00005 || actual.rotation.angularDistance(seat.rotation)>0.0001)
+      throw "Accepted screw has not reached its CAD seat";
+    cell.attach(job.screw,job.frame,Transform3.identity(),cell.pose(job.frame).inverse().compose(pose),0.00005,0.0001);
     planner.observationsChanged();
+  }
+  public function finishScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+    if (threadContact!=job || cell.parent(job.screw)!=job.frame) throw "Finishing needs its accepted support attachment";
+    threadContact=null;pickupContact=null;planner.observationsChanged();
   }
   public function dispose():Void cell.dispose();
   public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3

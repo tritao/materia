@@ -35,7 +35,7 @@ class KinematicCell {
     if (world==null || world.bodyCount()!=0) throw "Kinematic cell requires an empty collision world";
     this.world=world;margins=CollisionMargins.uniform(clearanceM);
   }
-  public function add(id:String,pose:Transform3,?hulls:Array<Array<Float>>,fixed:Bool=false):Void {
+  public function add(id:String,pose:Transform3,?hulls:Array<Array<Float>>,fixed:Bool=false,?primitives:Array<{pose:Transform3,geometry:CollisionGeometry}>):Void {
     live();validate(pose);
     if (id==null || id.length==0 || bodies.exists(id)) throw "Cell body identity must be nonempty and unique";
     // Validate authored input before allocating any world bodies or objects.
@@ -43,10 +43,23 @@ class KinematicCell {
       if (hull==null || hull.length<12 || hull.length%3!=0) throw "Cell needs complete convex hull vertices";
       for (value in hull) if (!Math.isFinite(value)) throw "Cell hull is not finite";
     }
+    if (primitives!=null) for (piece in primitives) {
+      validate(piece.pose);
+      var values=switch piece.geometry {
+        case Box(x,y,z): [x,y,z];
+        case Sphere(r): [r];
+        case Capsule(r,h) | Cylinder(r,h):
+          if (!Math.isFinite(h) || h<0) throw "Cell axial primitive needs finite nonnegative half length";
+          [r];
+        case _: throw "Cell primitive path supports boxes, spheres, cylinders and capsules";
+      };
+      for (value in values) if (!Math.isFinite(value) || value<=0) throw "Cell primitive dimensions must be finite and positive";
+    }
     var index=world.addBody(0);
     world.setBodyStatic(index,fixed);world.setBodyPose(index,collisionPose(pose));
     if (hulls!=null) for (hull in hulls)
       world.add(index,CollisionPose.identity(),Convex(hull.copy()));
+    if (primitives!=null) for (piece in primitives) world.add(index,collisionPose(piece.pose),piece.geometry);
     bodies.set(id,{index:index,pose:pose,parent:null,relative:Transform3.identity(),fixed:fixed});
   }
   public function pose(id:String):Transform3 {

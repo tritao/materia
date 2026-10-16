@@ -24,9 +24,10 @@ class BackplateAssemblyTests {
       for (step in assets.scene.missions[0].steps) {
         var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
         if (job==null) throw "Lost declared fastener";
-        check(assembly.owner.cell.parent(job.screw)==job.frame && sequence.contact.attached(job),"Every screw must retain both native and canonical attachments");
-        check(assembly.owner.cell.pose(job.screw).translation.sub(sequence.contact.partPose(job.screw).translation).norm()<0.000001,
-          "Native and canonical screw poses must agree after withdrawal");
+        check(assembly.owner.cell.parent(job.screw)==job.frame && sequence.attached(job),"Every screw must retain its accepted canonical attachment");
+        var socket=assembly.owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        var seat=assembly.owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        check(socket.translation.sub(seat.translation).norm()<0.00005,"Accepted screw must remain at its actual seat after withdrawal");
       }
       assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
       check(assembly.layout.product.connections.filter(c -> assembly.recipe.run.completed().indexOf("connect-"+c.id)>=0).length==8,

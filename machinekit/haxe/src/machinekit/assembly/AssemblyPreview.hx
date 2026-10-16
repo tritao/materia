@@ -19,8 +19,12 @@ import materia.units.LengthUnit;
  * `shareDefinitions` keeps the connectors of all of them on it.
  */
 class AssemblyPreview {
-	/** Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition. */
-	public static function scene(assembly:MachineAssembly, assemblyId:String):SceneArtifactData {
+	/** Scene of `assembly` in millimetres, with its joints and initial pose.
+   * Planning consumers can omit inspector face annotations and use bounds meshes
+   * for members with authored collision solids; exact collision geometry,
+   * named assembly mates and mass properties are still exported normally.
+   */
+	public static function scene(assembly:MachineAssembly, assemblyId:String, inspectionGeometry:Bool = true, ?detailFor:String->ComponentDetail):SceneArtifactData {
 		assembly.validate();
 		var model = new AssemblyModel("mm");
 		assembly.addTo(model, "");
@@ -37,8 +41,12 @@ class AssemblyPreview {
 		var definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];
 		var definitionByDesignation = new Map<String, Array<String>>();
 		for (entry in assembly.components()) {
+      var detail=detailFor==null ? ComponentDetail.Preview : detailFor(entry.id);
+      var prepared:{part:Part,mass:MassProperties} = null;
+      try {
+      if (!inspectionGeometry) prepared=entry.component.geometryWithMass(detail);
 			var collision = machinekit.component.CollisionHullFacet.of(entry.component);
-			var mass = entry.component.massProperties();
+			var mass:MassProperties = prepared==null ? entry.component.massProperties(detail) : prepared.mass;
 			var inertia = mass.inertia;
 			var inertiaKey:Null<Array<Float>> = inertia == null ? null :
 				[inertia.xx, inertia.xy, inertia.xz, inertia.yy, inertia.yz, inertia.zz];
@@ -46,7 +54,7 @@ class AssemblyPreview {
 			var massKey = haxe.Json.stringify({mass: mass.mass,
 				centre: [mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z],
 				inertia: inertiaKey, declared: declared});
-			var designationKey = entry.component.designation + "|" + entry.component.materialId + "|" + massKey +
+			var designationKey = entry.component.designation + "|" + entry.component.materialId + "|" + Std.string(detail) + "|" + massKey +
 				(collision == null ? "" : haxe.Json.stringify(collision.hulls));
 			var candidates = definitionByDesignation.get(designationKey);
 			var component = definitions.get(entry.id);
@@ -64,9 +72,11 @@ class AssemblyPreview {
 				definitionId = entry.id;
 				if (candidates == null) {candidates = []; definitionByDesignation.set(designationKey, candidates);}
 				candidates.push(definitionId);
+        var renderPart=prepared==null ? entry.component.geometry(detail) : prepared.part;
+        prepared=null; // part() consumes this owned build, including on failure.
 				var rendered = part(definitionId, entry.component.designation,
-					entry.component.geometry(ComponentDetail.Preview), entry.component.materialId, null,
-					mass);
+					renderPart, entry.component.materialId, null,
+					mass, inspectionGeometry, !inspectionGeometry && collision!=null ? collision.hulls : null);
         if (Std.isOfType(entry.component, machinekit.transmission.TimingBelt)) {
           var belt:machinekit.transmission.TimingBelt = cast entry.component;
           var moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
@@ -82,6 +92,8 @@ class AssemblyPreview {
 			if (owner != null && owner != component) for (connector in component.connectors)
 				if (owner.connectors.filter(existing -> existing.name == connector.name).length == 0)
 					owner.connectors.push(connector);
+      } catch (error:Dynamic) {if (prepared!=null) prepared.part.close();throw error;}
+      if (prepared!=null) prepared.part.close();
 		}
 		var state = model.initialState(assemblyId).record();
 		preserveOwnership(definition, assembly.derived().definition);
@@ -179,12 +191,19 @@ class AssemblyPreview {
 	 * units) when given, for a mesh that is measured against rather than only looked at.
 	 */
 	public static function part(id:String, name:String, part:Part, materialId:String,
-			?deflection:Float, ?massProperties:MassProperties):SceneArtifactPart {
+			?deflection:Float, ?massProperties:MassProperties, inspectionGeometry:Bool = true, ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
 		var material = MaterialLibrary.require(materialId);
 		var color = material.visual.baseColor;
 		try {
-			var physical = part.massProperties();
-			var mesh = deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection);
+      var computed=!inspectionGeometry && massProperties!=null && massProperties.inertia!=null && switch massProperties.source {case Computed(_): true;case _: false;};
+      var density=material.physical.density*1e-9;
+      var known:MassProperties=cast massProperties;
+      var physical = computed ? new cadkit.PhysicalProperties(known.mass/density,0,known.centreOfMass,
+        known.inertia.scaled(1/density)) : part.massProperties();
+			// Semantic thread packets refer to actual tessellated face ranges.
+      var threads=Threads.renderData(part.shape);
+      var proxy = proxyHulls==null || (threads!=null && threads.length>0) ? null : boundsMesh(proxyHulls);
+      var mesh:cadkit.Mesh = proxy==null ? (deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection)) : null;
 			var mass = massProperties == null ? physical.volume * 1e-9 * material.physical.density : massProperties.mass;
 			var centre = massProperties == null ? physical.centerOfMass : massProperties.centreOfMass;
 			// A declared mass without its own tensor uses the CAD shape's distribution, scaled to
@@ -196,7 +215,7 @@ class AssemblyPreview {
 				id: id, name: name, red: color[0], green: color[1], blue: color[2],
 				appearance: MaterialLibrary.appearance(materialId), materialId: materialId,
 				materialDensity: material.physical.density, materialSpec: material.physical.spec,
-				vertexCount: mesh.vertexCount, indexCount: mesh.indexCount,
+				vertexCount: proxy==null ? mesh.vertexCount : 8, indexCount: proxy==null ? mesh.indexCount : 36,
 				volume: physical.volume,
 				centerOfMass: [centre.x, centre.y, centre.z], inertia: [physical.inertia.xx, physical.inertia.xy,
 					physical.inertia.xz, physical.inertia.xy, physical.inertia.yy, physical.inertia.yz,
@@ -208,11 +227,11 @@ class AssemblyPreview {
 				},
 				physicalInertiaKgM2: [tensor.xx, tensor.xy, tensor.xz, tensor.xy, tensor.yy, tensor.yz,
 					tensor.xz, tensor.yz, tensor.zz],
-				vertices: mesh.vertices, normals: mesh.normals, indices: mesh.indices,
-				edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds,
-				faceDescriptors: cadkit.parametric.GeometricConnectors.describeFaces(part.shape),
-				threads: Threads.renderData(part.shape),
-				faceRanges: [for (range in mesh.faceRanges) {
+				vertices: proxy==null ? mesh.vertices : proxy.vertices, normals: proxy==null ? mesh.normals : proxy.normals, indices: proxy==null ? mesh.indices : proxy.indices,
+				edgeSegments: proxy==null ? mesh.edgeSegments : null, edgeIds: proxy==null ? mesh.edgeIds : null,
+				faceDescriptors: inspectionGeometry ? cadkit.parametric.GeometricConnectors.describeFaces(part.shape) : null,
+				threads: threads,
+				faceRanges: proxy!=null ? [] : [for (range in mesh.faceRanges) {
 					faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
 				}]
 			};
@@ -223,6 +242,29 @@ class AssemblyPreview {
 			throw error;
 		}
 	}
+
+  /** An enclosing render mesh for planning-only artifacts. Collision consumers
+   * still use the authored definition's exact solids when refinement is needed.
+   */
+  static function boundsMesh(hulls:Array<Array<Float>>):{vertices:haxe.io.Bytes,normals:haxe.io.Bytes,indices:haxe.io.Bytes} {
+    var low=[Math.POSITIVE_INFINITY,Math.POSITIVE_INFINITY,Math.POSITIVE_INFINITY];
+    var high=[Math.NEGATIVE_INFINITY,Math.NEGATIVE_INFINITY,Math.NEGATIVE_INFINITY];
+    for (hull in hulls) for (i in 0...hull.length) {
+      var value=hull[i],axis=i%3;
+      if (!Math.isFinite(value)) throw "Planning mesh needs finite authored solids";
+      low[axis]=Math.min(low[axis],value);high[axis]=Math.max(high[axis],value);
+    }
+    for (i in 0...3) if (!Math.isFinite(low[i]) || high[i]<=low[i]) throw "Planning mesh needs nonempty volumetric bounds";
+    var vertices=haxe.io.Bytes.alloc(8*24),normals=haxe.io.Bytes.alloc(8*24),indices=haxe.io.Bytes.alloc(36*4);
+    for (i in 0...8) for (axis in 0...3) {
+      var upper=(i & (1<<axis))!=0;
+      vertices.setDouble((i*3+axis)*8,upper ? high[axis] : low[axis]);
+      normals.setDouble((i*3+axis)*8,(upper ? 1 : -1)/Math.sqrt(3));
+    }
+    var faces=[0,2,3,0,3,1,4,5,7,4,7,6,0,1,5,0,5,4,2,6,7,2,7,3,0,4,6,0,6,2,1,3,7,1,7,5];
+    for (i in 0...faces.length) indices.setInt32(i*4,faces[i]);
+    return {vertices:vertices,normals:normals,indices:indices};
+  }
 
 	static function sameFrame(a:materia.assembly.AssemblyRecord.AssemblyFrame, b:materia.assembly.AssemblyRecord.AssemblyFrame):Bool {
 		var tolerance = 1e-9;

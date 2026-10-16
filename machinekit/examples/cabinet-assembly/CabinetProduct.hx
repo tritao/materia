@@ -33,7 +33,8 @@ class CabinetProduct {
 	public final cover:CabinetParts;
 	final connectorCounts:Map<String,Int> = [];
 	final screw = SocketHeadCapScrew.metric("M3", 12);
-	final mountHoles:Array<{x:Float, y:Float}> = [{x: -160, y: -140}, {x: 160, y: -140}, {x: -160, y: 140}, {x: 160, y: 140}];
+	// Keep the driver encoder and motor clear of the enclosure walls/bosses.
+  final mountHoles:Array<{x:Float, y:Float}> = [{x: -152, y: -140}, {x: 152, y: -140}, {x: -152, y: 140}, {x: 152, y: 140}];
 
 	public function new() {
 		modules = [for (spec in moduleSpecs) spec.id];

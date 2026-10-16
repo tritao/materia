@@ -15,11 +15,11 @@ class BackplateGuardTests {
         "Failed placement/capture guards must preserve the kit, ownership and clock");
       var failed:Null<String> = null;
       try {
-        var unexpected=new CabinetControllerSequence(assets.scene,null,assets.physical);
+        var unexpected=new CabinetControllerSequence(assembly.owner);
         unexpected.dispose();
       } catch (error:Dynamic) failed=Std.string(error);
       check(failed!=null && failed.indexOf("not seated")>=0 && assembly.owner.cell.timeSeconds==clock,
-        "An unseated module set must refuse before allocating its native contact owner");
+        "An unseated module set must refuse before motion or attachment");
       var book=assembly.recipe.run;
       check(book.mode=="planning" && book.completed().length==8 && !book.finished(),
         "Only the explicit prepared fixture/support/controller inputs may start complete");

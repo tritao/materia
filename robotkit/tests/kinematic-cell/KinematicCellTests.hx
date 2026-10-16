@@ -92,6 +92,19 @@ class KinematicCellTests {
         "A refused sweep after observation must preserve accepted pose and clock");
       observed.dispose();
     } catch (error:Dynamic) {observed.dispose();throw error;}
+    var cable=new KinematicCell(new NativeCollisionWorld(),0);
+    try {
+      rejects(() -> cable.add("route",pose(0,0,0),null,false,[{pose:Transform3.identity(),geometry:Capsule(-0.01,0.1)}]),
+        "Invalid capsule dimensions must refuse before reserving the identity");
+      cable.add("support",pose(0,0,0));
+      cable.add("route",pose(0,0,0),null,false,[{pose:Transform3.identity(),geometry:Capsule(0.01,0.1)}]);
+      cable.add("end-obstacle",pose(0,0,0.109),box(0.001,0.001,0.001),true);
+      cable.attach("route","support",Transform3.identity(),Transform3.identity(),1e-9,1e-9);
+      rejects(() -> cable.check(),"A capsule endcap must collide beyond the centre segment");
+      cable.observe("support",pose(0.1,0,0));cable.check();
+      check(cable.pose("route").translation.x==0.1 && cable.timeSeconds==0,"Analytic route geometry follows its canonical attachment");
+      cable.dispose();
+    } catch (error:Dynamic) {cable.dispose();throw error;}
     Sys.println("Kinematic cell: continuous tool exchange, capture/cycle refusals and swept collision passed.");
   }
 }

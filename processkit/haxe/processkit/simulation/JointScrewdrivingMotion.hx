@@ -70,14 +70,15 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     }
     origin=start;goal=end;expected=start.copy();elapsed=0;
   }
-  public function update(dt:Float):Void {
+  public function update(dt:Float):Void advance(dt,false);
+  function advance(dt:Float,finish:Bool):Void {
     if (!Math.isFinite(dt) || dt<=0) throw "Joint playback needs positive finite elapsed time";
     var end=goal,start=origin;if (end==null || start==null || fault!=null) return;
     try {
       var actual=coordinates(read());
       for (i in 0...actual.length) if (Math.abs(actual[i]-expected[i])>1e-9)
         throw "Joint playback state changed outside its certified edge";
-      elapsed=Math.min(duration,elapsed+dt);
+      elapsed=finish ? duration : Math.min(duration,elapsed+dt);
       var fraction=duration==0 ? 1.0 : elapsed/duration;
       var progress=accelerations==null ? fraction : fraction*fraction*fraction*(10+fraction*(-15+6*fraction));
       var sample=fraction==1 ? end.copy() : [for (i in 0...speeds.length) start[i]+(end[i]-start[i])*progress];
@@ -86,11 +87,32 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
       for (i in 0...actual.length) if (Math.abs(actual[i]-sample[i])>1e-9)
         throw "Joint pose owner did not commit the certified sample";
       expected=sample;
-      if (fraction==1) {
-        goal=null;origin=null;
-        if (pending.length>0) beginEdge(sample,cast pending.shift());
-      }
+      if (fraction==1) completeEdge(sample);
     } catch (error:Dynamic) {fault=Std.string(error);goal=null;origin=null;pending=[];}
+  }
+  /** Offline planning: consume the remaining duration of one already certified
+   * edge analytically. The same state/commit guards apply; this does not qualify
+   * a new curve or advance a physical controller. Intermediate samples add no
+   * collision proof after the complete edge has already been certified.
+   */
+  public function finishEdge():Void {
+    if (goal==null || fault!=null) return;
+    if (duration>elapsed) {advance(duration-elapsed,true);return;}
+    // Coincident endpoints require no movement and invent no dwell time.
+    try {
+      var actual=coordinates(read());
+      for (i in 0...actual.length) if (Math.abs(actual[i]-expected[i])>1e-9)
+        throw "Joint playback state changed outside its certified edge";
+      qualify(actual.copy(),actual.copy(),contact);
+      var checked=coordinates(read());
+      for (i in 0...checked.length) if (Math.abs(checked[i]-expected[i])>1e-9)
+        throw "Joint state changed during zero-length edge qualification";
+      completeEdge(expected.copy());
+    } catch (error:Dynamic) {fault=Std.string(error);goal=null;origin=null;pending=[];}
+  }
+  function completeEdge(sample:Array<Float>):Void {
+    goal=null;origin=null;
+    if (pending.length>0) beginEdge(sample,cast pending.shift());
   }
   public function completed():Bool return goal==null && fault==null;
   public function failure():Null<String> return fault;

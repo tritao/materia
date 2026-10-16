@@ -38,6 +38,11 @@ class ControllerPlanningTests {
     if (Sys.args().length==1 && Sys.args()[0]=="--continuous") {ContinuousControllerTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--sequence") {checkSequence();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--paths") {checkPaths();return;}
+    var screw=machinekit.standard.SocketHeadCapScrew.metric("M3",12);
+    var previewMass=screw.massProperties(machinekit.component.ComponentDetail.Preview).mass;
+    var envelopeMass=screw.massProperties(machinekit.component.ComponentDetail.Envelope).mass;
+    check(envelopeMass>previewMass && screw.massProperties().mass==previewMass,
+      "Requesting an outer envelope must not poison the default hollow/socket mass cache");
     var product=new CabinetProduct(),assembly=product.controllerMountingAssembly([]),definition=assembly.definition();
     var cell=CadKinematicCell.build(definition,0.001,new NativeCollisionWorld(),[],0);
     try {
@@ -71,38 +76,40 @@ class ControllerPlanningTests {
     checkPaths();
   }
   public static function checkSequence():Void {
-    var scene=CabinetScrewdrivingCell.scene(false,true),physical=CabinetPathPlanner.physicalData(scene),sequence=new CabinetControllerSequence(scene,null,physical);
+    var scene=CabinetScrewdrivingCell.scene(false,true,null,false,true),assets=CabinetToolExchange.prepare(scene),owner=new CabinetToolExchange(assets);
+    owner.run();owner.approachFastening();
+    var sequence=new CabinetControllerSequence(owner);
     try {
       sequence.run();
       check(sequence.results.length==2 && sequence.modeledSeconds>0,"Both actual screws must complete their shared runner and clocked process");
       for (step in scene.missions[0].steps) {
         var job=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
         if (job==null) throw "Sequence lost its screw packet";
-        var work=metric(sequence.planner.state.worldPose(job.frame));
+        var work=owner.worldPose(job.frame);
         var seat=work.compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-        var socket=metric(sequence.planner.state.worldPose(job.screw)).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        var socket=owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
         check(socket.translation.sub(seat.translation).norm()<0.0005,"Accepted screw must remain at its actual CAD seat");
-        check(sequence.contact.attached(job),
+        check(sequence.attached(job),
           "Accepted actual screw body must remain attached in the persistent contact scene");
-        check(sequence.contact.partPose(job.screw).translation.sub(metric(sequence.planner.state.worldPose(job.screw)).translation).norm()<0.000001,
-          "Native and canonical scenes must agree on the accepted screw pose after contact resumes");
+
       }
       Sys.println('Controller continuous shared runner: both screws attached; ${sequence.planner.timeSeconds} planning seconds, ${sequence.modeledSeconds} modeled seconds.');
-      sequence.dispose();
-    } catch (error:Dynamic) {sequence.dispose();throw error;}
+      sequence.dispose();owner.dispose();
+    } catch (error:Dynamic) {sequence.dispose();owner.dispose();throw error;}
     var first=materia.project.SceneScrewInvocation.job(scene.missions[0].steps[0].screw,scene.missions[0].steps);
     var second=materia.project.SceneScrewInvocation.job(scene.missions[0].steps[1].screw,scene.missions[0].steps);
     if (first==null || second==null) throw "Fault sequence lost its real screw identities";
-    var missing=new CabinetControllerSequence(scene,second.screw,physical);
+    var faultOwner=new CabinetToolExchange(assets);faultOwner.run();faultOwner.approachFastening();
+    var missing=new CabinetControllerSequence(faultOwner,second.screw);
     try {
       var message:Null<String> = null;
       try missing.run() catch (error:Dynamic) message=Std.string(error);
       check(message!=null && message.indexOf("no screw")>=0,'An absent second screw must fail through the shared runner presence gate: $message');
-      check(missing.results.length==1 && missing.contact.attached(first) && !missing.contact.bodies.exists(second.screw),
+      check(missing.results.length==1 && missing.attached(first) && !missing.present(second.screw),
         "Missing second screw must preserve the completed first attachment in the same scene");
       Sys.println("Controller continuous fault: absent second screw refused, first attachment preserved.");
-      missing.dispose();
-    } catch (error:Dynamic) {missing.dispose();throw error;}
+      missing.dispose();faultOwner.dispose();
+    } catch (error:Dynamic) {missing.dispose();faultOwner.dispose();throw error;}
   }
   static function checkDriverReach(product:CabinetProduct):Void {
     var robot=new CabinetPlanningRobot();
@@ -131,7 +138,7 @@ class ControllerPlanningTests {
   }
 
   static function checkPaths():Void {
-    var scene=CabinetScrewdrivingCell.scene(),planner=new CabinetPathPlanner(scene);
+    var scene=CabinetScrewdrivingCell.scene(false,false,null,false,true),planner=new CabinetPathPlanner(scene);
     var state=new cadkit.modeling.AssemblyState(scene.assemblyDefinition,scene.assemblyState);
     var start=[for (i in 1...7) state.joint('arm/j$i')];
     check(planner.certify(start,start), 'Initial robot clearance: ${planner.failure}');

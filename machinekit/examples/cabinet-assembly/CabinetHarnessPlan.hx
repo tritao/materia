@@ -43,6 +43,10 @@ class CabinetHarnessPlan {
     if (facet==null) throw "Harness lost its authored route solids";
     return [for (hull in facet.hulls) [for (value in hull) value*0.001]];
   }
+  public function capsules(id:String):Array<CabinetCollisionProxies.CabinetProxyPrimitive> {
+    var cable:CabinetParts.CabinetHarness=cast product.member(connection(id).harness).component;
+    return CabinetCollisionProxies.capsules([for (p in cable.points) new Vec3(p.x*0.001,p.y*0.001,p.z*0.001)],cable.radiusMm*0.001);
+  }
   public function qualify(id:String,pose:Transform3,parts:Array<CabinetExchangePart>,observation:CabinetHarnessObservation):CabinetHarnessQualification {
     var c=connection(id);
     if (observation==null || !observation.present || observation.harness!=c.harness || observation.from==null || observation.to==null ||
@@ -68,13 +72,15 @@ class CabinetHarnessPlan {
         if (environment.exists(part.id)) throw "Harness clearance needs distinct scene members";
         var body=world.addBody(0);world.setBodyStatic(body,true);world.setBodyPose(body,collisionPose(part.pose));
         var shapes=[];
-        for (hull in part.hulls) {var object=world.add(body,CollisionPose.identity(),Convex(hull));shapes.push(object);objects.set(object,part.id);}
+        if (part.capsules!=null) for (piece in part.capsules) {
+          var object=world.add(body,collisionPose(piece.pose),piece.geometry);shapes.push(object);objects.set(object,part.id);
+        } else for (hull in part.hulls) {var object=world.add(body,CollisionPose.identity(),Convex(hull));shapes.push(object);objects.set(object,part.id);}
         environment.set(part.id,shapes);
       }
       var cableBody=world.addBody(0);world.setBodyPose(cableBody,collisionPose(pose));
-      var pieces=solids(id);
+      var pieces=capsules(id);
       for (i in 0...pieces.length) {
-        var shape=world.add(cableBody,CollisionPose.identity(),Convex(pieces[i]));objects.set(shape,"route/"+id+"/"+i);
+        var shape=world.add(cableBody,collisionPose(pieces[i].pose),pieces[i].geometry);objects.set(shape,"route/"+id+"/"+i);
         var mate=i==0 ? endpoints[0].part : i==pieces.length-1 ? endpoints[1].part : null;
         if (mate!=null) for (object in environment.get(mate))
           world.setObjectRule(shape,object,Allow,ProcessContact);
@@ -90,7 +96,18 @@ class CabinetHarnessPlan {
         world.setBodyRule(body,cableBody,Allow,ProcessContact);
       }
       var violation=world.violation(CollisionMargins.uniform(0.001));
-      if (violation!=null) throw 'Harness $id blocked: ${objects.get(violation.a)} / ${objects.get(violation.b)}';
+      if (violation!=null) {
+        var first:String=objects.get(violation.a),second:String=objects.get(violation.b);
+        var refined=false;
+        var revised:Array<CabinetExchangePart> = [for (part in parts) {
+          if ((part.id==first || part.id==second) && part.refine!=null && part.capsules==null) {
+            refined=true;
+            {id:part.id,pose:part.pose,hulls:(cast part.refine : Void->Array<Array<Float>>)(),refine:null};
+          } else part;
+        }];
+        if (refined) {world.dispose();return qualify(id,pose,revised,observation);}
+        throw 'Harness $id blocked: ${objects.get(violation.a)} / ${objects.get(violation.b)}';
+      }
       world.dispose();
     } catch (error:Dynamic) {world.dispose();throw error;}
     var cable:CabinetParts.CabinetHarness=cast component,length=0.0;

@@ -3,7 +3,11 @@ class ContinuousControllerTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void run(false);
   public static function run(missingSecond:Bool):Void {
-    var assets=CabinetToolExchange.prepare(),exchange=new CabinetToolExchange(assets);
+    var began=Sys.time();
+    var scene=CabinetScrewdrivingCell.scene(false,true,null,false,true);var prepared=Sys.time();
+    var assets=CabinetToolExchange.prepare(scene);var exported=Sys.time();
+    var exchange=new CabinetToolExchange(assets);
+    Sys.println('Cabinet setup: scene=${prepared-began}s, tools=${exported-prepared}s, owner=${Sys.time()-exported}s.');
     var sequence:Null<CabinetControllerSequence> = null;
     try {
       var controller=exchange.cell.pose("work/controller");
@@ -15,23 +19,23 @@ class ContinuousControllerTests {
       var first=materia.project.SceneScrewInvocation.job(assets.scene.missions[0].steps[0].screw,assets.scene.missions[0].steps);
       var second=materia.project.SceneScrewInvocation.job(assets.scene.missions[0].steps[1].screw,assets.scene.missions[0].steps);
       if (first==null || second==null) throw "Missing actual screw jobs";
-      sequence=new CabinetControllerSequence(assets.scene,missingSecond ? second.screw : null,assets.physical,exchange);
+      sequence=new CabinetControllerSequence(exchange,missingSecond ? second.screw : null);
       check(sequence.planner==exchange.planner && sequence.planner.timeSeconds==time,"Continuation must reuse the accepted planner and clock");
       for (i in 0...6) check(sequence.planner.coordinates()[i]==q[i],"Contact owner creation must preserve arm coordinates");
       check(exchange.cell.pose("arm/tool/tool/half").translation.sub(driver.translation).norm()<1e-12,"Handoff must preserve the picked driver pose");
       var failure:Null<String> = null;try sequence.run() catch (error:Dynamic) failure=Std.string(error);
       if (missingSecond) {
         check(failure!=null && failure.indexOf("no screw")>=0,'Missing screw must refuse through the shared runner: $failure');
-        check(sequence.results.length==1 && exchange.cell.parent(first.screw)==first.frame && sequence.contact.attached(first),"Fault must preserve the completed first attachment");
-        check(exchange.cell.parent(second.screw)==null && !sequence.contact.bodies.exists(second.screw),"Missing second screw must never acquire a success attachment");
+        check(sequence.results.length==1 && exchange.cell.parent(first.screw)==first.frame && sequence.attached(first),"Fault must preserve the completed first attachment");
+        check(exchange.cell.parent(second.screw)==null && !sequence.present(second.screw),"Missing second screw must never acquire a success attachment");
       } else if (failure!=null) throw failure;
       check(sequence.results.length==(missingSecond ? 1 : 2) && sequence.modeledSeconds>0,"Both actual screws must complete the shared runner/process");
       for (step in assets.scene.missions[0].steps.slice(0,missingSecond ? 1 : 2)) {
         var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
         if (job==null) throw "Missing declared screw job";
-        check(exchange.cell.parent(job.screw)==job.frame && sequence.contact.attached(job),"Canonical and native screw attachments must agree");
+        check(exchange.cell.parent(job.screw)==job.frame && sequence.attached(job),"Accepted screws must retain their canonical support");
         var pose=exchange.cell.pose(job.screw);
-        check(sequence.contact.partPose(job.screw).translation.sub(pose.translation).norm()<0.000001,"Canonical/native attached screw poses must agree");
+
         var seat=exchange.cell.pose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
         var socket=pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
         check(socket.translation.sub(seat.translation).norm()<0.0005,"Accepted screws must occupy the declared CAD seats");

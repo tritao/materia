@@ -8,7 +8,7 @@ import processkit.screwdriving.ScrewPlan;
 class BackplateEndpointTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void {
-    var product=new CabinetProduct(),scene=CabinetScrewdrivingCell.scene(false,true,product.modules);
+    var product=new CabinetProduct(),scene=CabinetScrewdrivingCell.scene(false,true,product.modules,false,true);
     var planner=new CabinetPathPlanner(scene),reference=planner.coordinates();
     var cad=new AssemblyState(scene.assemblyDefinition,scene.assemblyState),at=scene.robotTools[0].contact;
     var flange=CabinetToolExchange.metric(cad.worldConnector("arm/toolFlange","face"));

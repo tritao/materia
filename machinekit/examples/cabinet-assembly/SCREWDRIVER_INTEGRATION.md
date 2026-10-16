@@ -3,6 +3,27 @@
 **Current scope:** [SCOPE.md](SCOPE.md) defines fidelity, remaining work and
 completion criteria. It supersedes the full-cell physical-fastening gates below.
 
+## Current planning integration (2026-10-17)
+
+Main was merged at `8200af2e1`, preserving its shared screwdriver and safety
+implementation. Planning now uses the shared `PlanningScrewdriver` adapter and
+explicit process-entry option on `ScrewdrivingRunner`; default physical execution
+keeps its existing path. Cabinet pickup, controlled entry/feed and accepted
+retention all use the existing canonical KinematicCell attachments. The former
+`CabinetDriverContact` owner and native/canonical synchronization are removed.
+
+Planning geometry starts with boxes/convexes and harness capsules. Only tight
+margins and named mating interfaces refine to authored CAD solids. The shank
+still checks through-bore material; head seating is bounded by the actual CAD
+seat check. Unrelated pairs retain the 1 mm clearance. Planning exports use robot
+envelopes and omit Inspector face annotations; semantic thread packets remain.
+No MuJoCo engine branch, vendor pin or remote branch is changed.
+
+The continuous workspace gate now includes closure and a final electrical
+failure/retry with one unit record. Runtime qualification and the full workspace
+matrix are being completed; the historical sections below are not current
+completion gates.
+
 This document tracks integration ownership, implemented checkpoints and the
 remaining acceptance adapter. The original comparison used screwdriver commit
 `9bae25674` and cabinet commit `602d47192`; the checkpoints below supersede that

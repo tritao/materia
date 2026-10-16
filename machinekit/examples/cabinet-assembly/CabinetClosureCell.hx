@@ -9,7 +9,7 @@ import materia.project.SceneArtifact;
  */
 class CabinetClosureCell {
   public static function scene():SceneArtifact.SceneArtifactData {
-    var scene=CabinetScrewdrivingCell.scene(false,true,null,true),layout=new CabinetBackplateLayout();
+    var scene=CabinetScrewdrivingCell.scene(false,true,null,true,true),layout=new CabinetBackplateLayout();
     var product=layout.product,free=["work/backplate","work/cover"];
     for (id in product.modules) if (id!="controller") free.push("work/"+id);
     AssemblyStaging.freeAtCurrentPose(scene,free,true);

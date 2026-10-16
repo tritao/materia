@@ -10,7 +10,7 @@ class CabinetProcessExecutionTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   static function refuses(action:Void->Void):Void {var failed=false;try action() catch (_:Dynamic) failed=true;check(failed,"Invalid acceptance stage must refuse");}
   public static function main():Void {
-    var product=new CabinetProduct(),assets=CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false,true,product.modules),CabinetToolSet.backplateTools());
+    var product=new CabinetProduct(),assets=CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false,true,product.modules,false,true),CabinetToolSet.backplateTools());
     var assembly=new CabinetBackplateAssembly(assets),owner=assembly.owner;
     var program=new CabinetProcessProgram(product,"reference-process-unit"),process=new CabinetProcessExecution(assembly,program);
     try {
@@ -48,7 +48,8 @@ class CabinetProcessExecutionTests {
       var retained=owner.worldPose(job.screw);owner.cell.detach(job.screw);
       refuses(() -> process.execute("inspect-backplate",program.reference("inspect-backplate",clock,1)));
       check(owner.cell.timeSeconds==clock,"Nominal process feedback cannot hide a missing canonical screw attachment");
-      owner.attachScrew(job,retained);
+      owner.cell.attach(job.screw,job.frame,Transform3.identity(),owner.worldPose(job.frame).inverse().compose(retained),0.00005,0.0001);
+      owner.planner.observationsChanged();
       process.execute("inspect-backplate",program.reference("inspect-backplate",clock,1));
       process.execute("test-backplate",program.reference("test-backplate",owner.cell.timeSeconds,1));
       var results=process.results(),failed=results.filter(r -> r.failed.length>0);

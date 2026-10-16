@@ -3,6 +3,44 @@
 **Current scope:** [SCOPE.md](SCOPE.md) defines fidelity, remaining work and
 completion criteria. It supersedes the full-cell physical-fastening gates below.
 
+The current implementation uses one canonical `KinematicCell` scene for tools,
+modules, screws, harnesses and enclosure panels. Cabinet fastening uses the shared
+`ScrewdrivingRunner` and `PlanningScrewdriver`: qualified pickup attaches the screw
+to the bit; the shared torque/angle process advances it; accepted release retains
+it on its named support. The cabinet's separate MuJoCo contact owner is retired.
+
+Planning uses one enclosing box or convex per part and capsules per harness
+segment. A blocked proxy triggers local refinement to the authored CAD solids.
+Bores, sockets and mating faces use exact solids explicitly; their named contact
+rules do not change the 1 mm clearance for unrelated pairs. Robot casings use their
+existing envelope geometry, while the normal Inspector/physics export remains the
+default. Pose estimates, presence inputs and electrical measurements in the
+reference tests are synthetic inputs, not hardware qualification.
+
+The continuous run starts at the declared seated-controller/support boundary;
+eight recipe prerequisites are prepared inputs, with seating qualified separately.
+`CabinetClosureExecution` coordinates every later operation: module assembly, harness installation,
+populated backplate transfer, cover closure and electrical process acceptance.
+Its unit record contains recipe status, numerical process results and retained
+attachments. `cabinet-full-sequence` checks all 36 operations and twenty fastenings,
+including a failed final continuity test and a fresh accepted retry on the same
+closed product. The timing gates in SCOPE.md still have to pass before this work
+is marked complete. Supplier parts, actual electrical limits, hardware transfer
+and reliability remain open inputs.
+
+Run the continuous gate from the repository root:
+
+```sh
+./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json \
+  --only cabinet-full-sequence --no-test-cache
+```
+
+## Historical development checkpoints
+
+The following notes retain earlier results and design investigations. SCOPE.md
+and the current implementation above supersede their physical-fastening gates,
+multiple-scene descriptions and historical runtimes.
+
 `CabinetClosureExecution` now coordinates the existing module, harness, panel
 transfer and process stages in one scene. It requires explicit pose, kit, pickup
 and measurement inputs, refuses premature closure before requesting measurements,

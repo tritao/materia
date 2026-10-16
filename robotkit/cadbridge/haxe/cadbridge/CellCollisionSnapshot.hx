@@ -26,6 +26,7 @@ typedef CellHullObservation = {
 	var pose:Transform3;
 	var tool:Bool;
 	var member:String;
+	@:optional var geometry:collisionkit.CollisionGeometry;
 }
 
 /** Geometry and live poses collected once, before choosing a collision consumer. */
@@ -41,15 +42,15 @@ class CellCollisionSnapshot {
 	final physical = new Map<String, {points:Array<Float>, fixed:Bool}>();
 
 	public static function observation(id:String, owner:CollisionOwner, vertices:Array<Float>, ?pose:Transform3,
-		tool:Bool = false, ?member:String):CellHullObservation return {
+		tool:Bool = false, ?member:String, ?geometry:collisionkit.CollisionGeometry):CellHullObservation return {
 		id: id, owner: owner, vertices: vertices.copy(), pose: pose == null ? Transform3.identity() : pose, tool: tool,
-		member: member == null ? id : member
+		member: member == null ? id : member, geometry:geometry
 	};
 
 	public function new(controller:String, root:Transform3, ignored:Array<String>, ?observations:Array<CellHullObservation>) {
 		this.controller = controller; this.root = root; this.ignored = ignored.copy();
 		if (observations != null) for (hull in observations)
-			add(observation(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member));
+			add(observation(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member,hull.geometry));
 	}
 
 	/** Other controllers remain independent geometry at their supplied live poses. */
@@ -173,7 +174,7 @@ class CellCollisionSnapshot {
 				case Fixture | Loose: true;
 			};
 			result.add(observation(hull.id, hull.owner, hull.vertices,
-				independent ? root.inverse().compose(this.root).compose(hull.pose) : hull.pose, hull.tool, hull.member));
+				independent ? root.inverse().compose(this.root).compose(hull.pose) : hull.pose, hull.tool, hull.member,hull.geometry));
 		}
 		for (id in physical.keys()) {
 			var observation = physical.get(id);
@@ -272,7 +273,8 @@ class CellCollisionSnapshot {
 		// frame. The selected arm group's root can be a descendant of it.
 		for (hull in hulls) switch hull.owner {
 			case Mechanism(owner, _) if (owner == controller): scene.identify(hull.id, hull.owner);
-			case _: scene.add(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member);
+			case _: if (hull.geometry==null) scene.add(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member);
+				else scene.addGeometry(hull.id,hull.owner,hull.geometry,hull.pose,hull.tool,hull.member);
 		}
 		for (part in parts) {
 			var scale = part.metresPerUnit, frame = part.frame;

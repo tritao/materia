@@ -84,7 +84,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     return result;
   }
 
-  public static function scene(fullPhysical:Bool=false,changer:Bool=false,?selectedModules:Array<String>,wholeCabinet:Bool=false):SceneArtifact.SceneArtifactData {
+  public static function scene(fullPhysical:Bool=false,changer:Bool=false,?selectedModules:Array<String>,wholeCabinet:Bool=false,planning:Bool=false):SceneArtifact.SceneArtifactData {
     if (wholeCabinet && (fullPhysical || !changer || selectedModules!=null)) throw "Whole cabinet supports only process-model fastening with its complete changer set";
     if (fullPhysical && selectedModules!=null) throw "Whole-backplate preparation uses process-model fastening";
     var modules=wholeCabinet ? new CabinetProduct().modules : selectedModules==null ? ["controller"] : selectedModules;
@@ -102,7 +102,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     var candidates=[for (connection in found) if (order.indexOf(connection.screw.member)>=0) connection];
     candidates.sort((a,b) -> order.indexOf(a.screw.member)-order.indexOf(b.screw.member));
     if (candidates.length!=order.length) throw "Cabinet sequence lost its named screw connections";
-    var scene=AssemblyPreview.scene(cell,wholeCabinet ? "cabinet-closure-prepared" : selectedModules==null ? "cabinet-controller-screw" : "cabinet-backplate-prepared");
+    var scene=AssemblyPreview.scene(cell,wholeCabinet ? "cabinet-closure-prepared" : selectedModules==null ? "cabinet-controller-screw" : "cabinet-backplate-prepared",!planning,planning ? member -> StringTools.startsWith(member,"arm/link") ? machinekit.component.ComponentDetail.Envelope : machinekit.component.ComponentDetail.Preview : null);
     var definition=scene.assemblyDefinition;
     if (definition == null) throw "Controller screw cell lost its CAD assembly";
     var state=new AssemblyState(definition);
@@ -164,8 +164,8 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         solverMemoryBytes:"134217728",contactWindows:true}};
     }
     // Cabinet planning uses the shared process owner after geometric engagement.
-    // Physical pickup/search still observes the identified dynamic screw; no
-    // helical rundown or clamp-force dynamics are part of this reference gate.
+    // Planning pickup and entry use canonical attachment events; no parallel
+    // physics session or helical/clamp-force dynamics belongs to that gate.
     var engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement=fullPhysical ?
       {mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening,
         maximumAxialForceN:200,threadStiffnessNPerM:1e7} :

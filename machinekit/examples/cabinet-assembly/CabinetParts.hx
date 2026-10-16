@@ -74,6 +74,8 @@ class CabinetParts extends MachineComponent {
 
 /** A rigid route envelope only: no cable deformation, electrical conductors, or latch physics. */
 class CabinetHarness extends MachineComponent {
+  /** Nominal round cable envelope; the preview uses bounding prisms. */
+  public final radiusMm=1.5;
 	public final points:Array<{x:Float, y:Float, z:Float}>;
 	public function new(id:String, points:Array<{x:Float, y:Float, z:Float}>) {
 		super("CUSTOM-HARNESS-" + id.toUpperCase(), "Pre-made harness " + id, "plastic", true);

@@ -17,7 +17,7 @@ import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
 
 private typedef CabinetProofSpace = {
-  revision:Int,screw:Null<String>,world:NativeCollisionWorld,space:ManipulatorPlannerSpace
+  revision:Int,screw:Null<String>,world:NativeCollisionWorld,space:ManipulatorPlannerSpace,collision:CollisionPlannerSpace,names:Map<Int,String>
 };
 
 /** Actual robot-link and tool CAD checked by the existing conservative joint
@@ -39,8 +39,10 @@ class CabinetPathPlanner {
   var revision=0;
   var queryDepth=0;
   var querySpace:Null<CabinetProofSpace>;
+  final precise:Map<String,Bool> = [];
   final certificates:Array<{revision:Int,screw:Null<String>,from:Array<Float>,to:Array<Float>}> = [];
   var observations:Null<CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot>;
+  var exactGeometry:Null<String->Null<Array<Array<Float>>>>;
   var contactPolicy:Null<robotkit.collision.CollisionSceneBuilder->Void>;
   var sample:Null<Float->Void>;
   final screwSolids:Map<String,Array<Array<Float>>> = [];
@@ -117,19 +119,23 @@ class CabinetPathPlanner {
    * interchangeable tools. The observer supplies actual named CAD solids.
    */
   public function observeScene(geometry:CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot,
-      policy:robotkit.collision.CollisionSceneBuilder->Void,onSample:Float->Void):Void {
+      policy:robotkit.collision.CollisionSceneBuilder->Void,onSample:Float->Void,?exact:String->Null<Array<Array<Float>>>):Void {
     if (geometry==null || policy==null || onSample==null) throw "Scene observations need geometry, named contact policy and a pose owner";
-    observations=geometry;contactPolicy=policy;sample=onSample;revision++;
+    observations=geometry;contactPolicy=policy;sample=onSample;exactGeometry=exact;revision++;
   }
-  public function observationsChanged():Void revision++;
+  public function observationsChanged():Void {revision++;precise.clear();}
+  /** Intended mating interfaces always use their authored solids. */
+  public function requireExact(members:Array<String>):Void {
+    for (member in members) precise.set(member,true);
+    revision++;
+  }
+  /** Canonical execution of a short certified contact/feed chord. */
+  public function processCoordinates(q:Array<Float>,dt:Float,screw:String):Void {
+    if (!bounded(q) || !Math.isFinite(dt) || dt<=0) throw "Invalid kinematic process sample";
+    if (!certify(coordinates(),q,screw)) throw 'Process path refused: $failure';
+    acceptCoordinates(q,dt);
+  }
 
-  /** Kinematic arm sample owned by the bounded contact primitive. Contact
-   * qualification comes from that physical owner, not an air-path certificate.
-   */
-  public function contactCoordinates(q:Array<Float>,dt:Float):Void {
-    if (!bounded(q) || !Math.isFinite(dt) || dt<=0) throw "Invalid contact-primitive arm sample";
-    acceptCoordinates(q,dt);revision++;
-  }
   public function wait(dt:Float):Void {
     if (!Math.isFinite(dt) || dt<=0) throw "Planning clock needs positive finite elapsed time";
     timeSeconds+=dt;
@@ -166,7 +172,7 @@ class CabinetPathPlanner {
   /** Distinct collision-free solutions from the configured IK seeds, without
    * changing the executed pose. Endpoint validity does not imply a connecting path exists.
    */
-  function flangeCandidates(target:Transform3,activeScrew:Null<String>):Array<Array<Float>> {
+  function flangeCandidates(target:Transform3,activeScrew:Null<String>,?accept:Array<Float>->Bool):Array<Array<Float>> {
     var from=coordinates();
     if (!certify(from,from,activeScrew)) throw 'Cabinet start blocked: $failure';
     var robot=ikRobot(),yaw=Math.atan2(target.translation.y,target.translation.x),half=Math.PI/2;
@@ -185,21 +191,31 @@ class CabinetPathPlanner {
         var distance=0.0;for (i in 0...6) distance+=Math.abs(prior[i]-candidate[i]);
         if (distance<1e-6) duplicate=true;
       }
-      if (!duplicate) candidates.push(candidate);
+      if (!duplicate) {
+        candidates.push(candidate);
+        // Search other IK branches only when the current branch cannot supply
+        // the requested proof. Most local moves have a clear direct edge.
+        if (accept!=null && accept(candidate)) return candidates;
+      }
     }
     if (candidates.length==0) throw 'Cabinet endpoint blocked at ${target.translation.toArray()}: $obstruction';
     return candidates;
   }
   public function flangeCoordinates(target:Transform3,?activeScrew:String):Array<Float>
-    return withCollisionChecks(() -> flangeCandidates(target,activeScrew)[0]);
+    return withCollisionChecks(() -> flangeCandidates(target,activeScrew,_ -> true)[0]);
 
   /** Prefer a clear direct branch, then try shared RRT routes to the other
    * valid IK branches. Every returned edge is certified before any playback.
    */
   public function flangeRoute(target:Transform3,?activeScrew:String):Array<Array<Float>> {
     return withCollisionChecks(() -> {
-      var from=coordinates(),candidates=flangeCandidates(target,activeScrew);
-      for (candidate in candidates) if (certify(from,candidate,activeScrew)) return [from,candidate];
+      var from=coordinates();
+      var direct:Null<Array<Float>> = null;
+      var candidates=flangeCandidates(target,activeScrew,candidate -> {
+        if (!certify(from,candidate,activeScrew)) return false;
+        direct=candidate;return true;
+      });
+      if (direct!=null) return [from,cast direct];
       var last="No connecting route";
       for (candidate in candidates) {
         try return route(from,candidate,activeScrew) catch (error:Dynamic) last=Std.string(error);
@@ -225,7 +241,7 @@ class CabinetPathPlanner {
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
       acceptCoordinates(q,dt);
     },solve,(from,to,contact) -> {
-      if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
+      if (contact) throw "Cabinet contact motion requires its qualified pickup/entry primitive";
       if (!certify(from,to,activeScrew())) throw failure;
       qualifiedRevision=revision;
     },speeds,0.1,accelerations,routing);
@@ -300,7 +316,8 @@ class CabinetPathPlanner {
     revision++;
   }
 
-  public function certify(from:Array<Float>,to:Array<Float>,?activeScrew:String):Bool {
+  public function certify(from:Array<Float>,to:Array<Float>,?activeScrew:String):Bool return certifyRefined(from,to,activeScrew,0);
+  function certifyRefined(from:Array<Float>,to:Array<Float>,activeScrew:Null<String>,attempt:Int):Bool {
     if (from==null || to==null || from.length!=6 || to.length!=6) throw "Cabinet path needs six arm coordinates at each end";
     if (!bounded(from) || !bounded(to)) {failure="Arm path endpoint is nonfinite or outside its authored joint limits";return false;}
     if (carriedId!=null && carriedId!=activeScrew) throw "Held path must name the screw actually carried";
@@ -314,11 +331,28 @@ class CabinetPathPlanner {
       var first=[for (i in 0...6) from[i]-initial[i]],last=[for (i in 0...6) to[i]-initial[i]];
       var invalid=current.space.invalid(first);
       var valid=invalid==null && current.space.edgesClear(first.concat(last),1)[0];
+      var violation=current.collision.lastViolation;
+      // A failed swept bound can have a clear midpoint but a blocked endpoint.
+      // Prefer an actual limiting pair before treating a coarse proxy as final.
+      if (!valid && invalid==null) {
+        var endpoint=current.space.invalid(last);
+        if (endpoint==null) endpoint=current.space.invalid([for (i in 0...6) (first[i]+last[i])*0.5]);
+        if (endpoint!=null) {invalid=endpoint;violation=current.collision.lastViolation;}
+      }
+      if (!valid && violation!=null && attempt<32) {
+        var changed=false;
+        for (object in [violation.a,violation.b]) {
+          var member=current.names.get(object);
+          if (member!=null && !precise.exists(member)) {precise.set(member,true);changed=true;}
+        }
+        if (changed) {closeCollisionSpace();return certifyRefined(from,to,activeScrew,attempt+1);}
+      }
       failure=valid ? null : invalid;
       if (!valid && failure==null) {
         var obstacle=current.space.invalid(last);
         if (obstacle==null) obstacle=current.space.invalid([for (i in 0...6) (first[i]+last[i])*0.5]);
-        failure="Joint path clearance could not be certified"+(obstacle==null ? "" : ": "+obstacle);
+        failure="Joint path clearance could not be certified"+(obstacle==null ?
+          (violation==null ? "" : ": "+current.names.get(violation.a)+" / "+current.names.get(violation.b)+" (bounded swept clearance)") : ": "+obstacle);
       }
       if (queryDepth==0) closeCollisionSpace();
       if (valid) {
@@ -375,6 +409,7 @@ class CabinetPathPlanner {
     var reference=[for (_ in 0...6) 0.0];
     var source=carried==null ? snapshot : carried;
     if (observations!=null) source=observations(source,from);
+    source=CabinetCollisionProxies.snapshot(source,precise,exactGeometry);
     var scene=source.describe(arm,reference,0.001);
     for (pair in converted.jointInterfaces) for (a in scene.contacts([pair.first])) for (b in scene.contacts([pair.second]))
       scene.pair(a,b,CollisionPairRule.Default,CollisionPairStatus.DeclaredContact,0.001);
@@ -391,7 +426,10 @@ class CabinetPathPlanner {
       var mapped=scene.bodies.copyForDescription(query),build=query.build(world);
       var collisionSpace=new CollisionPlannerSpace(query,build,mapped,scene.margins());
       if (activeScrew!=null || contactPolicy!=null) collisionSpace.depthLimit=16;
-      current={revision:revision,screw:activeScrew,world:world,
+      var byName:Map<String,String> = [];for (hull in source.hulls) byName.set(hull.id,hull.member);
+      var names:Map<Int,String> = [];
+      for (i in 0...query.objects.length) names.set(build.objects[i],byName.get(query.objects[i].name));
+      current={revision:revision,screw:activeScrew,world:world,collision:collisionSpace,names:names,
         space:new ManipulatorPlannerSpace(collisionSpace,arm,reference,mapped.reference.q)};
       querySpace=current;return current;
     } catch (error:Dynamic) {world.dispose();throw error;}
@@ -417,7 +455,11 @@ class CabinetPathPlanner {
     return {metresPerUnit:scene.metresPerUnit,parts:[for (part in scene.parts) {
       if (part.volume==null || part.centerOfMass==null || part.inertia==null) throw "Planning CAD must export its mass properties";
       var material=part.materialId==null ? "neutral" : part.materialId;
-      var hull=cadkit.ConvexHullVertices.safeFromMesh(part.vertices,part.vertexCount,0.0005/scene.metresPerUnit);
+      // Arm casings already use a single convex proxy. Other parts use a box;
+      // authored contact compounds are available to local refinement.
+      var hull=StringTools.startsWith(part.id,"arm/") ?
+        cadkit.ConvexHullVertices.safeFromMesh(part.vertices,part.vertexCount,0.0005/scene.metresPerUnit) :
+        {vertices:CabinetCollisionProxies.meshBox(part.vertices,part.vertexCount,0.0005/scene.metresPerUnit),warning:null,errorRatio:0.0};
       {id:part.id,materialId:material,volume:cast part.volume,centerOfMass:cast part.centerOfMass,inertia:cast part.inertia,
         density:part.materialDensity==null ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
         physicalMassKg:part.physicalMassKg,physicalInertiaKgM2:part.physicalInertiaKgM2,physicalMassDeclared:part.physicalMassDeclared,

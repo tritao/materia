@@ -44,6 +44,23 @@ class JointMotionTests {
     for (_ in 0...10000) {if (smooth.completed()) break;smooth.update(0.01);}
     check(smooth.completed() && smoothQ[0]==1 && seconds>3 && peakSpeed<=1 && peakAcceleration<=0.500001,
       "Smooth joint playback must preserve the same edge while bounding speed and acceleration from rest to rest");
+    var offlineQ=[0.0],offlineSeconds=0.0,offlineWrites=0;
+    var offline=new JointScrewdrivingMotion(() -> offlineQ,(next,dt) -> {
+      offlineQ=next;offlineSeconds+=dt;offlineWrites++;
+    },pose -> [pose.translation.x],(_,_,_) -> {},[1],0.1,[0.5]);
+    offline.move(target(1,0),false);offline.update(0.1);offline.finishEdge();
+    check(offline.completed() && offlineQ[0]==1 && offlineWrites==2 && Math.abs(offlineSeconds-Math.sqrt(20/Math.sqrt(3)))<1e-12,
+      "Offline edge completion must preserve the bounded profile duration after a partial sample");
+    var before=offlineSeconds;offline.move(target(1,0),false);offline.finishEdge();
+    check(offline.completed() && offlineSeconds==before && offlineWrites==2,"A zero-length certified edge must invent no time or motion");
+    offline.move(target(0,0),false);offlineQ[0]=0.8;offline.finishEdge();
+    check(offline.failure()!=null && offlineWrites==2 && offlineSeconds==before,
+      "Offline completion must refuse an intervening state change before writing or advancing time");
+    var blockedZero=false;
+    var zero=new JointScrewdrivingMotion(() -> [0.0],(_,_) -> {throw "Zero edge must not write";},_ -> [0.0],
+      (_,_,_) -> {if (blockedZero) throw "New obstruction";},[1]);
+    zero.move(target(0,0),false);blockedZero=true;zero.finishEdge();
+    check(zero.failure()!=null,"A zero-length offline edge must still recheck its clearance before completion");
     var routedQ=[0.0,0.0],edges=0,routeWrites=0;
     var path=[[0.0,0.0],[0.0,1.0],[1.0,1.0],[1.0,0.0]];
     var routed=new JointScrewdrivingMotion(() -> routedQ,(q,_) -> {routedQ=q;routeWrites++;},_ -> [1.0,0.0],

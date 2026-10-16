@@ -58,6 +58,7 @@ class MachineComponent {
 
 	var cachedMass:Null<MassProperties>;
 	var cachedMassMaterialId:Null<String>;
+	var cachedMassDetail:Null<ComponentDetail>;
 	var declaredMass:Null<MassProperties>;
 	/** Null for code-only parts and assemblies outside the v1 recipe registry. */
 	public var type(get, never):Null<ComponentType>;
@@ -119,34 +120,45 @@ class MachineComponent {
 		return recipe == null ? "instance|" + instanceId + "|" + suffix : recipe.id + "|" + recipe.key(values()) + "|" + suffix;
 	}
 
-	/** The preview shape supplies volume and centroid; its density is kg/m³. */
-	public function massProperties():MassProperties {
+	/** The selected shape supplies volume and centroid; preview is the default. */
+	public function massProperties(detail:ComponentDetail = Preview):MassProperties return resolveMass(detail,null);
+
+  /** One owned geometry build and its matching mass data. The caller closes
+   * part. Exporters can reuse the build instead of rebuilding the same CAD.
+   */
+  public function geometryWithMass(detail:ComponentDetail = Preview):{part:Part,mass:MassProperties} {
+    var part=geometry(detail);
+    try return {part:part,mass:resolveMass(detail,part)} catch (error:Dynamic) {part.close();throw error;}
+  }
+  function resolveMass(detail:ComponentDetail,prepared:Null<Part>):MassProperties {
 		if (declaredMass != null) return declaredMass;
-		if (cachedMass != null && cachedMassMaterialId == materialId) return cachedMass;
-		var recipe = type, shareKey = recipe == null ? null : geometryKey(Preview);
+		if (cachedMass != null && cachedMassMaterialId == materialId && cachedMassDetail == detail) return cachedMass;
+		var recipe = type, shareKey = recipe == null ? null : geometryKey(detail);
 		if (shareKey != null) {
 			var known = recipe.knownMass(shareKey);
 			if (known != null) {
 				cachedMass = known;
 				cachedMassMaterialId = materialId;
+				cachedMassDetail = detail;
 				return known;
 			}
 		}
 		var part:Part;
-		try part = geometry(Preview) catch (_:NoGeometry)
+		try part = prepared==null ? geometry(detail) : prepared catch (_:NoGeometry)
 			throw 'Component "$designation" has no geometry or declared mass';
 		try {
 			var physical = part.massProperties();
 			var density = MaterialLibrary.require(materialId).physical.density;
 			var mass = physical.volume * 1e-9 * density;
-			cachedMass = new MassProperties(mass, physical.centerOfMass, Computed(Preview),
+			cachedMass = new MassProperties(mass, physical.centerOfMass, Computed(detail),
 				physical.inertiaAtDensity(density * 1e-9));
 			cachedMassMaterialId = materialId;
+			cachedMassDetail = detail;
 		} catch (error:Dynamic) {
-			part.close();
+			if (prepared==null) part.close();
 			throw error;
 		}
-		part.close();
+		if (prepared==null) part.close();
 		if (shareKey != null) recipe.rememberMass(shareKey, cachedMass);
 		return cachedMass;
 	}

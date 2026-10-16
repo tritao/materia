@@ -89,7 +89,7 @@ class CabinetBackplateAssembly {
       materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps)];
     fastenJobs([for (job in jobs) if (job!=null && layout.product.modules.indexOf(job.clamped.substr(5))>=0) job.screw],absentScrew);
   }
-  /** Module, plate and cover phases share the same local contact identities. */
+  /** Module, plate and cover phases share the same canonical attachment owner. */
   public function fastenJobs(screws:Array<String>,?absentScrew:String):Void {
     if (screws==null || screws.length==0) throw "Fastening phase needs explicit screw identities";
     var generation=recipe.run.generation;
@@ -100,10 +100,10 @@ class CabinetBackplateAssembly {
       if (selected.length!=1) throw "Unknown phase screw";
       recipe.requireJob(selected[0],generation);
     }
-    if (fastening!=null && absentScrew!=null) throw "Missing-screw input must be configured before contact allocation";
-    if (fastening==null) fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner,null,screws);
+    if (fastening!=null && absentScrew!=null) throw "Missing-screw input must be configured before fastening execution";
+    if (fastening==null) fastening=new CabinetControllerSequence(owner,absentScrew,null,screws);
     fastening.runJobs(screws,job -> recipe.requireJob(job,generation),completed -> {
-      if (fastening==null || !fastening.contact.attached(completed.job)) throw "Recipe needs the native retained attachment";
+      if (fastening==null || !fastening.attached(completed.job)) throw "Recipe needs the accepted canonical attachment";
       recipe.fastened(completed,generation);
     });
   }

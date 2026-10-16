@@ -29,7 +29,8 @@ class HarnessExecutionTests {
       var process=new ClockedTighteningProcess(model,job.slot,{start:false,screwPresent:true,vacuum:true,angle:0,
         strokeMm:job.program.minimumStroke,radialErrorMm:0,axialErrorMm:0,axisAngle:0,damagedLeadIn:false},() -> {
           var seated=owner.worldPose(job.frame).compose(ScrewScenePlan.frame(job.seat)).compose(ScrewScenePlan.frame(job.socket).inverse());
-          owner.attachScrew(job,seated);
+          owner.cell.observe(job.screw,seated);
+          owner.cell.attach(job.screw,job.frame,Transform3.identity(),owner.worldPose(job.frame).inverse().compose(seated),0.00005,0.0001);
         });
       var start=owner.cell.timeSeconds;process.start(true);
       for (_ in 0...2000) {process.update(0.02);owner.planner.wait(0.02);if (process.reading().result!=ScrewdriverContract.NONE) break;}
@@ -41,7 +42,7 @@ class HarnessExecutionTests {
     owner.planner.observationsChanged();
   }
   public static function main():Void {
-    var product=new CabinetProduct(),assets=CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false,true,product.modules),CabinetToolSet.backplateTools());
+    var product=new CabinetProduct(),assets=CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false,true,product.modules,false,true),CabinetToolSet.backplateTools());
     var assembly=new CabinetBackplateAssembly(assets);
     try {
       var owner=assembly.owner,stage=assembly.harnesses,clock=owner.cell.timeSeconds;

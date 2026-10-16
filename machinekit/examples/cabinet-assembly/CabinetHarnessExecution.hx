@@ -22,7 +22,7 @@ class CabinetHarnessExecution {
         if (owner.cell.parent(member)!=null || owner.worldPose(member).translation.sub(pose.translation).norm()>0.000005 ||
           owner.worldPose(member).rotation.angularDistance(pose.rotation)>0.00005)
           throw "Prepared harness occurrence must match its independent kit datum";
-      } else owner.addProcessPart({id:member,hulls:plan.solids(c.id),pose:pose});
+      } else owner.addProcessPart({id:member,hulls:plan.solids(c.id),pose:pose,capsules:plan.capsules(c.id)});
     }
   }
   public function install(id:String,observation:CabinetHarnessObservation):Void {
@@ -32,7 +32,7 @@ class CabinetHarnessExecution {
       throw "Harness process needs the available handling tool and an uninstalled kit member";
     for (end in [c.from,c.to]) owner.requireSeatedModule("work/"+end.part);
     var target=plan.target(owner.worldPose("work/backplate")),generation=recipe.run.generation;
-    var result=plan.qualify(id,target,owner.collisionParts(),observation);
+    var result=plan.qualify(id,target,owner.collisionParts(["work/"+c.from.part,"work/"+c.to.part]),observation);
     // No state/time changes precede identity, precedence, mating and clearance
     // acceptance. Routing and two plug checks then consume the shared clock.
     owner.planner.wait(result.seconds);
@@ -47,7 +47,7 @@ class CabinetHarnessExecution {
     for (c in plan.product.connections) {
       if (completed.indexOf('connect-${c.id}')<0 || owner.cell.parent("work/"+c.harness)!="work/backplate")
         throw "Harness recipe/attachment set is incomplete";
-      plan.qualify(c.id,owner.worldPose("work/"+c.harness),owner.collisionParts(),plan.referenceKit(c.id));
+      plan.qualify(c.id,owner.worldPose("work/"+c.harness),owner.collisionParts(["work/"+c.from.part,"work/"+c.to.part]),plan.referenceKit(c.id));
     }
   }
   /** Explicit operator rework: invalidate dependent inspection/acceptance,
@@ -57,7 +57,7 @@ class CabinetHarnessExecution {
     var c=plan.connection(id),member="work/"+c.harness;
     if (owner.active!="gripper" || owner.cell.parent(member)!="work/backplate")
       throw "Harness removal needs its handling tool and retained installed member";
-    var result=plan.qualify(id,owner.worldPose(member),owner.collisionParts(),plan.referenceKit(id));
+    var result=plan.qualify(id,owner.worldPose(member),owner.collisionParts(["work/"+c.from.part,"work/"+c.to.part]),plan.referenceKit(id));
     recipe.run.invalidate('connect-$id');owner.planner.wait(result.seconds);
     owner.cell.detach(member);owner.cell.observe(member,kitPoses.get(id));owner.planner.observationsChanged();
   }
