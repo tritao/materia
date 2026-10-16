@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "machinekit-assembly-recipe-tests"},
+  "entry": "AssemblyRecipeTests",
+  "sourceRoots": ["."],
+  "dependencies": {"machinekit-process": {"path": "../../process"}},
+  "target": "host",
+  "outputDir": "build"
+}

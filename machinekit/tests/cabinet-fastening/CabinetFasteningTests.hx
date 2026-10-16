@@ -110,11 +110,11 @@ class CabinetFasteningTests {
   static function recipeChecks(samples:Array<FasteningAcquisition>,shouldAccept:Bool):Null<String> {
     // This is an isolated, engaged-screw operation. It never completes the
     // cabinet's two-screw operation or bypasses its placement prerequisite.
-    var recipe=new AssemblyRecipe({version:2,product:"engaged-fastener-fixture",lengthUnit:"mm",
+    var recipe=new AssemblyRecipe({version:AssemblyRecipe.VERSION,product:"engaged-fastener-fixture",lengthUnit:"mm",
       parts:["fixture-screw"],tools:["fixture-driver"],connections:[],operations:[{
         id:"drive",label:"Drive engaged fixture screw",skill:"screwdrive",executor:"robot",requires:[],
         parts:["fixture-screw"],tools:["fixture-driver"],recovery:"Stop and inspect",
-        checks:[{id:"secured",kind:"fastener",subject:"fixture-screw",fasteningPolicy:configuration(),fasteningTorqueSource:Actuator}]
+        checks:[{id:"secured",kind:"fastener",subject:"fixture-screw",fasteningScope:"drive-stop",fasteningPolicy:configuration(),fasteningTorqueSource:Actuator}]
       }]});
     var run=new AssemblyRun(recipe,"simulation");
     var rejected=false;
@@ -176,7 +176,7 @@ class CabinetFasteningTests {
     check(run.report() == report,"Caller mutation changed accepted acquisition receipt evidence");
     samples[0].receivedAt=originalReceipt;
     var persisted:Dynamic=Json.parse(report);
-    check(Reflect.field(persisted,"version")==3,"Acquisition-aware assembly reports need their new format version");
+    check(Reflect.field(persisted,"version")==AssemblyRun.REPORT_VERSION,"Acquisition-aware assembly reports need their new format version");
     var persistedEvidence:Array<Dynamic> = Reflect.field(persisted,"evidence");
     var persistedChecks:Array<Dynamic> = Reflect.field(persistedEvidence[0],"checks");
     var persistedAcquisitions:Array<Dynamic> = Reflect.field(persistedChecks[0],"fasteningAcquisitions");

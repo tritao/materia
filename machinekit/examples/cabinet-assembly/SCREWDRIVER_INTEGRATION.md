@@ -589,3 +589,25 @@ This extraction preserves recipe v2 and report v3 behavior. The cabinet's
 BOM and scene checks pass through the shared implementation. Withdrawal-policy
 serialization and installed-fastener completion requirements are the next
 behavioral change; extraction alone does not credit installed assembly.
+
+## Installed-fastener recipe acceptance
+
+Recipe v3 requires an explicit `installed` or `drive-stop` scope on every
+fastener check. Cabinet product connections declare `installed`; their actual
+joint/withdrawal qualification remains unavailable until authored. An installed
+check requires both accepted drive evidence and a `fasteningRetention` policy
+with actual tool identity and minimum measured clearance. It replays continuous
+withdrawal acquisitions through RobotKit's same gate before recording anything.
+An isolated drive-stop fixture must identify that narrower scope explicitly and
+cannot attach ignored withdrawal evidence.
+
+Report v4 preserves detached drive and withdrawal envelopes. The bound recipe
+hash includes the withdrawal qualification; later authoring edits cannot change
+an active run's clearance requirement. Missing/truncated withdrawal, wrong tool,
+clock, sequence or domain, absent release and wrong check identity leave the
+operation pending. Rework removes both evidence streams and dependent records.
+
+The new `assembly-recipe` workspace test covers these boundaries using explicitly
+synthetic evidence, including decimal sequences above 2^53, persistent record
+detachment and downstream invalidation. These checks qualify the product-level
+evidence boundary; live cabinet operation execution remains open.

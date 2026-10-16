@@ -170,7 +170,7 @@ class CabinetProduct {
 		function inspect(id:String, part:String):AssemblyCheck return {id: id, kind: "inspection", subject: part};
 		function pose(part:String):AssemblyCheck return {id: part + "-seated", kind: "pose", subject: part,
 			positionToleranceMm: 0.5, angleToleranceRad: 0.02};
-		function fastening(parts:Array<String>):Array<AssemblyCheck> return [for (part in parts) {id: part + "-secured", kind: "fastener", subject: part}];
+		function fastening(parts:Array<String>):Array<AssemblyCheck> return [for (part in parts) {id: part + "-secured", kind: "fastener", subject: part, fasteningScope:"installed"}];
 		op("fixture-backplate", "Locate and clamp backplate", "fixture", "operator", [], ["backplate"], ["fixture"],
 			[inspect("fixture-clamped", "backplate")], "Re-seat the plate against the fixture datums and re-clamp.");
 		for (id in modules) {
@@ -216,7 +216,7 @@ class CabinetProduct {
 			member(pick.part).component.connector(pick.connector);
 			member(place.part).component.connector(place.connector);
 		}
-		return new AssemblyRecipe({version: 2, product: ID, lengthUnit: "mm", parts: [for (entry in members) entry.id],
+		return new AssemblyRecipe({version: AssemblyRecipe.VERSION, product: ID, lengthUnit: "mm", parts: [for (entry in members) entry.id],
 			tools: ["fixture", "gripper", "hex-driver", "screwdriver", "backplate-lifter", "inspection-camera", "test-station"],
 			connections: [for (entry in connections) entry.id], operations: operations});
 	}

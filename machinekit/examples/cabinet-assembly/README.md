@@ -106,14 +106,17 @@ measured rest under zero drive. An early jam is not evidence that geometric
 cross-threading has been simulated. Robot screw pickup, driver engagement and
 thread-start acquisition remain open.
 
-Assembly recipes and run reports now use **version 2**. Regenerate version-1
-recipe exports before executing with this implementation. Non-walkthrough
-fastener checks require an authored `fasteningPolicy` and measured
-`fasteningSamples`; a passing boolean alone is insufficient. Acceptance replays
-the process monitor against the run's bound recipe and fastener identity, rejects incomplete/failed
-traces, and retains detached observations. The cabinet's actual joint policies
-remain unset until specified, so the reference fixture cannot complete its
-`fasten-controller` operation. Walkthrough review remains synthetic and separate.
+Assembly recipes now use **version 3** and run reports **version 4**. Regenerate
+older recipe exports before execution. Every fastener check declares its scope:
+`installed` requires an authored joint policy, torque provenance and a
+`fasteningRetention` policy naming the actual tool and minimum clearance.
+Completion replays both `fasteningAcquisitions` and
+`fasteningRetentionAcquisitions` through RobotKit's shared gates. A passing
+boolean or accepted drive stop alone cannot establish an installed connection.
+An isolated `drive-stop` reference must declare that narrower scope explicitly.
+The cabinet's joint and withdrawal qualifications remain unset, so reference
+fixtures cannot complete its `fasten-controller` operation. Walkthrough review
+remains synthetic and separate.
 
 The shared `machinekit.screwdriving.Fastenings` discovery now resolves both
 controller mounting screws to their own named internal M3 support threads.
@@ -197,19 +200,21 @@ placement and fastening; and final acceptance. Module mounting branches can be
 ready independently. Placement operations name their pick and target connectors
 and a 40 mm approach distance; these are planning inputs, not certified paths.
 
-`AssemblyRecipe` validates unique identities, resource references, acceptance
+`machinekit.assembly.AssemblyRecipe` in `machinekit-process` validates unique identities, resource references, acceptance
 checks and acyclic prerequisites, and round-trips a versioned JSON format.
 `AssemblyRun` records an entire operation only after every acceptance check
 passes. Pose checks require finite, nonnegative position and angle errors within
 the authored tolerances. Fastener checks require the authored policy and measured
 acquisition evidence described above, including explicitly qualified torque
-provenance and live receipt timestamps. Assembly report v3 preserves the full
-detached acquisition envelope; live acceptance and replay use RobotKit's same
-`FasteningEvidence` boundary. Bare observation arrays cannot complete fastening.
+provenance and live receipt timestamps. Assembly report v4 preserves detached
+drive and withdrawal acquisition envelopes. Installed checks additionally replay
+`FasteningRetentionEvidence`, including socket release, actual tool clearance and
+continuous unpowered retention. Bare observations cannot complete fastening.
 Other checks receive a pass/fail result from the
 appropriate tool, operator or test adapter; no observation is fabricated by the
-run itself. The shared screwdriver acquisition adapter exists; the live cabinet
-cell still needs relative-motion/clamp observations and recipe execution wiring.
+run itself. The shared driver now publishes relative motion, clamp and matched-frame
+withdrawal observations. Full physical cabinet qualification and live recipe
+execution wiring remain open.
 
 Each run has an evidence domain: `walkthrough`, `simulation` or `physical`.
 Evidence from another domain is rejected. The CLI and Inspector only generate

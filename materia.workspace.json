@@ -10,6 +10,7 @@
 		{ "path": "humankit/tests/haxeon.json", "name": "humankit" },
 		{ "path": "humankit/sim/tests/haxeon.json", "name": "humankit-sim", "tags": ["mujoco"] },
 		{ "path": "machinekit/tests/haxeon.json", "name": "machinekit", "tags": ["cadkit"], "shards": 4 },
+		{ "path": "machinekit/tests/assembly-recipe/haxeon.json", "name": "assembly-recipe" },
 		{ "path": "machinekit/examples/cabinet-assembly/haxeon.json", "name": "cabinet-assembly", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/cabinet-placement/haxeon.json", "name": "cabinet-placement", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-screwdriving/haxeon.json", "name": "cabinet-screwdriving", "tags": ["cadkit", "mujoco"], "cache": false },

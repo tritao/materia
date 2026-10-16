@@ -6,6 +6,21 @@ import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningEvidence;
 import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningEvidence.FasteningTorqueSource;
+import robotkit.manipulation.FasteningRetentionEvidence;
+import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
+
+/** Installed connections require tool withdrawal; isolated drive-stop references
+ * must declare their narrower scope explicitly.
+ */
+enum abstract AssemblyFasteningScope(String) from String to String {
+  var Installed = "installed";
+  var DriveStop = "drive-stop";
+}
+
+typedef AssemblyRetentionPolicy = {
+  var toolId:String;
+  var minimumClearanceM:Float;
+}
 
 typedef AssemblyCheck = {
 	var id:String;
@@ -16,6 +31,8 @@ typedef AssemblyCheck = {
 	/** Unset while supplier/joint acceptance criteria are unknown. Planning remains possible. */
 	@:optional var fasteningPolicy:FasteningConfig;
 	@:optional var fasteningTorqueSource:FasteningTorqueSource;
+	@:optional var fasteningScope:AssemblyFasteningScope;
+	@:optional var fasteningRetention:AssemblyRetentionPolicy;
 }
 
 typedef AssemblyOperation = {
@@ -49,10 +66,12 @@ typedef AssemblyEvidence = {
 	@:optional var positionErrorMm:Float;
 	@:optional var angleErrorRad:Float;
 	@:optional var fasteningAcquisitions:Array<FasteningAcquisition>;
+	@:optional var fasteningRetentionAcquisitions:Array<FasteningRetentionAcquisition>;
 }
 
 /** Product operation graph. Evidence is an external observation, never inferred from a move. */
 class AssemblyRecipe {
+	public static inline final VERSION:Int = 3;
 	public final data:AssemblyRecipeData;
 
 	public function new(data:AssemblyRecipeData) {
@@ -63,8 +82,8 @@ class AssemblyRecipe {
 	public function encode():String return Json.stringify(data, null, "\t");
 	public static function decode(text:String):AssemblyRecipe {
 		var root:Dynamic = Json.parse(text);
-		if (Reflect.field(root, "version") != 2) throw "Unsupported assembly recipe version";
-		return new AssemblyRecipe({version: 2, product: string(root, "product"), lengthUnit: string(root, "lengthUnit"),
+		if (Reflect.field(root, "version") != VERSION) throw "Unsupported assembly recipe version";
+		return new AssemblyRecipe({version: VERSION, product: string(root, "product"), lengthUnit: string(root, "lengthUnit"),
 			parts: strings(root, "parts"), tools: strings(root, "tools"), connections: strings(root, "connections"),
 			operations: [for (op in array(root, "operations")) {
 				id: string(op, "id"), label: string(op, "label"), skill: string(op, "skill"), executor: string(op, "executor"),
@@ -72,8 +91,19 @@ class AssemblyRecipe {
 				pick: frame(op, "pick"), place: frame(op, "place"), approachMm: number(op, "approachMm"),
 				checks: [for (check in array(op, "checks")) {id: string(check, "id"), kind: string(check, "kind"),
 					subject: string(check, "subject"), positionToleranceMm: number(check, "positionToleranceMm"),
-					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check),fasteningTorqueSource:torqueSource(check)}]
+					angleToleranceRad: number(check, "angleToleranceRad"),fasteningPolicy:fasteningPolicy(check),fasteningTorqueSource:torqueSource(check),
+					fasteningScope:fasteningScope(check),fasteningRetention:retentionPolicy(check)}]
 			}]});
+	}
+	static function fasteningScope(check:Dynamic):Null<AssemblyFasteningScope> {
+		var scope=Reflect.field(check,"fasteningScope");
+		if (scope==null) return null;
+		if (!Std.isOfType(scope,String)) throw "Fastening scope needs a string";
+		return cast scope;
+	}
+	static function retentionPolicy(check:Dynamic):Null<AssemblyRetentionPolicy> {
+		var policy=Reflect.field(check,"fasteningRetention");
+		return policy==null ? null : {toolId:string(policy,"toolId"),minimumClearanceM:requiredNumber(policy,"minimumClearanceM")};
 	}
 	static function torqueSource(check:Dynamic):Null<FasteningTorqueSource> {
 		var source=Reflect.field(check,"fasteningTorqueSource");
@@ -148,8 +178,8 @@ class AssemblyRecipe {
 	}
 
 	public function validate():Void {
-		if (data == null || data.version != 2 || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
-			throw "Assembly recipe needs version 2, a product and millimetre units";
+		if (data == null || data.version != VERSION || data.lengthUnit != "mm" || data.product == null || data.product.length == 0)
+			throw "Assembly recipe needs version 3, a product and millimetre units";
 		unique(data.parts, "part"); unique(data.tools, "tool"); unique(data.connections, "connection");
 		if (data.operations == null || data.operations.length == 0) throw "Assembly recipe needs operations";
 		unique([for (op in data.operations) op.id], "operation");
@@ -177,6 +207,16 @@ class AssemblyRecipe {
 					throw 'Pose check "${check.id}" needs finite positive tolerances';
 				if (check.kind == "fastener" && op.parts.indexOf(check.subject) < 0)
 					throw 'Fastener "${check.subject}" is missing from operation parts';
+				if (check.kind=="fastener") {
+					if (check.fasteningScope!=AssemblyFasteningScope.Installed && check.fasteningScope!=AssemblyFasteningScope.DriveStop)
+						throw "Fastener checks need an explicit installed or drive-stop scope";
+				} else if (check.fasteningScope!=null || check.fasteningRetention!=null)
+					throw "Fastening scope and withdrawal policy belong to a fastener check";
+				var retention=check.fasteningRetention;
+				if (retention!=null && (check.fasteningScope!=AssemblyFasteningScope.Installed ||
+					retention.toolId==null || StringTools.trim(retention.toolId).length==0 || retention.toolId=="unspecified" ||
+					!positive(retention.minimumClearanceM)))
+					throw "Installed fastening withdrawal needs an identified tool and positive measured clearance";
 				if (check.fasteningPolicy != null || check.fasteningTorqueSource != null) {
 					if (check.kind != "fastener" || check.fasteningPolicy == null || check.fasteningTorqueSource == null)
 						throw "Fastening qualification needs a policy and explicit torque source on a fastener check";
@@ -201,6 +241,7 @@ class AssemblyRecipe {
 
 /** One execution has one evidence domain; a walkthrough can never become a physical completion. */
 class AssemblyRun {
+	public static inline final REPORT_VERSION:Int = 4;
 	/** A detached view; editing it cannot change this execution's acceptance rules. */
 	public var recipe(get,never):AssemblyRecipe;
 	final boundRecipe:AssemblyRecipe;
@@ -244,17 +285,27 @@ class AssemblyRun {
 			var check = checks[0];
 			if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm) ||
 				!within(record.angleErrorRad, check.angleToleranceRad))) throw 'Pose acceptance failed for "$id"';
+			if (record.fasteningRetentionAcquisitions!=null &&
+				(check.kind!="fastener" || check.fasteningScope!=AssemblyFasteningScope.Installed))
+				throw "Withdrawal evidence belongs to an installed-fastener check";
 			if (check.kind == "fastener" && mode != "walkthrough") {
 				if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
 				if (check.fasteningTorqueSource == null) throw 'Fastener "${check.subject}" needs qualified torque provenance';
-				FasteningEvidence.replay(new FasteningPolicy(check.fasteningPolicy),check.subject,
+				var drive=FasteningEvidence.replay(new FasteningPolicy(check.fasteningPolicy),check.subject,
 					check.fasteningTorqueSource,mode,record.fasteningAcquisitions);
+				if (check.fasteningScope==AssemblyFasteningScope.Installed) {
+					var retention=check.fasteningRetention;
+					if (retention==null) throw 'Installed fastener "${check.subject}" needs qualified withdrawal acceptance';
+					FasteningRetentionEvidence.replay(drive,retention.toolId,retention.minimumClearanceM,record.fasteningRetentionAcquisitions);
+				}
 			}
 		}
 		records.set(id, [for (record in evidence) {checkId: record.checkId, passed: record.passed,
 			positionErrorMm: record.positionErrorMm, angleErrorRad: record.angleErrorRad,
 			fasteningAcquisitions:record.fasteningAcquisitions == null ? null :
-				[for (sample in record.fasteningAcquisitions) FasteningEvidence.copy(sample)]}]);
+				[for (sample in record.fasteningAcquisitions) FasteningEvidence.copy(sample)],
+			fasteningRetentionAcquisitions:record.fasteningRetentionAcquisitions==null ? null :
+				[for (sample in record.fasteningRetentionAcquisitions) FasteningRetentionEvidence.copy(sample)]}]);
 	}
 
 	static function within(value:Null<Float>, limit:Null<Float>):Bool
@@ -279,6 +330,6 @@ class AssemblyRun {
 		return removed;
 	}
 	public function completed():Array<String> return [for (op in boundRecipe.ordered()) if (records.exists(op.id)) op.id];
-	public function report():String return Json.stringify({version: 3, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
+	public function report():String return Json.stringify({version: REPORT_VERSION, product: boundRecipe.data.product, mode: mode, recipeSha256:recipeSha256,
 		finished: finished(), completed: completed(), evidence: [for (id in completed()) {operationId: id, checks: records.get(id)}]}, null, "\t");
 }
