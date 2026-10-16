@@ -134,6 +134,7 @@ void World::remove(uint32_t id) {
         list.erase(std::remove(list.begin(), list.end(), id), list.end());
     }
     objects_.erase(id);
+    object_margins_dirty_ = true;
     for (auto it = object_rules_.begin(); it != object_rules_.end();)
         it = it->first.first == id || it->first.second == id ? object_rules_.erase(it) : std::next(it);
     for (auto it = object_margins_.begin(); it != object_margins_.end();)
@@ -466,6 +467,7 @@ bool World::pair_distance(uint32_t a, uint32_t b, PairResult &out) {
 }
 
 void World::set_object_margins(uint32_t a, uint32_t b, double air, double contact) {
+    object_margins_dirty_ = true;
     if (air < 0 && contact < 0) object_margins_.erase(key(a, b));
     else object_margins_[key(a, b)] = {air, contact};
 }
@@ -484,10 +486,16 @@ double World::query_radius(const Margins &margins, const double *inflation) cons
     double radius = 0.0;
     for (uint32_t g = 0; g < margins.groups; ++g)
         for (uint32_t h = g; h < margins.groups; ++h) radius = std::max(radius,margins.between(g,h));
-    for (const auto &entry : object_margins_) {
-        double value = margins.contact ? entry.second.contact : entry.second.air;
-        if (value >= 0) radius = std::max(radius, margins.ceiling < 0 ? value : std::min(value, margins.ceiling));
+    if (object_margins_dirty_) {
+        maximum_object_margins_ = {0.0, 0.0};
+        for (const auto &entry : object_margins_) {
+            maximum_object_margins_.air = std::max(maximum_object_margins_.air, entry.second.air);
+            maximum_object_margins_.contact = std::max(maximum_object_margins_.contact, entry.second.contact);
+        }
+        object_margins_dirty_ = false;
     }
+    const double override_radius = margins.contact ? maximum_object_margins_.contact : maximum_object_margins_.air;
+    radius = std::max(radius, margins.ceiling < 0 ? override_radius : std::min(override_radius, margins.ceiling));
     if (inflation) {
         double most = 0.0;
         for (size_t i = 0; i < bodies_.size(); ++i) most = std::max(most,inflation[i]);

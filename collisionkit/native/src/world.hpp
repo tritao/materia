@@ -124,6 +124,10 @@ private:
     using Key = std::pair<uint32_t, uint32_t>;
     struct ObjectMargins { double air, contact; };
     std::map<Key, ObjectMargins> object_margins_;
+    // Query tables and ceilings vary per call; only sparse override maxima
+    // are invariant until an override is edited or its object is removed.
+    mutable ObjectMargins maximum_object_margins_{0.0, 0.0};
+    mutable bool object_margins_dirty_ = true;
     using BodyKey = std::pair<int32_t, int32_t>;
     static Key key(uint32_t a, uint32_t b) { return a < b ? Key(a, b) : Key(b, a); }
     static BodyKey body_key(int32_t a, int32_t b) { return a < b ? BodyKey(a, b) : BodyKey(b, a); }

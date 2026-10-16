@@ -176,6 +176,42 @@ int main() {
     compare(fixedLoop,fixedTree);
     for(auto *world : {&fixedLoop,&fixedTree}) world->set_body_static(0,false);
     compare(fixedLoop,fixedTree);
+    // Sparse override maxima may be reused, but not the per-query air/contact
+    // selection, ceiling or inflation. Raising/removing an override must not
+    // leave a stale search radius that hides a violating pair.
+    ck::World marginLoop(std::numeric_limits<size_t>::max()),marginTree(0);
+    for(auto *world : {&marginLoop,&marginTree}) {
+        auto body=world->add_body(0);
+        world->add(body,identity,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        double at[7]={0.25,0,0,0,0,0,1};
+        world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        at[0]=0.7;world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+    }
+    auto compareMargins = [&]() {
+        const double table[1]={0.005};
+        for(bool contact : {false,true}) for(double ceiling : {-1.0,0.0,0.03,0.2}) {
+            const ck::Margins margins{1,table,contact,ceiling};
+            const double inflation[1]={0.02};
+            for(const double *extra : {static_cast<const double *>(nullptr),inflation}) {
+                bool a=false,b=false,any=false;ck::PairResult pa,pb;
+                expect(marginLoop.violation(margins,extra,a,pa) && marginTree.violation(margins,extra,b,pb),"edited sparse margins remain supported");
+                expect(a==b && (!a || equal(pa,pb)),"cached sparse maximum preserves exact ordered violation");
+                expect(marginTree.any_violation(margins,extra,any) && any==a,"cached sparse maximum preserves boolean query");
+            }
+        }
+    };
+    compareMargins();
+    for(const auto &value : {std::array<double,2>{0.1,0.0},{0.0,0.1},{0.02,0.01},{0.6,0.6},{-1.0,-1.0}}) {
+        for(auto *world : {&marginLoop,&marginTree}) world->set_object_margins(1,2,value[0],value[1]);
+        compareMargins();
+    }
+    for(auto *world : {&marginLoop,&marginTree}) {
+        world->set_object_margins(1,2,0.6,0.6);
+        world->set_object_margins(1,3,0.6,0.0);
+    }
+    compareMargins();
+    for(auto *world : {&marginLoop,&marginTree}) world->remove(2);
+    compareMargins();
     // Unsupported checked pairs must still refuse, even after a supported
     // query found a blocker that could otherwise short-circuit the query.
     coal::MatrixXs unsupportedHeights=coal::MatrixXs::Zero(3,3);
