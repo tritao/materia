@@ -89,13 +89,11 @@ class CabinetPlacementTests {
 		if (substeps != null) for (trial in trials) trial.physicsSubsteps = substeps;
 		var noSlip = positiveOverride("CABINET_NOSLIP_ITERATIONS");
 		if (noSlip != null) for (trial in trials) if (trial.noSlipIterations != null) trial.noSlipIterations = noSlip;
-		var artifactDirectory = reportPath+".artifacts";
-		FileSystem.createDirectory(artifactDirectory);
 		var results:Array<Dynamic> = [];
-		for (trial in trials) {results.push(runTrial(trial,artifactDirectory)); Sys.stdout().flush();}
+		for (trial in trials) {results.push(runTrial(trial)); Sys.stdout().flush();}
 		File.saveContent(reportPath, Json.stringify({version: 1, sceneSchemaVersion: SceneArtifact.VERSION, completeSuite: selection == null,
 			suite:selection == null ? "qualification" : "selection", availableExperiments:experimentNames,
-			selectedTrials: [for (trial in trials) trial.name], artifactDirectory:artifactDirectory, seatingProfile:seatingProfile,
+			selectedTrials: [for (trial in trials) trial.name], seatingProfile:seatingProfile,
 			seed: 1337, backend: "MuJoCo",
 			inputLengthUnit: "mm", angleUnit: "rad", startingSetup: ["fixture-backplate", "supports-controller"],
 			trials: results}, null, "\t") + "\n");
@@ -110,11 +108,7 @@ class CabinetPlacementTests {
 		return parsed;
 	}
 
-	static function runTrial(trial:PlacementTrial, artifactDirectory:String):Dynamic {
-		for (path in ['$artifactDirectory/failure-${trial.name}.json','$artifactDirectory/execution-failure-${trial.name}.json'])
-			if (FileSystem.exists(path)) FileSystem.deleteFile(path);
-		File.saveContent('$artifactDirectory/input-${trial.name}.json',Json.stringify({version:1,sceneSchemaVersion:SceneArtifact.VERSION,
-			backend:"MuJoCo",inputLengthUnit:"mm",input:trial},null,"\t"));
+	static function runTrial(trial:PlacementTrial):Dynamic {
 		var padResponse:Float = trial.padContactTimeConstantSec == null
 			? machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC : cast trial.padContactTimeConstantSec;
 		var scene = CabinetPlacementCell.scene(trial.dx, trial.dy, trial.yaw, trial.fixtureDx, trial.fixtureDy,
@@ -133,11 +127,7 @@ class CabinetPlacementTests {
 			seat.target = {occurrence: "backplate", connector: "controller"};
 			authored.steps[1].yaw = trial.recoveryYawRad;
 		}
-		var sceneBytes = SceneArtifact.encode(scene), sceneSha256 = app.PreparedProjectCache.hex(haxe.crypto.Sha256.make(sceneBytes));
-		File.saveBytes('$artifactDirectory/scene-${trial.name}.mtrg',sceneBytes);
-		File.saveContent('$artifactDirectory/input-${trial.name}.json',Json.stringify({version:1,sceneSchemaVersion:SceneArtifact.VERSION,
-			backend:"MuJoCo",inputLengthUnit:"mm",input:trial,sceneSha256:sceneSha256},null,"\t"));
-		function recorded(result:Dynamic):Dynamic {result.sceneSha256 = sceneSha256; return result;}
+		var sceneBytes = SceneArtifact.encode(scene);
 		var generated = new ProjectArtifactLoader().load(sceneBytes);
 		for (object in generated.objects) if (object.id == "project:controller") object.dynamicBody = true;
 		var manifest = FileSystem.fullPath("../../examples/cabinet-assembly/placement.project.json");
@@ -219,10 +209,6 @@ class CabinetPlacementTests {
 				var guided = mission.contactSeats.get(1);
 				if (cancelledAt == null || heldReferences == null || guided == null || mission.finished || mission.failure == null || !grasped ||
 					mission.stepIndex != 1 || mission.verifiedPlacements.exists("controller") || guided.measuredSeat != null || guided.regulatedSeat != null) {
-					File.saveContent('$artifactDirectory/failure-${trial.name}.json',Json.stringify({input:trial,sceneSha256:sceneSha256,failure:mission.failure,
-						missionStep:mission.stepIndex,cancellationEntered:cancelledAt != null,graspObserved:grasped,
-						contactGuards:[for (index in mission.contactGuards.keys()) {step:index,
-							lastObservation:mission.contactGuards.get(index).lastObservation}],contactTrace:trace.report()},null,"\t"));
 					throw 'Cancellation during actual force updates must prevent release and acceptance: ${mission.failure}';
 				}
 				var holdSamples:Array<Dynamic> = [];
@@ -254,7 +240,7 @@ class CabinetPlacementTests {
 				var result:Dynamic = {input:trial,accepted:false,failure:mission.failure,retainedGrasp:true,
 					cancelledAtPositions:cancelledAt,heldReferencePositions:heldReferences,holdSamples:holdSamples,
 					identificationOnly:trial.fixedReferenceHold == true,contactTrace:trace.report()};
-				simulation.dispose();session.dispose();return recorded(result);
+				simulation.dispose();session.dispose();return result;
 			}
 			if (trial.recoveryOffsetMm > 4) {
 				if (mission.finished || mission.failure == null || mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.stepIndex != 1 ||
@@ -264,7 +250,7 @@ class CabinetPlacementTests {
 				if (simulation.heldObjectIds().indexOf("project:controller") < 0) throw "An excessive correction must retain the module";
 				Sys.println("outside-recovery: refused excessive correction and retained the module");
 				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, retainedGrasp: true, contactTrace: trace.report()};
-				simulation.dispose(); session.dispose(); return recorded(result);
+				simulation.dispose(); session.dispose(); return result;
 			}
 			if (trial.missingSupport) {
 				if (mission.finished || mission.failure == null || mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.stepIndex != 1 ||
@@ -275,7 +261,7 @@ class CabinetPlacementTests {
 				if (guided == null || guided.measuredSeat != null) throw "Missing support must not fabricate seating evidence";
 				Sys.println("missing-support: bounded search refused release and retained the module");
 				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, retainedGrasp: true, contactTrace: trace.report()};
-				simulation.dispose(); session.dispose(); return recorded(result);
+				simulation.dispose(); session.dispose(); return result;
 			}
 			if (trial.forceTrip) {
 				if (mission.failure == null || mission.alarmCode != MissionAlarmCode.ContactOverload || mission.stepIndex != 1 || mission.finished ||
@@ -290,7 +276,7 @@ class CabinetPlacementTests {
 				Sys.println("force-trip: stopped placement, retained grasp and refused acceptance");
 				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, alarmCode: mission.alarmCode,
 					retainedGrasp: true, disturbanceForceN: [0, 0, -12], overload: overload, contactTrace: trace.report()};
-				simulation.dispose(); session.dispose(); return recorded(result);
+				simulation.dispose(); session.dispose(); return result;
 			}
 			if (trial.miss) {
 				if (mission.stepIndex == 1 && mission.alarmCode == MissionAlarmCode.ContactOverload) {
@@ -308,7 +294,7 @@ class CabinetPlacementTests {
 					var result:Dynamic = {input:trial,accepted:false,failure:mission.failure,alarmCode:mission.alarmCode,
 						measuredPose:actual,overload:load,retainedGrasp:simulation.heldObjectIds().indexOf("project:controller") >= 0,
 						releaseAuthorized:guided != null && guided.measuredSeat != null,contactTrace:trace.report()};
-					simulation.dispose();session.dispose();return recorded(result);
+					simulation.dispose();session.dispose();return result;
 				}
 				if (mission.finished || mission.failure == null || mission.stepIndex != 2 || mission.verifiedPlacements.exists("controller") ||
 					mission.alarmCode != MissionAlarmCode.SeatingFailure || mission.failure.indexOf("timed out") < 0)
@@ -320,7 +306,7 @@ class CabinetPlacementTests {
 				Sys.println('${trial.name}: correctly refused after physical placement');
 				var result:Dynamic = {input: trial, accepted: false, failure: mission.failure, measured: measured,
 					seconds: ticks * simulation.timestep, graspObserved: grasped, contactTrace: trace.report()};
-				simulation.dispose(); session.dispose(); return recorded(result);
+				simulation.dispose(); session.dispose(); return result;
 			}
 			if (trial.postReleaseShift) {
 				var verifier = mission.placementVerification, measured = verifier == null ? null : verifier.measured;
@@ -339,7 +325,7 @@ class CabinetPlacementTests {
 				Sys.println('post-release-disturbance: refused settled displacement of ${measured.positionErrorM*1000} mm');
 				var result:Dynamic = {input:trial,accepted:false,failure:mission.failure,measured:measured,
 					disturbanceForceN:[0,3,0],disturbanceDurationSeconds:simulation.timestep,contactTrace:trace.report()};
-				simulation.dispose();session.dispose();return recorded(result);
+				simulation.dispose();session.dispose();return result;
 			}
 			if (mission.failure != null) {
 				var guard = mission.contactGuards.get(mission.stepIndex);
@@ -376,12 +362,6 @@ class CabinetPlacementTests {
 						trace.sample(physics,controller,mission.stepIndex,"FaultHold");
 					}
 				}
-				File.saveContent('$artifactDirectory/failure-${trial.name}.json', Json.stringify({failure: mission.failure,sceneSha256:sceneSha256,
-					input:trial,postFailureSamples:postFailureSamples,
-					regulationPolicy:trial.regulate == true ? CabinetContactConfigChecks.regulation() : null,
-					forceRegulation:guided == null ? null : guided.forceProgress,
-					recoveries: guided == null ? [] : guided.recoveries, searchResumptions: guided == null ? 0 : guided.searchResumptions,
-					contactTrace: trace.report(), contacts: contacts}, null, "\t"));
 				throw '${trial.name} failed at ${mission.stepIndex}: ${mission.failure}';
 			}
 			if (!mission.finished) throw 'Placement timed out at ${mission.stepIndex}';
@@ -432,14 +412,8 @@ class CabinetPlacementTests {
 				searchResumptions: guided.searchResumptions, recoveryAttempts: guided.recoveries, recipe: Json.parse(run.report())};
 			Reflect.setField(result,"forceRegulation",guided.regulatedSeat);
 			if (trial.regulate == true) Reflect.setField(result,"regulationPolicy",CabinetContactConfigChecks.regulation());
-			simulation.dispose(); session.dispose(); return recorded(result);
+			simulation.dispose(); session.dispose(); return result;
 		} catch (error:Dynamic) {
-			// A backend failure can prevent all further physics reads. Preserve
-			// only the input and already captured prefix, never stale failure data.
-			try File.saveContent('$artifactDirectory/execution-failure-${trial.name}.json',Json.stringify({version:1,sceneSha256:sceneSha256,
-				sceneSchemaVersion:SceneArtifact.VERSION,backend:"MuJoCo",input:trial,evaluationError:Std.string(error),
-				contactTrace:trace.report()},null,"\t"))
-			catch (writeFailure:Dynamic) Sys.println('Could not save execution failure: $writeFailure');
 			simulation.dispose(); session.dispose(); throw error;
 		}
 	}
