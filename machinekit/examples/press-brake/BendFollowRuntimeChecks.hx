@@ -177,6 +177,7 @@ class BendFollowRuntimeChecks {
 			throw "One finger contact must keep the robot creeping without requesting a stroke";
 		input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true)); step();
 		if (digital(PressBrakeChannels.REQUEST_STROKE)) throw "Confirmed fingers must stop queued creep before requesting a stroke";
+		if (!runner.registrationStopping()) throw "Confirmed fingers must expose their owned registration stop";
 		var stopped = false;
 		for (_ in 0...200) {
 			var measured = robot.snapshot();
@@ -190,6 +191,7 @@ class BendFollowRuntimeChecks {
 			}
 		}
 		if (!stopped) throw "A stopped, registered robot must request the configured stroke";
+		if (runner.registrationStopping()) throw "The completed registration stop must not exempt later safety stops";
 		switch output.get(PressBrakeChannels.PROGRAM_STEP) {
 			case Analog(value): if (value != 2) throw "Bend runner changed the configured program step";
 			case _: throw "Bend runner did not write the program-step analog request";

@@ -234,6 +234,8 @@ class BendRunner implements Skill {
 		if (!lifecycle.isRunning()) return;
 		stop(); lifecycle.cancel();
 	}
+	/** A deliberate controller stop is owned only while draining registration creep. */
+	public function registrationStopping():Bool return lifecycle.isRunning() && phase == RegistrationBraking;
 	public function status():SkillStatus return lifecycle.status();
 	public function result():Null<SkillResult> return lifecycle.result();
 	public function commandedPose():Transform3 return target.pose;

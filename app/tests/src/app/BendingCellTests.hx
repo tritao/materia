@@ -69,7 +69,10 @@ class BendingCellTests {
           throw 'Bending cell step ${mission.stepIndex}, time ${active.simulationTime()}: ${mission.failure}; $feedback';
         }
         var measured = robot.runtime.snapshot();
-        if (measured.faultCode != 0 || measured.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
+        var stoppingBend = mission.lastBend;
+        var registrationStop = stoppingBend != null && stoppingBend.runner.registrationStopping()
+          && measured.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING;
+        if (measured.faultCode != 0 || measured.safety != RobotKitRuntimeConstants.RK_SAFETY_READY && !registrationStop)
           throw 'Bending cell robot fault ${measured.faultCode}, safety ${measured.safety}';
         for (index in 0...indices.length) {
           var limit = arm.group.limitsOf(index), position = measured.q.get(indices[index]);
