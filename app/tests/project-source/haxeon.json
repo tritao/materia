@@ -6,7 +6,12 @@
   "entry": "app.ProjectSourceTests",
   "sourceRoots": [
     "../src",
-    "../../../machinekit/examples/press-brake"
+    "../../../machinekit/examples/press-brake",
+    "../../../machinekit/examples/machine-tending",
+    "../../../machinekit/examples/cnc-router",
+    "../../../machinekit/examples/bench-mill",
+    "../../../machinekit/examples/robot-arm",
+    "../../../processkit/tests/moonraker"
   ],
   "scopeSourceRoots": false,
   "dependencies": {
