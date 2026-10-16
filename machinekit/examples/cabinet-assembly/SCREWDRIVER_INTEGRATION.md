@@ -156,9 +156,9 @@ different explicitly declared evidence requirements.
 2. Map cabinet screw, threaded support, head-seat and approach frames into the
    shared CAD fastening model. Author cabinet-specific tool access and joint
    policies; the reference fixture's values are not cabinet specifications.
-   In particular, the current shared program builder uses the screw catalog's
-   maximum assembly torque. Production integration needs an explicitly authored
-   joint target and its source, distinct from that catalog guidance.
+   The program builder now requires an explicitly authored joint torque target
+   and source, distinct from catalog guidance. The reference cells declare
+   simulation targets; production cabinet joint specifications remain absent.
 3. Execute one controller screw through the shared presenter/pickup, approach,
    entry, rundown, tightening, stop and release sequence. Record actual identity
    and measured observations with their provenance.
@@ -276,3 +276,33 @@ constant-friction controls unload to zero. After disconnection the spindle
 rotates freely while the screw remains at measured rest with retained clamp.
 This extends SDK qualification through actual physical seating; it does not
 include the cabinet, vacuum nose, axial feed or shared runner.
+
+## Authored joint torque checkpoint
+
+`Fastening.torqueTarget` now holds a detached, explicitly authored target and
+source. `FastenedAssembly.join` accepts this specification; CAD discovery leaves
+it unavailable when absent and reports invalid direct policies by screw
+identity. The catalog tightening row remains separate guidance.
+`TighteningPrograms.fromFastening` refuses a missing target/source or missing
+angle window rather than selecting the catalog maximum implicitly.
+
+The generated program preserves `targetTorqueSource` through validation, copying
+and scene serialization. Scene schema v43 records this field; earlier scene
+artifacts must be rebuilt. Directly authored low-level programs may omit the
+source, but the CAD-derived program builder requires it. A source label identifies
+a claim; it does not qualify the joint or establish measured torque provenance.
+
+The M6 shared reference cells explicitly declare 9.9 Nm with a simulation-reference
+source. The cabinet reference declares 2.15 Nm with its own simulation-reference
+source and records both in its evaluation report. The actual cabinet product
+still has no qualified torque/angle policy, and its design-only fastening map
+exports an unavailable joint target. Neither example authorizes those targets
+for physical hardware. Full physical tightening and tool-withdrawal acceptance
+remain open.
+
+Validation passes: CAD fastening checks (93 assertions), screwdriver process
+checks (38), the selected controller/hardware/feed/retightening/final-pass/
+mission/staging/recovery checks, and ProjectKit's suite including target-source
+wire round-trip checks. The rebuilt v43 cabinet reference still completes at
+31.75 simulated seconds with a 6.984 micrometre axial seat error. Its report
+records the target source and explicitly reports clamp measurement unavailable.

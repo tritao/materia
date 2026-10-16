@@ -52,7 +52,8 @@ class CabinetAssembly {
 						minimumEngagement:connection.minimumEngagement,
 						entry:[connection.frame.origin.x,connection.frame.origin.y,connection.frame.origin.z],
 						axis:[connection.frame.normal.x,connection.frame.normal.y,connection.frame.normal.z],
-						tip:[connection.tip.x,connection.tip.y,connection.tip.z],angleWindow:connection.angleWindow
+						tip:[connection.tip.x,connection.tip.y,connection.tip.z],angleWindow:connection.angleWindow,
+						torqueTarget:connection.torqueTarget
 					}]},null,"\t")+"\n");
 				Sys.println('Exported ${connections.length} CAD controller fastening connections to ${args[1]}');
 			case "collision-fixture":

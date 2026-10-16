@@ -66,7 +66,10 @@ class ScrewdrivingAssemblyPreview {
 		// normal cell's former -180 mm bin station.
 		cell.include("reject",new ScrewRejectBin(),AssemblyFrames.translation(-300,-450,RobotArm.TABLE_TOP));
 		var initial = cell.work.fastenings().require();
-		for (fastening in initial) {var qualification = cell.work.join(fastening.screw.member,null,{minimum:0.2,maximum:1.0});}
+		for (fastening in initial) {
+			var qualification = cell.work.join(fastening.screw.member,null,{minimum:0.2,maximum:1.0},
+				{torqueNm:9.9,source:"simulation-reference:robot-screwdriver/M6"});
+		}
 		ScrewdrivingChecks.check(cell);
 		var found = cell.work.fastenings(), ordered = ScrewdrivingMission.order(found.require());
 		var scene = AssemblyPreview.scene(cell,"screwdriving-assembly");

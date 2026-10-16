@@ -2553,6 +2553,7 @@ class MachineKitSmoke {
 	/** The groups of this suite, each independent of the others, so that the workspace can run them as parallel shards. */
 	static function main():Void {
 		if (Sys.getEnv("MACHINEKIT_SCREWDRIVER_ONLY") == "1") {
+			FasteningTests.run();
 			ScrewdriverProcessTests.run();
 			ScrewdrivingMissionTests.run();
 			ScrewRecoveryTests.run();

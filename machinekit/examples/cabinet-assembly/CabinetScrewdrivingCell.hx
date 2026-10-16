@@ -59,7 +59,8 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     // Explicit reference qualification for this simulated process model. Actual
     // cabinet joint limits remain absent from the product assembly recipe.
     var policies:Map<String,machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
-    policies.set("controller-screw1",{minimumDiameters:null,angleWindow:{minimum:0.2,maximum:1.0}});
+    policies.set("controller-screw1",{minimumDiameters:null,angleWindow:{minimum:0.2,maximum:1.0},
+      torqueTarget:{torqueNm:2.15,source:"simulation-reference:cabinet-controller/M3"}});
     var found=machinekit.screwdriving.Fastenings.find(cell.work,policies).require();
     var candidates=[for (connection in found) if (connection.screw.member == "controller-screw1") connection];
     if (candidates.length != 1) throw "Controller screw sequence needs one named connection";
@@ -89,12 +90,12 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     var connection=candidates[0];
     var job=ScrewdrivingScene.fromFastening(cell.work,connection,"work/",scene,
       "presenter/nest","presenter/screw","presenter/part-present",1,
-      {runDownSpeed:20,finalSpeed:1,runDownTorqueLimit:0.2,finalTorqueLimit:connection.tightening.torqueNm*1.3,
+      {runDownSpeed:20,finalSpeed:1,runDownTorqueLimit:0.2,finalTorqueLimit:2.15*1.3,
         maximumRunDownAngle:160,minimumStroke:2,maximumStroke:18},
       // Synthetic joint response: the 2.15 Nm catalog demonstration target is
       // reached 0.7 rad after snug, inside the declared reference window.
       // Neither the catalog maximum nor this stiffness qualifies a cabinet joint.
-      {leadInMm:0.5,maximumAxisAngle:0.1,prevailingTorque:0.05,stiffnessNmPerRad:3,stripTorque:connection.tightening.torqueNm*1.5});
+      {leadInMm:0.5,maximumAxisAngle:0.1,prevailingTorque:0.05,stiffnessNmPerRad:3,stripTorque:2.15*1.5});
     ScrewdrivingScene.stage(scene,[{body:job.screw,template:"presenter/screw",like:job.screw}]);
     scene.missions=[{controllerId:"robotController",steps:[{kind:"screw",screw:materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}],
       screwEngagement:{mode:materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,

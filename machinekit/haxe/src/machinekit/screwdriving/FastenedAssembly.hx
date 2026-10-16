@@ -3,11 +3,13 @@ package machinekit.screwdriving;
 import machinekit.assembly.MachineAssembly;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
 import machinekit.screwdriving.Fastening.TighteningAngleWindow;
+import machinekit.screwdriving.Fastening.TighteningTorqueTarget;
 
 /** Authored joint limits; thread faces, engagement and identities are always derived again. */
 typedef FasteningPolicy = {
 	var minimumDiameters:Null<Float>;
 	var angleWindow:Null<TighteningAngleWindow>;
+	@:optional var torqueTarget:TighteningTorqueTarget;
 }
 
 /** A CAD assembly with optional joint-specific limits, like a weldment's declared weld process. */
@@ -16,16 +18,17 @@ class FastenedAssembly extends MachineAssembly {
 
 	public function new() super();
 
-	/** Declare an engineering minimum or qualified angle limits for a seated screw occurrence. */
+	/** Declare an engagement minimum and optional joint torque/angle specification for a seated screw occurrence. */
 	public function join(screw:String, minimumDiameters:Null<Float> = null,
-		angleWindow:Null<TighteningAngleWindow> = null):FastenedAssembly {
+		angleWindow:Null<TighteningAngleWindow> = null, ?torqueTarget:TighteningTorqueTarget):FastenedAssembly {
 		if (policies.exists(screw)) throw 'Duplicate fastening policy for $screw';
 		if (minimumDiameters != null && (!Math.isFinite(minimumDiameters) || minimumDiameters <= 0))
 			throw 'Invalid engagement minimum for $screw';
 		if (angleWindow != null && (!Math.isFinite(angleWindow.minimum) || !Math.isFinite(angleWindow.maximum)
 			|| angleWindow.minimum < 0 || angleWindow.maximum <= angleWindow.minimum))
 			throw 'Invalid tightening angle window for $screw';
-		policies.set(screw, {minimumDiameters: minimumDiameters, angleWindow: angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum}});
+		var target = Fastening.copyTorqueTarget(torqueTarget);
+		policies.set(screw, {torqueTarget:target, minimumDiameters: minimumDiameters, angleWindow: angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum}});
 		return this;
 	}
 

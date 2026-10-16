@@ -881,7 +881,7 @@ typedef SceneArtifactHeater = {
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
 	/** v42 adds guarded placement and measured seating force regulation to v41. */
-	public static inline var VERSION:Int = 42;
+	public static inline var VERSION:Int = 43;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;

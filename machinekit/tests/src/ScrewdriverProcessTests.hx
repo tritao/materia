@@ -109,11 +109,25 @@ class ScrewdriverProcessTests {
 			{runDownSpeed:20,finalSpeed:2,runDownTorqueLimit:1,finalTorqueLimit:20,maximumRunDownAngle:30,minimumStroke:1,maximumStroke:15}); });
 		var fastening = cell.work.fastenings().require()[0];
 		var qualified = new machinekit.screwdriving.Fastening(fastening.screw,fastening.clamped,fastening.threaded,
+			fastening.frame,fastening.tip,fastening.engagementLength,fastening.minimumEngagement,fastening.thread,fastening.tightening,{minimum:0.4,maximum:0.6},
+			{torqueNm:2.5,source:"test:joint-target"});
+		var noAngle = new machinekit.screwdriving.Fastening(fastening.screw,fastening.clamped,fastening.threaded,
+			fastening.frame,fastening.tip,fastening.engagementLength,fastening.minimumEngagement,fastening.thread,fastening.tightening,null,
+			{torqueNm:2.5,source:"test:joint-target"});
+		rejects(() -> {var ignored=machinekit.screwdriving.TighteningPrograms.fromFastening(noAngle,
+			{runDownSpeed:20,finalSpeed:2,runDownTorqueLimit:1,finalTorqueLimit:20,maximumRunDownAngle:30,minimumStroke:1,maximumStroke:15});});
+		var noTarget = new machinekit.screwdriving.Fastening(fastening.screw,fastening.clamped,fastening.threaded,
 			fastening.frame,fastening.tip,fastening.engagementLength,fastening.minimumEngagement,fastening.thread,fastening.tightening,{minimum:0.4,maximum:0.6});
+		rejects(() -> {var ignored=machinekit.screwdriving.TighteningPrograms.fromFastening(noTarget,
+			{runDownSpeed:20,finalSpeed:2,runDownTorqueLimit:1,finalTorqueLimit:20,maximumRunDownAngle:30,minimumStroke:1,maximumStroke:15});});
+		for (torque in [0.0,-1.0,Math.NaN,Math.POSITIVE_INFINITY])
+			rejects(() -> {var ignored=machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm:torque,source:"test:invalid-target"});});
+		rejects(() -> {var ignored=machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm:2.5,source:"  "});});
 		var derived = machinekit.screwdriving.TighteningPrograms.fromFastening(qualified,
 			{runDownSpeed:20,finalSpeed:2,runDownTorqueLimit:1,finalTorqueLimit:20,maximumRunDownAngle:30,minimumStroke:1,maximumStroke:15});
-		check(derived.settings.targetTorque == fastening.tightening.torqueNm && derived.settings.minimumAngle == 0.4,
-			"Program torque and qualified angle limits come from the current CAD fastening");
+		check(derived.settings.targetTorque == 2.5 && derived.settings.targetTorqueSource == "test:joint-target" &&
+			derived.settings.targetTorque != fastening.tightening.torqueNm && derived.settings.minimumAngle == 0.4,
+			"Program uses the authored joint target and its source, independently of catalog torque");
 		check(good.advanceAtAngle(4*Math.PI+0.25) == 2 && Math.abs(good.advanceAtAngle(2*Math.PI)-1)<1e-9,
 			"Reverse unloads the elastic angle before backing the screw out by its lead");
 		Sys.println('Screwdriver process: $count checks passed');

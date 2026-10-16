@@ -167,10 +167,14 @@ class Fastenings {
 				try tightening = screw.tightening() catch (error:Dynamic) {
 					diagnostics.error("fastening.tightening-data", id, '$subject: $error'); valid = false;
 				}
+				var torqueTarget:Null<Fastening.TighteningTorqueTarget> = null;
+				try torqueTarget = Fastening.copyTorqueTarget(policy == null ? null : policy.torqueTarget) catch (error:Dynamic) {
+					diagnostics.error("fastening.torque-target", id, '$subject: $error'); valid = false;
+				}
 				if (valid) fastenings.push(new Fastening({member: id, faceName: external.attribute.faceName},
 					{member: clamp, faceName: clearance.name}, {member: target.member, faceName: target.thread.attribute.faceName},
 					new Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis), origin.add(axis.scale(tip)), engagement, minimum,
-					external.attribute.spec, cast tightening, policy == null ? null : policy.angleWindow));
+					external.attribute.spec, cast tightening, policy == null ? null : policy.angleWindow, torqueTarget));
 			}
 			if (policies != null) for (id in policies.keys()) if (!visited.exists(id))
 				diagnostics.error("fastening.missing-seat", id, 'Declared fastening $id has no fixed head seat');

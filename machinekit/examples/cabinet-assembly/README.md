@@ -52,11 +52,13 @@ marks the presented screw as dynamic. Run its repeatable evaluation with:
 ```
 
 The test records the exact scene hash, picked screw identity, observed phases,
-process-model torque and final retained seat. The catalog demonstration target
-is 2.15 Nm, with an explicitly synthetic 3 Nm/rad final joint stiffness and
-0.2–1.0 rad final-angle window. These are reference execution inputs, not
-cabinet joint specifications. Clamp force is unavailable in this shared tool
-contract and remains unclaimed. Real joint qualification, support installation,
+process-model torque and final retained seat. The explicitly authored simulation
+target is 2.15 Nm, with source `simulation-reference:cabinet-controller/M3`,
+synthetic 3 Nm/rad final joint stiffness and a 0.2–1.0 rad final-angle window. These are reference execution inputs, not
+cabinet joint specifications. CAD-derived programs now require an explicit
+joint target and source; catalog guidance cannot supply them implicitly. Scene
+artifacts use schema v43 and must be regenerated from source. Clamp force is
+unavailable in this shared tool contract and remains unclaimed. Real joint qualification, support installation,
 both-screw execution, recipe evidence integration and hardware remain open.
 
 ## Engaged-fastener process fixture

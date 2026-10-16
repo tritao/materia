@@ -17,6 +17,8 @@ import materia.project.SceneArtifact.SceneArtifactData;
 	@:id(8) var maximumRunDownAngle:Float;
 	@:id(9) var minimumStroke:Float;
 	@:id(10) var maximumStroke:Float;
+	/** Specification/reference identity. CAD-derived programs require it; directly authored programs may omit it. */
+	@:id(11) @:optional var targetTorqueSource:String;
 }
 
 /** Qualified simulation response, independent of the published torque table. */
@@ -82,6 +84,11 @@ import materia.project.SceneArtifact.SceneArtifactData;
 class SceneScrewDefinition {
 	public static function validateProgram(settings:TighteningSettings):Void {
 		if (settings == null) throw "Tightening program needs qualified settings";
+		if (settings.targetTorqueSource != null) {
+			var source:String = cast settings.targetTorqueSource;
+			if (StringTools.trim(source).length == 0 || source.length > 4096)
+				throw "Tightening torque source must identify its specification or simulation reference";
+		}
 		for (value in [settings.runDownSpeed, settings.finalSpeed, settings.targetTorque,
 			settings.maximumAngle, settings.runDownTorqueLimit, settings.finalTorqueLimit,
 			settings.maximumRunDownAngle, settings.maximumStroke])
@@ -95,7 +102,7 @@ class SceneScrewDefinition {
 	}
 	public static function copyProgram(settings:TighteningSettings):TighteningSettings {
 		validateProgram(settings);
-		return {runDownSpeed:settings.runDownSpeed, finalSpeed:settings.finalSpeed, targetTorque:settings.targetTorque,
+		return {targetTorqueSource:settings.targetTorqueSource,runDownSpeed:settings.runDownSpeed, finalSpeed:settings.finalSpeed, targetTorque:settings.targetTorque,
 			minimumAngle:settings.minimumAngle, maximumAngle:settings.maximumAngle, runDownTorqueLimit:settings.runDownTorqueLimit,
 			finalTorqueLimit:settings.finalTorqueLimit, maximumRunDownAngle:settings.maximumRunDownAngle,
 			minimumStroke:settings.minimumStroke, maximumStroke:settings.maximumStroke};

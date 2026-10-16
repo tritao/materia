@@ -32,6 +32,11 @@ class CabinetScrewdrivingTests {
     if (job == null) throw "Controller screw sequence lost its CAD job";
     check(job.screw == "work/controller-screw1" && job.frame == "work/controller-support1" && job.clamped == "work/controller",
       "Controller screw sequence must retain the exact three occurrence identities");
+    var decoded=SceneArtifact.decode(bytes);
+    var decodedJob=materia.project.SceneScrewInvocation.job(decoded.missions[0].steps[0].screw,decoded.missions[0].steps);
+    check(decodedJob != null && decodedJob.program.targetTorque==2.15 &&
+      decodedJob.program.targetTorqueSource=="simulation-reference:cabinet-controller/M3",
+      "Scene round-trip must preserve the explicit simulation target and its source");
     var referenceAngle=(job.program.targetTorque-job.simulation.prevailingTorque)/job.simulation.stiffnessNmPerRad;
     check(referenceAngle >= job.program.minimumAngle && referenceAngle <= job.program.maximumAngle &&
       job.simulation.stripTorque > job.program.targetTorque,
@@ -93,6 +98,7 @@ class CabinetScrewdrivingTests {
         scope:"shared screwdriver reference operation",startingSetup:["controller already seated","supports initially fitted"],
         exclusions:["support installation","vacuum seal performance","retained clamp qualification","cabinet recipe completion","hardware qualification"],
         torqueProvenance:"joint process model after physical rundown",clampMeasurementAvailable:false,
+        targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
         timeSeconds:clock.simulationTime(),trace:trace},null,"\t")+"\n");
       simulation.clear();session.dispose();
