@@ -3828,3 +3828,13 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   The compact P2 replay completed its first transfer initialization after a 151.89 s wall-time
   wait and reached 15.01 simulated seconds without a mission failure. Full stage attribution
   and the complete cycle are still pending; this is not real-time acceptance.
+- SM14 trajectory enclosure prerequisite (2026-10-16): the profiled P2 transfer spends
+  1.46 s on its direct first leg, 48.61 s searching the second leg (11 RRT iterations,
+  128 edge checks), and 105.71 s certifying/timing the fly-by; the resulting motion is
+  4.36 simulated seconds. TrajectoryKit now exposes a conservative closed-interval position
+  enclosure using the validator's existing Bernstein bound, with reserves for polynomial
+  translation and executor roundoff. It includes both sides of segment boundaries and refuses
+  unrepresentable bounds. Both native trajectory/validation suites pass; interval checks cover
+  interior peaks, quintic cancellation, point intervals, discontinuities and invalid inputs.
+  The generated binding passes ABI audits on Linux, Windows and both macOS architectures.
+  Applying the tighter bounds to fly-by certification and measuring the full cell remain next.

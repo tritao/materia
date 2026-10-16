@@ -180,6 +180,21 @@ mk_result MK_CALL mk_trajectory_append_segment(mk_trajectory_handle trajectory,
     }
 }
 
+mk_result MK_CALL mk_trajectory_position_bounds(mk_trajectory_handle trajectory,
+    int64_t start_ns, int64_t end_ns, mk_position_bounds *out_bounds) {
+    if (!out_bounds || out_bounds->struct_size < sizeof(mk_position_bounds))
+        return MK_ERROR_INVALID_ARGUMENT;
+    try {
+        const auto value = find(trajectory);
+        if (!value) return MK_ERROR_INVALID_HANDLE;
+        return motionkit::position_bounds(*value, start_ns, end_ns, *out_bounds);
+    } catch (const std::bad_alloc &) {
+        return MK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return MK_ERROR_INVALID_ARGUMENT;
+    }
+}
+
 mk_result MK_CALL mk_trajectory_evaluate(mk_trajectory_handle trajectory,
                                           int64_t time_ns, mk_trajectory_state *out_state) {
     if (out_state == nullptr || out_state->struct_size < sizeof(mk_trajectory_state))
