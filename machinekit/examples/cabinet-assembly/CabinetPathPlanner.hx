@@ -142,10 +142,19 @@ class CabinetPathPlanner {
   public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>,flangeTarget:Bool=false,?flangeTtcp:Transform3):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var robot=ikRobot(),declared=metricFrame(robot.toolMountTtcp);
-    return playback(speeds,activeScrew,target -> flangeCoordinates(
-      flangeTtcp!=null ? target.compose(flangeTtcp.inverse()) : flangeTarget ? target : target.compose(declared.inverse()),
-      activeScrew()),accelerations,true);
+    var prepared:Null<Array<Array<Float>>> = null,preparedRevision=revision;
+    return playback(speeds,activeScrew,target -> {
+      var flange=flangeTtcp!=null ? target.compose(flangeTtcp.inverse()) : flangeTarget ? target : target.compose(declared.inverse());
+      var path=flangeRoute(flange,activeScrew());prepared=path;preparedRevision=revision;
+      return path[path.length-1].copy();
+    },accelerations,(from,to,contact) -> {
+      var path=prepared;prepared=null;
+      if (contact || path==null || preparedRevision!=revision) throw "Cabinet route changed before joint qualification";
+      for (i in 0...6) if (path[0][i]!=from[i] || path[path.length-1][i]!=to[i]) throw "Cabinet route lost its selected IK endpoints";
+      return [for (q in path) q.copy()];
+    });
   }
+
   function ikRobot():CabinetPlanningRobot {
     var robot=ik;
     if (robot==null) {robot=new CabinetPlanningRobot(source);ik=robot;}
@@ -154,28 +163,48 @@ class CabinetPathPlanner {
   function metricFrame(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
     return new Transform3(new Vec3(p.x*scale,p.y*scale,p.z*scale),new Quat(p.qx,p.qy,p.qz,p.qw));
 
-  /** Select a collision-free full-frame endpoint, not just the first IK branch.
-   * Shared by dock/tool motion and screw air motion so both use actual CAD
-   * limits, independent FK acceptance and the same observed scene policy.
+  /** Distinct collision-free solutions from the configured IK seeds, without
+   * changing the executed pose. Endpoint validity does not imply a connecting path exists.
    */
-  public function flangeCoordinates(target:Transform3,?activeScrew:String):Array<Float> {
-    return withCollisionChecks(() -> {
-      var from=coordinates();
-      if (!certify(from,from,activeScrew)) throw 'Cabinet start blocked: $failure';
-      var robot=ikRobot(),yaw=Math.atan2(target.translation.y,target.translation.x),half=Math.PI/2;
-      var seeds=[from,initial,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
-        [yaw,-half,half,-half,half,0.0],[yaw+Math.PI,-half,-half,half,-half,0.0]];
-      var obstruction="No full-frame IK solution";
-      for (seed in seeds) {
-        robot.setCoordinates(seed);
-        if (!robot.solveFlange(sourcePose(target))) continue;
-        var candidate=robot.coordinates(),actual=metricFrame(robot.flange());
-        if (actual.translation.sub(target.translation).norm()>0.000005 || actual.rotation.angularDistance(target.rotation)>0.00005)
-          throw "Cabinet IK endpoint failed independent CAD flange acceptance";
-        if (certify(candidate,candidate,activeScrew)) return candidate;
-        obstruction=Std.string(failure);
+  function flangeCandidates(target:Transform3,activeScrew:Null<String>):Array<Array<Float>> {
+    var from=coordinates();
+    if (!certify(from,from,activeScrew)) throw 'Cabinet start blocked: $failure';
+    var robot=ikRobot(),yaw=Math.atan2(target.translation.y,target.translation.x),half=Math.PI/2;
+    var seeds=[from,initial,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
+      [yaw,-half,half,-half,half,0.0],[yaw+Math.PI,-half,-half,half,-half,0.0]];
+    var obstruction="No full-frame IK solution",candidates:Array<Array<Float>> = [];
+    for (seed in seeds) {
+      robot.setCoordinates(seed);
+      if (!robot.solveFlange(sourcePose(target))) continue;
+      var candidate=robot.coordinates(),actual=metricFrame(robot.flange());
+      if (actual.translation.sub(target.translation).norm()>0.000005 || actual.rotation.angularDistance(target.rotation)>0.00005)
+        throw "Cabinet IK endpoint failed independent CAD flange acceptance";
+      if (!certify(candidate,candidate,activeScrew)) {obstruction=Std.string(failure);continue;}
+      var duplicate=false;
+      for (prior in candidates) {
+        var distance=0.0;for (i in 0...6) distance+=Math.abs(prior[i]-candidate[i]);
+        if (distance<1e-6) duplicate=true;
       }
-      throw 'Cabinet endpoint blocked at ${target.translation.toArray()}: $obstruction';
+      if (!duplicate) candidates.push(candidate);
+    }
+    if (candidates.length==0) throw 'Cabinet endpoint blocked at ${target.translation.toArray()}: $obstruction';
+    return candidates;
+  }
+  public function flangeCoordinates(target:Transform3,?activeScrew:String):Array<Float>
+    return withCollisionChecks(() -> flangeCandidates(target,activeScrew)[0]);
+
+  /** Prefer a clear direct branch, then try shared RRT routes to the other
+   * valid IK branches. Every returned edge is certified before any playback.
+   */
+  public function flangeRoute(target:Transform3,?activeScrew:String):Array<Array<Float>> {
+    return withCollisionChecks(() -> {
+      var from=coordinates(),candidates=flangeCandidates(target,activeScrew);
+      for (candidate in candidates) if (certify(from,candidate,activeScrew)) return [from,candidate];
+      var last="No connecting route";
+      for (candidate in candidates) {
+        try return route(from,candidate,activeScrew) catch (error:Dynamic) last=Std.string(error);
+      }
+      throw 'Cabinet routes to ${candidates.length} clear IK endpoints refused: $last';
     });
   }
 
@@ -188,15 +217,9 @@ class CabinetPathPlanner {
     motion.move(Transform3.identity(),false);return motion;
   }
   function playback(speeds:Array<Float>,activeScrew:Void->Null<String>,solve:Transform3->Array<Float>,
-      accelerations:Null<Array<Float>>,planRoute:Bool=false):processkit.simulation.JointScrewdrivingMotion {
+      accelerations:Null<Array<Float>>,?routing:Array<Float>->Array<Float>->Bool->Array<Array<Float>>):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision=revision;
-    var routing:Null<Array<Float>->Array<Float>->Bool->Array<Array<Float>>> = null;
-    if (planRoute) routing=(from,to,contact) -> {
-      if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
-      if (certify(from,to,activeScrew())) return [from,to];
-      return route(from,to,activeScrew());
-    };
     return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
       if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";

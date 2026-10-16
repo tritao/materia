@@ -10,6 +10,18 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The continuous development entry reached all five actual module placements but
+its driver return selected a clear IK endpoint without finding a connecting
+route. Dock and screw air adapters now share route selection across distinct
+seeded IK solutions: direct paths first, then the existing bounded RRT search.
+Independent FK, full CAD edge checks, copied route endpoints and revision guards
+remain mandatory. The registered terminal fixture now includes actual driver
+exchange and first-presenter return (47.55 s). Continuous controller exchange and
+both screws pass in 30.95 s; nominal plus missing-second-screw execution passes
+in 26.95 s. This fixes cabinet motion adapters; shared screwdriver runner/model,
+MuJoCo pin and acceptance margins are unchanged. Full extended execution and
+full-source runtime qualification remain open.
+
 The new continuous development entry exposed inadequate terminal kit access:
 arm link 2 passed only 0.656 mm from an empty drive-x tray rail, below the 1 mm
 clearance. The terminal tray now has a separate (-300, 500) mm lane. Actual

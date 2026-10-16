@@ -289,8 +289,18 @@ cabinet source, the earlier compact-grid pickup put the elbow within 1 mm of an
 empty drive-x tray rail. The new lane passes actual small-gripper exchange,
 pickup/capture, placement and final clearance with preceding modules declared
 seated and their empty trays retained (36.31 s). The registered
-`cabinet-terminal-presentation` fixture isolates that placement; the extended
-continuous scene still needs qualification. The shared 1 mm margin is unchanged.
+`cabinet-terminal-presentation` fixture now also executes the actual return to
+the driver and first-presenter approach (47.55 s); the extended continuous scene
+still needs qualification. The shared 1 mm margin is unchanged.
+
+Dock moves and screw air moves now use the same branch-aware route selection.
+The planner checks distinct seeded IK solutions with independent CAD FK, tries
+clear direct paths first, then the existing bounded RRT search for the remaining
+endpoints. A clear endpoint alone no longer commits the move to an unconnected
+branch. Screw playback retains the selected route and checks its exact endpoints
+and scene revision before requalifying every edge. The seated controller/tool
+exchange regression passes in 30.95 s, and nominal plus missing-second-screw
+execution in 26.95 s. No shared screwdriver runner/model changes.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in

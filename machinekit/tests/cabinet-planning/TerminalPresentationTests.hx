@@ -7,7 +7,8 @@ import materia.assembly.AssemblyFrames;
  */
 class TerminalPresentationTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
-  public static function main():Void {
+  public static function main():Void run(true);
+  public static function run(returnDriver:Bool):Void {
     var product=new CabinetProduct(),scene=CabinetClosureCell.scene(),state=new AssemblyState(scene.assemblyDefinition,scene.assemblyState);
     for (id in product.modules) if (id!="controller" && id!="terminals") {
       var target=AssemblyFrames.compose(state.worldPose("work/backplate"),product.plate.connector(id).frame);
@@ -27,6 +28,11 @@ class TerminalPresentationTests {
       var q=owner.planner.coordinates();check(owner.planner.certify(q,q),"Actual small-gripper placement must retain full-cell CAD clearance");
       check(owner.cell.parent("work/terminals")=="work/backplate" && assembly.recipe.run.completed().indexOf("place-terminals")>=0,
         "Terminal must leave its independently staged tray and complete its actual placement receipt");
+      if (returnDriver) {
+        owner.select("driver");owner.approachFastening();
+        q=owner.planner.coordinates();check(owner.planner.certify(q,q),"Driver return must remain collision-free in the populated cell");
+        Sys.println("Terminal driver return: actual dock exchange and first-presenter approach passed.");
+      }
       Sys.println("Terminal presentation: actual small-gripper exchange, pickup/capture and placement clear the empty preceding trays in the full cabinet source.");
       assembly.dispose();
     } catch (error:Dynamic) {assembly.dispose();throw error;}

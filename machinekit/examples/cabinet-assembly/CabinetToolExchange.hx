@@ -271,13 +271,10 @@ class CabinetToolExchange {
     function prepare(from:Array<Float>,goal:Transform3):Array<Array<Float>> {
       if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
       var flangeGoal=goal.compose(halfMate).compose(flangeTcoupling.inverse());
-      var end=planner.flangeCoordinates(flangeGoal);
-      if (planner.certify(from,end)) return [end];
-      // A blocked straight joint chord need not imply an unreachable dock.
-      // Search the existing shared space instead of introducing artificial
-      // Cartesian midpoint targets that can themselves lie in obstacles.
-      var path=planner.route(from,end);
-      Sys.println('Free-space detour with ${path.length-1} checked joint edges (tool=$active).');Sys.stdout().flush();
+      var path=planner.flangeRoute(flangeGoal);
+      if (path.length>2) {
+        Sys.println('Free-space detour with ${path.length-1} checked joint edges (tool=$active).');Sys.stdout().flush();
+      }
       return path.slice(1);
     }
     var waypoints:Array<Array<Float>>;
