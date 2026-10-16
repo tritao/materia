@@ -113,6 +113,36 @@ class CabinetChecks {
 			near(preview.volume(), 340 * 300 * 3 - (4 * Math.PI * 1.7 * 1.7 + 12 * Math.PI * 1.25 * 1.25) * 3, "Backplate hole volume");
 		} catch (error:Dynamic) {preview.close(); envelope.close(); throw error;}
 		preview.close(); envelope.close();
+		// Use the shared CAD discovery path, including its named thread and solid
+		// clearance checks; nominal hole diameter alone cannot create a fastening.
+		var fasteningMap=machinekit.screwdriving.Fastenings.find(product.controllerMountingAssembly()).require();
+		require(fasteningMap.length == 2,"Controller mounting needs two discovered CAD connections");
+		var found=new Map<String,Bool>();
+		for (connection in fasteningMap) {
+			var id=connection.screw.member;
+			require(id == "controller-screw1" || id == "controller-screw2","Discovered the wrong controller screw");
+			require(!found.exists(id),"A controller screw has ambiguous fastening identities"); found.set(id,true);
+			var index=id == "controller-screw1" ? 1 : 2;
+			require(connection.clamped.member == "controller" && connection.threaded.member == 'controller-support$index',
+				"A controller screw must clamp its module to its own threaded support");
+			require(connection.screw.faceName.length > 0 && connection.clamped.faceName.length > 0 && connection.threaded.faceName.length > 0,
+				"Each fastening must retain occurrence-qualified named faces");
+			require(connection.thread.majorDiameter == 3 && connection.thread.pitch == 0.5 && connection.thread.starts == 1,
+				"Controller fastening must preserve the actual M3 thread lead");
+			near(connection.engagementLength,9,"Controller thread engagement");
+			near(connection.minimumEngagement,4.5,"Aluminium support engagement minimum");
+			near(connection.frame.origin.x,index == 1 ? -130 : -50,"Controller thread entry x");
+			near(connection.frame.origin.y,65,"Controller thread entry y"); near(connection.frame.origin.z,25,"Controller thread entry z");
+			near(connection.frame.normal.z,-1,"Controller tightening axis"); near(connection.tip.z,16,"Controller screw tip");
+			require(connection.angleWindow == null,"CAD discovery must not invent qualified tightening angles");
+			var support:CabinetTappedSupport=cast product.member(connection.threaded.member).component;
+			require(support.thread.internal && support.thread.matches(connection.thread),"Support thread must mate with the discovered screw");
+			var supportPart=support.geometry();
+			try {near(supportPart.volume(),Math.PI*(4*4-1.25*1.25)*10,"Named support thread preserves the physical bore");}
+			catch (error:Dynamic) {supportPart.close(); throw error;}
+			supportPart.close();
+		}
+		Sys.println("Controller mounting CAD: two named M3 connections, 9 mm engagement and derived entry frames passed.");
 		var total = 0;
 		for (line in assembly.billOfMaterials().lines()) total += line.quantity;
 		require(total == product.members.length, "Every product occurrence must be in the BOM");

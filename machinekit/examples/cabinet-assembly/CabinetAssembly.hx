@@ -36,6 +36,21 @@ class CabinetAssembly {
 			case "plan":
 				var recipe = new CabinetProduct().recipe();
 				for (op in recipe.ordered()) Sys.println('${op.id} [${op.executor}] ${op.label} <- ${op.requires.join(", ")}');
+			case "fastening-map":
+				if (args.length != 2) throw "Usage: fastening-map OUTPUT.json";
+				var product=new CabinetProduct();
+				var connections=machinekit.screwdriving.Fastenings.find(product.controllerMountingAssembly()).require();
+				connections.sort((a,b) -> Reflect.compare(a.screw.member,b.screw.member));
+				File.saveContent(args[1],Json.stringify({version:1,scope:"controller mounting CAD design",lengthUnit:"mm",
+					executionQualified:false,connections:[for (connection in connections) {
+						id:connection.name(),screw:connection.screw,clamped:connection.clamped,threaded:connection.threaded,
+						thread:Json.parse(haxeon.wire.JsonWire.encode(connection.thread.data())),engagementLength:connection.engagementLength,
+						minimumEngagement:connection.minimumEngagement,
+						entry:[connection.frame.origin.x,connection.frame.origin.y,connection.frame.origin.z],
+						axis:[connection.frame.normal.x,connection.frame.normal.y,connection.frame.normal.z],
+						tip:[connection.tip.x,connection.tip.y,connection.tip.z],angleWindow:connection.angleWindow
+					}]},null,"\t")+"\n");
+				Sys.println('Exported ${connections.length} CAD controller fastening connections to ${args[1]}');
 			case "collision-fixture":
 				if (args.length != 2) throw "Usage: collision-fixture DIRECTORY";
 				ensureDirectory(args[1]);

@@ -48,7 +48,7 @@ class CabinetProduct {
 		for (i in 0...4) {
 			var p = mountHoles[i];
 			enclosure.target('support${i + 1}', p.x, p.y, 2);
-			add('plate-support${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-SPACER-10", 8, 8, 10),
+			add('plate-support${i + 1}', new CabinetTappedSupport(screw),
 				p.x, p.y, 2, "enclosure", 'support${i + 1}');
 			add('plate-screw${i + 1}', screw, p.x, p.y, 15, "backplate", 'screw${i + 1}');
 		}
@@ -85,7 +85,7 @@ class CabinetProduct {
 		add(id, part, x, y, 25, "backplate", id);
 		for (i in 0...2) {
 			plate.target('$id-support${i + 1}', x + holes[i].x, y, 3);
-			add('$id-support${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-SPACER-10", 8, 8, 10),
+			add('$id-support${i + 1}', new CabinetTappedSupport(screw),
 				x + holes[i].x, y, 15, "backplate", '$id-support${i + 1}');
 			add('$id-screw${i + 1}', screw, x + holes[i].x, y, 28, id, 'screw${i + 1}');
 		}
@@ -104,6 +104,19 @@ class CabinetProduct {
 			{x: bx, y: lane, z: 90.0}, {x: bx, y: by, z: 90.0}, {x: bx, y: by, z: bz}];
 		add('harness-$id', new CabinetHarness(id, route), 0, 0, 0, "", "");
 		connections.push({id: id, harness: 'harness-$id', from: {part: from, connector: id}, to: {part: to, connector: id}});
+	}
+
+	/** Design-only seated connections for CAD discovery; no assembly execution is implied. */
+	public function controllerMountingAssembly():MachineAssembly {
+		var result=new MachineAssembly();
+		var ids=["backplate","controller","controller-support1","controller-support2","controller-screw1","controller-screw2"];
+		for (id in ids) {
+			var entry=member(id);
+			result.addComponent(id,entry.component,entry.target);
+			if (ids.indexOf(entry.parent) >= 0) result.addMate(id+"-seat",AssemblyJointType.Fixed,
+				entry.parent,entry.connector,id,id.indexOf("screw") >= 0 ? "head" : "mount");
+		}
+		return result;
 	}
 
 	/** Mates describe the finished product only. Kitted/staged scenes have independent occurrences. */

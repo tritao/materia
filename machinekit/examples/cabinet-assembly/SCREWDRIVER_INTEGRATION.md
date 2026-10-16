@@ -31,8 +31,13 @@ acceptance checkpoint `a61406111`. Main's uncommitted work is excluded.
 
 Native RobotKit SimKit/MuJoCo, the five selected SimKit core/contact suites,
 ProjectKit (385 assertions), RobotKit core, cabinet recipe, force/servo checks
-and the eight engaged-fastener fixture cases pass at this checkpoint. Integrated
-physical placement requalification is pending. Main's previous screwdriver
+and the eight engaged-fastener fixture cases pass at this checkpoint. The
+integrated nominal placement passes at 0.0041841 mm position error; overload,
+missing support and excessive recovery correction also pass their refusal
+gates. These four trials used the main-integration binary before the support's
+named-thread metadata was added. The full sixteen-case campaign against the
+updated cabinet geometry is running; its qualification remains pending.
+Main's previous screwdriver
 acceptance is evidence for its own source state; the integrated whole-tool and
 cabinet screw sequences still require validation. No cabinet screw installation
 or hardware acceptance is established here.
@@ -86,6 +91,14 @@ different explicitly declared evidence requirements.
 5. Execute both controller screws after qualified placement. Check the module
    remains seated after tool withdrawal and invalidate dependent assembly
    records if either fastening needs rework.
+
+The controller's design-only mounting assembly now resolves both screws through
+the shared CAD discovery code: M3 x 0.5, 9 mm engagement, distinct support/seat
+faces, and no qualified angle window. `fastening-map` exports these connections.
+This establishes CAD mapping only. The support-to-backplate attachment has no
+specified male stud or separate fastener yet and must be resolved before the
+support installation stage; the top screw connection alone cannot prove that
+the module is secured to the backplate.
 
 ## Validation gates
 

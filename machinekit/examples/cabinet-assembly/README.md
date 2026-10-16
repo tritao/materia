@@ -76,6 +76,25 @@ traces, and retains detached observations. The cabinet's actual joint policies
 remain unset until specified, so the reference fixture cannot complete its
 `fasten-controller` operation. Walkthrough review remains synthetic and separate.
 
+The shared `machinekit.screwdriving.Fastenings` discovery now resolves both
+controller mounting screws to their own named internal M3 support threads.
+The design gives 9 mm engagement for each M3 x 12 screw through the 3 mm flange;
+the shared aluminium engagement rule requires 4.5 mm. Entry points, axes and tips
+are derived from the seated CAD assembly. No qualified angle window or cabinet
+tightening policy is inferred from these dimensions.
+
+```sh
+./haxeon/scripts/haxeon run --project machinekit/examples/cabinet-assembly/haxeon.json -- \
+  fastening-map build/controller-fastenings.json
+```
+
+The map is design evidence, with `executionQualified: false`; its nominal thread
+uses the versioned `JsonWire` representation of `ThreadSpecData`. It does not
+credit screw installation. Support-to-backplate attachment also remains a design
+gap: the current through-tapped support has no male stud or separately specified
+attachment fastener. Resolve that joint before implementing support installation;
+the placement fixture continues to declare its supports as initially fitted.
+
 ## Product
 
 The concept has 57 occurrences: an enclosure, removable backplate, cover, six
