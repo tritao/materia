@@ -41,8 +41,10 @@ class CabinetToolExchange {
   final groups:Map<String,Array<CabinetExchangePart>> = [];
   final roots:Map<String,String> = [];
   final known:Map<String,Bool> = [];
+  final screws:Array<String> = [];
   final docks:Map<String,Transform3> = [];
   final collar:Array<Array<Float>>;
+  final reference:Array<Float>;
   final flangeTcoupling:Transform3;
   final halfMate:Transform3;
   var docking:Null<String>;
@@ -81,6 +83,11 @@ class CabinetToolExchange {
     roots.set("driver",driverRoot);roots.set("gripper",gripperRoot);
     groups.set("driver",[for (part in assets.main) if (assets.driver.indexOf(part.id)>=0) part]);
     groups.set("gripper",assets.gripper);
+    for (step in assets.scene.missions[0].steps) {
+      var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
+      if (job!=null) screws.push(job.screw);
+    }
+    reference=planner.coordinates();
     var state=planner.state;
     var nominal=metric(state.worldPose("work/controller"));
     var observed=observedController==null ? nominal : observedController;
@@ -106,7 +113,7 @@ class CabinetToolExchange {
         var driver=assets.driver.indexOf(part.id)>=0;
         var pose=driver ? part.pose : metric(state.worldPose(part.id));
         var arm=StringTools.startsWith(part.id,"arm/") && !driver;
-        cell.add(part.id,part.id=="work/controller" ? observed : pose,part.hulls,!arm && !driver);
+        cell.add(part.id,part.id=="work/controller" ? observed : pose,part.hulls,!arm && !driver && screws.indexOf(part.id)<0);
         if (arm) moving.push(part.id);
       }
       for (part in assets.gripper) cell.add(part.id,part.pose,part.hulls);
@@ -135,8 +142,8 @@ class CabinetToolExchange {
   }
   function observations(base:CellCollisionSnapshot,q:Array<Float>):CellCollisionSnapshot {
     var hulls=[for (hull in base.hulls) if (assets.driver.indexOf(hull.member)<0 &&
-      (StringTools.startsWith(hull.member,"arm/") || !known.exists(hull.member))) hull];
-    for (part in assets.main) if (!StringTools.startsWith(part.id,"arm/")) for (i in 0...part.hulls.length)
+      (StringTools.startsWith(hull.member,"arm/") || screws.indexOf(hull.member)>=0 || !known.exists(hull.member))) hull];
+    for (part in assets.main) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) for (i in 0...part.hulls.length)
       hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
         robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,part.hulls[i],cell.pose(part.id),false,part.id));
     var carrier=planner.carrierLink(flange),world=planner.carrierPose(flange,planner.coordinates());
@@ -151,6 +158,7 @@ class CabinetToolExchange {
       hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collar[i],docks.get(id),false,"dock/"+id));
     var result=new CellCollisionSnapshot(base.controller,base.root,[],hulls);
+    for (part in base.parts) if (screws.indexOf(part.member)>=0) result.part(part);
     return result;
   }
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
@@ -176,10 +184,17 @@ class CabinetToolExchange {
       robot.setCoordinates(from);
       if (!robot.solveFlange(source(flangeGoal))) throw "Dock target is outside actual arm reach";
       var end=robot.coordinates();
+      if (!planner.certify(end,end)) {
+        // A reachable endpoint can have an obstructed elbow configuration.
+        // Try the actual source reference branch before refusing the target.
+        robot.setCoordinates(reference);
+        if (!robot.solveFlange(source(flangeGoal))) throw "Dock target has no alternative reference IK solution";
+        end=robot.coordinates();
+        if (!planner.certify(end,end)) throw 'Dock endpoint blocked at ${goal.translation.toArray()}: ${planner.failure}';
+      }
       if (planner.certify(from,end)) return [{pose:goal,q:end}];
       var reason=planner.failure;
       if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
-      if (!planner.certify(end,end)) throw 'Dock endpoint blocked: ${planner.failure}';
       if (depth>=6) throw 'Dock path could not be certified: $reason';
       // A joint chord may cut across a nearby fixture. Refine the Cartesian
       // approach, then certify every resulting joint chord before any playback.
@@ -192,8 +207,7 @@ class CabinetToolExchange {
     try waypoints=prepare(planner.coordinates(),target,0) catch (error:Dynamic)
       throw 'Dock path (active=$active, docking=$docking, target=${target.translation.toArray()}): $error';
     for (waypoint in waypoints) {
-      var motion=planner.motion([for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5],true);
-      motion.move(waypoint.pose.compose(halfMate).compose(flangeTcoupling.inverse()),false);
+      var motion=planner.edgeMotion(waypoint.q,[for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5]);
       for (_ in 0...100000) {if (motion.completed() || motion.failure()!=null) break;motion.update(0.02);}
       if (!motion.completed()) throw 'Dock joint playback failed: ${motion.failure()}';
     }
@@ -222,6 +236,38 @@ class CabinetToolExchange {
     var departure=dock.compose(new Transform3(new Vec3(0,-0.1,0),Quat.identity()));
     moveCoupling(departure);
     moveCoupling(departure.compose(new Transform3(new Vec3(0,0,-0.05),Quat.identity())));
+  }
+  /** Return from the dock through certified approach segments to the actual
+   * first presenter standoff. This is motion, not a reset to source coordinates.
+   */
+  public function approachFastening():Void {
+    if (active!="driver") throw "Fastening approach requires the picked driver";
+    var start=[for (part in assets.main) if (part.id==driverRoot) part][0];
+    // Keep the dock attitude until the full driver has cleared the collar.
+    // Rotating as soon as the half clears sweeps its long body back into it.
+    var front=docks.get("driver").compose(new Transform3(new Vec3(0,-0.35,-0.05),Quat.identity()));
+    moveCoupling(front);
+    moveCoupling(new Transform3(front.translation,start.pose.rotation));
+    moveCoupling(start.pose);
+  }
+  /** Canonical executed pose, including the captured changer mating residual. */
+  public function worldPose(member:String):Transform3 return cell.pose(member);
+  public function toolFrame():Transform3 {
+    if (active!="driver" || cell.parent(driverRoot)!=master) throw "Fastening requires the picked driver";
+    var at=assets.scene.robotTools[0].contact;
+    return cell.pose(at.occurrence).compose(metricConnector(at.occurrence,at.connector));
+  }
+  /** Physics owns loose screw observations until accepted process attachment. */
+  public function observeScrews(contact:CabinetDriverContact):Void {
+    var observations=[];
+    for (id in screws) if (cell.parent(id)==null && contact.bodies.exists(id))
+      observations.push({id:id,pose:contact.partPose(id)});
+    cell.observeAll(observations);
+  }
+  public function attachScrew(job:materia.project.SceneScrewDefinition.SceneScrew,pose:Transform3):Void {
+    if (screws.indexOf(job.screw)<0 || cell.parent(job.screw)!=null) throw "Screw attachment needs a newly accepted declared screw";
+    cell.observe(job.screw,pose);
+    cell.attach(job.screw,job.frame,Transform3.identity(),cell.pose(job.frame).inverse().compose(pose),0.0002,0.001);
   }
   public function dispose():Void cell.dispose();
   public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3

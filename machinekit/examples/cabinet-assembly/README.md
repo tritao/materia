@@ -54,8 +54,8 @@ air paths with bounded speed/acceleration. Tightening and withdrawal run on the
 planning clock with native physics frozen. At the next contact boundary, the
 local feed/spindle coordinates map back to rest; objects, attachments and the
 cell clock persist. This supplies process results, not physical clamp/braking
-qualification. The sequence still starts seated with the driver fitted:
-preceding placement and tool exchange remain to be coupled.
+qualification. This isolated sequence starts seated with the driver fitted;
+the continuous gates below connect the actual tool exchange.
 The nominal plus missing-second-screw workspace gate passes in about 40 s;
 the fault preserves the first completed attachment.
 
@@ -69,10 +69,23 @@ parks it, picks the driver and withdraws through the open side of its actual
 CAD docking collar. Full-arm joint paths are collision-certified; body transfers
 preserve measured mating poses and use the shared changer transaction. Both
 tools keep their identities in one attachment scene and clock. Mis-seating and
-a newly observed obstruction refuse movement. This passes in about 64 s
-including CAD preparation (19.48 planning seconds); it still needs to feed the
-two-screw sequence directly. Dock retention and changer electrical/pneumatic
+a newly observed obstruction refuse movement. The isolated baseline passed in about 64 s
+including CAD preparation (19.48 planning seconds). The continuous gates below
+now feed its state into the two-screw sequence. Dock retention and changer electrical/pneumatic
 interfaces are reference process assumptions pending supplier hardware and ratings.
+
+`cabinet-continuous` now runs from the declared seated-placement boundary with
+the gripper fitted, through both docks and the presenter approach, then both
+physical pickup/geometric-entry and modeled tightening operations. The same
+planner, arm coordinates, tool identities, captured mounting pose, body
+attachments and planning clock persist. Each accepted screw attaches to its
+named support in the canonical scene and the persistent local contact scene.
+The nominal gate passes in about 72 s including CAD preparation, at 67.33
+planning seconds. `cabinet-continuous-fault` exercises an absent second screw;
+the already accepted first screw must remain attached. Placement contact
+qualification remains the retained independent campaign; the continuous scene
+begins at its declared seated boundary. Runtime is still over one minute, so
+further planning-cost reduction remains open alongside the remaining stages.
 
 ## Controller screw execution
 
@@ -81,8 +94,9 @@ cell. It starts with the controller seated and its supports fitted; each screw
 has its own hand-loaded presenter. The shared runner picks each identified
 screw, approaches its named support thread, qualifies geometric engagement and
 runs the joint process model. Successful release retains the screw on its
-support. Clamp force and helical rundown are outside this gate. Placement and
-tool-change integration remain open before this can complete controller assembly.
+support. Clamp force and helical rundown are outside this gate. The isolated exported
+scene starts with the driver fitted; the continuous workspace gates include
+the preceding tool exchange.
 
 The selected M3 tool has a screw-sized rigid vacuum nose. Native CAD checks
 verify socket clearance, its head-plane sealing land and controller housing

@@ -10,6 +10,26 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The `cabinet-continuous` gate now carries the actual tool-exchange planner,
+executed attachment graph, captured tool calibration and clock into both shared
+screw runs. The local contact owner takes its driver root and world poses from
+that executed scene. Loose screws remain physics observations until an accepted
+process result attaches each to its named support in both scene owners.
+The nominal gate passes in 71.81 s wall / 67.33 planning seconds. It starts at a
+declared seated-placement boundary, with the existing contact campaign retained
+separately. The missing-second-screw gate checks preservation of the first
+attachment. This connects the previously separate exchange and fastening gates;
+whole-backplate execution and planning-cost reduction remain open. Shared
+screwdriver execution remains owned by the screwdriving worktree and is unchanged
+by this continuation adapter.
+
+Dock preflight now preserves the selected joint endpoint through playback.
+It previously solved IK again and could choose an obstructed elbow branch.
+Reference-branch retries and every played joint edge still pass the actual CAD
+collision certifier. The driver first clears its collar before reorienting.
+Successful proofs are reusable only for identical ordered endpoints, active
+screw identity and scene revision; new observations invalidate them.
+
 `CabinetToolSet` now declares a reference robot master, matching tool halves and
 the actual gripper/driver payloads. Services cross explicit typed interfaces;
 unmapped services still fail the existing end-effector checks. Cobot mounting
@@ -25,7 +45,7 @@ paths and transfers the real gripper/driver solids at their measured mates in
 one scene. It uses the existing changer transaction and preserves parked-tool
 poses. Its nominal plus seating/obstruction faults pass in about 64 s
 (19.48 nominal planning seconds). It starts at a declared seated-placement
-boundary; coupling its final state to the two-screw runner remains open.
+boundary; its final state now feeds the two-screw runner in the continuous gates above.
 Dock retention is a planning/process assumption, not contact qualification.
 Supplier lock/payload ratings and connector implementations remain stage 10
 inputs. The motion adapter's optional attitude tolerance matches the cabinet's

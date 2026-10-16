@@ -63,7 +63,13 @@ class CabinetPlanningRobot {
       if (!Math.isFinite(v)) return false;
     if (Math.abs(target.qx*target.qx+target.qy*target.qy+target.qz*target.qz+target.qw*target.qw-1)>1e-6) return false;
     var solved:Null<Array<Float>>;
-    try solved=ToolAxisReach.solveFrame(state,joints,limits,target,q,"arm/toolFlange","face")
+    try {
+      solved=ToolAxisReach.solveFrame(state,joints,limits,target,q,"arm/toolFlange","face");
+      // The dock can leave a different IK branch at a local minimum. A fresh
+      // reference seed searches another solution without changing accepted q.
+      // Motion still requires an independent joint-path collision certificate.
+      if (solved==null) solved=ToolAxisReach.solveFrame(state,joints,limits,target,arm.ready(),"arm/toolFlange","face");
+    }
     catch (error:Dynamic) {restore();throw error;}
     if (solved==null) {restore();return false;}
     q=solved;restore();return true;

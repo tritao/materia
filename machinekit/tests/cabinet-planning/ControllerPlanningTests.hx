@@ -15,6 +15,7 @@ class ControllerPlanningTests {
   static function main():Void {
     if (Sys.args().length==1 && Sys.args()[0]=="--exchange") {ToolExchangeTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--continuous") {ContinuousControllerTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--sequence") {checkSequence();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--paths") {checkPaths();return;}
     var product=new CabinetProduct(),assembly=product.controllerMountingAssembly([]),definition=assembly.definition();
@@ -196,6 +197,7 @@ class ControllerPlanningTests {
     var bad=start.copy();bad[0]=1e6;
     check(!planner.certify(bad,atSecond,second.screw),"A geometrically convenient but out-of-limits path must be refused");
     bad[0]=Math.NaN;check(!planner.certify(bad,atSecond,second.screw),"Nonfinite joint paths must be refused");
+    check(planner.certify(atSecond,atSecond,second.screw),"A clear chord must certify before a new obstruction is observed");
     var obstruction=approach2;
     planner.obstacle("new-fixture",box(0.001)[0],point(obstruction.x*0.001,obstruction.y*0.001,obstruction.z*0.001));
     check(!planner.certify(atSecond,atSecond,second.screw),"A new fixture must invalidate clearance even after a held-body snapshot was created");

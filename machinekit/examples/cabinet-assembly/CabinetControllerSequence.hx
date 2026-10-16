@@ -15,12 +15,12 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
   var active:ScrewdrivingMotion;
   public function new(cell:CabinetControllerSequence) {
     this.cell=cell;
-    air=cell.planner.motion([for (_ in 0...6) 1.0],() -> cell.job.screw,[for (_ in 0...6) 0.5]);
+    air=cell.planner.motion([for (_ in 0...6) 1.0],() -> cell.job.screw,[for (_ in 0...6) 0.5],false,cell.flangeTtcp);
     var robot=new CabinetPlanningRobot(cell.scene);
     contact=new KinematicScrewdrivingMotion(() -> cell.tcp(),(pose,dt) -> {
       robot.setCoordinates(cell.planner.coordinates());
-      var p=pose.translation,q=pose.rotation;
-      if (!robot.solveToolFrame({x:p.x*1000,y:p.y*1000,z:p.z*1000,qx:q.x,qy:q.y,qz:q.z,qw:q.w}))
+      var target=pose.compose(cell.flangeTtcp.inverse()),p=target.translation,q=target.rotation;
+      if (!robot.solveFlange({x:p.x*1000,y:p.y*1000,z:p.z*1000,qx:q.x,qy:q.y,qz:q.z,qw:q.w}))
         throw "Controller contact pose is outside actual arm reach";
       cell.planner.contactCoordinates(robot.coordinates(),dt);
     },0.05,0.02,null,0.00005);
@@ -43,7 +43,8 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
 
 /** Seated-controller reference: one CAD/clock and one persistent local driver
  * scene, using the shared runner through pickup, entry, process and attachment.
- * Placement/tool exchange remain preceding stages to connect to this owner.
+ * Can continue the actual tool-exchange owner without resetting its state.
+ * The independent contact-placement campaign remains the seating physics gate.
  */
 class CabinetControllerSequence {
   public final planner:CabinetPathPlanner;
@@ -52,13 +53,20 @@ class CabinetControllerSequence {
   public var job(default,null):SceneScrew;
   public var modeledSeconds(default,null)=0.0;
   public final scene:SceneArtifact.SceneArtifactData;
+  public final flangeTtcp:Transform3;
+  final exchange:Null<CabinetToolExchange>;
   final process:ProcessScrewdriverHandoff;
   final runner:ScrewdrivingRunner;
-  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData) {
-    this.scene=scene;
+  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,?exchange:CabinetToolExchange) {
+    this.scene=scene;this.exchange=exchange;
+    if (exchange!=null && (exchange.assets.scene!=scene || exchange.active!="driver"))
+      throw "Controller continuation needs this scene and its picked driver";
     var prepared=physical==null ? CabinetPathPlanner.physicalData(scene) : physical;
-    planner=new CabinetPathPlanner(scene,prepared);
-    contact=new CabinetDriverContact(scene,planner.state,absentScrew,prepared);
+    planner=exchange==null ? new CabinetPathPlanner(scene,prepared) : exchange.planner;
+    var flange=metric(planner.state.worldConnector("arm/toolFlange","face"));
+    flangeTtcp=flange.inverse().compose(tcp());
+    contact=new CabinetDriverContact(scene,planner.state,absentScrew,prepared,
+      exchange==null ? null : "arm/tool/tool/half",exchange==null ? null : exchange.worldPose);
     process=new ProcessScrewdriverHandoff(contact.driver,contact.outputs,dt -> {
       contact.armOwnsAxialMotion = !process.driveRequested();
       contact.step(dt);
@@ -66,8 +74,9 @@ class CabinetControllerSequence {
     runner=new ScrewdrivingRunner(new CabinetControllerMotion(this),process,() -> contact.present(job));
   }
   public function tcp():Transform3 {
+    if (exchange!=null) return exchange.toolFrame();
     var at=scene.robotTools[0].contact;
-    return contact.metric(planner.state.worldConnector(at.occurrence,at.connector));
+    return metric(planner.state.worldConnector(at.occurrence,at.connector));
   }
   public function run():Void {
     if (results.length!=0) throw "Controller sequence already ran";
@@ -78,7 +87,7 @@ class CabinetControllerSequence {
       try contact.configure(job) catch (error:Dynamic)
         throw 'Configure ${job.screw} at ${planner.timeSeconds} planning / ${contact.h.simulation.simulationTime()} native seconds: $error';
       var plan=ScrewScenePlan.plan(job,contact.metric(planner.state.worldPose(job.presenter)),contact.metric(planner.state.worldPose(job.frame)));
-      runner.run(plan);
+      try runner.run(plan) catch (error:Dynamic) throw 'Start ${job.screw} at ${planner.timeSeconds}: $error';
       var attached=false;
       for (_ in 0...30000) {
         if (!runner.running()) break;
@@ -93,9 +102,13 @@ class CabinetControllerSequence {
           if (contact.h.simulation.simulationTime()!=nativeTime) throw "Modeled tightening advanced native physics";
           modeledSeconds+=CabinetDriverContact.DT;
         }
+        if (exchange!=null) exchange.observeScrews(contact);
         var result=runner.tighteningResult;
         if (!attached && result!=null && result.outcome==robotkit.tool.ScrewdriverContract.OK && !process.reading().vacuum) {
-          planner.observeScrew(job.screw,contact.committedPose(job));attached=true;
+          var pose=contact.committedPose(job);
+          planner.observeScrew(job.screw,pose);
+          if (exchange!=null) exchange.attachScrew(job,pose);
+          attached=true;
         }
       }
       if (!runner.completed() || !attached || runner.tighteningResult==null)
@@ -104,5 +117,6 @@ class CabinetControllerSequence {
     }
     contact.resumeAfterProcess();contact.armOwnsAxialMotion=true;contact.step();planner.wait(CabinetDriverContact.DT);
   }
+  static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3 return CabinetToolExchange.metric(p);
   public function dispose():Void contact.dispose();
 }

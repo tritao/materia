@@ -33,6 +33,7 @@ class CabinetPathPlanner {
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
   var revision=0;
+  final certificates:Array<{revision:Int,screw:Null<String>,from:Array<Float>,to:Array<Float>}> = [];
   var observations:Null<CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot>;
   var contactPolicy:Null<robotkit.collision.CollisionSceneBuilder->Void>;
   var sample:Null<Float->Void>;
@@ -131,24 +132,40 @@ class CabinetPathPlanner {
   /** Air motion only, with the exact certified joint curve. Contact primitives
    * own their physical approach and entry, rather than borrowing this proof.
    */
-  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>,flangeTarget:Bool=false):processkit.simulation.JointScrewdrivingMotion {
+  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>,flangeTarget:Bool=false,?flangeTtcp:Transform3):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var robot=new CabinetPlanningRobot(source);
+    return playback(speeds,activeScrew,target -> {
+      robot.setCoordinates(coordinates());
+      if (!(flangeTtcp!=null ? robot.solveFlange(sourcePose(target.compose(flangeTtcp.inverse()))) :
+          flangeTarget ? robot.solveFlange(sourcePose(target)) : robot.solveToolFrame(sourcePose(target))))
+        throw 'Cabinet joint target is unreachable: ${target.translation.toArray()} from ${coordinates()}';
+      return robot.coordinates();
+    },accelerations);
+  }
+  /** Play the selected joint endpoint without solving IK again and potentially
+   * selecting a different elbow branch. Requalify against the live scene first.
+   */
+  public function edgeMotion(to:Array<Float>,speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>):processkit.simulation.JointScrewdrivingMotion {
+    if (!bounded(to)) throw "Joint edge needs a finite in-bounds endpoint";
+    var goal=to.copy(),motion=playback(speeds,activeScrew,_ -> goal.copy(),accelerations);
+    motion.move(Transform3.identity(),false);return motion;
+  }
+  function playback(speeds:Array<Float>,activeScrew:Void->Null<String>,solve:Transform3->Array<Float>,
+      accelerations:Null<Array<Float>>):processkit.simulation.JointScrewdrivingMotion {
+    if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision=revision;
     return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
       if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
       acceptCoordinates(q,dt);
-    },target -> {
-      robot.setCoordinates(coordinates());
-      if (!(flangeTarget ? robot.solveFlange(sourcePose(target)) : robot.solveToolFrame(sourcePose(target)))) throw "Cabinet joint target is unreachable";
-      return robot.coordinates();
-    },(from,to,contact) -> {
+    },solve,(from,to,contact) -> {
       if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
       if (!certify(from,to,activeScrew())) throw failure;
       qualifiedRevision=revision;
     },speeds,0.1,accelerations);
   }
+
   function acceptCoordinates(q:Array<Float>,dt:Float):Void {
     for (i in 0...6) state.setJoint('arm/j${i+1}',q[i]);
     var local=carriedLocal,id=carriedId;
@@ -221,9 +238,14 @@ class CabinetPathPlanner {
   public function certify(from:Array<Float>,to:Array<Float>,?activeScrew:String):Bool {
     if (from==null || to==null || from.length!=6 || to.length!=6) throw "Cabinet path needs six arm coordinates at each end";
     if (!bounded(from) || !bounded(to)) {failure="Arm path endpoint is nonfinite or outside its authored joint limits";return false;}
+    if (carriedId!=null && carriedId!=activeScrew) throw "Held path must name the screw actually carried";
+    // Adaptive approach preparation and playback often request the identical
+    // joint chord. Reuse only successful proofs for this exact scene revision,
+    // payload identity and ordered coordinates; scene observations invalidate it.
+    for (proof in certificates) if (proof.revision==revision && proof.screw==activeScrew &&
+      sameCoordinates(proof.from,from) && sameCoordinates(proof.to,to)) {failure=null;return true;}
     var first=[for (i in 0...6) from[i]-initial[i]],last=[for (i in 0...6) to[i]-initial[i]];
     var reference=[for (_ in 0...6) 0.0];
-    if (carriedId!=null && carriedId!=activeScrew) throw "Held path must name the screw actually carried";
     var source=carried==null ? snapshot : carried;
     if (observations!=null) source=observations(source,from);
     var scene=source.describe(arm,reference,0.001);
@@ -243,9 +265,23 @@ class CabinetPathPlanner {
       var space=new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q);
       var invalid=space.invalid(first);
       var valid=invalid==null && space.edgesClear(first.concat(last),1)[0];
-      failure=valid ? null : invalid==null ? "Joint path clearance could not be certified" : invalid;
-      world.dispose();return valid;
+      failure=valid ? null : invalid;
+      if (!valid && failure==null) {
+        var obstacle=space.invalid(last);
+        if (obstacle==null) obstacle=space.invalid([for (i in 0...6) (first[i]+last[i])*0.5]);
+        failure="Joint path clearance could not be certified"+(obstacle==null ? "" : ": "+obstacle);
+      }
+      world.dispose();
+      if (valid) {
+        if (certificates.length>=64) certificates.resize(0);
+        certificates.push({revision:revision,screw:activeScrew,from:from.copy(),to:to.copy()});
+      }
+      return valid;
     } catch (error:Dynamic) {world.dispose();throw error;}
+  }
+
+  static function sameCoordinates(a:Array<Float>,b:Array<Float>):Bool {
+    for (i in 0...6) if (a[i]!=b[i]) return false;return true;
   }
 
   function bounded(q:Array<Float>):Bool {

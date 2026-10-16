@@ -39,9 +39,8 @@ The post-pickup poses and completed first-screw pose are declared planning
 boundaries in this fixture. They do not count as vacuum, physical pickup,
 thread-engagement or tightening evidence. This geometry fixture omits contact
 pickup/retract and process execution; the separate controller fixture below
-connects those owners. Placement and tool exchange remain open integration
-work. The existing contact-placement campaign remains the seating physics
-gate. The certificate applies to joint interpolation, not to
+connects those owners. The continuous gates below cover tool exchange; the existing contact-placement
+campaign remains the seating physics gate. The certificate applies to joint interpolation, not to
 a different Cartesian trajectory played between the same endpoints.
 
 Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-planning --no-test-cache`.
@@ -81,6 +80,26 @@ or 0.02 rad and a newly observed fixture refuse motion before time advances.
 The fixture takes about 64 seconds including CAD preparation; the nominal
 modeled motion takes 19.48 seconds. It starts from a declared seated boundary,
 with the jaws held open. It does not repeat placement physics, qualify dock
-retention or yet continue directly into the two-screw test.
+retention or execute the two-screw continuation; the combined gates below
+cover that continuation.
 
 Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-tool-exchange --no-test-cache`.
+
+`cabinet-continuous` reuses that exchange's actual planner, accepted arm state,
+attachment graph and clock through presenter approach and both screws. Native
+contact activates at the picked driver's measured root pose; its captured
+flange/TCP calibration also drives subsequent IK. Both canonical and native
+attachments must agree at the CAD seats. The parked gripper and seated module
+must remain in place. Preflight-selected joint endpoints are played directly,
+preventing a second IK solve from selecting a different, obstructed branch.
+Successful collision proofs can be reused for exact endpoints and the same
+scene revision; the existing new-obstacle case verifies invalidation. Nominal
+execution takes about 72 s including CAD preparation (67.33 planning seconds),
+so runtime reduction remains open. The separate `cabinet-continuous-fault` gate
+omits the actual second screw and checks that failure preserves the first
+accepted attachment in both owners. Both start from a declared seated boundary;
+they retain the separate placement contact campaign and use process-model
+tightening, without helical/clamp/braking qualification.
+
+Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-continuous --no-test-cache`
+and the corresponding `--only cabinet-continuous-fault` gate.

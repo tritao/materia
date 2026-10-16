@@ -53,13 +53,14 @@ class CabinetDriverContact {
   final poses:Map<String,Transform3> = [];
   final members:Map<String,CabinetThreadMember> = [];
   final root:String;
+  final worldPose:String->Transform3;
   final scale:Float;
   final springRate:Float;
   final absentScrew:Null<String>;
   var ticks=0;
   var configured=false;
 
-  public function new(scene:SceneArtifact.SceneArtifactData,state:AssemblyState,?absentScrew:String,?prepared:AssemblyPhysicalData) {
+  public function new(scene:SceneArtifact.SceneArtifactData,state:AssemblyState,?absentScrew:String,?prepared:AssemblyPhysicalData,?ownedRoot:String,?observedPose:String->Transform3) {
     this.state=state;scale=scene.metresPerUnit;this.absentScrew=absentScrew;
     var definition=scene.assemblyDefinition;
     if (definition==null) throw "Driver contact needs its actual cabinet CAD";
@@ -69,7 +70,9 @@ class CabinetDriverContact {
     for (joint in flat.joints) if (joint.role==materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) parents.set(joint.child,joint.parent);
     var roots=[for (member in tool.members) if (!parents.exists(member) || tool.members.indexOf(parents.get(member))<0) member];
     if (roots.length!=1) throw "Driver contact needs one declared mounted tool subtree";
-    root=roots[0];
+    root=ownedRoot==null ? roots[0] : ownedRoot;
+    if (tool.members.indexOf(root)<0) throw "Contact root must belong to the declared driver";
+    worldPose=observedPose==null ? id -> metric(state.worldPose(id)) : observedPose;
     var physical=prepared==null ? CabinetPathPlanner.physicalData(scene) : prepared;
     var detached=AssemblySimulationBridge.subtree(definition,root,state.record());
     var converted=AssemblySimulationBridge.toRobotModel(detached.definition,physical,detached.state);
@@ -97,7 +100,7 @@ class CabinetDriverContact {
     blueprint.addTool(new robotkit.tool.ScrewdriverChannels(channels.start,channels.direction,channels.program,channels.vacuum));
     h=new SimulationHarness(DT,10,SimulationSpace.MUJOCO);
     try {
-      var world=metric(detached.rootPose);
+      var world=worldPose(root);
       var runtime=h.simulation.addRobotAtPose(blueprint,world.translation.toArray(),world.rotation.toArray());
       var axis=new Quat(local.qx,local.qy,local.qz,local.qw).rotate(new Vec3(0,0,1));
       var joint=model.joints[spindle],parent=h.simulation.linkPose(0,model.links.indexOf(joint.parent));
@@ -128,7 +131,7 @@ class CabinetDriverContact {
         var center=data.centerOfMass;
         var hulls=[for (piece in AssemblySimulationBridge.collisionPieces(o.id,def,data))
           [for (i in 0...piece.length) (piece[i]-center[i%3])*scale]];
-        var pose=metric(state.worldPose(o.id)).compose(new Transform3(new Vec3(center[0]*scale,center[1]*scale,center[2]*scale),Quat.identity()));
+        var pose=worldPose(o.id).compose(new Transform3(new Vec3(center[0]*scale,center[1]*scale,center[2]*scale),Quat.identity()));
         var mass=data.physicalMassKg==null ? data.volume*data.density*scale*scale*scale : data.physicalMassKg;
         var inertial:Null<nativekit.sim.SimInertialProperties> = null;
         if (moving) {
@@ -152,7 +155,7 @@ class CabinetDriverContact {
       joint:ScrewScenePlan.joint(job,springRate),screw:screw,hand:job.hand,processClocked:true,fixture:member,
       connection:{fastening:job.fastening,member:job.frame,face:job.threadFace},
       armOwnsAxialMotion:() -> armOwnsAxialMotion,
-      work:() -> ScrewScenePlan.work(job,metric(state.worldPose(job.frame)),center)});
+      work:() -> ScrewScenePlan.work(job,worldPose(job.frame),center)});
     outputs.selectProgram(job.slot);
     configured=true;
   }
@@ -164,13 +167,13 @@ class CabinetDriverContact {
     if (driver.carried()!=null || driver.model==null || driver.model.reading.result!=robotkit.tool.ScrewdriverContract.OK)
       throw "Only an accepted, released process may return to the contact scene";
     h.simulation.stopForTopologyChange();h.simulation.setJointPositions(0,[0,0]);
-    var world=metric(state.worldPose(root));
+    var world=worldPose(root);
     h.simulation.placeRobotBase(0,world.translation.toArray(),world.rotation.toArray());
   }
   /** Follow the kinematic arm's current root pose, preserving this native scene. */
   public function step(dt:Float=DT):Void {
     if (Math.abs(dt-DT)>1e-12) throw "Contact scene clock differs from its configured native tick";
-    var pose=metric(state.worldPose(root));
+    var pose=worldPose(root);
     h.simulation.driveRobotBase(0,pose.translation.toArray(),pose.rotation.toArray());
     driver.prepareCarriage();h.step(Int64.ofInt(ticks++)*Int64.ofInt(10000000));
   }
