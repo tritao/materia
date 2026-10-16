@@ -53,6 +53,24 @@ class SheetSimulationChecks {
 		near(compactVolume, volume, volume * 1e-9, "Flat coalescing conserves developed volume and mass");
 		var activeBend = sheet.bends()[0].id;
 		var unrestricted = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend);
+		var strip = [for (part in unrestricted) if (part.bend == activeBend) part];
+		checks++;
+		if (strip.length < 3 || !strip[0].sharesBendInterface(strip[1]) || !strip[1].sharesBendInterface(strip[0]))
+			throw "Adjacent strip partitions share an internal material interface symmetrically";
+		checks++;
+		if (strip[0].sharesBendInterface(strip[strip.length - 1]))
+			throw "Distant strip partitions must retain collision checks";
+		for (wall in unrestricted) if (wall.wall != 0) {
+			checks++;
+			if (wall.sharesBendInterface(strip[0]) || strip[0].sharesBendInterface(wall))
+				throw "Walls must retain their physical contacts with strips and other walls";
+		}
+
+		for (part in unrestricted) if (part.bend != 0 && part.bend != activeBend) {
+			checks++;
+			if (strip[0].sharesBendInterface(part) || part.sharesBendInterface(strip[0]))
+				throw "Separate bend regions must retain collision checks";
+		}
 		var limited = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend, 1.7);
 		checks++;
 		if (limited.length >= unrestricted.length)

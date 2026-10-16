@@ -3939,3 +3939,17 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   journal explicitly records SIGTERM to its HL process (PID 2668049, resident 2599 MiB), so
   this is a resource-terminated run, not a planner failure. Reattempt P4 with controlled memory
   and concurrent load; do not count the run as a successful program or infer unreachable bends.
+
+- SM14 internal bend interfaces (2026-10-16): physical bend patches retain their developed
+  slice index. During a stroke topology update, only pairs in the same bend's same or adjacent
+  slice are excluded: their tangent approximations meet inside one continuous material strip.
+  Walls, other bends, non-neighboring slices and external geometry retain contact checks.
+  Geometry, mass, patch error, timestep and measured driving/following are unchanged.
+  All 943 physical assertions and stroke ownership/follow checks pass against the isolated
+  topology-capable native core. In the diagnostic first stroke snapshot, active contacts fall
+  from 156 to 4; in the die fixture they fall from 1168 to 1064 while all 1060 carrier/tool
+  contacts (67 reported body pairs) remain. Three alternating whole-process stroke checks pass
+  before and after; median wall time is 3.57 s versus 3.35 s under concurrent P2 load, including
+  setup, so this is not a forming-throughput or real-time acceptance result.
+  Evidence: `patch-interfaces-tests.log` and `stroke-interface-comparison.json`; the current
+  full P2 replay uses the earlier physics build and cannot certify this change.

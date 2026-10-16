@@ -212,7 +212,20 @@ class SimulatedSheet {
 				bodies.push(body);
 				if (rigid) joints.push(session.createFixedJoint(root, body.object));
 			}
+			if (!rigid) excludeBendInterfaces();
 		});
+	}
+
+	/** Only internal interfaces of neighboring slices; the sheet's other contacts remain physical. */
+	function excludeBendInterfaces():Void {
+		var nativeBodies = [for (body in bodies) {
+			var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), body.object.handle);
+			if (found.status != 0) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no native body", [body.geometry.id]);
+			found.out_body;
+		}];
+		for (i in 0...bodies.length) for (j in i + 1...bodies.length)
+			if (bodies[i].geometry.sharesBendInterface(bodies[j].geometry))
+				session.excludeContactPair(nativeBodies[i], nativeBodies[j]);
 	}
 
 	function connect():Void {

@@ -19,6 +19,8 @@ class SheetBodyGeometry {
 	public final id:String;
 	public final wall:Int;
 	public final bend:Int;
+	/** Developed strip partition; walls have no bend slice. */
+	public final slice:Int;
 	public final properties:PhysicalProperties;
 	public final error:Float;
 	final center:Vector;
@@ -26,9 +28,9 @@ class SheetBodyGeometry {
 	final maximumAngle:Float;
 	final solids:Array<ConvexPrism>;
 	function new(id:String, wall:Int, bend:Int, outline:WallOutline, thickness:Float,
-			allowance:Float, error:Float, curveError:Float, maximumAngle:Float) {
+			allowance:Float, error:Float, curveError:Float, maximumAngle:Float, slice:Int = -1) {
 		this.id = id; this.wall = wall; this.bend = bend; this.allowance = allowance;
-		this.maximumAngle = maximumAngle;
+		this.maximumAngle = maximumAngle; this.slice = slice;
 		var shape = SheetSolid.wallSolid(new Wall(wall, outline), thickness);
 		try { properties = shape.massProperties(); shape.close(); }
 		catch (failure:Dynamic) { shape.close(); throw failure; }
@@ -41,6 +43,16 @@ class SheetBodyGeometry {
 		for (piece in profile.pieces()) solids.push(piece.placed(Location.translation(center.scale(-1))));
 	}
 	public function pieces():Array<ConvexPrism> return solids.copy();
+
+	/**
+	 * Neighboring tangent approximations of one continuous bend can overlap at their
+	 * artificial interfaces. The physical strip mapping is injective over its checked
+	 * angle/radius range; these interfaces cannot produce an independent impact.
+	 * Retain checks for walls, other bends and non-neighboring partitions.
+	 */
+	public function sharesBendInterface(other:SheetBodyGeometry):Bool
+		return other != null && bend != 0 && bend == other.bend && slice >= 0 && other.slice >= 0
+			&& Math.abs(slice - other.slice) <= 1;
 
 	/** Body axes follow the patch centroid tangent; local collision geometry and inertia stay fixed. */
 	public function frame(evaluation:SheetEvaluation):Location {
@@ -99,7 +111,7 @@ class SheetBodyGeometry {
 				for (region in regions) for (patch in OutlineBoolean.intersection(region, clip, "body-strip:" + bend.id + ":" + i)) {
 					area += patch.area();
 					result.push(new SheetBodyGeometry("bend:" + bend.id + ":patch:" + result.length,
-						0, bend.id, patch, thickness, length, error, maximumError / 2, maximumAngle));
+						0, bend.id, patch, thickness, length, error, maximumError / 2, maximumAngle, i));
 				}
 			}
 			if (Math.abs(area - expected) > Math.max(1e-8, expected * 1e-9))
