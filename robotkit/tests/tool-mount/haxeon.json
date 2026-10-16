@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "package": {
+    "name": "robotkit-articulated-tool-mount-tests"
+  },
+  "entry": "ToolMountTests",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "robotkit-sim": {
+      "path": "../../sim"
+    }
+  },
+  "native": {
+    "cmake": {
+      "source": "../../robotd/native-mujoco",
+      "target": "robotd_native",
+      "libraries": [
+        "nativekit",
+        "nativekit_scene",
+        "nativekit_sim_core",
+        "trajectory_core",
+        "robotkit_runtime",
+        "robotkit_inference",
+        "nativekit_sim_mujoco",
+        "robotkit_policy"
+      ],
+      "inputs": [
+        "../../robotd/native-mujoco/CMakeLists.txt",
+        "../../robotd/native/CMakeLists.txt",
+        "../../CMakeLists.txt",
+        "../../runtime/CMakeLists.txt",
+        "../../runtime/include/robotkit_runtime.h",
+        "../../runtime/include/robotkit_simkit.h",
+        "../../../trajectorykit/native/src/trajectory.cpp",
+        "../../../trajectorykit/native/src/validation.cpp",
+        "../../../trajectorykit/native/CMakeLists.txt",
+        "../../../trajectorykit/native/include/trajectory_core.h",
+        "../../../trajectorykit/native/include/trajectory_core.hpp",
+        "../../../haxeon/vendor/nativekit/CMakeLists.txt",
+        "../../../simkit/CMakeLists.txt",
+        "../../inference/CMakeLists.txt",
+        "../../inference/src/inference.cpp",
+        "../../inference/include/robotkit_inference.h",
+        "../../policy/CMakeLists.txt",
+        "../../policy/src/policy.cpp",
+        "../../policy/include/robotkit_policy.h",
+        "../../runtime/src/simulation.cpp",
+        "../../runtime/src/simulation.hpp",
+        "../../runtime/src/simulation_c_api.cpp",
+        "../../../simkit/sim_core/include/nativekit_sim.h",
+        "../../../simkit/sim_core/src/world.cpp",
+        "../../../simkit/sim_core/src/joint.cpp",
+        "../../../simkit/sim_core/src/physics_backend.cpp",
+        "../../../simkit/sim_core/src/PhysicsBackend.hpp",
+        "../../../simkit/sim_mujoco/src/mujoco_backend.cpp"
+      ]
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}
