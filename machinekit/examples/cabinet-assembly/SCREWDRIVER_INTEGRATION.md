@@ -1004,3 +1004,26 @@ engine reference is `e5cdea41`, candidate `b0b65405`, both based on pinned
 28 checksum-verified evidence files at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-fixed-state-20261016`.
 No unpublished engine commit is installed as the production submodule pin.
+
+The bounded full-cell startup comparison uses the same frozen `ecac9f08c`
+executable, byte-identical scene
+`54ab3ab24614f8d67d2cdfcafd4e34d4b337851f342bba728248842285d01e91`,
+NoSlip-one, 1 ms and automatic Jacobian selection. Corrected reference:
+0.524 simulated seconds in 124.028 wall seconds. Factorized candidate:
+0.543 simulated seconds in 12.909 wall seconds. The sampled endpoints differ;
+this supports a roughly tenfold startup throughput improvement, not an exact
+matched-window ratio or a complete-operation speed claim. The original frozen
+long trial remained active during both runs. Each bounded experiment was
+deliberately terminated at its predeclared half-second minimum boundary.
+Mapped-library captures verify their separate native prefixes; the shared
+native core is byte-identical. Fourteen checksum-verified evidence files are at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-startup-20261016`.
+
+All 4,608 dense fixed-state cases pass the strict numerical gate; the twelve
+scalar discrepancies are confined to sparse cases. An isolated full-operation
+diagnostic is now running with candidate `b0b65405`, the same frozen cabinet
+executable, NoSlip-one/1 ms/automatic settings and continuous drive/withdrawal
+capture. Its native prefix is
+`/media/joao/DEV/materia-builds/cabinet-assembly/noslip-candidate-v1/out`.
+Its result remains pending. The original frozen reference trial continues
+independently; neither trial is a production qualification of the current branch.
