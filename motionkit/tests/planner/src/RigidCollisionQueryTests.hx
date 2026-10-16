@@ -16,7 +16,7 @@ class RigidCollisionQueryTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   static function main():Void run();
   public static function run():Void {
-    for (scenario in ["clear","overlap","wall","world-rule","margin","rule","groups"]) {
+    for (scenario in ["clear","overlap","wall","world-rule","margin","rule","groups","rigid-compound","compound-override"]) {
       var builder=new KinematicModelBuilder(),base=builder.addBody("base"),slider=builder.addBody("slider");
       builder.addJoint("slide",JointKind.Prismatic,base,slider,Transform.identity(),Transform.identity(),new Vector3(1,0,0),-2,2);
       var model=builder.build(),source=new CollisionDescription(0.005);
@@ -25,6 +25,8 @@ class RigidCollisionQueryTests {
       if (scenario=="groups") source.setGroupMargins(1,0,0.03,0.03);
       var first=source.addObject("part-a",a,CollisionPose.identity(),Sphere(0.02));
       var second=source.addObject("part-b",b,CollisionPose.translation(0,scenario=="overlap" ? 0.03 : 0.05,0),Sphere(0.02));
+      if (scenario=="rigid-compound" || scenario=="compound-override") source.setBodyRule(a,b,CollisionPairRule.Allow,CollisionPairStatus.Rigid);
+      if (scenario=="compound-override") {source.setObjectRule(first,second,CollisionPairRule.Check,CollisionPairStatus.Checked);source.setObjectMargins(first,second,0.011,0.011);}
       if (scenario=="rule") source.setObjectRule(first,second,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact);
       if (scenario=="margin") source.setObjectMargins(first,second,0.011,0.011);
       if (scenario=="world-rule") {
@@ -39,7 +41,7 @@ class RigidCollisionQueryTests {
         check(source.objects[first].body!=source.objects[second].body,"Projection must preserve the original transfer-capable description");
         check((query.objects[first].body==query.objects[second].body)==(scenario!="groups"),"Only equivalent margins may share a rigid query body");
         check(query.objects[first].member==source.objects[first].member,"Projection must retain physical member identity");
-        if (scenario=="overlap" || scenario=="margin") check(space.invalid([-0.5])!=null,"Rigid internal penetration must still refuse a point");
+        if (scenario=="overlap" || scenario=="margin" || scenario=="compound-override") check(space.invalid([-0.5])!=null,"Rigid internal penetration must still refuse a point");
         else {
           check(space.invalid([-0.5])==null,"Valid rigid reference must remain clear");
           var clear=space.edgesClear([-0.5,0.5],1)[0];
@@ -48,6 +50,8 @@ class RigidCollisionQueryTests {
             check(space.queries==1,"Rigid internal clearance must not force global-motion subdivision");
             check(world.pairStatus(build.objects[first],build.objects[second])==CollisionPairStatus.Checked,"Rigid internal clearance must remain checked, not exempted");
           }
+          if (scenario=="rigid-compound") check(world.pairStatus(build.objects[first],build.objects[second])==CollisionPairStatus.Rigid,
+            "Qualified fixed payload children must retain their rigid policy after projection");
           if (scenario=="rule") check(world.pairStatus(build.objects[first],build.objects[second])==CollisionPairStatus.ProcessContact,"Authored process-contact status must survive projection");
         }
         world.dispose();
