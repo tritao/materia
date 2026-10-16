@@ -57,6 +57,10 @@ class AssemblyRecipeTests {
     throw "Synthetic fixture failed to establish withdrawal acceptance";
   }
   public static function main():Void {
+    var qualified=new FasteningPolicy(config()),exported=qualified.configuration();
+    exported.maximumClampN=999;
+    check(qualified.maximumClampN==100 && qualified.withAdvanceM(0.0012).maximumClampN==100,
+      "Exporting or rebinding travel must preserve the immutable authored force limit");
     var base=drive(),driveTrace=base.snapshot(),withdrawalTrace=withdrawal(base);
     function record():Array<AssemblyEvidence> return [{checkId:"secured",passed:true,
       fasteningAcquisitions:[for (s in driveTrace) FasteningEvidence.copy(s)],

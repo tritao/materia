@@ -12,6 +12,9 @@ import robotkit.manipulation.FasteningEvidence;
 import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningRetentionEvidence;
 import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
+import machinekit.assembly.AssemblyFasteningCapture;
 
 /** Actual shared-runner operation on the cabinet's named controller joint.
  * Reference modeled tightening and opt-in full physical tightening share the
@@ -96,6 +99,8 @@ class CabinetScrewdrivingTests {
     var terminalMissionFailure:Null<String> = null;
     var rejectingDrive:Null<FasteningAcquisition> = null;
     var rejectingWithdrawal:Null<FasteningRetentionAcquisition> = null;
+    var referenceRun:Null<AssemblyRun> = null;
+    var referenceCapture:Null<AssemblyFasteningCapture> = null;
     var wallStarted=Sys.time();
     var physics=fullPhysical ? {timestepSeconds:timestepSeconds,physicsSubstepFloor:8,jacobian:jacobianMode,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
     try {
@@ -104,6 +109,16 @@ class CabinetScrewdrivingTests {
       var mission=simulation.missionPlayer(),clock=simulation.activeSession();
       if (mission == null || clock == null) throw "Controller screw cell lost its active mission";
       if (fullPhysical) {
+        var reference=new AssemblyRecipe({version:AssemblyRecipe.VERSION,product:"simulation-reference:controller-first-screw",
+          lengthUnit:"mm",parts:[job.screw],tools:[withdrawalToolId],connections:[],operations:[{
+            id:"install-reference-screw",label:"Reference controller screw",skill:"screwdrive",executor:"robot",requires:[],
+            parts:[job.screw],tools:[withdrawalToolId],recovery:"Stop and inspect the reference joint",checks:[{
+              id:"installed",kind:"fastener",subject:job.screw,fasteningScope:"installed",fasteningTorqueSource:Actuator,
+              fasteningPolicy:processkit.screwdriving.ScrewScenePlan.physicalPolicy(job).configuration(),
+              fasteningLeadInM:job.simulation.leadInMm/1000,
+              fasteningRetention:{toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM}}]}]});
+        referenceRun=new AssemblyRun(reference,"simulation");
+        referenceCapture=mission.captureAssemblyFastening(referenceRun,"install-reference-screw","installed",0);
         var clamped=mission.assemblyParts.get("project:"+job.clamped),threadedMember=mission.assemblyParts.get("project:"+job.frame);
         var sameBody=clamped.nativeBody()==threadedMember.threadedBody();
         File.saveContent(path+".artifacts/native-roles.json",Json.stringify({clamped:job.clamped,threaded:job.frame,
@@ -232,6 +247,13 @@ class CabinetScrewdrivingTests {
         while (retention.phase!=Complete && retention.phase!=Failed) {simulation.step();observePhysical(driver);}
         check(retention.phase==Complete,'Live cabinet withdrawal refused: ${retention.failure}');
         withdrawn=retention.snapshot();
+        var captured=referenceCapture,run=referenceRun;
+        if (captured==null || run==null) throw "Physical operation lost its recipe-bound mission capture";
+        check(captured.phase==Complete && Json.stringify(captured.driveAcquisitions())==Json.stringify(acquired) &&
+          Json.stringify(captured.withdrawalAcquisitions())==Json.stringify(withdrawn),
+          "Production mission capture must preserve every drive/withdrawal frame seen by the independent test observer");
+        captured.complete();
+        check(run.finished(),"Accepted physical reference must complete its own one-joint recipe");
         check(FasteningRetentionEvidence.replay(replay,withdrawalToolId,minimumWithdrawalClearanceM,withdrawn).phase==Complete,
           "Actual cabinet withdrawal must independently replay through the shared retention gate");
       }
@@ -258,7 +280,7 @@ class CabinetScrewdrivingTests {
       check(Math.sqrt(offset.x*offset.x+offset.y*offset.y) <= job.simulation.leadInMm/1000 && Math.abs(offset.z) < 0.00015,
         'Controller screw did not remain on its named CAD seat: ${Json.stringify(offset)}');
       check(simulation.heldObjectIds().length == 0,"Controller screw must leave the bit after release");
-      File.saveContent(path,Json.stringify({version:2,backend:"MuJoCo",sceneSha256:hash,
+      File.saveContent(path,Json.stringify({version:3,backend:"MuJoCo",sceneSha256:hash,
         scope:fullPhysical ? "shared screwdriver physical reference operation" : "shared screwdriver reference operation",startingSetup:[fullPhysical ? "controller initially seated as an independent dynamic part" : "controller already seated","supports initially fitted"],
         exclusions:["support installation","vacuum seal performance",fullPhysical ? "supplier joint qualification" : "retained clamp qualification","cabinet recipe completion","hardware qualification"],
         torqueProvenance:fullPhysical ? "actuator" : "joint process model after physical rundown",clampMeasurementAvailable:fullPhysical,
@@ -267,6 +289,8 @@ class CabinetScrewdrivingTests {
         program:job.program,physicalProfile:job.physicalTightening,
         nominalFasteningPolicy:fullPhysical ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job) : null,
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,moduleSeat:moduleSeat,
+        referenceAssemblyRecipe:referenceRun==null ? null : haxe.Json.parse(referenceRun.recipe.encode()),
+        referenceAssemblyRun:referenceRun==null ? null : haxe.Json.parse(referenceRun.report()),
         physics:physics,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,
         targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
@@ -278,6 +302,11 @@ class CabinetScrewdrivingTests {
         fasteningAcquisitions:driveEvidence==null ? [] : driveEvidence.snapshot(),
         fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,
+        referenceAssemblyRecipe:referenceRun==null ? null : haxe.Json.parse(referenceRun.recipe.encode()),
+        referenceAssemblyRun:referenceRun==null ? null : haxe.Json.parse(referenceRun.report()),
+        referenceCapture:referenceCapture==null ? null : {phase:Std.string(referenceCapture.phase),failure:referenceCapture.failure,
+          fasteningAcquisitions:referenceCapture.driveAcquisitions(),fasteningRetentionAcquisitions:referenceCapture.withdrawalAcquisitions(),
+          rejectingDrive:referenceCapture.rejectedDriveAcquisition(),rejectingWithdrawal:referenceCapture.rejectedWithdrawalAcquisition()},
         fasteningRetention:fullPhysical ? {toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM} : null,
         terminalAcquisition:terminalAcquisition,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,rejectingDrive:rejectingDrive,rejectingWithdrawal:rejectingWithdrawal},null,"\t")+"\n");
       simulation.clear();session.dispose();throw error;

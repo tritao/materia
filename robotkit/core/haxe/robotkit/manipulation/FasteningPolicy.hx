@@ -53,11 +53,16 @@ class FasteningPolicy {
   /** Resolve remaining travel from a separately qualified measured start.
    * Constructor validation is retained; every other authored limit is copied.
    */
-  public function withAdvanceM(value:Float):FasteningPolicy return new FasteningPolicy({pitchM:pitchM,advanceM:value,
+  public function withAdvanceM(value:Float):FasteningPolicy {
+    var copy=configuration();copy.advanceM=value;return new FasteningPolicy(copy);
+  }
+
+  /** Detached authored values for recipe binding and persisted qualification. */
+  public function configuration():FasteningConfig return {pitchM:pitchM,advanceM:advanceM,
     depthToleranceM:depthToleranceM,leadToleranceM:leadToleranceM,driveSpeedRadps:driveSpeedRadps,
     targetTorqueNm:targetTorqueNm,torqueToleranceNm:torqueToleranceNm,maximumTorqueNm:maximumTorqueNm,
     maximumRundownTorqueNm:maximumRundownTorqueNm,minimumClampN:minimumClampN,maximumClampN:maximumClampN,
     stableSeconds:stableSeconds,timeoutSeconds:timeoutSeconds,maximumSampleAgeSeconds:maximumSampleAgeSeconds,
-    restAngularSpeedRadps:restAngularSpeedRadps,restAxialSpeedMps:restAxialSpeedMps,reverseToleranceRad:reverseToleranceRad});
+    restAngularSpeedRadps:restAngularSpeedRadps,restAxialSpeedMps:restAxialSpeedMps,reverseToleranceRad:reverseToleranceRad};
 
 }
