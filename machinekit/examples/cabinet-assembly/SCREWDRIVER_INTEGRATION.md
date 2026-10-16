@@ -1344,3 +1344,10 @@ legacy-path compatibility, not active bounded-servo qualification. The next work
 is a native small-inertia braking regression and a single affine actuator per
 joint for its mutually exclusive drive modes, followed by renewed physical
 qualification. No clamp/torque threshold or production pin has changed.
+
+The fresh-inverse/unfactorized evidence is checksummed under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-fresh-inverse-20261016`;
+actuator-block and disabled-feature evidence under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-blocks-20261016`;
+and the frozen full-cabinet refusal, native bundle and collector comparison under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/servo-metric-full-cell-20261016`.
