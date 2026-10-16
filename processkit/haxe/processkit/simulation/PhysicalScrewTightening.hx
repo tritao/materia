@@ -80,7 +80,7 @@ class PhysicalScrewTightening {
       throw "Physical tightening needs an authored joint policy, target/source, head-seat body and friction radius";
     if (settings.fastenerId==null || StringTools.trim(settings.fastenerId).length==0 || settings.fastenerId.length>4096)
       throw "Physical tightening needs the actual supplied screw occurrence identity";
-    if (settings.clampedBody == screw || member == screw)
+    if (settings.clampedBody == screw || settings.clampedBody == member || member == screw)
       throw "Physical tightening needs distinct screw, threaded member and head-seat participants";
     this.settings={fastenerId:settings.fastenerId,policy:settings.policy,clampedBody:settings.clampedBody,effectiveFrictionRadiusM:settings.effectiveFrictionRadiusM,
       spindleVelocityDampingNmPerRadps:settings.spindleVelocityDampingNmPerRadps};

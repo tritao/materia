@@ -199,6 +199,14 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
           Math.abs(setup.joint.leadMm/1000-physical.policy.pitchM)>1e-12 ||
           Math.abs(setup.joint.runDownMm/1000-physical.policy.advanceM)>1e-12)
         throw "Physical tightening needs matching authored geometry, target/source, policy and head-seat body";
+      var capture=simulation.captureFrame();
+      try {
+        if (!capture.contactWrenchesAvailable()) throw "Physical tightening requires measured native contact wrenches";
+        var checkedSeat=capture.bodyState(physical.clampedBody);
+        if (setup.fixture!=null && physical.clampedBody==setup.fixture.threadedBody())
+          throw "Physical tightening requires a distinct clamped-member body, outside the thread anchor's rigid group";
+        capture.dispose();
+      } catch (error:Dynamic) {capture.dispose();throw error;}
     }
     if (carried() != null && carried() != setup.screw) throw "Qualified slot does not describe the held screw";
     var connection = setup.connection;

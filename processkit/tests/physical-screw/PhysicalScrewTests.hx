@@ -93,6 +93,8 @@ class PhysicalScrewTests {
       physical.spindleVelocityDampingNmPerRadps=0.03;
       setup.threadLeadMm=0.5;rejects(() -> {var ignored=driver.configure(1,setup);});setup.threadLeadMm=1;
       setup.retightening=true;rejects(() -> {var ignored=driver.configure(1,setup);});setup.retightening=false;
+      var clampedBody=physical.clampedBody;physical.clampedBody=fixture.threadedBody();
+      rejects(() -> {var ignored=driver.configure(1,setup);});physical.clampedBody=clampedBody;
       driver.configure(1,setup);
       sim.addStepObserver(driver);
       var outputs=new ChannelScrewdriverOutputs(runtime,channels);outputs.selectProgram(1);outputs.vacuum(true);
