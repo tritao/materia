@@ -24,4 +24,5 @@ enum PressBrakeAlarm {
 	RuntimeFailure;
 	EventOverflow;
 	ExtractionTimeout;
+	ExtractionHoldLost;
 }

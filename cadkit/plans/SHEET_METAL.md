@@ -4624,3 +4624,35 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `mujoco-cache-final-state-verification.json`, `mujoco-carried-164-benchmark-verification.json`,
   `physical-p1-cache-split-tests.log`, `mujoco-cache-split-wired-tests.log`,
   `mujoco-cache-prepared-stock-tests.log`.
+
+- SM14 measured extraction-readiness guard (2026-10-16): a new pure-controller
+  regression proves the earlier hold logic could resume on fresh clearance while
+  residual ram motion was still reported. The input now explicitly supplies measured
+  standstill (default false when omitted). The output acknowledges extraction only
+  during an unloaded, stationary neutral hold. Clearance must rise after that readiness
+  was published; an early/maintained signal or one arriving on the first standstill
+  scan cannot resume opening. Early clearance also cannot excuse lost robot ownership.
+  Motion after acknowledged hold trips ExtractionHoldLost (wire code 22); existing
+  codes 0-21 and five-bit width are preserved. The extraction watchdog remains active
+  while waiting for standstill, and the real top switch still completes opening.
+
+  The desired moving-ram case fails before the controller fix. HEAD plus this owned
+  change passes 291 assertions independently of the staged clamp-resume draft. The
+  combined interface/default native wire run passes 305 interface assertions plus
+  streamed follow at unchanged 0.07557753245 mm maximum deviation. This is controller
+  contract groundwork, not a wired physical extraction pass: the host must still
+  supply measured standstill, publish the ready signal through the cabinets, carry
+  an authored per-step return mode, and prove stopping travel and the full exit route
+  before the planner can admit P2/P4. Evidence: `extraction-standstill-verification.json`,
+  `extraction-standstill-before-tests.log`, `extraction-standstill-isolated-tests.log`,
+  `extraction-standstill-wire-tests.log`.
+
+- SM14 desktop checkpoint after step reuse (2026-10-16): with the monitor awake,
+  the 180 s partial normal desktop run advances 50.96 simulated seconds over its
+  last 179.99 s sample (0.2831x) and renders about 30 frames/s; it remains in the bend
+  step. The forming profile still contains substantial native collision/BVH work.
+  No real-time or full-cycle desktop pass is claimed. Continue throughput work
+  alongside the measured extraction/wiring work, with controlled-load acceptance
+  and the continuous batch still required. Evidence:
+  `preview-step-reuse-baseline-verification.json`, `preview-p1-step-reuse-capture/`,
+  `preview-p1-step-reuse-forming-perf-report.txt`.

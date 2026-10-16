@@ -108,6 +108,53 @@ class PressBrakeInterfaceTests {
 		}
 		check(PressBrakeChannels.alarmCode(ExtractionTimeout)==21,"extraction timeout has its own named wire alarm");
 	}
+	static function stationaryExtractionChecks():Void {
+		var image = new PressImage(), fsm = fresh();
+		image.ramStationary = false;
+		var output = extraction(fsm, image);
+		check(!output.extractionReady,"unloading alone does not establish measured standstill");
+		image.clear = true; output = tick(fsm, image);
+		check(output.phase == AwaitingExtraction && output.command == Hold && !output.extractionReady,
+			"clearance during residual ram motion cannot resume opening");
+		image.ramStationary = true; output = tick(fsm, image);
+		check(output.extractionReady && output.phase == AwaitingExtraction,
+			"a held early clearance cannot consume the first standstill acknowledgement");
+		image.clear = false; tick(fsm, image); image.clear = true;
+		check(tick(fsm,image).command == Open,"clearance must rise after measured extraction readiness");
+
+		image = new PressImage(); fsm = fresh(); image.ramStationary = false;
+		output = extraction(fsm,image); image.ramStationary = true; image.clear = true;
+		check(tick(fsm,image).phase == AwaitingExtraction,
+			"clearance on the first stationary scan precedes the published readiness acknowledgement");
+		image.clear = false; tick(fsm,image); image.clear = true; image.holding = false;
+		check(tick(fsm,image).command == Open,"fresh checked clearance permits releasing an already extracted part");
+
+		image = new PressImage(); fsm = fresh(); output = extraction(fsm,image);
+		check(output.extractionReady && !output.atTop,"stationary unloading acknowledges extraction without inventing top");
+		image.ramStationary = false; output = tick(fsm,image);
+		fault(output,ExtractionHoldLost,"motion after acknowledged hold is a named neutral-valve fault");
+		check(!output.extractionReady,"a failed hold cannot retain extraction readiness");
+
+		image = new PressImage(); fsm = fresh(); image.ramStationary = false;
+		output = extraction(fsm,image); image.holding = false; image.clear = true;
+		fault(tick(fsm,image),RobotHoldLost,"early clearance cannot excuse loss of material ownership");
+		image = new PressImage(); fsm = fresh(); image.ramStationary = false;
+		output = extraction(fsm,image); timeout(fsm,image,ExtractionTimeout);
+		image = new PressImage(); fsm = fresh(); output = bottom(fsm,image);
+		image.requestStroke = false; image.requestOpen = true; image.holdAfterDecompression = true; image.holding = true;
+		output = tick(fsm,image);
+		check(output.phase == Decompressing,"the robot re-establishes its grip before requesting an extraction return");
+		image.holding = false; image.clear = true;
+		fault(tick(fsm,image),RobotHoldLost,"clearance during decompression cannot excuse lost ownership");
+		var unknown = new PressBrakeInput(false,false,false,0,false,true,false,true,true,true,
+			0,true,true,false,true,false,false,true,0,true);
+		check(!unknown.ramStationary,"an omitted standstill measurement remains unacknowledged");
+		for (code in 0...23) {
+			var alarm = PressBrakeChannels.alarmFromCode(code);
+			check(alarm != null && PressBrakeChannels.alarmCode(alarm)==code,"standstill faults preserve existing alarm codes");
+		}
+		check(PressBrakeChannels.alarmCode(ExtractionHoldLost)==22,"hold motion has a distinct five-bit wire code");
+	}
 	public static function main():Void run();
 	public static function run():Void {
 		assertions = 0;
@@ -298,6 +345,7 @@ class PressBrakeInterfaceTests {
 		check(alarmSafe && safeCode == PressBrakeChannels.alarmCode(RuntimeFailure),
 			"native safe outputs report a stopped press controller");
 		extractionChecks();
+		stationaryExtractionChecks();
 		Sys.println('Press brake interface tests passed ($assertions assertions)');
 	}
 }
@@ -307,6 +355,7 @@ private class PressImage {
 	public var requestClampOnly = false;
 	public var requestOpen = false;
 	public var holdAfterDecompression = false;
+	public var ramStationary = true;
 	public var programStep = 0;
 	public var clear = false;
 	public var holding = true;
@@ -326,5 +375,5 @@ private class PressImage {
 	public function new() {}
 	public function sample():PressBrakeInput return new PressBrakeInput(requestStroke, requestClampOnly,
 		requestOpen, programStep, clear, holding, faultReset, safetyReady, fingerLeft, fingerRight,
-		configuredStep, axesInPosition, depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm, holdAfterDecompression);
+		configuredStep, axesInPosition, depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm, holdAfterDecompression, ramStationary);
 }

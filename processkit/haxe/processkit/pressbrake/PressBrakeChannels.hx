@@ -67,6 +67,7 @@ class PressBrakeChannels {
 		case 19: PressBrakeAlarm.RuntimeFailure;
 		case 20: PressBrakeAlarm.EventOverflow;
 		case 21: PressBrakeAlarm.ExtractionTimeout;
+		case 22: PressBrakeAlarm.ExtractionHoldLost;
 		case _: null;
 	};
 
@@ -107,5 +108,6 @@ class PressBrakeChannels {
 		case RuntimeFailure: 19;
 		case EventOverflow: 20;
 		case ExtractionTimeout: 21;
+		case ExtractionHoldLost: 22;
 	};
 }

@@ -23,6 +23,8 @@ class PressBrakeInput {
 	public final atBottom:Bool;
 	public final decompressed:Bool;
 	public final ramPositionMm:Float;
+	/** Measured standstill; absence of a measurement cannot acknowledge extraction. */
+	public final ramStationary:Bool;
 
 	public function new(requestStroke:Bool,
 		requestClampOnly:Bool,
@@ -42,7 +44,7 @@ class PressBrakeInput {
 		atClamp:Bool,
 		atBottom:Bool,
 		decompressed:Bool,
-		ramPositionMm:Float, holdAfterDecompression:Bool = false) {
+		ramPositionMm:Float, holdAfterDecompression:Bool = false, ramStationary:Bool = false) {
 		this.requestStroke = requestStroke;
 		this.requestClampOnly = requestClampOnly;
 		this.requestOpen = requestOpen;
@@ -63,5 +65,6 @@ class PressBrakeInput {
 		this.atBottom = atBottom;
 		this.decompressed = decompressed;
 		this.ramPositionMm = ramPositionMm;
+		this.ramStationary = ramStationary;
 	}
 }
