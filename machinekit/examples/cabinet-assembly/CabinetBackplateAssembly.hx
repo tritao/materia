@@ -10,6 +10,7 @@ class CabinetBackplateAssembly {
   public final owner:CabinetToolExchange;
   public final layout:CabinetBackplateLayout;
   public final recipe:CabinetRecipeExecution;
+  public final harnesses:CabinetHarnessExecution;
   public var poseInput(default,null):Null<CabinetPoseInput>;
   public var fastening(default,null):Null<CabinetControllerSequence>;
   public final placed:Array<String> = ["controller"];
@@ -28,6 +29,7 @@ class CabinetBackplateAssembly {
           owner.metricConnector(plate,'$id-support$i'),0.0005,0.02);
       owner.cell.attach("work/controller",plate,owner.metricConnector("work/controller","mount"),owner.metricConnector(plate,"controller"),0.0005,0.02);
       recipe=new CabinetRecipeExecution(layout.product,owner);
+      harnesses=new CabinetHarnessExecution(layout.product,owner,recipe);
     } catch (error:Dynamic) {owner.dispose();throw error;}
   }
   public function observeWith(input:CabinetPoseInput):Void {
@@ -87,4 +89,12 @@ class CabinetBackplateAssembly {
     fastening.run();
   }
   public function dispose():Void {if (fastening!=null) fastening.dispose();owner.dispose();}
+  public function installHarnesses(observe:String->CabinetHarnessPlan.CabinetHarnessObservation):Void {
+    if (observe==null) throw "Harness stage needs an explicit kit observation source";
+    for (id in layout.product.modules) if (recipe.run.completed().indexOf('fasten-$id')<0)
+      throw "Harness stage requires the completed mounted-module recipe";
+    owner.select("gripper");
+    for (c in layout.product.connections) harnesses.install(c.id,observe(c.id));
+    harnesses.requireInstalled();
+  }
 }

@@ -28,6 +28,9 @@ class BackplateAssemblyTests {
         check(assembly.owner.cell.pose(job.screw).translation.sub(sequence.contact.partPose(job.screw).translation).norm()<0.000001,
           "Native and canonical screw poses must agree after withdrawal");
       }
+      assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
+      check(assembly.layout.product.connections.filter(c -> assembly.recipe.run.completed().indexOf("connect-"+c.id)>=0).length==8,
+        "Continuous scene must install every harness after actual module fastening");
       check(assembly.owner.cell.timeSeconds==assembly.owner.planner.timeSeconds,"All stages must share one continuous clock");
       Sys.println('Whole backplate passed: ${assembly.owner.cell.timeSeconds} planning seconds.');
       assembly.dispose();

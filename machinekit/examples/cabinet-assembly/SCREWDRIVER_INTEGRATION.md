@@ -10,6 +10,21 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Harness planning now provides eight distinct sockets/routes with retained
+backplate attachments and shared-clock operator installation. The route/access
+query uses actual CAD, checks all installed harnesses and keeps every segment
+checked except the declared endpoint/socket contacts. Missing or wrong kit
+identities block the recipe without changing the current operation; earlier
+attachments survive. Explicit disconnect/reconnect rework revokes downstream
+inspection/acceptance. This is a process-state transition, not flexible routing
+physics or a qualified robot carrying path. Reference kit observations and
+handling durations remain assumptions. Later arm motion sees installed route
+geometry through the common owner. The continuous development entry calls this
+after module fastening; its extended execution remains unqualified. The isolated
+stage-seven nominal/fault/rework fixture passes in 24.65 s and route/access
+checks in 1.79 s. Pose-input CAD placement still passes in 30.28 s with the added
+kit geometry. No MuJoCo code, pin or fastening model changes.
+
 Placement now takes explicit full 3D module/fixture pose inputs instead of
 reading canonical truth for motion targets. The shared process-layer validator
 uses the existing frame tree and sensor metadata, rejects invalid source/frame/

@@ -123,3 +123,21 @@ operations, and do not certify their swept paths.
 
 Run the corresponding workspace gates with `--only cabinet-backplate-layout`
 and `--only cabinet-backplate-scene`.
+
+`cabinet-harness-plans` checks all eight authored CAD route envelopes and socket
+access, both incrementally and with the entire harness set installed. It also
+checks unique physical sockets, cavity/cover bounds and missing/wrong/displaced/
+obstructed input refusals (1.79 s). The 1 mm clearance and 6 mm operator plug
+access are declared reference assumptions, not qualified plug/tool dimensions.
+
+`cabinet-harness-execution` is an isolated stage-seven fixture (24.65 s): modules
+are declared seated and the existing clocked tightening model prepares the
+preceding twelve screw attachments. It does not qualify pickup/entry or module
+assembly. The harness stage consumes explicit kit identities, retains each
+installed route on the backplate and advances the existing clock. A missing or
+wrong third kit leaves the first two connections intact and blocks inspection.
+Disconnect/reconnect invalidates dependent acceptance, and additional process
+geometry invalidates robot-path certificates. The route-envelope installation
+is an operator process transition, not a rigid robot carrying path or flexible
+cable simulation. The development `--backplate-run` now calls this same stage
+after actual module fastening; the extended continuous run remains unqualified.

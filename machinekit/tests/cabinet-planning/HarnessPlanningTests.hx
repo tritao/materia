@@ -21,7 +21,7 @@ class HarnessPlanningTests {
         var key=end.part+":"+frame.x+":"+frame.y+":"+frame.z;
         check(!seen.exists(key),"Distinct harnesses cannot reuse the same physical socket");seen.set(key,true);
       }
-      var observation=plan.observation(c.id),qualification=plan.qualify(c.id,target,parts,observation);
+      var observation=plan.referenceKit(c.id),qualification=plan.qualify(c.id,target,parts,observation);
       check(qualification.positionErrorM<1e-10 && qualification.angleErrorRad<1e-7 && qualification.seconds>4,
         "Actual product route endpoints must mate and have a positive modeled duration");
       var hulls=plan.solids(c.id);
@@ -33,13 +33,13 @@ class HarnessPlanningTests {
       parts.push({id:"work/"+c.harness,pose:target,hulls:hulls});
       Sys.println("Qualified harness "+c.id);
     }
-    for (c in product.connections) plan.qualify(c.id,target,parts,plan.observation(c.id));
-    var first=product.connections[0],observation=plan.observation(first.id);
+    for (c in product.connections) plan.qualify(c.id,target,parts,plan.referenceKit(c.id));
+    var first=product.connections[0],observation=plan.referenceKit(first.id);
     observation.present=false;refuses(() -> plan.qualify(first.id,target,parts,observation));observation.present=true;
     observation.to.part="drive-z";refuses(() -> plan.qualify(first.id,target,parts,observation));
-    observation=plan.observation(first.id);observation.from.connector="other";refuses(() -> plan.qualify(first.id,target,parts,observation));
-    observation=plan.observation(first.id);observation.harness="wrong-harness";refuses(() -> plan.qualify(first.id,target,parts,observation));
-    observation=plan.observation(first.id);
+    observation=plan.referenceKit(first.id);observation.from.connector="other";refuses(() -> plan.qualify(first.id,target,parts,observation));
+    observation=plan.referenceKit(first.id);observation.harness="wrong-harness";refuses(() -> plan.qualify(first.id,target,parts,observation));
+    observation=plan.referenceKit(first.id);
     refuses(() -> plan.qualify(first.id,new Transform3(target.translation.add(new Vec3(0.001,0,0)),Quat.identity()),parts,observation));
     var blocked=parts.copy(),route=plan.solids(first.id)[2];
     blocked.push({id:"obstruction",pose:target,hulls:[route]});

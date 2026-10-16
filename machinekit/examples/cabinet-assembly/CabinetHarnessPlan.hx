@@ -28,11 +28,12 @@ class CabinetHarnessPlan {
       from:{part:value.from.part,connector:value.from.connector},to:{part:value.to.part,connector:value.to.connector}};
     throw "Unknown cabinet connection";
   }
-  public function observation(id:String):CabinetHarnessObservation {
+  /** Explicit nominal kit identity for reference process tests; hardware must supply its own observation. */
+  public function referenceKit(id:String):CabinetHarnessObservation {
     var c=connection(id);return {harness:c.harness,present:true,from:c.from,to:c.to};
   }
   public function target(backplate:Transform3):Transform3
-    return backplate.compose(new Transform3(new Vec3(0,0,-0.012),Quat.identity()));
+    return backplate.compose(CabinetToolExchange.metric(product.member("backplate").target).inverse());
   public function solids(id:String):Array<Array<Float>> {
     var facet=CollisionHullFacet.of(product.member(connection(id).harness).component);
     if (facet==null) throw "Harness lost its authored route solids";

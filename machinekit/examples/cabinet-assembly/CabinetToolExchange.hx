@@ -45,6 +45,7 @@ class CabinetToolExchange {
   final groups:Map<String,Array<CabinetExchangePart>> = [];
   final roots:Map<String,String> = [];
   final known:Map<String,Bool> = [];
+  final processParts:Array<CabinetExchangePart> = [];
   final screws:Array<String> = [];
   final docks:Map<String,Transform3> = [];
   final collar:Array<Array<Float>>;
@@ -167,7 +168,7 @@ class CabinetToolExchange {
     var hulls=[for (hull in base.hulls) if (assets.driver.indexOf(hull.member)<0 &&
       (StringTools.startsWith(hull.member,"arm/") || screws.indexOf(hull.member)>=0 || !known.exists(hull.member))) hull];
     var carrier=planner.carrierLink(flange),world=planner.carrierPose(flange,planner.coordinates());
-    for (part in assets.main) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) {
+    for (part in assets.main.concat(processParts)) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) {
       var held=carriedMember(part.id),pose=cell.pose(part.id);
       for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
         held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
@@ -366,6 +367,27 @@ class CabinetToolExchange {
   }
   /** Canonical executed pose, including the captured changer mating residual. */
   public function worldPose(member:String):Transform3 return cell.pose(member);
+  /** Explicit additional kit inputs. Their live poses and attachment ownership
+   * participate in every subsequent arm-path query, including after installation.
+   */
+  public function addProcessPart(part:CabinetExchangePart):Void {
+    if (part==null || known.exists(part.id) || part.hulls==null || part.hulls.length==0)
+      throw "Process kit needs a distinct member with actual collision solids";
+    var copy={id:part.id,pose:part.pose,hulls:[for (hull in part.hulls) hull.copy()]};
+    cell.add(copy.id,copy.pose,copy.hulls);processParts.push(copy);known.set(copy.id,true);
+    planner.observationsChanged();
+  }
+  /** Current actual CAD, including jaw configurations, parked tools, docks and
+   * process parts. A frozen query snapshot, never the source design's poses.
+   */
+  public function collisionParts():Array<CabinetExchangePart> {
+    var parts=[for (part in assets.main) if (assets.driver.indexOf(part.id)<0) part];
+    for (id in assets.available) for (part in groups.get(id)) parts.push(part);
+    for (part in processParts) parts.push(part);
+    var result=[for (part in parts) {id:part.id,pose:cell.pose(part.id),hulls:[for (hull in part.hulls) hull.copy()]}];
+    for (id in assets.available) result.push({id:"dock/"+id,pose:docks.get(id),hulls:[for (hull in collar) hull.copy()]});
+    return result;
+  }
   public function toolFrame():Transform3 {
     if (active!="driver" || cell.parent(driverRoot)!=master) throw "Fastening requires the picked driver";
     return activeToolFrame();

@@ -10,8 +10,8 @@ cell runs the first controller-module operation with a simulated robot and
 contact gripper. A continuous planning scene now transfers the actual tools,
 places the remaining five modules and fastens all twelve module screws through
 the shared process runner. Explicit calibrated pose inputs now feed module
-placement; harnesses, closure and electrical acceptance still need their
-execution adapters.
+placement. A timed operator process installs and connects the harnesses in the
+same planning owner; enclosure closure and electrical acceptance remain open.
 
 Current simulated qualification: the strict eight-iteration NoSlip force profile
 passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
@@ -162,8 +162,30 @@ other installed harnesses, plus reference 6 mm plug-access envelopes along the
 CAD mating axis. Only each route's endpoint segment may contact its named
 socket module. A 1 mm clearance and enclosure/cover bounds are reference
 assumptions; they do not qualify a real cable, plug or electrical connection.
-Nominal and wrong/missing/displaced/obstructed cases pass in 1.66 s. Timed
-operator execution and continuous recipe integration are the next harness work.
+Nominal and wrong/missing/displaced/obstructed cases pass in 1.66 s.
+
+`CabinetHarnessExecution` stages the eight named kit envelopes in that same
+canonical scene before assembly starts. It consumes an explicit kit-identity
+source, requires both modules' completed fastening operations, checks current
+CAD routes/access and mating frames, then advances the existing planning clock.
+The route envelope changes from kitted to installed process state and attaches
+to the backplate; this transition does not certify a rigid carrying path or
+flexible cable motion. Reference duration is 4 seconds plus route length at
+50 mm/s, pending measured operator data. Subsequent arm queries include every
+installed envelope. Both endpoint residuals enter the planning recipe, while
+missing/wrong kit or blocked access leaves the process pending. Disconnect/
+reconnect rework uses the same process boundary and invalidates downstream
+inspection and acceptance.
+
+The isolated `cabinet-harness-execution` workspace fixture declares a seated
+module set and prepares its preceding screw attachments with the shared
+clocked tightening model; it does not qualify pickup/entry or module assembly.
+It checks installation, a missing/wrong third kit item retaining the first two,
+inspection blocking, rework and collision-query invalidation (24.65 s). The
+existing perception placement regression still passes with the kit geometry
+present (30.28 s). The development
+whole-backplate entry now calls the same harness stage after its actual twelve
+fastenings. That extended continuous run still needs final qualification.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in

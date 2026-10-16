@@ -11,10 +11,11 @@ import CabinetControllerSequence.CabinetCompletedFastening;
 class CabinetRecipeExecution {
   public final run:AssemblyRun;
   final owner:CabinetToolExchange;
+  final product:CabinetProduct;
   final receipts:Map<String,PlanningFasteningReceipt> = [];
   var receiptsGeneration=0;
   public function new(product:CabinetProduct,owner:CabinetToolExchange) {
-    this.owner=owner;
+    this.owner=owner;this.product=product;
     var recipe=product.recipe(),seen:Map<String,Bool> = [];
     for (step in owner.assets.scene.missions[0].steps) {
       var job=materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps);
@@ -84,5 +85,26 @@ class CabinetRecipeExecution {
     for (check in operation.checks) if (!receipts.exists(check.subject)) return;
     run.complete(operation.id,"planning",[for (check in operation.checks)
       {checkId:check.id,passed:true,planningFastening:receipts.get(check.subject)}]);
+  }
+  /** Retained route and both actual mating frames, after the operator process.
+   * This is planning connection evidence, not continuity or latch-force data.
+   */
+  public function connected(id:String,generation:Int):Void {
+    requireReady('connect-$id');
+    if (generation!=run.generation) throw "Harness result belongs to a stale recipe generation";
+    var c=new CabinetHarnessPlan(product).connection(id),member="work/"+c.harness;
+    if (owner.cell.parent(member)!="work/backplate") throw "Harness completion needs the retained backplate attachment";
+    var position=0.0,angle=0.0;
+    for (end in ["from","to"]) {
+      var named=end=="from" ? c.from : c.to;
+      owner.requireSeatedModule("work/"+named.part);
+      var actual=owner.worldPose(member).compose(CabinetToolExchange.metric(product.member(c.harness).component.connector(end).frame));
+      var expected=owner.worldPose("work/"+named.part).compose(CabinetToolExchange.metric(product.member(named.part).component.connector(named.connector).frame));
+      position=Math.max(position,actual.translation.sub(expected.translation).norm());
+      angle=Math.max(angle,actual.rotation.angularDistance(expected.rotation));
+    }
+    if (!Math.isFinite(position) || !Math.isFinite(angle) || position>0.0005 || angle>0.02)
+      throw "Retained harness endpoint poses exceed their reference window";
+    run.complete('connect-$id',"planning",[{checkId:id+"-connected",passed:true,positionErrorMm:position*1000,angleErrorRad:angle}]);
   }
 }
