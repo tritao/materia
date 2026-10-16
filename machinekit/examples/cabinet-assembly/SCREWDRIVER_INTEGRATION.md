@@ -729,3 +729,44 @@ application (2,548 source files). This is compile-only compatibility evidence;
 its new bytecode has not replaced or restarted the live frozen NoSlip-one
 comparison. Solver settings remain harness-only until a portable profile is
 implemented and qualified.
+
+
+## Continuous cabinet test capture
+
+The opt-in physical cabinet mission test now observes every owner acquisition
+from the exact measured start through drive stop, release and retreat. It feeds
+`FasteningEvidence` live, then immediately forks `FasteningRetentionEvidence`
+for the following acquisition. The test no longer substitutes a manual clamp
+and rest check performed only after the mission has already finished. Missing
+started-cycle bindings or tool ownership refuse execution.
+
+The test explicitly authors a simulation-reference withdrawal tool identity
+`arm/tool/driver/carrier.screwdriver` and 19 mm axial clearance. These remain
+reference inputs, separate from unavailable supplier/product qualifications.
+The original drive deadline, geometry, force, provenance, freshness and settling
+limits remain active across the handoff. Success requires independent strict
+replay of both streams and exact equality between the live captured drive
+stream and the owner's terminal trace. A still-pending stable interval continues
+after mission completion through the same gate.
+
+Reference-operation reports advance to version 2 and persist
+`fasteningRetentionAcquisitions` as matched tool/screw pairs alongside the
+authored `fasteningRetention` requirement. Failure diagnostics retain partial
+streams and the first rejecting drive or withdrawal acquisition. This integrates
+the common evaluator into the test harness; production mission/recipe completion
+and a successful physical cabinet withdrawal remain separate outstanding gates.
+The older frozen NoSlip-one run is not restarted or upgraded by this change.
+
+Refusal capture is passive: the first bad frame is latched while the existing
+runner finishes its bounded stop. The terminal acquisition is recorded
+separately, so later zero-drive settling cannot replace an overload peak. The
+failure artifact also preserves the measured-start binding and resolved policy
+needed to replay the partial stream. The corrected physical diagnostic retains
+the exact prior scene hash
+`f6efb450c1f858de3b74e072cf082d27d0c5bc82eec123a208a364ab4af6fda8`.
+
+Both physical and modeled test entries compile against the final capture source.
+The modeled reference operation passes again at 31.75 simulated seconds, with
+report v2 preserving its narrower modeled-tightening scope and empty physical
+acceptance streams. The corrected NoSlip-zero diagnostic is running; no positive
+full-cell physical retention result is established by this checkpoint.

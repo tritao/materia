@@ -8,6 +8,10 @@ import materia.assembly.AssemblyFrames;
 import sys.io.File;
 import sys.FileSystem;
 import haxe.Json;
+import robotkit.manipulation.FasteningEvidence;
+import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
+import robotkit.manipulation.FasteningRetentionEvidence;
+import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 
 /** Actual shared-runner operation on the cabinet's named controller joint.
  * Reference modeled tightening and opt-in full physical tightening share the
@@ -70,6 +74,16 @@ class CabinetScrewdrivingTests {
       {physicsSubsteps:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024),contactWindows:true} : null);
     if (fullPhysical) simulation.setTimestep(timestepSeconds);
     var trace:Array<Dynamic> = [];
+    var driveEvidence:Null<FasteningEvidence> = null;
+    var retentionEvidence:Null<FasteningRetentionEvidence> = null;
+    var startBinding:Null<processkit.screwdriving.ScrewStartBinding.ScrewStartObservation> = null;
+    var resolvedPolicy:Null<robotkit.manipulation.FasteningPolicy> = null;
+    // Explicit simulation-reference withdrawal qualification, independent of
+    // incoming data. Product/supplier installation policies remain unset.
+    var withdrawalToolId="arm/tool/driver/carrier.screwdriver",minimumWithdrawalClearanceM=0.019;
+    var terminalAcquisition:Null<FasteningAcquisition> = null;
+    var rejectingDrive:Null<FasteningAcquisition> = null;
+    var rejectingWithdrawal:Null<FasteningRetentionAcquisition> = null;
     var wallStarted=Sys.time();
     var physics=fullPhysical ? {timestepSeconds:timestepSeconds,physicsSubstepFloor:8,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
     try {
@@ -88,6 +102,42 @@ class CabinetScrewdrivingTests {
       var phases:Map<String,Bool> = [],picked=false,threaded=false,lastPhase="",nextTrace=0.0;
       var original=simulation.environmentObject("project:"+job.screw);
       if (original == null) throw "Controller screw cell lost its free screw";
+      function observePhysical(driver:processkit.simulation.SimulatedScrewdriver):Void {
+        if (!fullPhysical) return;
+        var binding=driver.physicalStart();
+        if (binding==null) {
+          if (driveEvidence!=null) throw "Started physical drive lost its measured-start binding";
+          return;
+        }
+        var sample=driver.physicalWithdrawalAcquisition();
+        if (sample==null) throw "Physical drive/withdrawal lost its matched owner acquisition";
+        terminalAcquisition=FasteningEvidence.copy(sample.acquisition);
+        if (driveEvidence==null) {
+          startBinding=binding;
+          var nominal=processkit.screwdriving.ScrewScenePlan.physicalPolicy(job);
+          var bound=processkit.screwdriving.ScrewStartBinding.policy(nominal,job.simulation.leadInMm/1000,binding,sample.acquisition);
+          resolvedPolicy=bound;
+          driveEvidence=new FasteningEvidence(bound,job.screw,Actuator,"simulation");
+        }
+        var drive=driveEvidence;
+        if (drive==null) throw "Physical drive gate unavailable";
+        if (drive.phase==Failed) return;
+        if (drive.phase!=Complete) {
+          if (drive.observe(sample.acquisition)==Failed) {
+            rejectingDrive=FasteningEvidence.copy(sample.acquisition);
+            // Acceptance is passive. Let the existing owner finish its bounded
+            // stop; preserve the rejecting frame independently of later braking.
+            return;
+          }
+          if (drive.phase==Complete) retentionEvidence=new FasteningRetentionEvidence(drive,withdrawalToolId,minimumWithdrawalClearanceM);
+        } else {
+          var retention=retentionEvidence;
+          if (retention==null) throw "Accepted drive lost its continuous withdrawal gate";
+          if (retention.phase!=Complete && retention.observe(sample)==Failed) {
+            if (rejectingWithdrawal==null) rejectingWithdrawal=FasteningRetentionEvidence.copy(sample);
+          }
+        }
+      }
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 180) {
         simulation.step();
         if (Sys.time()>=nextWallReport) {
@@ -100,10 +150,13 @@ class CabinetScrewdrivingTests {
         var phase=runner == null ? "Preparing" : Std.string(@:privateAccess runner.phase);
         phases.set(phase,true);
         var tools=@:privateAccess simulation.tools;
+        if (fullPhysical && driveEvidence!=null && (tools==null || tools.screwdrivers.length!=1))
+          throw "Started physical drive lost its shared tool owner";
         if (tools != null && tools.screwdrivers.length == 1) {
           var driver=tools.screwdrivers[0];
           if (driver.carried() == original) picked=true;
           if (driver.physicalThreadAttached()) threaded=true;
+          observePhysical(driver);
           if (phase != lastPhase || clock.simulationTime() >= nextTrace) {
             var reading=driver.reading(),pose=simulation.simulation.objectPose(original);
             var intervalEvidence:Dynamic=null;
@@ -129,6 +182,8 @@ class CabinetScrewdrivingTests {
         }
         lastPhase=phase;
       }
+      if (driveEvidence!=null) check(driveEvidence.phase!=Failed,'Live cabinet drive evidence refused: ${driveEvidence.failure}');
+      if (retentionEvidence!=null) check(retentionEvidence.phase!=Failed,'Live cabinet withdrawal refused: ${retentionEvidence.failure}');
       check(mission.finished && mission.failure == null && mission.completed == 1,
         'Controller screw refused: ${mission.failure}, phase $lastPhase at ${clock.simulationTime()} s');
       check(picked && threaded,"Controller screw must be picked from its presenter and driven through the physical thread");
@@ -139,37 +194,30 @@ class CabinetScrewdrivingTests {
       check(result.fastening == job.fastening && result.outcome == ScrewdriverContract.OK &&
         (fullPhysical || Math.abs(result.torqueNm-job.program.targetTorque) < 1e-8),"Reference process result must match its named qualified program");
       var fixture=mission.assemblyParts.get("project:"+job.frame);
-      var acquired:Array<robotkit.manipulation.FasteningEvidence.FasteningAcquisition> = [];
-      var withdrawn:Array<robotkit.manipulation.FasteningEvidence.FasteningAcquisition> = [];
-      var startBinding:Null<processkit.screwdriving.ScrewStartBinding.ScrewStartObservation> = null;
-      var resolvedPolicy:Null<robotkit.manipulation.FasteningPolicy> = null;
+      var acquired:Array<FasteningAcquisition> = [];
+      var withdrawn:Array<FasteningRetentionAcquisition> = [];
       if (!fullPhysical) check(fixture.carries(original),"The named support must retain the actual installed screw");
       else {
         var tools=@:privateAccess simulation.tools;
         if (tools==null || tools.screwdrivers.length!=1) throw "Physical reference lost its shared driver";
-        var driver=tools.screwdrivers[0],policy=processkit.screwdriving.ScrewScenePlan.physicalPolicy(job);
+        var driver=tools.screwdrivers[0];
         check(driver.model==null && !fixture.carries(original) && driver.carried()==null,
           "Physical tightening must release the socket without a process model or fixture hold");
-        acquired=driver.physicalEvidence(job.screw);
-        startBinding=driver.physicalStart();
-        if (startBinding==null || acquired.length==0) throw "Actual cabinet screw has no qualified measured-start binding";
-        policy=processkit.screwdriving.ScrewStartBinding.policy(policy,job.simulation.leadInMm/1000,startBinding,acquired[0]);
-        resolvedPolicy=policy;
-        var replay=new robotkit.manipulation.FasteningEvidence(policy,job.screw,Actuator,"simulation");
-        for (sample in acquired) replay.observe(sample);
-        check(replay.phase==Complete,"Actual cabinet screw acquisitions must independently replay to acceptance");
-        var until=clock.simulationTime()+policy.stableSeconds;
-        while (clock.simulationTime()<until) {
-          simulation.step();var acquired=driver.physicalAcquisition();
-          if (acquired==null) throw "Post-withdrawal physics acquisition unavailable";
-          var observation=acquired.observation;
-          check(observation!=null && observation.fastenerId==job.screw && observation.driveStopped &&
-            observation.clampForceN>=policy.minimumClampN && observation.clampForceN<=policy.maximumClampN &&
-            Math.abs(observation.angularSpeedRadps)<=policy.restAngularSpeedRadps &&
-            Math.abs(observation.axialSpeedMps)<=policy.restAxialSpeedMps,
-            "Actual cabinet clamp and measured rest must survive tool withdrawal with zero applied drive");
-          withdrawn.push(acquired);
-        }
+        var drive=driveEvidence,retention=retentionEvidence,policy=resolvedPolicy;
+        if (drive==null || retention==null || policy==null || startBinding==null)
+          throw "Actual cabinet screw has no continuous measured-start/drive/withdrawal evidence";
+        acquired=drive.snapshot();
+        var replay=FasteningEvidence.replay(policy,job.screw,Actuator,"simulation",acquired);
+        check(Json.stringify(acquired)==Json.stringify(driver.physicalEvidence(job.screw)),
+          "Live cabinet drive capture must match the owner's complete acquisition stream");
+        // Continue the same stream after mission completion if the independently
+        // measured clearance still needs its fresh stable interval. The shared
+        // gate retains the original drive deadline and all acceptance limits.
+        while (retention.phase!=Complete && retention.phase!=Failed) {simulation.step();observePhysical(driver);}
+        check(retention.phase==Complete,'Live cabinet withdrawal refused: ${retention.failure}');
+        withdrawn=retention.snapshot();
+        check(FasteningRetentionEvidence.replay(replay,withdrawalToolId,minimumWithdrawalClearanceM,withdrawn).phase==Complete,
+          "Actual cabinet withdrawal must independently replay through the shared retention gate");
       }
       var moduleSeat:Dynamic=null;
       if (fullPhysical) {
@@ -194,11 +242,12 @@ class CabinetScrewdrivingTests {
       check(Math.sqrt(offset.x*offset.x+offset.y*offset.y) <= job.simulation.leadInMm/1000 && Math.abs(offset.z) < 0.00015,
         'Controller screw did not remain on its named CAD seat: ${Json.stringify(offset)}');
       check(simulation.heldObjectIds().length == 0,"Controller screw must leave the bit after release");
-      File.saveContent(path,Json.stringify({version:1,backend:"MuJoCo",sceneSha256:hash,
+      File.saveContent(path,Json.stringify({version:2,backend:"MuJoCo",sceneSha256:hash,
         scope:fullPhysical ? "shared screwdriver physical reference operation" : "shared screwdriver reference operation",startingSetup:[fullPhysical ? "controller initially seated as an independent dynamic part" : "controller already seated","supports initially fitted"],
         exclusions:["support installation","vacuum seal performance",fullPhysical ? "supplier joint qualification" : "retained clamp qualification","cabinet recipe completion","hardware qualification"],
         torqueProvenance:fullPhysical ? "actuator" : "joint process model after physical rundown",clampMeasurementAvailable:fullPhysical,
-        fasteningAcquisitions:acquired,withdrawalAcquisitions:withdrawn,fullPhysical:fullPhysical,
+        fasteningAcquisitions:acquired,fasteningRetentionAcquisitions:withdrawn,fullPhysical:fullPhysical,
+        fasteningRetention:fullPhysical ? {toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM} : null,
         program:job.program,physicalProfile:job.physicalTightening,
         nominalFasteningPolicy:fullPhysical ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job) : null,
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,moduleSeat:moduleSeat,
@@ -209,7 +258,12 @@ class CabinetScrewdrivingTests {
       simulation.clear();session.dispose();
     } catch (error:Dynamic) {
       File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,job:job,
-        wallSeconds:Sys.time()-wallStarted,error:Std.string(error),trace:trace},null,"\t")+"\n");
+        wallSeconds:Sys.time()-wallStarted,error:Std.string(error),trace:trace,
+        fasteningAcquisitions:driveEvidence==null ? [] : driveEvidence.snapshot(),
+        fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
+        fasteningPolicy:resolvedPolicy,startBinding:startBinding,
+        fasteningRetention:fullPhysical ? {toolId:withdrawalToolId,minimumClearanceM:minimumWithdrawalClearanceM} : null,
+        terminalAcquisition:terminalAcquisition,rejectingDrive:rejectingDrive,rejectingWithdrawal:rejectingWithdrawal},null,"\t")+"\n");
       simulation.clear();session.dispose();throw error;
     }
     Sys.println(fullPhysical ? "Controller screw: full physical tightening, zero drive, socket release and post-withdrawal clamp passed." :
