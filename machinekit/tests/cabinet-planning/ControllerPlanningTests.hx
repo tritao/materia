@@ -17,6 +17,7 @@ class ControllerPlanningTests {
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-fastener-fault") {BackplateFasteningFaultTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-endpoints") {BackplateEndpointTests.main();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--terminal-presentation") {TerminalPresentationTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--cabinet-process-execution") {CabinetProcessExecutionTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--cabinet-process") {CabinetProcessTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--fastening-fixture-follow") {FasteningPhaseTests.run(true);return;}

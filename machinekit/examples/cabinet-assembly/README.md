@@ -284,6 +284,14 @@ clamp failures, stale replay/generation, missing attachment refusal and rework
 recovery in 27.75 s. That isolated fixture declares preceding module seating and
 shared-model screw results; it does not qualify continuous closure.
 
+The terminal module now has its own kit lane at (-300, 500) mm. In the complete
+cabinet source, the earlier compact-grid pickup put the elbow within 1 mm of an
+empty drive-x tray rail. The new lane passes actual small-gripper exchange,
+pickup/capture, placement and final clearance with preceding modules declared
+seated and their empty trays retained (36.31 s). The registered
+`cabinet-terminal-presentation` fixture isolates that placement; the extended
+continuous scene still needs qualification. The shared 1 mm margin is unchanged.
+
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in
 source joint coordinates before the same edge is played; a changed scene

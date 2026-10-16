@@ -21,6 +21,9 @@ class CabinetBackplateLayout {
   public function target(id:String):AssemblyFrame {index(id);return AssemblyFrames.compose(origin(),product.member(id).target);}
   public function presentation(id:String):AssemblyFrame {
     var slot=index(id);
+    // The narrow module's yawed small-gripper capture otherwise puts the
+    // elbow within 1 mm of the empty drive-x tray rail in the complete cell.
+    if (id=="terminals") return AssemblyFrames.translation(-300,500,CabinetPlacementCell.TABLE_Z+PartTray.SEAT_Z+CONTACT_GAP_MM);
     return AssemblyFrames.translation(-450+(slot%3)*150,150+Std.int(slot/3)*150,CabinetPlacementCell.TABLE_Z+PartTray.SEAT_Z+CONTACT_GAP_MM);
   }
   public function presenterOrigin(slot:Int,capacity:Int=12):AssemblyFrame {

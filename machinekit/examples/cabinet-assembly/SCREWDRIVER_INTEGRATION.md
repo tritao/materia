@@ -10,6 +10,14 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The new continuous development entry exposed inadequate terminal kit access:
+arm link 2 passed only 0.656 mm from an empty drive-x tray rail, below the 1 mm
+clearance. The terminal tray now has a separate (-300, 500) mm lane. Actual
+small-gripper exchange, pickup/capture and placement pass with preceding modules
+declared seated and their empty trays retained (36.31 s workspace-profile
+fixture). This fixes authored cell geometry without relaxing the margin; full
+continuous execution remains to qualify.
+
 The reference inspection/electrical/release process recipe now checks identified
 numerical outcomes: eight continuities, isolation, bus voltage and four device
 responses. Limits and durations are explicit illustrative concept inputs. The
