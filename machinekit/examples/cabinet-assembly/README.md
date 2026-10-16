@@ -139,6 +139,23 @@ controller fasteners, refuses the missing screw and leaves every later screw
 unattached. Its 98 s runtime still needs reduction before it becomes a normal
 workspace gate. It does not replace the continuous placement/fastening test.
 
+`CabinetRecipeExecution` binds the twelve jobs to the same validated product
+recipe in an explicit `planning` domain. Prepared fixture/supports and the
+seated controller are reference inputs; subsequent placement records use the
+executed pose residuals. A module's fastening operation completes only after
+both shared-runner results have the bound program, bounded cycle time, released
+socket and actual named attachment. Changed programs or rework generations
+refuse. Remaining closure jobs still need their planning policies before the
+whole recipe can complete.
+
+The shared `JointScrewdrivingMotion` adapter now accepts certified waypoint
+routes for screw air moves as well as direct edges. It checks the entire route
+before any prefix plays, preserves the selected endpoints and joint limits,
+and discards pending edges on stop. This fixes a first-screw air-path refusal
+found after the full backplate tool exchange. Its shared motion/stop regression
+passes in 0.23 s; recipe nominal/fault/domain/rework checks pass in 0.28 s.
+These checks do not yet establish continuous twelve-screw completion.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

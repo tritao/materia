@@ -10,6 +10,22 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Planning recipe integration now binds actual job programs, named supports,
+cycle budgets and rework generations. It records executed placement residuals
+and both released screw attachments before completing each module operation.
+The explicit `planning` report domain cannot substitute these receipts for
+simulation/physical clamp and withdrawal acquisitions. The existing acquired
+qualification tests and new shared-process-driven recipe tests pass together
+in 0.28 s. Prepared fixture/support/controller inputs remain declared boundaries.
+
+Shared `JointScrewdrivingMotion` now optionally plays a prequalified waypoint
+route; every edge qualifies before the first is executed. Cabinet screw air
+moves reuse RRT-Connect, while contact remains with the physical primitive.
+Shared motion/stop tests pass in 0.23 s. This is screwdriving-worktree-owned
+adapter code; no additional screwdriver runner or torque-angle model was added.
+The prior full-backplate run placed all six modules but refused the first screw's
+straight air chord at the backplate; the routed continuation is still unqualified.
+
 Initial local contact fixtures/screws now use the existing SimKit topology
 batch, avoiding repeated native-model compilation during setup. No engine work
 or runtime scene reset is involved. The prepared twelve-job missing-third-screw

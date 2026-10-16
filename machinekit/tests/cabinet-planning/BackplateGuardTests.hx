@@ -19,8 +19,28 @@ class BackplateGuardTests {
       } catch (error:Dynamic) failed=Std.string(error);
       check(failed!=null && failed.indexOf("not seated")>=0 && assembly.owner.cell.timeSeconds==clock,
         "An unseated module set must refuse before allocating its native contact owner");
+      var book=assembly.recipe.run;
+      check(book.mode=="planning" && book.completed().length==8 && !book.finished(),
+        "Only the explicit prepared fixture/support/controller inputs may start complete");
+      refuses(() -> book.complete("fasten-controller","planning",[{checkId:"controller-screw1-secured",passed:true},
+        {checkId:"controller-screw2-secured",passed:true}]));
+      var job=materia.project.SceneScrewInvocation.job(assets.scene.missions[0].steps[0].screw,assets.scene.missions[0].steps);
+      if (job==null) throw "Missing controller job";
+      refuses(() -> assembly.recipe.fastened({job:job,result:{fastening:job.fastening,
+        torqueNm:job.program.targetTorque,angle:1,outcome:robotkit.tool.ScrewdriverContract.OK},
+        startedAt:0,finishedAt:1,socketReleased:true},book.generation));
+      check(book.completed().length==8 && assembly.owner.cell.parent(job.screw)==null,
+        "An OK result without the actual screw attachment must leave recipe completion pending");
+      var target=job.program.targetTorque;job.program.targetTorque+=0.01;
+      refuses(() -> assembly.recipe.requireJob(job,book.generation));
+      job.program.targetTorque=target;
+      assembly.recipe.requireJob(job,book.generation);
+      book.invalidate("place-controller");
+      refuses(() -> assembly.recipe.requireReady("fasten-controller"));
+      check(book.generation==1 && book.completed().indexOf("supports-power")>=0,
+        "Rework must revoke affected precedence while preserving unrelated prepared inputs");
       assembly.dispose();
-      Sys.println("Backplate guards: unseated fastening, incompatible tool and unclosed capture refused without movement.");
+      Sys.println("Backplate guards: unseated fastening, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");
     } catch (error:Dynamic) {assembly.dispose();throw error;}
   }
 }

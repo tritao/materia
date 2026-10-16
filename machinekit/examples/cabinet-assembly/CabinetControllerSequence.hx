@@ -8,6 +8,11 @@ import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.assembly.AssemblyFrames;
 import robotkit.spatial.Transform3;
 
+typedef CabinetCompletedFastening = {
+  job:SceneScrew,result:processkit.screwdriving.ScrewdrivingRunner.TighteningResult,
+  startedAt:Float,finishedAt:Float,socketReleased:Bool
+};
+
 private class CabinetControllerMotion implements ScrewdrivingMotion {
   final air:ScrewdrivingMotion;
   final contact:ScrewdrivingMotion;
@@ -57,8 +62,9 @@ class CabinetControllerSequence {
   final exchange:Null<CabinetToolExchange>;
   final process:ProcessScrewdriverHandoff;
   final runner:ScrewdrivingRunner;
-  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,?exchange:CabinetToolExchange) {
-    this.scene=scene;this.exchange=exchange;
+  final onCompleted:Null<CabinetCompletedFastening->Void>;
+  public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,?exchange:CabinetToolExchange,?onCompleted:CabinetCompletedFastening->Void) {
+    this.scene=scene;this.exchange=exchange;this.onCompleted=onCompleted;
     if (exchange!=null && (exchange.assets.scene!=scene || exchange.active!="driver"))
       throw "Controller continuation needs this scene and its picked driver";
     requireSeated(scene,exchange);
@@ -99,6 +105,7 @@ class CabinetControllerSequence {
       var selected=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
       if (selected==null) throw "Controller sequence needs its actual screw jobs";
       job=selected;
+      var startedAt=planner.timeSeconds;
       try contact.configure(job) catch (error:Dynamic)
         throw 'Configure ${job.screw} at ${planner.timeSeconds} planning / ${contact.h.simulation.simulationTime()} native seconds: $error';
       var plan=ScrewScenePlan.plan(job,contact.metric(planner.state.worldPose(job.presenter)),contact.metric(planner.state.worldPose(job.frame)));
@@ -129,6 +136,8 @@ class CabinetControllerSequence {
       if (!runner.completed() || !attached || runner.tighteningResult==null)
         throw 'Controller screw ${job.screw} failed: ${runner.failure()}';
       results.push(cast runner.tighteningResult);
+      if (onCompleted!=null) onCompleted({job:job,result:cast runner.tighteningResult,startedAt:startedAt,
+        finishedAt:planner.timeSeconds,socketReleased:!process.reading().vacuum && contact.driver.carried()==null});
       Sys.println('Fastened ${job.screw} at ${planner.timeSeconds} planning seconds.');Sys.stdout().flush();
     }
     contact.resumeAfterProcess();contact.armOwnsAxialMotion=true;contact.step();planner.wait(CabinetDriverContact.DT);

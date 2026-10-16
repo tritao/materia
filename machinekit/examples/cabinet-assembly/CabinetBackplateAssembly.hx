@@ -9,6 +9,7 @@ import robotkit.spatial.Vec3;
 class CabinetBackplateAssembly {
   public final owner:CabinetToolExchange;
   public final layout:CabinetBackplateLayout;
+  public final recipe:CabinetRecipeExecution;
   public var fastening(default,null):Null<CabinetControllerSequence>;
   public final placed:Array<String> = ["controller"];
   public function new(assets:CabinetExchangeAssets) {
@@ -25,12 +26,14 @@ class CabinetBackplateAssembly {
         owner.cell.attach('work/$id-support$i',plate,owner.metricConnector('work/$id-support$i',"mount"),
           owner.metricConnector(plate,'$id-support$i'),0.0005,0.02);
       owner.cell.attach("work/controller",plate,owner.metricConnector("work/controller","mount"),owner.metricConnector(plate,"controller"),0.0005,0.02);
+      recipe=new CabinetRecipeExecution(layout.product,owner);
     } catch (error:Dynamic) {owner.dispose();throw error;}
   }
   static function raised(pose:Transform3,distance:Float):Transform3
     return new Transform3(pose.translation.add(new Vec3(0,0,distance)),pose.rotation);
   public function place(id:String):Void {
     if (placed.indexOf(id)>=0) throw "Module placement cannot be repeated without rework";
+    recipe.requireReady('place-$id');
     var chosen=layout.grip(id);
     if (owner.active!=chosen.tool) throw "Module placement requires its actual compatible mounted gripper";
     owner.planner.withCollisionChecks(() -> {
@@ -50,7 +53,7 @@ class CabinetBackplateAssembly {
       owner.moveTool(raised(drop,0.08));owner.moveTool(drop);
       owner.seatModule(module,"work/backplate",owner.metricConnector(module,"mount"),owner.metricConnector("work/backplate",id));
       owner.gripWidth(null,module);owner.moveTool(raised(drop,0.08));owner.clearGripContact();
-      owner.requireSeatedModule(module);placed.push(id);
+      owner.requireSeatedModule(module);recipe.placed(id);placed.push(id);
       Sys.println('Placed $id at ${owner.cell.timeSeconds} planning seconds.');Sys.stdout().flush();
       return true;
     });
@@ -61,7 +64,17 @@ class CabinetBackplateAssembly {
     owner.select("terminals");place("terminals");
     for (id in layout.product.modules) owner.requireSeatedModule("work/"+id);
     owner.select("driver");owner.approachFastening();
-    fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner);
+    for (id in layout.product.modules) recipe.requireReady('fasten-$id');
+    var generation=recipe.run.generation;
+    for (step in owner.assets.scene.missions[0].steps) {
+      var job=materia.project.SceneScrewInvocation.job(step.screw,owner.assets.scene.missions[0].steps);
+      if (job==null) throw "Missing planned fastening";
+      recipe.requireJob(job,generation);
+    }
+    fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner,completed -> {
+      if (fastening==null || !fastening.contact.attached(completed.job)) throw "Recipe needs the native retained attachment";
+      recipe.fastened(completed,generation);
+    });
     fastening.run();
   }
   public function dispose():Void {if (fastening!=null) fastening.dispose();owner.dispose();}

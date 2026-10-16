@@ -13,7 +13,9 @@ class BackplateAssemblyTests {
       if (sequence==null) throw "Backplate lost its fastening continuation";
       check(assembly.placed.length==6 && sequence.results.length==12,
         "All modules and every actual fastening must complete continuously");
+      check(assembly.recipe.run.mode=="planning" && !assembly.recipe.run.finished(),"Backplate completion must remain an explicit partial planning recipe");
       for (id in assembly.layout.product.modules) {
+        check(assembly.recipe.run.completed().indexOf('fasten-$id')>=0,"Actual shared results must complete each module's recipe operation");
         assembly.owner.requireSeatedModule("work/"+id);
         check(assembly.owner.cell.parent("work/"+id)=="work/backplate","Each module must remain attached to its actual backplate owner");
       }
