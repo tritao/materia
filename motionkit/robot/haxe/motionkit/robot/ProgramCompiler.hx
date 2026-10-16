@@ -899,6 +899,7 @@ class ProgramCompiler {
     if (planner == null) throw 'Motion program op $index asks for a planned move, but the compiler has no motion planner';
     if (motorSpace != null) throw 'Motion program op $index: planned moves in motor space are not supported';
     var plan = planner.plan(from, to);
+    profileJointRoute(index, plan);
     var path = plan.waypoints;
     if (path == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
     var timing = new JointPathTiming([for (joint in 0...velocity.length)
@@ -949,6 +950,7 @@ class ProgramCompiler {
           jerk[joint] = Math.min(jerk[joint], j[joint]);
         }
         var plan = planner.plan(at, goal);
+        profileJointRoute(index, plan);
         var waypoints = plan.waypoints;
         if (waypoints == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
         for (waypoint in 1...waypoints.length) path.push(waypoints[waypoint]);
@@ -957,7 +959,21 @@ class ProgramCompiler {
     }
     var timing = new JointPathTiming([for (joint in 0...velocity.length)
       {velocity: velocity[joint], acceleration: acceleration[joint], jerk: jerk[joint]}]);
-    return new PendingMotion(first, start, at, timing.blended(path, space), [], null, null);
+    var began = Sys.time();
+    var trajectory = timing.blended(path, space);
+    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1")
+      Sys.println("JOINT_MOTION_FLY_BY " + haxe.Json.stringify({op:first, lastOp:last,
+        waypoints:path.length, seconds:Sys.time()-began, durationSeconds:trajectory.durationSeconds()}));
+    return new PendingMotion(first, start, at, trajectory, [], null, null);
+  }
+
+  /** Opt-in route diagnostics use the same profiling switch as Cartesian compilation. */
+  function profileJointRoute(index:Int, plan:motionkit.planner.MotionPlan):Void {
+    if (Sys.getEnv("PROCESS_PATH_PROFILE") != "1") return;
+    Sys.println("JOINT_MOTION_ROUTE " + haxe.Json.stringify({op:index, found:plan.found(),
+      failure:plan.failure, iterations:plan.iterations, nodes:plan.nodes, edges:plan.edgeChecks,
+      collisionSeconds:plan.checkSeconds, seconds:plan.totalSeconds,
+      waypoints:plan.waypoints == null ? 0 : plan.waypoints.length}));
   }
 
   function hasClearanceEvents(op:Int):Bool {

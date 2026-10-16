@@ -3819,3 +3819,12 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   cycle/batch performance remain unverified. Evidence is under `build/sm14-evidence/`, including
   `patch-checks.log`, `timeline-p2-inflated.log`, `timeline-p2-compact.log` and the physics-detail
   probes; those generated artifacts are ignored by Git.
+- SM14 route timing diagnostics (2026-10-16): `PROCESS_PATH_PROFILE=1` now reports joint
+  route-search iterations, nodes, edge checks, collision-check time and total time, separately
+  from fly-by timing/certification and its resulting physical trajectory duration. This uses
+  the existing Cartesian compiler profiling switch and does not change planning decisions.
+  The planner suite passes all 310 assertions with profiling enabled, including narrow passages,
+  interior-collision refusal, deterministic routes, timed validation and fly-by clearance.
+  The compact P2 replay completed its first transfer initialization after a 151.89 s wall-time
+  wait and reached 15.01 simulated seconds without a mission failure. Full stage attribution
+  and the complete cycle are still pending; this is not real-time acceptance.
