@@ -4353,7 +4353,19 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   the pre-existing per-branch checker, independently of the draft batched-world traversal
   refactor (`opening-isolated-tests.log`, exit 0). Released joint samples are retained
   separately for winding-limit checks; ordinary closing samples keep their existing
-  length and meaning. P2 regeneration with the new guard is active. P4 generation
+  length and meaning. P2 regeneration with the new guard terminates with NoSequence:
+  the old colliding grip is no longer admitted, and no replacement is yet checked.
+  A diagnostic search retains the robot-specific witnesses omitted by the bounded
+  public failure list; identify a feasible grip/setup or a certified opening retreat
+  without weakening the collision margins. Evidence: `p2-opening-generator-run.json`,
+  `scene-p2-opening-guard.log`, `p2-opening-search-run.json`. P4 generation
   finished successfully and its saved artifact is now in physical replay; opening
   checks and full-cycle results remain pending. The maintained opening regression is
   wired into the draft MachineKit suite and will land with its multi-bend fixture foundation.
+
+- SM14 current execution (2026-10-16): committed fixed-root release preflight as
+  `a098eaf8f` and sampled return-travel guard as `1291fd536`. Native release/follow,
+  batched guard and isolated per-branch guard checks all terminate with exit 0. P4
+  physical replay and final moved-patch P1 regression are active, with immutable
+  runtimes; neither is accepted until its verifier finishes. P2 remains a planning
+  failure under the stronger opening policy, with a separate witness diagnostic active.
