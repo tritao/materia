@@ -4512,3 +4512,26 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   for the upper clamp. No tooling default or collision margin was changed. Evidence:
   `p4-stroke-checks-tests.log`, `raised-die-110-tests.log`,
   `raised-die-115-tests.log`, `raised-die-125-tests.log`.
+
+- SM14 normal desktop preview baseline (2026-10-16): diagnostic captures now report
+  actual rendered callbacks, simulation progress, elapsed wall time, playback ratio,
+  per-window frame frequency and maximum callback gap independently. The first callback
+  establishes the baseline rather than counting an extra interval. Instrumentation is
+  enabled only by the existing desktop capture option; it does not change physics or
+  ordinary preview pacing. A fresh compiler-only desktop build and three actual rendered
+  P1 captures complete successfully, including a final build/run of the counter correction.
+  A 30 s background-playback probe advances 11.03 simulated seconds (0.3676x), with about
+  seven seconds stopped at the first transfer; pause completes in 48.3 ms in that run.
+  The 30 s desktop capture reports 10.74 simulated seconds over its last 29.00 s sample
+  (0.3704x). Median render duration is 10.99 ms (p95 19.35 ms), but median frame-start gap
+  is 2.000 s. A focused-window repeat retains a 1.984 s median gap, so simply activating
+  the window does not resolve delivery. The existing frame-request integration test from
+  the actual vendored NativeKit also fails against the installed app library, before any
+  cell/robot model is loaded. An instrumented copy of the equivalent test fails waiting
+  for its first callback. Investigate native GTK frame delivery independently of route
+  preparation and physics throughput; this evidence does not yet identify the root cause.
+  Concurrent heavy jobs make these diagnostic baselines rather than controlled-load
+  acceptance. Full-cycle 1x, 30 FPS and operator response p95 remain unverified.
+  Evidence: `preview-p1-pacing-tests.log`, `preview-p1-desktop-capture/`,
+  `preview-p1-visible-capture/`, `preview-p1-trace-final-capture/`,
+  `gtk-vendor-request-frame-current-tests.log`, `preview-p1-baseline-verification.json`.

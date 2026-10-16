@@ -312,7 +312,13 @@ class Main {
     // `--frame=ID` frames the camera on that scene object once the project is open, leaving nothing selected.
     var frameId:Null<String> = null;
     for (arg in args) if (arg.indexOf("--frame=") == 0) frameId = arg.substr(8);
-    host.onFrameRendered = function() { if (activeEditor != null) activeEditor.projectFrameRendered(); };
+    var previewTrace = diagnostics.captureDirectory == null ? null : new PreviewPerformanceTrace();
+    host.onFrameRendered = function() {
+      if (activeEditor != null) {
+        activeEditor.projectFrameRendered();
+        if (previewTrace != null) previewTrace.rendered(activeEditor.simulation);
+      }
+    };
     host.captureReady = function() {
       var ready = activeEditor == null || !activeEditor.openingProject();
       if (ready && playOnOpen && activeEditor != null) {
