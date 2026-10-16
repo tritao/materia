@@ -73,11 +73,31 @@ that reports misses instead of passing silently.
 **RP5. Acceptance.** P1 bending cell, then P2, P3 and P4 once sheet metal SM14f lands, then the
 continuous P2→P3→P4 batch (SM14g), then the tending and welding cells, each meeting the contract.
 
+## Desktop trace report
+
+`app/tools/preview-performance-report.py` summarizes the existing `PREVIEW_DESKTOP` output
+from the normal desktop capture path (`--simulate --capture-dir=PATH`). It keeps pause/reset
+segments separate and reports simulation speed, rendering rate and maximum frame gap. Supply
+the tested scene, build, backend, display state and concurrent load; use `unknown` for facts
+missing from historical captures.
+
+```sh
+python3 app/tools/preview-performance-report.py capture.log \
+  --scene bending-P1 --build REVISION-debug --backend MuJoCo \
+  --display-state awake --load idle --output report.json
+python3 -m unittest discover -s app/tools -p test_preview_performance_report.py
+```
+
+The report always leaves acceptance unverified: this trace does not measure UI input latency,
+preparation duration, engineering equivalence or full uninterrupted mission completion. A
+`stopped` sample can mean Pause and is not a completion certificate. Headless phase benchmarks
+and the complete desktop harness remain RP0 work.
+
 ## Progress
 
 | Step | Status |
 |---|---|
-| RP0 | partial: frame-callback and pacing instrumentation exist in the SM14 work; no checked-in benchmark |
+| RP0 | partial: frame-callback instrumentation and checked-in desktop trace report (six regression tests); full-cycle, input-latency and headless phase harnesses open |
 | RP1 | open: 0.28× in forming on the P1 cell |
 | RP2 | partial: route search reports progress and prepared previews install in the background; validity-keyed route reuse is not done |
 | RP3 | open |
