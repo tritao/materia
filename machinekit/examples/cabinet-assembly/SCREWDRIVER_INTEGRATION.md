@@ -468,3 +468,21 @@ fastening. The comparison preserves all geometric and acceptance limits.
 Evidence for scene validation, component checks, staging, the passing legacy
 sequence and these diagnostic runs is archived with SHA-256 hashes under
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/physical-scene-staging-20261016`.
+
+### NoSlip-zero full-cell refusal
+
+The explicit NoSlip 0 comparison reached physical head seating and then
+correctly refused at 34.132 simulated seconds: `Fastening clamp limit exceeded`
+against the unchanged 200 N reference ceiling. The clamped controller and thread
+anchor are distinct native bodies. Later braking frames measure approximately
+41–55 N head-seat clamp; these frames are not the overload peak. This establishes
+actual contact measurement, not accepted fastening. The archived failing scene
+hash matches its exact scene artifact.
+
+The evaluation initially retained only later periodic observations after a
+refusal. The driver now preserves the first rejecting acquisition through braking and
+settling, with detached snapshots, so the seating transient can be diagnosed
+without guessing its peak from later frames. Both-hand component controls pass
+checks that later settling and caller mutation cannot overwrite this evidence;
+accepted cases have no rejecting acquisition. No acceptance limits have been
+relaxed.

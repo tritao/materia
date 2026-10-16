@@ -106,6 +106,7 @@ class CabinetScrewdrivingTests {
             var reading=driver.reading(),pose=simulation.simulation.objectPose(original);
             trace.push({timeSeconds:clock.simulationTime(),phase:phase,reading:reading,pose:pose,
               physical:fullPhysical ? driver.physicalObservation() : null,failure:fullPhysical ? driver.physicalFailure() : null,
+              rejectingAcquisition:fullPhysical ? driver.physicalFailureAcquisition() : null,
               seatOffsetM:fullPhysical ? seatOffset(mission,job) : null});
             Sys.println('Controller screw $phase at ${clock.simulationTime()} s: ${Json.stringify(reading)}');
             Sys.stdout().flush();nextTrace=clock.simulationTime()+5;

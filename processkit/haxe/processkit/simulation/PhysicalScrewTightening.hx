@@ -52,6 +52,7 @@ class PhysicalScrewTightening {
   public var reading(default,null):ScrewdriverReading = ScrewdriverSensor.idle();
   public var latest(default,null):Null<FasteningObservation>;
   var latestAcquisition:Null<FasteningAcquisition>;
+  var rejectedAcquisition:Null<FasteningAcquisition>;
   public var requestedSpeed(default,null):Float = 0;
   public var unpower(default,null):Bool = false;
   public var phase(get,never):FasteningPhase;
@@ -101,6 +102,7 @@ class PhysicalScrewTightening {
    */
   public function observe(frame:SimFrame,sequence:String,torqueNm:Float,zeroApplied:Bool,
       receipt:Float,start:Bool,vacuum:Bool,strokeMm:Float):Void {
+    var alreadyFailed=phase==Failed;
     var time=frame.simulationTime(),dt=time-previousTime;
     if (dt <= 0 || dt>settings.policy.maximumSampleAgeSeconds)
       throw "Physical screw measurements need fresh, continuous physics captures";
@@ -157,6 +159,8 @@ class PhysicalScrewTightening {
         evidence.observe(acquired);
       }
     }
+    if (!alreadyFailed && phase==Failed && rejectedAcquisition==null)
+      rejectedAcquisition=FasteningEvidence.copy(acquired);
     switch phase {
       case Rundown: if (start) requestedSpeed=program.settings.runDownSpeed;
       case Tightening: if (start) requestedSpeed=program.settings.finalSpeed;
@@ -173,6 +177,12 @@ class PhysicalScrewTightening {
    */
   public function acquisition():Null<FasteningAcquisition> {
     var current=latestAcquisition;return current==null ? null : FasteningEvidence.copy(current);
+  }
+  /** First acquisition that caused an observation-based refusal. Subsequent
+   * braking/settling measurements must not overwrite the rejecting evidence.
+   */
+  public function failureAcquisition():Null<FasteningAcquisition> {
+    var rejected=rejectedAcquisition;return rejected==null ? null : FasteningEvidence.copy(rejected);
   }
   public function startBinding():Null<ScrewStartObservation> {
     var current=startObservation;return current==null ? null : ScrewStartBinding.copy(current);

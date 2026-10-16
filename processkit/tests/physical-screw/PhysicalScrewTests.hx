@@ -127,11 +127,19 @@ class PhysicalScrewTests {
           (driver.physicalFailure()=="Fastening clamp lost after drive stop" ||
            driver.physicalFailure()=="Fastening unexpected reversal"),
           "Unloading/reversal after unpowering cannot report successful physical tightening");
+        var rejected=driver.physicalFailureAcquisition();
+        if (rejected==null) throw "A physical observation refusal must preserve its rejecting acquisition";
+        var rejectedSequence=rejected.sequence,rejectedAngle=rejected.observation.angleRad;
+        rejected.observation.angleRad=999;
         for (_ in 0...2000) step();
+        var preserved=driver.physicalFailureAcquisition();
+        check(preserved!=null && preserved.sequence==rejectedSequence && preserved.observation.angleRad==rejectedAngle,
+          "Failure evidence must remain detached and preserve the first refusal through later braking/settling");
         var unloaded=driver.physicalObservation();
         check(unloaded!=null && unloaded.clampForceN<policy.minimumClampN && unloaded.driveStopped,
           "The stopped control joint must lose its required preload with zero applied drive");
       } else {
+        check(driver.physicalFailureAcquisition()==null,"Accepted physics must not invent a rejecting acquisition");
         check(reading.result==ScrewdriverContract.OK && observation!=null && observation.clampForceN>30 && observation.driveStopped,
           "Shared driver success needs measured torque, rest, retained clamp and applied-zero acknowledgement");
         var elasticLoad=1e7*Math.abs(policy.pitchM*observation.angleRad/(2*Math.PI)-observation.advanceM);
@@ -169,6 +177,7 @@ class PhysicalScrewTests {
         exclusions:["complete cabinet","presenter/search","supplier calibration","physical tool collision geometry","hardware"],
         connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,nominalPolicy:policy,policy:resolvedPolicy,startBinding:startBinding,spindleVelocityDampingNmPerRadps:0.03,
         acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),
+        rejectingAcquisition:driver.physicalFailureAcquisition(),
         resultObservation:observation,finalObservation:finalObservation,carrierPositionM:runtime.snapshot().q.get(0)};
       sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");
       reports.push({caseName:name,outcome:Reflect.field(result,"outcome"),acquisitions:driver.physicalEvidence("reference-screw").length});

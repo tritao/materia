@@ -761,6 +761,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return physicalCycle==null ? null : physicalCycle.startBinding();
   public function physicalAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
     return physicalCycle==null ? null : physicalCycle.acquisition();
+  public function physicalFailureAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
+    return physicalCycle==null ? null : physicalCycle.failureAcquisition();
   public function physicalObservation():Null<robotkit.manipulation.FasteningObservation>
     return physicalCycle == null ? null : physicalCycle.latest;
   public function physicalFailure():Null<String> return physicalCycle == null ? null : physicalCycle.failure;
