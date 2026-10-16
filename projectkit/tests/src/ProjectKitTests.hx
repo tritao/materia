@@ -1387,6 +1387,7 @@ class ProjectKitTests {
   static function main():Void {
     assertions += DrawingProjectionTests.run();
     SceneScrewTests.run();
+    SceneSimulationTests.run(sceneData());
     SceneScrewFeederTests.run();
     SceneBlowFeedTests.run();
     near(LengthUnit.metresPerUnit("mm"), 0.001, "millimetres");

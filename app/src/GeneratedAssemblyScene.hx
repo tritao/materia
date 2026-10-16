@@ -8,6 +8,7 @@ import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
 
 typedef GeneratedAssemblyScene = {
   @:optional var projectJob:String;
+  @:optional var simulationProfile:materia.project.SceneSimulationProfile.SimulationProfile;
   var objects:Array<SceneObjectData>;
   var geometryBySnapshot:Map<String, GeometryData>;
   var assemblyDefinition:Null<AssemblyDefinition>;

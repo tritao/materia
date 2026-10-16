@@ -106,6 +106,10 @@ class ProjectDocumentSession {
   public var robotTools(default, null):Array<SceneArtifactRobotTool> = [];
   /** The sensors on the project's robot, simulated where their parts mount them. */
   public var robotSensors(default, null):Array<SceneArtifactRobotSensor> = [];
+  var authoredSimulationProfile:Null<materia.project.SceneSimulationProfile.SimulationProfile> = null;
+  public var simulationProfile(get,never):Null<materia.project.SceneSimulationProfile.SimulationProfile>;
+  function get_simulationProfile():Null<materia.project.SceneSimulationProfile.SimulationProfile>
+    return authoredSimulationProfile==null ? null : materia.project.SceneSimulationProfile.copy(authoredSimulationProfile);
   public var machineMotion(default, null):Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
   public var controllers(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
   public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
@@ -270,7 +274,7 @@ class ProjectDocumentSession {
       generated.physical, generated.recipeDocument, generated.robotMotions,
       generated.faceDescriptorsByDefinition, generated.cncJob, generated.mobileBase, generated.missions, generated.robotTools,
       generated.robotSensors, generated.machineMotion, generated.assemblyModel, generated.controllers, generated.signals,
-      generated.printJob);
+      generated.printJob,generated.simulationProfile);
     projectJob = generated.projectJob;
   }
 
@@ -286,9 +290,11 @@ class ProjectDocumentSession {
       ?model:cadkit.modeling.CompiledAssembly,
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
+      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+      ?profile:materia.project.SceneSimulationProfile.SimulationProfile):Void {
     if (data == null || data.length == 0)
       throw "Generated project preview contains no scene objects";
+    var nextProfile=profile==null ? null : materia.project.SceneSimulationProfile.copy(profile);
     var reference = manifestPath == null ? null : FileSystem.fullPath(manifestPath);
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
@@ -327,6 +333,7 @@ class ProjectDocumentSession {
     robotTools = tools == null ? [] : tools.copy();
     robotSensors = sensors == null ? [] : sensors.copy();
     machineMotion = machine;
+    authoredSimulationProfile = nextProfile;
     controllers = cellControllers == null ? [] : cellControllers.copy();
     signals = cellSignals == null ? [] : cellSignals.copy();
     printJob = print;
@@ -356,6 +363,7 @@ class ProjectDocumentSession {
       else
         generated.recipeDocument = reconciled.text;
     }
+    var nextProfile=generated.simulationProfile==null ? null : materia.project.SceneSimulationProfile.copy(generated.simulationProfile);
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
     var generatedDefinition = generated.assemblyDefinition;
     var overlaid = overlayDefinition(generatedDefinition, ProjectAssemblyMates.decode(project.assemblyMates),
@@ -419,6 +427,7 @@ class ProjectDocumentSession {
     robotTools = generated.robotTools == null ? [] : generated.robotTools.copy();
     robotSensors = generated.robotSensors == null ? [] : generated.robotSensors.copy();
     machineMotion = generated.machineMotion;
+    authoredSimulationProfile = nextProfile;
     controllers = generated.controllers == null ? [] : generated.controllers.copy();
     signals = generated.signals == null ? [] : generated.signals.copy();
     printJob = generated.printJob;
@@ -1045,6 +1054,7 @@ class ProjectDocumentSession {
     robotTools = [];
     robotSensors = [];
     machineMotion = null;
+    authoredSimulationProfile = null;
     controllers = [];
     signals = [];
     printJob = null;

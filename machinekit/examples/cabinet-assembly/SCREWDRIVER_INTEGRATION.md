@@ -780,3 +780,39 @@ applied zero drive. Neither that braking sample nor its reduced 52.54 N clamp
 establishes drive-stop or installation acceptance. No withdrawal evidence was
 accepted and no success report was written. Exact outputs extend the existing
 `continuous-cabinet-withdrawal-20261016` evidence archive.
+
+
+## Portable numerical profile
+
+Scene v45 adds `project.simulation`, with an explicit backend, control timestep,
+physics-substep floor and optional supported solver settings. Solver-memory
+bytes use a canonical positive signed-64-bit decimal string. Decode and encode
+both validate authored settings; unknown options, fractional iteration counts,
+nonfinite values, unsupported backend combinations and invalid memory strings
+refuse the scene. This is a numerical input profile, not a qualification result.
+
+The generated physical reference now saves its existing 2 ms/eight-substep-floor,
+NoSlip-eight/1e-12, 128 MiB and applied-contact-window inputs. The application
+loads and detaches the profile through project materialization and document
+installation. Portable export preserves it alongside manifest-owned dynamic
+parts. Runtime backend selection must match; explicit timestep and individual
+solver overrides remain available for diagnostics. Unprofiled projects retain
+their defaults instead of inheriting another project's timestep.
+
+Background preparation now retains constructor solver overrides as well as the
+saved profile. Installation publishes its actual timestep while preserving
+pending caller edits. The application test measures actual native contact
+intervals and distinguishes a requested substep floor from mechanical adaptive
+substeps: the reference fixture raises a floor of three to four. These checks
+cover numerical configuration, not successful physical cabinet fastening. Frozen
+NoSlip-one execution remains on its original v44 bytecode and scene.
+
+Validation passes for the ProjectKit saved-profile boundaries and its existing
+385 assertions, the cabinet CAD/BOM/scene suite, and the native application
+profile test. The latter measures 1 ms/eight substeps, 1 ms/four actual substeps
+for a floor of three (foreground and background), and a 2 ms explicit override.
+It verifies detached settings, mismatch refusal, pending edits after background
+installation, unprofiled default restoration, and actual physical source-project
+export preserving both dynamic participants and the saved reference profile.
+The updated physical cabinet test compiles (2,550 sources); full fastening on the
+new v45 artifact has not been qualified or substituted for frozen trials.

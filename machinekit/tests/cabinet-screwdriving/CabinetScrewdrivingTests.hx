@@ -57,6 +57,13 @@ class CabinetScrewdrivingTests {
       check(decodedJob!=null && decodedJob.physicalTightening!=null && decodedEngagement!=null &&
       decodedEngagement.mode==materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening,
       "Saved scene must preserve the explicit full physical mode and joint qualification");
+      var savedProject=decoded.project;
+      if (savedProject==null || savedProject.simulation==null) throw "Saved physical cell lost its numerical profile";
+      var savedProfile=savedProject.simulation;
+      check(savedProfile.backend=="mujoco" && savedProfile.timestepSeconds==0.002 && savedProfile.physicsSubsteps==8 &&
+        savedProfile.noSlipIterations==8 && savedProfile.noSlipTolerance==1e-12 &&
+        savedProfile.solverMemoryBytes=="134217728" && savedProfile.contactWindows==true,
+        "Saved physical cell must preserve its explicit reference physics; trial overrides remain separate");
     }
     File.saveContent(path+".artifacts/job.json",Json.stringify(job,null,"\t")+"\n");
     var generated=new ProjectArtifactLoader().load(bytes);

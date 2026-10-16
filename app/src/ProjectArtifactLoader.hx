@@ -133,6 +133,7 @@ class ProjectArtifactLoader {
     }
 
     return {objects: records, projectJob: project == null ? null : project.job, robotMotions: motions,
+      simulationProfile:project==null ? null : project.simulation,
       geometryBySnapshot: geometryBySnapshot,
       assemblyDefinition: artifact.assemblyDefinition,
       assemblyState: runtimeState == null ? null : runtimeState.record(),

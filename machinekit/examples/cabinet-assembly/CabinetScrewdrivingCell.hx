@@ -115,7 +115,9 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     ScrewdrivingScene.stage(scene,[{body:job.screw,template:"presenter/screw",like:job.screw}]);
     if (fullPhysical) {
       machinekit.assembly.AssemblyStaging.freeAtCurrentPose(scene,[job.clamped]);
-      scene.project={dynamicParts:[job.screw,job.clamped],motions:[]};
+      scene.project={dynamicParts:[job.screw,job.clamped],motions:[],simulation:{backend:"mujoco",timestepSeconds:0.002,
+        physicsSubsteps:8,integrator:"default",noSlipIterations:8,noSlipTolerance:1e-12,
+        solverMemoryBytes:"134217728",contactWindows:true}};
     }
     scene.missions=[{controllerId:"robotController",steps:[{kind:"screw",screw:materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}],
       screwEngagement:{mode:fullPhysical ? materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalTightening :

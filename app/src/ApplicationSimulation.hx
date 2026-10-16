@@ -127,6 +127,8 @@ class ApplicationSimulation {
   var participantRevision:Int = 0;
   var appliedParticipantRevision:Int = -1;
   final solver:Null<nativekit.sim.SimWorldOptions>;
+  var requestedTimestep:Float=0.01;
+  var timestepOverridden:Bool=false;
 
   public function new(world:RobotWorld,?backend:Int=DETERMINISTIC,?solver:nativekit.sim.SimWorldOptions) {
     if (solver != null && solver.physicsSubsteps != null && solver.physicsSubsteps <= 0)
@@ -149,12 +151,13 @@ class ApplicationSimulation {
   public function userBackendName():String return backend==MUJOCO?"MuJoCo":"Test backend";
   public function setTimestep(value:Float):Bool {
     if(!Math.isFinite(value)||value<=0)throw "Simulation timestep must be finite and positive";
+    requestedTimestep=value;timestepOverridden=true;
     if(timestep==value)return false;timestep=value;return true;
   }
 
   public function pending(configuration:SensorConfiguration, scene:EditorScene):Bool
     return appliedDocumentRevision != configuration.revision() ||
-      appliedEnvironmentRevision != scene.environmentRevision||appliedBackend!=backend||appliedTimestep!=timestep||
+      appliedEnvironmentRevision != scene.environmentRevision||appliedBackend!=backend||appliedTimestep!=(timestepOverridden ? requestedTimestep : timestep)||
       appliedParticipantRevision != participantRevision;
 
   /** Adds a participant to every session built from the next rebuild on. */
@@ -197,6 +200,8 @@ class ApplicationSimulation {
   /** Builds the complete candidate before changing any live world adapter. */
   public function rebuild(configuration:SensorConfiguration, scene:EditorScene,
       ?session:ProjectDocumentSession, publishVisuals:Bool = true, ?control:ProjectLoadControl):Bool {
+    var solver=this.solver;
+    var timestep=requestedTimestep;
     var candidateSpace:Null<SimulationSpace> = null;
     var environmentTopologyOpen = false;
     var candidate:Null<Simulation> = null;
@@ -230,6 +235,11 @@ class ApplicationSimulation {
     var heldBoxes:Array<MissionPlayer.FloorObstacle> = [];
     try {
       if (control != null) { control.throwIfCancelled(); control.phase("Building controllers"); }
+      var profile=session==null ? null : session.simulationProfile;
+      if (profile!=null) {
+        solver=SimulationProfileSettings.options(profile,backend,solver);
+        if (!timestepOverridden) timestep=profile.timestepSeconds;
+      }
       var models = configuration.robotModels();
       var hasWorkers = false;
       for (record in scene.records()) if (record.type == "human-worker") { hasWorkers = true; break; }
@@ -673,6 +683,7 @@ class ApplicationSimulation {
       appliedEnvironmentRevision = scene.environmentRevision;
       appliedBackend=backend;
       appliedTimestep=timestep;
+      this.timestep=timestep;
       appliedParticipantRevision = participantRevision;
       error = null;
       collisionWarnings = candidateWarnings;
@@ -705,8 +716,10 @@ class ApplicationSimulation {
 
   /** Prepare in a separate world, preserving the live simulation until installation. */
   public function preparationTarget():ApplicationSimulation {
-    var target = new ApplicationSimulation(new RobotWorld(), backend);
-    target.setTimestep(timestep);
+    var target = new ApplicationSimulation(new RobotWorld(), backend,solver);
+    target.requestedTimestep=requestedTimestep;
+    target.timestepOverridden=timestepOverridden;
+    target.timestep=timestep;
     target.appliedRevision = appliedRevision;
     target.preparationOnly = true;
     target.virtualWelder = virtualWelder;
@@ -766,6 +779,7 @@ class ApplicationSimulation {
     appliedEnvironmentRevision = prepared.appliedEnvironmentRevision;
     appliedBackend = prepared.appliedBackend;
     appliedTimestep = prepared.appliedTimestep;
+    timestep = prepared.timestep;
     appliedParticipantRevision = participantRevision;
     collisionWarnings = prepared.collisionWarnings;
     virtualDevicePrepared = false;

@@ -112,6 +112,7 @@ typedef SceneArtifactCellSignal = {
 
 typedef SceneArtifactProject = {
   @:optional var job:String;
+  @:optional var simulation:materia.project.SceneSimulationProfile.SimulationProfile;
   var dynamicParts:Array<String>;
   var motions:Array<SceneArtifactProjectMotion>;
 }
@@ -883,8 +884,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v44 adds explicit per-joint physical tightening profiles and mission mode. */
-	public static inline var VERSION:Int = 44;
+	/** v45 preserves explicit project simulation profiles; older readers must not silently ignore them. */
+	public static inline var VERSION:Int = 45;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1084,7 +1085,9 @@ class SceneArtifact {
       }
       tracks.push({joint: joint, loop: loop, keys: keys});
     }
-    return {job: job, dynamicParts: dynamicParts, motions: tracks};
+    var authored:Dynamic=Reflect.field(raw,"simulation");
+    return {job:job,dynamicParts:dynamicParts,motions:tracks,
+      simulation:authored==null ? null : SceneSimulationProfile.decode(authored)};
   }
 
   static function validateProject(project:SceneArtifactProject, data:SceneArtifactData):Void {

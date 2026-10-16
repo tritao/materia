@@ -246,8 +246,9 @@ class MateriaProjectRunner {
     var dynamicParts:Dynamic = Reflect.field(manifest, "dynamicParts");
     var parts:Array<Dynamic> = dynamicParts == null ? [] : cast dynamicParts;
     var tracks:Array<Dynamic> = motion == null ? [] : cast Reflect.field(motion, "tracks");
-    artifact.project = SceneArtifact.decodeProject({job: selected == null ? null : selected.id,
-      dynamicParts: parts, motions: tracks});
+    var simulation=artifact.project==null ? null : artifact.project.simulation;
+    artifact.project = SceneArtifact.decodeProject({job:selected==null ? null : selected.id,
+      dynamicParts:parts,motions:tracks,simulation:simulation});
     return SceneArtifact.encode(artifact);
   }
 
@@ -527,6 +528,7 @@ class MateriaProjectRunner {
       item.rotation = [pose.qx, pose.qy, pose.qz, pose.qw];
     }
     return {objects: objects, projectJob: generated.projectJob,
+      simulationProfile:generated.simulationProfile==null ? null : materia.project.SceneSimulationProfile.copy(generated.simulationProfile),
       geometryBySnapshot: generated.geometryBySnapshot, assemblyDefinition: state.definition,
       assemblyState: state.record(), assemblyModel: state.model, localCentersByDefinition: generated.localCentersByDefinition,
       faceDescriptorsByDefinition: generated.faceDescriptorsByDefinition, metresPerUnit: generated.metresPerUnit, physical: generated.physical,
