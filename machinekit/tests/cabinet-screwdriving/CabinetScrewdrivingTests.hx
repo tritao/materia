@@ -19,6 +19,7 @@ class CabinetScrewdrivingTests {
     if (FileSystem.exists(path)) FileSystem.deleteFile(path);
     FileSystem.createDirectory(path+".artifacts");
     if (FileSystem.exists(path+".artifacts/failure.json")) FileSystem.deleteFile(path+".artifacts/failure.json");
+    AssemblyStagingChecks.run();
     CabinetScrewToolChecks.run();
     var scene=CabinetScrewdrivingCell.scene(),bytes=SceneArtifact.encode(scene);
     var hash=app.PreparedProjectCache.hex(haxe.crypto.Sha256.make(bytes));

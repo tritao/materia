@@ -1,13 +1,25 @@
 {
   "version": 1,
-  "package": {"name": "cabinet-screwdriving-tests"},
+  "package": {
+    "name": "cabinet-screwdriving-tests"
+  },
   "entry": "CabinetScrewdrivingTests",
-  "sources": ["CabinetScrewdrivingTests.hx", "CabinetScrewToolChecks.hx"],
+  "sources": [
+    "CabinetScrewdrivingTests.hx",
+    "CabinetScrewToolChecks.hx",
+    "AssemblyStagingChecks.hx"
+  ],
   "scopeSourceRoots": false,
-  "sourceRoots": ["."],
+  "sourceRoots": [
+    "."
+  ],
   "dependencies": {
-    "app": {"path": "../../../app"},
-    "machinekit-cabinet-assembly-example": {"path": "../../examples/cabinet-assembly"}
+    "app": {
+      "path": "../../../app"
+    },
+    "machinekit-cabinet-assembly-example": {
+      "path": "../../examples/cabinet-assembly"
+    }
   },
   "target": "host",
   "outputDir": "build"
