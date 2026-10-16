@@ -16,10 +16,14 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 
 typedef CabinetExchangePart = {id:String,hulls:Array<Array<Float>>,pose:Transform3};
+typedef CabinetExchangeTool = {
+  root:String,parts:Array<CabinetExchangePart>,rootTtcp:Transform3,
+  definition:Null<materia.assembly.AssemblyDefinition>,rest:Null<materia.assembly.AssemblyStateRecord>
+};
 typedef CabinetExchangeAssets = {
   scene:SceneArtifact.SceneArtifactData,physical:AssemblyPhysicalData,
-  main:Array<CabinetExchangePart>,gripper:Array<CabinetExchangePart>,driver:Array<String>,
-  gripperMountTtcp:Transform3,design:machinekit.robotics.EndEffectorSet
+  main:Array<CabinetExchangePart>,driver:Array<String>,tools:Map<String,CabinetExchangeTool>,
+  available:Array<String>,design:machinekit.robotics.EndEffectorSet
 };
 
 /** Actual CAD tool bodies and full-arm joint certificates in one planning
@@ -48,25 +52,39 @@ class CabinetToolExchange {
   final flangeTcoupling:Transform3;
   final halfMate:Transform3;
   var docking:Null<String>;
+  var payload:Null<String>;
+  var gripContact:Null<String>;
+  var closedOn:Null<String>;
+  final toolStates:Map<String,AssemblyState> = [];
+  final toolSweep:Map<String,Array<Array<Float>>> = [];
 
-  public static function prepare():CabinetExchangeAssets {
-    var scene=CabinetScrewdrivingCell.scene(false,true),physical=CabinetPathPlanner.physicalData(scene);
-    var gripper=CabinetToolSet.tool(new machinekit.robotics.RobotFlange(50),"gripper");
-    var tooling=new machinekit.assembly.MachineAssembly();tooling.include("gripper",gripper);
-    tooling.addComponent("gripperAir",new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),AssemblyFrames.translation(1000,0,0));
-    var inlet=gripper.port("air1");
-    tooling.connectPorts("gripper-air","gripperAir","air","gripper/"+inlet.instanceId,inlet.portName);
-    for (name in gripper.portNames()) if (name!="air1") {
-      var port=gripper.port(name);tooling.exposePort(name,"gripper/"+port.instanceId,port.portName);
-    }
-    var gripScene=machinekit.assembly.AssemblyPreview.scene(tooling,"cabinet-parked-gripper");
-    var gripPhysical=CabinetPathPlanner.physicalData(gripScene);
-    var toolRoot="arm/tool/tool/half";
+  public static function prepare(?preparedScene:SceneArtifact.SceneArtifactData,?available:Array<String>):CabinetExchangeAssets {
+    var scene=preparedScene==null ? CabinetScrewdrivingCell.scene(false,true) : preparedScene;
+    var selected=available==null ? ["gripper","driver"] : available.copy();
+    if (selected.indexOf("gripper")<0 || selected.indexOf("driver")<0) throw "Cabinet ownership needs its initial gripper and driver";
+    var physical=CabinetPathPlanner.physicalData(scene),tools:Map<String,CabinetExchangeTool> = [];
+    var toolRoot="arm/tool/tool/half",state=new AssemblyState(scene.assemblyDefinition,scene.assemblyState);
     var detached=AssemblySimulationBridge.subtree(scene.assemblyDefinition,toolRoot,scene.assemblyState);
-    return {scene:scene,physical:physical,main:parts(scene,physical,""),
-      gripper:[for (part in parts(gripScene,gripPhysical,"")) if (StringTools.startsWith(part.id,"gripper/")) part],
-      driver:detached.occurrences,gripperMountTtcp:metric(gripper.memberConnectorFrame("half","master")).compose(metric(gripper.mountTFrame("contact").raw())),
-      design:CabinetToolSet.reference(new machinekit.robotics.RobotFlange(50))};
+    var main=parts(scene,physical,"");
+    var at=scene.robotTools[0].contact;
+    tools.set("driver",{root:toolRoot,parts:[for (part in main) if (detached.occurrences.indexOf(part.id)>=0) part],
+      rootTtcp:metric(state.worldPose(toolRoot)).inverse().compose(metric(state.worldConnector(at.occurrence,at.connector))),definition:null,rest:null});
+    for (id in selected) if (id!="driver") {
+      var gripper=CabinetToolSet.tool(new machinekit.robotics.RobotFlange(50),id);
+      var tooling=new machinekit.assembly.MachineAssembly();tooling.include(id,gripper);
+      tooling.addComponent("air",new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),AssemblyFrames.translation(1000,0,0));
+      var inlet=gripper.port("air1");tooling.connectPorts("gripper-air","air","air",id+"/"+inlet.instanceId,inlet.portName);
+      for (name in gripper.portNames()) if (name!="air1") {
+        var port=gripper.port(name);tooling.exposePort(name,id+"/"+port.instanceId,port.portName);
+      }
+      var gripScene=machinekit.assembly.AssemblyPreview.scene(tooling,"cabinet-parked-"+id);
+      var gripPhysical=CabinetPathPlanner.physicalData(gripScene);
+      tools.set(id,{root:id+"/half",parts:[for (part in parts(gripScene,gripPhysical,"")) if (StringTools.startsWith(part.id,id+"/")) part],
+        rootTtcp:metric(gripper.memberConnectorFrame("half","master")).compose(metric(gripper.mountTFrame("contact").raw())),
+        definition:gripScene.assemblyDefinition,rest:gripScene.assemblyState});
+    }
+    return {scene:scene,physical:physical,main:main,driver:detached.occurrences,tools:tools,available:selected,
+      design:CabinetToolSet.reference(new machinekit.robotics.RobotFlange(50),selected)};
   }
   static function parts(scene:SceneArtifact.SceneArtifactData,physical:AssemblyPhysicalData,prefix:String):Array<CabinetExchangePart> {
     var flat=AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition),state=new AssemblyState(scene.assemblyDefinition,scene.assemblyState);
@@ -77,12 +95,13 @@ class CabinetToolExchange {
         hulls:[for (piece in AssemblySimulationBridge.collisionPieces(o.id,definition,data)) [for (v in piece) v*scene.metresPerUnit]]};
     }];
   }
-  public function new(assets:CabinetExchangeAssets,?observedController:Transform3) {
+  public function new(assets:CabinetExchangeAssets,?observedController:Transform3,?movable:Array<String>) {
     this.assets=assets;planner=new CabinetPathPlanner(assets.scene,assets.physical);
     for (part in assets.main) known.set(part.id,true);
-    roots.set("driver",driverRoot);roots.set("gripper",gripperRoot);
-    groups.set("driver",[for (part in assets.main) if (assets.driver.indexOf(part.id)>=0) part]);
-    groups.set("gripper",assets.gripper);
+    for (id in assets.available) {
+      var tool=toolData(id);roots.set(id,tool.root);groups.set(id,tool.parts);
+      if (tool.definition!=null) toolStates.set(id,new AssemblyState(tool.definition,tool.rest));
+    }
     for (step in assets.scene.missions[0].steps) {
       var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
       if (job!=null) screws.push(job.screw);
@@ -98,12 +117,13 @@ class CabinetToolExchange {
     halfMate=metric(state.worldPose(driverRoot)).inverse().compose(metric(state.worldConnector(driverRoot,"master")));
     var contact=metric(state.worldConnector("work/controller","grasp"));
     contact=new Transform3(contact.translation,new Quat(1,0,0,0));
-    var desired=contact.compose(assets.gripperMountTtcp.inverse()).compose(halfMate).compose(flangeTcoupling.inverse());
+    var desired=contact.compose(toolData("gripper").rootTtcp.inverse()).compose(halfMate).compose(flangeTcoupling.inverse());
     var robot=new CabinetPlanningRobot(assets.scene);
     if (!robot.solveFlange(source(desired))) throw "Seated-placement gripper pose is outside actual arm reach";
     var initial=robot.coordinates();for (i in 0...6) state.setJoint('arm/j${i+1}',initial[i]);state.forwardKinematics();
     docks.set("gripper",new Transform3(new Vec3(0.4,-0.15,0.5),new Quat(1,0,0,0)));
     docks.set("driver",new Transform3(new Vec3(0.3,0.15,0.55),new Quat(1,0,0,0)));
+    docks.set("terminals",new Transform3(new Vec3(-0.55,0.15,0.6),new Quat(1,0,0,0)));
     var dock=new CabinetToolDock(),facet=machinekit.component.CollisionHullFacet.of(dock);
     if (facet==null) throw "Dock lost its authored CAD solids";
     collar=[for (piece in facet.hulls) [for (v in piece) v*0.001]];
@@ -113,18 +133,20 @@ class CabinetToolExchange {
         var driver=assets.driver.indexOf(part.id)>=0;
         var pose=driver ? part.pose : metric(state.worldPose(part.id));
         var arm=StringTools.startsWith(part.id,"arm/") && !driver;
-        cell.add(part.id,part.id=="work/controller" ? observed : pose,part.hulls,!arm && !driver && screws.indexOf(part.id)<0);
+        cell.add(part.id,part.id=="work/controller" ? observed : pose,part.hulls,!arm && !driver && screws.indexOf(part.id)<0 && (movable==null || movable.indexOf(part.id)<0));
         if (arm) moving.push(part.id);
       }
-      for (part in assets.gripper) cell.add(part.id,part.pose,part.hulls);
-      for (id in ["gripper","driver"]) {
+      for (id in assets.available) if (id!="driver") for (part in groups.get(id)) cell.add(part.id,part.pose,part.hulls);
+      for (id in assets.available) {
         var root=roots.get(id),origin=cell.pose(root);
         for (part in groups.get(id)) if (part.id!=root)
           cell.attach(part.id,root,Transform3.identity(),origin.inverse().compose(cell.pose(part.id)),0.0002,0.001);
         cell.add("dock/"+id,docks.get(id),collar,true);
       }
-      cell.observe(driverRoot,docks.get("driver"));
-      cell.attach(driverRoot,"dock/driver",halfMate,halfMate,0.0002,0.001);
+      for (id in assets.available) if (id!="gripper") {
+        var root=roots.get(id);cell.observe(root,docks.get(id));
+        cell.attach(root,"dock/"+id,halfMate,halfMate,0.0002,0.001);
+      }
       var masterMate=metricConnector(master,"tool");
       cell.observe(gripperRoot,cell.pose(master).compose(masterMate).compose(halfMate.inverse()));
       cell.attach(gripperRoot,master,halfMate,masterMate,0.0002,0.001);
@@ -133,7 +155,10 @@ class CabinetToolExchange {
       planner.observeScene(observations,policy,synchronize);
     } catch (error:Dynamic) {cell.dispose();throw error;}
   }
-  function metricConnector(member:String,name:String):Transform3
+  function toolData(id:String):CabinetExchangeTool {
+    var value=assets.tools.get(id);if (value==null) throw "Unknown executed tool identity";return value;
+  }
+  public function metricConnector(member:String,name:String):Transform3
     return metric(planner.state.worldPose(member)).inverse().compose(metric(planner.state.worldConnector(member,name)));
   function now():Int64 return Int64.fromFloat(cell.timeSeconds*1e9);
   function synchronize(dt:Float):Void {
@@ -143,26 +168,50 @@ class CabinetToolExchange {
   function observations(base:CellCollisionSnapshot,q:Array<Float>):CellCollisionSnapshot {
     var hulls=[for (hull in base.hulls) if (assets.driver.indexOf(hull.member)<0 &&
       (StringTools.startsWith(hull.member,"arm/") || screws.indexOf(hull.member)>=0 || !known.exists(hull.member))) hull];
-    for (part in assets.main) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) for (i in 0...part.hulls.length)
-      hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
-        robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,part.hulls[i],cell.pose(part.id),false,part.id));
     var carrier=planner.carrierLink(flange),world=planner.carrierPose(flange,planner.coordinates());
-    for (id in ["gripper","driver"]) for (part in groups.get(id)) {
-      var attached=active==id,pose=cell.pose(part.id);
-      for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/exchange/"+i,
-        attached ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
+    for (part in assets.main) if (!StringTools.startsWith(part.id,"arm/") && screws.indexOf(part.id)<0) {
+      var held=carriedMember(part.id),pose=cell.pose(part.id);
+      for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/observed/"+i,
+        held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier) :
           robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
-        part.hulls[i],attached ? world.inverse().compose(pose) : pose,attached,part.id));
+        part.hulls[i],held ? world.inverse().compose(pose) : pose,false,part.id));
     }
-    for (id in ["gripper","driver"]) for (i in 0...collar.length)
+    for (id in assets.available) for (part in groups.get(id)) {
+      var attached=active==id,pose=cell.pose(part.id);
+      var solids=toolSweep.exists(part.id) ? toolSweep.get(part.id) : part.hulls;
+      for (i in 0...solids.length) hulls.push(CellCollisionSnapshot.observation(part.id+"/exchange/"+i,
+        attached ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Mechanism("cabinet-planning",carrier) :
+          robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+        solids[i],attached ? world.inverse().compose(pose) : pose,attached,part.id));
+    }
+    for (id in assets.available) for (i in 0...collar.length)
       hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collar[i],docks.get(id),false,"dock/"+id));
     var result=new CellCollisionSnapshot(base.controller,base.root,[],hulls);
     for (part in base.parts) if (screws.indexOf(part.member)>=0) result.part(part);
     return result;
   }
+  function carriedMember(member:String):Bool {
+    var parent=cell.parent(member);
+    while (parent!=null) {if (parent==master) return true;parent=cell.parent(parent);}
+    return false;
+  }
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
-    for (id in ["gripper","driver"]) {
+    if (gripContact!=null && active!=null) {
+      // The declared compliant pad/module interface is checked by grasp-frame
+      // capture and jaw travel. Other tool parts and all external objects remain checked.
+      var fingers=[for (part in groups.get(active)) if (part.id.indexOf("/finger")>=0) part.id];
+      for (a in scene.contacts(fingers)) for (b in scene.contacts([gripContact]))
+        scene.pair(a,b,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0);
+    }
+    if (payload!=null) {
+      var module=payload.substr("work/".length);
+      var rests=['work/$module-support1','work/$module-support2'];
+      for (part in assets.main) if (StringTools.startsWith(part.id,'kit/$module/')) rests.push(part.id);
+      for (a in scene.contacts([payload])) for (b in scene.contacts(rests))
+        scene.pair(a,b,CollisionPairRule.Touch,CollisionPairStatus.DeclaredContact,0);
+    }
+    for (id in assets.available) {
       // Internal coordinates are held for air/dock motion: the mounted tool
       // is one rigid compound. Its named parts still collide with everything
       // outside that compound. Contact/process owners qualify configuration changes.
@@ -181,17 +230,19 @@ class CabinetToolExchange {
     var robot=new CabinetPlanningRobot(assets.scene);
     function prepare(from:Array<Float>,goal:Transform3,depth:Int):Array<{pose:Transform3,q:Array<Float>}> {
       var flangeGoal=goal.compose(halfMate).compose(flangeTcoupling.inverse());
-      robot.setCoordinates(from);
-      if (!robot.solveFlange(source(flangeGoal))) throw "Dock target is outside actual arm reach";
-      var end=robot.coordinates();
-      if (!planner.certify(end,end)) {
-        // A reachable endpoint can have an obstructed elbow configuration.
-        // Try the actual source reference branch before refusing the target.
-        robot.setCoordinates(reference);
-        if (!robot.solveFlange(source(flangeGoal))) throw "Dock target has no alternative reference IK solution";
-        end=robot.coordinates();
-        if (!planner.certify(end,end)) throw 'Dock endpoint blocked at ${goal.translation.toArray()}: ${planner.failure}';
+      var yaw=Math.atan2(flangeGoal.translation.y,flangeGoal.translation.x),half=Math.PI/2;
+      var seeds=[from,reference,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
+        [yaw,-half,half,-half,half,0.0],[yaw+Math.PI,-half,-half,half,-half,0.0]];
+      var selected:Null<Array<Float>> = null,obstruction="No full-frame IK solution";
+      for (seed in seeds) {
+        robot.setCoordinates(seed);
+        if (!robot.solveFlange(source(flangeGoal))) continue;
+        var candidate=robot.coordinates();
+        if (planner.certify(candidate,candidate)) {selected=candidate;break;}
+        obstruction=planner.failure;
       }
+      if (selected==null) throw 'Dock endpoint blocked at ${goal.translation.toArray()}: $obstruction';
+      var end=selected;
       if (planner.certify(from,end)) return [{pose:goal,q:end}];
       var reason=planner.failure;
       if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
@@ -212,34 +263,108 @@ class CabinetToolExchange {
       if (!motion.completed()) throw 'Dock joint playback failed: ${motion.failure()}';
     }
   }
-  public function run():Void {
-    planner.withCollisionChecks(() -> {runExchange();return true;});
+  public function run():Void select("driver");
+  public function select(incoming:String):Void {
+    if (!groups.exists(incoming) || payload!=null || closedOn!=null) throw "Tool exchange needs an available tool and no carried module";
+    if (active==incoming) return;
+    planner.withCollisionChecks(() -> {exchangeTo(incoming);return true;});
   }
-  function runExchange():Void {
-    if (active!="gripper") throw "Exchange needs the seated-placement gripper";
-    var initial=cell.pose(gripperRoot);
+  function exchangeTo(incoming:String):Void {
+    if (active==null) throw "Tool exchange cannot resume an incomplete transfer";
+    var outgoing:String=active,root=roots.get(outgoing),initial=cell.pose(root);
     moveCoupling(new Transform3(initial.translation.add(new Vec3(0,0,0.08)),initial.rotation));
-    var dock=docks.get("gripper");
+    var dock=docks.get(outgoing);
     moveCoupling(dock.compose(new Transform3(new Vec3(0,-0.1,0),Quat.identity())));
     moveCoupling(dock);
-    lock.lock(now());runtime.transaction.begin("driver",now(),"cabinet-exchange");runtime.transaction.confirmUnlocked(now());
-    cell.attach(gripperRoot,"dock/gripper",halfMate,halfMate,0.0002,0.001);
+    lock.lock(now());runtime.transaction.begin(incoming,now(),"cabinet-exchange");runtime.transaction.confirmUnlocked(now());
+    cell.attach(root,"dock/"+outgoing,halfMate,halfMate,0.0002,0.001);
     lock.detachTool(now());runtime.transaction.confirmDetached(now());
-    active=null;docking="gripper";planner.observationsChanged();
+    active=null;docking=outgoing;planner.observationsChanged();
     moveCoupling(dock.compose(new Transform3(new Vec3(0,0,-0.05),Quat.identity())));
     docking=null;planner.observationsChanged();
-    dock=docks.get("driver");
+    dock=docks.get(incoming);
     moveCoupling(dock.compose(new Transform3(new Vec3(0,0,-0.05),Quat.identity())));
-    docking="driver";planner.observationsChanged();moveCoupling(dock);
-    cell.attach(driverRoot,master,halfMate,metricConnector(master,"tool"),0.0002,0.001);
-    lock.attachTool("driver",now());runtime.transaction.confirmAttached(now());runtime.transaction.confirmLocked(now());
-    active="driver";docking=null;planner.observationsChanged();
-    // The payload adapter is wider than the collar bore: withdraw through
-    // its open side before lifting, rather than pulling the plate through it.
+    docking=incoming;planner.observationsChanged();moveCoupling(dock);
+    cell.attach(roots.get(incoming),master,halfMate,metricConnector(master,"tool"),0.0002,0.001);
+    lock.attachTool(incoming,now());runtime.transaction.confirmAttached(now());runtime.transaction.confirmLocked(now());
+    active=incoming;docking=null;planner.observationsChanged();
     var departure=dock.compose(new Transform3(new Vec3(0,-0.1,0),Quat.identity()));
     moveCoupling(departure);
     moveCoupling(departure.compose(new Transform3(new Vec3(0,0,-0.05),Quat.identity())));
   }
+  public function activeToolFrame():Transform3 {
+    if (active==null || cell.parent(roots.get(active))!=master) throw "Motion requires the actually mounted tool";
+    return cell.pose(roots.get(active)).compose(toolData(active).rootTtcp);
+  }
+  /** Use the captured actual flange/TCP transform, preserving its mating residual. */
+  public function moveTool(target:Transform3):Void {
+    var flangeTtcp=metric(planner.state.worldConnector(flange,"face")).inverse().compose(activeToolFrame());
+    moveCoupling(target.compose(flangeTtcp.inverse()).compose(flangeTcoupling).compose(halfMate.inverse()));
+  }
+  /** Qualify the entire linear jaw sweep using actual CAD FK, then commit that
+   * accepted configuration and its clocked process duration. No grip forces are modeled.
+   */
+  public function gripWidth(width:Null<Float>,module:Null<String>):Void {
+    if (active==null || !toolStates.exists(active)) throw "Mounted tool is not a gripper";
+    var id:String=active,state=toolStates.get(id),spec=CabinetToolSet.gripperTool(id).spec;
+    if (state==null) throw "Mounted gripper has no actual CAD joint state";
+    var travel=width==null ? 0.0 : (spec.maximumPartWidth()-width)/2;
+    if (width!=null) {
+      var window=spec.grippedTravelWindow();
+      if (!Math.isFinite(width) || travel<window.lower || travel>window.upper || module==null)
+        throw "Grasp needs a supported width and actual module identity";
+    }
+    var joint=id+"/payload/gripper/jaw-left-slide",previous=state.joint(joint);
+    state.setJoint(joint,travel);state.forwardKinematics();
+    var root=roots.get(id),rootInverse=metric(state.worldPose(root)).inverse();
+    var updates=[for (part in groups.get(id)) if (part.id!=root) {
+      var relative=rootInverse.compose(metric(state.worldPose(part.id)));
+      {id:part.id,relative:relative,pose:cell.pose(root).compose(relative)};
+    }];
+    var previousContact=gripContact;gripContact=module;
+    for (update in updates) {
+      var current=cell.pose(update.id),delta=current.inverse().compose(update.pose);
+      if (delta.translation.norm()<1e-12 && delta.rotation.angularDistance(Quat.identity())<1e-10) continue;
+      var part=[for (part in groups.get(id)) if (part.id==update.id) part][0];
+      toolSweep.set(part.id,[for (hull in part.hulls) hull.concat(robotkit.collision.CollisionClearance.placed(hull,delta))]);
+    }
+    planner.observationsChanged();
+    var clear=false;
+    try clear=planner.certify(planner.coordinates(),planner.coordinates()) catch (error:Dynamic) {
+      toolSweep.clear();state.setJoint(joint,previous);gripContact=previousContact;planner.observationsChanged();throw error;
+    }
+    toolSweep.clear();
+    if (!clear) {state.setJoint(joint,previous);gripContact=previousContact;planner.observationsChanged();throw 'Jaw sweep refused: ${planner.failure}';}
+    for (update in updates) {
+      cell.detach(update.id);cell.observe(update.id,update.pose);
+      cell.attach(update.id,root,Transform3.identity(),update.relative,0.0002,0.001);
+    }
+    closedOn=width==null ? null : module;
+    planner.observationsChanged();planner.wait(Math.max(0.1,Math.abs(travel-previous)/spec.cylinderSpeed));
+  }
+  public function captureModule(module:String,grasp:Transform3):Void {
+    if (payload!=null || closedOn!=module || active==null || active=="driver") throw "Module capture needs an empty mounted gripper";
+    cell.attach(module,master,grasp,cell.pose(master).inverse().compose(activeToolFrame()),0.00005,0.0001);
+    payload=module;gripContact=module;planner.observationsChanged();
+  }
+  public function seatModule(module:String,parent:String,mount:Transform3,target:Transform3):Void {
+    if (payload!=module) throw "Only the actually carried module can be seated";
+    cell.attach(module,parent,mount,target,0.0005,0.02);
+    payload=null;planner.observationsChanged();
+  }
+  public function clearGripContact():Void {gripContact=null;planner.observationsChanged();}
+  public function requireSeatedModule(module:String):Void {
+    if (!StringTools.startsWith(module,"work/")) throw "Cabinet fastening needs a named work module";
+    var parent="work/backplate",id=module.substr(5);
+    var actual=cell.pose(module).compose(metricConnector(module,"mount"));
+    var target=cell.pose(parent).compose(metricConnector(parent,id));
+    var declared=[for (joint in materia.assembly.AssemblyDefinitionFlattener.flatten(assets.scene.assemblyDefinition).joints)
+      if (joint.child==module && joint.parent==parent) joint].length>0;
+    if ((cell.parent(module)!=parent && !(declared && cell.parent(module)==null)) ||
+      actual.translation.sub(target.translation).norm()>0.0005 || actual.rotation.angularDistance(target.rotation)>0.02)
+      throw 'Cabinet module $module is not seated';
+  }
+
   /** Return from the dock through certified approach segments to the actual
    * first presenter standoff. This is motion, not a reset to source coordinates.
    */
@@ -260,8 +385,7 @@ class CabinetToolExchange {
   public function worldPose(member:String):Transform3 return cell.pose(member);
   public function toolFrame():Transform3 {
     if (active!="driver" || cell.parent(driverRoot)!=master) throw "Fastening requires the picked driver";
-    var at=assets.scene.robotTools[0].contact;
-    return cell.pose(at.occurrence).compose(metricConnector(at.occurrence,at.connector));
+    return activeToolFrame();
   }
   /** Physics owns loose screw observations until accepted process attachment. */
   public function observeScrews(contact:CabinetDriverContact):Void {

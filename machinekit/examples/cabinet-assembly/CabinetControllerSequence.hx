@@ -61,6 +61,7 @@ class CabinetControllerSequence {
     this.scene=scene;this.exchange=exchange;
     if (exchange!=null && (exchange.assets.scene!=scene || exchange.active!="driver"))
       throw "Controller continuation needs this scene and its picked driver";
+    requireSeated(scene,exchange);
     var prepared=physical==null ? CabinetPathPlanner.physicalData(scene) : physical;
     planner=exchange==null ? new CabinetPathPlanner(scene,prepared) : exchange.planner;
     var flange=metric(planner.state.worldConnector("arm/toolFlange","face"));
@@ -78,8 +79,22 @@ class CabinetControllerSequence {
     var at=scene.robotTools[0].contact;
     return metric(planner.state.worldConnector(at.occurrence,at.connector));
   }
+  static function requireSeated(scene:SceneArtifact.SceneArtifactData,exchange:Null<CabinetToolExchange>):Void {
+    // Validate before allocating a native contact scene, then again at execution.
+    for (step in scene.missions[0].steps) {
+      var candidate=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
+      if (candidate==null) throw "Cabinet fastening needs actual jobs";
+      if (exchange!=null) exchange.requireSeatedModule(candidate.clamped);
+      else {
+        var tree=[for (joint in materia.assembly.AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition).joints)
+          if (joint.child==candidate.clamped && joint.role==materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) joint];
+        if (tree.length==0) throw 'Cabinet module ${candidate.clamped} is not seated';
+      }
+    }
+  }
   public function run():Void {
     if (results.length!=0) throw "Controller sequence already ran";
+    requireSeated(scene,exchange);
     for (step in scene.missions[0].steps) {
       var selected=materia.project.SceneScrewInvocation.job(step.screw,scene.missions[0].steps);
       if (selected==null) throw "Controller sequence needs its actual screw jobs";

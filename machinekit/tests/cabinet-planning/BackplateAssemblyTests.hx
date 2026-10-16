@@ -1,0 +1,32 @@
+class BackplateAssemblyTests {
+  static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
+  public static function main():Void {
+    var assets=CabinetToolExchange.prepare(CabinetBackplateCell.scene(),CabinetToolSet.backplateTools());
+    Sys.println("Prepared actual full-backplate CAD and three tool configurations.");Sys.stdout().flush();
+    var assembly=new CabinetBackplateAssembly(assets);
+    try {
+      var clock=assembly.owner.cell.timeSeconds,refused=false;
+      try assembly.owner.requireSeatedModule("work/power") catch (_:Dynamic) refused=true;
+      check(refused && assembly.owner.cell.timeSeconds==clock,"A kitted module must not qualify as seated");
+      assembly.run();
+      var sequence=assembly.fastening;
+      if (sequence==null) throw "Backplate lost its fastening continuation";
+      check(assembly.placed.length==6 && sequence.results.length==12,
+        "All modules and every actual fastening must complete continuously");
+      for (id in assembly.layout.product.modules) {
+        assembly.owner.requireSeatedModule("work/"+id);
+        check(assembly.owner.cell.parent("work/"+id)=="work/backplate","Each module must remain attached to its actual backplate owner");
+      }
+      for (step in assets.scene.missions[0].steps) {
+        var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
+        if (job==null) throw "Lost declared fastener";
+        check(assembly.owner.cell.parent(job.screw)==job.frame && sequence.contact.attached(job),"Every screw must retain both native and canonical attachments");
+        check(assembly.owner.cell.pose(job.screw).translation.sub(sequence.contact.partPose(job.screw).translation).norm()<0.000001,
+          "Native and canonical screw poses must agree after withdrawal");
+      }
+      check(assembly.owner.cell.timeSeconds==assembly.owner.planner.timeSeconds,"All stages must share one continuous clock");
+      Sys.println('Whole backplate passed: ${assembly.owner.cell.timeSeconds} planning seconds.');
+      assembly.dispose();
+    } catch (error:Dynamic) {assembly.dispose();throw error;}
+  }
+}

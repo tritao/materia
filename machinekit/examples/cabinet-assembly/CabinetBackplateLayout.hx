@@ -10,6 +10,8 @@ typedef CabinetModuleGrip = {
  * These frames feed execution; they do not assert that paths or processes ran.
  */
 class CabinetBackplateLayout {
+  /** Positive contact gap for conservative planning bounds, below the 0.5 mm pose window. */
+  public static inline final CONTACT_GAP_MM=0.02;
   public final product:CabinetProduct;
   public function new(?product:CabinetProduct) this.product=product==null ? new CabinetProduct() : product;
   public function origin():AssemblyFrame return AssemblyFrames.translation(0,-500,CabinetPlacementCell.TABLE_Z-12);
@@ -19,7 +21,7 @@ class CabinetBackplateLayout {
   public function target(id:String):AssemblyFrame {index(id);return AssemblyFrames.compose(origin(),product.member(id).target);}
   public function presentation(id:String):AssemblyFrame {
     var slot=index(id);
-    return AssemblyFrames.translation(-450+(slot%3)*150,150+Std.int(slot/3)*150,CabinetPlacementCell.TABLE_Z+PartTray.SEAT_Z);
+    return AssemblyFrames.translation(-450+(slot%3)*150,150+Std.int(slot/3)*150,CabinetPlacementCell.TABLE_Z+PartTray.SEAT_Z+CONTACT_GAP_MM);
   }
   public function presenterOrigin(slot:Int):AssemblyFrame {
     if (slot<0 || slot>=12) throw "Backplate screw presenter slot is outside its twelve-part kit";

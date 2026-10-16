@@ -10,6 +10,17 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The whole-backplate coordinator now preserves one executed attachment graph
+through module capture, seating and the three-tool changer. Gripper configuration
+changes use CAD joint FK and swept geometry; named compliant pad contacts remain
+process assumptions. Tray/support planning clearance is 0.02 mm within the
+existing 0.5 mm seating tolerance, without a force or slip qualification.
+Unseated jobs refuse before a native contact owner is allocated and are checked
+again when execution starts. This is a cabinet adapter; the shared screwdriver
+runner and its process model remain owned by the screwdriving worktree.
+The development full-backplate run is still open; prepared-scene and guard
+checks do not establish twelve-screw completion or acceptable runtime.
+
 The source scene builder now accepts an explicit module subset and reuses the
 same shared fastening discovery/program/staging path for every module. The
 prepared whole-backplate scene supplies twelve actual screw jobs/presenters;

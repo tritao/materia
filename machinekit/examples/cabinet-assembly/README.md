@@ -107,6 +107,21 @@ carrying paths, the smaller-tool dock transfer and the twelve-screw continuous
 sequence remain to be executed and collision-checked. Reach alone does not
 establish a collision-free path or a completed assembly.
 
+`CabinetBackplateAssembly` now owns continuous module transfers and selects
+among the actual large gripper, small gripper and driver. Jaw opening/closure
+uses source CAD FK and checks the complete linear swept geometry before capture.
+Module, tool and fixture attachments preserve their observed poses. Planned
+tray/support interfaces use a 0.02 mm gap within the declared 0.5 mm seating
+window; these transfers do not qualify contact forces or slip. The retained
+controller contact campaign is unchanged.
+
+The backplate guard test refuses incompatible tooling, capture before closure
+and fastening an unseated module set. Fastening validates the whole set before
+allocating its contact scene and revalidates at execution. The twelve-screw
+continuation still uses the shared screwdriver runner. The development
+`--backplate-run` test is not yet a qualified workspace gate: complete collision
+execution and runtime reduction remain open.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

@@ -1,0 +1,68 @@
+import CabinetToolExchange.CabinetExchangeAssets;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+
+/** One continuous planning owner through module placement, tool transfers and
+ * the shared physical-entry/process-fastening runner. Grip and fixture retention
+ * are process assumptions; only the retained controller campaign qualifies seating forces.
+ */
+class CabinetBackplateAssembly {
+  public final owner:CabinetToolExchange;
+  public final layout:CabinetBackplateLayout;
+  public var fastening(default,null):Null<CabinetControllerSequence>;
+  public final placed:Array<String> = ["controller"];
+  public function new(assets:CabinetExchangeAssets) {
+    if (assets.available.indexOf("terminals")<0) throw "Backplate assembly needs its actual smaller gripper";
+    layout=new CabinetBackplateLayout();
+    var moving=["work/backplate"];
+    for (id in layout.product.modules) {moving.push("work/"+id);for (i in 1...3) moving.push('work/$id-support$i');}
+    owner=new CabinetToolExchange(assets,null,moving);
+    try {
+      // Initial prepared-plate/fixture receipts, with pose-preserving ownership.
+      var plate="work/backplate",fixture="fixture";
+      owner.cell.attach(plate,fixture,Transform3.identity(),owner.cell.pose(fixture).inverse().compose(owner.cell.pose(plate)),0.0005,0.02);
+      for (id in layout.product.modules) for (i in 1...3)
+        owner.cell.attach('work/$id-support$i',plate,owner.metricConnector('work/$id-support$i',"mount"),
+          owner.metricConnector(plate,'$id-support$i'),0.0005,0.02);
+      owner.cell.attach("work/controller",plate,owner.metricConnector("work/controller","mount"),owner.metricConnector(plate,"controller"),0.0005,0.02);
+    } catch (error:Dynamic) {owner.dispose();throw error;}
+  }
+  static function raised(pose:Transform3,distance:Float):Transform3
+    return new Transform3(pose.translation.add(new Vec3(0,0,distance)),pose.rotation);
+  public function place(id:String):Void {
+    if (placed.indexOf(id)>=0) throw "Module placement cannot be repeated without rework";
+    var chosen=layout.grip(id);
+    if (owner.active!=chosen.tool) throw "Module placement requires its actual compatible mounted gripper";
+    owner.planner.withCollisionChecks(() -> {
+      var module="work/"+id,pose=owner.cell.pose(module);
+      var local=CabinetToolExchange.metric(layout.graspFrame(id,materia.assembly.AssemblyFrames.identity()));
+      var pick=pose.compose(local);
+      owner.moveTool(raised(pick,0.08));owner.moveTool(pick);
+      var actual=owner.activeToolFrame();
+      if (actual.translation.sub(pick.translation).norm()>0.00005 || actual.rotation.angularDistance(pick.rotation)>0.0001)
+        throw "Actual gripper is outside its declared grasp capture";
+      owner.gripWidth(chosen.widthMm,module);owner.captureModule(module,local);
+      owner.moveTool(raised(pick,0.12));
+      var transit=new Transform3(new Vec3(-0.25,-0.15,0.5),pick.rotation);owner.moveTool(transit);
+      // A 20 micrometre planning gap bounds IK residue at the intentional
+      // support interface; acceptance still uses the authored 0.5 mm pose window.
+      var target=raised(CabinetToolExchange.metric(layout.target(id)),CabinetBackplateLayout.CONTACT_GAP_MM*0.001),drop=target.compose(local);
+      owner.moveTool(raised(drop,0.08));owner.moveTool(drop);
+      owner.seatModule(module,"work/backplate",owner.metricConnector(module,"mount"),owner.metricConnector("work/backplate",id));
+      owner.gripWidth(null,module);owner.moveTool(raised(drop,0.08));owner.clearGripContact();
+      owner.requireSeatedModule(module);placed.push(id);
+      Sys.println('Placed $id at ${owner.cell.timeSeconds} planning seconds.');Sys.stdout().flush();
+      return true;
+    });
+  }
+  public function run(?absentScrew:String):Void {
+    if (placed.length!=1 || fastening!=null) throw "Backplate sequence already started";
+    for (id in layout.product.modules) if (id!="controller" && layout.grip(id).tool=="gripper") place(id);
+    owner.select("terminals");place("terminals");
+    for (id in layout.product.modules) owner.requireSeatedModule("work/"+id);
+    owner.select("driver");owner.approachFastening();
+    fastening=new CabinetControllerSequence(owner.assets.scene,absentScrew,owner.assets.physical,owner);
+    fastening.run();
+  }
+  public function dispose():Void {if (fastening!=null) fastening.dispose();owner.dispose();}
+}

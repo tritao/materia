@@ -14,6 +14,7 @@
 		{ "path": "machinekit/examples/cabinet-assembly/haxeon.json", "name": "cabinet-assembly", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/cabinet-placement/haxeon.json", "name": "cabinet-placement", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.backplate-scene.json", "name": "cabinet-backplate-scene", "tags": ["cadkit"], "cache": false },
+		{ "path": "machinekit/tests/cabinet-planning/haxeon.backplate-guards.json", "name": "cabinet-backplate-guards", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.backplate-layout.json", "name": "cabinet-backplate-layout", "tags": ["cadkit"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.json", "name": "cabinet-planning", "tags": ["cadkit"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.exchange.json", "name": "cabinet-tool-exchange", "tags": ["cadkit"], "cache": false },

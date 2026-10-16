@@ -28,8 +28,8 @@ class BackplateSceneTests {
         check(flat.joints.filter(j -> j.child=="work/"+id).length==0,
           "Kitted modules must have independent roots rather than final design mates");
         var seat=state.worldConnector('kit/$id/seat-r0-c0-x-1-y-1',"seat-"+id);
-        check(Math.abs(actual.x-seat.x)+Math.abs(actual.y-seat.y)+Math.abs(actual.z-seat.z)<1e-8,
-          "Every loose module must rest at its actual CAD tray datum");
+        check(Math.abs(actual.x-seat.x)+Math.abs(actual.y-seat.y)+Math.abs(actual.z-seat.z-CabinetBackplateLayout.CONTACT_GAP_MM)<1e-8,
+          "Every loose module must use its actual CAD tray datum and declared planning gap");
       }
       for (i in 1...3) check(seen.exists('work/$id-screw$i'),"Each module needs both actual fastener jobs");
     }

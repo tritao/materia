@@ -61,7 +61,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       var layout=new CabinetBackplateLayout(product),kit=new MachineAssembly(),hasKit=false;
       for (id in selectedModules) if (id!="controller") {
         var spec=[for (entry in product.moduleSpecs) if (entry.id==id) entry][0];
-        var at=layout.presentation(id);at.z-=PartTray.SEAT_Z;
+        var at=layout.presentation(id);at.z-=PartTray.SEAT_Z+CabinetBackplateLayout.CONTACT_GAP_MM;
         kit.include(id,new PartTray(1,1,spec.width,spec.depth,spec.width+28,spec.depth+20,"seat-"+id),at);hasKit=true;
       }
       if (hasKit) include("kit",kit);
