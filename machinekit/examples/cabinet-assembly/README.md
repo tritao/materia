@@ -11,7 +11,8 @@ contact gripper. A continuous planning scene now transfers the actual tools,
 places the remaining five modules and fastens all twelve module screws through
 the shared process runner. Explicit calibrated pose inputs now feed module
 placement. A timed operator process installs and connects the harnesses in the
-same planning owner; enclosure closure and electrical acceptance remain open.
+same planning owner. A reference electrical acceptance process now checks named
+measurements and rework; continuous enclosure closure remains under development.
 
 Current simulated qualification: the strict eight-iteration NoSlip force profile
 passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
@@ -260,6 +261,27 @@ retained screw following and untouched supply, then fastens at the moved target.
 It passes in 165.85 s wall / 81.14 modeled seconds; the ordinary nominal plus
 missing-second-screw regression passes in 24.35 s. This isolates a fidelity
 boundary, not robot panel-carry or full closure qualification.
+
+`CabinetProcessProgram` defines planning-level inspection, bench electrical
+checking, fixture release and final acceptance. Its illustrative electrical
+recipe checks all eight harness continuities (0–0.5 ohm), isolation (at least
+1 megohm), a 24 V bus (±5%) and responses from the controller/three drives.
+These values and 2/10/0.5 second inspection/test/release durations are concept
+inputs, not supplier specifications, electrical simulation or hardware acceptance.
+Inputs bind source, operation, planning clock, recipe generation and test window.
+Incomplete, duplicate, stale or misidentified inputs refuse before time advances;
+valid failed measurements consume the test duration and leave the operation open.
+
+`CabinetProcessExecution` additionally checks live module seating, named retained
+screws and harness interfaces. Nominal process feedback cannot hide missing
+geometry/attachments. Reworking a connection revokes inspection, testing and
+fixture release through the existing recipe graph. Detached numerical process
+results retain failures and clock windows. The registered `cabinet-process`
+fixture passes nominal/all-channel limit faults and malformed inputs in 0.16 s;
+`cabinet-process-execution` passes actual harness installation, timed continuity/
+clamp failures, stale replay/generation, missing attachment refusal and rework
+recovery in 26.22 s. That isolated fixture declares preceding module seating and
+shared-model screw results; it does not qualify continuous closure.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in

@@ -10,6 +10,20 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The reference inspection/electrical/release process recipe now checks identified
+numerical outcomes: eight continuities, isolation, bus voltage and four device
+responses. Limits and durations are explicit illustrative concept inputs. The
+live adapter corroborates module/screw/harness ownership and mating; measured
+failures consume modeled test time without completing acceptance. Wrong source,
+clock, operation, generation or test window refuses before time advances.
+Connection rework revokes testing/release, and returned numerical process results
+are detached from internal records. Pure policy/limit faults pass in 0.16 s;
+scene-backed installation, continuity/clamp faults, stale replay/generation,
+missing attachment refusal and rework recovery pass in 26.22 s. Both have
+workspace profiles. This isolated process fixture prepares preceding seating and
+shared-model screw results; full continuous closure/acceptance qualification and
+full-source runtime remain open. No shared screwdriver or MuJoCo changes.
+
 Native work fixtures now follow live canonical work poses at a released process
 boundary, through existing SimKit object-pose APIs. Their bodies are preserved;
 accepted screw carriers/offsets persist and update on the next native tick.

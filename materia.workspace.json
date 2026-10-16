@@ -14,6 +14,8 @@
 		{ "path": "machinekit/tests/assembly-recipe/haxeon.json", "name": "assembly-recipe" },
 		{ "path": "machinekit/examples/cabinet-assembly/haxeon.json", "name": "cabinet-assembly", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/cabinet-placement/haxeon.json", "name": "cabinet-placement", "tags": ["cadkit", "mujoco"], "cache": false },
+		{ "path": "machinekit/tests/cabinet-planning/haxeon.process.json", "name": "cabinet-process", "tags": ["cadkit", "mujoco"], "cache": false },
+		{ "path": "machinekit/tests/cabinet-planning/haxeon.process-execution.json", "name": "cabinet-process-execution", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.closure-design.json", "name": "cabinet-closure-design", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.closure-scene.json", "name": "cabinet-closure-scene", "tags": ["cadkit", "mujoco"], "cache": false },
 		{ "path": "machinekit/tests/cabinet-planning/haxeon.lifter.json", "name": "cabinet-lifter", "tags": ["cadkit", "mujoco"], "cache": false },
