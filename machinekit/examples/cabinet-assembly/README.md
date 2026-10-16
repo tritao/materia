@@ -1,5 +1,8 @@
 # CNC cabinet assembly concept
 
+**Current scope:** [SCOPE.md](SCOPE.md) defines fidelity, remaining work and
+completion criteria. It supersedes the full-cell physical-fastening gates below.
+
 This example starts an end-to-end assembly workflow for a three-axis CNC
 controller cabinet. It provides CAD geometry, a BOM, a connection map, a
 validated operation graph, and an Inspector walkthrough. A separate placement

@@ -1,5 +1,8 @@
 # Cabinet integration with the shared screwdriver
 
+**Current scope:** [SCOPE.md](SCOPE.md) defines fidelity, remaining work and
+completion criteria. It supersedes the full-cell physical-fastening gates below.
+
 This document tracks integration ownership, implemented checkpoints and the
 remaining acceptance adapter. The original comparison used screwdriver commit
 `9bae25674` and cabinet commit `602d47192`; the checkpoints below supersede that
