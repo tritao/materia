@@ -27,21 +27,34 @@ private class PhysicalMember implements SimulationObjectFixture {
 class PhysicalScrewTests {
   static var directory:String;
   static var reports:Array<Dynamic> = [];
+  static var contactDiagnostic:Bool = false;
+  static var physicsSubsteps:Int = 8;
   static function rejects(action:Void->Void):Void {
     var refused=false;try action() catch (_:Dynamic) refused=true;
     check(refused,"An unqualified physical setup must be refused before execution");
   }
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
   public static function main():Void {
-    directory=Sys.args().length==0 ? "build/evidence" : Sys.args()[0];
+    var args=Sys.args();
+    if (args.length>3 || (args.length>=2 && args[1]!="applied-contact-diagnostic"))
+      throw "Usage: physical-screw [directory [applied-contact-diagnostic [physics-substeps]]]";
+    directory=args.length==0 ? "build/evidence" : args[0];
+    contactDiagnostic=args.length>=2;
+    if (args.length==3) {
+      var parsed=Std.parseInt(args[2]);
+      if (parsed==null) throw "Physics substeps must be an integer";
+      if (parsed<1 || parsed>256 || Std.string(parsed)!=args[2]) throw "Physics substeps must be 1..256";
+      physicsSubsteps=parsed;
+    }
     sys.FileSystem.createDirectory(directory);
     for (name in ["right-control","right-retained","left-control","left-retained","summary"])
-      if (sys.FileSystem.exists(directory+"/"+name+".json")) sys.FileSystem.deleteFile(directory+"/"+name+".json");
+      for (suffix in [".json","-drive-diagnostic.json"])
+        if (sys.FileSystem.exists(directory+"/"+name+suffix)) sys.FileSystem.deleteFile(directory+"/"+name+suffix);
     for (hand in [1.0,-1.0]) for (loaded in [false,true]) trial(hand,loaded);
     sys.io.File.saveContent(directory+"/summary.json",haxe.Json.stringify({version:1,cases:reports},null,"\t")+"\n");
   }
   static function trial(hand:Float,loaded:Bool):Void {
-    var h=new SimulationHarness(0.001,8,SimulationSpace.MUJOCO,{noSlipIterations:8,noSlipTolerance:1e-12});
+    var h=new SimulationHarness(0.001,physicsSubsteps,SimulationSpace.MUJOCO,{noSlipIterations:8,noSlipTolerance:1e-12,contactWindows:contactDiagnostic});
     var sim=h.simulation,session=h.space.session;
     try {
       var model=new RobotModel("shared physical screwdriver");
@@ -99,7 +112,29 @@ class PhysicalScrewTests {
       var driverObserver=sim.addStepObserver(driver);
       var outputs=new ChannelScrewdriverOutputs(runtime,channels);outputs.selectProgram(1);outputs.vacuum(true);
       var tick=0;
-      function step():Void {driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));}
+      var contactTrace:Array<Dynamic> = [];
+      function step():Void {
+        driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));
+        if (contactDiagnostic) {
+          var frame=sim.captureFrame();
+          try {
+            var observed=driver.physicalObservation(),reading=driver.reading();
+            var window=frame.contactWindowOn(session.objectBody(screw),session.objectBody(seat));
+            var mean=window==null ? null : window.meanWrenchOn(session.objectBody(screw));
+            contactTrace.push({timeSeconds:frame.simulationTime(),phase:reading.phase,result:reading.result,
+              evaluatedClampN:observed==null ? null : observed.clampForceN,
+              appliedMeanClampN:mean==null ? null : Math.max(0,mean.forceZ),
+              appliedPeakPairLoadN:window==null ? null : window.peakPairLoadN,
+              windowStart:window==null ? null : window.startTimeSeconds,windowEnd:window==null ? null : window.endTimeSeconds,
+              windowSubsteps:window==null ? null : window.substepCount,
+              screwSpeed:observed==null ? null : observed.angularSpeedRadps,
+              advanceM:observed==null ? null : observed.advanceM,
+              axialSpeed:observed==null ? null : observed.axialSpeedMps,reportedTorqueNm:reading.torqueNm,
+              spindleSpeed:runtime.snapshot().dq.get(2)});
+            frame.dispose();
+          } catch (error:Dynamic) {frame.dispose();throw error;}
+        }
+      }
       check(driver.physicalWithdrawalAcquisition()==null,"An unstarted tool must not publish withdrawal measurements");
       check(!driver.physicalDriveStarted("reference-screw"),"An unstarted owner has no drive-start event");
       check(!driver.physicalStopAcknowledged("reference-screw"),"An unstarted tool has no identified physical stop acknowledgement");
@@ -118,6 +153,14 @@ class PhysicalScrewTests {
       if (observation==null) throw "Shared physical cycle produced no joint observation";
       Sys.println('Shared physical hand=$hand loaded=$loaded reading=${haxe.Json.stringify(reading)} failure=${driver.physicalFailure()} observation=${haxe.Json.stringify(observation)}');
       var acquisitions=driver.physicalEvidence("reference-screw"),startBinding=driver.physicalStart();
+      if (contactDiagnostic || (loaded && reading.result!=ScrewdriverContract.OK)) {
+        var name=(hand>0 ? "right" : "left")+(loaded ? "-retained" : "-control");
+        sys.io.File.saveContent(directory+"/"+name+"-drive-diagnostic.json",haxe.Json.stringify({version:1,
+          scope:"Diagnostic applied contact intervals versus final-state evaluated contact; acceptance gates unchanged",
+          hand:hand,loaded:loaded,contactWindows:contactDiagnostic,physicsSubsteps:physicsSubsteps,reading:reading,observation:observation,
+          failure:driver.physicalFailure(),rejectingAcquisition:driver.physicalFailureAcquisition(),
+          acquisitions:acquisitions,contactTrace:contactTrace},null,"\t")+"\n");
+      }
       if (startBinding==null || acquisitions.length==0) throw "Shared physical cycle lost its measured start binding";
       var resolvedPolicy=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,startBinding,acquisitions[0]);
       check(resolvedPolicy.targetTorqueNm==policy.targetTorqueNm && resolvedPolicy.minimumClampN==policy.minimumClampN &&

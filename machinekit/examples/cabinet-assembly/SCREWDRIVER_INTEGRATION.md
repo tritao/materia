@@ -1351,3 +1351,39 @@ actuator-block and disabled-feature evidence under
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-blocks-20261016`;
 and the frozen full-cabinet refusal, native bundle and collector comparison under
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/servo-metric-full-cell-20261016`.
+
+### Single-drive activation and contact convergence
+
+Materia `2a8dcbe91` replaces the paired actuators with one affine actuator per
+joint, resetting its law on each mode change. With experimental engine
+`11644f13`, the NativeKit small-inertia regression passes all 36 cases; the
+paired-actuator negative control fails all 36 and reproduces its frozen output.
+The pinned engine passes its 11 native regressions and all four shared physical
+fixtures, whose reports are byte-identical to the earlier pinned reference.
+The experimental native suite passes 12 tests before the additional diagnostic.
+
+Active bounded integration exposes a coarse-step issue in the shared loaded
+fixture: eight substeps time out, with periodically zero final-state clamp and
+axial-speed oscillation above the unchanged rest limit. Applied contact-window
+mean clamp remains approximately 46–51 N. At 16, 32 and 64 substeps, all four
+fixtures pass, including refusal of unloaded controls and loaded stop/release/
+withdrawal retention. At stop acceptance, the right loaded 32/64 cases differ
+by less than 0.01% in clamp and 0.077 micrometre in depth. This qualifies the
+reference fixture convergence only; it does not prove cabinet convergence.
+
+The diagnostic CLI accepts an explicit physics-substep floor, leaving the
+authored scene and all acceptance limits unchanged. Cabinet reports now include
+the engine's compiled bounded-servo support, total actuator count and actual
+bounded constraint-row count. The query does not evaluate physics or apply
+pending commands. Native tests check mode-specific row activation, unchanged
+rotor feedback, wrong-thread/backend/handle refusal, and pinned-engine support
+reporting. Both engine variants pass the new diagnostic API test; all 36
+experimental native cases also pass with explicit row-activation assertions.
+
+Evidence and frozen runtimes are checksummed under
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/native-single-affine-drive-20261016`
+and `.../physical-contact-convergence-20261016`. The next full cabinet run uses
+1 ms, NoSlip one, automatic Jacobian and an explicit 32-substep floor. A
+successful physical cabinet installation, the continuous placement/tool-change/
+two-screw sequence, and product qualification remain open. The production
+MuJoCo pin is unchanged.

@@ -25,7 +25,8 @@ class CabinetScrewdrivingTests {
   public static function main():Void {
     var args=Sys.args();run(args.length==0 ? "build/evaluation.json" : args[0],false);
   }
-  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8,timestepSeconds:Float=0.002,jacobianMode:String="auto"):Void {
+  public static function run(path:String,fullPhysical:Bool,noSlipIterations:Int=8,timestepSeconds:Float=0.002,jacobianMode:String="auto",physicsSubsteps:Int=8):Void {
+    if (physicsSubsteps<1 || physicsSubsteps>256) throw "Physics substep floor must be 1..256";
     if (["auto","dense","sparse"].indexOf(jacobianMode)<0) throw "Jacobian comparison mode must be auto, dense or sparse";
     if (!Math.isFinite(timestepSeconds) || timestepSeconds<=0 || timestepSeconds>0.01) throw "Physical comparison timestep must be positive and at most 10 ms";
     if (noSlipIterations<0 || noSlipIterations>64) throw "NoSlip comparison iterations must be between zero and 64";
@@ -82,7 +83,7 @@ class CabinetScrewdrivingTests {
     var manifest=FileSystem.fullPath("../../examples/cabinet-assembly/"+(fullPhysical ? "physical-fastening.project.json" : "fastening.project.json"));
     var session=new ProjectDocumentSession(null,false);
     var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,fullPhysical ?
-      {physicsSubsteps:8,jacobian:switch jacobianMode {case "dense":NativeKitSimConstants.NKSIM_JACOBIAN_DENSE;
+      {physicsSubsteps:physicsSubsteps,jacobian:switch jacobianMode {case "dense":NativeKitSimConstants.NKSIM_JACOBIAN_DENSE;
         case "sparse":NativeKitSimConstants.NKSIM_JACOBIAN_SPARSE;default:NativeKitSimConstants.NKSIM_JACOBIAN_AUTO;},
         noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:haxe.Int64.ofInt(128*1024*1024),contactWindows:true} : null);
     if (fullPhysical) simulation.setTimestep(timestepSeconds);
@@ -102,7 +103,9 @@ class CabinetScrewdrivingTests {
     var referenceRun:Null<AssemblyRun> = null;
     var referenceCapture:Null<AssemblyFasteningCapture> = null;
     var wallStarted=Sys.time();
-    var physics=fullPhysical ? {timestepSeconds:timestepSeconds,physicsSubstepFloor:8,jacobian:jacobianMode,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
+    var maximumBoundedServoRows=0;
+    var lastActuatorStats:Dynamic=null;
+    var physics=fullPhysical ? {timestepSeconds:timestepSeconds,physicsSubstepFloor:physicsSubsteps,jacobian:jacobianMode,noSlipIterations:noSlipIterations,noSlipTolerance:1e-12,solverMemoryBytes:128*1024*1024,contactWindows:true} : null;
     try {
       session.openGeneratedProject(generated,manifest);
       check(simulation.rebuild(session.sensors,session.scene,session),'Controller screw cell: ${simulation.error}');
@@ -182,6 +185,20 @@ class CabinetScrewdrivingTests {
           throw "Started physical drive lost its shared tool owner";
         if (tools != null && tools.screwdrivers.length == 1) {
           var driver=tools.screwdrivers[0];
+          if (fullPhysical) {
+            var stats=new NativeKitSimMujoco.nksim_mujoco_actuator_stats();
+            stats.set_struct_size(NativeKitSimMujoco.nksim_mujoco_actuator_stats.size());
+            var status=NativeKitSimMujoco.nksim_mujoco_world_get_actuator_stats(@:privateAccess clock.world,stats);
+            nativekit.sim.SimWorld.check(status.status,"cabinet.actuatorStats");
+            var rows=stats.get_bounded_servo_rows();
+            if (rows>maximumBoundedServoRows) {
+              maximumBoundedServoRows=rows;
+              Sys.println('Controller screw bounded servos active: $rows rows at ${clock.simulationTime()} seconds');
+              Sys.stdout().flush();
+            }
+            lastActuatorStats={actuatorCount:stats.get_actuator_count(),boundedServoRows:rows,
+              boundedServoCompiled:stats.get_bounded_servo_compiled()==1,maximumBoundedServoRows:maximumBoundedServoRows};
+          }
           if (driver.carried() == original) picked=true;
           if (driver.physicalThreadAttached()) threaded=true;
           observePhysical(driver);
@@ -205,7 +222,7 @@ class CabinetScrewdrivingTests {
               rejectingAcquisition:fullPhysical ? driver.physicalFailureAcquisition() : null,
               withdrawal:fullPhysical ? driver.physicalWithdrawalAcquisition() : null,
               clampedPose:fullPhysical ? mission.assemblyParts.get("project:"+job.clamped).pose() : null,contactInterval:intervalEvidence,
-              seatOffsetM:fullPhysical ? seatOffset(mission,job) : null});
+              seatOffsetM:fullPhysical ? seatOffset(mission,job) : null,actuatorStats:lastActuatorStats});
             Sys.println('Controller screw $phase at ${clock.simulationTime()} s: ${Json.stringify(reading)}');
             Sys.stdout().flush();nextTrace=clock.simulationTime()+5;
           }
@@ -291,13 +308,13 @@ class CabinetScrewdrivingTests {
         fasteningPolicy:resolvedPolicy,startBinding:startBinding,moduleSeat:moduleSeat,
         referenceAssemblyRecipe:referenceRun==null ? null : haxe.Json.parse(referenceRun.recipe.encode()),
         referenceAssemblyRun:referenceRun==null ? null : haxe.Json.parse(referenceRun.report()),
-        physics:physics,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,
+        physics:physics,actuatorStats:lastActuatorStats,terminalDriveStopAcknowledged:terminalDriveStopAcknowledged,
         targetTorqueNm:job.program.targetTorque,targetTorqueSource:job.program.targetTorqueSource,
         job:job.fastening,screw:job.screw,picked:picked,physicalThreadObserved:threaded,result:result,seatOffsetM:offset,
         timeSeconds:clock.simulationTime(),wallSeconds:Sys.time()-wallStarted,trace:trace},null,"\t")+"\n");
       simulation.clear();session.dispose();
     } catch (error:Dynamic) {
-      File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,job:job,
+      File.saveContent(path+".artifacts/failure.json",Json.stringify({sceneSha256:hash,fullPhysical:fullPhysical,physics:physics,actuatorStats:lastActuatorStats,job:job,
         wallSeconds:Sys.time()-wallStarted,error:Std.string(error),missionFailure:terminalMissionFailure,trace:trace,
         fasteningAcquisitions:driveEvidence==null ? [] : driveEvidence.snapshot(),
         fasteningRetentionAcquisitions:retentionEvidence==null ? [] : retentionEvidence.snapshot(),
