@@ -1341,8 +1341,8 @@ SM14 remaining implementation and acceptance order (updated 2026-10-16):
    frame latency and peak memory. Distinguish active planning from physical movement, waiting
    for an input, a stopped mission and an invalidated scene. Check why the preview reports
    `rebuild pending` during the run; do not assume that label explains the planning delay.
-   Capture P1/P2 baselines on the reference workstation, recording build/backend and concurrent
-   load. The existing short profile is diagnostic evidence, not a performance acceptance run.
+   Capture P1/P2 baselines on the reference workstation, recording build/backend, monitor
+   power/frame-clock state and concurrent load. The existing short profile is diagnostic evidence, not a performance acceptance run.
 2. **SM14b — Prepare checked routes without blocking the editor.** Move expensive preparation
    and route search off the UI thread; reuse already checked routes where their validity permits.
    Include robot/tool and cell geometry revisions, tooling, payload geometry and attachment,
@@ -4535,3 +4535,32 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   Evidence: `preview-p1-pacing-tests.log`, `preview-p1-desktop-capture/`,
   `preview-p1-visible-capture/`, `preview-p1-trace-final-capture/`,
   `gtk-vendor-request-frame-current-tests.log`, `preview-p1-baseline-verification.json`.
+
+- SM14 display-power diagnosis and physics experiment (2026-10-16): the physical
+  X11 monitor was DPMS Off during the earlier two-second callback-gap captures.
+  Plain GTK reproduces the issue (two rendered frames in three seconds), while the
+  existing native frame-request test passes on a virtual display. Waking the physical
+  monitor with `xset dpms force on`, without changing automatic power settings, makes
+  that same native test pass. The unchanged desktop preview then renders near 30-45 FPS;
+  the virtual-display preview reaches about 60 FPS. No GTK scheduling bypass or NativeKit
+  patch is justified by the powered-off-display result. Record monitor power state in
+  future reference-workstation benchmarks.
+
+  A 240 s awake-display P1 capture terminates normally but remains in its bend step:
+  the last sample advances 47.89 simulated seconds over 239.06 wall seconds (0.2003x).
+  Rendering and physics progress must remain separate acceptance checks. A forming-phase
+  profile shows repeated collision work under actuator input calculation and `mj_step`.
+  An isolated split-step candidate retains the initial contact-force solve used by flow
+  sources, excludes RK4/plugin/callback cases and leaves integration timesteps unchanged.
+  Both freshly built native suites pass for reference and candidate; 11,557 observed
+  body/joint states match exactly. The existing wired follow also passes with unchanged
+  0.07557753245 mm maximum deviation. However, the moving-base fixture regresses from
+  1.57/1.73 s reference to 1.96/2.47 s candidate under the current load. The candidate
+  stays isolated and is not installed or adopted. Resolve the measured forming/physics
+  bottleneck with a representative comparison before making a production optimization.
+  The obsolete prebuilt native test binary initially rejects the current joint structure
+  on both variants; fresh builds using the current headers pass, so that old-binary failure
+  is not a candidate regression. Evidence: `preview-display-power-verification.json`,
+  `preview-p1-awake-full-capture/`, `preview-p1-forming-perf-report.txt`,
+  `mujoco-split-fresh-native-verification.json`, `mujoco-split-state-verification.json`,
+  `mujoco-split-driven-benchmark-verification.json`.
