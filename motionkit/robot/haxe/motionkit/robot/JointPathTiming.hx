@@ -129,8 +129,13 @@ class JointPathTiming {
 	 * encloses its actual polynomials, falling back to the speed bound if unrepresentable. Intervals that are
 	 * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
 	 */
-	static function certified(space:motionkit.planner.BoxClearanceSpace, motion:Trajectory, speed:Array<Float>,
+	public static function certified(space:motionkit.planner.BoxClearanceSpace, motion:Trajectory, speed:Array<Float>,
 			depthLimit:Int):Bool {
+		if (space == null || motion == null || speed == null || depthLimit < 0
+			|| speed.length != space.dimension() || motion.jointCount() != speed.length)
+			throw "Motion certification requires matching space, trajectory and speed dimensions and a nonnegative depth";
+		for (value in speed) if (!Math.isFinite(value) || value < 0)
+			throw "Motion certification requires finite nonnegative joint speed bounds";
 		var count = speed.length, lower = space.lower(), upper = space.upper();
 		var durationNs = motion.durationNanoseconds();
 		var two = Int64.ofInt(2);

@@ -68,6 +68,7 @@ class PlannerTests {
     testDeterministicFromSeed();
     testPlannedMoveThroughValidation();
     testFlyByThroughGap();
+    testCompiledMotionCertificate();
     var bench = Sys.getEnv("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     Sys.println('Planner tests passed ($assertions assertions)');
@@ -313,6 +314,39 @@ class PlannerTests {
     Sys.println('Fly-by gap: ${blended.durationSeconds()} s, stopping at each corner ${stopped.durationSeconds()} s');
     stopped.dispose(); blended.dispose();
     scene.world.dispose();
+  }
+
+  /** A compiled handling route must certify its interior, even when both endpoint poses clear. */
+  static function testCompiledMotionCertificate():Void {
+    var scene = maze();
+    var start = [-0.8, 0.6], goal = [0.8, 0.5];
+    var speed = [0.5, 0.5];
+    var timing = new motionkit.robot.JointPathTiming([for (v in speed) {velocity:v, acceleration:2.0, jerk:20.0}]);
+    check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
+      "handling certificate fixture has clear endpoints");
+    var blocked = timing.trajectory([start, goal]);
+    check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16),
+      "compiled motion rejects a fixture between clear pickup endpoints");
+    var badDimension = false, badSpeed = false;
+    try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5], 16)
+      catch (_:Dynamic) badDimension = true;
+    try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [Math.NaN,0.5], 16)
+      catch (_:Dynamic) badSpeed = true;
+    check(badDimension, "motion certificate refuses mismatched joint bounds");
+    check(badSpeed, "motion certificate refuses nonfinite joint bounds");
+    blocked.dispose();
+    var routed = timing.trajectory([start, [-0.1, 0.0], [0.1, 0.0], goal]);
+    check(motionkit.robot.JointPathTiming.certified(scene.space, routed, speed, 16),
+      "compiled motion accepts the complete route around the fixture through its gap");
+    var limits = new motionkit.trajectory.ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
+    for (joint in 0...2) { limits.position(joint,-2.0,2.0); limits.velocity(joint,speed[joint]);
+      limits.acceleration(joint,2.0); limits.jerk(joint,20.0); }
+    var plan = motionkit.trajectory.ExecutionPlan.create(routed, limits, Int64.ofInt(97),
+      start, [0.0,0.0], [0.0,0.0], [0.00001,0.00001], [0.00001,0.00001], [0.00001,0.00001]);
+    var copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    check(motionkit.robot.JointPathTiming.certified(scene.space, copied, speed, 16),
+      "immutable compiled-plan coefficients retain the complete clearance certificate");
+    copied.dispose(); plan.dispose(); routed.dispose(); scene.world.dispose();
   }
 
   static function testNarrowPassage():Void {

@@ -4054,3 +4054,14 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   follower's group mapping also has a direct interval test, bringing the planner suite to
   357 passing assertions. Evidence: `collision-rigid-followup-tests.log`,
   `planner-rigid-followup-tests.log`.
+
+- SM14 handling-access prerequisite (2026-10-16): the existing polynomial-box trajectory
+  certificate is now available to handling checks, with dimension/speed/depth validation.
+  BendingReachClearance can check the immutable compiled plan's exact polynomial segments.
+  Planner tests pass all 363 assertions, including clear endpoints with an obstructed interior,
+  a complete clear detour, compiled-plan coefficient round-trip and invalid bound rejection.
+  Evidence: `planner-handling-certificate-tests.log`. Draft support placement now rejects
+  obstructed final pickup poses and checks complete generated handling curves against cell
+  fixtures. This fixture certificate is separate from stock/grip checks; carried-stock path
+  certification and a fresh complete physical P2 replay remain required. Program-generation
+  experiments are not physical or real-time acceptance.
