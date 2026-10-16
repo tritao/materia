@@ -98,3 +98,32 @@ engine fails the coupled velocity oracle on its first configuration, a retained
 negative control. The new prototype is not production-qualified: staged API,
 force/acceleration field consistency, inverse dynamics, derivatives, eligibility
 changes, fallback, reset and actual cabinet/contact behavior still need audits.
+
+## Accounting and integration follow-up
+
+`nativekit_sim_mujoco_servo_api_probe` checks smooth force/acceleration and
+constraint-RHS consistency, actuator sums, actual force balance and the bounded
+end-velocity law. Its 108 configurations cover the same three integrators,
+three solvers, dense/sparse, NoSlip 0/1/8, with/without an additional explicit
+motor on the same joint. They also exercise repeated constraint solves,
+forward/inverse agreement, copy/reset, control clamping, changing controls
+between step1/step2 and independent analytic transition derivatives. Public raw
+stages are compared for Euler/implicitfast; discrete uses its full/split paths,
+whose internal actuation stage refreshes its effective metric.
+
+The accounting candidate passes all 108. It keeps implicit actuator force in
+`qfrc_actuator_implicit`, separate from the explicit smooth baseline and external
+constraint force. The earlier `f82bc845` prototype fails the smooth-baseline
+oracle and is retained as a negative control. The scalar and coupled/loaded
+diagnostics remain passing; these are reduced fixtures, not cabinet acceptance.
+
+`nativekit_sim_mujoco_servo_damping_probe` adds independent passive dampers to
+both coupled joints and compares one applied step to an exact bounded 2x2
+backward-Euler solution. It reports every case and exits nonzero on any failure.
+Discrete passes all 36 cases; Euler and implicitfast each pass 18 and fail 18,
+with maximum velocity error 0.269661 rad/s and end-velocity force error
+0.0104346 N m. The constraint solve and subsequent integration use different
+effective inertia for these additional dampers. That defect is preserved as an
+open engine gate. Earlier discrete-only thread retention failed separately;
+these numbers do not justify switching the cabinet integrator or adopting the
+candidate. Both new probes remain explicit diagnostics outside CTest.

@@ -1217,3 +1217,37 @@ derivatives, changing eligibility, fallback, reset and full cabinet behavior
 also remain unqualified. No production engine pin changes. Sources, binaries,
 engine bundle, negative control, build cache and results are checksummed at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-coupled-20261016`.
+
+### Implicit actuator accounting and integration follow-up
+
+Isolated engine commit `faa635ca` replaces the prototype's force reclassification
+with an explicit `qfrc_actuator_implicit` field. Total actuator force remains
+reported in actuator/joint space; the smooth force/acceleration baseline excludes
+implicit actuator force, and external constraint force excludes actuator rows.
+Integration includes all three contributions. Public acceleration/constraint
+stages own preparation/classification, repeated solves update force by a delta,
+and inverse dynamics uses the same row reference and classification. Memoryless
+explicit motors sharing a joint can change control between step1/step2 when no
+aggregate joint cap couples their limits. Sleep and IPC fall back to the old path.
+
+The API diagnostic passes 108 configurations: public staged Euler/implicitfast,
+full/split execution for all three integrators, repeated solves, forward/inverse
+agreement, copied/reset force fields, control clamping, changing an explicit
+motor command between stages and independent analytic transition derivatives.
+Every case requires an actual bounded-servo row. The previous `f82bc845` engine
+fails the smooth-baseline consistency oracle. The 324 coupled/loaded cases,
+60 scalar records and ten helix/contact regressions still pass. Raw discrete
+stages, unsupported fallback matrices and general derivative coverage remain
+outside those claims.
+
+A separate damped-coupling diagnostic preserves a new failure: against an exact
+bounded 2x2 backward-Euler step, discrete passes 36/36, but Euler and implicitfast
+each pass 18 and fail 18. Maximum velocity error is 0.269661 rad/s; maximum
+end-velocity servo force error is 0.0104346 N m. Those schemes solve the bounded
+rows against M before integrating other dampers against a different effective
+inertia. The next correction must make those operators consistent. Earlier
+discrete-only thread retention also failed, so switching the cabinet integrator
+is not qualified by this reduced fixture. No cabinet run or production pin
+change is claimed. Exact sources, binaries, negative control, engine bundle and
+results are checksummed at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-accounting-20261016`.
