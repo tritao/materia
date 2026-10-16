@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "package": {
+    "name": "cabinet-backplate-endpoints-tests"
+  },
+  "entry": "BackplateEndpointTests",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "machinekit-cabinet-assembly-example": {
+      "path": "../../examples/cabinet-assembly"
+    },
+    "cadbridge": {
+      "path": "../../../robotkit/cadbridge"
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "sources": [
+    "BackplateEndpointTests.hx"
+  ],
+  "scopeSourceRoots": false
+}

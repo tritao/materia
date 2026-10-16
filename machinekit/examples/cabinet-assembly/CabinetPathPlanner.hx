@@ -49,6 +49,7 @@ class CabinetPathPlanner {
   final converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
   final initial:Array<Float>;
   final jobs:Array<SceneScrew>;
+  var ik:Null<CabinetPlanningRobot>;
   final bit:String;
   public var failure(default,null):Null<String>;
 
@@ -140,15 +141,44 @@ class CabinetPathPlanner {
    */
   public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>,flangeTarget:Bool=false,?flangeTtcp:Transform3):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
-    var robot=new CabinetPlanningRobot(source);
-    return playback(speeds,activeScrew,target -> {
-      robot.setCoordinates(coordinates());
-      if (!(flangeTtcp!=null ? robot.solveFlange(sourcePose(target.compose(flangeTtcp.inverse()))) :
-          flangeTarget ? robot.solveFlange(sourcePose(target)) : robot.solveToolFrame(sourcePose(target))))
-        throw 'Cabinet joint target is unreachable: ${target.translation.toArray()} from ${coordinates()}';
-      return robot.coordinates();
-    },accelerations,true);
+    var robot=ikRobot(),declared=metricFrame(robot.toolMountTtcp);
+    return playback(speeds,activeScrew,target -> flangeCoordinates(
+      flangeTtcp!=null ? target.compose(flangeTtcp.inverse()) : flangeTarget ? target : target.compose(declared.inverse()),
+      activeScrew()),accelerations,true);
   }
+  function ikRobot():CabinetPlanningRobot {
+    var robot=ik;
+    if (robot==null) {robot=new CabinetPlanningRobot(source);ik=robot;}
+    return robot;
+  }
+  function metricFrame(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
+    return new Transform3(new Vec3(p.x*scale,p.y*scale,p.z*scale),new Quat(p.qx,p.qy,p.qz,p.qw));
+
+  /** Select a collision-free full-frame endpoint, not just the first IK branch.
+   * Shared by dock/tool motion and screw air motion so both use actual CAD
+   * limits, independent FK acceptance and the same observed scene policy.
+   */
+  public function flangeCoordinates(target:Transform3,?activeScrew:String):Array<Float> {
+    return withCollisionChecks(() -> {
+      var from=coordinates();
+      if (!certify(from,from,activeScrew)) throw 'Cabinet start blocked: $failure';
+      var robot=ikRobot(),yaw=Math.atan2(target.translation.y,target.translation.x),half=Math.PI/2;
+      var seeds=[from,initial,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
+        [yaw,-half,half,-half,half,0.0],[yaw+Math.PI,-half,-half,half,-half,0.0]];
+      var obstruction="No full-frame IK solution";
+      for (seed in seeds) {
+        robot.setCoordinates(seed);
+        if (!robot.solveFlange(sourcePose(target))) continue;
+        var candidate=robot.coordinates(),actual=metricFrame(robot.flange());
+        if (actual.translation.sub(target.translation).norm()>0.000005 || actual.rotation.angularDistance(target.rotation)>0.00005)
+          throw "Cabinet IK endpoint failed independent CAD flange acceptance";
+        if (certify(candidate,candidate,activeScrew)) return candidate;
+        obstruction=Std.string(failure);
+      }
+      throw 'Cabinet endpoint blocked at ${target.translation.toArray()}: $obstruction';
+    });
+  }
+
   /** Play the selected joint endpoint without solving IK again and potentially
    * selecting a different elbow branch. Requalify against the live scene first.
    */

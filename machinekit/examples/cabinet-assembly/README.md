@@ -156,6 +156,15 @@ found after the full backplate tool exchange. Its shared motion/stop regression
 passes in 0.23 s; recipe nominal/fault/domain/rework checks pass in 0.28 s.
 These checks do not yet establish continuous twelve-screw completion.
 
+Dock and screw air motion now select collision-free IK endpoints through the
+same cached planner helper. Full-frame IK alone may select a blocked elbow even
+when another branch reaches the same flange pose. Candidate endpoints must
+pass CAD FK and live collision checks before route planning starts.
+`cabinet-backplate-endpoints` checks all 24 pickup/work approaches in the
+prepared twelve-job scene against actual driver geometry and separate CAD FK;
+it passes in 35.25 s without moving the executed arm. Endpoints alone do not
+qualify the connecting paths or screw pickup/entry.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

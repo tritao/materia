@@ -48,7 +48,6 @@ class CabinetToolExchange {
   final screws:Array<String> = [];
   final docks:Map<String,Transform3> = [];
   final collar:Array<Array<Float>>;
-  final reference:Array<Float>;
   final flangeTcoupling:Transform3;
   final halfMate:Transform3;
   var docking:Null<String>;
@@ -106,7 +105,6 @@ class CabinetToolExchange {
       var job=materia.project.SceneScrewInvocation.job(step.screw,assets.scene.missions[0].steps);
       if (job!=null) screws.push(job.screw);
     }
-    reference=planner.coordinates();
     var state=planner.state;
     var nominal=metric(state.worldPose("work/controller"));
     var observed=observedController==null ? nominal : observedController;
@@ -227,23 +225,10 @@ class CabinetToolExchange {
     }
   }
   function moveCoupling(target:Transform3):Void {
-    var robot=new CabinetPlanningRobot(assets.scene);
     function prepare(from:Array<Float>,goal:Transform3):Array<Array<Float>> {
       if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
       var flangeGoal=goal.compose(halfMate).compose(flangeTcoupling.inverse());
-      var yaw=Math.atan2(flangeGoal.translation.y,flangeGoal.translation.x),half=Math.PI/2;
-      var seeds=[from,reference,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
-        [yaw,-half,half,-half,half,0.0],[yaw+Math.PI,-half,-half,half,-half,0.0]];
-      var selected:Null<Array<Float>> = null,obstruction="No full-frame IK solution";
-      for (seed in seeds) {
-        robot.setCoordinates(seed);
-        if (!robot.solveFlange(source(flangeGoal))) continue;
-        var candidate=robot.coordinates();
-        if (planner.certify(candidate,candidate)) {selected=candidate;break;}
-        obstruction=planner.failure;
-      }
-      if (selected==null) throw 'Dock endpoint blocked at ${goal.translation.toArray()}: $obstruction';
-      var end=selected;
+      var end=planner.flangeCoordinates(flangeGoal);
       if (planner.certify(from,end)) return [end];
       // A blocked straight joint chord need not imply an unreachable dock.
       // Search the existing shared space instead of introducing artificial

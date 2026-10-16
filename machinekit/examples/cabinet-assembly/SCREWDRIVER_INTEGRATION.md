@@ -10,6 +10,14 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+A shared cabinet endpoint helper now serves both dock moves and screw air
+motion: deterministic full-frame IK candidates must clear actual CAD collisions
+before the shared path planner is called. This removes the inconsistent policy
+where dock motion could retry an elbow branch but screw motion accepted the
+first obstructed branch. The prepared twelve-job endpoint gate passes all 24
+pickup/work approaches with separate CAD FK and no executed-state mutation
+(35.25 s). This is preflight, not twelve-screw completion.
+
 Planning recipe integration now binds actual job programs, named supports,
 cycle budgets and rework generations. It records executed placement residuals
 and both released screw attachments before completing each module operation.
