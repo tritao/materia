@@ -73,6 +73,25 @@ class KinematicCellTests {
         "Uncertified attitude changes must be refused");
       blocked.dispose();
     } catch (error:Dynamic) {blocked.dispose();throw error;}
+    var observed=new KinematicCell(new NativeCollisionWorld(),0);
+    try {
+      observed.add("master",pose(-1,0,0));
+      observed.add("held",pose(-1,0,0),box(0.01,0.01,0.01));
+      observed.add("obstacle",pose(0,0,0),box(0.1,0.1,0.1),true);
+      observed.attach("held","master",Transform3.identity(),Transform3.identity(),0.0001,0.001);
+      observed.check();
+      observed.observe("master",pose(0,0,0));
+      check(observed.pose("held").translation.norm()==0 && observed.timeSeconds==0,
+        "An observed attachment pose must be current before any collision query, without inventing time");
+      rejects(() -> observed.check(),"A query must see the latest observed root and its attached child");
+      observed.detach("held");observed.observe("master",pose(-1,0,0));
+      rejects(() -> observed.check(),"A detached child must stay at its observed world pose and remain collidable");
+      observed.observe("held",pose(1,0,0));observed.check();
+      rejects(() -> observed.translate("held",pose(-1,0,0),1,3),"Swept queries must remain conservative after deferred observations");
+      check(observed.pose("held").translation.x==1 && observed.timeSeconds==0,
+        "A refused sweep after observation must preserve accepted pose and clock");
+      observed.dispose();
+    } catch (error:Dynamic) {observed.dispose();throw error;}
     Sys.println("Kinematic cell: continuous tool exchange, capture/cycle refusals and swept collision passed.");
   }
 }

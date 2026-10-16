@@ -26,6 +26,9 @@ class KinematicCell {
   final margins:CollisionMargins;
   final bodies:Map<String,CellBody> = [];
   var disposed=false;
+  // Poses/attachments are authoritative here. The private collision world is
+  // a query cache; observations need no native work until a query consumes it.
+  var posesDirty=false;
   public var timeSeconds(default,null)=0.0;
 
   public function new(world:CollisionWorld,clearanceM:Float) {
@@ -66,7 +69,7 @@ class KinematicCell {
       seen.set(observation.id,true);
     }
     for (observation in observations) get(observation.id).pose=observation.pose;
-    synchronize();
+    if (observations.length>0) posesDirty=true;
   }
   /** Named designed interfaces only; other objects remain checked. */
   public function allowInterface(first:String,second:String):Void
@@ -88,11 +91,11 @@ class KinematicCell {
     if (a.translation.sub(b.translation).norm()>positionLimitM || a.rotation.angularDistance(b.rotation)>angleLimitRad)
       throw "Cell attachment mating frames exceed their limits";
     body.relative=destination.inverse().compose(before);body.parent=parent;
-    synchronize();
+    posesDirty=true;
   }
   /** Release ownership at the current world pose; the shared clock is unchanged. */
   public function detach(child:String):Void {
-    var body=get(child),before=pose(child);body.parent=null;body.pose=before;synchronize();
+    var body=get(child),before=pose(child);body.parent=null;body.pose=before;posesDirty=true;
   }
   /** Translate a free body with constant attitude. Each edge is conservatively
    * inflated by its entire displacement, so a thin obstacle between samples
@@ -118,7 +121,7 @@ class KinematicCell {
       var violation=world.violation(margins,inflation);
       if (violation!=null) throw 'Kinematic path blocked by objects ${violation.a}/${violation.b}';
       body.pose=new Transform3(start.translation.add(delta.scale(step/count)),start.rotation);
-      synchronize();timeSeconds+=dt;
+      posesDirty=true;synchronize();timeSeconds+=dt;
       if (onStep!=null) onStep(dt);
     }
   }
@@ -132,7 +135,11 @@ class KinematicCell {
   }
   public function dispose():Void {if (!disposed) {world.dispose();disposed=true;}}
   function root(id:String):String {var p=get(id).parent;return p==null ? id : root(p);}
-  function synchronize():Void {live();for (id in bodies.keys()) world.setBodyPose(get(id).index,collisionPose(pose(id)));}
+  function synchronize():Void {
+    live();if (!posesDirty) return;
+    for (id in bodies.keys()) world.setBodyPose(get(id).index,collisionPose(pose(id)));
+    posesDirty=false;
+  }
   function get(id:String):CellBody {live();var result=bodies.get(id);if (result==null) throw 'Unknown cell body "$id"';return result;}
   function live():Void {if (disposed) throw "Kinematic cell is disposed";}
   static function collisionPose(p:Transform3):CollisionPose return new CollisionPose(p.translation.x,p.translation.y,p.translation.z,
