@@ -1259,7 +1259,7 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `71b5b798d`.
+  supporting correctness and performance changes are committed through `7b95e1e68`.
 - P1 passed its full physical cycle: 61.81 simulated seconds, 90.06249° released angle,
   0.21607 mm maximum follow error, no unintended contacts and 23.59% minimum joint margin.
   The corrected-native press-clamp handoff also passed: 65.90 s, 90.07975°, 0.21213 mm,
@@ -1276,8 +1276,8 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   finger hinge exceeding its declared elastic travel. A draft controlled stop discards queued
   registration creep and waits for measured robot rest before requesting the stroke. The change
   and narrowly scoped physical-verifier handling are committed and pass focused runtime checks.
-  Fresh P2/P3 replays pass first registration and reach 30 simulated seconds in the first bend;
-  later bends and full physical acceptance remain open. Joint limits remain unchanged.
+  Fresh P2/P3 replays complete their first bend and regrip, and reach 80 simulated seconds
+  in their second bend step; full physical acceptance remains open. Joint limits remain unchanged.
 - An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
   The subsequent regeneration against stronger support checks was terminated by earlyoom.
   Regenerate with current wiring and transfer checks under controlled memory, then replay.
@@ -4238,3 +4238,14 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   acceptance benchmark, and does not cover full forming throughput. Evidence:
   `body-mask-comparison.json`, `mujoco-body-mask-regressions.json`,
   `mujoco-coarse-current-tests.json`, `mujoco-body-mask-abi.log`.
+
+- SM14 current-controller P1 regression (2026-10-16): the fresh configured-step/winding
+  artifact completes pickup, the new controlled registration stop, forming, withdrawal and
+  supported outfeed; the full physical verifier exits 0. Cycle 61.86 simulated seconds,
+  released angle 90.03236 degrees, maximum follow error 0.21585 mm, no unintended contacts,
+  minimum joint-range margin 23.59%, predicted-time error 2.02%. Evidence:
+  `physical-p1-registration-owned.log`, `p1-registration-owned-run.json`.
+  This process retained the previous MuJoCo inode; a separate same-artifact P1 regression
+  against the atomically installed body-mask candidate is running. P2/P3 complete their
+  first bends and regrips and reach 80 simulated seconds in the second bend step; P1 clamp
+  and P4 regeneration remain active. No complete multi-bend or real-time pass is claimed.
