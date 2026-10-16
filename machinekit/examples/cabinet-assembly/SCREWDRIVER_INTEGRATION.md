@@ -852,3 +852,42 @@ checks, wrong-identity refusal, an intentionally unobserved-step refusal and
 reset clearing. The physical cabinet mission compiles. Its new overload-stop
 diagnostic remains to execute; this checkpoint does not qualify full-cell
 physical fastening or physical reverse/recovery.
+
+
+## Measuring the full-cell solver cost
+
+Read-only 15-second `perf` CPU-clock samples at 99 Hz identify the dominant
+cost in the live frozen NoSlip-one trial: 59.44% of sampled CPU is in
+`mj_makeARNumeric`, another 16.98% in memory clearing called from that routine,
+and 14.40% in constraint residual evaluation. No samples were lost. User-space
+symbols resolve; restricted kernel symbols do not. The NoSlip-zero diagnostic
+was sampled separately, at a different simulation state and timestep, so these
+profiles are attribution evidence, not a controlled end-to-end speed ratio.
+Neither trial was restarted or changed by profiling.
+
+The explicit `nativekit_sim_mujoco_dense_gram_benchmark` target compares the
+pinned engine's transpose/Gram routine with blocked row dot products. It checks
+numerical agreement before timing deterministic dense and six-column-block
+synthetic inputs, alternates execution order, and reports the best repeated
+samples as JSON lines. The default 18 cases and six additional boundary-size
+cases pass their accumulation-error checks. The inputs are not captured cabinet
+Jacobians and do not qualify solver behavior or physical fastening.
+
+At 2,600 rows the candidate is about 1.99/2.26/2.13 times faster for dense widths
+8/32/64; corresponding sparse-block results are about 1.78/1.16/0.70. A blanket
+replacement therefore has a demonstrated regression case and is not adopted.
+The pinned MuJoCo checkout, production backend and runtime defaults remain
+unchanged. Use this benchmark when assessing a guarded assembly strategy or a
+solver path that avoids materializing the full constraint-space matrix; any
+candidate still needs native lifecycle, long-retention and full-cell gates.
+
+Reproduce the isolated experiment with:
+
+```sh
+cmake --build simkit/build-assembly --target nativekit_sim_mujoco_dense_gram_benchmark --parallel 4
+simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_dense_gram_benchmark
+```
+
+Optional positional arguments select `ROWS WIDTH REPEATS`. Performance data was
+collected while both cabinet trials were active, so it is an engineering
+microbenchmark rather than a dedicated-machine throughput claim.
