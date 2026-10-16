@@ -39,6 +39,7 @@ class ScrewStopTests {
     check(outputs.driving && outputs.held,"Stop fixture must reach actual runner driving phase");
   }
   public static function main():Void {
+    KinematicMotionTests.run();
     for (outcome in [ScrewdriverContract.OK,ScrewdriverContract.EARLY_HIGH_TORQUE]) {
       var acknowledged=false,motion=new StopMotion(),outputs=new StopOutputs();
       var runner=new ScrewdrivingRunner(motion,outputs,() -> true,null,() -> acknowledged);

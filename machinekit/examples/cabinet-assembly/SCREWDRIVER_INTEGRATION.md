@@ -53,6 +53,14 @@ for both screws; an unreachable or invalid target preserves accepted arm
 coordinates. These combined checks pass in 1.76 s. Robot-link path clearance
 and connection to the shared process owner remain open integration work.
 
+Shared `KinematicScrewdrivingMotion` now separates move qualification from
+playback: a planner callback runs before each requested move, and playback
+commits constant-attitude pose samples without per-tick IK or motor dynamics.
+The screw-stop workspace fixture covers preflight refusal, controlled stop and
+pose-owner failure propagation. It supplies planning rest only, never hardware
+stop evidence. Connecting this adapter to the cabinet's certified robot paths
+and existing physical pickup/entry handoff remains open.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver
