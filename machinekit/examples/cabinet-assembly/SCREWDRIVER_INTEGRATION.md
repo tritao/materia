@@ -686,3 +686,24 @@ implicit-fast and RK4. That existing implementation is a candidate for explicit
 integrator comparisons before adding a custom solver. Neither its suitability
 for the cabinet nor its contact-window/actuator semantics has been qualified.
 The frozen large-cell NoSlip-one run continues independently.
+
+
+## Discrete-integrator comparison
+
+The existing pinned MuJoCo discrete integrator was evaluated through a temporary
+native adapter, without changing the coupling substep floor, friction-capacity
+law or acceptance thresholds. With approximate constraint inertia and NoSlip 0,
+the original friction response loses all preload in the first loaded reference
+case. Applying the previously rejected 0.5 ms, 0.9999-impedance friction response
+under discrete integration also fails the one-minute retention gate: clamp falls
+from 45.1418 N to 26.3555 N (about 42%). Both runs stop at the first loaded
+failure, so neither establishes a complete handedness/timestep matrix.
+
+All temporary enum, adapter and friction-response changes were removed. Exact
+patch/source, candidate binaries, build logs and failure traces are archived at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/discrete-thread-comparison-20261016`.
+Discrete integration alone does not resolve the observed passive-friction
+retention issue. No new integrator or numerical profile is exposed by this
+checkpoint. Continue qualifying the existing NoSlip path and investigating its
+cost before adopting a replacement. The frozen full-cabinet NoSlip-one trial
+continues independently.
