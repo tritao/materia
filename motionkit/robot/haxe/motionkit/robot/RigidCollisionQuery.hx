@@ -43,9 +43,14 @@ class RigidCollisionQuery {
       if (fixed(a) && fixed(b)) return {rule:CollisionPairRule.Allow,reason:CollisionPairStatus.Static};
       return {rule:CollisionPairRule.Check,reason:CollisionPairStatus.Checked};
     }
-    for (i in 0...source.objects.length) for (j in i+1...source.objects.length) {
+    // Only pairs incident to remapped shapes can change policy. A typical cell
+    // has many fixture hulls and only a few carried hulls; avoid scanning every
+    // fixture/fixture pair on each scene revision.
+    var changed=[for (i in 0...source.objects.length) if (mapped(source.objects[i].body)!=source.objects[i].body) i];
+    var moved:Map<Int,Bool> = [];for (i in changed) moved.set(i,true);
+    for (i in changed) for (j in 0...source.objects.length) {
+      if (j==i || (j<i && moved.exists(j))) continue;
       var a=source.objects[i].body,b=source.objects[j].body;
-      if (mapped(a)==a && mapped(b)==b) continue;
       var authored=source.objectRule(i,j);
       if (authored!=null && authored.rule!=CollisionPairRule.Default) continue;
       var before=rule(a,b),after=rule(mapped(a),mapped(b));
