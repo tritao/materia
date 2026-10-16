@@ -33,6 +33,9 @@ class CabinetPathPlanner {
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
   var revision=0;
+  var observations:Null<CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot>;
+  var contactPolicy:Null<robotkit.collision.CollisionSceneBuilder->Void>;
+  var sample:Null<Float->Void>;
   final screwSolids:Map<String,Array<Array<Float>>> = [];
   final carrier:String;
   final arm:Manipulator;
@@ -88,6 +91,29 @@ class CabinetPathPlanner {
   }
 
   public function coordinates():Array<Float> return [for (i in 1...7) state.joint('arm/j$i')];
+  public function carrierLink(member:String):String {
+    var part=converted.partLinks.get(member);if (part==null) throw "Unknown planning mechanism member";
+    return converted.model.links[part.link].id;
+  }
+  public function memberPose(member:String,q:Array<Float>):Transform3 {
+    if (!bounded(q)) throw "Invalid observed mechanism coordinates";
+    var part=converted.partLinks.get(member);if (part==null) throw "Unknown planning mechanism member";
+    var pose=arm.linkPoses([for (i in 0...6) q[i]-initial[i]],[converted.model.links[part.link].id])[0];
+    return pose.compose(new Transform3(new Vec3(part.offset.x,part.offset.y,part.offset.z),new Quat(part.offset.qx,part.offset.qy,part.offset.qz,part.offset.qw)));
+  }
+  public function carrierPose(member:String,q:Array<Float>):Transform3 {
+    if (!bounded(q)) throw "Invalid observed mechanism coordinates";
+    return arm.linkPoses([for (i in 0...6) q[i]-initial[i]],[carrierLink(member)])[0];
+  }
+  /** Geometry ownership may differ from source CAD design mates, e.g. parked
+   * interchangeable tools. The observer supplies actual named CAD solids.
+   */
+  public function observeScene(geometry:CellCollisionSnapshot->Array<Float>->CellCollisionSnapshot,
+      policy:robotkit.collision.CollisionSceneBuilder->Void,onSample:Float->Void):Void {
+    if (geometry==null || policy==null || onSample==null) throw "Scene observations need geometry, named contact policy and a pose owner";
+    observations=geometry;contactPolicy=policy;sample=onSample;revision++;
+  }
+  public function observationsChanged():Void revision++;
 
   /** Kinematic arm sample owned by the bounded contact primitive. Contact
    * qualification comes from that physical owner, not an air-path certificate.
@@ -99,12 +125,13 @@ class CabinetPathPlanner {
   public function wait(dt:Float):Void {
     if (!Math.isFinite(dt) || dt<=0) throw "Planning clock needs positive finite elapsed time";
     timeSeconds+=dt;
+    if (sample!=null) sample(dt);
   }
 
   /** Air motion only, with the exact certified joint curve. Contact primitives
    * own their physical approach and entry, rather than borrowing this proof.
    */
-  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>):processkit.simulation.JointScrewdrivingMotion {
+  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>,flangeTarget:Bool=false):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
     var robot=new CabinetPlanningRobot(source);
     var qualifiedRevision=revision;
@@ -114,7 +141,7 @@ class CabinetPathPlanner {
       acceptCoordinates(q,dt);
     },target -> {
       robot.setCoordinates(coordinates());
-      if (!robot.solveToolFrame(sourcePose(target))) throw "Cabinet joint target is unreachable";
+      if (!(flangeTarget ? robot.solveFlange(sourcePose(target)) : robot.solveToolFrame(sourcePose(target)))) throw "Cabinet joint target is unreachable";
       return robot.coordinates();
     },(from,to,contact) -> {
       if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
@@ -130,6 +157,7 @@ class CabinetPathPlanner {
       state.setRootPose(id,sourcePose(world));
     }
     state.forwardKinematics();timeSeconds+=dt;
+    if (sample!=null) sample(dt);
   }
 
   function sourcePose(world:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame {
@@ -197,6 +225,7 @@ class CabinetPathPlanner {
     var reference=[for (_ in 0...6) 0.0];
     if (carriedId!=null && carriedId!=activeScrew) throw "Held path must name the screw actually carried";
     var source=carried==null ? snapshot : carried;
+    if (observations!=null) source=observations(source,from);
     var scene=source.describe(arm,reference,0.001);
     for (pair in converted.jointInterfaces) for (a in scene.contacts([pair.first])) for (b in scene.contacts([pair.second]))
       scene.pair(a,b,CollisionPairRule.Default,CollisionPairStatus.DeclaredContact,0.001);
@@ -205,11 +234,12 @@ class CabinetPathPlanner {
     if (carriedId!=null) for (name in scene.contacts([carriedId]))
       scene.payload(name,scene.contacts([bit]),CollisionPairRule.Allow,CollisionPairStatus.ProcessContact,0.0);
     processkit.screwdriving.ScrewCollisionPolicy.apply(scene,connections,activeScrew,activeScrew==null ? null : bit,0.001);
+    if (contactPolicy!=null) contactPolicy(scene);
     var world=new NativeCollisionWorld();
     try {
       var build=scene.build(world);
       var collisionSpace=new CollisionPlannerSpace(scene.description,build,scene.bodies,scene.margins());
-      if (activeScrew!=null) collisionSpace.depthLimit=16;
+      if (activeScrew!=null || contactPolicy!=null) collisionSpace.depthLimit=16;
       var space=new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q);
       var invalid=space.invalid(first);
       var valid=invalid==null && space.edgesClear(first.concat(last),1)[0];

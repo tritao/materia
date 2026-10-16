@@ -20,7 +20,13 @@ and TCP are also resolved from scene declarations. The normal controller gate
 now uses this changer-mounted driver and passes nominal/missing-second-screw in
 40.12 s. Both tool configurations and the shared lock/runtime transaction pass
 their CAD check in about 5 s; existing end-effector regressions pass in 10.43 s.
-Dock trajectories and pose-preserving body ownership transfers remain open.
+The separate `cabinet-tool-exchange` gate now certifies actual full-arm dock
+paths and transfers the real gripper/driver solids at their measured mates in
+one scene. It uses the existing changer transaction and preserves parked-tool
+poses. Its nominal plus seating/obstruction faults pass in about 64 s
+(19.48 nominal planning seconds). It starts at a declared seated-placement
+boundary; coupling its final state to the two-screw runner remains open.
+Dock retention is a planning/process assumption, not contact qualification.
 Supplier lock/payload ratings and connector implementations remain stage 10
 inputs. The motion adapter's optional attitude tolerance matches the cabinet's
 50 microradian IK acceptance; its default remains unchanged. That shared adapter

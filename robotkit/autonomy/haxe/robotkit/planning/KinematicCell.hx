@@ -50,6 +50,24 @@ class KinematicCell {
     var body=get(id);return body.parent==null ? body.pose : pose(body.parent).compose(body.relative);
   }
   public function parent(id:String):Null<String> return get(id).parent;
+  /** Accept an external observation or a qualified robot FK sample. This is
+   * a pose update, not a certificate for the path between observations.
+   * The external motion owner supplies that proof and advances the clock.
+   */
+  public function observe(id:String,pose:Transform3):Void {
+    observeAll([{id:id,pose:pose}]);
+  }
+  public function observeAll(observations:Array<{id:String,pose:Transform3}>):Void {
+    live();var seen:Map<String,Bool> = [];
+    for (observation in observations) {
+      validate(observation.pose);var body=get(observation.id);
+      if (seen.exists(observation.id) || body.fixed || body.parent!=null)
+        throw "External poses need distinct free movable roots";
+      seen.set(observation.id,true);
+    }
+    for (observation in observations) get(observation.id).pose=observation.pose;
+    synchronize();
+  }
   /** Named designed interfaces only; other objects remain checked. */
   public function allowInterface(first:String,second:String):Void
     world.setBodyRule(get(first).index,get(second).index,Allow,DeclaredContact);

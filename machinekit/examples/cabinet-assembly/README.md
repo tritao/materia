@@ -63,10 +63,16 @@ That gate now uses `CabinetToolSet`'s actual changer-mounted driver. The same
 reference design includes the placement gripper and a bare master, with declared
 mounts, a shared contact frame and typed service pass-throughs. Both fitted tools
 pass source-CAD IK and independent FK checks; runtime selection uses the existing
-changer transaction. Dock motion and
-pose-preserving tool-body transfers remain to be connected before this is a
-continuous placement-to-fastening cell. Changer geometry and electrical/pneumatic
-interfaces are reference assumptions pending supplier hardware and ratings.
+changer transaction. The separate `cabinet-tool-exchange` workspace test now
+starts at the declared seated-placement boundary with the gripper mounted,
+parks it, picks the driver and withdraws through the open side of its actual
+CAD docking collar. Full-arm joint paths are collision-certified; body transfers
+preserve measured mating poses and use the shared changer transaction. Both
+tools keep their identities in one attachment scene and clock. Mis-seating and
+a newly observed obstruction refuse movement. This passes in about 64 s
+including CAD preparation (19.48 planning seconds); it still needs to feed the
+two-screw sequence directly. Dock retention and changer electrical/pneumatic
+interfaces are reference process assumptions pending supplier hardware and ratings.
 
 ## Controller screw execution
 

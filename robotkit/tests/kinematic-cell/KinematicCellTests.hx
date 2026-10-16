@@ -53,6 +53,13 @@ class KinematicCellTests {
       cell.translate("master",pose(0.4,0,0.3),1,0.01);
       check(Math.abs(cell.pose("driver").translation.x-0.4)<1e-9 && Math.abs(cell.pose("gripper").translation.x-0.1)<1e-9,
         "Selected tool follows; outgoing tool stays parked");
+      var time=cell.timeSeconds;
+      cell.observe("master",new Transform3(new Vec3(0.5,0,0.3),Quat.fromAxisAngle(new Vec3(0,0,1),Math.PI/2)));
+      check(Math.abs(cell.pose("driver").translation.x-0.5)<1e-9 && cell.timeSeconds==time,
+        "An external FK observation must update attached bodies without inventing elapsed time");
+      rejects(() -> cell.observeAll([{id:"master",pose:pose(0.6,0,0.3)},{id:"driver",pose:pose(0.6,0,0.3)}]),
+        "An observation batch containing an attached body must be refused atomically");
+      check(Math.abs(cell.pose("master").translation.x-0.5)<1e-9,"A refused observation batch must preserve its valid roots too");
       rejects(() -> cell.attach("master","driver",Transform3.identity(),Transform3.identity(),1,1),"Attachment cycles must be refused");
       cell.check();cell.dispose();
     } catch (error:Dynamic) {cell.dispose();throw error;}

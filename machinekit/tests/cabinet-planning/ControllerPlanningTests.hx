@@ -13,6 +13,7 @@ class ControllerPlanningTests {
   }
   static function box(r:Float):Array<Array<Float>> return [[for (a in [-1,1]) for (b in [-1,1]) for (c in [-1,1]) for (v in [a*r,b*r,c*r]) v]];
   static function main():Void {
+    if (Sys.args().length==1 && Sys.args()[0]=="--exchange") {ToolExchangeTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--sequence") {checkSequence();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--paths") {checkPaths();return;}

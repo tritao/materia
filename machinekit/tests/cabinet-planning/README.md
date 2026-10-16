@@ -69,3 +69,18 @@ separate shared process/stop fixtures cover additional torque/angle/lead-in
 faults and motion failures in under one second.
 
 Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-controller-sequence --no-test-cache`.
+
+The separate `cabinet-tool-exchange` gate runs the actual CAD gripper, changer
+and driver through both open-front reference docks on certified full-arm joint
+curves, with 1 rad/s and 0.5 rad/s² limits. Pose-preserving transfers use actual
+mating connectors and the shared changer transaction. One attachment owner and
+clock track the arm, outgoing parked gripper and picked driver. The driver
+adapter must leave through the collar opening before lifting; it cannot pass
+through the bore. The seated controller stays fixed. Mis-seating beyond 0.5 mm
+or 0.02 rad and a newly observed fixture refuse motion before time advances.
+The fixture takes about 64 seconds including CAD preparation; the nominal
+modeled motion takes 19.48 seconds. It starts from a declared seated boundary,
+with the jaws held open. It does not repeat placement physics, qualify dock
+retention or yet continue directly into the two-screw test.
+
+Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-tool-exchange --no-test-cache`.
