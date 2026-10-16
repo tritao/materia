@@ -671,6 +671,13 @@ RK_API rk_result RK_CALL rk_simulation_drive_process_joint(
 RK_API rk_result RK_CALL rk_simulation_drive_process_joint_velocity(
     rk_simulation simulation, uint32_t robot_index, uint32_t joint,
     double velocity, double max_effort);
+/** Velocity servo with explicit effort per unit velocity-error gain (N s/m
+ * or N m s/rad) and a positive effort ceiling. No mass-normalized gain is
+ * substituted. Only process-owned revolute/prismatic joints are accepted.
+ */
+RK_API rk_result RK_CALL rk_simulation_drive_process_joint_velocity_servo(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint,
+    double velocity, double damping, double max_effort);
 /** Removes motor effort from a process-owned joint, without a velocity brake
  * or position hold. Does not zero measured velocity; its owner must supervise
  * braking first and observe passive retention after applying this command.

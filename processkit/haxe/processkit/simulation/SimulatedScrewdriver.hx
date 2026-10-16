@@ -14,6 +14,8 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
 import processkit.screwdriving.*;
+import processkit.simulation.PhysicalScrewTightening.PhysicalTighteningSettings;
+import robotkit.manipulation.FasteningPhase;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 
@@ -41,9 +43,13 @@ typedef ScrewdriverSetup = {
   @:optional var retightening:Bool;
   /** Selects the solver-coupled screw body instead of the process-model pose. */
   @:optional var physicalThread:Bool;
+  /** Explicit opt-in: retain the physical helix through tightening and release. */
+  @:optional var physicalTightening:PhysicalTighteningSettings;
   /** CAD thread lead, distinct from the qualified feed-stroke model, in millimetres per revolution. */
   @:optional var threadLeadMm:Float;
-  /** Explicit simulation force cap for the solver-coupled physical thread slide, in newtons. */
+  /** Ideal axial equivalent used to bound commanded rundown torque, newtons.
+   * Contact/impact force can exceed it; full physical mode supervises measured clamp separately.
+   */
   @:optional var physicalThreadMaxForceN:Float;
   /** Axial stiffness of the engaged thread, in N/m. */
   @:optional var physicalThreadStiffnessNPerM:Float;
@@ -61,7 +67,7 @@ private enum ScrewCarriage {
   Suction(screw:SimObject);
   /** A rigid physical joint to the bit link while the arm owns axial motion, so contact loads the feed and arm. */
   Welded(screw:SimObject, joint:nksim_joint);
-  /** On a helical joint in its threaded member, turned through the socket: the solver carries run-down. */
+  /** On a physical helical joint in its member, with torque transmitted through the socket. */
   Threaded(screw:SimObject, joint:nksim_joint);
   /**
    * Seated after a physical run-down: retained on its member at the measured seat, still in the socket. The
@@ -88,7 +94,7 @@ private typedef RetainedEngagement = {
   var fixture:SimulationObjectFixture;
 };
 
-/** Deterministic screw process on a compliant tool; only its two tool joints are driven. */
+/** Shared simulated screwdriver owner, with explicit modeled or measured physical tightening. */
 class SimulatedScrewdriver implements SimulationStepObserver implements ScrewdriverFeedback {
   public final simulation:Simulation;
   public final runtime:RobotRuntime;
@@ -129,6 +135,10 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   final retained:Array<RetainedEngagement> = [];
   var pendingEngagement:Null<RetainedEngagement> = null;
   var carriage:ScrewCarriage = Empty;
+  var physicalCycle:Null<PhysicalScrewTightening>;
+  var physicalUnpowered:Bool = false;
+  final physicalRetained:Array<{screw:SimObject,joint:nksim_joint,cycle:PhysicalScrewTightening}> = [];
+  static var nextPhysicalClock:Int = 0;
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int,
       feedJoint:Int, spindleJoint:Int, tipPosition:Array<Float>, axis:Array<Float>, channels:ScrewdriverChannelNames,
@@ -158,13 +168,38 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (slot <= 0 || setup == null || setup.program == null || setup.joint == null || setup.work == null ||
         (setup.hand != 1 && setup.hand != -1)) throw "Screwdriver slot needs an identified screw, live frame and qualified program";
     if (lastStart) throw "Cannot configure a screwdriver while its start output is on";
+    if (physicalCycle != null && threadedScrew() != null)
+      throw "Release the physical screw socket before configuring another pass";
     if (threadedScrew() != null && threadedScrew() != setup.screw)
       throw "Cannot replace the qualified screw while its physical thread slide is attached";
     var settings = setup.program.settings;
     if (settings.runDownSpeed > maxSpeed || settings.finalSpeed > maxSpeed || settings.finalTorqueLimit > maxTorque ||
         settings.maximumStroke > strokeLimitMm || setup.joint.springRate != springRate)
       throw "Screwdriver program exceeds its capacity, stroke or spring rating";
-    var checked = new TighteningModel(setup.program, setup.joint);
+    if (setup.physicalTightening == null) {var checked = new TighteningModel(setup.program, setup.joint);}
+    else {
+      var physical:PhysicalTighteningSettings = cast setup.physicalTightening;
+      if (physical.fastenerId==null || StringTools.trim(physical.fastenerId).length==0 || physical.fastenerId.length>4096)
+        throw "Physical tightening needs its actual supplied screw occurrence identity";
+      for (installed in physicalRetained) if (installed.screw==setup.screw || installed.cycle.fastenerId==physical.fastenerId)
+        throw "An installed physical screw needs explicit removal or continuation before reuse";
+      if (setup.physicalThread != true || setup.retightening == true || setup.program.stopAtSeat || supply != null)
+        throw "Full physical tightening needs a single physical-thread pass with native runtime measurements";
+      for (value in [setup.joint.leadMm,setup.joint.runDownMm,setup.joint.leadInMm,setup.joint.maximumAxisAngle])
+        if (!Math.isFinite(value) || value<=0) throw "Physical tightening needs finite positive joint geometry";
+      if (!Math.isFinite(setup.joint.prevailingTorque) || setup.joint.prevailingTorque<0)
+        throw "Physical tightening needs finite nonnegative prevailing thread torque";
+      var leadMm=requiredPositive(setup.threadLeadMm,"Physical tightening needs its explicit thread lead");
+      if (physical.policy == null || !Math.isFinite(physical.effectiveFrictionRadiusM) ||
+          physical.effectiveFrictionRadiusM < 0 || !Math.isFinite(physical.spindleVelocityDampingNmPerRadps) ||
+          physical.spindleVelocityDampingNmPerRadps<=0 || setup.program.settings.targetTorqueSource == null ||
+          setup.program.settings.targetTorque != physical.policy.targetTorqueNm ||
+          maxSpeed*physical.policy.maximumSampleAgeSeconds>=Math.PI ||
+          Math.abs(leadMm-setup.joint.leadMm)>1e-9 ||
+          Math.abs(setup.joint.leadMm/1000-physical.policy.pitchM)>1e-12 ||
+          Math.abs(setup.joint.runDownMm/1000-physical.policy.advanceM)>1e-12)
+        throw "Physical tightening needs matching authored geometry, target/source, policy and head-seat body";
+    }
     if (carried() != null && carried() != setup.screw) throw "Qualified slot does not describe the held screw";
     var connection = setup.connection;
     if (setup.physicalThread == true) {
@@ -256,10 +291,10 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   /** Removes runtime screw joints before the session restores authored object poses. */
   public function beforeReset():Void {
     var joint = jointOf();
-    if (joint == null) return;
-    simulation.stopForTopologyChange();
-    simulation.destroyObjectJoint(joint);
-    carriage = Empty;
+    if (joint != null || physicalRetained.length != 0) simulation.stopForTopologyChange();
+    if (joint != null) {simulation.destroyObjectJoint(joint);carriage = Empty;}
+    for (installed in physicalRetained) simulation.destroyObjectJoint(installed.joint);
+    physicalRetained.resize(0);physicalCycle=null;physicalUnpowered=false;
   }
   /** Whether the qualified screw is in the socket on a physical thread: running down or seated on its member. */
   public function physicalThreadAttached():Bool return threadedScrew() != null || seatedScrew() != null;
@@ -387,9 +422,25 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     try {
       carriage = Threaded(screw, simulation.createObjectScrewJoint(robotIndex, spindleJoint, member, screw,
         leadPoint.toArray(), holeAxis.toArray(), lead, -span, span, spindleAxisAlignment < 0 ? -1 : 1,
-        stiffness, 1.0, threadArmature(lead / (2 * Math.PI))));
+        stiffness, 1.0, threadArmature(lead / (2 * Math.PI)),setup.physicalTightening == null ? null :
+          {prevailingTorqueNm:setup.joint.prevailingTorque,
+            effectiveRadiusM:(cast setup.physicalTightening:PhysicalTighteningSettings).effectiveFrictionRadiusM}));
+      if (setup.physicalTightening != null) {
+        var initial=simulation.captureFrame();
+        try {
+          var connection=setup.connection;
+          if (connection==null) throw "Physical thread lost its identified connection";
+          physicalCycle=new PhysicalScrewTightening(cast setup.physicalTightening,setup.program,connection.fastening,
+            simulation.objectBody(screw),member,holeAxis,setup.hand,
+            'simulation-screw:${++nextPhysicalClock}',initial,threadTorqueLimit(setup));
+          initial.dispose();
+        } catch (error:Dynamic) {initial.dispose();throw error;}
+      }
       anchoredBody = referenceHead.inverse().compose(actualBody);
     } catch (error:Dynamic) {
+      var created=jointOf();
+      if (created!=null) simulation.destroyObjectJoint(created);
+      carriage=Empty;physicalCycle=null;
       grip(screw, pose(actualBody));
       throw error;
     }
@@ -442,6 +493,18 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     var reverse = controls == null ? digital(channels.direction) : controls.reverse;
     var slotValue = controls == null ? analog(channels.program) : controls.program;
     var slot = ScrewdriverProcessDevice.programSlot(slotValue, true);
+    var candidate=setups.get(slot);
+    if (physicalCycle!=null && threadedScrew()==null && slot!=activeSlot &&
+        (candidate==null || candidate.physicalTightening==null)) {
+      physicalCycle=null;selected=null;activeSlot=0;
+    }
+    if (physicalCycle != null || (candidate != null && candidate.physicalTightening != null)) {
+      try afterPhysicalStep(start,vacuum,reverse,slot) catch (error:Dynamic) {
+        if (physicalCycle!=null) physicalCycle.refuse('Physical screwdriver failed: ${Std.string(error)}');
+        simulation.unpowerProcessJoint(robotIndex,spindleJoint);physicalUnpowered=true;throw error;
+      }
+      return;
+    }
     if (start && lastStart && slot != activeSlot) throw "Screwdriver program cannot change during a cycle";
     // A successful cycle can release vacuum and select the next fastening in
     // the same sampled controller image. Resolve the old thread before the
@@ -678,6 +741,99 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (supply != null) supply.publish(observed);
     else runtime.publishSensorFrame(sensorId, ScrewdriverSensor.values(observed), Int64.ofInt(++sequence),
       runtime.snapshot().sourceTimestampNs, runtime.endpoint.sourceClockId());
+  }
+  /** Detached acquisition envelopes for the actual supplied screw, including incomplete attempts. */
+  public function physicalEvidence(fastenerId:String):Array<robotkit.manipulation.FasteningEvidence.FasteningAcquisition> {
+    if (physicalCycle != null && physicalCycle.fastenerId==fastenerId) return physicalCycle.snapshot();
+    for (installed in physicalRetained) if (installed.cycle.fastenerId==fastenerId) return installed.cycle.snapshot();
+    return [];
+  }
+  public function physicalObservation():Null<robotkit.manipulation.FasteningObservation>
+    return physicalCycle == null ? null : physicalCycle.latest;
+  public function physicalFailure():Null<String> return physicalCycle == null ? null : physicalCycle.failure;
+
+  /** Exclusive physical branch of the existing tool owner. No process-model
+   * phase, body pose, modeled torque or fixture retention participates here.
+   */
+  function afterPhysicalStep(start:Bool,vacuum:Bool,reverse:Bool,slot:Int):Void {
+    if (supply!=null) throw "Physical tightening cannot substitute virtual-device measurements for its native physics acquisition";
+    if (start && lastStart && slot!=activeSlot) throw "Physical screwdriver program cannot change during a cycle";
+    var measured=runtime.snapshot();
+    var cycle=physicalCycle;
+    if (!vacuum && threadedScrew()!=null) {
+      if (cycle==null || !physicalUnpowered || Math.abs(measured.effort.get(spindleJoint))>1e-12 ||
+          Math.abs(measured.dq.get(spindleJoint))>cycle.settings.policy.restAngularSpeedRadps)
+        throw "Physical screw socket release needs measured rest and applied-zero acknowledgement";
+      var screw=threadedScrew(),joint=jointOf();
+      if (screw==null || joint==null) throw "Physical screw release lost its owned thread";
+      simulation.stopForTopologyChange();simulation.releaseObjectScrewSocket(joint);
+      physicalRetained.push({screw:screw,joint:joint,cycle:cycle});
+      carriage=Empty;anchoredBody=null;
+    }
+    if (slot!=activeSlot || selected==null) {
+      if (carried()!=null && threadedScrew()!=null) throw "Cannot replace a physical screw still in its socket";
+      var next=setups.get(slot);
+      if (next==null || next.physicalTightening==null) throw "Select a physical tightening setup only after releasing its socket";
+      selected=next;activeSlot=slot;model=null;physicalCycle=null;physicalUnpowered=false;cycle=null;
+      origin=measured.q.get(spindleJoint);
+    }
+    lastStart=start;
+    var setup=selected;
+    if (setup==null) throw "Physical screwdriver lost its selected setup";
+    var state=setup.work();
+    var actual=setup.screw==null ? null : transform(simulation.objectPose(setup.screw));
+    var link=simulation.linkPose(robotIndex,linkIndex);
+    var linkFrame=new Transform3(Vec3.fromArray(link.position),new Quat(link.rotation[0],link.rotation[1],link.rotation[2],link.rotation[3]));
+    var tip=linkFrame.transformPoint(Vec3.fromArray(tipPosition));
+    var direction=linkFrame.transformVector(Vec3.fromArray(axis)).normalized();
+    var feed=measured.q.get(feedJoint),stroke=0.0;
+    if (actual!=null) {
+      var bodyToHead=transform(state.screwPose).inverse().compose(transform(state.head));
+      var head=actual.compose(bodyToHead);
+      var error=head.translation.sub(tip);
+      if (vacuum && carried()==null && cycle==null && error.norm()<=SimulatedSuctionTool.REACH &&
+          head.transformVector(new Vec3(0,0,1)).dot(direction)>=Math.cos(setup.joint.maximumAxisAngle))
+        grip(setup.screw,pose(actual));
+      var freeTip=tip.sub(direction.scale(feed));
+      stroke=threadedScrew()==null ? 0 : Math.max(0,-head.translation.sub(freeTip).dot(direction)*1000);
+    }
+    if (!vacuum && carried()!=null && threadedScrew()==null) letGo();
+    var axialOwner:Null<Void->Bool> = cast setup.armOwnsAxialMotion;
+    if (axialOwner!=null && axialOwner()) springFeed();
+    else simulation.driveProcessJoint(robotIndex,feedJoint,-Math.min(strokeLimitMm,stroke)/1000,0);
+    cycle=physicalCycle;
+    if (cycle==null) {
+      observed=ScrewdriverSensor.idle();observed.vacuum=carried()!=null;observed.strokeMm=stroke;
+      observed.speed=measured.dq.get(spindleJoint);
+      simulation.driveProcessJointVelocityServo(robotIndex,spindleJoint,0,
+        (cast setup.physicalTightening:PhysicalTighteningSettings).spindleVelocityDampingNmPerRadps,setup.program.settings.finalTorqueLimit);
+    } else {
+      var frame=simulation.captureFrame();
+      try {
+        if (Int64.compare(frame.stepIndex(),simulation.stepIndex())!=0 ||
+            Int64.compare(measured.sourceTimestampNs,Int64.fromFloat(frame.simulationTime()*1e9))!=0)
+          throw "Physical screwdriver frame and runtime acquisition are not synchronized";
+        if (reverse) cycle.refuse("Physical screw reversal needs a qualified backout/re-engagement policy");
+        var ratio=spindleAxisAlignment<0 ? -1.0 : 1.0;
+        cycle.observe(frame,Int64.toStr(frame.stepIndex()),setup.hand*ratio*measured.effort.get(spindleJoint),
+          physicalUnpowered && Math.abs(measured.effort.get(spindleJoint))<1e-12,
+          simulation.simulationTime(),start,carried()!=null,stroke);
+        frame.dispose();
+        observed=cycle.reading;
+        // The device contract remains spindle feedback, including after its
+        // socket disconnects. Acceptance independently uses actual screw motion.
+        observed.speed=setup.hand*ratio*measured.dq.get(spindleJoint);
+        observed.angle=Math.max(0,setup.hand*ratio*(measured.q.get(spindleJoint)-origin));
+        if (cycle.unpower) {simulation.unpowerProcessJoint(robotIndex,spindleJoint);physicalUnpowered=true;}
+        else {
+          simulation.driveProcessJointVelocityServo(robotIndex,spindleJoint,setup.hand*ratio*cycle.requestedSpeed,
+            cycle.settings.spindleVelocityDampingNmPerRadps,cycle.phase==Rundown ? cycle.rundownTorqueLimitNm : cycle.program.settings.targetTorque);
+          physicalUnpowered=false;
+        }
+      } catch (error:Dynamic) {frame.dispose();simulation.unpowerProcessJoint(robotIndex,spindleJoint);physicalUnpowered=true;throw error;}
+    }
+    runtime.publishSensorFrame(sensorId,ScrewdriverSensor.values(observed),Int64.ofInt(++sequence),
+      runtime.snapshot().sourceTimestampNs,runtime.endpoint.sourceClockId());
   }
   static function dot(a:Array<Float>,b:Array<Float>):Float return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   /** `body` turned about its head point so the head's +Z lies on `holeAxis`; null when it already does. */

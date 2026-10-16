@@ -1679,14 +1679,15 @@ rk_result Simulation::set_joint_positions(uint32_t robot_index, const double *po
 }
 
 rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
-                                            double position, double velocity, double max_effort, bool velocity_control) {
+                                            double position, double velocity, double max_effort, bool velocity_control, double velocity_damping) {
     Lock lock(session_);
     if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
     auto binding = bindings_[robot_index].lock();
     if (!binding) return RK_ERROR_INVALID_HANDLE;
     const auto &blueprint = runtimes_[robot_index]->blueprint();
     if (joint >= binding->joints_.size() || !std::isfinite(position) || !std::isfinite(velocity) ||
-        !std::isfinite(max_effort) || max_effort < 0.0 || !blueprint.process_joint[joint])
+        !std::isfinite(max_effort) || max_effort < 0.0 || !std::isfinite(velocity_damping) ||
+        velocity_damping < 0.0 || (!velocity_control && velocity_damping != 0.0) || !blueprint.process_joint[joint])
         return RK_ERROR_INVALID_ARGUMENT;
     const auto &limits = blueprint.joints[joint];
     const bool rated = (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort > 0.0;
@@ -1703,7 +1704,10 @@ rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
     target.max_force = max_effort > 0.0 ? max_effort
         : (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort == 0.0 ? -1.0 : limits.max_effort;
     const auto &gains = binding->servo_[joint];
-    if (!velocity_control && gains.stiffness > 0.0) {
+    if (velocity_control && velocity_damping > 0.0) {
+        target.mode = NKSIM_JOINT_TARGET_SERVO;
+        target.stiffness = 0.0;target.damping = velocity_damping;target.velocity = velocity;
+    } else if (!velocity_control && gains.stiffness > 0.0) {
         target.mode = NKSIM_JOINT_TARGET_SERVO;
         target.stiffness = gains.stiffness;
         target.damping = gains.damping;

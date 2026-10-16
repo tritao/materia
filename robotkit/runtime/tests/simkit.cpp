@@ -1647,6 +1647,12 @@ void process_joint_drive_requires_process_ownership() {
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,101.0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,0,0,0.05,-1.0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_drive_process_joint_velocity(fixture.simulation,1,0,0.05,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity_servo(fixture.simulation,0,0,0.05,20.0,1.0)==RK_OK);
+    assert(rk_simulation_drive_process_joint_velocity_servo(fixture.simulation,1,0,0.05,20.0,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity_servo(fixture.simulation,0,0,0.2,20.0,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    for (double gain : {0.0,-1.0,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
+        assert(rk_simulation_drive_process_joint_velocity_servo(fixture.simulation,0,0,0.05,gain,1.0)==RK_ERROR_INVALID_ARGUMENT);
+    assert(rk_simulation_drive_process_joint_velocity_servo(fixture.simulation,0,0,0.05,20.0,0.0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_unpower_process_joint(fixture.simulation,0,0)==RK_OK);
     assert(rk_simulation_unpower_process_joint(fixture.simulation,1,0)==RK_ERROR_INVALID_ARGUMENT);
     assert(rk_simulation_unpower_process_joint(fixture.simulation,0,99)==RK_ERROR_INVALID_ARGUMENT);

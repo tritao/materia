@@ -396,6 +396,15 @@ rk_result RK_CALL rk_simulation_drive_process_joint_velocity(rk_simulation simul
         : RK_ERROR_INVALID_HANDLE;
 }
 
+rk_result RK_CALL rk_simulation_drive_process_joint_velocity_servo(rk_simulation simulation,
+    uint32_t robot_index,uint32_t joint,double velocity,double damping,double max_effort) {
+    const auto value=resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    if (!std::isfinite(damping) || damping<=0.0 || !std::isfinite(max_effort) || max_effort<=0.0)
+        return RK_ERROR_INVALID_ARGUMENT;
+    return value->drive_process_joint(robot_index,joint,0.0,velocity,max_effort,true,damping);
+}
+
 rk_result RK_CALL rk_simulation_unpower_process_joint(rk_simulation simulation,uint32_t robot_index,uint32_t joint) {
     const auto value=resolve(simulation);
     return value ? value->unpower_process_joint(robot_index,joint) : RK_ERROR_INVALID_HANDLE;

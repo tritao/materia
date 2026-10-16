@@ -1,0 +1,165 @@
+import haxe.Int64;
+import NativeKitSim;
+import nativekit.sim.*;
+import robotkit.model.RobotModel;
+import robotkit.model.Joint;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.JointLimits;
+import robotkit.model.Sensor;
+import robotkit.runtime.*;
+import robotkit.spatial.*;
+import robotkit.tool.ScrewdriverContract;
+import robotkit.manipulation.FasteningPolicy;
+import robotkit.manipulation.FasteningEvidence;
+import processkit.screwdriving.*;
+import processkit.simulation.SimulatedScrewdriver;
+
+/** A fixture cannot retain a body: any model/kinematic fallback fails this test. */
+private class PhysicalMember implements SimulationObjectFixture {
+  final body:nksim_body;
+  public function new(body:nksim_body) this.body=body;
+  public function threadedBody():nksim_body return body;
+  public function retain(screw:SimObject,pose:SimPose):Void throw "Physical tightening must not impose a fixture hold";
+  public function carries(screw:SimObject):Bool return false;
+}
+
+class PhysicalScrewTests {
+  static var directory:String;
+  static var reports:Array<Dynamic> = [];
+  static function rejects(action:Void->Void):Void {
+    var refused=false;try action() catch (_:Dynamic) refused=true;
+    check(refused,"An unqualified physical setup must be refused before execution");
+  }
+  static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
+  public static function main():Void {
+    directory=Sys.args().length==0 ? "build/evidence" : Sys.args()[0];
+    sys.FileSystem.createDirectory(directory);
+    for (name in ["right-control","right-retained","left-control","left-retained","summary"])
+      if (sys.FileSystem.exists(directory+"/"+name+".json")) sys.FileSystem.deleteFile(directory+"/"+name+".json");
+    for (hand in [1.0,-1.0]) for (loaded in [false,true]) trial(hand,loaded);
+    sys.io.File.saveContent(directory+"/summary.json",haxe.Json.stringify({version:1,cases:reports},null,"\t")+"\n");
+  }
+  static function trial(hand:Float,loaded:Bool):Void {
+    var h=new SimulationHarness(0.001,8,SimulationSpace.MUJOCO,{noSlipIterations:8,noSlipTolerance:1e-12});
+    var sim=h.simulation,session=h.space.session;
+    try {
+      var model=new RobotModel("shared physical screwdriver");
+      model.collisionApproximation=robotkit.model.CollisionApproximation.None;
+      var base=model.addLink(new Link("base")),arm=model.addLink(new Link("arm"));
+      var slide=model.addLink(new Link("slide")),rotor=model.addLink(new Link("rotor"));
+      for (link in [base,arm,slide,rotor]) link.inertiaTensor=[0.00006,0,0,0,0.00006,0,0,0,0.00006];
+      var lift=model.addJoint(new Joint("lift",Prismatic,base,arm));
+      lift.axis=[0,0,1];lift.limits=new JointLimits(-0.1,0.1,0.1,100,1);
+      var feed=model.addJoint(new Joint("feed",Prismatic,arm,slide));
+      feed.axis=[0,0,-1];feed.limits=new JointLimits(-0.02,0,0.1,40,100);
+      // Match the existing screwdriver fixture's compliant extended end stop.
+      feed.limits.overtravel=0.0011;
+      var spindle=model.addJoint(new Joint("spindle",Revolute,slide,rotor));
+      spindle.axis=[0,0,-1];spindle.limits=new JointLimits(-100,100,10,0.03,100);
+      var sensor=model.addSensor(new Sensor("driver","tool_screwdriver",0));
+      var blueprint=RobotRuntimeCompiler.compile(model,new robotkit.profile.RobotProfile());
+      blueprint.addTool(new robotkit.tool.ScrewdriverChannels("start","reverse","program","vacuum"));
+      blueprint.processModelJoints.push(1);blueprint.processModelJoints.push(2);
+      var runtime=sim.addRobotAtPose(blueprint,[0.3,0,0.50085],[0,0,0,1]);
+      runtime.submitPosition(0,0,1);
+      var surface=new SimContactSurface(null,1,0.001,1);
+      var seat=session.createObject(Static,SimShape.box(0.02,0.02,0.002),new SimPose(0.3,0,0.498),0,null,surface);
+      var member=h.spawnBox([0.3,0,0.49],[0.001,0.001,0.001]);
+      var screw=session.createObject(Dynamic,SimShape.cylinder(0.005,0.002),new SimPose(0.3,0,0.50105),0.01,null,surface,
+        new SimInertialProperties([0,0,0],[1e-6,0,0,0,1e-6,0,0,0,1e-6]));
+      var channels:processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames =
+        {start:"start",direction:"reverse",program:"program",vacuum:"vacuum"};
+      var driver=new SimulatedScrewdriver(sim,runtime,0,3,1,2,[0,0,0],[0,0,-1],channels,"driver",20,10,0.03,2,1,
+        model.turningInertia(spindle),model.turningInertia(feed));
+      var policy=new FasteningPolicy({pitchM:0.001,advanceM:0.00005,depthToleranceM:0.00002,leadToleranceM:0.00003,
+        driveSpeedRadps:1,targetTorqueNm:0.02,torqueToleranceNm:0.002,maximumTorqueNm:0.03,maximumRundownTorqueNm:0.008,
+        minimumClampN:30,maximumClampN:250,stableSeconds:0.1,timeoutSeconds:10,maximumSampleAgeSeconds:0.02,
+        restAngularSpeedRadps:0.01,restAxialSpeedMps:1e-6,reverseToleranceRad:0.02});
+      var program=new TighteningProgram({runDownSpeed:1,finalSpeed:1,targetTorque:0.02,targetTorqueSource:"simulation-reference:shared-physical-thread",
+        minimumAngle:0,maximumAngle:10,runDownTorqueLimit:0.005,finalTorqueLimit:0.025,maximumRunDownAngle:20,
+        minimumStroke:0,maximumStroke:20});
+      var fixture=new PhysicalMember(session.objectBody(member));
+      var head=new SimPose(0.3,0,0.50105,1,0,0,0),body=new SimPose(0.3,0,0.50105);
+      var setup:processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup = {program:program,joint:{leadMm:1,runDownMm:0.05,leadInMm:0.5,maximumAxisAngle:0.1,
+        springRate:2,prevailingTorque:0.001,stiffnessNmPerRad:1,stripTorque:1},screw:screw,hand:hand,
+        fixture:fixture,connection:{fastening:"reference-joint",member:"threaded-member",face:"thread"},
+        physicalThread:true,threadLeadMm:1,physicalThreadMaxForceN:250,physicalThreadStiffnessNPerM:1e7,
+        physicalTightening:{fastenerId:"reference-screw",policy:policy,clampedBody:session.objectBody(seat),effectiveFrictionRadiusM:loaded ? 0.0003 : 0,spindleVelocityDampingNmPerRadps:0.03},
+        work:() -> ({head:head,screwPose:body,engagementPoint:[0.3,0,0.50105],hole:[0.3,0,0.50105],
+          direction:[0,0,-1],damagedLeadIn:false})};
+      var physical:processkit.simulation.PhysicalScrewTightening.PhysicalTighteningSettings = cast setup.physicalTightening;
+      physical.spindleVelocityDampingNmPerRadps=0;rejects(() -> {var ignored=driver.configure(1,setup);});
+      physical.spindleVelocityDampingNmPerRadps=0.03;
+      setup.threadLeadMm=0.5;rejects(() -> {var ignored=driver.configure(1,setup);});setup.threadLeadMm=1;
+      setup.retightening=true;rejects(() -> {var ignored=driver.configure(1,setup);});setup.retightening=false;
+      driver.configure(1,setup);
+      sim.addStepObserver(driver);
+      var outputs=new ChannelScrewdriverOutputs(runtime,channels);outputs.selectProgram(1);outputs.vacuum(true);
+      var tick=0;
+      function step():Void {driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));}
+      step();check(driver.carried()==screw,"The existing tool owner must pick the identified screw");
+      outputs.start(true);
+      for (_ in 0...12000) {
+        if (driver.reading().result!=ScrewdriverContract.NONE) break;
+        step();
+      }
+      var reading=driver.reading(),observation=driver.physicalObservation();
+      if (observation==null) throw "Shared physical cycle produced no joint observation";
+      Sys.println('Shared physical hand=$hand loaded=$loaded reading=${haxe.Json.stringify(reading)} failure=${driver.physicalFailure()} observation=${haxe.Json.stringify(observation)}');
+      if (!loaded) {
+        check(reading.result!=ScrewdriverContract.OK && observation!=null && observation.driveStopped &&
+          (driver.physicalFailure()=="Fastening clamp lost after drive stop" ||
+           driver.physicalFailure()=="Fastening unexpected reversal"),
+          "Unloading/reversal after unpowering cannot report successful physical tightening");
+        for (_ in 0...2000) step();
+        var unloaded=driver.physicalObservation();
+        check(unloaded!=null && unloaded.clampForceN<policy.minimumClampN && unloaded.driveStopped,
+          "The stopped control joint must lose its required preload with zero applied drive");
+      } else {
+        check(reading.result==ScrewdriverContract.OK && observation!=null && observation.clampForceN>30 && observation.driveStopped,
+          "Shared driver success needs measured torque, rest, retained clamp and applied-zero acknowledgement");
+        var elasticLoad=1e7*Math.abs(policy.pitchM*observation.angleRad/(2*Math.PI)-observation.advanceM);
+        check(Math.abs(observation.clampForceN-elasticLoad)<0.01*observation.clampForceN,
+          "Measured head-seat clamp must agree with independent elastic thread extension");
+        var acquisitions=driver.physicalEvidence("reference-screw");
+        var replay=new FasteningEvidence(policy,"reference-screw",Actuator,"simulation");
+        for (sample in acquisitions) replay.observe(sample);
+        check(driver.physicalEvidence("reference-joint").length==0,"A design connection cannot substitute for actual supplied screw identity");
+        check(replay.phase==Complete,"The shared physical acquisitions must independently replay to acceptance");
+        var wrongIdentity=new FasteningEvidence(policy,"reference-joint",Actuator,"simulation");
+        for (sample in acquisitions) wrongIdentity.observe(sample);
+        check(wrongIdentity.phase==Failed,"A connection identity cannot accept another supplied screw's measurements");
+        var unacknowledged=new FasteningEvidence(policy,"reference-screw",Actuator,"simulation");
+        for (sample in acquisitions) {
+          var detached=FasteningEvidence.copy(sample);detached.observation.driveStopped=false;
+          unacknowledged.observe(detached);
+        }
+        check(unacknowledged.phase!=Complete,"Measured rest cannot replace applied-zero acknowledgement in shared replay");
+        check(driver.model==null,"Physical tightening must never substitute process-model torque or seating");
+        outputs.start(false);step();outputs.vacuum(false);step();
+        check(driver.carried()==null,"Release must disconnect the socket without carrying the installed screw");
+        var before=sim.objectPose(screw);
+        runtime.submitPosition(0,0.02,2);
+        for (_ in 0...1000) step();
+        check(runtime.snapshot().q.get(0)>0.019,"The actual tool carrier must physically withdraw after release");
+        var retained=driver.physicalObservation();
+        check(retained!=null && retained.clampForceN>30 && Math.abs(sim.objectPose(screw).z-before.z)<1e-6,
+          "Measured clamp and the dynamic screw must survive socket release and actual carrier withdrawal");
+      }
+      var finalObservation=driver.physicalObservation();
+      var name=(hand>0 ? "right" : "left")+(loaded ? "-retained" : "-control");
+      var result:Dynamic={version:1,domain:"simulation",caseName:name,hand:hand,loadDependentFriction:loaded,
+        outcome:loaded ? "accepted-stop-and-checked-withdrawal" : "refused-post-stop-unloading",
+        scope:"shared driver reference joint; stop acceptance plus separate measured carrier withdrawal check",
+        exclusions:["complete cabinet","presenter/search","supplier calibration","physical tool collision geometry","hardware"],
+        connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,policy:policy,spindleVelocityDampingNmPerRadps:0.03,
+        acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),
+        resultObservation:observation,finalObservation:finalObservation,carrierPositionM:runtime.snapshot().q.get(0)};
+      sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");
+      reports.push({caseName:name,outcome:Reflect.field(result,"outcome"),acquisitions:driver.physicalEvidence("reference-screw").length});
+      check(ScrewdriverSensor.valid(ScrewdriverSensor.values(driver.reading())),"Shared physical feedback must retain the device contract");
+      h.stop();driver.beforeReset();h.dispose();
+    } catch (error:Dynamic) {h.dispose();throw error;}
+  }
+}

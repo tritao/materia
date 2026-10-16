@@ -126,8 +126,10 @@ The native engaged-screw fixture and recipe replay also require that zero drive
 is actually applied. Removing that acknowledgement from an otherwise passing
 native trace prevents recipe completion.
 
-The live cabinet cell is not yet supplying this evidence to its recipe. The
-shared simulation still has no retained-clamp channel. Independent sensor clocks require qualified
+The live cabinet cell is not yet supplying this evidence to its recipe. Its
+existing mode still uses modeled final tightening. The opt-in shared-driver API
+below supplies separate physical clamp observations and acquisition envelopes;
+saved-scene and cabinet mission integration remain open. Independent sensor clocks require qualified
 synchronization before this strict boundary; labeling them with the same clock
 does not establish synchronization. Missing channels remain unavailable.
 
@@ -192,11 +194,10 @@ the module is secured to the backplate.
 - Prove the cabinet operation cannot complete from a bare OK flag, incomplete
   stop/retention evidence or a fixture trace for an unrelated screw.
 
-The screwdriver simulation already provides physical helical rundown. Its
-seating handoff to a process model is the candidate improvement point for our
-head-contact/thread-friction experiment. Replacing that handoff requires live
-whole-tool comparison, stable stop/retention and recovery checks; the standalone
-fixture is insufficient evidence. Neither model establishes geometric
+The default screwdriver simulation provides physical helical rundown and hands
+final tightening to a process model. The opt-in shared-driver path below keeps
+the physical helix instead. Adopting it in the actual M3/M6 cells still requires
+whole-tool comparison, stable stop/retention and recovery checks. Neither model establishes geometric
 cross-thread behavior or calibrated hardware preload.
 
 ## Native retained-clamp candidate
@@ -236,10 +237,10 @@ ctest --test-dir simkit/build-assembly --output-on-failure -R '^sim_mujoco_helix
 
 This establishes a native physical primitive, not a completed cabinet operation.
 The reference bodies, inertia, material response and friction radius are not
-supplier calibration. Shared-tool integration still needs to retain the helix
-through head seating, release only its socket, publish actual contact clamp and
-relative screw motion with their physics acquisition clock, and bind an authored
-joint torque program distinct from catalog guidance. Compare the real shared
+supplier calibration. The shared-driver API below now retains the helix through head seating,
+releases only its socket, and publishes actual contact clamp and relative screw
+motion. Integration into saved scenes and the actual cabinet tool still needs
+its explicit joint policy and qualified geometry/control inputs. Compare the real shared
 M3/M6 tool sequences and failure/recovery cases before replacing the existing
 model handoff. Cabinet acceptance must also verify retained clamp after actual
 tool withdrawal, with the original execution owner supervising stop/release.
@@ -262,10 +263,9 @@ measured effort while allowing continued motion, rather than imposing a hidden
 velocity brake or position hold. The owner must brake and observe rest before
 using passive retention as acceptance evidence.
 
-These tests qualify the API lifecycle, not cabinet preload. The shared
-`SimulatedScrewdriver` still uses its original physical-rundown/model-tightening
-handoff; keeping the helix through tightening and publishing measured clamp
-remain the next integration work.
+These tests qualify the API lifecycle, not cabinet preload. The default shared
+`SimulatedScrewdriver` keeps its original physical-rundown/model-tightening
+handoff. The opt-in physical tightening path below is a separate checkpoint.
 
 The public-SDK check also runs a separate reduced head/seat contact fixture for
 both thread hands, with and without load-dependent friction. With the explicit
@@ -297,7 +297,7 @@ source. The cabinet reference declares 2.15 Nm with its own simulation-reference
 source and records both in its evaluation report. The actual cabinet product
 still has no qualified torque/angle policy, and its design-only fastening map
 exports an unavailable joint target. Neither example authorizes those targets
-for physical hardware. Full physical tightening and tool-withdrawal acceptance
+for physical hardware. Full cabinet/tool physical tightening and recipe-level tool-withdrawal acceptance
 remain open.
 
 Validation passes: CAD fastening checks (93 assertions), screwdriver process
@@ -306,3 +306,65 @@ mission/staging/recovery checks, and ProjectKit's suite including target-source
 wire round-trip checks. The rebuilt v43 cabinet reference still completes at
 31.75 simulated seconds with a 6.984 micrometre axial seat error. Its report
 records the target source and explicitly reports clamp measurement unavailable.
+
+## Shared-driver physical tightening checkpoint
+
+`ScrewdriverSetup.physicalTightening` now explicitly opts the existing
+`SimulatedScrewdriver` into measured physical tightening. Its native thread
+remains dynamic through seating, tightening, controlled rest and unpowered
+retention. Vacuum release disconnects only the socket; the thread remains owned
+for reset/cleanup. The fixture cannot impose a body hold. No `TighteningModel`
+instance, modeled torque or modeled seating pose participates in this path.
+
+The setup requires an authored `FasteningPolicy`, matching lead/travel and
+torque target/source, the actual supplied screw occurrence identity, the head-seat
+body, friction radius and explicit spindle velocity-servo damping gain. The
+supplied screw identity is separate from the design connection and is preserved
+in every acquisition; an installed identity cannot be reassigned to another body.
+RobotKit exposes explicit velocity-servo damping with a positive effort ceiling;
+default mass-normalized velocity control is unchanged. Approach
+speed and physical gain are separate inputs: a torque ceiling alone neither
+sets developed torque nor bounds impact force. Measured clamp overload remains
+an independent refusal. Acquisition cadence must resolve rotation within the
+tool's rated speed envelope.
+
+`PhysicalScrewTightening` supplies decisions to the existing owner; it commands
+no actuator. It measures unwrapped screw rotation and advance in the threaded
+member's frame, and sums head-seat contact wrenches from the same physics
+capture. Actual spindle effort is checked against that capture's physics time.
+The common `FasteningEvidence` boundary records simulation-domain, actuator-
+torque acquisitions with source/receipt time and decimal sequence. The owner
+brakes, commands zero effort and observes its application before retention can
+complete. The device's seven-channel feedback continues reporting actual
+spindle encoders and torque magnitude; screw motion and clamp remain separate
+observations. Paused simulation-time freshness does not establish wall-clock
+transport performance.
+
+The public component test `processkit-physical-screw` exercises both thread
+hands at a 1 rad/s reference speed, explicit 0.03 Nm/(rad/s) gain and 0.02 Nm
+target. The fixture rejects any request for kinematic retention. Both loaded
+trials retain approximately 48.18 N after zero drive, socket release and a
+measured 20 mm carrier withdrawal. Head contact agrees with independently
+computed elastic thread extension within 1%. The constant-friction controls
+reach stopping, then refuse unexpected reverse rotation after zero drive; their
+residual approximately 6.12 N is below the authored 30 N minimum. Accepted
+acquisitions replay through the independent evaluator; removing applied-zero
+acknowledgement prevents completion. JSON evidence includes each raw stream,
+the result observation and the separate post-withdrawal observation.
+
+This reference has no physical tool collision geometry, presenter/search or
+supplier calibration. Its accepted trace covers engaged-joint stop retention;
+post-withdrawal inspection is separately checked and recorded. The cabinet
+recipe is still closed: it needs an explicit post-withdrawal acceptance record,
+saved-scene/MissionPlayer wiring and actual M3/M6 whole-tool comparisons. Full
+physical reverse recovery, re-engagement, staged tightening and virtual-device
+measurements are explicitly unsupported in this new mode; the existing modeled
+mode retains those paths. The product's actual joint specifications remain
+unavailable.
+
+Native RobotKit SimKit and MuJoCo suites pass with assertions enabled. Existing
+shared screwdriver simulation checks pass on both backends (122 base, 108
+retained-engagement and 52 head-seat-continuation checks). The four-M6 MuJoCo
+physical-rundown/model-tightening sequence also passes against the updated native
+runtime. These preserve existing behavior; they do not qualify full physical
+tightening for those actual tool assemblies.

@@ -908,6 +908,13 @@ class Simulation {
       "simulation.driveProcessJointVelocity");
   }
 
+  /** Explicit physical effort/velocity-error gain with a positive effort ceiling. */
+  public function driveProcessJointVelocityServo(robotIndex:Int,joint:Int,velocity:Float,damping:Float,maxEffort:Float):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_drive_process_joint_velocity_servo(owner.borrow(),robotIndex,joint,velocity,damping,maxEffort),
+      "simulation.driveProcessJointVelocityServo");
+  }
+
   /** Removes process-joint motor effort without imposing a hold or brake.
    * Does not establish rest; the existing owner supervises the transition.
    */
