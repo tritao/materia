@@ -69,6 +69,11 @@ the final process-model path retain their existing ownership and commands.
 The hand-loaded presenter has no unowned escapement actuator. Vacuum nose
 geometry does not qualify seal/airflow performance.
 
+The existing four-M6 physical-thread sequence also passes against this native
+velocity path: all four fastenings engage, achieve their reference process
+results and retain their identified CAD seats. This is shared-runner regression
+evidence, separate from the cabinet's one-M3 reference operation.
+
 ### Shared execution ownership
 
 Reuse ProcessKit's screwdriver execution, device ownership, feeding, pickup,
@@ -80,10 +85,31 @@ native fixture as an isolated physics regression.
 actuator outputs. Recipe replay depends directly on that evaluator.
 `FasteningMonitor` now only adapts those phases to the isolated fixture's bounded
 velocity request. Do not run that adapter alongside the shared runner as a
-second actuator owner. Integrate useful acceptance checks through measured
-shared-process feedback after resolving the mapping below. Recipe replay and
-live acceptance must use the same rules. Shared screwdriver feedback is not yet
-connected to this evaluator; extracting it does not establish that integration.
+second actuator owner. Recipe replay and live acceptance use the same evaluator.
+
+`processkit.screwdriving.ScrewFasteningEvidence` now passively adapts existing
+`ScrewdriverAcquisition` frames plus synchronous joint observations. It requires
+exact clock/time agreement, increasing sequence, explicit torque provenance,
+actual screw advance/speed, clamp force and the existing owner's applied-zero
+acknowledgement. It checks freshness at live receipt and preserves receipt time
+and clock in detached snapshots. Controller OK and tool feed stroke supply none
+of the missing channels. Only a completed evaluator can export accepted
+observations; snapshots additionally retain their receipt and torque provenance.
+
+Synthetic boundary checks cover a complete rundown/tightening/retention stream,
+missing channels, wrong identity, stale/future frames, changed clocks, unmatched
+timestamps, repeated sequence, changed torque provenance and controller faults.
+A stationary, clamped screw with unacknowledged drive remains pending beyond
+the full settling interval; acknowledgement starts a fresh retained interval.
+The native engaged-screw fixture and recipe replay also require that zero drive
+is actually applied. Removing that acknowledgement from an otherwise passing
+native trace prevents recipe completion.
+
+This boundary is not yet wired to the cabinet recipe. The shared simulation
+still has no retained-clamp channel, and the recipe does not yet persist the
+full acquisition envelope. Independent sensor clocks require qualified
+synchronization before this strict boundary; labeling them with the same clock
+does not establish synchronization. Missing channels remain unavailable.
 
 ## Measurement mapping to resolve
 
