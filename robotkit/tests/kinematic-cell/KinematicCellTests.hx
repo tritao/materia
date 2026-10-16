@@ -1,0 +1,71 @@
+import haxe.Int64;
+import collisionkit.native.NativeCollisionWorld;
+import robotkit.planning.KinematicCell;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Quat;
+import robotkit.tool.Tool;
+import robotkit.tool.ToolRuntime;
+import robotkit.tool.ToolRuntimeSelection;
+import robotkit.tool.ToolChangeTransaction;
+import robotkit.tool.SimulatedChangerLock;
+
+class KinematicCellTests {
+  static function pose(x:Float,y:Float,z:Float):Transform3 return new Transform3(new Vec3(x,y,z),Quat.identity());
+  static function box(x:Float,y:Float,z:Float):Array<Array<Float>> return [[for (a in [-1,1]) for (b in [-1,1]) for (c in [-1,1]) for (v in [a*x,b*y,c*z]) v]];
+  static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
+  static function rejects(action:Void->Void,message:String):Void {
+    var refused=false;try action() catch (_:Dynamic) refused=true;check(refused,message);
+  }
+  static function main():Void {
+    var cell=new KinematicCell(new NativeCollisionWorld(),0.001);
+    try {
+      cell.add("master",pose(0,0,0.3));
+      cell.add("gripper",pose(0,0,0.3),box(0.02,0.02,0.02));
+      cell.add("gripper-dock",pose(0.1,0,0.3),null,true);
+      cell.add("driver",pose(0.3,0,0.3),box(0.01,0.01,0.04));
+      cell.add("driver-dock",pose(0.3,0,0.3),null,true);
+      cell.add("controller",pose(0,0,0.1),box(0.046,0.035,0.014),true);
+      cell.attach("gripper","master",Transform3.identity(),Transform3.identity(),0.0001,0.001);
+      cell.attach("driver","driver-dock",Transform3.identity(),Transform3.identity(),0.0001,0.001);
+      var lock=new SimulatedChangerLock("gripper","planning-cell");
+      var gripper=new ToolRuntime(new Tool("gripper","Gripper",Transform3.identity()),null,null,null,null,null,lock,"gripper");
+      var driver=new ToolRuntime(new Tool("driver","Driver",Transform3.identity()),null,null,null,null,null,lock,"driver");
+      var selected=new ToolRuntimeSelection();selected.select(gripper,Int64.ofInt(0),"planning-cell");
+      var transaction=new ToolChangeTransaction(selected,[gripper,driver],Int64.ofInt(100000000));
+      function now():Int64 return Int64.fromFloat(cell.timeSeconds*1e9);
+      // Carry the outgoing tool to its dock continuously, then use the existing
+      // lock/identity transaction around pose-preserving ownership transfers.
+      cell.translate("master",pose(0.1,0,0.3),1,0.01);
+      lock.lock(now());transaction.begin("driver",now(),"planning-cell");transaction.confirmUnlocked(now());
+      var before=cell.pose("gripper"),clock=cell.timeSeconds;
+      cell.attach("gripper","gripper-dock",Transform3.identity(),Transform3.identity(),0.0001,0.001);
+      check(cell.pose("gripper").translation.sub(before.translation).norm()<1e-12 && cell.timeSeconds==clock,
+        "Docking must preserve pose and shared clock");
+      lock.detachTool(now());transaction.confirmDetached(now());
+      rejects(() -> cell.attach("driver","master",Transform3.identity(),Transform3.identity(),0.0001,0.001),
+        "A distant incoming tool cannot be attached");
+      check(cell.parent("driver")=="driver-dock","Capture refusal must preserve ownership");
+      cell.translate("master",pose(0.3,0,0.3),2,0.01);
+      cell.attach("driver","master",Transform3.identity(),Transform3.identity(),0.0001,0.001);
+      lock.attachTool("driver",now());transaction.confirmAttached(now());transaction.confirmLocked(now());
+      check(selected.active()==driver && cell.parent("driver")=="master","Incoming runtime follows confirmed physical identity");
+      cell.translate("master",pose(0.4,0,0.3),1,0.01);
+      check(Math.abs(cell.pose("driver").translation.x-0.4)<1e-9 && Math.abs(cell.pose("gripper").translation.x-0.1)<1e-9,
+        "Selected tool follows; outgoing tool stays parked");
+      rejects(() -> cell.attach("master","driver",Transform3.identity(),Transform3.identity(),1,1),"Attachment cycles must be refused");
+      cell.check();cell.dispose();
+    } catch (error:Dynamic) {cell.dispose();throw error;}
+    var blocked=new KinematicCell(new NativeCollisionWorld(),0);
+    try {
+      blocked.add("moving",pose(-1,0,0),box(0.01,0.01,0.01));
+      blocked.add("thin-wall",pose(0,0,0),box(0.0001,0.1,0.1),true);
+      rejects(() -> blocked.translate("moving",pose(1,0,0),1,3),"A thin obstacle between endpoint samples must block motion");
+      check(blocked.timeSeconds==0 && blocked.pose("moving").translation.x== -1,"A refused first edge must not advance the scene");
+      rejects(() -> blocked.translate("moving",new Transform3(new Vec3(1,0,0),new Quat(0,0,1,0)),1,0.1),
+        "Uncertified attitude changes must be refused");
+      blocked.dispose();
+    } catch (error:Dynamic) {blocked.dispose();throw error;}
+    Sys.println("Kinematic cell: continuous tool exchange, capture/cycle refusals and swept collision passed.");
+  }
+}

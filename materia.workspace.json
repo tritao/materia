@@ -23,6 +23,7 @@
 		{ "path": "processkit/tests/fastening-evidence/haxeon.json", "name": "processkit-fastening-evidence" },
 		{ "path": "processkit/tests/physical-screw/haxeon.json", "name": "processkit-physical-screw", "tags": ["mujoco"], "cache": false },
 		{ "path": "processkit/tests/process-screw/haxeon.json", "name": "processkit-process-screw", "tags": ["mujoco"], "cache": false },
+		{ "path": "robotkit/tests/kinematic-cell/haxeon.json", "name": "robotkit-kinematic-cell", "cache": false },
 		{ "path": "robotkit/tests/tool-mount/haxeon.json", "name": "robotkit-tool-mount", "cache": false },
 		{ "path": "processkit/tests/screw-stop/haxeon.json", "name": "processkit-screw-stop" },
 		{ "path": "processkit/tests/moonraker/haxeon.json", "name": "processkit-moonraker" },

@@ -34,6 +34,15 @@ execution is too slow for the intended normal test gate. Next is continuous
 placement plus tool change with kinematic motion/collision execution; the
 shared process nominal/five-fault regression already passes in 0.43 s.
 
+Final legacy full-physics run: refused on tightening-result timeout at 57.918 simulated seconds / 3764 wall seconds (exit 1); no further full-cell physical fastening runs.
+
+`robotkit.planning.KinematicCell` now supplies the fast continuous planning
+scene: pose-preserving attachments, a shared planning clock and CollisionKit
+swept translation checks. The two-tool exchange fixture uses the existing
+`ToolChangeTransaction` and passes nominal/capture/cycle/thin-obstacle checks
+in 0.016 s. It does not yet prove cabinet IK, robot-link clearance or the
+combined placement/fastening sequence; those are the next integration work.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver

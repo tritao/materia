@@ -1,0 +1,128 @@
+package robotkit.planning;
+
+import collisionkit.CollisionWorld;
+import collisionkit.CollisionGeometry;
+import collisionkit.CollisionPose;
+import collisionkit.CollisionMargins;
+import collisionkit.CollisionPairRule;
+import collisionkit.CollisionPairStatus;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+
+private typedef CellBody = {
+  var index:Int;
+  var pose:Transform3;
+  var parent:Null<String>;
+  var relative:Transform3;
+  var fixed:Bool;
+};
+
+/** A continuous planning scene. CollisionKit owns geometry queries; this owner
+ * supplies kinematic poses and attachments, without a rigid-body solver.
+ * Robot reach/IK remains the caller's robot-model responsibility.
+ */
+class KinematicCell {
+  final world:CollisionWorld;
+  final margins:CollisionMargins;
+  final bodies:Map<String,CellBody> = [];
+  var disposed=false;
+  public var timeSeconds(default,null)=0.0;
+
+  public function new(world:CollisionWorld,clearanceM:Float) {
+    if (world==null || world.bodyCount()!=0) throw "Kinematic cell requires an empty collision world";
+    this.world=world;margins=CollisionMargins.uniform(clearanceM);
+  }
+  public function add(id:String,pose:Transform3,?hulls:Array<Array<Float>>,fixed:Bool=false):Void {
+    live();validate(pose);
+    if (id==null || id.length==0 || bodies.exists(id)) throw "Cell body identity must be nonempty and unique";
+    // Validate authored input before allocating any world bodies or objects.
+    if (hulls!=null) for (hull in hulls) {
+      if (hull==null || hull.length<12 || hull.length%3!=0) throw "Cell needs complete convex hull vertices";
+      for (value in hull) if (!Math.isFinite(value)) throw "Cell hull is not finite";
+    }
+    var index=world.addBody(0);
+    world.setBodyStatic(index,fixed);world.setBodyPose(index,collisionPose(pose));
+    if (hulls!=null) for (hull in hulls)
+      world.add(index,CollisionPose.identity(),Convex(hull.copy()));
+    bodies.set(id,{index:index,pose:pose,parent:null,relative:Transform3.identity(),fixed:fixed});
+  }
+  public function pose(id:String):Transform3 {
+    var body=get(id);return body.parent==null ? body.pose : pose(body.parent).compose(body.relative);
+  }
+  public function parent(id:String):Null<String> return get(id).parent;
+  /** Named designed interfaces only; other objects remain checked. */
+  public function allowInterface(first:String,second:String):Void
+    world.setBodyRule(get(first).index,get(second).index,Allow,DeclaredContact);
+
+  /** Transfer at a qualified measured mating frame, preserving the current pose.
+   * No tool lock/identity claim is made here: use ToolChangeTransaction for that.
+   */
+  public function attach(child:String,parent:String,childMate:Transform3,parentMate:Transform3,
+      positionLimitM:Float,angleLimitRad:Float):Void {
+    live();validate(childMate);validate(parentMate);
+    if (!Math.isFinite(positionLimitM) || positionLimitM<=0 || !Math.isFinite(angleLimitRad) || angleLimitRad<=0)
+      throw "Attachment requires positive finite mating limits";
+    var body=get(child),ancestor:Null<String> = parent;
+    get(parent);
+    if (body.fixed) throw "A fixed cell body cannot be transferred";
+    while (ancestor!=null) {if (ancestor==child) throw "Cell attachment would create a cycle";ancestor=get(ancestor).parent;}
+    var before=pose(child),destination=pose(parent),a=before.compose(childMate),b=destination.compose(parentMate);
+    if (a.translation.sub(b.translation).norm()>positionLimitM || a.rotation.angularDistance(b.rotation)>angleLimitRad)
+      throw "Cell attachment mating frames exceed their limits";
+    body.relative=destination.inverse().compose(before);body.parent=parent;
+    synchronize();
+  }
+  /** Release ownership at the current world pose; the shared clock is unchanged. */
+  public function detach(child:String):Void {
+    var body=get(child),before=pose(child);body.parent=null;body.pose=before;synchronize();
+  }
+  /** Translate a free body with constant attitude. Each edge is conservatively
+   * inflated by its entire displacement, so a thin obstacle between samples
+   * cannot be skipped. Rotation belongs to the robot's certified joint planner.
+   * The caller may step a process/physics owner on the same clock at each sample.
+   */
+  public function translate(id:String,target:Transform3,durationSeconds:Float,maximumStepM:Float,
+      ?onStep:Float->Void):Void {
+    live();validate(target);
+    var body=get(id),start=pose(id);
+    if (body.fixed || body.parent!=null) throw "Only a free movable root can be commanded";
+    if (start.rotation.angularDistance(target.rotation)>1e-8) throw "Cell translation cannot certify an attitude change";
+    if (!Math.isFinite(durationSeconds) || durationSeconds<=0 || !Math.isFinite(maximumStepM) || maximumStepM<=0)
+      throw "Cell motion requires positive finite duration and step length";
+    var delta=target.translation.sub(start.translation),length=delta.norm();
+    var samples=Math.max(1,Math.ceil(length/maximumStepM));
+    if (!Math.isFinite(samples) || samples>1000000) throw "Cell motion exceeds one million edge checks";
+    var count=Std.int(samples),dt=durationSeconds/count;
+    for (step in 1...count+1) {
+      synchronize();
+      var inflation=[for (_ in 0...world.bodyCount()) 0.0];
+      for (name in bodies.keys()) if (root(name)==id) inflation[get(name).index]=length/count;
+      var violation=world.violation(margins,inflation);
+      if (violation!=null) throw 'Kinematic path blocked by objects ${violation.a}/${violation.b}';
+      body.pose=new Transform3(start.translation.add(delta.scale(step/count)),start.rotation);
+      synchronize();timeSeconds+=dt;
+      if (onStep!=null) onStep(dt);
+    }
+  }
+  public function wait(seconds:Float,?onStep:Float->Void):Void {
+    live();if (!Math.isFinite(seconds) || seconds<=0) throw "Cell wait requires positive finite duration";
+    timeSeconds+=seconds;if (onStep!=null) onStep(seconds);
+  }
+  public function check():Void {
+    synchronize();var violation=world.violation(margins);
+    if (violation!=null) throw 'Cell collision between objects ${violation.a}/${violation.b}';
+  }
+  public function dispose():Void {if (!disposed) {world.dispose();disposed=true;}}
+  function root(id:String):String {var p=get(id).parent;return p==null ? id : root(p);}
+  function synchronize():Void {live();for (id in bodies.keys()) world.setBodyPose(get(id).index,collisionPose(pose(id)));}
+  function get(id:String):CellBody {live();var result=bodies.get(id);if (result==null) throw 'Unknown cell body "$id"';return result;}
+  function live():Void {if (disposed) throw "Kinematic cell is disposed";}
+  static function collisionPose(p:Transform3):CollisionPose return new CollisionPose(p.translation.x,p.translation.y,p.translation.z,
+    p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w);
+  static function validate(p:Transform3):Void {
+    if (p==null) throw "Cell pose is missing";
+    for (v in [p.translation.x,p.translation.y,p.translation.z,p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w])
+      if (!Math.isFinite(v)) throw "Cell pose must be finite";
+    var q=p.rotation;if (Math.abs(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w-1)>1e-6) throw "Cell pose needs a unit quaternion";
+  }
+}

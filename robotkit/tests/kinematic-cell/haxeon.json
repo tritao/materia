@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "package": {"name": "robotkit-kinematic-cell-tests"},
+  "entry": "KinematicCellTests",
+  "sourceRoots": ["."],
+  "dependencies": {
+    "robotkit-autonomy": {"path": "../../autonomy"},
+    "collisionkit-native": {"path": "../../../collisionkit/native"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}
