@@ -451,8 +451,8 @@ optional NoSlip iteration count (default 8; zero is an explicit comparison).
 It records measured-start binding, independent evidence replay and a separate
 post-withdrawal clamp/rest interval. It also compares the independently dynamic
 controller against its staged CAD target using the existing recipe position
-and angle limits; a seated screw cannot substitute for a seated module. These withdrawal assertions remain an
-evaluation harness; a reusable recipe-level withdrawal gate is still required.
+and angle limits; a seated screw cannot substitute for a seated module. These cabinet withdrawal assertions remain an evaluation harness. The shared
+retention gate described below still needs cabinet mission and recipe wiring.
 The unqualified full-cell evaluation is not registered in the default workspace
 suite. Do not credit cabinet assembly from its configuration or from component
 regressions.
@@ -509,3 +509,35 @@ measured substep count beside contact count and elapsed wall time. Its recorded
 require more integration steps. A five-second CPU sample of the NoSlip-zero
 reference shows substantial native collision work; it is archived as a local
 profile, not a cabinet-wide performance qualification.
+
+## Shared withdrawal-retention evidence gate
+
+RobotKit now provides `FasteningRetentionEvidence`, a passive continuation from
+accepted tightening and drive-stop evidence. Drive and withdrawal gates share
+`FasteningAcquisitionStream` for receipt freshness, canonical 64-bit sequences,
+clock continuity, evidence domain and torque provenance. The original accepted
+trace is immutable; a separate withdrawal trace preserves its coordinates,
+reversal history and original operation deadline.
+
+Observe continuously through release and retreat. Each tool/socket observation
+must match the screw acquisition's clock, timestamp, sequence, screw and tool
+identity. The gate requires acknowledged zero drive throughout withdrawal,
+retained clamp/geometry, actual socket release, signed axial tool clearance
+above an authored positive threshold, and a fresh stable interval after those
+conditions hold. Interrupted clearance resets that interval. Missing, stale or
+mismatched evidence, re-driving, clamp loss and changed screw geometry refuse.
+No tool commands or torque/clamp estimates are emitted.
+
+Core boundary tests and the existing ProcessKit acquisition-adapter tests pass.
+The shared-driver physical component tests now use this gate for both thread
+hands with actual carrier motion, native socket release and same-frame tool/screw
+poses. Each passing withdrawal trace contains 334 acquisitions, ends at about
+19.846 mm measured clearance and retains about 48.184 N. Both constant-friction
+controls still refuse their post-stop unloading/reversal. These are reference
+joint results, not a cabinet or supplier qualification.
+
+The cabinet's current full-cell trial remains an independent experiment. Its
+latest diagnostics measure eight substeps per 2 ms tick before thread attachment
+and twenty afterward; the authored eight-substep setting is a floor. Cabinet
+mission supervision, recipe serialization/replay and both-screw continuous
+assembly still need integration with the shared withdrawal gate.

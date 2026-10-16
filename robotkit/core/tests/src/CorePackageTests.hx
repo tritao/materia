@@ -15,6 +15,7 @@ class CorePackageTests {
     ContactGuardTests.run();
     AxialAdmittanceTests.run();
     FasteningMonitorTests.run();
+    FasteningRetentionTests.run();
     HydraulicModelTests.run();
     var model = new RobotModel("core-only");
     var base = model.addLink(new Link("base"));

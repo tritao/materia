@@ -122,6 +122,7 @@ class PhysicalScrewTests {
       rejects(() -> {var ignored=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,wrongStart,acquisitions[0]);});
       wrongStart=processkit.screwdriving.ScrewStartBinding.copy(startBinding);wrongStart.startHeadMember[2]+=0.001;
       rejects(() -> {var ignored=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,wrongStart,acquisitions[0]);});
+      var withdrawalAcquisitions:Array<robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition> = [];
       if (!loaded) {
         check(reading.result!=ScrewdriverContract.OK && observation!=null && observation.driveStopped &&
           (driver.physicalFailure()=="Fastening clamp lost after drive stop" ||
@@ -159,12 +160,37 @@ class PhysicalScrewTests {
         }
         check(unacknowledged.phase!=Complete,"Measured rest cannot replace applied-zero acknowledgement in shared replay");
         check(driver.model==null,"Physical tightening must never substitute process-model torque or seating");
-        outputs.start(false);step();outputs.vacuum(false);step();
+        var withdrawal=new robotkit.manipulation.FasteningRetentionEvidence(replay,"reference-driver",0.019);
+        function withdrawalStep():Void {
+          step();
+          if (withdrawal.phase==Complete) return;
+          var a=driver.physicalAcquisition();
+          if (a==null) throw "Withdrawal lost its physical screw acquisition";
+          var frame=sim.captureFrame();
+          var measuredTime=frame.simulationTime(),measuredSequence=Int64.toStr(frame.stepIndex());
+          var tip=frame.bodyState(sim.linkBody(0,3)).pose;
+          var screwHead=frame.bodyState(sim.objectBody(screw)).pose;
+          frame.dispose();
+          check(measuredTime==a.observation.timeSeconds && measuredSequence==a.sequence,
+            "Tool clearance must come from the screw acquisition's exact physics frame and step");
+          withdrawal.observe({acquisition:a,withdrawal:{sourceClock:a.observation.sourceClock,timeSeconds:measuredTime,
+            sequence:measuredSequence,fastenerId:"reference-screw",toolId:"reference-driver",
+            socketReleased:!driver.physicalThreadAttached() && driver.carried()==null,clearanceM:tip.z-screwHead.z}});
+          check(withdrawal.phase!=Failed,'Measured withdrawal refused: ${withdrawal.failure}');
+        }
+        outputs.start(false);withdrawalStep();
+        check(withdrawal.phase!=Complete,"A stopped screw still in its socket cannot qualify withdrawal");
+        outputs.vacuum(false);withdrawalStep();
+        check(withdrawal.phase!=Complete,"Socket release without measured clearance cannot qualify withdrawal");
         check(driver.carried()==null,"Release must disconnect the socket without carrying the installed screw");
         var before=sim.objectPose(screw);
         runtime.submitPosition(0,0.02,2);
-        for (_ in 0...1000) step();
+        for (_ in 0...1000) withdrawalStep();
         check(runtime.snapshot().q.get(0)>0.019,"The actual tool carrier must physically withdraw after release");
+        check(withdrawal.phase==Complete,"The actual measured carrier withdrawal must complete the shared retention gate");
+        withdrawalAcquisitions=withdrawal.snapshot();
+        check(robotkit.manipulation.FasteningRetentionEvidence.replay(replay,"reference-driver",0.019,withdrawalAcquisitions).phase==Complete,
+          "Measured physical withdrawal acquisitions must replay through the same gate");
         var retained=driver.physicalObservation();
         check(retained!=null && retained.clampForceN>30 && Math.abs(sim.objectPose(screw).z-before.z)<1e-6,
           "Measured clamp and the dynamic screw must survive socket release and actual carrier withdrawal");
@@ -173,7 +199,8 @@ class PhysicalScrewTests {
       var name=(hand>0 ? "right" : "left")+(loaded ? "-retained" : "-control");
       var result:Dynamic={version:1,domain:"simulation",caseName:name,hand:hand,loadDependentFriction:loaded,
         outcome:loaded ? "accepted-stop-and-checked-withdrawal" : "refused-post-stop-unloading",
-        scope:"shared driver reference joint; stop acceptance plus separate measured carrier withdrawal check",
+        scope:"shared driver reference joint; accepted stop and shared measured socket/clearance retention gate",
+        withdrawalToolId:loaded ? "reference-driver" : null,minimumWithdrawalClearanceM:loaded ? 0.019 : null,withdrawalAcquisitions:withdrawalAcquisitions,
         exclusions:["complete cabinet","presenter/search","supplier calibration","physical tool collision geometry","hardware"],
         connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,nominalPolicy:policy,policy:resolvedPolicy,startBinding:startBinding,spindleVelocityDampingNmPerRadps:0.03,
         acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),

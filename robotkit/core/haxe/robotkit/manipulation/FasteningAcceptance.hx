@@ -51,7 +51,22 @@ class FasteningAcceptance {
       stableSeconds=time-(cast stableSince:Float);
     }
   }
-  public function observe(s:FasteningObservation, nowSeconds:Float):FasteningPhase {
+  /** A separate retention window preserves the accepted screw's coordinates,
+   * clock, reversal history and overall deadline. It never re-drives a joint.
+   */
+  public function retention():FasteningAcceptance {
+    if (phase!=Complete) throw "Retention needs accepted tightening and retained drive stop";
+    var result=new FasteningAcceptance(policy,fastenerId);
+    result.phase=Stopping;result.observations=observations;result.clock=clock;
+    result.start=start;result.previousTime=previousTime;result.angle0=angle0;result.depth0=depth0;
+    result.maximumAngle=maximumAngle;result.peakTorqueNm=peakTorqueNm;
+    result.advanceM=advanceM;result.turns=turns;result.tighteningStableSeconds=tighteningStableSeconds;
+    return result;
+  }
+  /** completionReady gates the final stable interval on an independently
+   * observed execution milestone. All motion/load checks continue while false.
+   */
+  public function observe(s:FasteningObservation, nowSeconds:Float,completionReady:Bool=true):FasteningPhase {
     if (stopped()) return phase;
     if (s == null || s.sourceClock == null || s.sourceClock.length == 0)
       return fail("Fastening feedback unavailable");
@@ -102,7 +117,7 @@ class FasteningAcceptance {
       }
     } else if (phase == Stopping) {
       if (!atDepth || s.clampForceN < policy.minimumClampN) return fail("Fastening clamp lost after drive stop");
-      observeStable(atRest && s.driveStopped == true,s.timeSeconds);
+      observeStable(atRest && s.driveStopped == true && completionReady,s.timeSeconds);
       if (stableSeconds >= policy.stableSeconds) {retainedClampN=s.clampForceN; phase=Complete;}
       return phase;
     }
