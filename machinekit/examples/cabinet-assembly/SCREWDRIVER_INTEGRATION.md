@@ -1192,3 +1192,28 @@ analytic reference and limits are in `simkit/sim_mujoco/bench/SERVO_BRAKING.md`;
 22 checksum-verified source, binary, fixture, configuration and result files are
 preserved at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-braking-20261016`.
+
+### Coupled bounded-servo experiment
+
+Materia checkpoint `e6edbeedc` adds independent coupled and loaded diagnostics.
+Isolated engine branch `assembly-bounded-servo`, commit `f82bc845`, implements
+default-off compliant box-force rows for a restricted scalar velocity-servo
+subset. Servo compliance is preserved during NoSlip; represented derivatives
+are excluded from the implicit metric. The position-stage row uses the known
+unit-gear joint Jacobian, since actuator transmission has not run there yet.
+
+All 60 scalar braking records pass dissipation/rest checks. All 324 coupled and
+joint-limit configurations pass independent end-velocity force, torque bound,
+momentum/energy and applied-force checks at their documented scopes. The
+preceding factorized engine fails the first coupled velocity oracle as expected.
+Seven helix/retention and three contact-window/friction/session regressions pass
+against this candidate. These regressions do not qualify every eligible servo.
+
+The prototype remains unsuitable for production adoption. Its high-level
+forward wrappers do not yet cover all public staged APIs, and reclassification
+of solved servo forces leaves intermediate smooth-acceleration/constraint
+workspace consistency requiring an architectural correction. Inverse dynamics,
+derivatives, changing eligibility, fallback, reset and full cabinet behavior
+also remain unqualified. No production engine pin changes. Sources, binaries,
+engine bundle, negative control, build cache and results are checksummed at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/bounded-servo-coupled-20261016`.
