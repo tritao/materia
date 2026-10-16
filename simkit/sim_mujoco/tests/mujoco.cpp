@@ -1,6 +1,7 @@
 #include "nativekit_scene.h"
 #include "nativekit_sim.h"
 #include "nativekit_sim_mujoco.h"
+#include "nativekit_sim_session.h"
 #include "../src/convex_box.hpp"
 
 #include <algorithm>
@@ -3306,7 +3307,8 @@ void joint_limit_softness_reaches_the_backend() {
 
 // A pressure-limited speed source builds contact effort without changing unloaded response.
 nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, double upper = 1.0,
-                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false) {
+                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false,
+                                  bool carried_witness = false) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -3329,6 +3331,26 @@ nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, d
     joint_desc.lower_limit = -1; joint_desc.upper_limit = upper; joint_desc.max_force = ceiling;
     nksim_joint joint = 0;
     assert(nksim_joint_create(world, &joint_desc, &joint) == NKSIM_OK);
+    nksim_session witness_session = 0;
+    nksim_object witness = 0;
+    if (carried_witness) {
+        // A held part refreshes derived positions before every actuator input,
+        // even when it is far from the loaded drive. Exercise that path while
+        // pressure compensation still has to carry a real contact load.
+        nksim_session_desc session_desc{};
+        session_desc.struct_size = sizeof(session_desc); session_desc.scene = scene; session_desc.world = world;
+        assert(nksim_session_create(&session_desc, &witness_session) == NKSIM_OK);
+        nksim_object_desc object{};
+        object.struct_size = sizeof(object); object.motion_type = NKSIM_MOTION_DYNAMIC; object.mass = 0.1;
+        object.shape.type = NKSIM_SHAPE_BOX;
+        object.shape.parameters[0] = object.shape.parameters[1] = object.shape.parameters[2] = 0.01;
+        object.pose.struct_size = sizeof(object.pose);
+        object.pose.position[0] = 2.8; object.pose.position[2] = 1.1; object.pose.rotation[3] = 1;
+        assert(nksim_session_create_object(witness_session, &object, &witness) == NKSIM_OK);
+        nksim_pose offset{}; offset.struct_size = sizeof(offset);
+        offset.position[0] = 3; offset.position[2] = 1; offset.rotation[3] = 1;
+        assert(nksim_session_hold_object(witness_session, witness, base, &offset) == NKSIM_OK);
+    }
     step_world(world, 200);
     nksim_joint_target target{};
     target.struct_size = sizeof(target); target.joint = joint; target.mode = mode;
@@ -3347,6 +3369,12 @@ nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, d
     }
     std::printf("speed source mode=%u load=%d ceiling=%g q=%g v=%g effort=%g\n",
         mode, loaded, ceiling, state.position, state.velocity, state.effort);
+    if (witness_session) {
+        nksim_body carrier = 0;
+        assert(nksim_session_get_object_carrier(witness_session, witness, &carrier) == NKSIM_OK);
+        assert(carrier == base);
+        nksim_session_destroy(witness_session);
+    }
     nksim_world_destroy(world); nkscene_scene_destroy(scene);
     return state;
 }
@@ -3373,6 +3401,21 @@ void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
     assert(std::abs(closed.position) < 0.00001);
     assert(std::abs(closed.velocity) < 0.0001);
     assert(std::abs(closed.effort) <= 2000.0001);
+}
+
+void pressure_source_resolves_contact_load_with_carried_geometry() {
+    const auto powered = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, true, 1.0,
+        NKSIM_MOTION_DYNAMIC, false, true);
+    assert(std::abs(powered.velocity - 0.01) <= 0.0005);
+    assert(std::abs(powered.effort) <= 2000.0001);
+    const auto stalled = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 100, true, 1.0,
+        NKSIM_MOTION_STATIC, false, true);
+    assert(std::abs(stalled.velocity) < 0.0001);
+    assert(std::abs(stalled.effort) <= 100.0001);
+    const auto closed = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, false, 1.0,
+        NKSIM_MOTION_DYNAMIC, true, true);
+    assert(std::abs(closed.position) < 0.00001);
+    assert(std::abs(closed.velocity) < 0.0001);
 }
 
 namespace {
@@ -3446,6 +3489,7 @@ void convex_box_preserves_offset_and_compound_rotation() {
 } // namespace
 
 int main() {
+    pressure_source_resolves_contact_load_with_carried_geometry();
     exact_convex_box_keeps_clipped_corners();
     convex_box_preserves_offset_and_compound_rotation();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();

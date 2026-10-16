@@ -1154,8 +1154,26 @@ public:
                     static_cast<double>(substeps - index) * model->opt.timestep);
             const auto carried = place_carriers(index * 1.0 / substeps, dt);
             if (carried != NKSIM_OK) return carried;
+            // A driven-joint update already needs fresh positions, velocities and
+            // contact forces before choosing its input. Split the supported step
+            // at that input boundary so mj_step does not rebuild those same
+            // collision and inertia quantities a second time. Keep the first
+            // force solve: flow-source load compensation reads its contact forces.
+            const bool split_step = derived_stale && model->nplugin == 0 &&
+                !mjcb_control && !mjcb_passive && !mjcb_sensor &&
+                (model->opt.integrator == mjINT_EULER ||
+                 model->opt.integrator == mjINT_IMPLICITFAST ||
+                 model->opt.integrator == mjINT_IMPLICIT) &&
+                std::any_of(joint_order.begin(), joint_order.end(),
+                    [&](auto id) { return joints.at(id).target_mode != 0; });
+            if (split_step) {
+                mj_step1(model, data);
+                mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+                derived_stale = false;
+            }
             apply_joint_targets();
-            mj_step(model, data);
+            if (split_step) mj_step2(model, data);
+            else mj_step(model, data);
         }
         // Any reaction mj_step computed back onto a kinematic root's free
         // joint (it has real mass so the contact solve treats it like any

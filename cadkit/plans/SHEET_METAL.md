@@ -1259,7 +1259,8 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 SM14 checkpoint (2026-10-16, updated through extraction-hold controller groundwork):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `0d5142690`.
+  supporting correctness and performance changes include `b4b55caaa` and the later
+  verified checkpoints below.
 - Current moved-patch/braking P1 passes its full physical cycle (verifier exit 0):
   61.90 simulated seconds, 90.01746° released angle, 0.21664 mm maximum follow error,
   zero unintended contacts, 23.59% minimum joint margin and 2.085% predicted-time error.
@@ -4594,3 +4595,32 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   Evidence: `mujoco-exact-box-verification.json`, `physical-p1-native-boxes-tests.log`,
   `mujoco-boxes-final-native-verification.json`, `mujoco-boxes-final-state-verification.json`,
   `mujoco-boxes-wired-follow-tests.log`, `mujoco-boxes-prepared-stock-tests.log`.
+
+- SM14 actuator-boundary step reuse (2026-10-16): after prescribed carrier motion
+  makes derived state stale, supported Euler/implicit steps compute position/velocity
+  and collision state once before selecting actuator inputs, then finish with `mj_step2`.
+  The initial force solve remains because pressure-limited flow sources read its contact
+  loads. RK4, plugins and control/passive/sensor callbacks retain the original path.
+  Every integration substep and collision configuration is retained; only recalculation
+  of the unchanged configuration after choosing its actuator input is removed.
+
+  A new regression carries a remote part while the pressure source moves a real contact
+  load, stalls against its force ceiling and closes its valve. Both native suites pass.
+  Reference and final candidate record 11,562 identical body/joint observations. The wired
+  follow retains 0.07557753245 mm maximum deviation. The full P1 replay passes with all
+  four engineering summary rows identical to the box-only run: 61.92 s, 90.01435 degrees,
+  0.21583 mm follow, zero unintended contacts and 1,194 intended material-contact samples.
+  The prepared-stock background presentation/lifecycle regression also passes after atomic
+  installation of the final library.
+
+  The earlier moving-base wall-time trial did not establish a representative benefit.
+  New diagnostics count actual fast-path use, and a matched 64-carried-body fixture at
+  the cell's 164 substeps uses 9.02/9.98 reference CPU seconds versus 6.76/5.92 candidate
+  CPU seconds on the same pinned core (about 33% lower mean CPU time). Two-substep and
+  free-drive fixtures show smaller gains, so this is a scoped native improvement, not
+  evidence of 1x cell playback. Other jobs remain active and full controlled desktop
+  acceptance is still open. No failed experiment's timing is presented as a passing gate.
+  Evidence: `mujoco-step-reuse-verification.json`, `mujoco-cache-final-native-verification.json`,
+  `mujoco-cache-final-state-verification.json`, `mujoco-carried-164-benchmark-verification.json`,
+  `physical-p1-cache-split-tests.log`, `mujoco-cache-split-wired-tests.log`,
+  `mujoco-cache-prepared-stock-tests.log`.
