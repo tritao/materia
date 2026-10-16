@@ -73,7 +73,7 @@ class PlannerTests {
     Sys.println('Planner tests passed ($assertions assertions)');
   }
 
-  static function rigidMotionScene(movable:Bool = false, obstacle:Bool = false):{space:CollisionPlannerSpace,
+  static function rigidMotionScene(movable:Bool = false, obstacle:Bool = false, follower:Bool = false):{space:CollisionPlannerSpace,
       world:NativeCollisionWorld, second:Int} {
     var builder = new KinematicModelBuilder();
     var root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
@@ -84,7 +84,8 @@ class PlannerTests {
     var model = builder.build(), description = new CollisionDescription();
     var bodies = ModelBodies.describe(description, model, "rigid", 0, new KinematicState(model), "reference", true);
     var first = description.addObject("first", bodies.bodies[link], CollisionPose.identity(), CollisionGeometry.Sphere(0.1));
-    var second = description.addObject("second", bodies.bodies[tool], CollisionPose.identity(), CollisionGeometry.Sphere(0.1));
+    var carried = follower ? bodies.follow(tool,"carried",0) : bodies.bodies[tool];
+    var second = description.addObject("second", carried, CollisionPose.identity(), CollisionGeometry.Sphere(0.1));
     // Held workpieces deliberately restore checks even against rigid tool members.
     description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check, collisionkit.CollisionPairStatus.Checked);
     if (obstacle) description.addFixed("obstacle", CollisionPose.translation(0.205,0,0), CollisionGeometry.Sphere(0.01), 1);
@@ -105,6 +106,11 @@ class PlannerTests {
     scene.world.setInflation(scene.second,0.002);
     check(!space.edgesClear([-1.0,1.0],1)[0], "rigid interval certification still rejects geometric uncertainty inside the margin");
     scene.world.dispose();
+    var follower = rigidMotionScene(false,false,true);
+    follower.space.depthLimit = 0;
+    check(follower.space.edgesClear([-1.0,1.0],1)[0] && follower.space.boxesClear([0.0],[1.0],1)[0],
+      "a carried follower inherits only its model carrier's rigid co-motion certificate");
+    follower.world.dispose();
     var variable = rigidMotionScene(true);
     check(!variable.space.boxesClear([0.0,0.0],[0.1,0.01],1)[0], "a movable joint cannot inherit its parent's rigid motion group");
     variable.world.dispose();

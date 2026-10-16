@@ -4033,3 +4033,18 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   a controlled throughput comparison. Inspect face/contact diagnostics before another grip
   change. The corrected-native P1 clamp replay has completed its bend at 59.63 simulated
   seconds, including its previously failing new seal; outfeed/full acceptance remains running.
+
+- SM14 full P4 program (2026-10-16): the current generator succeeds (exit 0) in 12m07s
+  under the 3 GiB memory-high/4 GiB maximum scope. `scene-p4-rigid-current.log` contains
+  the complete generated mission and `p4-first-complete.scene` preserves the artifact. This
+  is a complete program, replacing the earlier final-bend-only witness; it is not physical
+  or continuous-batch acceptance. The old native invalid-handle error did not recur in this run.
+- Corrected-native P1 clamp acceptance now passes the full cycle: 65.90 simulated seconds,
+  90.07975 degrees released angle, 0.21213 mm maximum follow error, no unintended contacts,
+  23.59% minimum joint margin. Prediction 64.12333 s differs by 2.696%. Evidence:
+  `physical-p1-clamp-suction-faces.log` and `p1-clamp-suction-faces-run.json`.
+- The new rigid interval query is additionally checked against exhaustive loop/tree equality
+  with zero, common and mixed rigid partitions; the native comparison passes. A carried
+  follower's group mapping also has a direct interval test, bringing the planner suite to
+  357 passing assertions. Evidence: `collision-rigid-followup-tests.log`,
+  `planner-rigid-followup-tests.log`.

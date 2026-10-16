@@ -43,6 +43,16 @@ void compare(ck::World &loop,ck::World &tree) {
         expect(loop.any_violation(margins,extra,any) && any==fa,"boolean pair loop agrees with ordered query");
         expect(tree.any_violation(margins,extra,any) && any==fa,"recent blocker is rechecked");
     }
+    // Equal query partitions must produce the same certificate through the
+    // exhaustive loop and inflated proxy trees, including recent blockers.
+    for (int mode=0;mode<3;++mode) {
+        std::vector<int32_t> rigid(loop.body_count(),0);
+        for (size_t body=0;body<rigid.size();++body) rigid[body]=mode==0 ? 0 : mode==1 ? 1 : 1+body%3;
+        bool loop_blocked=false,tree_blocked=false;
+        expect(loop.any_violation(margins,inflation.data(),loop_blocked,rigid.data()) &&
+               tree.any_violation(margins,inflation.data(),tree_blocked,rigid.data()) && loop_blocked==tree_blocked,
+               "rigid relative bounds agree between pair loop and swept proxy tree");
+    }
     bool fa=false,fb=false;ck::PairResult pa,pb;
     expect(loop.closest(margins,fa,pa)==tree.closest(margins,fb,pb),"closest support identical");
     expect(fa==fb && (!fa || equal(pa,pb)),"closest pair, distance, witnesses and required margin identical");
