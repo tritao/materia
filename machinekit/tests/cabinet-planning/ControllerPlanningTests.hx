@@ -17,6 +17,7 @@ class ControllerPlanningTests {
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-fastener-fault") {BackplateFasteningFaultTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-endpoints") {BackplateEndpointTests.main();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--closure-design") {ClosureDesignTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--harness-execution") {HarnessExecutionTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--harnesses") {HarnessPlanningTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-perception") {BackplatePerceptionTests.main();return;}

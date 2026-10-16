@@ -66,7 +66,7 @@ class CabinetProduct {
 			var p = cover.holes[i];
 			// Bosses provide actual material beneath each cover screw; threads remain semantic.
 			enclosure.target('cover-boss${i + 1}', p.x, p.y, 2);
-			add('cover-boss${i + 1}', new CabinetParts("spacer", "CUSTOM-M3-COVER-BOSS-118", 8, 8, 118),
+			add('cover-boss${i + 1}', new CabinetTappedSupport(screw,118),
 				p.x, p.y, 2, "enclosure", 'cover-boss${i + 1}');
 			add('cover-screw${i + 1}', screw, p.x, p.y, 123, "cover", 'screw${i + 1}');
 		}
