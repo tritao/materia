@@ -10,6 +10,7 @@ class CabinetBackplateAssembly {
   public final owner:CabinetToolExchange;
   public final layout:CabinetBackplateLayout;
   public final recipe:CabinetRecipeExecution;
+  public var poseInput(default,null):Null<CabinetPoseInput>;
   public var fastening(default,null):Null<CabinetControllerSequence>;
   public final placed:Array<String> = ["controller"];
   public function new(assets:CabinetExchangeAssets) {
@@ -29,6 +30,10 @@ class CabinetBackplateAssembly {
       recipe=new CabinetRecipeExecution(layout.product,owner);
     } catch (error:Dynamic) {owner.dispose();throw error;}
   }
+  public function observeWith(input:CabinetPoseInput):Void {
+    if (input==null || placed.length!=1 || fastening!=null) throw "Configure pose inputs before module placement starts";
+    poseInput=input;
+  }
   static function raised(pose:Transform3,distance:Float):Transform3
     return new Transform3(pose.translation.add(new Vec3(0,0,distance)),pose.rotation);
   public function place(id:String):Void {
@@ -36,8 +41,10 @@ class CabinetBackplateAssembly {
     recipe.requireReady('place-$id');
     var chosen=layout.grip(id);
     if (owner.active!=chosen.tool) throw "Module placement requires its actual compatible mounted gripper";
+    var input=poseInput;if (input==null) throw "Module placement has no pose observation source";
+    var estimates=input.placement(id,haxe.Int64.fromFloat(owner.cell.timeSeconds*1e9));
     owner.planner.withCollisionChecks(() -> {
-      var module="work/"+id,pose=owner.cell.pose(module);
+      var module="work/"+id,pose=estimates.part.pose;
       var local=CabinetToolExchange.metric(layout.graspFrame(id,materia.assembly.AssemblyFrames.identity()));
       var pick=pose.compose(local);
       owner.moveTool(raised(pick,0.08));owner.moveTool(pick);
@@ -49,7 +56,9 @@ class CabinetBackplateAssembly {
       var transit=new Transform3(new Vec3(-0.25,-0.15,0.5),pick.rotation);owner.moveTool(transit);
       // A 20 micrometre planning gap bounds IK residue at the intentional
       // support interface; acceptance still uses the authored 0.5 mm pose window.
-      var target=raised(CabinetToolExchange.metric(layout.target(id)),CabinetBackplateLayout.CONTACT_GAP_MM*0.001),drop=target.compose(local);
+      var estimatedTarget=estimates.backplate.pose.compose(owner.metricConnector("work/backplate",id))
+        .compose(owner.metricConnector(module,"mount").inverse());
+      var target=raised(estimatedTarget,CabinetBackplateLayout.CONTACT_GAP_MM*0.001),drop=target.compose(local);
       owner.moveTool(raised(drop,0.08));owner.moveTool(drop);
       owner.seatModule(module,"work/backplate",owner.metricConnector(module,"mount"),owner.metricConnector("work/backplate",id));
       owner.gripWidth(null,module);owner.moveTool(raised(drop,0.08));owner.clearGripContact();

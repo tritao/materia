@@ -10,13 +10,27 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Placement now takes explicit full 3D module/fixture pose inputs instead of
+reading canonical truth for motion targets. The shared process-layer validator
+uses the existing frame tree and sensor metadata, rejects invalid source/frame/
+clock identities, stale or repeated inputs and excessive propagated error,
+and qualifies batches atomically. Canonical capture, collision and seating
+checks remain independent. The reference producer is synthetic, with declared
+accuracy/calibration assumptions; no sensor-physics work or detector is added.
+Freshness is checked at operation start with static trays/fixture. The full
+perception-enabled twelve-screw continuation and final runtime gate remain open.
+The generic pose suite passes in 0.009 s. The real-CAD placement gate passes seven
+input refusals without state changes and a displaced, observation-biased power
+module capture/seating in 33.38 s; both are workspace tests.
+
 The first complete backplate continuation passes: five kit pickups plus the
 prepared controller, actual large/small-gripper/driver transfers, twelve shared
 fastenings, native/canonical retained-pose agreement and every module recipe
 operation. It takes 449.65 planning seconds / 906.06 s wall (peak 3.4 GiB).
 It remains a development gate because that runtime misses the workspace target.
-This establishes functional stage-six execution; perception, harnesses,
-enclosure closure and acceptance execution remain open.
+This establishes functional stage-six execution; perception now has a placement
+input adapter. Harnesses, enclosure closure, acceptance and final integration
+qualification remain open.
 
 KinematicCell now flushes its private collision pose cache before queries,
 while canonical observed poses/attachments stay immediately available. Its

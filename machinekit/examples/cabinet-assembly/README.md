@@ -9,8 +9,9 @@ validated operation graph, and an Inspector walkthrough. A separate placement
 cell runs the first controller-module operation with a simulated robot and
 contact gripper. A continuous planning scene now transfers the actual tools,
 places the remaining five modules and fastens all twelve module screws through
-the shared process runner. Perception, harnesses, closure and electrical
-acceptance still need their execution adapters.
+the shared process runner. Explicit calibrated pose inputs now feed module
+placement; harnesses, closure and electrical acceptance still need their
+execution adapters.
 
 Current simulated qualification: the strict eight-iteration NoSlip force profile
 passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
@@ -118,12 +119,39 @@ tray/support interfaces use a 0.02 mm gap within the declared 0.5 mm seating
 window; these transfers do not qualify contact forces or slip. The retained
 controller contact campaign is unchanged.
 
-The backplate guard test refuses incompatible tooling, capture before closure
-and fastening an unseated module set. Fastening validates the whole set before
-allocating its contact scene and revalidates at execution. The twelve-screw
+Module placement requires an explicit `CabinetPoseInput`. The shared
+`AssemblyPoseInput` transforms full 3D estimates through the existing frame tree,
+checks source/calibration/frame/clock identities, exact 64-bit freshness and
+sequence, confidence and combined observation/calibration error bounds. Module
+and fixture estimates qualify together before any movement. Missing, uncertain,
+stale or incorrectly framed inputs refuse without changing the arm or recipe.
+The accepted estimate drives the pickup and drop targets; canonical CAD poses
+independently check capture, collisions and seating.
+
+`CabinetPoseInput.reference` is an explicit synthetic producer, not a camera
+accuracy qualification. Its 50 ms age limit and 20 micrometre / 20 microradian
+error budgets are reference operation assumptions. It supplies estimates with
+5 micrometre / 5 microradian declared error and zero calibration error unless
+biased. Hardware needs measured calibration/pose bounds and upstream fiducial or
+CAD registration; no detector or image physics is added here. Trays and fixture
+are stationary during an operation; inputs are checked at its start, without
+continuous visual servo. The prepared controller seating remains the separate
+retained contact campaign. The whole-backplate development runner now explicitly
+selects this synthetic source; its complete perception-enabled continuation
+still needs final integration qualification.
+
+The `assembly-pose` workspace test covers calibration, exact timestamps above
+double precision, uncertainty, atomic freshness and independent truth (0.009 s).
+`cabinet-backplate-perception` checks seven refused input cases preserve the
+executed state, then places an independently displaced power module using biased
+observations and the existing capture/seating gates (33.38 s including CAD).
+
+The backplate guard test refuses incompatible tooling, missing pose inputs,
+capture before closure and fastening an unseated module set. Fastening validates
+the whole set before allocating its contact scene and revalidates at execution. The twelve-screw
 continuation still uses the shared screwdriver runner. The development
-`--backplate-run` now passes continuously: six seated modules, twelve accepted
-screw attachments and corresponding planning recipe operations, at 449.65
+`--backplate-run` passed continuously before pose-input integration: six seated
+modules, twelve accepted screw attachments and corresponding planning recipe operations, at 449.65
 modeled seconds. The first complete run took 906.06 s wall / peak 3.4 GiB.
 That runtime does not qualify it as the requested normal workspace gate.
 

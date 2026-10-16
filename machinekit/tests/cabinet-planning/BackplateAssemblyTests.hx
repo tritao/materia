@@ -4,6 +4,7 @@ class BackplateAssemblyTests {
     var assets=CabinetToolExchange.prepare(CabinetBackplateCell.scene(),CabinetToolSet.backplateTools());
     Sys.println("Prepared actual full-backplate CAD and three tool configurations.");Sys.stdout().flush();
     var assembly=new CabinetBackplateAssembly(assets);
+    assembly.observeWith(CabinetPoseInput.reference(assembly.owner.worldPose));
     try {
       var clock=assembly.owner.cell.timeSeconds,refused=false;
       try assembly.owner.requireSeatedModule("work/power") catch (_:Dynamic) refused=true;
@@ -11,6 +12,7 @@ class BackplateAssemblyTests {
       assembly.run();
       var sequence=assembly.fastening;
       if (sequence==null) throw "Backplate lost its fastening continuation";
+      check(assembly.poseInput!=null && assembly.poseInput.used().length==10,"Each executed kit placement must consume both identified pose estimates");
       check(assembly.placed.length==6 && sequence.results.length==12,
         "All modules and every actual fastening must complete continuously");
       check(assembly.recipe.run.mode=="planning" && !assembly.recipe.run.finished(),"Backplate completion must remain an explicit partial planning recipe");

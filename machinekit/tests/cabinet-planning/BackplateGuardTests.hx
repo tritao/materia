@@ -8,6 +8,7 @@ class BackplateGuardTests {
       var clock=assembly.owner.cell.timeSeconds,before=assembly.owner.cell.pose("work/power");
       refuses(() -> assembly.owner.requireSeatedModule("work/power"));
       refuses(() -> assembly.place("terminals"));
+      refuses(() -> assembly.place("power"));
       refuses(() -> assembly.owner.captureModule("work/power",CabinetToolExchange.metric(assembly.layout.graspFrame("power",materia.assembly.AssemblyFrames.identity()))));
       check(assembly.owner.cell.timeSeconds==clock && assembly.owner.cell.parent("work/power")==null &&
         assembly.owner.cell.pose("work/power").translation.sub(before.translation).norm()<1e-12,
@@ -40,7 +41,7 @@ class BackplateGuardTests {
       check(book.generation==1 && book.completed().indexOf("supports-power")>=0,
         "Rework must revoke affected precedence while preserving unrelated prepared inputs");
       assembly.dispose();
-      Sys.println("Backplate guards: unseated fastening, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");
+      Sys.println("Backplate guards: unseated fastening, missing pose input, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");
     } catch (error:Dynamic) {assembly.dispose();throw error;}
   }
 }
