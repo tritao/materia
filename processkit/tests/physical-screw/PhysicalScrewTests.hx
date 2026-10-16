@@ -101,14 +101,20 @@ class PhysicalScrewTests {
       var tick=0;
       function step():Void {driver.prepareCarriage();h.step(Int64.ofInt(tick++)*Int64.ofInt(1000000));}
       check(driver.physicalWithdrawalAcquisition()==null,"An unstarted tool must not publish withdrawal measurements");
+      check(!driver.physicalDriveStarted("reference-screw"),"An unstarted owner has no drive-start event");
       check(!driver.physicalStopAcknowledged("reference-screw"),"An unstarted tool has no identified physical stop acknowledgement");
       step();check(driver.carried()==screw,"The existing tool owner must pick the identified screw");
+      step();
+      check(driver.physicalWithdrawalAcquisition()!=null && !driver.physicalDriveStarted("reference-screw") && driver.physicalStart()==null,
+        "An attached thread must expose pre-drive frames independently of the measured drive-start event");
       outputs.start(true);
       for (_ in 0...12000) {
         if (driver.reading().result!=ScrewdriverContract.NONE) break;
         step();
       }
       var reading=driver.reading(),observation=driver.physicalObservation();
+      check(driver.physicalDriveStarted("reference-screw") && !driver.physicalDriveStarted("reference-joint"),
+        "Drive-start event must identify the actual supplied screw independently of its result");
       if (observation==null) throw "Shared physical cycle produced no joint observation";
       Sys.println('Shared physical hand=$hand loaded=$loaded reading=${haxe.Json.stringify(reading)} failure=${driver.physicalFailure()} observation=${haxe.Json.stringify(observation)}');
       var acquisitions=driver.physicalEvidence("reference-screw"),startBinding=driver.physicalStart();
@@ -223,6 +229,7 @@ class PhysicalScrewTests {
       check(ScrewdriverSensor.valid(ScrewdriverSensor.values(driver.reading())),"Shared physical feedback must retain the device contract");
       h.stop();driver.beforeReset();
       check(driver.physicalWithdrawalAcquisition()==null,"Reset must clear the previous joint's withdrawal acquisition");
+      check(!driver.physicalDriveStarted("reference-screw"),"Reset must clear the previous drive-start event");
       check(!driver.physicalStopAcknowledged("reference-screw"),"Reset must clear the previous screw's physical stop acknowledgement");
       h.dispose();
     } catch (error:Dynamic) {h.dispose();throw error;}

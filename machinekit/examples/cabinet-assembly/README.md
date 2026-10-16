@@ -143,6 +143,14 @@ Session reset, world replacement or explicit release closes the observer and
 invalidates the capture. Scripted evidence tests and native registration/reset
 checks pass; those checks do not establish executed cabinet tightening.
 
+Thread attachment can publish measurements before driving starts. Capture now
+waits for the identified owner's explicit drive-start boundary, then requires
+its very first current-frame acquisition and measured start. Missing or foreign
+first frames refuse acceptance. The optional `first-drive` mode of
+`app/tests/assembly-fastening` passes a native 32-frame prefix comparison against
+the actual owner, sequences 17917–17948. The recipe remains incomplete; this
+bounded diagnostic does not qualify tightening or withdrawal.
+
 The shared `machinekit.screwdriving.Fastenings` discovery now resolves both
 controller mounting screws to their own named internal M3 support threads.
 The design gives 9 mm engagement for each M3 x 12 screw through the 3 mm flange;

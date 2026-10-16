@@ -14,29 +14,33 @@ class AssemblyFasteningObserver implements SimulationStepObserver {
   final read:Void->Null<FasteningRetentionAcquisition>;
   final readStart:Void->Null<ScrewStartObservation>;
   final frame:Void->{sequence:String,timeSeconds:Float};
+  final driveStarted:Void->Bool;
   var started:Bool = false;
   var closed:Bool = false;
 
   public function new(capture:AssemblyFasteningCapture,read:Void->Null<FasteningRetentionAcquisition>,
-      readStart:Void->Null<ScrewStartObservation>,frame:Void->{sequence:String,timeSeconds:Float}) {
-    if (capture==null || read==null || readStart==null || frame==null)
+      readStart:Void->Null<ScrewStartObservation>,frame:Void->{sequence:String,timeSeconds:Float},driveStarted:Void->Bool) {
+    if (capture==null || read==null || readStart==null || frame==null || driveStarted==null)
       throw "Assembly fastening observer needs a capture and owner-frame readers";
-    this.capture=capture;this.read=read;this.readStart=readStart;this.frame=frame;
+    this.capture=capture;this.read=read;this.readStart=readStart;this.frame=frame;this.driveStarted=driveStarted;
   }
 
   public function afterSimulationStep(_sourceTimestampNs:Int64):Void {
     if (closed || capture.phase==Complete || capture.phase==Failed) return;
     var sample:Null<FasteningRetentionAcquisition> = null;
     try {
+      var active=driveStarted();
+      if (!started && !active) return;
+      if (started && !active) {capture.refuse("Started assembly fastening lost its owner cycle");return;}
       sample=read();
       if (sample==null) {
-        if (started) capture.refuse("Started assembly fastening lost its owner acquisition");
+        capture.refuse("Started assembly fastening lost its owner acquisition");
         return;
       }
       var acquisition=sample.acquisition;
       if (acquisition==null || acquisition.observation==null) {capture.observe(sample);return;}
       if (acquisition.observation.fastenerId!=capture.fastenerId) {
-        if (started) capture.refuse("Assembly fastening owner changed fastener before acceptance",sample);
+        capture.refuse("Assembly fastening owner changed fastener before acceptance",sample);
         return;
       }
       var current=frame();

@@ -2020,7 +2020,8 @@ class MissionPlayer implements SessionMember {
     var owner=owners[0],started=owner.physicalStart();
     if (started!=null && started.fastenerId==job.screw) throw "Assembly fastening capture must bind before the first drive acquisition";
     var observer=new AssemblyFasteningObserver(capture,() -> owner.physicalWithdrawalAcquisition(),() -> owner.physicalStart(),
-      () -> {return {sequence:Int64.toStr(simulation.stepIndex()),timeSeconds:simulation.simulationTime()};});
+      () -> {return {sequence:Int64.toStr(simulation.stepIndex()),timeSeconds:simulation.simulationTime()};},
+      () -> owner.physicalDriveStarted(job.screw));
     var id=simulation.addStepObserver(observer);
     assemblyFastenings.push({run:run,operationId:operationId,checkId:checkId,observer:observer,id:id});
     return capture;

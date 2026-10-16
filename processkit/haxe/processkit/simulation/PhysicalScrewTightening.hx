@@ -69,7 +69,7 @@ class PhysicalScrewTightening {
   var angle:Float = 0;
   var previousAdvance:Float = 0;
   var snug:Null<Float>;
-  var started:Bool = false;
+  public var started(default,null):Bool = false;
 
   public function new(settings:PhysicalTighteningSettings,program:TighteningProgram,id:String,
       screw:nksim_body,member:nksim_body,worldAxis:Vec3,hand:Float,clock:String,initial:SimFrame,rundownTorqueLimitNm:Float,

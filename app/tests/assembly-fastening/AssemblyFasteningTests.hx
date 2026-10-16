@@ -11,8 +11,8 @@ import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import robotkit.world.RobotWorld;
 
-/** Scripted evidence checks and native registration/reset checks only.
- * No executed cabinet tightening or supplier qualification is claimed.
+/** Scripted evidence, native registration/reset and optional first-drive checks.
+ * No completed cabinet tightening or supplier qualification is claimed.
  */
 class AssemblyFasteningTests {
   static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
@@ -26,11 +26,11 @@ class AssemblyFasteningTests {
     minimumClampN:5,maximumClampN:100,stableSeconds:0.03,timeoutSeconds:10,maximumSampleAgeSeconds:0.02,
     restAngularSpeedRadps:0.01,restAxialSpeedMps:0.00001,reverseToleranceRad:0.1
   };
-  static function recipe(fastener:String="screw",tool:String="driver"):AssemblyRecipe return new AssemblyRecipe({
+  static function recipe(fastener:String="screw",tool:String="driver",?configuration:FasteningConfig,leadInM:Float=0.0003):AssemblyRecipe return new AssemblyRecipe({
     version:AssemblyRecipe.VERSION,product:"synthetic-application-capture",lengthUnit:"mm",parts:[fastener],tools:[tool],connections:[],
     operations:[{id:"install",label:"Synthetic installation",skill:"screwdrive",executor:"robot",requires:[],
       parts:[fastener],tools:[tool],recovery:"Inspect and rework",checks:[{id:"secured",kind:"fastener",subject:fastener,
-        fasteningScope:"installed",fasteningPolicy:policy(),fasteningTorqueSource:Actuator,fasteningLeadInM:0.0003,
+        fasteningScope:"installed",fasteningPolicy:configuration==null ? policy() : configuration,fasteningTorqueSource:Actuator,fasteningLeadInM:leadInM,
         fasteningRetention:{toolId:tool,minimumClearanceM:0.02}}]}]});
   static function sample(index:Int):FasteningRetentionAcquisition {
     var sequence=Int64.toStr(Int64.parseString("9007199254740993")+Int64.ofInt(index)),time=index*0.01;
@@ -50,11 +50,15 @@ class AssemblyFasteningTests {
     var run=new AssemblyRun(recipe(),"simulation"),capture=new AssemblyFasteningCapture(run,"install","secured");
     var incoming:Null<FasteningRetentionAcquisition> = null;
     var current={sequence:"0",timeSeconds:0.0};
-    var observer=new AssemblyFasteningObserver(capture,() -> incoming,() -> start(),() -> current);
+    var active=false;
+    var observer=new AssemblyFasteningObserver(capture,() -> incoming,() -> start(),() -> current,() -> active);
     observer.afterSimulationStep(Int64.ofInt(1000));
     check(capture.phase==Rundown,"Capture must wait for its first acquired drive frame");
     var other=sample(0);other.acquisition.observation.fastenerId="previous-screw";incoming=other;
     observer.afterSimulationStep(Int64.ofInt(1001));
+    incoming=sample(0);observer.afterSimulationStep(Int64.ofInt(1002));
+    check(capture.driveAcquisitions().length==0,"Pre-drive owner acquisitions must not start recipe evidence");
+    active=true;
     for (index in 0...30) {
       incoming=sample(index);current={sequence:incoming.acquisition.sequence,timeSeconds:incoming.acquisition.observation.timeSeconds};
       // Logical sensor time need not equal the physics acquisition's own clock.
@@ -67,21 +71,26 @@ class AssemblyFasteningTests {
     check(capture.phase==Failed && run.finished(),"Reset must invalidate the capture while preserving the completed historical record");
     rejects(() -> capture.complete());
 
-    for (fault in ["frame-sequence","frame-time","missing","fastener","reader","start","reset"]) {
+    for (fault in ["frame-sequence","frame-time","missing","missing-first","fastener","fastener-first","reader","start","cycle","reset"]) {
       var candidate=new AssemblyFasteningCapture(new AssemblyRun(recipe(),"simulation"),"install","secured");
       var value:Null<FasteningRetentionAcquisition> = sample(0),frame={sequence:sample(0).acquisition.sequence,timeSeconds:0.0};
-      var broken=false;
+      var broken=false,ownerActive=true;
       var adapter=new AssemblyFasteningObserver(candidate,() -> {if (broken) throw "Reader disconnected";return value;},
-        () -> fault=="start" ? null : start(),() -> frame);
+        () -> fault=="start" ? null : start(),() -> frame,() -> ownerActive);
+      if (fault=="fastener-first" && value!=null) value.acquisition.observation.fastenerId="other";
+      if (fault=="missing-first") value=null;
       adapter.afterSimulationStep(Int64.ofInt(1));
       value=sample(1);frame={sequence:value.acquisition.sequence,timeSeconds:0.01};
       switch fault {
         case "frame-sequence": frame.sequence="1";
         case "frame-time": frame.timeSeconds=0.02;
         case "missing": value=null;
+        case "missing-first": {}
+        case "fastener-first": {}
         case "fastener": value.acquisition.observation.fastenerId="other";
         case "reader": broken=true;
         case "start": {}
+        case "cycle": ownerActive=false;
         case "reset": adapter.close("Session replaced");
       }
       adapter.afterSimulationStep(Int64.ofInt(2));
@@ -92,13 +101,13 @@ class AssemblyFasteningTests {
     }
     return haxe.Json.parse(report);
   }
-  static function nativeLifecycle():Void {
+  static function nativeLifecycle(firstDrive:Bool):Void {
     var scene=CabinetScrewdrivingCell.scene(true),job=materia.project.SceneScrewInvocation.job(scene.missions[0].steps[0].screw,scene.missions[0].steps);
     if (job==null) throw "Native binding fixture lost its screw job";
     var document=new ProjectDocumentSession(null,false);
     document.openGeneratedProject(new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(scene)),
       sys.FileSystem.fullPath("../../../machinekit/examples/cabinet-assembly/physical-fastening.project.json"));
-    var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,{noSlipIterations:0});
+    var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,{noSlipIterations:firstDrive ? 1 : 0});
     simulation.setTimestep(0.001);
     try {
       check(simulation.rebuild(document.sensors,document.scene,document),'Native assembly capture rebuild: ${simulation.error}');
@@ -111,8 +120,11 @@ class AssemblyFasteningTests {
       sys.io.File.saveContent("build/tool-parameters.json",haxe.Json.stringify({version:1,
         scope:"derived CAD tool parameters; not a measured supplier qualification or full coupled effective inertia",
         spindleInertiaKgM2:inertia,feedMassKg:feedMass,physicalProfile:job.physicalTightening,program:job.program},null,"\t")+"\n");
-      // Synthetic policy is only for registration/reset checks; no drive is run.
-      var reference=recipe(job.screw,"arm/tool/driver/carrier.screwdriver"),run=new AssemblyRun(reference,"simulation");
+      // Registration alone uses a synthetic policy. The bounded drive diagnostic
+      // must bind the actual job policy and its qualified geometric lead-in.
+      var reference=recipe(job.screw,"arm/tool/driver/carrier.screwdriver",
+        firstDrive ? processkit.screwdriving.ScrewScenePlan.physicalPolicy(job).configuration() : null,
+        firstDrive ? job.simulation.leadInMm/1000 : 0.0003),run=new AssemblyRun(reference,"simulation");
       rejects(() -> mission.captureAssemblyFastening(new AssemblyRun(reference,"physical"),"install","secured",0));
       rejects(() -> mission.captureAssemblyFastening(new AssemblyRun(recipe(),"simulation"),"install","secured",0));
       rejects(() -> mission.captureAssemblyFastening(run,"install","secured",99));
@@ -120,6 +132,24 @@ class AssemblyFasteningTests {
       rejects(() -> mission.captureAssemblyFastening(run,"install","secured",0));
       simulation.step();simulation.step();
       check(capture.phase==Rundown && run.completed().length==0,"Pickup motion cannot create fastening evidence or complete an operation");
+      if (firstDrive) {
+        var ticks=2;
+        while (capture.driveAcquisitions().length<32 && ticks<30000) {
+          simulation.step();ticks++;
+          check(capture.phase!=Failed,'First-drive capture refused: ${capture.failure}');
+          if (ticks%1000==0) {Sys.println('First-drive diagnostic: $ticks physics steps');Sys.stdout().flush();}
+        }
+        var acquired=capture.driveAcquisitions(),ownerFrames=owner.physicalEvidence(job.screw),binding=owner.physicalStart();
+        if (binding==null) throw "Native diagnostic lost its measured drive start";
+        check(acquired.length==32,"Native diagnostic must acquire the first 32 drive frames");
+        check(ownerFrames.length==32 && haxe.Json.stringify(acquired)==haxe.Json.stringify(ownerFrames),
+          "Production capture must match the entire owner evidence prefix from its first drive acquisition");
+        check(binding.sequence==acquired[0].sequence,"Capture must start at the measured drive boundary");
+        check(capture.phase==Rundown && run.completed().length==0,"A bounded drive prefix cannot qualify an installed joint");
+        sys.io.File.saveContent("build/first-drive.json",haxe.Json.stringify({version:1,
+          scope:"first 32 actual owner drive acquisitions only; no completed tightening or withdrawal qualification",
+          start:binding,acquisitions:acquired,physicsSteps:ticks},null,"\t")+"\n");
+      }
       check(simulation.reset(),"Native fixture reset failed");
       check(capture.phase==Failed,"Native mission reset must close its registered capture");
       var fresh=mission.captureAssemblyFastening(new AssemblyRun(reference,"simulation"),"install","secured",0);
@@ -132,11 +162,14 @@ class AssemblyFasteningTests {
     } catch (error:Dynamic) {simulation.clear();throw error;}
   }
   public static function main():Void {
-    var report=scripted();nativeLifecycle();
+    var arguments=Sys.args();
+    check(arguments.length==0 || (arguments.length==1 && arguments[0]=="first-drive"),"Usage: assembly-fastening [first-drive]");
+    var firstDrive=arguments.length==1,report=scripted();nativeLifecycle(firstDrive);
     sys.FileSystem.createDirectory("build");
     sys.io.File.saveContent("build/evaluation.json",haxe.Json.stringify({version:1,
-      scope:"scripted owner-frame evidence and native binding/reset only; no executed cabinet tightening",scriptedRun:report,
-      nativeLifecyclePassed:true},null,"\t")+"\n");
+      scope:firstDrive ? "scripted evidence, native binding/reset and actual first-drive prefix; no completed tightening" :
+        "scripted owner-frame evidence and native binding/reset only; no executed cabinet tightening",scriptedRun:report,
+      nativeLifecyclePassed:true,firstDrivePrefixPassed:firstDrive},null,"\t")+"\n");
     Sys.println("Assembly mission capture: owner-frame continuity, passive refusal, explicit completion and native reset/replacement passed.");
   }
 }

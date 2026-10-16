@@ -1111,9 +1111,30 @@ and the modeled operation passes at 31.75 simulated seconds with no claimed
 recipe completion. Twenty-eight checksum-verified source, binary, fixture,
 dependency-fingerprint and log files are preserved at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/mission-fastening-lifecycle-20261016`.
-The new `0a5b885ca` full physical run with candidate engine `b0b65405` is pending
-in `build/mission-capture-full.json.artifacts`; it is separate from the physics
-trial below. No runtime library is overwritten between runs.
+The `0a5b885ca` full physical run with candidate engine `b0b65405` terminated
+with exit 1. Physics repeated the overload and unconfirmed stop below, while
+production capture separately refused initialization with zero frames: the tool
+publishes thread-attached measurements before its measured drive-start binding
+exists. The independent collector waited for that binding and accepted 28,047
+frames. Stream equality therefore did not pass. The complete refusal, frozen
+executable, log and scope are preserved at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/mission-capture-pre-drive-refusal-20261016`.
+No runtime library is overwritten between runs.
+
+The follow-up fix exposes the identified physical owner's explicit drive-start
+boundary separately from pre-drive measurements. Capture ignores pre-drive
+frames, then requires its very first actual drive acquisition, current physics
+frame and measured start. Missing/foreign first frames, lost owner cycles and
+later acquisition faults refuse passively. Scripted faults, native reset and
+the four shared physical screwdriver fixtures pass. A bounded actual cabinet
+run captures exactly 32 frames, sequences 17917–17948, byte-equivalent as JSON
+to the complete owner evidence prefix. The measured start binds sequence 17917,
+and no recipe operation completes. This validates the transport/start fix, not
+final tightening, withdrawal or the complete recipe. The engine remains the
+frozen factorized candidate `b0b65405` for this diagnostic.
+The source snapshot, compiled diagnostics, native prefix comparison, component
+logs and scope are checksummed at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/mission-capture-drive-start-20261016`.
 
 ### Factorized full-cell physical outcome
 

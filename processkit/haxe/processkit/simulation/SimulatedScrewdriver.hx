@@ -763,6 +763,12 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   }
   public function physicalStart():Null<processkit.screwdriving.ScrewStartBinding.ScrewStartObservation>
     return physicalCycle==null ? null : physicalCycle.startBinding();
+  /** Thread attachment may publish pre-drive frames. Start binding begins only
+   * when this identified cycle has acquired its actual drive-start boundary.
+   */
+  public function physicalDriveStarted(fastenerId:String):Bool {
+    var cycle=physicalCycle;return cycle!=null && cycle.fastenerId==fastenerId && cycle.started;
+  }
   public function physicalAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
     return physicalCycle==null ? null : physicalCycle.acquisition();
   /** Owner-applied zero effort and measured spindle rest in the current physics
