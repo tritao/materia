@@ -6,6 +6,12 @@
 	"entry": "TendingReach",
 	"sources": [
 		"TendingReach.hx",
+		"TendingReachInputs.hx",
+		"TendingGeometryCache.hx",
+		"TendingReachSetupChecks.hx",
+		"TendingReachReuse.hx",
+		"TendingReachReuseChecks.hx",
+		"TendingReachPlacementChecks.hx",
 		"TendingReachLayout.hx",
 		"TendingReachCertificate.hx",
 		"TendingControllers.hx",

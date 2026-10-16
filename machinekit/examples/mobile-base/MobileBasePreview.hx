@@ -41,12 +41,12 @@ class MobileBasePreview {
 		scene.mobileBase = section;
 		scene.robotTools = robotTools(cell.robot, "robot/");
 		scene.robotSensors = RobotScene.robotSensors(cell.robot, "robot/");
-		scene.mission = {loop: true,
+		scene.missions = [{loop: true,
 			steps: [for (step in MobileBaseCell.ROUND) switch step {
 				case GoTo(pose): {kind: "goTo", pose: metres(pose)};
 				case Pick(part, grasp): {kind: "pick", at: {occurrence: part, connector: grasp}};
 				case Place(table, seat): {kind: "place", at: {occurrence: table, connector: seat}};
-			}]};
+			}]}];
 		return SceneArtifact.encode(scene);
 	}
 
@@ -144,7 +144,9 @@ class MobileBaseChecks {
 		if (sensors == null || sensors.length != 1) throw "Mobile base preview should declare its lidar";
 		if (sensors[0].mount.occurrence != "lidar" || sensors[0].mount.connector != "scan" || sensors[0].kind != "lidar")
 			throw "Mobile base lidar should be mounted at the puck's scan connector";
-		near(sensors[0].maxRange, LidarPuck.RANGE, "declared lidar range", 1e-12);
+		var lidarRange = sensors[0].maxRange;
+		if (lidarRange == null) throw "Mobile base lidar should declare its maximum range";
+		near(lidarRange, LidarPuck.RANGE, "declared lidar range", 1e-12);
 
 		// Each wheel joint turns its wheel about its own motor's shaft, which points outward. Spinning
 		// about +Y rolls a wheel forward, so a positive speed drives the left wheel forward and the right one back.
@@ -196,7 +198,7 @@ class MobileBaseChecks {
 	 */
 	static function checkCell():Void {
 		var scene = SceneArtifact.decode(MobileBasePreview.cell());
-		if (scene.mobileBase == null || scene.mission == null) throw "Mobile base cell should carry its drive and mission";
+		if (scene.mobileBase == null || scene.missions == null) throw "Mobile base cell should carry its drive and mission";
 		if (scene.robotSensors == null || scene.robotSensors[0].mount.occurrence != "robot/lidar")
 			throw "Mobile base cell should carry its lidar, mounted on the robot's puck";
 		var cell = new MobileBaseCell();

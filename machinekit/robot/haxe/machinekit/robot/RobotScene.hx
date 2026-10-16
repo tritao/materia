@@ -20,6 +20,15 @@ class RobotScene {
 	public static function robotTools(tool:EndEffector, prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool> {
 		var controls = EndEffectorControls.derive(tool, prefix);
 		var members = [for (member in tool.components()) prefix + "/" + member.id];
+		if (controls.drivers.length > 0) return [for (driver in controls.drivers) {
+			kind: "screwdriver", members: members.copy(),
+			contact: {occurrence: prefix + "/" + driver.member, connector: driver.tcpConnector},
+			channel: driver.channel, sensor: driver.sensor,
+			screwdriver: {bit: driver.bit, bitMember: prefix + "/" + driver.bitMember, directionChannel: driver.directionChannel,
+				programChannel: driver.programChannel, vacuumChannel: driver.vacuumChannel,
+				feedJoint: driver.feedJoint, spindleJoint: driver.spindleJoint, strokeEncoder: driver.strokeEncoder,
+				maxTorque: driver.maxTorque, maxSpeed: driver.maxSpeed, strokeMm: driver.strokeMm, springRate: driver.springRate}
+		}];
 		if (controls.arcs.length > 0) return torchTools(controls, prefix, welding, members);
 		if (controls.grippers.length > 0) {
 			if (controls.suctions.length != 0)
@@ -67,8 +76,8 @@ class RobotScene {
 	}
 
 	/**
-	 * The sensors `robot` declares, its members' occurrences under `prefix`: each planar scanner,
-	 * mounted at its scan connector and named after its occurrence.
+	 * The sensors `robot` declares, its members' occurrences under `prefix`: planar scanners and the
+	 * screwdriver's calibrated digital contact input at its TCP.
 	 */
 	public static function robotSensors(robot:MachineAssembly, prefix:String):Array<SceneArtifactRobotSensor> {
 		var result:Array<SceneArtifactRobotSensor> = [];
@@ -77,6 +86,9 @@ class RobotScene {
 			if (scanner != null) result.push({kind: "lidar", id: prefix + entry.id,
 				mount: {occurrence: prefix + entry.id, connector: scanner.scanConnector},
 				rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters, updateRate: scanner.rateHz});
+			var driver = machinekit.screwdriving.ScrewdriverFacet.of(entry.component);
+			if (driver != null) result.push({kind: "tool_contact", id: prefix + entry.id + "/contact",
+				mount: {occurrence: prefix + entry.id, connector: driver.tcpConnector}});
 		}
 		return result;
 	}

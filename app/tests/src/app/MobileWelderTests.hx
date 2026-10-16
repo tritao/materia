@@ -9,7 +9,7 @@ import robotkit.skill.SkillStatus;
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
 @:access(app.ApplicationSimulation)
 @:access(app.MissionPlayer)
-@:access(processkit.skill.FindWeldWork)
+@:access(processkit.skill.FindContactWork)
 @:access(processkit.ProbePosePlanner)
 @:access(processkit.ContactProbeRunner)
 @:access(processkit.perception.ContactRegistrationSequence)
@@ -20,7 +20,7 @@ class MobileWelderTests {
   public static function runWireClearance(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.mission;
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -109,10 +109,10 @@ class MobileWelderTests {
   public static function runRegistration(root:String, boundary:Bool = false, voltageCutoff:Bool = false, ?onlyBackend:Int):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.mission;
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     if (authored.steps[1].kind != "findWork") throw "Mobile mission lacks contact registration after parking";
     var job:materia.project.SceneContactRegistration.SceneContactWork = cast authored.steps[1].contactWork;
-    generated.mission = {steps: authored.steps.slice(0, 3)};
+    generated.missions = [{steps: authored.steps.slice(0, 3)}];
     var backends:Array<Int> = onlyBackend == null ?
       [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO] : [cast onlyBackend];
     for (backend in backends) {
@@ -185,7 +185,7 @@ class MobileWelderTests {
             worstTipError = Math.max(worstTipError, nearest);
           }
           if (mission.stepIndex == 1) {
-            var finding:processkit.skill.FindWeldWork = cast mission.runner.activeSkill();
+            var finding:processkit.skill.FindContactWork = cast mission.runner.activeSkill();
             var registration = finding == null ? null : finding.runner;
             if (registration != null) {
               var sequence = registration.sequence;
@@ -243,8 +243,11 @@ class MobileWelderTests {
           simulation.clear(); session.dispose();
           continue;
         }
-        var measuredWorld = mission.registeredWorkWorld.get(job.frame);
-        if (!injected || !mission.finished || measuredWorld == null) throw "Mobile contact registration did not complete";
+        var registration = mission.registeredWork.get(job.frame);
+        var measuredWorld:Null<robotkit.spatial.Transform3> = registration == null ? null : registration.world;
+        if (!injected || !mission.finished || measuredWorld == null || registration == null ||
+            registration.measurements.length != 6 || !registration.envelope.containsWorkFrame(registration.rootWork))
+          throw "Mobile contact registration did not retain its accepted pose, bounds and six typed observations";
         var base = physics.linkPose(mission.robotIndex, 0);
         var root = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(base.position), robotkit.spatial.Quat.fromArray(base.rotation));
         var live = mission.assemblyParts.get("project:" + job.frame).pose();
@@ -289,7 +292,7 @@ class MobileWelderTests {
     var tool = generated.robotTools[0];
     var first:materia.project.SceneArtifact.SceneArtifactMissionStep = {kind: "moveJoints", at: tool.contact,
       joints: [{joint: "robot/arm/j1", position: 0.2}]};
-    generated.mission = {steps: [first]};
+    generated.missions = [{steps: [first]}];
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -344,7 +347,7 @@ class MobileWelderTests {
       energy.capacityWh = 1800.0;
       energy.initialChargeFraction = 0.25;
     }
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.mission;
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var expected = new Map<String, Bool>();
     var stations = 0;
     for (step in authored.steps) {
@@ -388,7 +391,7 @@ class MobileWelderTests {
         var stepStartedAt = simulation.activeSession().simulationTime(), stepDockTrips = 0;
         var reportedProbe = "";
         var registrationDebug = "";
-        var lastFinding:Null<processkit.skill.FindWeldWork> = null;
+        var lastFinding:Null<processkit.skill.FindContactWork> = null;
         var reportedEnergyPhase = "", reportedChargeMinute = -1;
         var reportedEnergyProgressAt = stepStartedAt;
         var worst = 0.0;
@@ -475,7 +478,7 @@ class MobileWelderTests {
             }
           }
           if (mission.stepIndex < authored.steps.length && authored.steps[mission.stepIndex].kind == "findWork") {
-            var finding:processkit.skill.FindWeldWork = cast mission.runner.activeSkill();
+            var finding:processkit.skill.FindContactWork = cast mission.runner.activeSkill();
             if (finding != null) lastFinding = finding;
             if (finding != null && finding.runner != null) {
               var active = finding.runner;
@@ -665,7 +668,7 @@ class MobileWelderTests {
     var manifest = FileSystem.fullPath(folder + "materia.mobile.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     var seam = MateriaProjectRunner.loadProject(FileSystem.fullPath(folder + "materia.seam.project.json"));
-    generated.mission = seam.mission;
+    generated.missions = seam.missions;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -676,7 +679,7 @@ class MobileWelderTests {
         var mission = simulation.missionPlayer();
         var beads = simulation.weldBeads();
         if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
-        var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.mission,
+        var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
           materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
         var frame = mission.assemblyParts.get("project:" + step.frame);
         var host = mission.assemblyParts.get("project:" + step.metal);

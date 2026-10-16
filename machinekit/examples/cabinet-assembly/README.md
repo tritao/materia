@@ -522,9 +522,11 @@ experiments remain available through explicit names and retain their success
 gates even when they currently fail. They are not silently treated as passing
 refusals or included in the default qualification selection.
 
-Scene artifacts use **v35** so older consumers cannot silently ignore these
-execution requirements. Rebuild the editor and regenerate exported `.mtrg`
-artifacts together when upgrading.
+Integrated scene artifacts use **v42**, combining main's v41 controller/tool
+format with guarded placement and seating regulation. Older consumers must
+reject these execution requirements. Rebuild the editor and regenerate exported
+`.mtrg` artifacts together when upgrading. The archived placement qualification
+below predates this integration and must be requalified against the new runtime.
 
 The **v34** baseline passed the complete serial **16-case** evaluation: **11**
 placements accepted and **five** negative controls refused. Accepted position

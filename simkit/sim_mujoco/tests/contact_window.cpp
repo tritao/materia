@@ -178,6 +178,27 @@ void opposing_contacts_preserve_pair_peak() {
     std::printf("Opposing contact interval: net impulse %g, peak pair %g N\n",load.impulse_on_b[0],load.peak_pair_load);
     assert(load.available && load.peak_pair_load > 1);
     assert(std::abs(load.impulse_on_b[0]) < 1e-8);
+    // Both public views describe the same instantaneous wrench with opposite
+    // participant conventions. In particular, opposing loads must not disappear
+    // merely because their net force cancels.
+    uint64_t count = 0;
+    assert(nksim_snapshot_get_contact_count(snapshot,&count) == NKSIM_OK);
+    double measured_pair_load = 0;
+    for (uint64_t i = 0; i < count; ++i) {
+        nksim_contact contact{}; contact.struct_size = sizeof(contact);
+        nksim_contact_wrench wrench{}; wrench.struct_size = sizeof(wrench);
+        assert(nksim_snapshot_get_contact(snapshot,i,&contact) == NKSIM_OK);
+        assert(nksim_snapshot_get_contact_wrench(snapshot,i,&wrench) == NKSIM_OK);
+        assert(contact.wrench_valid == wrench.available);
+        if (!contact.wrench_valid) continue;
+        for (int axis = 0; axis < 3; ++axis) {
+            assert(contact.force_on_body_a[axis] == -wrench.force_on_b[axis]);
+            assert(contact.torque_on_body_a[axis] == -wrench.torque_on_b[axis]);
+        }
+        if (contact.body_a == jaws_body || contact.body_b == jaws_body)
+            measured_pair_load += std::abs(wrench.force_on_b[0]);
+    }
+    assert(measured_pair_load > 1);
     nksim_snapshot_destroy(snapshot);
 }
 int main() {

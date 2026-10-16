@@ -38,11 +38,14 @@ public:
 
     /** Adds one simulation-owned runtime before the topology is sealed. */
     rk_result add_robot(const rk_robot_runtime_blueprint &blueprint, rk_robot_runtime &out_runtime,
-                        const rk_simulation_robot_desc *robot_desc = nullptr);
+                        const rk_simulation_robot_desc *robot_desc = nullptr,
+                        const rk_simulation_link_shape *shapes = nullptr, uint32_t shape_count = 0);
     rk_result virtual_device_ready(uint32_t robot_index, uint32_t &ready);
     rk_result stop_virtual_device(uint32_t robot_index);
     rk_result set_virtual_device_input(uint32_t robot_index, uint32_t input, double value);
     rk_result get_virtual_device_sensor(uint32_t robot_index, uint32_t slot, rk_simulation_device_sensor &sensor);
+    rk_result get_joint_sample(uint32_t robot_index, uint32_t joint, rk_simulation_joint_sample &sample);
+    rk_result get_virtual_device_channel(uint32_t robot_index, uint32_t channel, double &value);
     rk_result cut_virtual_device_link(uint32_t robot_index, bool cut);
     rk_result reset_robot(uint32_t robot_index);
     /**
@@ -56,6 +59,10 @@ public:
                                   const uint32_t *side_drives = nullptr, uint32_t side_count = 0);
     rk_result teleport_robot(uint32_t robot_index, const rk_simulation_pose &pose);
     rk_result set_joint_positions(uint32_t robot_index, const double *positions, uint32_t count);
+    rk_result drive_process_joint(uint32_t robot_index, uint32_t joint, double position, double velocity,
+        double max_effort);
+    rk_result spring_process_joint(uint32_t robot_index, uint32_t joint, double rest_position, double stiffness,
+                                   double damping);
     /**
      * Moves one kinematic robot base for the next tick without stopping the
      * owner, resetting sensors, or replacing the reset pose.
@@ -85,6 +92,19 @@ public:
     rk_result get_link_pose(uint32_t robot_index, uint32_t link_index,
                             rk_simulation_pose &out_pose) const;
     rk_result get_link_body(uint32_t robot_index, uint32_t link_index, nksim_body &out_body) const;
+    rk_result bind_object_to_link(nksim_object object, uint32_t robot_index, uint32_t link_index);
+    rk_result unbind_object(nksim_object object);
+    rk_result create_object_screw_joint(const rk_simulation_object_screw_desc &desc,
+        nksim_joint &out_joint);
+    rk_result create_object_fixed_follower(uint32_t robot_index, uint32_t parent_link_index,
+        nksim_body follower_body, nksim_joint &out_joint);
+    rk_result destroy_object_joint(nksim_joint joint);
+    /** Attaches a floating articulated robot root to another robot link without snapping. */
+    rk_result create_robot_fixed_follower(uint32_t parent_robot_index, uint32_t parent_link_index,
+        uint32_t child_robot_index, uint32_t child_root_link_index, nksim_joint &out_joint);
+    rk_result create_robot_body_fixed_follower(nksim_body parent_body,
+        uint32_t child_robot_index, uint32_t child_root_link_index, nksim_joint &out_joint);
+    rk_result destroy_robot_joint(nksim_joint joint);
     rk_result get_robot_contacts(rk_robot_runtime runtime,
                                  std::vector<rk_robot_contact> &out,
                                  uint64_t *step_index = nullptr) const;
@@ -179,6 +199,27 @@ private:
         double tilt[4] = {0.0, 0.0, 0.0, 1.0};
         double rates[3] = {0.0, 0.0, 0.0};
     };
+    struct ObjectJointOwner {
+        nksim_joint joint = 0;
+        nksim_body follower = 0;
+        uint32_t robot_index = 0;
+        uint32_t parent_link_index = 0;
+        /** Whether the follower's contacts load the robot link: false for a screw threaded into its work. */
+        bool tool_load = true;
+    };
+    struct RobotJointOwner {
+        nksim_joint joint = 0;
+        nksim_body parent_body = 0;
+        uint32_t parent_robot_index = 0;
+        uint32_t child_robot_index = 0;
+        uint32_t child_root_link_index = 0;
+    };
+    struct ObjectCarrierOwner {
+        nksim_object object = 0;
+        nksim_body body = 0;
+        uint32_t robot_index = 0;
+        uint32_t link_index = 0;
+    };
 
     nksim_session session_ = 0;
     nksim_participant participant_ = 0;
@@ -195,6 +236,9 @@ private:
     std::vector<nkscene_node_id> nodes_;
     std::vector<nksim_body> bodies_;
     std::vector<nksim_joint> joints_;
+    std::vector<ObjectJointOwner> object_joints_;
+    std::vector<RobotJointOwner> robot_joints_;
+    std::vector<ObjectCarrierOwner> object_carriers_;
     std::vector<std::weak_ptr<SimulationRobot>> bindings_;
     std::vector<std::shared_ptr<SimulationRobot>> virtual_bindings_;
     std::vector<std::shared_ptr<VirtualDeviceEndpoint>> virtual_devices_;

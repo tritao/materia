@@ -63,7 +63,8 @@ class CabinetPlacementCell extends MachineAssembly {
 		var tool = cell.arm.tool;
 		if (tool == null) throw "Placement cell needs its physical gripper";
 		scene.robotTools = RobotScene.robotTools(tool, "arm/tool");
-		scene.mission = {controllerId: "robotController", loop: false, steps: [
+		SceneArtifact.assignToolControllers(scene);
+		scene.missions = [{controllerId: "robotController", loop: false, steps: [
 			{kind: "pick", at: {occurrence: "controller", connector: "grasp"}, timeoutSeconds: 90.0, approachDistance: 0.08},
 			{kind: "place", at: {occurrence: "backplate", connector: "controller"}, yaw: 0.0, timeoutSeconds: 90.0, approachDistance: 0.08,
 				contactSpeed: 0.02, travelSpeed: 0.05},
@@ -71,10 +72,10 @@ class CabinetPlacementCell extends MachineAssembly {
 				part: {occurrence: "controller", connector: "mount"}, target: {occurrence: "backplate", connector: "controller"},
 				positionTolerance: 0.0005, angleTolerance: 0.02, settleSeconds: 0.25,
 				maxLinearSpeed: 0.003, maxAngularSpeed: 0.02}}
-		]};
-		for (step in scene.mission.steps) step.contactLimits = {maxPairLoadN: MAX_PAIR_LOAD_N, maxNetForceN: 8.0,
+		]}];
+		for (step in scene.missions[0].steps) step.contactLimits = {maxPairLoadN: MAX_PAIR_LOAD_N, maxNetForceN: 8.0,
 			maxTorqueNm: 0.5, maxObservationAgeSeconds: 0.03};
-		scene.mission.steps[1].contactSeat = {part: {occurrence: "controller", connector: "mount"}, searchDistance: 0.003,
+		scene.missions[0].steps[1].contactSeat = {part: {occurrence: "controller", connector: "mount"}, searchDistance: 0.003,
 			overtravel: 0.0005,
 			searchSpeed: 0.002, minimumSupportForceN: 0.5, positionTolerance: 0.0005, angleTolerance: 0.02,
 			recovery: {maxAttempts: 2, clearance: 0.006, maxTranslation: 0.004, maxAngle: 0.05, maxAngularSpeed: 0.03}};

@@ -118,7 +118,7 @@ class CabinetPlacementTests {
 			? machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC : cast trial.padContactTimeConstantSec;
 		var scene = CabinetPlacementCell.scene(trial.dx, trial.dy, trial.yaw, trial.fixtureDx, trial.fixtureDy,
 			CabinetPlacementCell.GRIPPER_PRESSURE_PA, !trial.missingSupport,padResponse);
-		var authored = scene.mission;
+		var authored = scene.missions[0];
 		if (authored == null) throw "Placement cell has no authored mission";
 		if (trial.regulate == true) {
 			var seat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast authored.steps[1].contactSeat;

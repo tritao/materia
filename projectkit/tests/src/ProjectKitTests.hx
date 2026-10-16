@@ -16,6 +16,7 @@ import materia.project.Appearance.Appearances;
 import materia.project.MaterialLibrary;
 import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
+import materia.project.ScrewEntrySearchBounds;
 import materia.units.LengthUnit;
 
 class ProjectKitTests {
@@ -36,6 +37,139 @@ class ProjectKitTests {
   static function refusal(action:Void->Void):String {
     try action() catch (error:Dynamic) return Std.string(error);
     return "";
+  }
+
+  /** Force-search commissioning data is explicit, sensor-bound and stable before it reaches a mission. */
+  static function screwEntrySearchProfile():Void {
+    var profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = {
+      sensor: "tool/force-torque", maximumAgeSeconds: 0.02, contactForceN: 5, contactThresholdN: 2,
+      confirmationSamples: 2, virtualMass: [80, 80, 80, 1, 1, 1], damping: [4000, 4000, 4000, 20, 20, 20],
+      maximumLinearSpeed: 0.004, maximumAngularSpeed: 0.0008, maximumStepSeconds: 0.01, approachSpeed: 0.002,
+      maximumForceN: 25, maximumTorqueNm: 2, maximumTravelMeters: 0.045, maximumTravelRadians: 0.06,
+      maximumRunSeconds: 60, regionHalfUMeters: 0.0021, regionHalfVMeters: 0.0021, spiralRadiusMeters: 0.0016,
+      spiralPitchMeters: 0.0004, spiralSpeed: 0.002, spiralTrackingGainPerSecond: 10,
+      spiralTrackingToleranceMeters: 0.00015, entryAdvanceMeters: 0.0003,
+      stallSeconds: 5};
+    var sensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {kind: "force_torque",
+      id: "tool/force-torque", mount: {occurrence: "tool", connector: "tcp"}};
+    var tool:materia.project.SceneArtifact.SceneArtifactRobotTool = {kind: "screwdriver", members: ["tool"],
+      contact: {occurrence: "tool", connector: "tcp"}, channel: "tool/start",
+      screwdriver: {bit: {kind: "hex", size: "5"}, bitMember: "tool", directionChannel: "tool/direction",
+        programChannel: "tool/program", vacuumChannel: "tool/vacuum", feedJoint: "tool/feed",
+        spindleJoint: "tool/spindle", strokeEncoder: "tool/stroke", maxTorque: 20,
+        maxSpeed: 1, strokeMm: 20, springRate: 10}};
+    var data:materia.project.SceneArtifact.SceneArtifactData = {metresPerUnit: 0.001,
+      lengthUnit: "mm", parts: [], robotTools: [tool], robotSensors: [sensor]};
+    function accepted(hasScrews:Bool, approachMeters:Float = 0.04):Bool {
+      try {
+        @:privateAccess SceneArtifact.validateScrewEntrySearch(profile, hasScrews, approachMeters, data,
+          function(detail:String):Void throw detail);
+        return true;
+      } catch (_:Dynamic) return false;
+    }
+    var spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
+    check(Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,
+      "an Archimedean spiral's length is close to the area it covers over its pitch");
+    check(Math.abs(ScrewEntrySearchBounds.minimumRunSeconds(0.04, 0.0003, 0.002, 0.0016, 0.0004, 0.002) -
+      (20.15 + spiral / 0.002)) < 1e-9, "the run bound covers the guarded descent and one full spiral");
+    check(accepted(true), "a bounded force-search profile matches one mounted screwdriver sensor");
+    check(!accepted(false), "force-search profile requires a screw step");
+    check(!accepted(true, 0.045), "force-search travel covers the authored approach, entry advance and region");
+    profile.maximumRunSeconds = 30;
+    check(!accepted(true), "force-search time covers the guarded descent and one full spiral");
+    profile.maximumRunSeconds = 32;
+    check(accepted(true), "a run bound just above the descent and spiral is accepted");
+    profile.maximumRunSeconds = 60;
+    profile.maximumAngularSpeed = 0.002;
+    check(!accepted(true), "angular speed over the run cannot exceed the commissioned angular travel bound");
+    profile.maximumAngularSpeed = 0.0008;
+    profile.approachSpeed = 0.005;
+    check(!accepted(true), "the guarded descent cannot exceed the linear speed bound");
+    profile.approachSpeed = 0.002;
+    profile.spiralSpeed = 0.005;
+    check(!accepted(true), "spiral speed must fit the linear speed bound");
+    profile.spiralSpeed = 0.002;
+    sensor.id = "other-sensor";
+    check(!accepted(true), "force-search profile rejects a missing named sensor");
+    sensor.id = profile.sensor;
+    sensor.mount.occurrence = "other-tool";
+    check(!accepted(true), "force-search profile rejects a sensor mounted off the screwdriver");
+    sensor.mount.occurrence = "tool";
+    profile.maximumForceN = 4;
+    check(!accepted(true), "the regulated contact force stays below the hard force bound");
+    profile.maximumForceN = 25;
+    profile.contactThresholdN = 5;
+    check(!accepted(true), "contact is confirmed below the force the regulation holds");
+    profile.contactThresholdN = 2;
+    profile.maximumStepSeconds = 0.1;
+    check(!accepted(true), "force-search profile rejects an unstable admittance step");
+    profile.maximumStepSeconds = 0.01;
+    profile.spiralRadiusMeters = 0.002;
+    check(!accepted(true), "the spiral and its tracking tolerance fit the registered region");
+    profile.spiralRadiusMeters = 0.0016;
+    profile.spiralPitchMeters = 0.002;
+    check(!accepted(true), "the spiral pitch is below its radius");
+    profile.spiralPitchMeters = 0.0004;
+    check(accepted(true), "the restored profile is accepted again");
+    var engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
+      maximumAxialForceN: 25, threadStiffnessNPerM: 1.0e7};
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = {
+      steps: [{kind: "screw"}], screwEntrySearch: profile, screwEngagement: engagement};
+    var serialized = @:privateAccess SceneArtifact.encodeMission(mission);
+    var decoded:materia.project.SceneArtifact.SceneArtifactMission = @:privateAccess
+      SceneArtifact.decodeMission(haxe.Json.parse(serialized));
+    check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor &&
+      decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004 &&
+      decoded.screwEntrySearch.entryAdvanceMeters == profile.entryAdvanceMeters &&
+      decoded.screwEntrySearch.stallSeconds == profile.stallSeconds &&
+      decoded.screwEntrySearch.damping[2] == 4000 && decoded.screwEntrySearch.confirmationSamples == 2 &&
+      decoded.screwEngagement != null && decoded.screwEngagement.mode == engagement.mode &&
+      decoded.screwEngagement.maximumAxialForceN == engagement.maximumAxialForceN &&
+      decoded.screwEngagement.threadStiffnessNPerM == 1.0e7,
+      "mission force-search and physical-thread selections survive their independent JSON fields");
+    var toolChanger:materia.project.SceneArtifact.SceneArtifactToolChanger = {
+      master: {occurrence: "robot/master", connector: "tool"}, lockOutput: "changer.lock",
+      lockedInput: "changer.locked", identityInputs: ["changer.id0", "changer.id1"],
+      initialToolId: "gripper", maximumObservationAgeSeconds: 0.1,
+      tools: [
+        {id: "gripper", channel: "grip.close", occurrence: "robot/gripper", connector: "mount",
+          dock: {occurrence: "dock/gripper", connector: "seat"}, identityCode: 1},
+        {id: "screwdriver", channel: "driver.start", occurrence: "robot/driver", connector: "mount",
+          dock: {occurrence: "dock/driver", connector: "seat"}, identityCode: 2}
+      ]};
+    var changerMission:materia.project.SceneArtifact.SceneArtifactMission = {
+      steps: [{kind: "changeTool", targetToolId: "screwdriver"}], toolChanger: toolChanger};
+    var changerJson = @:privateAccess SceneArtifact.encodeMission(changerMission);
+    var changerDecoded:materia.project.SceneArtifact.SceneArtifactMission = @:privateAccess
+      SceneArtifact.decodeMission(haxe.Json.parse(changerJson));
+    check(changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper" &&
+      changerDecoded.toolChanger.identityInputs[1] == "changer.id1" &&
+      changerDecoded.toolChanger.tools[1].identityCode == 2 &&
+      changerDecoded.steps[0].targetToolId == "screwdriver",
+      "tool changer CAD interfaces, measured identity and change step round trip independently");
+    rejects(() -> @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(
+      StringTools.replace(changerJson, "\"identityCode\":2", "\"identityCode\":2.5"))),
+      "tool changer decoder rejects fractional physical identity codes");
+    var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(noThreadForce, true,
+      function(detail:String):Void throw detail), "Physical thread mode requires an explicit force cap");
+    engagement.maximumAxialForceN = 0;
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement, true,
+      function(detail:String):Void throw detail), "Physical thread mode rejects a non-positive force cap");
+    engagement.maximumAxialForceN = 25;
+    engagement.threadStiffnessNPerM = null;
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement, true,
+      function(detail:String):Void throw detail), "Physical thread mode requires an explicit thread stiffness");
+    engagement.threadStiffnessNPerM = 1.0e7;
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement, false,
+      function(detail:String):Void throw detail), "Physical thread mode requires a screw mission");
+    var processWithForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
+      maximumAxialForceN: 25};
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(processWithForce, true,
+      function(detail:String):Void throw detail), "Process-model mode cannot declare a physical thread force cap");
   }
 
   static function definition():AssemblyDefinition {
@@ -243,7 +377,7 @@ class ProjectKitTests {
     rejects(function() AssemblyDefinitionCodec.encode(lowCeiling), "hydraulic phase speed exceeds ceiling");
   }
 
-  static function scene():Void {
+  static function sceneData():materia.project.SceneArtifact.SceneArtifactData {
     var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1); vertices.setDouble(56, 1); vertices.setDouble(88, 1);
     var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
@@ -255,15 +389,60 @@ class ProjectKitTests {
         indices: indices, faceRanges: [], faceDescriptors: "[{\"index\":0}]",
         physicalMassKg: 2.4, physicalMassDeclared: true,
         physicalInertiaKgM2: [0.2, 0, 0, 0, 0.3, 0, 0, 0, 0.4]}], recipeDocument: "cube", recipeDiagnostics: ["ok"]};
+    return data;
+  }
+
+  static function scene():Void {
+    var data = sceneData();
     var encoded = SceneArtifact.encode(data);
     check(encoded.getInt32(4) == SceneArtifact.VERSION, "current scene version");
     var legacy = Bytes.alloc(encoded.length - 4);
     legacy.blit(0, encoded, 0, legacy.length);
-    legacy.setInt32(4, 17);
+    var rejectedVersion = SceneArtifact.VERSION - 1;
+    legacy.setInt32(4, rejectedVersion);
     var oldRefusal = refusal(() -> SceneArtifact.decodeView(legacy));
-    check(oldRefusal.indexOf("schema v17 is unsupported") >= 0 &&
+    check(oldRefusal.indexOf('schema v$rejectedVersion is unsupported') >= 0 &&
       oldRefusal.indexOf('expected v${SceneArtifact.VERSION}') >= 0,
-      "clean scene format break explains that v17 needs migration");
+      "clean scene format break rejects the previous schema and names the current version");
+    data.parts[0].id = "body";
+    data.assemblyDefinition = definition();
+    data.robotSensors = [{kind: "tool_contact", id: "arm/tool/tip-contact",
+      mount: {occurrence: "base", connector: "pin"}}];
+    var contactSensor = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors[0];
+    check(contactSensor.kind == "tool_contact" && contactSensor.id == "arm/tool/tip-contact" &&
+      contactSensor.mount.occurrence == "base" && contactSensor.rayCount == null && contactSensor.maxRange == null,
+      "A mounted digital contact source round trips without LiDAR scan fields");
+    data.robotSensors[0].updateRate = 10;
+    rejects(() -> SceneArtifact.encode(data), "Digital contact sources cannot carry LiDAR scan settings");
+    data.parts[0].id = "part"; data.assemblyDefinition = null; data.robotSensors = null;
+    var thread:materia.project.ThreadRenderData = {faceName: "bore:cyl.side", faceIndex: 7,
+      spec: {designation: "M6", majorDiameter: 6, pitch: 1, starts: 2,
+        hand: materia.project.ThreadSpecData.ThreadHand.LeftHand, internal: true,
+        toleranceClass: "6H", profile: materia.project.ThreadSpecData.ThreadProfile.Metric},
+      origin: [4, 5, 6], xDirection: [1, 0, 0], direction: [0, 0, -1], length: 20,
+      ringAtStart: false, ringAtEnd: true};
+    data.parts[0].faceRanges = [{faceIndex: 7, firstIndex: 0, indexCount: 12}];
+    data.parts[0].threads = [thread];
+    var threaded = SceneArtifact.decodeView(SceneArtifact.encode(data)).parts[0].threads;
+    check(threaded != null && threaded.length == 1 && threaded[0].faceName == thread.faceName
+      && threaded[0].faceIndex == 7 && threaded[0].length == 20 && threaded[0].origin[2] == 6
+      && threaded[0].direction[2] == -1 && threaded[0].ringAtEnd && !threaded[0].ringAtStart,
+      "named thread interval and frame round trip");
+    check(threaded[0].spec.starts == 2 && threaded[0].spec.pitch == 1 && threaded[0].spec.hand == thread.spec.hand,
+      "nominal thread facts round trip without a kernel");
+    thread.faceIndex = 8;
+    rejects(function() SceneArtifact.encode(data), "thread must reference a base face range");
+    thread.faceIndex = 7; thread.direction = [1, 0, 0];
+    rejects(function() SceneArtifact.encode(data), "thread frame must have perpendicular axes");
+    thread.direction = [0, 0, -1]; thread.origin[0] = Math.NaN;
+    rejects(function() SceneArtifact.encode(data), "thread frame must be finite");
+    thread.origin[0] = 4; thread.length = 0;
+    rejects(function() SceneArtifact.encode(data), "thread display interval must be positive");
+    thread.length = 20; thread.spec.pitch = 0;
+    rejects(function() SceneArtifact.encode(data), "nominal thread pitch must be positive");
+    thread.spec.pitch = 1;
+    SceneScrewTests.namedFace(data, thread);
+    data.parts[0].threads = new Array<materia.project.ThreadRenderData>(); data.parts[0].faceRanges.resize(0);
     data.project = {job: "fixture", dynamicParts: ["part"], motions: []};
     var bundled = SceneArtifact.decode(SceneArtifact.encode(data));
     check(bundled.project != null && bundled.project.job == "fixture" && bundled.project.dynamicParts[0] == "part",
@@ -539,12 +718,12 @@ class ProjectKitTests {
     base.robot = null; base.origin = {x: 1.0, y: -0.5, yaw: 0.25};
     var jointStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
       kind: "moveJoints", at: {occurrence: "mast", connector: "pin"}, joints: [{joint: "lift", position: 0.02}]};
-    data.mission = {steps: [jointStep]};
-    var jointBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [{steps: [jointStep]}];
+    var jointBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(jointBack != null && jointBack.steps[0].joints[0].position == 0.02 &&
       jointBack.steps[0].joints[0].joint == "lift", "absolute joint mission round trip in metres");
     jointStep.configuration={shoulder:"front",elbow:"up",wrist:"no-flip",turns:[0,0,0,0,0,2]};
-    var pinnedMission=SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    var pinnedMission=SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if(pinnedMission==null || pinnedMission.steps[0].configuration==null)throw "Mission configuration was lost";
     var restoredPin:materia.project.SceneArtifact.SceneArtifactArmConfiguration=cast pinnedMission.steps[0].configuration;
     var restoredTurns:Array<Int> =cast restoredPin.turns;
@@ -567,9 +746,9 @@ class ProjectKitTests {
     robot.joints[2].limits.upper = null;
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {loop: true, steps: [
       {kind: "goTo", pose: {x: 2.0, y: 1.0, yaw: Math.PI}}, {kind: "goTo", pose: {x: 0.0, y: 0.0, yaw: 0.0}}]};
-    data.mission = mission;
+    data.missions = [mission];
     var decoded = SceneArtifact.decode(SceneArtifact.encode(data));
-    var placed = decoded.mobileBase, restoredMission = decoded.mission;
+    var placed = decoded.mobileBase, restoredMission = decoded.missions[0];
     if (placed == null || placed.origin == null || restoredMission == null) throw "mobile base mission round trip lost data";
     var firstPose:materia.project.SceneArtifact.SceneArtifactFloorPose = cast restoredMission.steps[0].pose;
     var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = cast placed.origin;
@@ -589,7 +768,7 @@ class ProjectKitTests {
       sensor: "tool/sensor.pressureSignal"}];
     mission.steps[2].contactSpeed = 0.02; mission.steps[2].travelSpeed = 0.05;
     var picked = SceneArtifact.decode(SceneArtifact.encode(data));
-    var picking = picked.mission, tools = picked.robotTools;
+    var picking = picked.missions[0], tools = picked.robotTools;
     if (picking == null || tools == null || picking.steps[2].at == null) throw "picking mission round trip lost data";
     var pickAt:materia.project.SceneArtifact.SceneArtifactPlace = cast picking.steps[2].at;
     check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3 && picking.steps[2].toolYaw == Math.PI / 2 &&
@@ -603,7 +782,7 @@ class ProjectKitTests {
     mission.steps[2].travelSpeed = 0.05;
     data.robotTools.push({kind: "suction", members: ["mast"], contact: {occurrence: "mast", connector: "pin"}, channel: "tool/cup2.enable"});
     mission.steps[2].tool = "tool/cup2.enable";
-    var selectedTool = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    var selectedTool = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
       "handling mission can select one of multiple physical tools");
     mission.steps[2].tool = null;
@@ -632,8 +811,8 @@ class ProjectKitTests {
     var seatingStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
       kind: "verifyPlacement", timeoutSeconds: 5.0, placement: seating,
       contactLimits: {maxPairLoadN: 60.0, maxNetForceN: 8.0, maxTorqueNm: 0.5, maxObservationAgeSeconds: 0.03}};
-    data.mission = {steps: [seatingStep]};
-    var seatingBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [{controllerId: mission.controllerId, steps: [seatingStep]}];
+    var seatingBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (seatingBack == null || seatingBack.steps[0].placement == null) throw "Seating observation was lost";
     var limits = seatingBack.steps[0].placement;
     check(limits.part.occurrence == "mast" && limits.target.occurrence == "chassis" &&
@@ -666,7 +845,7 @@ class ProjectKitTests {
     rejects(function() SceneArtifact.encode(data), "another mission step cannot carry seating limits");
     seatingStep.kind = "verifyPlacement"; seatingStep.placement = null;
     rejects(function() SceneArtifact.encode(data), "seating needs an observation payload");
-    data.mission = mission;
+    data.missions = [mission];
     // Sensors name the connector they scan from.
     data.robotSensors = [{kind: "lidar", id: "chassis/scanner", mount: {occurrence: "chassis", connector: "pin"},
       rayCount: 64, maxRange: 6.0, updateRate: 10.0}];
@@ -705,9 +884,9 @@ class ProjectKitTests {
     data.controllers = [{id: "robotController", kind: "robot", joints: ["wheel_l", "wheel_r", "lift"],
       sensors: ["chassis/presence"], channels: []}];
     data.signals = [];
-    data.mission = {controllerId: "robotController", steps: [{kind: "waitFor",
-      waitFor: {name: "chassis/presence", value: true, timeout: 1.0}}]};
-    var localSensorMission = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [{controllerId: "robotController", steps: [{kind: "waitFor",
+      waitFor: {name: "chassis/presence", value: true, timeout: 1.0}}]}];
+    var localSensorMission = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     var localSensorWaitName = "";
     if (localSensorMission != null && localSensorMission.steps.length > 0) {
       var localSensorWait = localSensorMission.steps[0].waitFor;
@@ -715,7 +894,7 @@ class ProjectKitTests {
     }
     check(localSensorWaitName == "chassis/presence",
       "robot mission can wait on a locally owned field sensor");
-    var localInputMission = data.mission;
+    var localInputMission = data.missions[0];
     if (localInputMission == null || localInputMission.steps.length == 0 ||
         localInputMission.steps[0].waitFor == null)
       throw "local sensor wait fixture was not retained";
@@ -724,11 +903,122 @@ class ProjectKitTests {
     var unownedInput = refusal(function() SceneArtifact.encode(data));
     check(unownedInput.indexOf("reads no input signal or sensor") >= 0,
       "robot mission cannot wait on an input owned by no signal or sensor");
-    data.mission = mission; data.controllers = null; data.signals = null; robot.sensors = null;
+    data.missions = [mission]; data.controllers = null; data.signals = null; robot.sensors = null;
     data.mobileBase = null;
     rejects(function() SceneArtifact.encode(data), "driving mission without a mobile base");
-    data.mobileBase = base; data.mission = null; data.assemblyDefinition = null;
+    data.mobileBase = base; data.missions = null; data.assemblyDefinition = null;
     rejects(function() SceneArtifact.encode(data), "mobile base without its robot");
+  }
+
+  /** Each robot controller runs its own program with its own tools; programs meet only through wired signals. */
+  static function perControllerPrograms():Void {
+    var data = sceneData();
+    data.parts[0].id = "body";
+    var assembly = definition();
+    var frame = AssemblyFrames.identity();
+    for (id in ["arm2", "toolA", "toolB", "fixture"]) assembly.occurrences.push({id: id, definition: "body", initialPose: frame});
+    assembly.joints.push({id: "hinge2", type: AssemblyJointType.Revolute, role: AssemblyJointRole.Tree,
+      parent: "base", parentConnector: "pin", child: "arm2", childConnector: "pin", axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null}, defaultValue: 0.0});
+    for (mount in [["arm", "toolA"], ["arm2", "toolB"]])
+      assembly.joints.push({id: mount[1] + "-mount", type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
+        parent: mount[0], parentConnector: "pin", child: mount[1], childConnector: "pin", axis: {x: 0.0, y: 0.0, z: 1.0},
+        limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0.0});
+    data.assemblyDefinition = assembly;
+    data.controllers = [
+      {id: "handler", kind: "robot", joints: ["hinge"], sensors: [], channels: ["placed"]},
+      {id: "driver", kind: "robot", joints: ["hinge2"], sensors: [], channels: []}];
+    data.signals = [{name: "placed", from: {controller: "handler", port: "placed"}, to: {controller: "driver", port: "placed"}}];
+    data.robotTools = [
+      {kind: "suction", members: ["toolA"], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
+      {kind: "suction", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}];
+    materia.project.SceneArtifact.assignToolControllers(data);
+    check(data.robotTools[0].controller == "handler" && data.robotTools[1].controller == "driver",
+      "Each tool belongs to the controller whose arm carries it");
+    var handling:materia.project.SceneArtifact.SceneArtifactMission = {controllerId: "handler", steps: [
+      {kind: "pick", at: {occurrence: "fixture", connector: "pin"}},
+      {kind: "signal", signal: {name: "placed", value: true}}]};
+    var driving:materia.project.SceneArtifact.SceneArtifactMission = {controllerId: "driver", steps: [
+      {kind: "waitFor", waitFor: {name: "placed", value: true, timeout: 30}},
+      {kind: "pick", at: {occurrence: "fixture", connector: "pin"}}]};
+    data.missions = [handling, driving];
+    var back = SceneArtifact.decode(SceneArtifact.encode(data));
+    check(back.missions != null && back.missions.length == 2 && back.missions[0].controllerId == "handler" &&
+      back.missions[1].controllerId == "driver" && back.robotTools[1].controller == "driver",
+      "Two robot controllers keep their own programs and tools through the wire");
+    driving.steps[1].tool = "grip-a";
+    rejects(() -> SceneArtifact.encode(data), "A program cannot use another controller's tool");
+    driving.steps[1].tool = null;
+    data.missions = [handling, {controllerId: "handler", steps: [{kind: "pick", at: {occurrence: "fixture", connector: "pin"}}]}];
+    rejects(() -> SceneArtifact.encode(data), "A controller runs one program");
+    data.missions = [handling, driving];
+    data.robotTools[1].controller = "handler";
+    rejects(() -> SceneArtifact.encode(data), "A tool cannot name a controller that does not carry it");
+    data.robotTools[1].controller = "driver";
+    data.controllers = null; data.signals = null;
+    for (tool in data.robotTools) tool.controller = null;
+    data.missions = [{steps: handling.steps.slice(0, 1)}, {steps: driving.steps.slice(1)}];
+    rejects(() -> SceneArtifact.encode(data), "Without controllers the scene's one robot runs one program");
+  }
+
+  static function toolChangerMission():Void {
+    var data = sceneData();
+    data.parts[0].id = "body";
+    var assembly = definition();
+    var frame = AssemblyFrames.identity();
+    for (id in ["master", "toolA", "toolB", "dockA", "dockB"])
+      assembly.occurrences.push({id: id, definition: "body", initialPose: frame});
+    // The changer master is fixed on the arm; changeable tools ride it.
+    assembly.joints.push({id: "master-mount", type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
+      parent: "arm", parentConnector: "pin", child: "master", childConnector: "pin", axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0.0});
+    assembly.sensors = [
+      {id: "changer/locked", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
+      {id: "changer/id0", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
+      {id: "changer/id1", kind: "presence", occurrence: "master", connector: "pin", range: 0.01}
+    ];
+    data.assemblyDefinition = assembly;
+    data.robotTools = [
+      {kind: "suction", controller: "robotController", members: ["toolA"], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
+      {kind: "suction", controller: "robotController", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}
+    ];
+    data.controllers = [{id: "robotController", kind: "robot", joints: ["hinge"],
+      sensors: ["changer/locked", "changer/id0", "changer/id1"], channels: ["changer.lock"]}];
+    data.signals = [{name: "changer.lock", from: {controller: "robotController", port: "lock"},
+      to: {controller: "robotController", port: "lock-command"}}];
+    var changer:materia.project.SceneArtifact.SceneArtifactToolChanger = {
+      master: {occurrence: "master", connector: "pin"}, lockOutput: "changer.lock",
+      lockedInput: "changer/locked", identityInputs: ["changer/id0", "changer/id1"],
+      initialToolId: "gripper", maximumObservationAgeSeconds: 0.1,
+      tools: [
+        {id: "gripper", channel: "grip-a", occurrence: "toolA", connector: "pin",
+          dock: {occurrence: "dockA", connector: "pin"}, identityCode: 1},
+        {id: "cup", channel: "grip-b", occurrence: "toolB", connector: "pin",
+          dock: {occurrence: "dockB", connector: "pin"}, identityCode: 2}
+      ]};
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = {controllerId: "robotController",
+      toolChanger: changer, steps: [
+        {kind: "pick", at: {occurrence: "arm", connector: "pin"}},
+        {kind: "changeTool", targetToolId: "cup", timeoutSeconds: 30},
+        {kind: "pick", at: {occurrence: "arm", connector: "pin"}}
+      ]};
+    data.missions = [mission];
+    var restored = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
+    check(restored != null && restored.toolChanger != null && restored.steps.length == 3 &&
+      restored.steps[1].kind == "changeTool" && restored.steps[1].targetToolId == "cup",
+      "CAD tool changer validates and round trips an explicit handling-tool exchange");
+
+    mission.steps[2].tool = "grip-a";
+    rejects(function() SceneArtifact.encode(data), "handling step cannot select a parked physical tool channel");
+    mission.steps[2].tool = null;
+    mission.steps[1].targetToolId = "gripper";
+    rejects(function() SceneArtifact.encode(data), "tool changer cannot exchange to its already-mounted identity");
+    mission.steps[1].targetToolId = "cup";
+    changer.tools[1].identityCode = 1;
+    rejects(function() SceneArtifact.encode(data), "tool changer identity codes are unique");
+    changer.tools[1].identityCode = 2;
+    data.signals = [];
+    rejects(function() SceneArtifact.encode(data), "tool changer lock command must be wired from the robot controller");
   }
 
   /** A torch tool carries its welder with it, and names only what the assembly has. */
@@ -820,8 +1110,8 @@ class ProjectKitTests {
     function mission(weld:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact.SceneArtifactMission
       return {steps: [{kind: "weld", weld: weld}]};
     data.robotTools = [torch()];
-    data.mission = mission(seam());
-    var back = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [mission(seam())];
+    var back = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (back == null || back.steps.length != 1 || back.steps[0].weld == null) throw "weld mission round trip lost the weld";
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast back.steps[0].weld;
     check(weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7" && weld.path[0].joint == "fillet" &&
@@ -830,15 +1120,15 @@ class ProjectKitTests {
       weld.path[0].normals[1][1] == -1.0 && weld.legSize == 0.005 && weld.passes[0].process.wireSpeed == 8.0 && weld.passes[0].process.travelSpeed == 0.01 &&
       weld.passes[0].process.startDwell == 0.2 && weld.passes[0].process.craterDwell == 0.3 &&
       weld.passes[0].process.burnback == 0.1, "weld mission round trip including both dwells");
-    data.mission = {steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]};
-    var stowBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [{steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]}];
+    var stowBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",
       "welding stow mission round trip");
     // A chained seam is one weld of several segments, each with its own faces.
     var chain = seam();
     chain.path = [line(), second()];
-    data.mission = mission(chain);
-    var chainBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [mission(chain)];
+    var chainBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
     var chained:materia.project.SceneArtifact.SceneArtifactWeld = cast chainBack.steps[0].weld;
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
@@ -853,7 +1143,7 @@ class ProjectKitTests {
     function bad(change:materia.project.SceneArtifact.SceneArtifactWeld -> Void, message:String):Void {
       var weld = seam();
       change(weld);
-      data.mission = mission(weld);
+      data.missions = [mission(weld)];
       rejects(function() SceneArtifact.encode(data), message);
     }
     bad(function(w) { var g = first(w); g.faces = [{member: "plate", face: "f3"}]; }, "weld of a seam with one face");
@@ -882,8 +1172,8 @@ class ProjectKitTests {
     var multipass = seam();
     multipass.passes.push({name: "cap", offset: [0.002, 0.003], interpassDwell: 0.5,
       process: multipass.passes[0].process, weave: {pattern: "triangle", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 0.05}});
-    data.mission = mission(multipass);
-    var passesBack = SceneArtifact.decode(SceneArtifact.encode(data)).mission;
+    data.missions = [mission(multipass)];
+    var passesBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
     var restored:materia.project.SceneArtifact.SceneArtifactWeld = cast passesBack.steps[0].weld;
     var cap = restored.passes[1];
@@ -896,15 +1186,15 @@ class ProjectKitTests {
     bad(function(w) { var process = w.passes[0].process; process.approach = 0.0; }, "weld with no approach");
     bad(function(w) { var process = w.passes[0].process; process.craterDwell = -1.0; }, "weld with a negative crater dwell");
     bad(function(w) { var process = w.passes[0].process; process.burnback = 0.0; }, "weld with no burnback");
-    data.mission = mission(seam());
+    data.missions = [mission(seam())];
     // The robot's arm carries one tool: a mission cannot both pick and weld.
-    data.mission = {steps: [{kind: "weld", weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]};
+    data.missions = [{steps: [{kind: "weld", weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]}];
     data.robotTools = [torch(), {kind: "suction", members: ["upright"], contact: {occurrence: "upright", connector: "tcp"}, channel: "cup.enable"}];
     rejects(function() SceneArtifact.encode(data), "a mission that picks and welds");
-    data.mission = mission(seam());
+    data.missions = [mission(seam())];
     data.robotTools = null;
     rejects(function() SceneArtifact.encode(data), "weld mission without a torch");
-    data.mission = null;
+    data.missions = null;
   }
 
   /** A machining job travels with its machine and names only what the scene has. */
@@ -1095,12 +1385,17 @@ class ProjectKitTests {
   }
 
   static function main():Void {
+    assertions += DrawingProjectionTests.run();
+    SceneScrewTests.run();
+    SceneScrewFeederTests.run();
+    SceneBlowFeedTests.run();
     near(LengthUnit.metresPerUnit("mm"), 0.001, "millimetres");
     near(LengthUnit.metresPerUnit("in"), 0.0254, "inches");
     check(LengthUnit.fromScale(0.01) == "cm", "scale to centimetres");
     rejects(function() LengthUnit.metresPerUnit("feet"), "unsupported unit");
     assembly(); hydraulic();
-    homingDependencies(); frames(); scene(); machineMetadata(); machining(); printing(); mobileBase(); torchTool(); bodies();
+    homingDependencies(); frames(); scene(); screwEntrySearchProfile(); machineMetadata(); machining(); printing();
+    mobileBase(); toolChangerMission(); perControllerPrograms(); torchTool(); bodies();
     check(MaterialLibrary.require("steel-c45").physical.density == 7850, "steel density");
     check(MaterialLibrary.fromSpec("steel C45") == "steel-c45", "material lookup");
     rejects(function() MaterialLibrary.require("unknown"), "unknown material");

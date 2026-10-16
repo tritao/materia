@@ -9,12 +9,12 @@ class CabinetContactConfigChecks {
 		if (!rejected) throw message;
 	}
 	public static function run():Void {
-		var scene = CabinetPlacementCell.scene(), mission = scene.mission;
+		var scene = CabinetPlacementCell.scene(), mission = scene.missions[0];
 		if (mission == null) throw "Contact cell needs a mission";
 		var authoredSeat:materia.project.SceneArtifact.SceneArtifactContactSeat = cast mission.steps[1].contactSeat;
 		authoredSeat.target = {occurrence: "backplate", connector: "controller"};
 		authoredSeat.regulation = regulation();
-		var encoded = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(encoded).mission;
+		var encoded = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(encoded).missions[0];
 		if (decoded == null || decoded.steps[1].contactSeat == null) throw "Contact seating was lost during serialization";
 		var restored:materia.project.SceneArtifact.SceneArtifactContactSeat = cast decoded.steps[1].contactSeat;
 		if (restored.part.occurrence != "controller" || restored.part.connector != "mount" || restored.searchDistance != 0.003 ||

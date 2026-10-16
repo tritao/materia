@@ -5,6 +5,38 @@ integration plan, not an implemented adapter or qualification result. The
 comparison used screwdriver commit `9bae25674` and cabinet commit `602d47192`;
 recheck the merged implementation before changing APIs.
 
+## Main integration checkpoint (2026-10-16)
+
+Integration uses committed local main `4a4996565`, including the screwdriver
+acceptance checkpoint `a61406111`. Main's uncommitted work is excluded.
+
+- Scene v42 combines main's v41 controller/tool ownership with the cabinet's
+  guarded placement and measured force regulation. Cabinet scenes now use the
+  per-controller mission list and explicitly assign tool controllers.
+- SimKit uses main's body-A contact wrench internally. The cabinet's body-B
+  interface converts signs at the boundary; an opposing-load regression checks
+  that both captured views agree without losing compression to cancellation.
+- Velocity servo stopping preserves main's measured rest and later hold
+  acknowledgement. Position tracking retains the cabinet's bounded reference
+  integration and preload. The long host-stall regression checks both zero
+  resumed velocity and the later hold acknowledgement.
+- Robot creation accepts a counted array of link shapes, consumed during the
+  call, alongside the existing inline-descriptor API. Main's detailed arm
+  geometry exceeded the inline capacity in this cell. Validation precedes
+  topology mutation; the native regression covers more than 768 shapes,
+  invalid final entries, conflicting inline input and caller-storage lifetime.
+- Free generated CAD parts retain the cabinet's flattened authored collision
+  pieces and shared CAD inertia resolver. Duplicate main inertia/shape helpers
+  are consolidated into that path.
+
+Native RobotKit SimKit/MuJoCo, the five selected SimKit core/contact suites,
+ProjectKit (385 assertions), RobotKit core, cabinet recipe, force/servo checks
+and the eight engaged-fastener fixture cases pass at this checkpoint. Integrated
+physical placement requalification is pending. Main's previous screwdriver
+acceptance is evidence for its own source state; the integrated whole-tool and
+cabinet screw sequences still require validation. No cabinet screw installation
+or hardware acceptance is established here.
+
 ## Ownership
 
 Reuse ProcessKit's screwdriver execution, device ownership, feeding, pickup,

@@ -2,6 +2,8 @@ package materia.project;
 
 import haxe.io.Bytes;
 import haxeon.wire.JsonWire;
+import materia.project.ThreadRenderData;
+import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -51,6 +53,8 @@ typedef SceneArtifactPart = {
 		without the B-rep author mates on faces.
 	*/
 	@:optional var faceDescriptors:String;
+	/** Named semantic intervals derived beside this exact tessellation. */
+	@:optional var threads:Array<ThreadRenderData>;
 }
 
 typedef SceneArtifactData = {
@@ -69,7 +73,11 @@ typedef SceneArtifactData = {
 	/** The assembly is a wheeled robot that drives on the floor; see SceneArtifactMobileBase. */
 	@:optional var mobileBase:SceneArtifactMobileBase;
 	/** Work the assembly's robot does on its own; see SceneArtifactMission. */
-	@:optional var mission:SceneArtifactMission;
+	/**
+	 * One program per robot controller, each naming its controller. Programs coordinate only through the cell's
+	 * wired signals, as the robot controllers of a real cell do.
+	 */
+	@:optional var missions:Array<SceneArtifactMission>;
 	/** The tools the assembly's robot works with; see SceneArtifactRobotTool. */
 	@:optional var robotTools:Array<SceneArtifactRobotTool>;
 	/** The sensors on the assembly's robot; see SceneArtifactRobotSensor. */
@@ -202,15 +210,16 @@ typedef SceneArtifactProjectMotion = {
  * A sensor on the assembly's robot, as its part declares it. A `lidar` scans the
  * horizontal plane of the connector `mount.connector` of the occurrence `mount.occurrence`, `rayCount`
  * rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres and scanning
- * `updateRate` times a second. `id` names it in the robot's observations.
+ * `updateRate` times a second. A `force_torque` sensor reports XYZ newtons and XYZ newton-metres at its
+ * named frame. `id` names it in the robot's observations.
  */
 typedef SceneArtifactRobotSensor = {
 	var kind:String;
 	var id:String;
 	var mount:SceneArtifactPlace;
-	var rayCount:Int;
-	var maxRange:Float;
-	var updateRate:Float;
+	@:optional var rayCount:Int;
+	@:optional var maxRange:Float;
+	@:optional var updateRate:Float;
 }
 
 /**
@@ -222,10 +231,17 @@ typedef SceneArtifactRobotSensor = {
  *
  * A `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),
  * `channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`
- * describes the welder behind it. The kind is part of the same JSON section, so it needs no format version.
+ * describes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;
+ * its process sensor and tightening observer are supplied by the driving process. Tool data requires
+ * the current scene schema; older versions are rejected.
  */
 typedef SceneArtifactRobotTool = {
 	var kind:String;
+	/**
+	 * The robot controller whose arm carries the tool; only that controller's program uses it. A scene without
+	 * modelled controllers is one robot with an implicit controller, and its tools name none.
+	 */
+	@:optional var controller:String;
 	/** Exact CAD members of the complete mounted tool, including its plate and services. */
 	var members:Array<String>;
 	var contact:SceneArtifactPlace;
@@ -233,6 +249,26 @@ typedef SceneArtifactRobotTool = {
 	@:optional var sensor:String;
 	@:optional var gripper:SceneArtifactGripper;
 	@:optional var torch:SceneArtifactTorch;
+	@:optional var screwdriver:SceneArtifactScrewdriver;
+}
+
+/** Nominal bit identity, portable without a dependency on MachineKit. */
+typedef SceneArtifactScrewdriverBit = {var kind:String; var size:String;}
+/** Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion. */
+typedef SceneArtifactScrewdriver = {
+	var bit:SceneArtifactScrewdriverBit;
+	/** Exact CAD occurrence of the replaceable bit, derived from the mounted spindle assembly. */
+	var bitMember:String;
+	var directionChannel:String;
+	var programChannel:String;
+	var vacuumChannel:String;
+	var feedJoint:String;
+	var spindleJoint:String;
+	var strokeEncoder:String;
+	var maxTorque:Float;
+	var maxSpeed:Float;
+	var strokeMm:Float;
+	var springRate:Float;
 }
 
 /** Assumed physical limits used to choose and orient a grasp from the blank's planar faces. */
@@ -350,11 +386,107 @@ typedef SceneArtifactPowerUpSideOffset = {
 }
 
 typedef SceneArtifactMission = {
+	/** Optional replenishing screw supplies, each declared once for its pickup nest. */
+	@:optional var screwFeeders:Array<materia.project.SceneScrewFeeder>;
+	@:optional var blowFeeds:Array<materia.project.SceneBlowFeed>;
+	/** Optional simulated screw/thread reaction; absence keeps the qualified process model. */
+	@:optional var screwEngagement:SceneArtifactScrewEngagement;
+	/** Physical changer identity, dock and feedback contract for missions that swap tools. */
+	@:optional var toolChanger:SceneArtifactToolChanger;
+	/** Explicit commissioned force/spiral profile shared by the mission's CAD fastenings. */
+	@:optional var screwEntrySearch:SceneArtifactScrewEntrySearch;
 	var steps:Array<SceneArtifactMissionStep>;
 	@:optional var loop:Bool;
 	@:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
 	@:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
 	@:optional var controllerId:String;
+}
+
+/** One interchangeable physical end effector and its CAD docking interface. */
+typedef SceneArtifactToolChangerTool = {
+	var id:String;
+	/** Channel of the corresponding robotTools capability record. */
+	var channel:String;
+	/** Root CAD occurrence of the removable articulated tool subtree; it is fixed to a dock or changer at runtime. */
+	var occurrence:String;
+	/** Tool-side connector mated to the changer master or the matching dock connector. */
+	var connector:String;
+	var dock:SceneArtifactPlace;
+	/** Positive measured identity code; zero is reserved for an empty changer. */
+	var identityCode:Int;
+}
+
+/** Commissioned changer I/O and the CAD interfaces of every interchangeable tool. */
+typedef SceneArtifactToolChanger = {
+	/** Changer master connector on the robot. */
+	var master:SceneArtifactPlace;
+	/** Digital command: true requests the engaged lock. */
+	var lockOutput:String;
+	/** Digital feedback: true confirms the engaged lock. */
+	var lockedInput:String;
+	/** Measured tool identity bits, least-significant bit first; all-zero means empty. */
+	var identityInputs:Array<String>;
+	var initialToolId:String;
+	/** Maximum age of lock and identity feedback, in seconds. */
+	var maximumObservationAgeSeconds:Float;
+	var tools:Array<SceneArtifactToolChangerTool>;
+}
+
+/** Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint. */
+enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
+	var ProcessModel = "process_model";
+	var PhysicalThread = "physical_thread";
+}
+
+/** Mission-level thread-reaction selection, independent of hole-search sensing. */
+typedef SceneArtifactScrewEngagement = {
+	var mode:SceneArtifactScrewEngagementMode;
+	/** Required axial constraint-force cap for the physical simulation mode. */
+	@:optional var maximumAxialForceN:Float;
+	/** Required axial stiffness of the engaged thread for the physical simulation mode, in N/m. */
+	@:optional var threadStiffnessNPerM:Float;
+}
+
+/**
+ * Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the
+ * hole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.
+ * Lengths are metres, speeds m/s, forces N.
+ */
+typedef SceneArtifactScrewEntrySearch = {
+	var sensor:String;
+	var maximumAgeSeconds:Float;
+	/** Axial force regulated while the screw touches a surface. */
+	var contactForceN:Float;
+	/** Compression that, held for `confirmationSamples`, confirms contact. */
+	var contactThresholdN:Float;
+	var confirmationSamples:Int;
+	var virtualMass:Array<Float>;
+	var damping:Array<Float>;
+	var maximumLinearSpeed:Float;
+	var maximumAngularSpeed:Float;
+	var maximumStepSeconds:Float;
+	/** Free-space descent speed before and between contacts. */
+	var approachSpeed:Float;
+	/** Hard stops; the regulation never uses them. */
+	var maximumForceN:Float;
+	var maximumTorqueNm:Float;
+	/** Maximum TCP displacement from the approach pose. */
+	var maximumTravelMeters:Float;
+	var maximumTravelRadians:Float;
+	var maximumRunSeconds:Float;
+	var regionHalfUMeters:Float;
+	var regionHalfVMeters:Float;
+	var spiralRadiusMeters:Float;
+	/** Radial spacing of spiral turns, below the hole's capture diameter. */
+	var spiralPitchMeters:Float;
+	var spiralSpeed:Float;
+	var spiralTrackingGainPerSecond:Float;
+	/** Lag beyond the commanded compliance inside which the spiral advances. */
+	var spiralTrackingToleranceMeters:Float;
+	/** Depth past a touched surface, or past the CAD entry plane, that shows the screw is in a hole. */
+	var entryAdvanceMeters:Float;
+	/** Time the spiral may make no progress before the search fails. */
+	var stallSeconds:Float;
 }
 
 /** Generic geometric labels, with optional physical arm turn counts. */
@@ -398,7 +530,9 @@ typedef SceneArtifactMissionWaypoint = {
  * - `waitFor`: wait for one digital input on the mission's controller until its simulation-time timeout.
  * - `moveVia`: move the chain ending at `at` through exact-stop joint or robot-root-frame pose waypoints.
  * - `weld`: weld the seam `weld` describes with the robot's torch.
+ * - `screw`: pick and drive the named CAD fastening with the robot's screwdriver.
  * - `findWork`: measure the named work frame from contact probes on saved nominal CAD faces.
+ * - `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.
  * - `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance.
  */
 typedef SceneArtifactMissionStep = {
@@ -412,6 +546,7 @@ typedef SceneArtifactMissionStep = {
 	/** Requested handling-tool roll about world +Z in radians; independent of part heading. */
 	@:optional var toolYaw:Float;
 	@:optional var weld:SceneArtifactWeld;
+	@:optional var screw:SceneScrewInvocation.ScrewInvocation;
 	@:optional var joints:Array<SceneArtifactJointTarget>;
 	@:optional var contactWork:SceneContactRegistration.SceneContactWork;
 	@:optional var signal:SceneArtifactMissionSignal;
@@ -427,6 +562,8 @@ typedef SceneArtifactMissionStep = {
 	@:optional var travelSpeed:Float;
 	/** Logical tool channel used when a robot has more than one handling tool. */
 	@:optional var tool:String;
+	/** Physical changer identity selected by a `changeTool` step. */
+	@:optional var targetToolId:String;
 	/** Observe a released part seated at its target; all lengths are metres. */
 	@:optional var placement:SceneArtifactPlacementCheck;
 	/** Contact load limits on the picked/carried part, or the part being verified. */
@@ -743,8 +880,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v35 requires consumers to enforce authored seating force regulation before release. */
-	public static inline var VERSION:Int = 35;
+	/** v42 adds guarded placement and measured seating force regulation to v41. */
+	public static inline var VERSION:Int = 42;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -756,7 +893,7 @@ class SceneArtifact {
 		var unitText = Bytes.ofString(unit);
 		var names:Array<{id:Bytes, name:Bytes, finish:Bytes, materialId:Bytes, materialSpec:Bytes,
 			density:Float, volume:Float, center:Array<Float>, inertia:Array<Float>, physicalMass:Float,
-			physicalMassDeclared:Bool, physicalInertia:Array<Float>, faces:Bytes}> = [];
+			physicalMassDeclared:Bool, physicalInertia:Array<Float>, faces:Bytes, threads:Bytes}> = [];
 		var assemblyDefinition = data.assemblyDefinition == null ? Bytes.alloc(0)
 			: Bytes.ofString(AssemblyDefinitionCodec.encode(data.assemblyDefinition));
 		var assemblyState = data.assemblyState == null ? Bytes.alloc(0)
@@ -771,7 +908,8 @@ class SceneArtifact {
 		var machining = data.machining == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.machining));
 		if (machining.length > 8000000) throw "Scene artifact machining job is too large";
 		var mobileBase = data.mobileBase == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.mobileBase));
-		var mission = data.mission == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.mission));
+		var mission = data.missions == null ? Bytes.alloc(0)
+			: Bytes.ofString("[" + [for (program in data.missions) encodeMission(program)].join(",") + "]");
 		if (mission.length > 1000000) throw "Scene artifact mission is too large";
 		var robotTools = data.robotTools == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.robotTools));
 		if (robotTools.length > 100000) throw "Scene artifact robot tools are too large";
@@ -813,8 +951,9 @@ class SceneArtifact {
 				: part.physicalInertiaKgM2.copy();
 			var faceDescriptors = part.faceDescriptors;
 			var faces = faceDescriptors == null ? Bytes.alloc(0) : Bytes.ofString(faceDescriptors);
+			var threads = part.threads == null || part.threads.length == 0 ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(part.threads));
 			names.push({id: id, name: name, finish: finish, materialId: materialId,
-				materialSpec: materialSpec, density: density, faces: faces,
+				materialSpec: materialSpec, density: density, faces: faces, threads: threads,
 				volume: volume,
 				center: part.centerOfMass == null ? meshProperties.centerOfMass : part.centerOfMass,
 				inertia: part.inertia == null ? meshProperties.inertia : part.inertia,
@@ -824,7 +963,7 @@ class SceneArtifact {
 			length += 249 + finish.length + materialId.length + materialSpec.length + id.length + name.length + part.vertices.length + part.normals.length
 				+ part.indices.length + (part.edgeSegments == null ? 0 : part.edgeSegments.length)
 				+ (part.edgeIds == null ? 0 : part.edgeIds.length)
-				+ part.faceRanges.length * 12 + 4 + faces.length;
+				+ part.faceRanges.length * 12 + 4 + faces.length + 4 + threads.length;
 			if (length > MAX_BYTES) throw "Scene artifact exceeds the 150 MB limit";
 		}
 		var result = Bytes.alloc(length), offset = 0;
@@ -881,6 +1020,8 @@ class SceneArtifact {
 			}
 			offset = putInt(result, offset, text.faces.length);
 			result.blit(offset, text.faces, 0, text.faces.length); offset += text.faces.length;
+			offset = putInt(result, offset, text.threads.length);
+			result.blit(offset, text.threads, 0, text.threads.length); offset += text.threads.length;
 		}
 		offset = putInt(result, offset, assemblyDefinition.length);
 		result.blit(offset, assemblyDefinition, 0, assemblyDefinition.length); offset += assemblyDefinition.length;
@@ -1079,7 +1220,7 @@ class SceneArtifact {
     }
     var digital = motion.digitalProgram;
     if (digital != null) {
-      if (motion.program != null || motion.virtualDevice == true || data.machining != null || data.mission != null)
+      if (motion.program != null || motion.virtualDevice == true || data.machining != null || data.missions != null)
         throw "Machine digital program needs exclusive execution ownership";
       if (!finite(digital.durationSec) || digital.durationSec <= 0 || digital.durationSec * 1e9 > 9007199254740991.0 ||
           digital.events == null || digital.events.length == 0 || digital.events.length > 10000)
@@ -1153,11 +1294,12 @@ class SceneArtifact {
 				AssemblyDefinitionCodec.validateState(assemblyDefinition, data.assemblyState);
 		}
 		if (data.project != null) validateProject(data.project, data);
-		if (data.machining != null && data.mission != null &&
-			(data.machining.controllerId == null || data.mission.controllerId == null ||
-			 data.machining.controllerId == data.mission.controllerId))
-			throw "Scene artifact CNC job and mission need distinct controller owners";
-		if (data.printing != null && (data.machining != null || data.mission != null))
+		var missions = data.missions;
+		if (data.machining != null && missions != null) for (program in missions)
+			if (data.machining.controllerId == null || program.controllerId == null ||
+				data.machining.controllerId == program.controllerId)
+				throw "Scene artifact CNC job and mission need distinct controller owners";
+		if (data.printing != null && (data.machining != null || missions != null))
 			throw "Scene artifact cannot combine a print job with machining or a mission";
 		if (data.printing != null) validatePrinting(data.printing, data);
 		if (data.machining != null) validateMachining(data.machining, ids, data.assemblyDefinition);
@@ -1166,7 +1308,20 @@ class SceneArtifact {
 		if (data.robotSensors != null) validateRobotSensors(data.robotSensors, data);
     if (data.machineMotion != null) validateMachineMotion(data.machineMotion, data);
 		if (data.controllers != null || data.signals != null) validateCell(data);
-		if (data.mission != null) validateMission(data.mission, data);
+		if (missions != null) {
+			if (missions.length == 0) throw "Scene artifact missions are empty";
+			// Without modelled controllers the scene is one robot with one implicit controller and one program.
+			if (data.controllers == null && (missions.length != 1 || missions[0].controllerId != null))
+				throw "Scene artifact without controllers holds one program for its one robot";
+			var owners = new Map<String, Bool>();
+			for (program in missions) {
+				var owner = program.controllerId;
+				if (data.controllers != null && (owner == null || owners.exists(owner)))
+					throw 'Scene artifact missions need one program per robot controller, not "$owner" again';
+				if (owner != null) owners.set(owner, true);
+				validateMission(program, data);
+			}
+		}
 	}
 
 	static function validateCell(data:SceneArtifactData):Void {
@@ -1264,8 +1419,8 @@ class SceneArtifact {
 		var printing = data.printing;
 		if (printing != null) for (axis in printing.axes) if (owners.get(axis) != owners.get(printing.extruder))
 			throw 'Scene artifact print axis "$axis" and the extruder belong to different controllers';
-		if (data.mission != null && (data.mission.controllerId == null ||
-			[for (c in controllers) if (c.id == data.mission.controllerId && c.kind == "robot") c].length != 1))
+		if (data.missions != null) for (program in data.missions) if (program.controllerId == null ||
+			[for (c in controllers) if (c.id == program.controllerId && c.kind == "robot") c].length != 1)
 			throw "Scene artifact mission needs its robot controller";
 	}
 
@@ -1298,15 +1453,57 @@ class SceneArtifact {
 		}];
 	}
 
+	/**
+	 * The robot controller that carries `tool`: the one driving a joint on the path from the tool (or, for a
+	 * changeable tool, its changer master) to the assembly root. Null without modelled controllers or when none does.
+	 */
+	public static function toolController(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String> {
+		var controllers = data.controllers, definition = data.assemblyDefinition;
+		if (controllers == null || definition == null || tool == null || tool.contact == null) return null;
+		var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
+		var start = tool.contact.occurrence;
+		if (data.missions != null) for (program in data.missions) {
+			// A changeable tool rides the changer master on the arm, not a joint of its own.
+			var changer = program.toolChanger;
+			if (changer != null) for (candidate in changer.tools)
+				if (candidate.occurrence == tool.contact.occurrence) start = changer.master.occurrence;
+		}
+		var current = start, visited = new Map<String, Bool>();
+		while (current != null && !visited.exists(current)) {
+			visited.set(current, true);
+			var incoming = [for (joint in flat.joints) if (joint.child == current) joint];
+			if (incoming.length == 0) return null;
+			for (controller in controllers)
+				if (controller.kind == "robot" && controller.joints.indexOf(incoming[0].id) >= 0) return controller.id;
+			current = incoming[0].parent;
+		}
+		return null;
+	}
+
+	/** Records each tool's carrying controller (`toolController`) in a scene with modelled controllers. */
+	public static function assignToolControllers(data:SceneArtifactData):Void {
+		if (data.controllers == null || data.robotTools == null) return;
+		for (tool in data.robotTools) {
+			var owner = toolController(data, tool);
+			if (owner == null) throw 'Robot tool "${tool.contact.occurrence}" is carried by no robot controller';
+			tool.controller = owner;
+		}
+	}
+
 	static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
 		function fail(detail:String):Void throw 'Scene artifact robot tool $detail';
 		var definition = data.assemblyDefinition;
 		if (definition == null) fail("needs the robot's assembly definition");
 		var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
 		var channels = new Map<String, Bool>();
-		var torches = 0;
+		var torches = new Map<String, Int>(), drivers = new Map<String, Int>();
+		function count(counts:Map<String, Int>, owner:String):Int {
+			var next = (counts.exists(owner) ? counts.get(owner) : 0) + 1;
+			counts.set(owner, next);
+			return next;
+		}
 		for (tool in tools) {
-	if (tool == null || (tool.kind != "suction" && tool.kind != "gripper" && tool.kind != "torch"))
+			if (tool == null || (tool.kind != "suction" && tool.kind != "gripper" && tool.kind != "torch" && tool.kind != "screwdriver"))
 				fail('kind "${tool == null ? null : tool.kind}" is unknown');
 			var contact = tool.contact;
 			var occurrence = contact == null ? [] : [for (item in flat.occurrences) if (item.id == contact.occurrence) item];
@@ -1326,7 +1523,65 @@ class SceneArtifact {
 			if (tool.channel == null || tool.channel.length == 0 || channels.exists(tool.channel))
 				fail("needs a channel of its own");
 			channels.set(tool.channel, true);
+			// The tool belongs to the robot controller whose arm carries it: a joint that controller drives lies on
+			// the tool's path to the assembly root.
+			if (data.controllers == null) {
+				if (tool.controller != null) fail('"${contact.occurrence}" names controller "${tool.controller}" in a scene without controllers');
+			} else {
+				var owners = [for (candidate in data.controllers) if (candidate.id == tool.controller) candidate];
+				if (owners.length != 1 || owners[0].kind != "robot")
+					fail('"${contact.occurrence}" names no robot controller "${tool.controller}"');
+				if (toolController(data, tool) != tool.controller)
+					fail('"${contact.occurrence}" is not carried by an arm of controller "${tool.controller}"');
+			}
 			if (tool.sensor != null && tool.sensor.length == 0) fail("has an empty sensor name");
+			if (tool.kind != "screwdriver" && tool.screwdriver != null) fail("has screwdriver data on another tool kind");
+			if (tool.kind == "screwdriver") {
+				function driverProblem(detail:String):Void fail('"${contact.occurrence}" $detail');
+				if (count(drivers, tool.controller == null ? "" : tool.controller) > 1 || tool.torch != null || tool.gripper != null || tool.sensor == null)
+					driverProblem("needs one screwdriver, a sensor and no other process description");
+				var driver = tool.screwdriver;
+				if (driver == null) { driverProblem("has no screwdriver description"); return; }
+				if (driver.bitMember == null || !memberIds.exists(driver.bitMember))
+					driverProblem('needs its exact screwdriver bit member, "${driver.bitMember}"');
+				var bitMounts = [for (joint in flat.joints) if (joint.type == "fixed" &&
+					((joint.parent == contact.occurrence && joint.child == driver.bitMember) ||
+					 (joint.child == contact.occurrence && joint.parent == driver.bitMember))) joint];
+				if (bitMounts.length != 1) driverProblem('needs its bit member "${driver.bitMember}" fixed directly to the spindle');
+				if (driver.bit == null || ["hex-socket", "hexalobular", "cross", "hex-head", "slot"].indexOf(driver.bit.kind) < 0 ||
+					driver.bit.size == null || driver.bit.size.length == 0) driverProblem("has an invalid bit drive");
+				if (driver.bit.kind != "hexalobular") {
+					var size = Std.parseFloat(driver.bit.size);
+					if (!finite(size) || Std.string(size) != driver.bit.size || (driver.bit.kind == "cross" ? size < 0 || size != Math.floor(size) : size <= 0))
+						driverProblem("has an invalid numeric bit size");
+				}
+				for (value in [driver.maxTorque, driver.maxSpeed, driver.strokeMm, driver.springRate])
+					if (!finite(value) || value <= 0) driverProblem("needs finite positive capacity, stroke and spring rate");
+				for (name in [driver.directionChannel, driver.programChannel, driver.vacuumChannel]) {
+					if (name == null || name.length == 0 || channels.exists(name)) driverProblem("needs distinct driver channels");
+					channels.set(name, true);
+				}
+				var feed = [for (joint in flat.joints) if (joint.id == driver.feedJoint && joint.type == "prismatic") joint];
+				var spindle = [for (joint in flat.joints) if (joint.id == driver.spindleJoint && joint.type == "continuous") joint];
+				if (feed.length != 1 || spindle.length != 1 || spindle[0].child != contact.occurrence || spindle[0].parent != feed[0].child)
+					driverProblem("needs its real feed and spindle joints on the contact chain");
+				var limits = feed[0].limits;
+				var millimetresPerUnit = LengthUnit.metresPerUnit(flat.lengthUnit == null ? "mm" : flat.lengthUnit) * 1000;
+				if (limits == null || limits.lower == null || limits.upper == null ||
+					Math.abs(((cast limits.upper:Float) - (cast limits.lower:Float)) * millimetresPerUnit - driver.strokeMm) > 1e-6)
+					driverProblem("feed limits disagree with its stated stroke");
+				var rotation = spindle[0].limits;
+				if (rotation == null || rotation.velocity == null || rotation.effort == null ||
+					Math.abs((cast rotation.velocity:Float) - driver.maxSpeed) > 1e-6 ||
+					Math.abs((cast rotation.effort:Float) - driver.maxTorque) > 1e-6)
+					driverProblem("spindle limits disagree with its stated capacity");
+				if (limits.effort == null || Math.abs((cast limits.effort:Float) - driver.springRate * driver.strokeMm) > 1e-6)
+					driverProblem("feed effort disagrees with its spring at full stroke");
+				var encoders = flat.encoders == null ? [] : flat.encoders;
+				if ([for (encoder in encoders) if (encoder.id == driver.strokeEncoder && encoder.joint == driver.feedJoint) encoder].length != 1)
+					driverProblem("needs its feed stroke encoder");
+				continue;
+			}
 			if (tool.kind == "suction") {
 				if (tool.torch != null) fail("is a suction tool with a torch description");
 				continue;
@@ -1370,7 +1625,7 @@ class SceneArtifact {
 				return;
 			}
 			if (tool.sensor == null) fail("is a torch with no weld sensor");
-			if (++torches > 1) fail("is a second torch: the robot welds with one");
+			if (count(torches, tool.controller == null ? "" : tool.controller) > 1) fail("is a second torch: the robot welds with one");
 			for (name in [welder.wireSpeedChannel, welder.voltageChannel]) {
 				if (name == null || name.length == 0 || channels.exists(name)) fail("needs wire speed and voltage channels of its own");
 				channels.set(name, true);
@@ -1405,7 +1660,8 @@ class SceneArtifact {
 		var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
 		var ids = new Map<String, Bool>();
 		for (sensor in sensors) {
-			if (sensor == null || sensor.kind != "lidar") fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
+			if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "tool_contact" && sensor.kind != "force_torque"))
+				fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
 			if (sensor.id == null || sensor.id.length == 0 || ids.exists(sensor.id)) fail("needs an id of its own");
 			ids.set(sensor.id, true);
 			var mount = sensor.mount;
@@ -1415,9 +1671,13 @@ class SceneArtifact {
 			for (component in flat.definitions) if (component.id == occurrence[0].definition)
 				for (connector in component.connectors) if (connector.name == mount.connector) found = true;
 			if (!found) fail('"${sensor.id}" has no mount connector "${mount.connector}" on "${mount.occurrence}"');
-			if (sensor.rayCount < 2 || sensor.rayCount > 360) fail('"${sensor.id}" needs 2 to 360 rays');
-			if (!finite(sensor.maxRange) || sensor.maxRange <= 0 || !finite(sensor.updateRate) || sensor.updateRate <= 0)
-				fail('"${sensor.id}" needs a positive range and rate');
+			if (sensor.kind == "lidar") {
+				var rays = sensor.rayCount, range = sensor.maxRange, rate = sensor.updateRate;
+				if (rays == null || rays < 2 || rays > 360) fail('"${sensor.id}" needs 2 to 360 rays');
+				if (range == null || !finite(range) || range <= 0 || rate == null || !finite(rate) || rate <= 0)
+					fail('"${sensor.id}" needs a positive range and rate');
+			} else if (sensor.rayCount != null || sensor.maxRange != null || sensor.updateRate != null)
+				fail('"${sensor.id}" contact or force/torque source cannot carry LiDAR scan settings');
 		}
 	}
 
@@ -1432,15 +1692,22 @@ class SceneArtifact {
 			var item:Dynamic = Reflect.field(value, name);
 			return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
 		}
+		function optionalNumber(value:Dynamic, name:String):Null<Float> {
+			var item:Dynamic = Reflect.field(value, name);
+			if (item == null) return null;
+			return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+		}
 		if (!Std.isOfType(decoded, Array)) fail();
 		return [for (raw in (cast decoded:Array<Dynamic>)) {
 			var mount:Dynamic = Reflect.field(raw, "mount");
 			if (mount == null) fail();
-			var rays = number(raw, "rayCount");
-			if (rays != Math.floor(rays)) fail();
+			var rays = optionalNumber(raw, "rayCount"), range = optionalNumber(raw, "maxRange"), rate = optionalNumber(raw, "updateRate");
+			if (rays != null && rays != Math.floor(rays)) fail();
 			var sensor:SceneArtifactRobotSensor = {kind: text(raw, "kind"), id: text(raw, "id"),
-				mount: {occurrence: text(mount, "occurrence"), connector: text(mount, "connector")},
-				rayCount: Std.int(rays), maxRange: number(raw, "maxRange"), updateRate: number(raw, "updateRate")};
+				mount: {occurrence: text(mount, "occurrence"), connector: text(mount, "connector")}};
+			if (rays != null) sensor.rayCount = Std.int(rays);
+			if (range != null) sensor.maxRange = range;
+			if (rate != null) sensor.updateRate = rate;
 			sensor;
 		}];
 	}
@@ -1570,6 +1837,7 @@ class SceneArtifact {
 				contact: {occurrence: text(contact, "occurrence"), connector: text(contact, "connector")},
 				channel: text(raw, "channel")};
 			if (Reflect.field(raw, "sensor") != null) tool.sensor = text(raw, "sensor");
+			if (Reflect.field(raw, "controller") != null) tool.controller = text(raw, "controller");
 			var gripper:Dynamic = Reflect.field(raw, "gripper");
 			if (gripper != null) {
 				function number(name:String):Float {
@@ -1581,6 +1849,21 @@ class SceneArtifact {
 					nominalPartWidthMm: number("nominalPartWidthMm"),
 					maximumPartWidthMm: number("maximumPartWidthMm"), fingerLengthMm: number("fingerLengthMm"),
 					fingerPadFrictionCoefficient: number("fingerPadFrictionCoefficient")};
+			}
+			var driver:Dynamic = Reflect.field(raw, "screwdriver");
+			if (driver != null) {
+				function number(name:String):Float {
+					var item:Dynamic = Reflect.field(driver, name);
+					return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+				}
+				var bit:Dynamic = Reflect.field(driver, "bit");
+				if (bit == null) fail();
+				tool.screwdriver = {bit: {kind: text(bit, "kind"), size: text(bit, "size")},
+					bitMember: text(driver, "bitMember"),
+					directionChannel: text(driver, "directionChannel"), programChannel: text(driver, "programChannel"),
+					vacuumChannel: text(driver, "vacuumChannel"), feedJoint: text(driver, "feedJoint"),
+					spindleJoint: text(driver, "spindleJoint"), strokeEncoder: text(driver, "strokeEncoder"),
+					maxTorque: number("maxTorque"), maxSpeed: number("maxSpeed"), strokeMm: number("strokeMm"), springRate: number("springRate")};
 			}
 			var welder:Dynamic = Reflect.field(raw, "torch");
 			if (welder != null) {
@@ -1603,11 +1886,113 @@ class SceneArtifact {
 	static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool
 		return pose != null && finite(pose.x) && finite(pose.y) && finite(pose.yaw);
 
+	/** Mission envelopes retain their ordinary fields; wire invocations use their explicit IDs. */
+	static function encodeMission(mission:SceneArtifactMission):String {
+		var envelope:Dynamic = {};
+		for (name in Reflect.fields(mission)) if (name != "steps" && name != "screwFeeders" && name != "blowFeeds") Reflect.setField(envelope,name,Reflect.field(mission,name));
+		if (mission.blowFeeds != null) Reflect.setField(envelope,"blowFeeds",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.blowFeeds))));
+		if (mission.screwFeeders != null) Reflect.setField(envelope,"screwFeeders",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.screwFeeders))));
+		var steps:Array<Dynamic> = [];
+		for (step in mission.steps) {
+			var encoded:Dynamic = {};
+			for (name in Reflect.fields(step)) if (name != "screw") Reflect.setField(encoded,name,Reflect.field(step,name));
+			var invocation = step.screw;
+			if (invocation != null) Reflect.setField(encoded,"screw",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(invocation))));
+			else if (Reflect.hasField(step,"screw")) Reflect.setField(encoded,"screw",null);
+			steps.push(encoded);
+		}
+		Reflect.setField(envelope,"steps",steps);
+		return haxe.Json.stringify(envelope);
+	}
+
+static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>, hasScrews:Bool,
+			maximumApproachMeters:Float, data:SceneArtifactData, fail:String -> Void):Void {
+		if (search == null) return;
+		if (!hasScrews) fail("has a screw entry-search profile but no screw steps");
+		if (search.sensor == null || search.sensor.length == 0) fail("entry search needs a force/torque sensor ID");
+		var drivers = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.kind == "screwdriver") tool];
+		if (drivers.length != 1) fail("entry search needs exactly one screwdriver tool");
+		var sensor = data.robotSensors == null ? [] : [for (item in data.robotSensors)
+			if (item.id == search.sensor && item.kind == "force_torque") item];
+		if (sensor.length != 1) fail('entry search sensor "${search.sensor}" must name one force/torque sensor');
+		if (drivers.length == 1 && sensor.length == 1 &&
+			sensor[0].mount.occurrence != drivers[0].contact.occurrence)
+			fail("entry search force/torque sensor must be mounted on the screwdriver tool occurrence");
+		for (value in [search.maximumAgeSeconds, search.contactForceN, search.contactThresholdN,
+			search.maximumLinearSpeed, search.maximumAngularSpeed, search.maximumStepSeconds, search.approachSpeed,
+			search.maximumForceN, search.maximumTorqueNm, search.maximumTravelMeters, search.maximumTravelRadians,
+			search.maximumRunSeconds, search.regionHalfUMeters, search.regionHalfVMeters, search.spiralRadiusMeters,
+			search.spiralPitchMeters, search.spiralSpeed, search.spiralTrackingGainPerSecond,
+			search.spiralTrackingToleranceMeters, search.entryAdvanceMeters, search.stallSeconds])
+			if (!finite(value) || value <= 0) fail("entry search needs finite positive commissioned limits and thresholds");
+		if (search.maximumAgeSeconds > 3600 || search.maximumRunSeconds > 3600)
+			fail("entry-search freshness and run bounds cannot exceed one hour");
+		if (search.confirmationSamples < 1 || search.confirmationSamples > 1000)
+			fail("entry search needs between one and 1000 confirming samples");
+		if (search.virtualMass == null || search.virtualMass.length != 6 || search.damping == null ||
+			search.damping.length != 6)
+			fail("entry search needs six virtual masses and dampings in its search axes");
+		else for (axis in 0...6) {
+			var mass = search.virtualMass[axis], damping = search.damping[axis];
+			if (!finite(mass) || mass <= 0 || !finite(damping) || damping <= 0)
+				fail('entry-search axis $axis needs positive finite virtual mass and damping');
+			else if (search.maximumStepSeconds * damping / mass > 1.0)
+				fail('entry-search timestep is unstable on axis $axis');
+		}
+		if (!(search.contactThresholdN < search.contactForceN && search.contactForceN < search.maximumForceN))
+			fail("entry search needs its contact threshold below its contact force, and that below the force bound");
+		if (search.approachSpeed > search.maximumLinearSpeed || search.spiralSpeed > search.maximumLinearSpeed)
+			fail("entry-search approach and spiral speeds must fit the linear speed bound");
+		if (search.spiralPitchMeters > search.spiralRadiusMeters ||
+			search.spiralRadiusMeters + search.spiralTrackingToleranceMeters >
+				Math.min(search.regionHalfUMeters, search.regionHalfVMeters))
+			fail("entry-search spiral must fit inside the registered region with a pitch below its radius");
+		if (search.maximumTravelMeters < ScrewEntrySearchBounds.requiredTravelMeters(maximumApproachMeters,
+				search.entryAdvanceMeters, search.regionHalfUMeters, search.regionHalfVMeters,
+				search.maximumLinearSpeed * search.maximumStepSeconds) ||
+			search.maximumRunSeconds < ScrewEntrySearchBounds.minimumRunSeconds(maximumApproachMeters,
+				search.entryAdvanceMeters, search.approachSpeed, search.spiralRadiusMeters,
+				search.spiralPitchMeters, search.spiralSpeed) ||
+			search.maximumAngularSpeed * search.maximumRunSeconds > search.maximumTravelRadians + 1e-12)
+			fail("entry-search travel, rotation and run bounds cannot cover the CAD approach and one full spiral");
+	}
+
+	static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
+			hasScrews:Bool, fail:String -> Void):Void {
+		if (engagement == null) return;
+		if (engagement.mode == SceneArtifactScrewEngagementMode.ProcessModel) {
+			if (engagement.maximumAxialForceN != null || engagement.threadStiffnessNPerM != null)
+				fail("process-model screw engagement cannot declare a physical axial-force cap or thread stiffness");
+			return;
+		}
+		if (engagement.mode != SceneArtifactScrewEngagementMode.PhysicalThread) {
+			fail("screw engagement needs a supported simulation mode");
+			return;
+		}
+		if (!hasScrews) fail("physical screw engagement needs screw steps");
+		var force = engagement.maximumAxialForceN;
+		if (force == null) {
+			fail("physical screw engagement needs an explicit positive axial-force cap");
+			return;
+		}
+		var forceN:Float = cast force;
+		if (!finite(forceN) || forceN <= 0)
+			fail("physical screw engagement needs an explicit positive axial-force cap");
+		var stiffness = engagement.threadStiffnessNPerM;
+		if (stiffness == null || !finite(cast stiffness) || (cast stiffness : Float) <= 0)
+			fail("physical screw engagement needs an explicit positive thread stiffness");
+	}
+
 	static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
+		materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,mission,data);
+		materia.project.SceneBlowFeed.SceneBlowFeeds.validate(mission.blowFeeds,mission,data);
 		function fail(detail:String):Void throw 'Scene artifact mission $detail';
+		// A program works only with its own controller's tools.
+		var ownedTools = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.controller == mission.controllerId) tool];
 		validatePowerUpOffsets(mission.powerUpOffsets, data.assemblyDefinition);
 		validatePowerUpSideOffsets(mission.powerUpSideOffsets, data.assemblyDefinition);
 		if (mission.steps == null || mission.steps.length == 0) fail("has no steps");
+		SceneScrewInvocation.validate(mission.steps);
 		var definition = data.assemblyDefinition;
 		var flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
 		var missionController:Null<SceneArtifactCellController> = null;
@@ -1628,6 +2013,13 @@ class SceneArtifact {
 			// another controller. Both are inputs owned by this controller.
 			return (missionController != null && missionController.sensors.indexOf(name) >= 0) || hasSignal(name, false);
 		}
+		function hasDigitalInput(name:String):Bool {
+			if (missionController != null && missionController.sensors.indexOf(name) >= 0 && flat != null && flat.sensors != null)
+				for (sensor in flat.sensors) if (sensor.id == name &&
+					(sensor.kind == "presence" || sensor.kind == "joint_switch" ||
+					 sensor.kind == "at_speed" || sensor.kind == "brake_released")) return true;
+			return hasSignal(name, false);
+		}
 		/** Whether `place` names an existing connector of an existing occurrence. */
 		function exists(place:Null<SceneArtifactPlace>):Bool {
 			if (place == null || flat == null) return false;
@@ -1637,8 +2029,89 @@ class SceneArtifact {
 				for (connector in component.connectors) if (connector.name == place.connector) return true;
 			return false;
 		}
-		var handles = false, welds = false;
-		var handlingTools:Array<SceneArtifactRobotTool> = data.robotTools == null ? [] : [for (tool in data.robotTools)
+		var changer = mission.toolChanger;
+		var changerHasHandlingTool = false, changerHasScrewdriverTool = false;
+		if (changer != null) {
+			if (!exists(changer.master)) fail("tool changer names no CAD master connector");
+			if (changer.lockOutput == null || changer.lockOutput.length == 0 || !hasSignal(changer.lockOutput, true))
+				fail("tool changer lock output is not wired from the robot mission controller");
+			if (changer.lockedInput == null || changer.lockedInput.length == 0 || !hasDigitalInput(changer.lockedInput))
+				fail("tool changer lock feedback is not an input of the robot mission controller");
+			if (!finite(changer.maximumObservationAgeSeconds) || changer.maximumObservationAgeSeconds <= 0 ||
+				changer.maximumObservationAgeSeconds > 3600)
+				fail("tool changer feedback age must be finite and between zero and one hour");
+			if (changer.identityInputs == null || changer.identityInputs.length < 1 || changer.identityInputs.length > 16)
+				fail("tool changer needs between one and 16 identity inputs");
+			var inputNames = new Map<String, Bool>();
+			if (changer.lockedInput != null) inputNames.set(changer.lockedInput, true);
+			if (changer.identityInputs != null) for (input in changer.identityInputs) {
+				if (input == null || input.length == 0 || inputNames.exists(input) || !hasDigitalInput(input))
+					fail('tool changer identity input "$input" is empty, repeated or not wired to the robot mission controller');
+				else inputNames.set(input, true);
+			}
+			if (changer.tools == null || changer.tools.length < 2 || changer.tools.length > 16)
+				fail("tool changer needs between two and 16 physical tools");
+			var maxCode = changer.identityInputs == null || changer.identityInputs.length < 1 || changer.identityInputs.length > 16 ?
+				0x7fffffff : (1 << changer.identityInputs.length) - 1;
+			var toolIds = new Map<String, Bool>(), toolChannels = new Map<String, Bool>();
+			var identityCodes = new Map<Int, Bool>(), docks = new Map<String, Bool>();
+			if (changer.tools != null) for (tool in changer.tools) {
+				if (tool == null || tool.id == null || tool.id.length == 0 || toolIds.exists(tool.id)) {
+					fail("tool changer has an empty or repeated physical tool identity");
+					continue;
+				}
+				toolIds.set(tool.id, true);
+				if (tool.channel == null || tool.channel.length == 0 || toolChannels.exists(tool.channel))
+					fail('tool changer tool "${tool.id}" needs a unique robot tool channel');
+				else toolChannels.set(tool.channel, true);
+				if (tool.identityCode <= 0 || tool.identityCode > maxCode || identityCodes.exists(tool.identityCode))
+					fail('tool changer tool "${tool.id}" needs a unique nonzero identity code within its input width');
+				else identityCodes.set(tool.identityCode, true);
+				if (tool.occurrence == null || tool.occurrence.length == 0 || tool.connector == null ||
+					tool.connector.length == 0 || !exists({occurrence: tool.occurrence, connector: tool.connector}))
+					fail('tool changer tool "${tool.id}" needs a CAD body occurrence and connector');
+				if (!exists(tool.dock)) fail('tool changer tool "${tool.id}" names no CAD dock connector');
+				else {
+					var dockKey = tool.dock.occurrence + "/" + tool.dock.connector;
+					if (docks.exists(dockKey)) fail('tool changer tools share dock connector "$dockKey"');
+					docks.set(dockKey, true);
+				}
+				var matching = ownedTools == null ? [] : [for (candidate in ownedTools)
+					if (candidate.channel == tool.channel) candidate];
+				if (matching.length != 1) fail('tool changer tool "${tool.id}" names no unique robot tool channel "${tool.channel}"');
+				else {
+					var robotTool = matching[0];
+					if (robotTool.kind != "gripper" && robotTool.kind != "suction" && robotTool.kind != "screwdriver")
+						fail('tool changer tool "${tool.id}" has unsupported robot tool kind "${robotTool.kind}"');
+					if (robotTool.kind == "gripper" || robotTool.kind == "suction") changerHasHandlingTool = true;
+					if (robotTool.kind == "screwdriver") changerHasScrewdriverTool = true;
+					if (robotTool.contact == null)
+						fail('tool changer tool "${tool.id}" has no robot working contact');
+					else if (tool.occurrence != null && robotTool.contact.occurrence != tool.occurrence &&
+						!StringTools.startsWith(robotTool.contact.occurrence, tool.occurrence + "/"))
+						fail('tool changer tool "${tool.id}" CAD occurrence does not contain its declared working contact');
+				}
+			}
+			if (changer.initialToolId == null || !toolIds.exists(changer.initialToolId))
+				fail("tool changer initial identity does not name one of its physical tools");
+		}
+		function changerToolById(id:Null<String>):Null<SceneArtifactToolChangerTool> {
+			if (changer == null || id == null || changer.tools == null) return null;
+			for (tool in changer.tools) if (tool != null && tool.id == id) return tool;
+			return null;
+		}
+		function changerRobotTool(id:Null<String>):Null<SceneArtifactRobotTool> {
+			var configured = changerToolById(id);
+			if (configured == null || ownedTools == null) return null;
+			for (tool in ownedTools) if (tool.channel == configured.channel) return tool;
+			return null;
+		}
+		var handles = false, welds = false, screws = false, registrations = false, screwdriverRegistrations = false;
+		var activeToolId:Null<String> = changer == null ? null : changer.initialToolId;
+		var hasToolChanges = false;
+		var registrationOccurrence:Null<String> = null, registrationConnector:Null<String> = null,
+			registrationToolKind:Null<String> = null;
+		var handlingTools:Array<SceneArtifactRobotTool> = ownedTools == null ? [] : [for (tool in ownedTools)
 			if (tool.kind == "gripper" || tool.kind == "suction") tool];
 		for (index in 0...mission.steps.length) {
 			var step = mission.steps[index];
@@ -1689,8 +2162,8 @@ class SceneArtifact {
 			}
 			if (step.configuration != null) {
 				var pin:SceneArtifactArmConfiguration = step.configuration;
-				if (step.kind != "pick" && step.kind != "place" && step.kind != "weld" &&
-					step.kind != "moveJoints" && step.kind != "moveVia")
+				if (step.kind != "pick" && step.kind != "place" && step.kind != "weld" && step.kind != "screw" &&
+					step.kind != "moveJoints" && step.kind != "moveVia" && step.kind != "changeTool")
 					fail('step $index cannot carry an arm configuration pin');
 				if ((pin.shoulder != "front" && pin.shoulder != "back") ||
 					(pin.elbow != "up" && pin.elbow != "down") || (pin.wrist != "no-flip" && pin.wrist != "flip"))
@@ -1713,6 +2186,8 @@ class SceneArtifact {
 				fail('step $index needs a finite handling approach between 0 and 1 metre');
 			if (step.tool != null && step.kind != "pick" && step.kind != "place")
 				fail('step $index can select a tool only for pick or place');
+			if (step.targetToolId != null && step.kind != "changeTool")
+				fail('step $index can select a physical tool identity only with changeTool');
 			if (step.toolYaw != null && step.kind != "pick" && step.kind != "place")
 				fail('step $index can set a tool yaw only for pick or place');
 			switch step.kind {
@@ -1737,10 +2212,17 @@ class SceneArtifact {
 					if (step.toolYaw != null && !finite(step.toolYaw)) fail('step $index needs a finite tool yaw');
 					if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
 					if (handlingTools.length == 0) fail('step $index needs a handling tool');
-					if (handlingTools.length > 1 && step.tool == null)
+					if (handlingTools.length > 1 && step.tool == null && changer == null)
 						fail('step $index must select a tool because this robot has multiple handling tools');
 					if (step.tool != null && [for (tool in handlingTools) if (tool.channel == step.tool) tool].length != 1)
 						fail('step $index names no unique handling tool channel "${step.tool}"');
+					if (changer != null) {
+						var selected = changerRobotTool(activeToolId);
+						if (selected == null || (selected.kind != "gripper" && selected.kind != "suction"))
+							fail('step $index needs an active changer tool that can handle parts');
+						else if (step.tool != null && step.tool != selected.channel)
+							fail('step $index selects handling channel "${step.tool}" while physical tool "${activeToolId}" exposes "${selected.channel}"');
+					}
 				case "moveJoints":
 					if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
 					if (step.joints == null || step.joints.length == 0 || step.joints.length > 64)
@@ -1837,29 +2319,76 @@ class SceneArtifact {
 							}
 						}
 					}
+				case "screw":
+					screws = true;
+					if (changer != null) {
+						var selected = changerRobotTool(activeToolId);
+						if (selected == null || selected.kind != "screwdriver")
+							fail('step $index needs the active changer tool to be a screwdriver');
+					}
+					var screw = SceneScrewInvocation.job(step.screw,mission.steps);
+					if (screw == null || flat == null) fail('step $index needs a screw definition and assembly');
+					else SceneScrewDefinition.validateScene(screw,flat,data);
+
+				case "changeTool":
+					hasToolChanges = true;
+					requiresRobotController(index);
+					if (step.timeoutSeconds == null)
+						fail('step $index needs a finite timeout for physical tool exchange');
+					if (changer == null) fail('step $index changes a tool, but the mission has no commissioned changer');
+					if (step.targetToolId == null || step.targetToolId.length == 0)
+						fail('step $index needs a physical target tool identity');
+					else if (changerToolById(step.targetToolId) == null)
+						fail('step $index names unknown changer tool "${step.targetToolId}"');
+					else if (step.targetToolId == activeToolId)
+						fail('step $index already has physical tool "${step.targetToolId}" selected');
+					else activeToolId = step.targetToolId;
+
 				case "weld":
 					welds = true;
 					validateWeld(step.weld, index, flat, fail);
 				case "findWork":
-					welds = true;
+					registrations = true;
 					if (!exists(step.at)) fail('step $index names no contact connector');
-					var contactTool = data.robotTools == null ? [] : [for (tool in data.robotTools)
-						if (tool.kind == "torch" && step.at != null && tool.contact.occurrence == step.at.occurrence && tool.contact.connector == step.at.connector) tool];
-					if (contactTool.length != 1) fail('step $index needs the torch contact connector');
+					var contactTools = ownedTools == null ? [] : [for (tool in ownedTools)
+						if ((tool.kind == "torch" || tool.kind == "screwdriver") && step.at != null &&
+							tool.contact.occurrence == step.at.occurrence && tool.contact.connector == step.at.connector) tool];
+					if (contactTools.length != 1) fail('step $index needs one torch or screwdriver contact connector');
+					else {
+						var selected = contactTools[0];
+						if (registrationOccurrence != null && (registrationOccurrence != selected.contact.occurrence ||
+							registrationConnector != selected.contact.connector || registrationToolKind != selected.kind))
+							fail("all contact-registration steps must use the same mounted probe tool");
+						registrationOccurrence = selected.contact.occurrence;
+						registrationConnector = selected.contact.connector;
+						registrationToolKind = selected.kind;
+						if (changer != null) {
+							var selectedChangerTool = changerRobotTool(activeToolId);
+							if (selectedChangerTool == null || selectedChangerTool.channel != selected.channel)
+								fail('step $index probes with a tool that is not the measured active changer identity');
+						}
+						if (selected.kind == "screwdriver") {
+							screwdriverRegistrations = true;
+							var sensor = data.robotSensors == null || step.at == null ? [] : [for (item in data.robotSensors)
+								if (item.kind == "tool_contact" && item.mount.occurrence == step.at.occurrence &&
+									item.mount.connector == step.at.connector) item];
+							if (sensor.length != 1) fail('step $index needs one digital tool-contact sensor mounted at the screwdriver TCP');
+						}
+					}
 					SceneContactRegistration.validate(cast step.contactWork, flat == null ? [] : [for (item in flat.occurrences) item.id]);
 				case "stow":
 					welds = true;
 				default: fail('step $index has unknown kind "${step.kind}"');
 			}
 		}
-		var suctions = data.robotTools == null ? 0 : [for (tool in data.robotTools) if (tool.kind == "suction") tool].length;
-		var grippers = data.robotTools == null ? 0 : [for (tool in data.robotTools) if (tool.kind == "gripper") tool].length;
+		var suctions = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "suction") tool].length;
+		var grippers = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "gripper") tool].length;
 		if (handles && suctions + grippers == 0) fail("picks and places, but the robot has no suction or gripper tool");
-		if (handles && suctions > 0 && grippers > 0)
+		if (handles && suctions > 0 && grippers > 0 && changer == null)
 			fail("picks and places with both suction and gripper tools; the robot must use one handling tool type");
-		var torches = data.robotTools == null ? 0 : [for (tool in data.robotTools) if (tool.kind == "torch") tool].length;
+		var torches = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "torch") tool].length;
 		if (welds && torches != 1) fail('welds, but the robot has $torches torches, not one');
-		var tools = data.robotTools;
+		var tools = ownedTools;
 		if (welds && torches == 1 && tools != null) {
 			var feeder = [for (tool in tools) if (tool.kind == "torch") tool][0].torch;
 			if (feeder != null) for (index in 0...mission.steps.length) {
@@ -1869,7 +2398,38 @@ class SceneArtifact {
 						fail('step $index pass "${pass.name}" needs ${pass.process.wireSpeed} m/min of wire, past the feeder\'s top speed of ${feeder.maxWireSpeedMPerMin} m/min');
 			}
 		}
-		if (welds && handles) fail("picks and places and welds: the robot's arm carries one tool, a suction cup or a torch");
+		var maximumApproachMeters = 0.0;
+		for (step in mission.steps) if (step.kind == "screw") {
+			var job = SceneScrewInvocation.job(step.screw, mission.steps);
+			if (job != null) maximumApproachMeters = Math.max(maximumApproachMeters, job.approach);
+		}
+		var drivers = ownedTools == null ? [] : [for (tool in ownedTools) if (tool.kind == "screwdriver") tool];
+		if (screws && (drivers.length != 1 || (handles && changer == null) || welds))
+			fail("screwdriving needs one screwdriver and a commissioned changer to share a handling mission");
+		if (handles && screws && changer != null && !hasToolChanges)
+			fail("a mission that alternates handling and screwdriving needs an explicit changeTool step");
+		if (handles && screws && changer != null && (!changerHasHandlingTool || !changerHasScrewdriverTool))
+			fail("combined handling and screwdriving changer must declare both tool capabilities");
+		validateScrewEntrySearch(mission.screwEntrySearch, screws, maximumApproachMeters, data, fail);
+		validateScrewEngagement(mission.screwEngagement, screws, fail);
+		if ((screws || screwdriverRegistrations) && torches > 0)
+			fail("screwdriving registration and torch work need an automatic tool change before they can share a mission");
+		if (screws && registrations && registrationToolKind != "screwdriver")
+			fail("a named screw mission needs screwdriver touch registration at its selected tool TCP");
+		if (screws && drivers.length == 1) {
+			var capacity = drivers[0].screwdriver;
+			if (capacity == null) fail("screwdriver capacity is missing");
+			else for (step in mission.steps) {
+				var screw = SceneScrewInvocation.job(step.screw,mission.steps);
+				if (screw != null && (screw.program.finalTorqueLimit > capacity.maxTorque ||
+					screw.program.runDownSpeed > capacity.maxSpeed || screw.program.finalSpeed > capacity.maxSpeed ||
+					screw.program.maximumStroke > capacity.strokeMm))
+					fail('fastening "${screw.fastening}" program exceeds the screwdriver capacity');
+			}
+		}
+
+		if (handles && (welds || registrations)) fail("picks and places and probes or welds: the robot's arm carries one tool at a time");
+		if (welds && screwdriverRegistrations) fail("a mission cannot weld and probe with a screwdriver before automatic tool change is commissioned");
 	}
 
 	static function validateWeld(weld:Null<SceneArtifactWeld>, index:Int, flat:Null<AssemblyDefinition>, fail:String -> Void):Void {
@@ -2095,6 +2655,90 @@ class SceneArtifact {
 		}
 	}
 
+	static function decodeScrewEntrySearch(raw:Dynamic):SceneArtifactScrewEntrySearch {
+		function fail():Dynamic throw "Scene artifact screw entry-search profile is invalid";
+		function number(name:String):Float {
+			var value:Dynamic = Reflect.field(raw, name);
+			return Std.isOfType(value, Int) || Std.isOfType(value, Float) ? (value:Float) : fail();
+		}
+		function vector(name:String):Array<Float> {
+			var value:Dynamic = Reflect.field(raw, name);
+			if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != 6) fail();
+			return [for (component in (cast value:Array<Dynamic>))
+				Std.isOfType(component, Int) || Std.isOfType(component, Float) ? (component:Float) : fail()];
+		}
+		var sensor:Dynamic = Reflect.field(raw, "sensor");
+		var samples:Dynamic = Reflect.field(raw, "confirmationSamples");
+		if (!Std.isOfType(sensor, String) || !Std.isOfType(samples, Int)) fail();
+		return {sensor: sensor, maximumAgeSeconds: number("maximumAgeSeconds"), contactForceN: number("contactForceN"),
+			contactThresholdN: number("contactThresholdN"), confirmationSamples: samples,
+			virtualMass: vector("virtualMass"), damping: vector("damping"),
+			maximumLinearSpeed: number("maximumLinearSpeed"), maximumAngularSpeed: number("maximumAngularSpeed"),
+			maximumStepSeconds: number("maximumStepSeconds"), approachSpeed: number("approachSpeed"),
+			maximumForceN: number("maximumForceN"), maximumTorqueNm: number("maximumTorqueNm"),
+			maximumTravelMeters: number("maximumTravelMeters"), maximumTravelRadians: number("maximumTravelRadians"),
+			maximumRunSeconds: number("maximumRunSeconds"), regionHalfUMeters: number("regionHalfUMeters"),
+			regionHalfVMeters: number("regionHalfVMeters"), spiralRadiusMeters: number("spiralRadiusMeters"),
+			spiralPitchMeters: number("spiralPitchMeters"), spiralSpeed: number("spiralSpeed"),
+			spiralTrackingGainPerSecond: number("spiralTrackingGainPerSecond"),
+			spiralTrackingToleranceMeters: number("spiralTrackingToleranceMeters"),
+			entryAdvanceMeters: number("entryAdvanceMeters"), stallSeconds: number("stallSeconds")};
+	}
+
+	static function decodeScrewEngagement(raw:Dynamic):SceneArtifactScrewEngagement {
+		function fail():Dynamic throw "Scene artifact screw engagement is invalid";
+		var mode:Dynamic = Reflect.field(raw, "mode");
+		if (!Std.isOfType(mode, String)) fail();
+		var result:SceneArtifactScrewEngagement = {mode: mode};
+		var maximumAxialForce:Dynamic = Reflect.field(raw, "maximumAxialForceN");
+		if (maximumAxialForce != null) {
+			if (!Std.isOfType(maximumAxialForce, Int) && !Std.isOfType(maximumAxialForce, Float)) fail();
+			result.maximumAxialForceN = maximumAxialForce;
+		}
+		var stiffness:Dynamic = Reflect.field(raw, "threadStiffnessNPerM");
+		if (stiffness != null) {
+			if (!Std.isOfType(stiffness, Int) && !Std.isOfType(stiffness, Float)) fail();
+			result.threadStiffnessNPerM = stiffness;
+		}
+		return result;
+	}
+
+	static function decodeToolChanger(raw:Dynamic):SceneArtifactToolChanger {
+		function fail():Dynamic throw "Scene artifact tool changer is invalid";
+		function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
+		function place(value:Dynamic):SceneArtifactPlace {
+			if (value == null) fail();
+			return {occurrence: name(Reflect.field(value, "occurrence")),
+				connector: name(Reflect.field(value, "connector"))};
+		}
+		var identity:Dynamic = Reflect.field(raw, "identityInputs");
+		var tools:Dynamic = Reflect.field(raw, "tools");
+		if (!Std.isOfType(identity, Array) || !Std.isOfType(tools, Array)) fail();
+		var initial:Dynamic = Reflect.field(raw, "initialToolId");
+		var output:Dynamic = Reflect.field(raw, "lockOutput");
+		var locked:Dynamic = Reflect.field(raw, "lockedInput");
+		var age:Dynamic = Reflect.field(raw, "maximumObservationAgeSeconds");
+		if (!Std.isOfType(initial, String) || !Std.isOfType(output, String) || !Std.isOfType(locked, String) ||
+			(!Std.isOfType(age, Float) && !Std.isOfType(age, Int))) fail();
+		var initialId:String = cast initial, outputName:String = cast output, lockedName:String = cast locked;
+		var maximumAge:Float = cast age;
+		return {master: place(Reflect.field(raw, "master")), lockOutput: outputName, lockedInput: lockedName,
+			identityInputs: [for (input in (cast identity:Array<Dynamic>)) name(input)],
+			initialToolId: initialId, maximumObservationAgeSeconds: maximumAge,
+			tools: [for (item in (cast tools:Array<Dynamic>)) {
+				var id:Dynamic = Reflect.field(item, "id"), channel:Dynamic = Reflect.field(item, "channel");
+				var occurrence:Dynamic = Reflect.field(item, "occurrence"), connector:Dynamic = Reflect.field(item, "connector");
+				var code:Dynamic = Reflect.field(item, "identityCode");
+				if (!Std.isOfType(id, String) || !Std.isOfType(channel, String) ||
+					!Std.isOfType(occurrence, String) || !Std.isOfType(connector, String) || !Std.isOfType(code, Int)) fail();
+				var toolId:String = cast id, toolChannel:String = cast channel,
+					toolOccurrence:String = cast occurrence, toolConnector:String = cast connector,
+					identityCode:Int = cast code;
+				{id: toolId, channel: toolChannel, occurrence: toolOccurrence, connector: toolConnector,
+					dock: place(Reflect.field(item, "dock")), identityCode: identityCode};
+			}]};
+	}
+
 	static function decodeMission(decoded:Dynamic):SceneArtifactMission {
 		function fail():Dynamic throw "Scene artifact mission is invalid";
 		function number(value:Dynamic, name:String):Float {
@@ -2159,6 +2803,11 @@ class SceneArtifact {
 			}
 			var weld:Dynamic = Reflect.field(raw, "weld");
 			if (weld != null) step.weld = decodeWeld(weld);
+			var screw:Dynamic = Reflect.field(raw,"screw");
+			if (screw != null) {
+				var invocation = SceneScrewInvocation.decode(haxe.Json.stringify(screw));
+				step.screw = invocation;
+			}
 			var contact:Dynamic = Reflect.field(raw, "contactWork");
 			if (contact != null) step.contactWork = SceneContactRegistration.decode(contact);
 			var signal:Dynamic = Reflect.field(raw, "signal");
@@ -2245,6 +2894,11 @@ class SceneArtifact {
 				if (!Std.isOfType(tool, String) || (tool:String).length == 0) fail();
 				step.tool = tool;
 			}
+			var targetToolId:Dynamic = Reflect.field(raw, "targetToolId");
+			if (targetToolId != null) {
+				if (!Std.isOfType(targetToolId, String) || (targetToolId:String).length == 0) fail();
+				step.targetToolId = targetToolId;
+			}
 			step;
 		}]};
 		var loop:Dynamic = Reflect.field(decoded, "loop");
@@ -2255,6 +2909,16 @@ class SceneArtifact {
 		if (sides != null) mission.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
 		var controllerId:Dynamic = Reflect.field(decoded, "controllerId");
 		if (controllerId != null) mission.controllerId = Std.isOfType(controllerId, String) ? controllerId : fail();
+		var blow:Dynamic = Reflect.field(decoded,"blowFeeds");
+		if (blow != null) mission.blowFeeds = materia.project.SceneBlowFeed.SceneBlowFeeds.decode(blow);
+		var feeders:Dynamic = Reflect.field(decoded,"screwFeeders");
+		if (feeders != null) mission.screwFeeders = materia.project.SceneScrewFeeder.SceneScrewFeeders.decode(feeders);
+		var search:Dynamic = Reflect.field(decoded, "screwEntrySearch");
+		if (search != null) mission.screwEntrySearch = decodeScrewEntrySearch(search);
+		var engagement:Dynamic = Reflect.field(decoded, "screwEngagement");
+		if (engagement != null) mission.screwEngagement = decodeScrewEngagement(engagement);
+		var changer:Dynamic = Reflect.field(decoded, "toolChanger");
+		if (changer != null) mission.toolChanger = decodeToolChanger(changer);
 		return mission;
 	}
 
@@ -2527,6 +3191,16 @@ class SceneArtifact {
 			!finite(appearance.metallic) || appearance.metallic < 0 || appearance.metallic > 1 ||
 			!finite(appearance.roughness) || appearance.roughness < 0 || appearance.roughness > 1))
 			throw 'Scene artifact part "${part.id}" has an invalid appearance';
+		if (part.threads != null) {
+			if (part.threads.length > MAX_FACE_RANGES) throw 'Part ${part.id} has too many threads';
+			for (thread in part.threads) {
+				ThreadRenderDataValues.validate(thread);
+				var found = false;
+				for (range in part.faceRanges) if (range.faceIndex == thread.faceIndex) found = true;
+				if (!found) throw 'Thread ${part.id}/${thread.faceName} has no tessellated face range';
+			}
+		}
+
 		for (range in part.faceRanges)
 			if (range.faceIndex < 0 || range.firstIndex < 0 || range.indexCount < 0 ||
 				range.firstIndex % 3 != 0 || range.indexCount % 3 != 0 ||
@@ -2604,7 +3278,9 @@ private class SceneArtifactReader {
 			for (_ in 0...rangeCount)
 				faceRanges.push({faceIndex: readInt(), firstIndex: readInt(), indexCount: readInt()});
 			var faceDescriptors = readOpaqueText(16000000, 'part "$id" face descriptors');
-			var part:SceneArtifactPart = {id: id, name: name, red: red, green: green, blue: blue,
+			var threadText = readOpaqueText(16000000, 'part "$id" threads');
+			var threads:Array<ThreadRenderData> = threadText.length == 0 ? [] : JsonWire.decode(SceneWireJson.preserveNumbers(threadText));
+			var part:SceneArtifactPart = {threads: threads, id: id, name: name, red: red, green: green, blue: blue,
 				appearance: appearance, materialId: materialId, materialDensity: density, materialSpec: materialSpec,
 				volume: volume, centerOfMass: center, inertia: inertia,
 				physicalMassKg: physicalMassKg, physicalMassDeclared: physicalMassDeclared == 1,
@@ -2657,11 +3333,14 @@ private class SceneArtifactReader {
 		if (mobileLength < 0 || mobileLength > 100000) throw "Scene artifact mobile base is too large";
 		if (mobileLength > 0)
 			mobileBase = @:privateAccess SceneArtifact.decodeMobileBase(haxe.Json.parse(readString(mobileLength)));
-		var mission:Null<SceneArtifactMission> = null;
+		var missions:Null<Array<SceneArtifactMission>> = null;
 		var missionLength = readInt();
 		if (missionLength < 0 || missionLength > 1000000) throw "Scene artifact mission is too large";
-		if (missionLength > 0)
-			mission = @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(readString(missionLength)));
+		if (missionLength > 0) {
+			var programs:Dynamic = haxe.Json.parse(SceneWireJson.preserveNumbers(readString(missionLength)));
+			if (!Std.isOfType(programs, Array)) throw "Scene artifact missions are invalid";
+			missions = [for (program in (cast programs:Array<Dynamic>)) @:privateAccess SceneArtifact.decodeMission(program)];
+		}
 		var robotTools:Null<Array<SceneArtifactRobotTool>> = null;
 		var toolsLength = readInt();
 		if (toolsLength < 0 || toolsLength > 100000) throw "Scene artifact robot tools are too large";
@@ -2701,7 +3380,7 @@ private class SceneArtifactReader {
 		var result:SceneArtifactData = {metresPerUnit: metresPerUnit, lengthUnit: lengthUnit,
 			parts: parts,
 			assemblyDefinition: assemblyDefinition, assemblyState: assemblyState, recipeDocument: recipeDocument,
-			recipeDiagnostics: recipeDiagnostics, machining: machining, mobileBase: mobileBase, mission: mission,
+			recipeDiagnostics: recipeDiagnostics, machining: machining, mobileBase: mobileBase, missions: missions,
 			robotTools: robotTools, robotSensors: robotSensors, machineMotion: machineMotion,
 			controllers: controllers, signals: signals, project: project,
 			printing: printing};

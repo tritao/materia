@@ -516,11 +516,11 @@ class MachineKitSmoke {
 		check(scalarType.key(null).indexOf("scalar:1:3") >= 0,
 			"scalar keys round above the signed 32-bit integer range");
 		var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
-		var steelScrew = screwRecipe.create(new ComponentValues().setToken("material", "steel C45"));
-		check(steelScrew.bom.material == "steel C45", "non-default screw material reaches the BOM");
-		check(steelScrew.designation == "ISO4762-M5x20-steel-C45" &&
+		var steelScrew = screwRecipe.create(new ComponentValues().setToken("propertyClass", "8.8"));
+		check(steelScrew.bom.material == "steel 8.8", "non-default screw class supplies the BOM material");
+		check(steelScrew.designation == "ISO4762-M5x20-8.8" &&
 			steelScrew.bom.partNumber != screwRecipe.create().bom.partNumber,
-			"non-default screw material has its own designation and BOM identity");
+			"non-default screw class has its own designation and BOM identity");
 		var customBearing = DeepGrooveBearing.custom({designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3}, false);
 		check(customBearing.componentType() == null && StringTools.startsWith(customBearing.designation, "CUSTOM-608-D8x22x7-C0.3") &&
 			customBearing.bom.partNumber == customBearing.designation && customBearing.bom.typeId == null,
@@ -536,7 +536,7 @@ class MachineKitSmoke {
 		check(customMotor.componentType() == null && StringTools.startsWith(customMotor.designation, "CUSTOM-17HS19-custom-IF"),
 			"custom NEMA variants are code-only and prefixed");
 		customCodeOnly(HexBolt.custom(HexBolt.catalog().get("M5"), 20), "hex bolt");
-		customCodeOnly(HexNut.custom(HexNut.catalog().get("M5")), "hex nut");
+		customCodeOnly(HexNut.custom(HexNut.catalog().get("M5"), machinekit.standard.FastenerThreads.coarse(5).mating()), "hex nut");
 		customCodeOnly(FlatWasher.custom(FlatWasher.catalog().get("M5")), "flat washer");
 		customCodeOnly(ParallelKey.custom(ParallelKey.catalog().get("2x2"), 10), "parallel key");
 		customCodeOnly(RetainingRing.custom(RetainingRing.catalog().get("8")), "retaining ring");
@@ -1951,7 +1951,8 @@ class MachineKitSmoke {
 		near(blockBounds3D.get_max().get_y() - railBottom, 13,
 			"profile block height measured from rail bottom");
 		blockPart.close();
-		check(guide.blocks[0].connectors().length == 6, "profile block has four mount connectors and two axes");
+		check(guide.blocks[0].connectors().length == 7, "profile block has four mount connectors, two axes and its top");
+		check(guide.blocks[0].connector("top") != null, "profile block names its top");
 		near(guide.blocks[0].connector("mount1").frame.x, -7.5, "profile block first mount X");
 		near(guide.blocks[0].connector("mount1").frame.z, -10, "profile block first mount Z");
 		near(guide.blocks[0].connector("mount2").frame.x, -7.5, "profile block second mount X");
@@ -2551,13 +2552,27 @@ class MachineKitSmoke {
 
 	/** The groups of this suite, each independent of the others, so that the workspace can run them as parallel shards. */
 	static function main():Void {
+		if (Sys.getEnv("MACHINEKIT_SCREWDRIVER_ONLY") == "1") {
+			ScrewdriverProcessTests.run();
+			ScrewdrivingMissionTests.run();
+			ScrewRecoveryTests.run();
+			return;
+		}
 		if (Sys.getEnv("MACHINEKIT_BRAKE_ONLY") == "1") {
 			MotorBrakeTests.run();
 			return;
 		}
 		var everything = Shards.run([
 			{name: "TendingCell.TendingMissionChecks.run", run: () -> TendingCell.TendingMissionChecks.run(), weight: 1.0},
+			{name: "FastenerThreadTests.run", run: FastenerThreadTests.run, weight: 0.05},
+			{name: "FastenerDataTests.run", run: FastenerDataTests.run, weight: 0.05},
+			{name: "FasteningTests.run", run: FasteningTests.run, weight: 0.05},
+			{name: "ScrewdriverProcessTests.run", run: ScrewdriverProcessTests.run, weight: 0.05},
+			{name: "ScrewdrivingMissionTests.run", run: ScrewdrivingMissionTests.run, weight: 0.05},
+			{name: "ScrewRecoveryTests.run", run: ScrewRecoveryTests.run, weight: 0.05},
+			{name: "ScrewdrivingEquipmentTests.run", run: ScrewdrivingEquipmentTests.run, weight: 1.5},
 			{name: "AxisBuilderChecks.run", run: () -> AxisBuilderChecks.run(), weight: 1.0},
+			{name: "AssemblyIntegrityTests.run", run: () -> AssemblyIntegrityTests.run(), weight: 1.0},
 			{name: "GantryChecks.run", run: () -> GantryChecks.run(), weight: 1.0},
 			{name: "RotaryHeadCheck.run", run: () -> RotaryHeadCheck.run(), weight: 1.0},
 			{name: "LinearTrackCheck.run", run: () -> LinearTrackCheck.run(), weight: 1.0},

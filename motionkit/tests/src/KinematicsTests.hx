@@ -2683,9 +2683,13 @@ class KinematicsTests extends MotionKitTestSupport {
     check(stalledJump <= accel * dt * 1.01, 'the runtime brakes within the acceleration limits ($stalledJump)');
     check(robot.snapshot().faultCode == 7, "the snapshot reports the lapsed command");
     var returned = session.update();
-    check(returned.atRest,"Returning after a stall longer than 32-bit nanoseconds must observe the expired stop");
+    check(returned.braking && !returned.atRest,
+      "Returning after a long stall must submit a measured position hold before acknowledging rest");
+    for (value in returned.velocity) near(value,0,"A resumed owner must observe the expired stop",1e-9);
     harness.step(Int64.ofInt(tick++));
     for (i in 0...6) near(robot.snapshot().velocities.get(i),0,"A returned host must not reintroduce its pre-stall velocity",1e-9);
+    var acknowledged = session.update();
+    check(acknowledged.atRest,"The stopped hold must be acknowledged on a later measured snapshot");
     session.dispose();
     harness.dispose();
   }

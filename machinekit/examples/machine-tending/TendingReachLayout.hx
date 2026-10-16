@@ -26,6 +26,10 @@ import robotkit.collision.CollisionClearance;
  * and the study's clearance constants. A cell build checks that fingerprint and uses the stored
  * layout; when the inputs change it refuses and names the command that solves and stores it again.
  * Live planning still checks every executed edge against the actual scene.
+ * Regeneration first revalidates saved poses and complete paths against current geometry and physical
+ * states. Invalid routes are repaired. Changed layout or pose constraints restart the coupled study.
+ * `--store --search` reruns optimization with the saved placement first; `--store --fresh` also resets
+ * the placement order. Neither option trusts saved collision answers.
  */
 class TendingReachLayout {
 	/** Bump when the study's acceptance rules change without any of its fingerprinted inputs changing. */
@@ -45,7 +49,8 @@ class TendingReachLayout {
 	}
 
 	/** A digest of every input `TendingReach.study` reads for `production`. */
-	public static function fingerprint(production:TendingCyclePlan):String {
+	public static function fingerprint(production:TendingCyclePlan, ?inputs:TendingReachInputs):String {
+		if (inputs == null) inputs = new TendingReachInputs(null, true);
 		var buffer = new BytesBuffer();
 		function text(value:String):Void {
 			var bytes = Bytes.ofString(value);
@@ -54,9 +59,8 @@ class TendingReachLayout {
 		}
 		text(FORMAT + "/" + STUDY_VERSION);
 		// The study reads the loaded reference mill, whatever the cell's own vise holds.
-		buffer.add(SceneArtifact.encode(AssemblyPreview.scene(new EnclosedBenchMill(), "reach-mill")));
-		buffer.add(SceneArtifact.encode(AssemblyPreview.scene(TendingReach.armAssembly(
-			new CobotArm(Reach1300, TendingReach.tendingTool())), "reach-arm")));
+		buffer.add(inputs.millBytes);
+		buffer.add(inputs.armBytes);
 		text('${production.rows}x${production.columns}@${production.firstSlot}');
 		for (request in production.transferRequests()) text(requestKey(request));
 		text('margin=${CollisionClearance.MARGIN} ' + TendingReach.studyConstants());

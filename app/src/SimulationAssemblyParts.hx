@@ -4,12 +4,13 @@ import app.AssemblyRobot.AssemblyPart;
 import app.SimulatedTools.GripObject;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import NativeKitSim;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import robotkit.runtime.Simulation;
 
 /** A CAD occurrence's live frame and collision pieces, whether carried by a robot or a scene object. */
-class SimulationAssemblyPart {
+class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture {
   public final id:String;
   /** Preview geometry centre in the occurrence's own frame, in metres. */
   public final center:Array<Float>;
@@ -18,6 +19,7 @@ class SimulationAssemblyPart {
   final simulation:Simulation;
   final part:Null<AssemblyPart>;
   final object:Null<SimObject>;
+  var fixedFollower:Null<nksim_joint>;
 
   public function new(id:String, simulation:Simulation, center:Array<Float>, pieces:Array<Array<Float>>,
       part:Null<AssemblyPart>, object:Null<SimObject>) {
@@ -97,6 +99,64 @@ class SimulationAssemblyPart {
       AssemblyFrames.translation(-center[0], -center[1], -center[2]));
   }
 
+  /** The independently simulated body of this exact screw occurrence. */
+  public function freeBody():SimObject {
+    var body = object;
+    if (body == null) throw 'Assembly occurrence "$id" has no independent CAD body';
+    return body;
+  }
+
+  /** Attach this dynamic CAD occurrence to a robot link while the session is between physics ticks. */
+  public function attachFixedToLink(robotIndex:Int, linkIndex:Int):Void {
+    if (part != null || object == null)
+      throw 'Assembly occurrence "$id" is not an independent CAD body';
+    if (fixedFollower != null)
+      throw 'Assembly occurrence "$id" is already attached to a robot link';
+    fixedFollower = simulation.createObjectFixedFollower(robotIndex, linkIndex, object);
+  }
+
+  /** Release this CAD body at its measured world pose while the session is between physics ticks. */
+  public function detachFixedFromLink():Void {
+    var joint = fixedFollower;
+    if (joint == null) throw 'Assembly occurrence "$id" has no fixed robot-link attachment';
+    simulation.destroyObjectJoint(joint);
+    fixedFollower = null;
+  }
+
+  public var attachedToRobotLink(get, never):Bool;
+  function get_attachedToRobotLink():Bool return fixedFollower != null;
+
+  /** Fasten at the actual seated pose, preserving the member's live carrier and all offsets. */
+  public function retain(body:SimObject, world:SimPose):Void {
+    var member = part, carrier = object;
+    var parent = member != null ? simulation.linkPose(member.robotIndex,member.linkIndex) : null;
+    if (carrier != null) {
+      var live = simulation.objectPose(carrier);
+      parent = {position:[live.x,live.y,live.z],rotation:[live.qx,live.qy,live.qz,live.qw]};
+    }
+    if (parent == null) throw 'Assembly occurrence "$id" lost its fastening carrier';
+    var p = parent.position, q = parent.rotation;
+    var relative = AssemblyFrames.compose(AssemblyFrames.inverse({x:p[0],y:p[1],z:p[2],qx:q[0],qy:q[1],qz:q[2],qw:q[3]}),
+      {x:world.x,y:world.y,z:world.z,qx:world.qx,qy:world.qy,qz:world.qz,qw:world.qw});
+    var pose = new SimPose(relative.x,relative.y,relative.z,relative.qx,relative.qy,relative.qz,relative.qw);
+    if (member != null) simulation.holdObjectOnLink(body,member.robotIndex,member.linkIndex,pose);
+    else if (carrier != null) simulation.holdObjectOnObject(body,carrier,pose);
+  }
+
+  /** Whether this occurrence's exact native carrier retains the fastened body. */
+  public function carries(body:SimObject):Bool {
+    var member = part, carrier = object;
+    if (member != null) return simulation.objectCarrier(body) == simulation.linkBody(member.robotIndex,member.linkIndex);
+    return carrier != null && simulation.objectCarrier(body) == simulation.objectBody(carrier);
+  }
+
+  public function threadedBody():NativeKitSim.nksim_body {
+    var member = part, carrier = object;
+    if (member != null) return simulation.linkBody(member.robotIndex, member.linkIndex);
+    if (carrier != null) return simulation.objectBody(carrier);
+    throw 'Assembly occurrence "$id" has no native body to thread into';
+  }
+
   /** Excludes only this free workpiece from one cutter link's rigid-body contacts. */
   public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void {
     var body = object;
@@ -124,6 +184,17 @@ class SimulationAssemblyParts {
     var flat = AssemblyDefinitionFlattener.flatten(assembly);
     for (occurrence in flat.occurrences) definitions.set("project:" + occurrence.id, occurrence.definition);
     for (component in flat.definitions) components.set(component.id, component);
+  }
+
+  /** Resolve a named CAD connector in metres from the current rebuilt component definition. */
+  public function connectorFrame(id:String, name:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var key = definitions.get(id), component = key == null ? null : components.get(key);
+    var physical = project.projectPhysical;
+    if (component == null || physical == null) throw 'No CAD connector definition for "$id/$name"';
+    var found = [for (connector in component.connectors) if (connector.name == name) connector.frame];
+    if (found.length != 1) throw 'No unique named CAD connector "$id/$name"';
+    var frame = found[0], scale = physical.metresPerUnit;
+    return {x:frame.x*scale,y:frame.y*scale,z:frame.z*scale,qx:frame.qx,qy:frame.qy,qz:frame.qz,qw:frame.qw};
   }
 
   public function get(id:String):SimulationAssemblyPart {

@@ -85,6 +85,11 @@ struct BackendJointDesc {
     double limit_time_constant = 0.0;
     double limit_damping_ratio = 0.0;
     std::array<double, 5> limit_impedance{};
+    /** NKSIM_JOINT_HELICAL: advance per revolution, and the helix's spring and advance armature. */
+    double lead = 0.0;
+    double lead_stiffness = 0.0;
+    double lead_damping_ratio = 0.0;
+    double lead_armature = 0.0;
 };
 
 struct BackendJointState {
@@ -133,12 +138,14 @@ struct BackendContact {
     std::int32_t part_a = -1;
     std::int32_t part_b = -1;
     std::array<double, 3> position{};
+    /** Unit normal from body_a toward body_b. */
     std::array<double, 3> normal{};
     double distance = 0.0;
     bool active = false;
-    bool wrench_available = false;
-    std::array<double, 3> force_on_b{};
-    std::array<double, 3> torque_on_b{};
+    /** Wrench acting on body_a, expressed in world axes at position. */
+    std::array<double, 3> force_on_body_a{};
+    std::array<double, 3> torque_on_body_a{};
+    bool wrench_valid = false;
 };
 
 struct BackendContactImpulse {

@@ -212,6 +212,7 @@ rk_result from_sim(nksim_result result) {
     case NKSIM_ERROR_INVALID_ARGUMENT: return RK_ERROR_INVALID_ARGUMENT;
     case NKSIM_ERROR_INVALID_HANDLE: return RK_ERROR_INVALID_HANDLE;
     case NKSIM_ERROR_INVALID_STATE: return RK_ERROR_INVALID_STATE;
+    case NKSIM_ERROR_WRONG_THREAD: return RK_ERROR_INVALID_STATE;
     case NKSIM_ERROR_OUT_OF_MEMORY: return RK_ERROR_OUT_OF_MEMORY;
     default: return RK_ERROR_BACKEND;
     }
@@ -284,11 +285,20 @@ Simulation::~Simulation() {
 
 rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                                 rk_robot_runtime &out_runtime,
-                                const rk_simulation_robot_desc *robot_desc) {
+                                const rk_simulation_robot_desc *robot_desc,
+                                const rk_simulation_link_shape *shapes, uint32_t shape_count) {
     if (robot_desc && robot_desc->struct_size != sizeof(*robot_desc))
         return RK_ERROR_INVALID_ARGUMENT;
     if (rk_robot_runtime_blueprint_validate(&blueprint) != RK_OK)
         return RK_ERROR_INVALID_ARGUMENT;
+    const auto link_shape_count = shapes ? shape_count
+        : robot_desc ? robot_desc->link_shape_count : 0;
+    if ((!shapes && shape_count != 0) || (!shapes && link_shape_count > RK_MAX_LINK_SHAPES))
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto *link_shapes = shapes ? shapes : robot_desc ? robot_desc->link_shapes : nullptr;
+    for (uint32_t index = 0; index < link_shape_count; ++index)
+        if (!valid_link_shape(link_shapes[index], blueprint.link_count))
+            return RK_ERROR_INVALID_ARGUMENT;
     for (uint32_t i = 0; i < blueprint.brake_count; ++i) {
         const auto &brake = blueprint.brakes[i];
         if (!internal::brake_feedback_cadence_valid(blueprint.sensors[brake.released_sensor].update_rate,
@@ -572,13 +582,6 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         if (has_tool && (robot_desc->tool_link_index >= blueprint.link_count ||
                          robot_desc->tool_shape_count > 16))
             throw std::invalid_argument("invalid tool attachment link or piece count");
-        const auto link_shape_count = robot_desc
-            ? robot_desc->link_shape_count : 0;
-        if (link_shape_count > RK_MAX_LINK_SHAPES)
-            throw std::invalid_argument("too many link collision shapes");
-        for (uint32_t index = 0; index < link_shape_count; ++index)
-            if (!valid_link_shape(robot_desc->link_shapes[index], blueprint.link_count))
-                throw std::invalid_argument("invalid link collision shape");
         const auto contact_pair_count = robot_desc
             ? robot_desc->contact_pair_count : 0;
         if (contact_pair_count > RK_MAX_CONTACT_PAIRS)
@@ -586,7 +589,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         for (uint32_t index = 0; index < contact_pair_count; ++index) {
             const auto &pair = robot_desc->contact_pairs[index];
             if (pair.shape_a >= link_shape_count || pair.shape_b >= link_shape_count ||
-                robot_desc->link_shapes[pair.shape_a].link == robot_desc->link_shapes[pair.shape_b].link)
+                link_shapes[pair.shape_a].link == link_shapes[pair.shape_b].link)
                 throw std::invalid_argument("invalid contact pair");
         }
         const auto link_hull_count = robot_desc
@@ -682,7 +685,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 has_link_shape = true;
             }
             for (uint32_t shape_index = 0; shape_index < link_shape_count; ++shape_index) {
-                const auto &source = robot_desc->link_shapes[shape_index];
+                const auto &source = link_shapes[shape_index];
                 if (source.link != index) continue;
                 if (children.empty() && has_link_shape) add_child(desc.shape, origin, identity);
                 nksim_shape primitive = create_collision_shape(world, source);
@@ -885,9 +888,9 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             const auto &source = robot_desc->contact_pairs[index];
             nksim_contact_pair_desc pair{};
             pair.struct_size = sizeof(pair);
-            pair.body_a = binding->bodies_[robot_desc->link_shapes[source.shape_a].link];
+            pair.body_a = binding->bodies_[link_shapes[source.shape_a].link];
             pair.part_a = shape_parts[source.shape_a];
-            pair.body_b = binding->bodies_[robot_desc->link_shapes[source.shape_b].link];
+            pair.body_b = binding->bodies_[link_shapes[source.shape_b].link];
             pair.part_b = shape_parts[source.shape_b];
             pair.surface.struct_size = sizeof(pair.surface);
             pair.surface.friction_dimensions = source.friction_dimensions;
@@ -1675,6 +1678,68 @@ rk_result Simulation::set_joint_positions(uint32_t robot_index, const double *po
     return RK_OK;
 }
 
+rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
+                                            double position, double velocity, double max_effort) {
+    Lock lock(session_);
+    if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    auto binding = bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    const auto &blueprint = runtimes_[robot_index]->blueprint();
+    if (joint >= binding->joints_.size() || !std::isfinite(position) || !std::isfinite(velocity) ||
+        !std::isfinite(max_effort) || max_effort < 0.0 || !blueprint.process_joint[joint])
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto &limits = blueprint.joints[joint];
+    const bool rated = (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort > 0.0;
+    if ((limits.type != RK_RUNTIME_JOINT_PRISMATIC && limits.type != RK_RUNTIME_JOINT_REVOLUTE) ||
+        position < limits.lower_limit || position > limits.upper_limit ||
+        ((limits.limit_flags & RK_LIMIT_VELOCITY) && std::abs(velocity) > limits.max_velocity) ||
+        (rated && max_effort > limits.max_effort))
+        return RK_ERROR_INVALID_ARGUMENT;
+    nksim_joint_target target{};
+    target.struct_size = sizeof(target);
+    target.joint = binding->joints_[joint];
+    target.mode = NKSIM_JOINT_TARGET_POSITION;
+    target.target = position;
+    target.max_force = max_effort > 0.0 ? max_effort
+        : (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort == 0.0 ? -1.0 : limits.max_effort;
+    const auto &gains = binding->servo_[joint];
+    if (gains.stiffness > 0.0) {
+        target.mode = NKSIM_JOINT_TARGET_SERVO;
+        target.stiffness = gains.stiffness;
+        target.damping = gains.damping;
+        target.velocity = velocity;
+    }
+    return nksim_session_submit_joint_targets(session_, &target, 1) == NKSIM_OK
+        ? RK_OK : RK_ERROR_BACKEND;
+}
+
+rk_result Simulation::spring_process_joint(uint32_t robot_index, uint32_t joint, double rest_position,
+                                          double stiffness, double damping) {
+    Lock lock(session_);
+    if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    auto binding = bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    const auto &blueprint = runtimes_[robot_index]->blueprint();
+    if (joint >= binding->joints_.size() || !std::isfinite(rest_position) || !std::isfinite(stiffness) ||
+        !(stiffness > 0.0) || !std::isfinite(damping) || damping < 0.0 || !blueprint.process_joint[joint])
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto &limits = blueprint.joints[joint];
+    if ((limits.type != RK_RUNTIME_JOINT_PRISMATIC && limits.type != RK_RUNTIME_JOINT_REVOLUTE) ||
+        rest_position < limits.lower_limit || rest_position > limits.upper_limit)
+        return RK_ERROR_INVALID_ARGUMENT;
+    nksim_joint_target target{};
+    target.struct_size = sizeof(target);
+    target.joint = binding->joints_[joint];
+    target.mode = NKSIM_JOINT_TARGET_SERVO;
+    target.target = rest_position;
+    target.max_force = (limits.limit_flags & RK_LIMIT_EFFORT) && limits.max_effort == 0.0
+        ? -1.0 : limits.max_effort;
+    target.stiffness = stiffness;
+    target.damping = damping;
+    return nksim_session_submit_joint_targets(session_, &target, 1) == NKSIM_OK
+        ? RK_OK : RK_ERROR_BACKEND;
+}
+
 rk_result Simulation::get_robot_pose(uint32_t robot_index,rk_simulation_pose &out_pose) const {
     Lock lock(session_);
     if(out_pose.struct_size<sizeof(out_pose)||robot_index>=robot_base_bodies_.size())
@@ -1733,6 +1798,324 @@ rk_result Simulation::get_link_body(uint32_t robot_index,uint32_t link_index,
     return RK_OK;
 }
 
+rk_result Simulation::bind_object_to_link(nksim_object object, uint32_t robot_index,
+        uint32_t link_index) {
+    Lock lock(session_);
+    if (object == 0 || robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    const auto binding = bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    if (link_index >= binding->bodies_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    nksim_body body = 0;
+    if (nksim_session_get_object_body(session_, object, &body) != NKSIM_OK || body == 0)
+        return RK_ERROR_INVALID_HANDLE;
+    for (auto &owner : object_carriers_) if (owner.object == object) {
+        owner.body = body;
+        owner.robot_index = robot_index;
+        owner.link_index = link_index;
+        return RK_OK;
+    }
+    try {
+        object_carriers_.push_back({object, body, robot_index, link_index});
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    }
+    return RK_OK;
+}
+
+rk_result Simulation::unbind_object(nksim_object object) {
+    Lock lock(session_);
+    if (object == 0) return RK_ERROR_INVALID_ARGUMENT;
+    const auto found = std::find_if(object_carriers_.begin(), object_carriers_.end(),
+        [object](const ObjectCarrierOwner &owner) { return owner.object == object; });
+    if (found != object_carriers_.end()) object_carriers_.erase(found);
+    return RK_OK;
+}
+
+rk_result Simulation::create_object_screw_joint(const rk_simulation_object_screw_desc &request,
+        nksim_joint &out_joint) {
+    Lock lock(session_);
+    out_joint = 0;
+    const auto finite_positive = [](double value) { return std::isfinite(value) && value > 0.0; };
+    if (request.struct_size < sizeof(request) || request.reserved[0] || request.reserved[1] ||
+        request.member_body == 0 || request.screw_body == 0 || request.member_body == request.screw_body ||
+        !std::isfinite(request.lead) || request.lead == 0.0 ||
+        !std::isfinite(request.lower_limit) || !std::isfinite(request.upper_limit) ||
+        !(request.lower_limit < request.upper_limit) ||
+        (request.socket_ratio != 1.0 && request.socket_ratio != -1.0) ||
+        !finite_positive(request.thread_stiffness) || !finite_positive(request.thread_damping_ratio) ||
+        !std::isfinite(request.advance_armature) || request.advance_armature < 0.0 ||
+        request.robot_index >= bindings_.size())
+        return RK_ERROR_INVALID_ARGUMENT;
+    double axis_norm = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        if (!std::isfinite(request.axis_point[i]) || !std::isfinite(request.axis[i]))
+            return RK_ERROR_INVALID_ARGUMENT;
+        axis_norm += request.axis[i] * request.axis[i];
+    }
+    if (std::abs(axis_norm - 1.0) > 1e-8) return RK_ERROR_INVALID_ARGUMENT;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    const auto binding = bindings_[request.robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    const auto &blueprint = runtimes_[request.robot_index]->blueprint();
+    if (request.spindle_joint_index >= binding->joints_.size() ||
+        request.spindle_joint_index >= blueprint.joint_count ||
+        blueprint.joints[request.spindle_joint_index].type != RK_RUNTIME_JOINT_REVOLUTE)
+        return RK_ERROR_INVALID_ARGUMENT;
+    try {
+        object_joints_.reserve(object_joints_.size() + 1);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    }
+
+    nksim_body_state member_state{}, screw_state{};
+    member_state.struct_size = screw_state.struct_size = sizeof(nksim_body_state);
+    nksim_joint_state spindle_state{};
+    spindle_state.struct_size = sizeof(spindle_state);
+    const auto spindle = binding->joints_[request.spindle_joint_index];
+    if (nksim_body_get_state(world, request.member_body, &member_state) != NKSIM_OK ||
+        nksim_body_get_state(world, request.screw_body, &screw_state) != NKSIM_OK ||
+        nksim_joint_get_state(world, spindle, &spindle_state) != NKSIM_OK)
+        return RK_ERROR_BACKEND;
+    // The joint frame is the screw's own at this measured boundary, so creating the helix moves nothing.
+    const auto member = xform_from(member_state.position, member_state.rotation);
+    const auto screw = xform_from(screw_state.position, screw_state.rotation);
+    const auto member_inverse = xform_inverse(member), screw_inverse = xform_inverse(screw);
+    const auto relative = xform_compose(member_inverse, screw);
+
+    const auto began = nksim_world_begin_topology_update(world);
+    if (began != NKSIM_OK) return from_sim(began);
+    nksim_joint_desc joint_desc{};
+    joint_desc.struct_size = sizeof(joint_desc);
+    joint_desc.type = NKSIM_JOINT_HELICAL;
+    joint_desc.body_a = request.member_body;
+    joint_desc.body_b = request.screw_body;
+    std::copy_n(relative.rot, 4, joint_desc.rotation_a);
+    joint_desc.rotation_b[3] = 1.0;
+    double anchor_a[3], anchor_b[3], axis_a[3], rotated[3];
+    quat_rotate(member_inverse.rot, request.axis_point, rotated);
+    for (int i = 0; i < 3; ++i) anchor_a[i] = rotated[i] + member_inverse.pos[i];
+    quat_rotate(screw_inverse.rot, request.axis_point, rotated);
+    for (int i = 0; i < 3; ++i) anchor_b[i] = rotated[i] + screw_inverse.pos[i];
+    quat_rotate(member_inverse.rot, request.axis, axis_a);
+    std::copy_n(anchor_a, 3, joint_desc.anchor_a);
+    std::copy_n(anchor_b, 3, joint_desc.anchor_b);
+    std::copy_n(axis_a, 3, joint_desc.axis_a);
+    joint_desc.lower_limit = request.lower_limit;
+    joint_desc.upper_limit = request.upper_limit;
+    joint_desc.max_force = -1.0;  // Unpowered: only the socket turns it.
+    joint_desc.lead = request.lead;
+    joint_desc.lead_stiffness = request.thread_stiffness;
+    joint_desc.lead_damping_ratio = request.thread_damping_ratio;
+    joint_desc.lead_armature = request.advance_armature;
+    nksim_joint helix = 0;
+    auto result = nksim_joint_create(world, &joint_desc, &helix);
+    if (result == NKSIM_OK) {
+        // The socket: turn = ratio * spindle + offset, zero turn at the spindle's position now.
+        nksim_joint_coupling_desc socket{};
+        socket.struct_size = sizeof(socket);
+        socket.leader = spindle;
+        socket.follower = helix;
+        socket.ratio = request.socket_ratio;
+        socket.offset = -request.socket_ratio * spindle_state.position;
+        result = nksim_joint_couple(world, &socket);
+    }
+    if (result != NKSIM_OK && helix != 0) nksim_joint_destroy(world, helix);
+    const auto committed = nksim_world_end_topology_update(world);
+    if (result != NKSIM_OK) return from_sim(result);
+    if (committed != NKSIM_OK) return from_sim(committed);
+    object_joints_.push_back({helix, request.screw_body, request.robot_index, 0, false});
+    out_joint = helix;
+    return RK_OK;
+}
+
+rk_result Simulation::create_object_fixed_follower(uint32_t robot_index,
+        uint32_t parent_link_index, nksim_body follower_body, nksim_joint &out_joint) {
+    Lock lock(session_);
+    out_joint = 0;
+    if (follower_body == 0 || robot_index >= bindings_.size())
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    const auto binding = bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    if (parent_link_index >= binding->bodies_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    try {
+        object_joints_.reserve(object_joints_.size() + 1);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    }
+
+    nksim_body_state parent_state{}, follower_state{};
+    parent_state.struct_size = follower_state.struct_size = sizeof(nksim_body_state);
+    if (nksim_body_get_state(world, binding->bodies_[parent_link_index], &parent_state) != NKSIM_OK ||
+        nksim_body_get_state(world, follower_body, &follower_state) != NKSIM_OK)
+        return RK_ERROR_BACKEND;
+
+    // Capture the measured transform at the interlocked mount. Creating this
+    // fixed joint therefore preserves the seated CAD body instead of snapping
+    // it to a nominal connector or the link origin.
+    const auto parent = xform_from(parent_state.position, parent_state.rotation);
+    const auto follower = xform_from(follower_state.position, follower_state.rotation);
+    const auto relative = xform_compose(xform_inverse(parent), follower);
+
+    const auto began = nksim_world_begin_topology_update(world);
+    if (began != NKSIM_OK) return from_sim(began);
+    nksim_joint_desc description{};
+    description.struct_size = sizeof(description);
+    description.type = NKSIM_JOINT_FIXED;
+    description.body_a = binding->bodies_[parent_link_index];
+    description.body_b = follower_body;
+    std::copy_n(relative.pos, 3, description.anchor_a);
+    std::copy_n(relative.rot, 4, description.rotation_a);
+    description.rotation_b[3] = 1.0;
+    nksim_joint joint = 0;
+    const auto created = nksim_joint_create(world, &description, &joint);
+    if (created != NKSIM_OK && joint != 0) nksim_joint_destroy(world, joint);
+    const auto committed = nksim_world_end_topology_update(world);
+    if (created != NKSIM_OK) return from_sim(created);
+    if (committed != NKSIM_OK) return from_sim(committed);
+    object_joints_.push_back({joint, follower_body, robot_index, parent_link_index});
+    out_joint = joint;
+    return RK_OK;
+}
+
+rk_result Simulation::create_robot_fixed_follower(uint32_t parent_robot_index,
+        uint32_t parent_link_index, uint32_t child_robot_index,
+        uint32_t child_root_link_index, nksim_joint &out_joint) {
+    out_joint = 0;
+    nksim_body parent_body = 0;
+    {
+        Lock lock(session_);
+        if (parent_robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+        const auto parent = bindings_[parent_robot_index].lock();
+        if (!parent) return RK_ERROR_INVALID_HANDLE;
+        if (parent_link_index >= parent->bodies_.size()) return RK_ERROR_INVALID_ARGUMENT;
+        parent_body = parent->bodies_[parent_link_index];
+    }
+    return create_robot_body_fixed_follower(parent_body, child_robot_index,
+        child_root_link_index, out_joint);
+}
+
+rk_result Simulation::create_robot_body_fixed_follower(nksim_body parent_body,
+        uint32_t child_robot_index, uint32_t child_root_link_index, nksim_joint &out_joint) {
+    Lock lock(session_);
+    out_joint = 0;
+    if (parent_body == 0 || child_robot_index >= bindings_.size() ||
+        child_robot_index >= robot_floating_.size() || !robot_floating_[child_robot_index])
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    const auto child = bindings_[child_robot_index].lock();
+    if (!child) return RK_ERROR_INVALID_HANDLE;
+    if (child_root_link_index >= child->bodies_.size() ||
+        child->bodies_[child_root_link_index] != robot_base_bodies_[child_robot_index])
+        return RK_ERROR_INVALID_ARGUMENT;
+    for (const auto &owner : robot_joints_)
+        if (owner.child_robot_index == child_robot_index)
+            return RK_ERROR_INVALID_STATE;
+
+    // Environment bodies can hold a tool at a dock. Robot-body parents also
+    // keep their mount graph acyclic, including a robot already mounted to a dock.
+    const auto no_parent_robot = std::numeric_limits<uint32_t>::max();
+    uint32_t parent_robot_index = no_parent_robot;
+    for (uint32_t robot = 0; robot < bindings_.size(); ++robot) {
+        const auto binding = bindings_[robot].lock();
+        if (!binding) continue;
+        for (uint32_t link = 0; link < binding->bodies_.size(); ++link)
+            if (binding->bodies_[link] == parent_body) {
+                parent_robot_index = robot;
+                break;
+            }
+        if (parent_robot_index != no_parent_robot) break;
+    }
+    if (parent_robot_index == child_robot_index) return RK_ERROR_INVALID_ARGUMENT;
+    if (parent_robot_index != no_parent_robot) {
+        auto ancestor = parent_robot_index;
+        while (ancestor != no_parent_robot) {
+            if (ancestor == child_robot_index) return RK_ERROR_INVALID_ARGUMENT;
+            const auto mounted = std::find_if(robot_joints_.begin(), robot_joints_.end(),
+                [ancestor](const RobotJointOwner &owner) {
+                    return owner.child_robot_index == ancestor;
+                });
+            if (mounted == robot_joints_.end()) break;
+            ancestor = mounted->parent_robot_index;
+        }
+    }
+    try {
+        robot_joints_.reserve(robot_joints_.size() + 1);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    }
+
+    const auto child_body = child->bodies_[child_root_link_index];
+    nksim_body_state parent_state{}, child_state{};
+    parent_state.struct_size = child_state.struct_size = sizeof(nksim_body_state);
+    if (nksim_body_get_state(world, parent_body, &parent_state) != NKSIM_OK ||
+        nksim_body_get_state(world, child_body, &child_state) != NKSIM_OK)
+        return RK_ERROR_BACKEND;
+
+    // Capture the measured connector pose so docking never moves either
+    // articulated runtime when its fixed mount is created.
+    const auto parent_pose = xform_from(parent_state.position, parent_state.rotation);
+    const auto child_pose = xform_from(child_state.position, child_state.rotation);
+    const auto relative = xform_compose(xform_inverse(parent_pose), child_pose);
+    const auto began = nksim_world_begin_topology_update(world);
+    if (began != NKSIM_OK) return from_sim(began);
+    nksim_joint_desc description{};
+    description.struct_size = sizeof(description);
+    description.type = NKSIM_JOINT_FIXED;
+    description.body_a = parent_body;
+    description.body_b = child_body;
+    std::copy_n(relative.pos, 3, description.anchor_a);
+    std::copy_n(relative.rot, 4, description.rotation_a);
+    description.rotation_b[3] = 1.0;
+    nksim_joint joint = 0;
+    const auto created = nksim_joint_create(world, &description, &joint);
+    if (created != NKSIM_OK && joint != 0) nksim_joint_destroy(world, joint);
+    const auto committed = nksim_world_end_topology_update(world);
+    if (created != NKSIM_OK) return from_sim(created);
+    if (committed != NKSIM_OK) return from_sim(committed);
+    robot_joints_.push_back({joint, parent_body, parent_robot_index, child_robot_index,
+        child_root_link_index});
+    out_joint = joint;
+    return RK_OK;
+}
+
+rk_result Simulation::destroy_robot_joint(nksim_joint joint) {
+    Lock lock(session_);
+    const auto found = std::find_if(robot_joints_.begin(), robot_joints_.end(),
+        [joint](const RobotJointOwner &owner) { return owner.joint == joint; });
+    if (found == robot_joints_.end()) return RK_ERROR_INVALID_HANDLE;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    nksim_joint_state state{};
+    state.struct_size = sizeof(state);
+    if (nksim_joint_get_state(world, joint, &state) != NKSIM_OK) return RK_ERROR_INVALID_HANDLE;
+    if (nksim_world_begin_topology_update(world) != NKSIM_OK) return RK_ERROR_INVALID_STATE;
+    nksim_joint_destroy(world, joint);
+    if (nksim_world_end_topology_update(world) != NKSIM_OK) return RK_ERROR_BACKEND;
+    robot_joints_.erase(found);
+    return RK_OK;
+}
+
+rk_result Simulation::destroy_object_joint(nksim_joint joint) {
+    Lock lock(session_);
+    const auto found = std::find_if(object_joints_.begin(), object_joints_.end(),
+        [joint](const ObjectJointOwner &owner) { return owner.joint == joint; });
+    if (found == object_joints_.end()) return RK_ERROR_INVALID_HANDLE;
+    const auto world = stopped_world();
+    if (world == 0) return RK_ERROR_INVALID_STATE;
+    nksim_joint_state state{};
+    state.struct_size = sizeof(state);
+    if (nksim_joint_get_state(world, joint, &state) != NKSIM_OK) return RK_ERROR_INVALID_HANDLE;
+    if (nksim_world_begin_topology_update(world) != NKSIM_OK) return RK_ERROR_INVALID_STATE;
+    nksim_joint_destroy(world, joint);
+    if (nksim_world_end_topology_update(world) != NKSIM_OK) return RK_ERROR_BACKEND;
+    object_joints_.erase(found);
+    return RK_OK;
+}
+
 rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
                                          std::vector<rk_robot_contact> &out,
                                          uint64_t *step_index) const {
@@ -1765,6 +2148,65 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
     uint64_t count = 0;
     if (nksim_snapshot_get_contact_count(snapshot, &count) != NKSIM_OK)
         result_code = RK_ERROR_BACKEND;
+    auto append_contact = [&](const nksim_contact &source, nksim_body body,
+                              uint32_t link_index, int32_t tool_piece_index, nksim_body carried_body = 0) {
+        if (source.body_a != body && source.body_b != body) return;
+        const bool body_is_a = source.body_a == body;
+        const auto other_body = body_is_a ? source.body_b : source.body_a;
+        rk_robot_contact result{};
+        result.struct_size = sizeof(result);
+        result.other_robot = UINT32_MAX;
+        result.other_link = UINT32_MAX;
+        result.link_index = link_index;
+        result.tool_piece_index = tool_piece_index;
+        result.other_piece_index = body_is_a ? source.part_b : source.part_a;
+        nksim_object other_object = 0;
+        if (nksim_session_find_object(session_, other_body, &other_object) == NKSIM_OK) {
+            result.other_object = other_object;
+            result.other_kind = RK_CONTACT_OTHER_OBJECT;
+        } else {
+            result.other_kind = RK_CONTACT_OTHER_WORLD;
+            for (uint32_t other_robot = 0; other_robot < bindings_.size(); ++other_robot) {
+                const auto other_binding = bindings_[other_robot].lock();
+                if (!other_binding) continue;
+                const auto &other_bodies = other_binding->bodies_;
+                const auto found = std::find(other_bodies.begin(), other_bodies.end(), other_body);
+                if (found == other_bodies.end()) continue;
+                result.other_kind = RK_CONTACT_OTHER_ROBOT_LINK;
+                result.other_robot = other_robot;
+                result.other_link = static_cast<uint32_t>(found - other_bodies.begin());
+                break;
+            }
+        }
+        result.distance = source.distance;
+        std::copy_n(source.position, 3, result.position);
+        std::copy_n(source.normal, 3, result.normal);
+        if (source.wrench_valid) {
+            result.wrench_valid = 1;
+            std::copy_n(source.force_on_body_a, 3, result.force_on_link);
+            std::copy_n(source.torque_on_body_a, 3, result.torque_on_link);
+        }
+        if (!body_is_a) {
+            for (double &axis : result.normal) axis = -axis;
+            for (double &axis : result.force_on_link) axis = -axis;
+            for (double &axis : result.torque_on_link) axis = -axis;
+        }
+        result.active = source.active;
+        // A held payload's contact loads the link through it; name the payload so callers can tell it apart.
+        if (carried_body != 0 && nksim_session_find_object(session_, carried_body, &result.carried_object) != NKSIM_OK)
+            result.carried_object = 0;
+        out.push_back(result);
+    };
+    auto internal_to_tool = [&](nksim_body body, uint32_t link_index) {
+        if (link_index < binding->bodies_.size() && body == binding->bodies_[link_index]) return true;
+        for (const auto &owner : object_joints_)
+            if (owner.tool_load && owner.robot_index == robot_index && owner.parent_link_index == link_index &&
+                owner.follower == body) return true;
+        for (const auto &owner : object_carriers_)
+            if (owner.robot_index == robot_index && owner.link_index == link_index && owner.body == body)
+                return true;
+        return false;
+    };
     for (uint64_t i = 0; result_code == RK_OK && i < count; ++i) {
         nksim_contact source{};
         source.struct_size = sizeof(source);
@@ -1774,42 +2216,38 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
         }
         for (uint32_t link = 0; link < binding->bodies_.size(); ++link) {
             const auto body = binding->bodies_[link];
-            if (source.body_a != body && source.body_b != body) continue;
-            const auto part = source.body_a == body ? source.part_a : source.part_b;
-            rk_robot_contact result{};
-            result.struct_size = sizeof(result);
-            result.other_robot = UINT32_MAX;
-            result.other_link = UINT32_MAX;
-            result.link_index = link;
-            result.tool_piece_index = link == binding->tool_link_ && part >= binding->tool_part_start_ &&
-                part < binding->tool_part_start_ + binding->tool_part_count_
-                ? static_cast<int32_t>(part - binding->tool_part_start_) : -1;
-            const auto other_body = source.body_a == body ? source.body_b : source.body_a;
-            nksim_object other_object = 0;
-            if (nksim_session_find_object(session_, other_body, &other_object) == NKSIM_OK) {
-                result.other_object = other_object;
-                result.other_kind = RK_CONTACT_OTHER_OBJECT;
-            } else {
-                result.other_kind = RK_CONTACT_OTHER_WORLD;
-                for (uint32_t other_robot = 0; other_robot < bindings_.size(); ++other_robot) {
-                    const auto other_binding = bindings_[other_robot].lock();
-                    if (!other_binding) continue;
-                    const auto &bodies = other_binding->bodies_;
-                    const auto found = std::find(bodies.begin(), bodies.end(), other_body);
-                    if (found == bodies.end()) continue;
-                    result.other_kind = RK_CONTACT_OTHER_ROBOT_LINK;
-                    result.other_robot = other_robot;
-                    result.other_link = static_cast<uint32_t>(found - bodies.begin());
-                    break;
-                }
+            if (source.body_a == body && !internal_to_tool(source.body_b, link)) {
+                const auto part = source.part_a;
+                const auto tool_piece = link == binding->tool_link_ && part >= binding->tool_part_start_ &&
+                    part < binding->tool_part_start_ + binding->tool_part_count_
+                    ? static_cast<int32_t>(part - binding->tool_part_start_) : -1;
+                append_contact(source, body, link, tool_piece);
+            } else if (source.body_b == body && !internal_to_tool(source.body_a, link)) {
+                const auto part = source.part_b;
+                const auto tool_piece = link == binding->tool_link_ && part >= binding->tool_part_start_ &&
+                    part < binding->tool_part_start_ + binding->tool_part_count_
+                    ? static_cast<int32_t>(part - binding->tool_part_start_) : -1;
+                append_contact(source, body, link, tool_piece);
             }
-            result.distance = source.distance;
-            std::copy_n(source.position, 3, result.position);
-            std::copy_n(source.normal, 3, result.normal);
-            if (source.body_b == body)
-                for (double &axis : result.normal) axis = -axis;
-            result.active = source.active;
-            out.push_back(result);
+        }
+        for (const auto &owner : object_joints_) {
+            if (!owner.tool_load || owner.robot_index != robot_index ||
+                (source.body_a != owner.follower && source.body_b != owner.follower))
+                continue;
+            const auto other_body = source.body_a == owner.follower ? source.body_b : source.body_a;
+            // Contacts with the same carrier or its sibling fasteners are
+            // internal to the local tool assembly. A workpiece on another
+            // robot link remains an external load at this tool.
+            if (!internal_to_tool(other_body, owner.parent_link_index))
+                append_contact(source, owner.follower, owner.parent_link_index, -1, owner.follower);
+        }
+        for (const auto &owner : object_carriers_) {
+            if (owner.robot_index != robot_index ||
+                (source.body_a != owner.body && source.body_b != owner.body))
+                continue;
+            const auto other_body = source.body_a == owner.body ? source.body_b : source.body_a;
+            if (!internal_to_tool(other_body, owner.link_index))
+                append_contact(source, owner.body, owner.link_index, -1, owner.body);
         }
     }
     if (owned != 0) nksim_snapshot_destroy(owned);
@@ -1909,6 +2347,41 @@ rk_result Simulation::get_virtual_device_sensor(uint32_t robot_index, uint32_t s
     return virtual_devices_[robot_index]->sensor_sample(slot, sensor.sample, sensor.values) ? RK_OK : RK_ERROR_INVALID_ARGUMENT;
 }
 
+rk_result Simulation::get_joint_sample(uint32_t robot_index, uint32_t joint, rk_simulation_joint_sample &sample) {
+    Lock lock(session_);
+    if (robot_index >= bindings_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    const auto binding = bindings_[robot_index].lock();
+    if (!binding) return RK_ERROR_INVALID_HANDLE;
+    if (joint >= binding->joints_.size()) return RK_ERROR_INVALID_ARGUMENT;
+    const auto snapshot = nksim_session_latest_snapshot(session_);
+    nksim_clock clock{};
+    clock.struct_size = sizeof(clock);
+    uint64_t count = 0;
+    if (!snapshot || nksim_snapshot_get_clock(snapshot, &clock) != NKSIM_OK ||
+        nksim_snapshot_get_joint_count(snapshot, &count) != NKSIM_OK) return RK_ERROR_INVALID_STATE;
+    for (uint64_t index = 0; index < count; ++index) {
+        nksim_joint_state state{};
+        state.struct_size = sizeof(state);
+        if (nksim_snapshot_get_joint(snapshot, index, &state) != NKSIM_OK) return RK_ERROR_BACKEND;
+        if (state.joint != binding->joints_[joint]) continue;
+        if (!std::isfinite(state.position) || !std::isfinite(state.velocity) || !std::isfinite(state.effort))
+            return RK_ERROR_BACKEND;
+        sample = {clock.step_index, clock.time, state.position, state.velocity, state.effort};
+        return RK_OK;
+    }
+    return RK_ERROR_BACKEND;
+}
+
+rk_result Simulation::get_virtual_device_channel(uint32_t robot_index, uint32_t channel, double &value) {
+    Lock lock(session_);
+    if (robot_index >= virtual_devices_.size() || !virtual_devices_[robot_index] ||
+        channel >= runtimes_[robot_index]->blueprint().channel_count) return RK_ERROR_INVALID_ARGUMENT;
+    const auto channels = virtual_devices_[robot_index]->channel_values();
+    if (channel >= channels.size() || !std::isfinite(channels[channel])) return RK_ERROR_BACKEND;
+    value = channels[channel];
+    return RK_OK;
+}
+
 rk_result Simulation::cut_virtual_device_link(uint32_t robot_index, bool cut) {
     Lock lock(session_);
     if (robot_index >= virtual_devices_.size() || !virtual_devices_[robot_index])
@@ -1918,17 +2391,16 @@ rk_result Simulation::cut_virtual_device_link(uint32_t robot_index, bool cut) {
 }
 
 rk_result Simulation::prepare(const nksim_tick &tick) {
-    // Realtime ticks apply every mailbox at the owner's monotonic time; manual
-    // ticks give virtual devices the fixed simulation time they run on.
+    // Simulated endpoints apply commands and publish feedback on the fixed
+    // simulation clock, including when the owner paces ticks using wall time.
+    // Brake deadlines and feedback freshness must advance with physics.
     // A robot whose commands cannot be applied faults alone: the others still
     // apply theirs and the tick goes ahead. Rejecting the whole tick would let
     // one robot, for instance a fallen humanoid whose policy keeps commanding
     // it, stop every machine that shares the session.
     const auto simulation_ns = tick.step_index * static_cast<std::uint64_t>(period_.count());
     for (std::size_t index = 0; index < runtimes_.size(); ++index) {
-        const auto time = !tick.realtime && virtual_devices_[index] ? simulation_ns
-                                                                    : tick.owner_time_ns;
-        if (runtimes_[index]->apply_pending_commands(time) != RK_OK)
+        if (runtimes_[index]->apply_pending_commands(simulation_ns) != RK_OK)
             runtimes_[index]->fail_tick();
     }
     return RK_OK;
@@ -2018,7 +2490,7 @@ rk_result Simulation::publish(const nksim_tick &tick) {
         const auto sample_result = virtual_devices_[index]
             ? runtimes_[index]->publish_presampled(simulation_ns, virtual_samples_[index],
                                                   virtual_sample_results_[index])
-            : runtimes_[index]->publish_sample(tick.owner_time_ns);
+            : runtimes_[index]->publish_sample(simulation_ns);
         if (sample_result != RK_OK)
             runtimes_[index]->fail_tick();
     }
@@ -2048,6 +2520,8 @@ void Simulation::cleanup() noexcept {
     if (world != 0) {
         // One model recompile for the whole robot, not one per joint and body.
         const bool batched = nksim_world_begin_topology_update(world) == NKSIM_OK;
+        for (const auto &owner : object_joints_) nksim_joint_destroy(world, owner.joint);
+        for (const auto &owner : robot_joints_) nksim_joint_destroy(world, owner.joint);
         for (const auto joint : joints_) nksim_joint_destroy(world, joint);
         for (const auto body : bodies_) nksim_body_destroy(world, body);
         if (batched) nksim_world_end_topology_update(world);
@@ -2063,6 +2537,9 @@ void Simulation::cleanup() noexcept {
         }
     }
     joints_.clear();
+    object_joints_.clear();
+    robot_joints_.clear();
+    object_carriers_.clear();
     bodies_.clear();
     link_shapes_.clear();
     nodes_.clear();

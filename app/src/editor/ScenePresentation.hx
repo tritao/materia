@@ -23,6 +23,7 @@ import nativekit.scene.ChangeSet;
 /** SceneKit resources, renderer changes, and hover presentation state. */
 @:access(app.EditorScene)
 class ScenePresentation {
+  public final threads:CosmeticThreadPresentation = new CosmeticThreadPresentation();
   public var bridge:SceneBridge;
   public var snapshot:SceneSnapshot;
   public var spatial:SpatialIndex;
@@ -42,6 +43,7 @@ class ScenePresentation {
 
   // Scratch transforms are copied into each SceneView, never published by reference.
   final poseTransformScratch:Array<Transform> = [];
+  final poseValuesScratch:Array<Array<Float>> = [];
 
   public function new() bridge = new SceneBridge();
 
@@ -159,7 +161,9 @@ class ScenePresentation {
 
   public function configureRenderView(owner:EditorScene, view:SceneView, viewProjection:Transform,
       ?poses:Array<SimulationPoseVisual>, ?hoveredId:String, ?hoveredFaceIndex:Int = -1,
-      ?collisions:Array<app.SceneCollision.SceneCollisionPair>):SceneView {
+      ?collisions:Array<app.SceneCollision.SceneCollisionPair>, cosmeticThreads:Bool = true):SceneView {
+    if (cosmeticThreads) threads.ensure(owner);
+    var threadHighlights:Map<String, Material> = [];
     view.setViewProjection(viewProjection);
     if (collisions != null) {
       // Red for objects in a colliding pair, amber for objects only near; the selection and the hovered
@@ -174,7 +178,10 @@ class ScenePresentation {
       }
       for (id in colliding.keys()) if (id != owner.selectedId && id != hoveredId) {
         var runtime = bridge.runtime(id);
-        if (runtime != null) view.setMaterial(runtime.node, colliding.get(id) == true ? collidingMaterial : nearMaterial);
+        if (runtime != null) {
+          var highlight = colliding.get(id) == true ? collidingMaterial : nearMaterial;
+          view.setMaterial(runtime.node, highlight); threadHighlights.set(id, highlight);
+        }
       }
     }
     var selected = owner.object(owner.selectedId);
@@ -185,6 +192,7 @@ class ScenePresentation {
       else for (node in workerVisual.character.model.primitiveNodes) selection.add(node);
     }
     view.applySelection(selection, selectionMaterial);
+    if (selected != null) threadHighlights.set(selected.id, selectionMaterial);
     var faceHoverNode = hoveredId == null || hoveredFaceIndex == null || hoveredFaceIndex < 0
       ? null : faceHoverNodes.get(hoveredId);
     var faceHoverShown = faceHoverNode != null && faceHoverIndexes.get(hoveredId) == hoveredFaceIndex;
@@ -202,6 +210,8 @@ class ScenePresentation {
       else
         view.applyHover(hovered == null ? null : owner.runtimeFor(hovered.id).node, hoverMaterial);
     }
+    if (hoveredId != null && hoveredId != owner.selectedId && !faceHoverShown) threadHighlights.set(hoveredId, hoverMaterial);
+    threads.show(owner, view, cosmeticThreads, threadHighlights);
     if (poses != null) {
       var poseNodes:Array<NodeId> = [];
       var poseTransforms:Array<Transform> = [];
@@ -210,8 +220,21 @@ class ScenePresentation {
         var runtime = bridge.runtime(pose.id);
         if (runtime != null) {
           poseNodes.push(runtime.node);
-          if (poseIndex == poseTransformScratch.length) poseTransformScratch.push(Transform.identity());
-          poseTransforms.push(EditorScene.poseTransform(pose.position, pose.rotation, poseTransformScratch[poseIndex++]));
+          if (poseIndex == poseTransformScratch.length) {
+            poseTransformScratch.push(Transform.identity());
+            poseValuesScratch.push([Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN]);
+          }
+          var previous = poseValuesScratch[poseIndex], changed = previous.length == 0;
+          for (axis in 0...3) if (previous[axis] != pose.position[axis]) changed = true;
+          for (axis in 0...4) if (previous[axis + 3] != pose.rotation[axis]) changed = true;
+          var transform = poseTransformScratch[poseIndex++];
+          if (changed) {
+            EditorScene.poseTransform(pose.position, pose.rotation, transform);
+            for (axis in 0...3) previous[axis] = pose.position[axis];
+            for (axis in 0...4) previous[axis + 3] = pose.rotation[axis];
+          }
+          poseTransforms.push(transform);
+          for (node in threads.nodesFor(pose.id)) { poseNodes.push(node); poseTransforms.push(transform); }
           // The face overlay is a child of its object with an identity transform, but a pose
           // override moves only its own node, so the overlay needs the object's pose as well.
           if (faceHoverShown && pose.id == hoveredId) {

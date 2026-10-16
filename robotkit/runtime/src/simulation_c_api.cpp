@@ -157,11 +157,14 @@ void RK_CALL rk_simulation_destroy(rk_simulation simulation) {
     }
 }
 
-rk_result RK_CALL rk_simulation_add_robot(rk_simulation simulation,
+static rk_result add_robot_with_shapes(rk_simulation simulation,
                                           const rk_robot_runtime_blueprint *blueprint,
                                           const rk_simulation_robot_desc *robot_desc,
+                                          const rk_simulation_link_shape *shapes, uint32_t shape_count, bool external,
                                           rk_robot_runtime *out_runtime) {
-    if (!out_runtime || rk_robot_runtime_blueprint_validate(blueprint) != RK_OK ||
+    if (out_runtime) *out_runtime = RK_INVALID_ROBOT_RUNTIME;
+    if ((shape_count != 0 && !shapes) || (external && robot_desc && robot_desc->link_shape_count != 0) ||
+        !out_runtime || rk_robot_runtime_blueprint_validate(blueprint) != RK_OK ||
         (robot_desc && (robot_desc->struct_size != sizeof(*robot_desc) ||
                         (robot_desc->initial_pose.struct_size != 0 &&
                          robot_desc->initial_pose.struct_size < sizeof(robot_desc->initial_pose)))))
@@ -171,10 +174,23 @@ rk_result RK_CALL rk_simulation_add_robot(rk_simulation simulation,
     if (!value)
         return RK_ERROR_INVALID_HANDLE;
     try {
-        return value->add_robot(*robotkit::internal::copy_blueprint(blueprint), *out_runtime, robot_desc);
+        return value->add_robot(*robotkit::internal::copy_blueprint(blueprint), *out_runtime, robot_desc, shapes, shape_count);
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
     }
+}
+
+rk_result RK_CALL rk_simulation_add_robot(rk_simulation simulation,
+    const rk_robot_runtime_blueprint *blueprint,
+    const rk_simulation_robot_desc *robot_desc, rk_robot_runtime *out_runtime) {
+    return add_robot_with_shapes(simulation,blueprint,robot_desc,nullptr,0,false,out_runtime);
+}
+
+rk_result RK_CALL rk_simulation_add_robot_with_link_shapes(rk_simulation simulation,
+    const rk_robot_runtime_blueprint *blueprint,
+    const rk_simulation_robot_desc *robot_desc,
+    const rk_simulation_link_shape *shapes, uint32_t shape_count, rk_robot_runtime *out_runtime) {
+    return add_robot_with_shapes(simulation,blueprint,robot_desc,shapes,shape_count,true,out_runtime);
 }
 
 rk_result RK_CALL rk_simulation_virtual_device_ready(rk_simulation simulation, uint32_t robot_index, uint32_t *out_ready) {
@@ -197,6 +213,20 @@ rk_result RK_CALL rk_simulation_get_virtual_device_sensor(
     if (!out_sensor) return RK_ERROR_INVALID_ARGUMENT;
     const auto value = resolve(simulation);
     return value ? value->get_virtual_device_sensor(robot_index, slot, *out_sensor) : RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_get_joint_sample(rk_simulation simulation,
+    uint32_t robot_index, uint32_t joint, rk_simulation_joint_sample *out_sample) {
+    if (!out_sample) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    return value ? value->get_joint_sample(robot_index, joint, *out_sample) : RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_get_virtual_device_channel(rk_simulation simulation,
+    uint32_t robot_index, uint32_t channel, double *out_value) {
+    if (!out_value) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    return value ? value->get_virtual_device_channel(robot_index, channel, *out_value) : RK_ERROR_INVALID_HANDLE;
 }
 
 rk_result RK_CALL rk_simulation_cut_virtual_device_link(
@@ -345,6 +375,20 @@ rk_result RK_CALL rk_simulation_set_joint_positions(rk_simulation simulation,
                  : RK_ERROR_INVALID_HANDLE;
 }
 
+rk_result RK_CALL rk_simulation_spring_process_joint(rk_simulation simulation,
+    uint32_t robot_index, uint32_t joint, double rest_position, double stiffness, double damping) {
+    const auto value = resolve(simulation);
+    return value ? value->spring_process_joint(robot_index, joint, rest_position, stiffness, damping)
+                 : RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_drive_process_joint(rk_simulation simulation,
+    uint32_t robot_index, uint32_t joint, double position, double velocity, double max_effort) {
+    const auto value = resolve(simulation);
+    return value ? value->drive_process_joint(robot_index, joint, position, velocity, max_effort)
+                 : RK_ERROR_INVALID_HANDLE;
+}
+
 rk_result RK_CALL rk_simulation_get_robot_pose(rk_simulation simulation,uint32_t robot_index,
                                                 rk_simulation_pose *out_pose) {
     if(!out_pose)return RK_ERROR_INVALID_ARGUMENT;
@@ -379,6 +423,103 @@ rk_result RK_CALL rk_simulation_get_link_body(rk_simulation simulation,uint32_t 
     if(!out_body)return RK_ERROR_INVALID_ARGUMENT;
     const auto value=resolve(simulation);
     return value?value->get_link_body(robot_index,link_index,*out_body):RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_bind_object_to_link(rk_simulation simulation,nksim_object object,
+                                                     uint32_t robot_index,uint32_t link_index) {
+    const auto value=resolve(simulation);
+    return value?value->bind_object_to_link(object,robot_index,link_index):RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_unbind_object(rk_simulation simulation,nksim_object object) {
+    const auto value=resolve(simulation);
+    return value?value->unbind_object(object):RK_ERROR_INVALID_HANDLE;
+}
+
+rk_result RK_CALL rk_simulation_create_object_screw_joint(rk_simulation simulation,
+    const rk_simulation_object_screw_desc *desc, nksim_joint *out_joint) {
+    if (!desc || !out_joint || desc->struct_size < sizeof(*desc)) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->create_object_screw_joint(*desc, *out_joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
+rk_result RK_CALL rk_simulation_create_object_fixed_follower(rk_simulation simulation,
+    uint32_t robot_index, uint32_t parent_link_index, nksim_body follower_body,
+    nksim_joint *out_joint) {
+    if (!out_joint) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->create_object_fixed_follower(robot_index, parent_link_index,
+            follower_body, *out_joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
+rk_result RK_CALL rk_simulation_create_robot_fixed_follower(rk_simulation simulation,
+    uint32_t parent_robot_index, uint32_t parent_link_index, uint32_t child_robot_index,
+    uint32_t child_root_link_index, nksim_joint *out_joint) {
+    if (!out_joint) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->create_robot_fixed_follower(parent_robot_index, parent_link_index,
+            child_robot_index, child_root_link_index, *out_joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
+rk_result RK_CALL rk_simulation_create_robot_body_fixed_follower(rk_simulation simulation,
+    nksim_body parent_body, uint32_t child_robot_index, uint32_t child_root_link_index,
+    nksim_joint *out_joint) {
+    if (!out_joint) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->create_robot_body_fixed_follower(parent_body, child_robot_index,
+            child_root_link_index, *out_joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
+rk_result RK_CALL rk_simulation_destroy_robot_joint(rk_simulation simulation, nksim_joint joint) {
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->destroy_robot_joint(joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
+rk_result RK_CALL rk_simulation_destroy_object_joint(rk_simulation simulation, nksim_joint joint) {
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->destroy_object_joint(joint);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
 }
 
 rk_result RK_CALL rk_simulation_get_robot_contacts(rk_simulation simulation,

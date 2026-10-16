@@ -40,7 +40,7 @@ bool valid_inertial_properties(const nksim_body_desc &desc) noexcept {
 
 bool valid_joint_type(std::uint32_t type) noexcept {
     return type == NKSIM_JOINT_FIXED || type == NKSIM_JOINT_REVOLUTE ||
-        type == NKSIM_JOINT_PRISMATIC;
+        type == NKSIM_JOINT_PRISMATIC || type == NKSIM_JOINT_HELICAL;
 }
 
 bool valid_shape_desc(const nksim_shape_desc &desc) noexcept {
@@ -659,16 +659,21 @@ nksim_result World::contact_observations(std::vector<nksim_contact> &out,
         std::copy(value.normal.begin(), value.normal.end(), contact.normal);
         contact.distance = value.distance;
         contact.active = value.active ? 1u : 0u;
+        contact.wrench_valid = value.wrench_valid ? 1u : 0u;
+        std::copy(value.force_on_body_a.begin(), value.force_on_body_a.end(), contact.force_on_body_a);
+        std::copy(value.torque_on_body_a.begin(), value.torque_on_body_a.end(), contact.torque_on_body_a);
         out.push_back(contact);
         nksim_contact_wrench wrench{};
         wrench.struct_size = sizeof(wrench);
-        if (value.wrench_available) {
+        if (value.wrench_valid) {
             for (int axis = 0; axis < 3; ++axis)
-                if (!std::isfinite(value.force_on_b[axis]) || !std::isfinite(value.torque_on_b[axis]))
+                if (!std::isfinite(value.force_on_body_a[axis]) || !std::isfinite(value.torque_on_body_a[axis]))
                     return NKSIM_ERROR_BACKEND;
             wrench.available = 1;
-            std::copy(value.force_on_b.begin(), value.force_on_b.end(), wrench.force_on_b);
-            std::copy(value.torque_on_b.begin(), value.torque_on_b.end(), wrench.torque_on_b);
+            for (int axis = 0; axis < 3; ++axis) {
+                wrench.force_on_b[axis] = -value.force_on_body_a[axis];
+                wrench.torque_on_b[axis] = -value.torque_on_body_a[axis];
+            }
         }
         wrenches.push_back(wrench);
     }
@@ -1203,6 +1208,25 @@ nksim_result World::create_joint(const nksim_joint_desc &desc, nksim_joint *out_
                   std::begin(joint->desc.limit_impedance));
         std::copy(std::begin(desc.limit_impedance), std::end(desc.limit_impedance),
                   backend_desc.limit_impedance.begin());
+    }
+    {
+        // A helix needs a finite nonzero lead; every other joint states none.
+        const bool helical = desc.type == NKSIM_JOINT_HELICAL;
+        const bool finite = std::isfinite(desc.lead) && std::isfinite(desc.lead_stiffness) &&
+            std::isfinite(desc.lead_damping_ratio) && std::isfinite(desc.lead_armature);
+        const bool valid = finite && (helical
+            ? desc.lead != 0.0 && desc.lead_stiffness >= 0.0 && desc.lead_damping_ratio >= 0.0 &&
+                desc.lead_armature >= 0.0
+            : desc.lead == 0.0 && desc.lead_stiffness == 0.0 && desc.lead_damping_ratio == 0.0 &&
+                desc.lead_armature == 0.0);
+        if (!valid) {
+            joints.remove(handle);
+            return NKSIM_ERROR_INVALID_ARGUMENT;
+        }
+        joint->desc.lead = backend_desc.lead = desc.lead;
+        joint->desc.lead_stiffness = backend_desc.lead_stiffness = desc.lead_stiffness;
+        joint->desc.lead_damping_ratio = backend_desc.lead_damping_ratio = desc.lead_damping_ratio;
+        joint->desc.lead_armature = backend_desc.lead_armature = desc.lead_armature;
     }
     std::uint64_t backend_joint = 0;
     const auto result = backend->joint_create(backend_desc, &backend_joint);

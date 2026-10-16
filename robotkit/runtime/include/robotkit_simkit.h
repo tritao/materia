@@ -327,6 +327,23 @@ RK_API rk_result RK_CALL rk_simulation_get_virtual_device_sensor(
     rk_simulation simulation, uint32_t robot_index, uint32_t slot,
     rk_simulation_device_sensor *out_sensor RK_INOUT);
 
+/** One joint from the immutable physics snapshot; its clock is the simulation clock,
+ * independently of a robot controller's last received STATE6 observation. */
+typedef struct rk_simulation_joint_sample {
+    uint64_t step_index;
+    double simulation_time;
+    double position;
+    double velocity;
+    double effort;
+} rk_simulation_joint_sample;
+RK_API rk_result RK_CALL rk_simulation_get_joint_sample(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint,
+    rk_simulation_joint_sample *out_sample RK_INOUT);
+
+/** Actual virtual-board GPIO/analog output, not the host's requested channel value. */
+RK_API rk_result RK_CALL rk_simulation_get_virtual_device_channel(
+    rk_simulation simulation, uint32_t robot_index, uint32_t channel, double *out_value RK_OUT);
+
 /** rk_simulation_differential_drive_desc.reversed_wheels bits. */
 enum { RK_DRIVE_REVERSED_LEFT = 1, RK_DRIVE_REVERSED_RIGHT = 2 };
 
@@ -473,6 +490,16 @@ RK_API void RK_CALL rk_simulation_destroy(rk_simulation simulation);
 RK_API rk_result RK_CALL rk_simulation_add_robot(
     rk_simulation simulation, const rk_robot_runtime_blueprint *blueprint,
     const rk_simulation_robot_desc *robot_desc,
+    rk_robot_runtime *out_runtime RK_OUT RK_OWNED);
+/** Adds a robot with a counted, borrowed array of link collision shapes.
+ * Shapes are validated and consumed before return; no caller pointer is retained.
+ * The descriptor's inline link_shape_count must be zero. Contact-pair indices
+ * refer to this array. The legacy inline descriptor remains supported.
+ */
+RK_API rk_result RK_CALL rk_simulation_add_robot_with_link_shapes(
+    rk_simulation simulation, const rk_robot_runtime_blueprint *blueprint,
+    const rk_simulation_robot_desc *robot_desc,
+    const rk_simulation_link_shape *shapes RK_IN_ARRAY(shape_count), uint32_t shape_count,
     rk_robot_runtime *out_runtime RK_OUT RK_OWNED);
 /** Disconnects or reconnects one virtual RKD6 device in a simulation. */
 RK_API rk_result RK_CALL rk_simulation_cut_virtual_device_link(
@@ -628,6 +655,21 @@ RK_API rk_result RK_CALL rk_simulation_get_omni_drive_state(
 RK_API rk_result RK_CALL rk_simulation_set_joint_positions(
     rk_simulation simulation, uint32_t robot_index,
     const double *positions RK_IN_ARRAY(count), uint32_t count);
+/** Drives one process-owned tool joint without changing other joints or their commands.
+ * Called between physics ticks. Only prismatic and rotary tool coordinates are admitted. `max_effort` is the
+ * controller's force or torque limit for this command, positive and within the joint's rating; zero applies the
+ * rating itself.
+ */
+RK_API rk_result RK_CALL rk_simulation_drive_process_joint(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint,
+    double position, double velocity, double max_effort);
+/** Makes one process-owned tool joint a passive spring: it rests at `rest_position` with `stiffness`
+ * (N/m or N m/rad) and `damping` (N s/m or N m s/rad), its force capped by the joint's effort limit. A compliant
+ * feed slide is this, mechanically. Called between physics ticks.
+ */
+RK_API rk_result RK_CALL rk_simulation_spring_process_joint(
+    rk_simulation simulation, uint32_t robot_index, uint32_t joint,
+    double rest_position, double stiffness, double damping);
 /** Reads one robot base pose from the latest physics state. */
 RK_API rk_result RK_CALL rk_simulation_get_robot_pose(
     rk_simulation simulation, uint32_t robot_index,
@@ -671,8 +713,84 @@ RK_API rk_result RK_CALL rk_simulation_get_link_pose(
 RK_API rk_result RK_CALL rk_simulation_get_link_body(
     rk_simulation simulation, uint32_t robot_index, uint32_t link_index,
     nksim_body *out_body RK_OUT);
+/** Records that a session object is physically carried by one robot link for contact-wrench attribution. */
+RK_API rk_result RK_CALL rk_simulation_bind_object_to_link(
+    rk_simulation simulation, nksim_object object, uint32_t robot_index, uint32_t link_index);
+/** Removes a session object's carried-link contact attribution; repeated removal is allowed. */
+RK_API rk_result RK_CALL rk_simulation_unbind_object(
+    rk_simulation simulation, nksim_object object);
 /**
- * Contact involving one robot link. tool_piece_index is -1 for link geometry.
+ * A dynamic screw threaded into its member: a helical joint from the member's body, turned by one robot revolute
+ * joint through a socket. The socket couples only rotation, so the thread's axial reaction stays between the
+ * screw and the member.
+ */
+typedef struct rk_simulation_object_screw_desc {
+    uint32_t struct_size RK_STRUCT_SIZE;
+    uint32_t robot_index;
+    /** The revolute joint whose rotation the socket passes to the screw. */
+    uint32_t spindle_joint_index;
+    /** The threaded member's body: a session object's or a robot link's. */
+    nksim_body member_body;
+    nksim_body screw_body;
+    double axis_point[3]; /**< A world point on the thread axis, at the measured boundary. */
+    double axis[3]; /**< World unit direction the screw advances in. */
+    /** Metres of advance per positive turn about `axis`; negative for a left-hand thread. */
+    double lead;
+    /** The screw's turn range from its pose now, in radians. */
+    double lower_limit;
+    double upper_limit;
+    /** Screw turn per spindle radian: +1 or -1 with the spindle axis along or against `axis`. */
+    double socket_ratio;
+    /**
+     * The thread flank as a spring along the axis: stiffness (N/m) and damping ratio. A solver constraint on a
+     * light screw is only as stiff as that screw's mass allows; a stated stiffness is not.
+     */
+    double thread_stiffness;
+    double thread_damping_ratio;
+    /** Inertia (kg) on the advance, so a stiff thread on a light screw stays resolved by the step. */
+    double advance_armature;
+    uint64_t reserved[2];
+} rk_simulation_object_screw_desc;
+/**
+ * Threads a dynamic screw into its member at its current measured pose and couples its turn to a robot spindle.
+ * The session must be between ticks with its physics host stopped. The screw's contacts are its member's, not
+ * the robot's: the spindle carries only the socket torque.
+ */
+RK_API rk_result RK_CALL rk_simulation_create_object_screw_joint(
+    rk_simulation simulation, const rk_simulation_object_screw_desc *desc,
+    nksim_joint *out_joint RK_OUT);
+/**
+ * Attaches a dynamic session body to a robot link with a removable fixed joint.
+ * Its current measured relative pose is captured without snapping. The session
+ * must be between ticks with its physics host stopped.
+ */
+RK_API rk_result RK_CALL rk_simulation_create_object_fixed_follower(
+    rk_simulation simulation, uint32_t robot_index, uint32_t parent_link_index,
+    nksim_body follower_body, nksim_joint *out_joint RK_OUT);
+/** Removes an object follower created by this simulation while the host is stopped. */
+RK_API rk_result RK_CALL rk_simulation_destroy_object_joint(
+    rk_simulation simulation, nksim_joint joint);
+/**
+ * Attaches the floating root of one articulated robot to a link on another
+ * robot with a removable fixed joint. Its measured relative pose is captured
+ * without snapping. The child robot may have only one mount; mounts cannot
+ * form cycles. The session must be between ticks with its physics host stopped.
+ */
+RK_API rk_result RK_CALL rk_simulation_create_robot_fixed_follower(
+    rk_simulation simulation, uint32_t parent_robot_index, uint32_t parent_link_index,
+    uint32_t child_robot_index, uint32_t child_root_link_index,
+    nksim_joint *out_joint RK_OUT);
+/** Attaches a floating articulated robot root to a session body, such as a fixed tool dock, without snapping.
+ * The session must be between ticks with its physics host stopped. */
+RK_API rk_result RK_CALL rk_simulation_create_robot_body_fixed_follower(
+    rk_simulation simulation, nksim_body parent_body, uint32_t child_robot_index,
+    uint32_t child_root_link_index, nksim_joint *out_joint RK_OUT);
+/** Removes an articulated robot mount created by this simulation while the host is stopped. */
+RK_API rk_result RK_CALL rk_simulation_destroy_robot_joint(
+    rk_simulation simulation, nksim_joint joint);
+/**
+ * Contact involving one robot link. Physically coupled object followers are attributed to their carrier link.
+ * tool_piece_index is -1 for link geometry.
  * other_object is nonzero only for Object contacts. RobotLink contacts carry
  * zero-based other_robot/other_link; World covers unowned geometry.
  */
@@ -694,7 +812,14 @@ typedef struct rk_robot_contact {
     rk_contact_other_kind other_kind;
     uint32_t other_robot;
     uint32_t other_link;
-    uint32_t reserved2;
+    /** Zero-based compound part on the contacted body, or -1 for unpartitioned geometry. */
+    int32_t other_piece_index;
+    uint32_t wrench_valid RK_BOOL32;
+    /** Wrench acting on the robot link, in world axes, about position; SI units. */
+    double force_on_link[3];
+    double torque_on_link[3];
+    /** The held session object whose contact loads this link, or 0 when the link's own geometry touches. */
+    nksim_object carried_object;
 } rk_robot_contact;
 typedef uint32_t rk_robot_contact_list RK_HANDLE RK_HANDLE_DESTROY(rk_robot_contact_list_destroy);
 #define RK_INVALID_ROBOT_CONTACT_LIST ((rk_robot_contact_list)0)

@@ -39,6 +39,14 @@ typedef AssemblyPart = {id:String, robotIndex:Int, linkIndex:Int, offset:materia
  * physical data and the scene's part objects.
  */
 class AssemblyRobot {
+  /** The program of `control` (or of the one implicit controller), or null when it runs none. */
+  static function programOf(session:ProjectDocumentSession, control:Null<materia.project.SceneArtifact.SceneArtifactCellController>)
+      :Null<materia.project.SceneArtifact.SceneArtifactMission> {
+    if (session.missions == null) return null;
+    for (program in session.missions) if (control == null || program.controllerId == control.id) return program;
+    return null;
+  }
+
   public static function missionFrameName(at:SceneArtifactPlace):String return "mission:" + at.occurrence + "/" + at.connector;
   public final robot:SimulatedRobot;
   public final runtime:RobotRuntime;
@@ -233,7 +241,7 @@ class AssemblyRobot {
   public static function add(candidate:Simulation, scene:EditorScene, session:ProjectDocumentSession,
       assembly:AssemblyDefinition, supportsClosures:Bool, revision:Int, robotIndex:Int,
       ?channels:Array<ProcessChannelDeclaration>, virtualWelder:Bool = false, ?control:SceneArtifactCellController,
-      ?restContactGroup:haxe.Int64):AssemblyRobot {
+      ?restContactGroup:haxe.Int64, virtualNutrunner:Bool = false):AssemblyRobot {
     var warnings:Array<String> = [];
     var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
@@ -404,7 +412,8 @@ class AssemblyRobot {
         if (physical.length != 1 || physical[0].kind != "joint_switch")
           throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
       } else {
-        var kind = tool.kind == "torch" ? processkit.tool.WeldSensor.KIND : "tool_vacuum_kpa";
+        var kind = tool.kind == "screwdriver" ? robotkit.tool.ScrewdriverContract.SENSOR_KIND :
+          tool.kind == "torch" ? processkit.tool.WeldSensor.KIND : "tool_vacuum_kpa";
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(sensorId, kind, 0.0, sensorId));
         var mount = converted.model.addFrame(new robotkit.model.Frame(sensorId + " mount", converted.model.links[carrier.link]));
         mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
@@ -446,17 +455,19 @@ class AssemblyRobot {
     // Each scanner scans from its mount connector.
     for (scanner in session.robotSensors) {
       if (control != null && converted.partLinks.get(scanner.mount.occurrence) == null) continue;
-      var sensor = converted.model.addSensor(new robotkit.model.Sensor(scanner.id, scanner.kind, scanner.updateRate, scanner.id));
-      sensor.rayCount = scanner.rayCount;
-      sensor.maxRange = scanner.maxRange;
+      var sensor = converted.model.addSensor(new robotkit.model.Sensor(scanner.id, scanner.kind,
+        scanner.updateRate == null ? 0.0 : cast scanner.updateRate, scanner.id));
+      if (scanner.rayCount != null) sensor.rayCount = cast scanner.rayCount;
+      if (scanner.maxRange != null) sensor.maxRange = cast scanner.maxRange;
       sensor.frame = mountFrame(scanner.id + " mount", scanner.mount);
     }
     if (control != null) for (wire in session.signals)
       if (wire.to.controller == control.id)
         converted.model.addSensor(new robotkit.model.Sensor(wire.name, "digital_input", 0.0, wire.name));
     var missionFrames = new Map<String, robotkit.model.Frame>();
-    if (session.mission != null && (control == null || session.mission.controllerId == control.id))
-      for (step in session.mission.steps) if (step.kind == "moveJoints" || step.kind == "moveVia") {
+    var program = programOf(session, control);
+    if (program != null)
+      for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia") {
       var at:SceneArtifactPlace = cast step.at;
       var name = missionFrameName(at);
       if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
@@ -464,7 +475,7 @@ class AssemblyRobot {
     var machine = session.machineMotion;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
     var extruder:Null<robotkit.runtime.VirtualHeaters.HeaterExtruder> = null;
-    if (virtualWelder) device = robotkit.runtime.VirtualServoOptions.fromModel(converted.model);
+    if (virtualWelder || virtualNutrunner) device = robotkit.runtime.VirtualServoOptions.fromModel(converted.model);
     else if (printJob != null) {
       // The printer's heaters run on the device. Its board has no switch inputs for a CoreXY (a switch joint driven by
       // two motors), so the machine is referenced where its initial pose has it, and its home switches are not wired.
@@ -484,7 +495,7 @@ class AssemblyRobot {
       device.actuators = binding.virtualActuators();
     }
     if (machine != null && (machine.program != null || machine.pressBrake != null)) converted.model.materializeLimits(true);
-    if (virtualWelder) {
+    if (virtualWelder || virtualNutrunner) {
       // The device's braking bound is the same arm-program policy, rather than an invented motor acceleration.
       for (joint in converted.model.joints) {
         var acceleration = joint.limits.maxAcceleration;
@@ -508,6 +519,18 @@ class AssemblyRobot {
     // go off on any stop. A declaration made above that disagrees with the tool is refused.
     for (tool in session.robotTools) {
       if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
+      var driver = tool.screwdriver;
+      if (driver != null) {
+        for (name in [driver.feedJoint, driver.spindleJoint]) {
+          var index = -1;
+          for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id == name) index = i;
+          if (index < 0) throw 'Screwdriver process joint "$name" is absent';
+          blueprint.processModelJoints.push(index);
+        }
+        blueprint.addTool(new robotkit.tool.ScrewdriverChannels(tool.channel, driver.directionChannel,
+          driver.programChannel, driver.vacuumChannel));
+        continue;
+      }
       var welder = tool.torch;
       blueprint.addTool(welder != null
         ? new processkit.tool.WeldChannels(tool.channel, welder.wireSpeedChannel, welder.voltageChannel)
@@ -529,6 +552,18 @@ class AssemblyRobot {
       processkit.simulation.VirtualWelderSupply.configure(device, blueprint,
         {arc:torch.channel, wireSpeed:welding.wireSpeedChannel, voltage:welding.voltageChannel}, welding.efficiency);
     }
+    if (virtualNutrunner) {
+      if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
+      var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null) tool];
+      if (drivers.length != 1 || device == null) throw "A virtual nutrunner needs exactly one screwdriver";
+      var tool = drivers[0], driver = tool.screwdriver;
+      if (driver == null) throw "Virtual nutrunner capability is missing";
+      // Process-owned axes are measured in the physical load, not emulated arm servo commands.
+      device.actuators = [for (actuator in device.actuators) if (blueprint.processModelJoints.indexOf(actuator.jointIndex) < 0) actuator];
+      processkit.simulation.VirtualNutrunnerSupply.configure(device,blueprint,
+        {start:tool.channel,direction:driver.directionChannel,program:driver.programChannel,vacuum:driver.vacuumChannel},
+        processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
+    }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
     var origin = session.mobileBase == null ? null : session.mobileBase.origin;
     var position = origin == null ? [0.0, 0.0, 0.0] : [origin.x, origin.y, 0.0];
@@ -538,9 +573,9 @@ class AssemblyRobot {
     var runtime = candidate.addRobotAtPose(blueprint, position, rotation, device, null, closures, null, null, null, null,
       true, simulationExcludes(converted.model, simulationShapes), restContactGroup);
     var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = session.cncJob != null ? session.cncJob.powerUpOffsets :
-      session.mission == null ? null : session.mission.powerUpOffsets;
+      program == null ? null : program.powerUpOffsets;
     var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = session.cncJob != null ? session.cncJob.powerUpSideOffsets :
-      session.mission == null ? null : session.mission.powerUpSideOffsets;
+      program == null ? null : program.powerUpSideOffsets;
     if ((authored != null && authored.length > 0) || (sideOffsets != null && sideOffsets.length > 0)) {
       var named = new Map<String, Float>();
       if (authored != null) for (entry in authored) {

@@ -4,6 +4,7 @@ import NativeKitSim;
 import RobotKitSimKit;
 import haxe.Int64;
 import nativekit.sim.SimFrame;
+import nativekit.sim.MotionType;
 import nativekit.sim.SimSession;
 import robotkit.mobile.Pose2;
 import collisionkit.CollisionGeometry;
@@ -423,20 +424,18 @@ class Simulation {
       }
     }
     var shapes = blueprint.linkCollisionShapes;
+    var nativeShapes:Array<rk_simulation_link_shape> = [];
     if (shapes.length > 0) {
-      if (shapes.length > RobotKitSimKitConstants.RK_MAX_LINK_SHAPES)
-        throw 'Simulation supports at most ${RobotKitSimKitConstants.RK_MAX_LINK_SHAPES} link collision shapes';
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
         robotDesc.set_struct_size(rk_simulation_robot_desc.size());
       }
-      robotDesc.set_link_shape_count(shapes.length);
       for (index in 0...shapes.length) {
         var source = shapes[index];
         var invalid = source.shape.validate();
         if (invalid != null) throw invalid;
         var native = nativeShape(source.shape, source.link);
-        robotDesc.set_link_shapes(index, native);
+        nativeShapes.push(native);
       }
       var pairs = blueprint.contactPairs;
       if (pairs.length > RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS)
@@ -478,7 +477,7 @@ class Simulation {
       for (index in 0...linkExcludes.length) desc.set_link_excludes(index, linkExcludes[index]);
       desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES);
     }
-    var result = RobotKitSimKit.rk_simulation_add_robot(owner.borrow(), blueprint.nativeValue(), robotDesc);
+    var result = RobotKitSimKit.rk_simulation_add_robot_with_link_shapes(owner.borrow(), blueprint.nativeValue(), robotDesc, nativeShapes);
     check(result.status, "simulation.addRobot");
     var runtime:RobotRuntime = null;
     var capture = () -> robotContacts(runtime);
@@ -506,6 +505,10 @@ class Simulation {
     return runtime != null && robots.indexOf(runtime) >= 0;
   }
 
+  /** MuJoCo provides solved contact wrenches; the deterministic backend does not model them. */
+  public function supportsContactWrenches():Bool
+    return space != null && space.backend == SimulationSpace.MUJOCO;
+
   public function robotContacts(runtime:RobotRuntime):Array<RobotContact> {
     ensureLive();
     if (runtime == null || robots.indexOf(runtime) < 0)
@@ -528,10 +531,15 @@ class Simulation {
         value = result.out_contact;
         contacts.push({linkIndex: value.get_link_index(),
           toolPieceIndex: value.get_tool_piece_index(),
+          otherPieceIndex: value.get_other_piece_index(),
           otherObject: value.get_other_object().rawValue(),
           distance: value.get_distance(),
           position: new Vec3(value.get_position(0), value.get_position(1), value.get_position(2)),
           normal: new Vec3(value.get_normal(0), value.get_normal(1), value.get_normal(2)),
+          wrenchValid: value.get_wrench_valid() != 0,
+          force: new Vec3(value.get_force_on_link(0), value.get_force_on_link(1), value.get_force_on_link(2)),
+          torque: new Vec3(value.get_torque_on_link(0), value.get_torque_on_link(1), value.get_torque_on_link(2)),
+          carriedObject: value.get_carried_object().rawValue(),
           active: value.get_active() != 0,
           stepIndex: stepResult.out_step_index,
           otherKind: cast value.get_other_kind(),
@@ -606,6 +614,23 @@ class Simulation {
     check(RobotKitSimKit.rk_simulation_get_virtual_device_sensor(owner.borrow(), robotIndex, slot, value).status,
       "simulation.virtualDeviceSensor");
     return value;
+  }
+
+  /** Actual physics joint sample, with its own completed-snapshot clock. */
+  public function jointSample(robotIndex:Int, joint:Int):rk_simulation_joint_sample {
+    ensureLive();
+    var value = new rk_simulation_joint_sample();
+    check(RobotKitSimKit.rk_simulation_get_joint_sample(owner.borrow(),robotIndex,joint,value).status,
+      "simulation.jointSample");
+    return value;
+  }
+
+  /** GPIO/analog output already executed by the virtual board. */
+  public function virtualDeviceChannel(robotIndex:Int, channel:Int):Float {
+    ensureLive();
+    var call = RobotKitSimKit.rk_simulation_get_virtual_device_channel(owner.borrow(),robotIndex,channel);
+    check(call.status,"simulation.virtualDeviceChannel");
+    return call.out_value;
   }
 
   /** Injects a virtual RKD6 link loss or reconnects the link. */
@@ -855,6 +880,24 @@ class Simulation {
       "simulation.setJointPositions");
   }
 
+  /** Drives a process-owned tool coordinate between ticks, preserving other joint commands. */
+  /**
+   * Makes a process-owned tool joint a passive spring resting at `restPosition`, with `stiffness` and `damping` in the
+   * joint's units (see `rk_simulation_spring_process_joint`).
+   */
+  public function springProcessJoint(robotIndex:Int, joint:Int, restPosition:Float, stiffness:Float, damping:Float):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_spring_process_joint(owner.borrow(), robotIndex, joint, restPosition, stiffness,
+      damping), "simulation.springProcessJoint");
+  }
+
+  /** `maxEffort` is the controller's limit for this command, within the joint's rating; zero applies the rating. */
+  public function driveProcessJoint(robotIndex:Int, joint:Int, position:Float, velocity:Float, maxEffort:Float = 0):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_drive_process_joint(owner.borrow(), robotIndex, joint, position, velocity,
+      maxEffort), "simulation.driveProcessJoint");
+  }
+
   /**
    * Pushes a robot's base for the next tick: a world-frame force (N) and
    * torque (N m) at its centre of mass. Repeat every tick to push for longer.
@@ -908,6 +951,100 @@ class Simulation {
     return result.out_body;
   }
 
+  /** Releases the host between ticks so the next explicit step recompiles a changed joint topology. */
+  public function stopForTopologyChange():Void {
+    ensureLive();
+    session.stop();
+  }
+
+  /**
+   * Threads a dynamic screw into its member's body on a helical joint at their measured poses, turned by one robot
+   * revolute joint through a socket (see `rk_simulation_object_screw_desc`). World point and unit advance axis;
+   * `lead` in metres per positive turn about it.
+   */
+  public function createObjectScrewJoint(robotIndex:Int, spindleJointIndex:Int, member:nksim_body,
+      screw:nativekit.sim.SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float,
+      upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float,
+      advanceArmature:Float):nksim_joint {
+    ensureLive();
+    if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3 ||
+        axis == null || axis.length != 3)
+      throw "Screw joint needs a dynamic session screw and a world thread axis";
+    var desc = new rk_simulation_object_screw_desc();
+    desc.set_struct_size(rk_simulation_object_screw_desc.size());
+    desc.set_robot_index(robotIndex);
+    desc.set_spindle_joint_index(spindleJointIndex);
+    desc.set_member_body(member);
+    desc.set_screw_body(session.objectBody(screw));
+    for (index in 0...3) {
+      desc.set_axis_point(index, axisPoint[index]);
+      desc.set_axis(index, axis[index]);
+    }
+    desc.set_lead(lead);
+    desc.set_lower_limit(lowerLimit);
+    desc.set_upper_limit(upperLimit);
+    desc.set_socket_ratio(socketRatio);
+    desc.set_thread_stiffness(threadStiffness);
+    desc.set_thread_damping_ratio(threadDampingRatio);
+    desc.set_advance_armature(advanceArmature);
+    var result = RobotKitSimKit.rk_simulation_create_object_screw_joint(owner.borrow(), desc);
+    check(result.status, "simulation.createObjectScrewJoint");
+    return result.out_joint;
+  }
+
+  /**
+   * Attaches a dynamic CAD body to a robot link at its current measured pose.
+   * The physics host must be stopped between ticks; destroy the returned joint
+   * at the next docked release to preserve the body's live pose and mass.
+   */
+  public function createObjectFixedFollower(robotIndex:Int, parentLinkIndex:Int,
+      follower:nativekit.sim.SimObject):nksim_joint {
+    ensureLive();
+    if (follower == null || follower.motion != MotionType.Dynamic)
+      throw "Fixed object follower needs a dynamic session object";
+    var result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(owner.borrow(),
+      robotIndex, parentLinkIndex, session.objectBody(follower));
+    check(result.status, "simulation.createObjectFixedFollower");
+    return result.out_joint;
+  }
+
+  /** Removes one runtime-created object joint while the physics host is stopped. */
+  public function destroyObjectJoint(joint:nksim_joint):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_destroy_object_joint(owner.borrow(), joint),
+      "simulation.destroyObjectJoint");
+  }
+
+  /** Attach a floating articulated robot root to another robot link without snapping.
+   * The host must be stopped between ticks; a child runtime can have only one mount.
+   */
+  public function createRobotFixedFollower(parentRobotIndex:Int, parentLinkIndex:Int,
+      childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint {
+    ensureLive();
+    var result = RobotKitSimKit.rk_simulation_create_robot_fixed_follower(owner.borrow(),
+      parentRobotIndex, parentLinkIndex, childRobotIndex, childRootLinkIndex);
+    check(result.status, "simulation.createRobotFixedFollower");
+    return result.out_joint;
+  }
+
+  /** Attach a floating articulated tool root to a session body, such as its fixed CAD dock, at a stopped tick boundary. */
+  public function createRobotBodyFixedFollower(parent:nativekit.sim.SimObject,
+      childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint {
+    ensureLive();
+    if (parent == null) throw "Robot body follower needs a session object as its parent";
+    var result = RobotKitSimKit.rk_simulation_create_robot_body_fixed_follower(owner.borrow(),
+      session.objectBody(parent), childRobotIndex, childRootLinkIndex);
+    check(result.status, "simulation.createRobotBodyFixedFollower");
+    return result.out_joint;
+  }
+
+  /** Release an articulated robot mount at a stopped tick boundary, preserving the child's live pose. */
+  public function destroyRobotJoint(joint:nksim_joint):Void {
+    ensureLive();
+    check(RobotKitSimKit.rk_simulation_destroy_robot_joint(owner.borrow(), joint),
+      "simulation.destroyRobotJoint");
+  }
+
   /** The native body carrying an environment object, or zero while free. */
   public function objectCarrier(object:nativekit.sim.SimObject):nksim_body {
     ensureLive();
@@ -933,12 +1070,36 @@ class Simulation {
       relative:nativekit.sim.SimPose):Void {
     ensureLive();
     session.holdObject(object, linkBody(robotIndex, linkIndex), relative);
+    check(RobotKitSimKit.rk_simulation_bind_object_to_link(owner.borrow(), object.handle,
+      robotIndex, linkIndex), "simulation.bindObjectToLink");
   }
 
   /** Lets go of a session object some link carries. */
   public function releaseObject(object:nativekit.sim.SimObject):Void {
     ensureLive();
     session.releaseObject(object);
+    unbindObjectFromLink(object);
+  }
+
+  /** Stops attributing a session object's contact load to its former robot carrier. */
+  public function unbindObjectFromLink(object:nativekit.sim.SimObject):Void {
+    ensureLive();
+    if (object == null) throw "A carried-object binding needs an object";
+    check(RobotKitSimKit.rk_simulation_unbind_object(owner.borrow(), object.handle),
+      "simulation.unbindObjectFromLink");
+  }
+
+  /** Retains a part in an identified environment object's body frame. */
+  public function holdObjectOnObject(object:nativekit.sim.SimObject, carrier:nativekit.sim.SimObject,
+      relative:nativekit.sim.SimPose):Void {
+    ensureLive();
+    session.holdObjectOnObject(object,carrier,relative);
+  }
+
+  /** The physics body belonging to an identified environment object. */
+  public function objectBody(object:nativekit.sim.SimObject):nksim_body {
+    ensureLive();
+    return session.objectBody(object);
   }
 
   /** Reads an articulated link pose without mutating the simulation. */

@@ -26,6 +26,11 @@ import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimContactSurface;
 import app.CncProgramPlayer.CncJob;
 import motionkit.event.EventValue;
+import sys.thread.Mutex;
+#if !wasm
+import sys.thread.Thread;
+import sys.thread.Lock;
+#end
 
 typedef SimulationRobotVisual={
   var id:String;
@@ -55,6 +60,7 @@ class ApplicationSimulation {
   public final world:RobotWorld;
   /** Supply selection belongs to the cell, while its authored mission stays unchanged. */
   public var virtualWelder:Bool = false;
+  public var virtualNutrunner:Bool = false;
   var virtualDevicePrepared:Bool = false;
   public var welderSupplyFactory:Null<processkit.simulation.SimulatedWelder -> processkit.simulation.SimulationWelderSupply> = null;
   public var appliedRevision(default, null):Int = 0;
@@ -69,6 +75,9 @@ class ApplicationSimulation {
   var space:Null<SimulationSpace> = null;
   var simulation:Null<Simulation> = null;
   var simulatedIds:Array<String> = [];
+  var ownedRobots:Array<Robot> = [];
+  var detachedPreparedRobots:Null<Array<Robot>>;
+  var preparationOnly = false;
   var simulatedLinks:Array<Array<String>> = [];
   var simulatedObjects:Array<{id:String,object:SimObject}> = [];
   var motions:Null<RobotMotionPlayer> = null;
@@ -86,8 +95,8 @@ class ApplicationSimulation {
   var pressBrake:Null<PressBrakeControllerPlayer> = null;
   /** The project's wheeled assembly's drive, when it has one. */
   var mobile:Null<robotkit.mobile.MobileBase> = null;
-  /** The work the assembly robot does on its own, when its project ships a mission. */
-  var mission:Null<MissionPlayer> = null;
+  /** One program per robot controller, run side by side and coordinated only through the cell's wired signals. */
+  var missions:Array<MissionPlayer> = [];
   var cellSignals:Null<CellSignals> = null;
   /** The weld metal the mission's welds lay, when it welds. */
   var beads:Null<WeldBeads> = null;
@@ -96,6 +105,18 @@ class ApplicationSimulation {
   var members:Array<SessionMember> = [];
   var assemblyParts:Array<AssemblyVisual> = [];
   var running:Bool = false;
+  /** Desktop playback owns its ticks on a worker; headless callers keep explicit stepping. */
+  public var backgroundPacing:Bool = false;
+  final playbackMutex = new Mutex();
+  var playbackActive = false;
+  var playbackStop = false;
+  var playbackCommands:Array<Void->Void> = [];
+  var playbackFailure:Null<String>;
+  var playbackFrame:Null<ApplicationPresentationSnapshot>;
+  var presentedPlaybackRevision = -1;
+  #if !wasm
+  var playbackDone:Null<Lock>;
+  #end
   /** Wall-clock stamp of the previous pump, or negative when pacing restarts. */
   var pumpStamp:Float = -1.0;
   /** Most ticks one pump runs; a slower owner loses simulation time instead of bursting. */
@@ -167,7 +188,7 @@ class ApplicationSimulation {
     if (machineProgram != null) members.push(machineProgram);
     if (digitalProgram != null) members.push(digitalProgram);
     if (pressBrake != null) members.push(pressBrake);
-    if (mission != null) members.push(mission);
+    for (program in missions) members.push(program);
     if (beads != null) members.push(beads);
     if (workforce != null) members.push(workforce);
     for (participant in participants) members.push(participant);
@@ -175,8 +196,9 @@ class ApplicationSimulation {
 
   /** Builds the complete candidate before changing any live world adapter. */
   public function rebuild(configuration:SensorConfiguration, scene:EditorScene,
-      ?session:ProjectDocumentSession):Bool {
+      ?session:ProjectDocumentSession, publishVisuals:Bool = true, ?control:ProjectLoadControl):Bool {
     var candidateSpace:Null<SimulationSpace> = null;
+    var environmentTopologyOpen = false;
     var candidate:Null<Simulation> = null;
     var candidateRobots:Array<SimulatedRobot> = [];
     var candidateLinks:Array<Array<String>> = [];
@@ -198,7 +220,7 @@ class ApplicationSimulation {
     var candidatePress:Null<PressBrakeControllerPlayer> = null;
     var candidateMobile:Null<robotkit.mobile.MobileBase> = null;
     var candidatePower:Null<SimulatedMobilePower> = null;
-    var candidateMission:Null<MissionPlayer> = null;
+    var candidateMissions:Array<MissionPlayer> = [];
     var candidateSignals:Null<CellSignals> = null;
     var candidateBeads:Null<WeldBeads> = null;
     var candidateAssembly:Null<AssemblyRobot> = null;
@@ -207,6 +229,7 @@ class ApplicationSimulation {
 		var indexByController = new Map<String, Int>();
     var heldBoxes:Array<MissionPlayer.FloorObstacle> = [];
     try {
+      if (control != null) { control.throwIfCancelled(); control.phase("Building controllers"); }
       var models = configuration.robotModels();
       var hasWorkers = false;
       for (record in scene.records()) if (record.type == "human-worker") { hasWorkers = true; break; }
@@ -247,6 +270,7 @@ class ApplicationSimulation {
           });
       }
       for (index in 0...models.length) {
+        if (control != null) control.throwIfCancelled();
         var editable=models[index];
         var blueprint = RobotRuntimeCompiler.compile(editable.model, editable.profile, appliedRevision + 1);
         var runtime = candidate.addRobotAtPose(blueprint, editable.position, editable.rotation);
@@ -278,7 +302,7 @@ class ApplicationSimulation {
           var processChannels = ownsPress ? processkit.pressbrake.PressBrakeChannels.declarations()
             : ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
           var built = AssemblyRobot.add(candidate, scene, session, assembly, backend == MUJOCO,
-            appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup);
+            appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup, virtualNutrunner);
           candidateRobots.push(built.robot);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);
@@ -296,7 +320,7 @@ class ApplicationSimulation {
           }
           if (built.mobile != null) candidateMobile = built.mobile;
           if (candidateAssembly == null || control == null ||
-              (session.mission != null && session.mission.controllerId == control.id)) {
+              (session.missions != null && session.missions[0].controllerId == control.id)) {
             candidateAssembly = built;
             assemblyIndex = robotIndex;
           }
@@ -327,7 +351,7 @@ class ApplicationSimulation {
           }
           if (machine != null && machine.digitalProgram != null) {
             if (candidateDigital != null || session.controllers.length > 1 || job != null ||
-                machine.program != null || session.mission != null || built.mobile != null)
+                machine.program != null || session.missions != null || built.mobile != null)
               throw "Machine digital program needs exclusive assembly execution ownership";
             candidateDigital = new MachineDigitalProgramPlayer(machine.digitalProgram, built);
           }
@@ -346,6 +370,7 @@ class ApplicationSimulation {
         for (track in resolvedMotions) if (track.robotId == candidatePress.robotId())
           throw "Press control cannot share its controller with a robot motion track";
       var environmentRecords = scene.records();
+      if (control != null) { control.throwIfCancelled(); control.phase("Building environment"); }
       environmentRecords.sort(function(a, b) return Reflect.compare(a.id, b.id));
       var hasPneumaticActuator = candidateAssembly != null &&
         hasPneumaticCylinder(candidateAssembly.blueprint);
@@ -364,7 +389,10 @@ class ApplicationSimulation {
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       var flatEnvironment = assembly == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenView(assembly);
+      createdSpace.session.beginTopologyUpdate();
+      environmentTopologyOpen = true;
       for (object in environmentRecords) if ((object.collisionEnabled || object.dynamicBody) && !assemblyOwned.exists(object.id)) {
+        if (control != null) control.throwIfCancelled();
         var centerX=object.x,centerY=object.y,centerZ=object.z;
         var halfX=object.width/2.0,halfY=object.height/2.0,halfZ=object.depth/2.0;
         var shape = SimShape.box(halfX, halfY, halfZ);
@@ -414,8 +442,11 @@ class ApplicationSimulation {
           yaw: Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
             1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))});
       }
+      environmentTopologyOpen = false;
+      createdSpace.session.endTopologyUpdate();
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {id: entry.id, object: entry.object}], candidate);
+      if (control != null) { control.throwIfCancelled(); control.phase("Preparing programs and mission"); }
       var cncToBuild = pendingCnc;
       if (cncToBuild != null) {
         var cncParts = new SimulationAssemblyParts(candidate, [cncToBuild.robot],
@@ -449,6 +480,8 @@ class ApplicationSimulation {
           candidate.addStepObserver(zone);
         }
       }
+      var driverByChannel = new Map<String, processkit.simulation.SimulatedScrewdriver>();
+      var welderByChannel = new Map<String, processkit.simulation.SimulatedWelder>();
       if (session != null && candidateAssembly != null) for (tool in session.robotTools) {
         var toolRobot = candidateAssembly;
         var toolIndex = assemblyIndex;
@@ -461,12 +494,21 @@ class ApplicationSimulation {
             toolIndex = index;
           }
         }
+        if (tool.kind == "screwdriver") {
+          var driver = candidateTools.screwdriverFor(candidate,toolRobot,toolIndex,tool,session);
+          if (virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(candidate,toolRobot.runtime,
+            toolIndex,tool.sensor,toolRobot.blueprint,driver.channels,@:privateAccess driver.feedJoint,@:privateAccess driver.spindleJoint);
+          candidate.addStepObserver(candidateTools.addScrewdriver(driver));
+          driverByChannel.set(tool.channel, driver);
+          continue;
+        }
         if (tool.kind == "torch") {
           var welder = candidateTools.welderFor(candidate, toolRobot, toolIndex, tool, session);
           if (virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(candidate,
             toolRobot.runtime, toolIndex, tool.sensor);
           else if (welderSupplyFactory != null) welder.supply = welderSupplyFactory(welder);
           candidate.addStepObserver(candidateTools.addWelder(welder));
+          welderByChannel.set(tool.channel, welder);
           continue;
         }
         if (tool.kind == "gripper") {
@@ -479,28 +521,83 @@ class ApplicationSimulation {
         candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
           toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, freeObjects, tool.sensor)));
       }
-      var work = session == null ? null : session.mission;
-      if (work != null) {
-        if (candidateAssembly == null) throw "A mission needs the project's assembly";
+      var programs = session == null || session.missions == null ? [] : session.missions;
+      var cellTools = session == null ? [] : session.robotTools;
+      for (work in programs) {
+        // Each program runs on its own controller's robot with that controller's tools, feeders and cell I/O.
+        var programRobot = work.controllerId == null ? candidateAssembly : candidateByController.get(work.controllerId);
+        var programIndex = work.controllerId == null ? assemblyIndex : indexByController.get(work.controllerId);
+        if (programRobot == null || programIndex == null) throw 'A mission needs the robot of controller "${work.controllerId}"';
+        var robotIndex:Int = programIndex;
+        var ownTools = [for (tool in cellTools) if (tool.controller == work.controllerId) tool];
+        var drivers:Array<processkit.simulation.SimulatedScrewdriver> = [];
+        var welders:Array<processkit.simulation.SimulatedWelder> = [];
+        for (tool in ownTools) {
+          var driver = driverByChannel.get(tool.channel), welder = welderByChannel.get(tool.channel);
+          if (tool.kind == "screwdriver") {
+            if (driver == null) throw 'Screwdriver "${tool.channel}" has no simulated driver';
+            drivers.push(driver);
+          }
+          if (tool.kind == "torch") {
+            if (welder == null) throw 'Torch "${tool.channel}" has no simulated welder';
+            welders.push(welder);
+          }
+        }
+        var feeders:Array<SimulatedScrewFeeder> = [], deliveries:Array<SimulatedBlowFeed> = [];
+        if (work.screwFeeders != null) {
+          if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
+          var feederParts = new SimulationAssemblyParts(candidate,[programRobot],candidateTools.objectsByScene(),session);
+          for (definition in work.screwFeeders) {
+            var feeder = new SimulatedScrewFeeder(definition,candidate,programRobot.runtime,feederParts,drivers[0]);
+            candidateTools.screwFeeders.push(feeder); feeders.push(feeder); candidate.addStepObserver(feeder);
+          }
+        }
+        if (work.blowFeeds != null) {
+          if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
+          var parts = new SimulationAssemblyParts(candidate,[programRobot],candidateTools.objectsByScene(),session);
+          for (definition in work.blowFeeds) {
+            var delivery = new SimulatedBlowFeed(definition,programRobot.runtime,parts,drivers[0]);
+            candidateTools.blowFeeds.push(delivery); deliveries.push(delivery); candidate.addStepObserver(delivery);
+          }
+        }
+        var pairedScrews:Map<String,Bool> = [];
+        for (step in work.steps) if (step.kind == "screw") {
+          var job = materia.project.SceneScrewInvocation.job(step.screw,work.steps);
+          if (job == null || drivers.length != 1)
+            throw "A screw mission needs its named screw and one declared screwdriver";
+          var identities = [job.screw];
+          var recovery = job.recovery;
+          if (recovery != null) identities.push(recovery.replacement.screw);
+          var holder = drivers[0].holding;
+          // Only declared bit/screw couplings exclude mutual contact; fixture contacts remain physical.
+          for (identity in identities) {
+            if (pairedScrews.exists(identity)) continue;
+            var screws = [for (object in candidateTools.objectsByScene()) if (object.id == "project:"+identity) object.object];
+            if (screws.length != 1) throw 'Fastening "${job.fastening}" has no unique independent screw body "$identity"';
+            candidate.excludeContactPair(holder.robotIndex,holder.linkIndex,screws[0]);
+            pairedScrews.set(identity,true);
+          }
+        }
         var welds = [for (step in work.steps) if (step.kind == "weld") step].length > 0;
         var mobileProfile = session == null ? null : session.mobileBase;
         if (welds && mobileProfile != null && mobileProfile.energy != null) {
-          if (candidateTools.welders.length != 1) throw "A powered mobile welding mission needs one simulated welder";
-          candidatePower = new SimulatedMobilePower(mobileProfile.energy, mobileProfile, candidateAssembly,
-            candidate, assemblyIndex, timestep, candidateTools.welders[0]);
+          if (welders.length != 1) throw "A powered mobile welding mission needs one simulated welder";
+          candidatePower = new SimulatedMobilePower(mobileProfile.energy, mobileProfile, programRobot,
+            candidate, robotIndex, timestep, welders[0]);
         }
-        candidateMission = new MissionPlayer(work, candidateAssembly, candidate, assemblyIndex, timestep, heldBoxes,
+        var player = new MissionPlayer(work, programRobot, candidate, robotIndex, timestep, heldBoxes,
           candidateTools.objectsByScene(), session, [for (id in candidateByController.keys()) candidateByController.get(id)],
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.inputFor(work.controllerId),
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId), null,
-          virtualWelder ? MissionPlayer.ARM_ACCELERATION * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE
-            : MissionPlayer.ARM_ACCELERATION, candidatePower);
-        // A mission that welds lays the weld metal as the welder deposits it.
+          virtualWelder || virtualNutrunner ? MissionPlayer.ARM_ACCELERATION * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE
+            : MissionPlayer.ARM_ACCELERATION, candidatePower, drivers, feeders, deliveries);
+        candidateMissions.push(player);
+        // A program that welds lays the weld metal as its welder deposits it.
         if (welds) {
-          var active:ProjectDocumentSession = cast session;
-          var torch = [for (tool in active.robotTools) if (tool.kind == "torch") tool][0].torch;
-          if (candidateTools.welders.length != 1 || torch == null) throw "A mission that welds needs the robot's one simulated welder";
-          candidateBeads = new WeldBeads(candidateMission, candidateTools.welders[0], candidate, scene,
+          var torch = [for (tool in ownTools) if (tool.kind == "torch") tool][0].torch;
+          if (welders.length != 1 || torch == null) throw "A mission that welds needs the robot's one simulated welder";
+          if (candidateBeads != null) throw "Only one program in a cell may weld";
+          candidateBeads = new WeldBeads(player, welders[0], candidate, scene,
             timestep, torch.wireDiameterMm, torch.depositionEfficiency);
         }
       }
@@ -512,9 +609,10 @@ class ApplicationSimulation {
       for (warning in candidateWorkforce.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
+      if (control != null) control.throwIfCancelled();
       var previousSpace = space;
       // Finish the old mission's planning before retiring its native worlds.
-      if (mission != null) mission.beforeReset();
+      for (program in missions) program.beforeReset();
       var previousWorkforce = workforce;
       var previousIds = simulatedIds.copy();
       var previousRobots:Array<Robot> = [];
@@ -538,6 +636,7 @@ class ApplicationSimulation {
       virtualDevicePrepared = false;
       space = candidateSpace;
       simulatedIds = [for (robot in candidateRobots) robot.id()];
+      ownedRobots = [for (robot in candidateRobots) (robot:Robot)];
       simulatedLinks = candidateLinks;
       simulatedObjects = candidateObjects;
       motions = resolvedMotions.length == 0 ? null :
@@ -560,7 +659,7 @@ class ApplicationSimulation {
       zoneMonitors = candidateZones;
       print = candidatePrint;
       mobile = candidateMobile;
-      mission = candidateMission;
+      missions = candidateMissions;
       cellSignals = candidateSignals;
       if (beads != null) beads.dispose();
       beads = candidateBeads;
@@ -576,7 +675,7 @@ class ApplicationSimulation {
       collisionWarnings = candidateWarnings;
       presentAssemblyPhysics = running;
       presentationEpoch++;
-      scene.setWorkerVisualsVisible(false);
+      if (publishVisuals) scene.setWorkerVisualsVisible(false);
       if (previousWorkforce != null) previousWorkforce.dispose();
       releaseSpace(previousSpace, previousSimulation);
       for (zone in previousZones) zone.dispose();
@@ -584,12 +683,99 @@ class ApplicationSimulation {
       return true;
     } catch (failure:Dynamic) {
       error = Std.string(failure);
+      if (environmentTopologyOpen && candidateSpace != null)
+        try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
       if (candidateWorkforce != null) candidateWorkforce.dispose();
       if (candidateSpace != null && candidateSpace != space)
         releaseSpace(candidateSpace, candidate);
       for (zone in candidateZones) zone.dispose();
       return false;
     }
+  }
+
+  /** Custom participants and character visuals retain their existing owner-thread lifecycle. */
+  public function supportsBackgroundBuild(scene:EditorScene):Bool {
+    if (participants.length > 0) return false;
+    for (record in scene.records()) if (record.type == "human-worker") return false;
+    return true;
+  }
+
+  /** Prepare in a separate world, preserving the live simulation until installation. */
+  public function preparationTarget():ApplicationSimulation {
+    var target = new ApplicationSimulation(new RobotWorld(), backend);
+    target.setTimestep(timestep);
+    target.appliedRevision = appliedRevision;
+    target.preparationOnly = true;
+    target.virtualWelder = virtualWelder;
+    target.virtualNutrunner = virtualNutrunner;
+    target.welderSupplyFactory = welderSupplyFactory;
+    return target;
+  }
+
+  /** Release logical-world ownership on the builder before publishing its result. */
+  public function detachPreparedRobots():Void {
+    detachedPreparedRobots = [];
+    for (id in simulatedIds) {
+      var robot = world.detach(id);
+      if (robot == null) throw 'Prepared robot "$id" is unavailable';
+      detachedPreparedRobots.push(robot);
+    }
+    world.close();
+  }
+
+  /** Called on the UI thread after preparation has finished; transport keeps this object's identity. */
+  public function installPrepared(prepared:ApplicationSimulation, scene:EditorScene):Void {
+    for (id in prepared.simulatedIds)
+      if (world.robot(id) != null && simulatedIds.indexOf(id) < 0)
+        throw 'Robot "$id" is remote and read-only';
+    var readySpace = prepared.space;
+    if (readySpace == null) throw "Prepared simulation has no native world";
+    readySpace.session.stop(); // Return the prepared native world to this thread.
+    var robots = prepared.detachedPreparedRobots;
+    if (robots == null || robots.length != prepared.simulatedIds.length)
+      throw "Prepared robots were not released by their builder";
+    clear();
+    for (robot in robots) world.attach(robot);
+    space = prepared.space;
+    simulation = prepared.simulation;
+    simulatedIds = prepared.simulatedIds;
+    ownedRobots = prepared.ownedRobots;
+    simulatedLinks = prepared.simulatedLinks;
+    simulatedObjects = prepared.simulatedObjects;
+    motions = prepared.motions == null ? null : prepared.motions.inWorld(world);
+    tools = prepared.tools;
+    power = prepared.power;
+    cnc = prepared.cnc;
+    zoneMonitors = prepared.zoneMonitors;
+    print = prepared.print;
+    beltVisuals = prepared.beltVisuals;
+    machineProgram = prepared.machineProgram;
+    digitalProgram = prepared.digitalProgram;
+    pressBrake = prepared.pressBrake;
+    mobile = prepared.mobile;
+    missions = prepared.missions;
+    cellSignals = prepared.cellSignals;
+    beads = prepared.beads;
+    workforce = prepared.workforce;
+    assemblyParts = prepared.assemblyParts;
+    appliedRevision = prepared.appliedRevision;
+    appliedDocumentRevision = prepared.appliedDocumentRevision;
+    appliedEnvironmentRevision = prepared.appliedEnvironmentRevision;
+    appliedBackend = prepared.appliedBackend;
+    appliedTimestep = prepared.appliedTimestep;
+    appliedParticipantRevision = participantRevision;
+    collisionWarnings = prepared.collisionWarnings;
+    virtualDevicePrepared = false;
+    presentAssemblyPhysics = false;
+    pumpStamp = -1.0;
+    error = null;
+    presentationEpoch++;
+    refreshMembers();
+    scene.setWorkerVisualsVisible(false);
+    prepared.space = null;
+    prepared.simulation = null;
+    prepared.simulatedIds = [];
+    prepared.detachedPreparedRobots = null;
   }
 
   /** Stops a space, removes its robots, then releases the space itself. */
@@ -632,14 +818,19 @@ class ApplicationSimulation {
     if (active == null) throw "Apply the pending simulation configuration first";
     if (!running) { pumpStamp = -1.0; presentationEpoch++; }
     running = true; presentAssemblyPhysics = true;
+    #if !wasm
+    if (backgroundPacing && !playbackActive && motions == null && participants.length == 0 &&
+        (workforce == null || workforce.ids().length == 0)) startPlayback();
+    #end
   }
-  public function stop():Void { var active = space; if (active != null) active.session.stop(); running = false; pumpStamp = -1.0;
-    if (tools != null) tools.safeWelders();
+  public function stop():Void { stopPlayback(); var active = space; if (active != null) active.session.stop(); running = false; pumpStamp = -1.0;
+    if (tools != null) {tools.safeWelders(); tools.safeFeeders();}
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false; }
   public function reset():Bool {
     var active = space;
     if (active == null) return false;
+    stopPlayback();
     active.session.stop();
     // Members stop what they run while the robots' runtimes still answer; the session's reset starts them over.
     for (member in members) member.beforeReset();
@@ -652,6 +843,14 @@ class ApplicationSimulation {
     presentationEpoch++; return true;
   }
   public function isRunning():Bool return running;
+
+  /** Operator changes execute between ticks on their playback owner. */
+  public function control(action:Void->Void):Void {
+    if (!playbackActive) { action(); return; }
+    playbackMutex.acquire();
+    playbackCommands.push(action);
+    playbackMutex.release();
+  }
 
   /** Latch an emergency stop on every robot in this shared simulated cell. */
   public function emergencyStop():Bool {
@@ -682,9 +881,14 @@ class ApplicationSimulation {
 
   /** Reset only the failed mission robot, then ask its cell controller to retry the failed step. */
   public function retryMission():Bool {
-    if (mission == null || mission.failure == null || simulation == null) return false;
-    if (!resetRobotSafety(mission.robotId())) return false;
-    return mission.retryFailedStep();
+    var failed = [for (program in missions) if (program.failure != null) program];
+    if (failed.length != 1 || simulation == null) return false;
+    var resume = playbackActive;
+    if (resume) { stopPlayback(); var active = space; if (active != null) active.session.stop(); }
+    if (!resetRobotSafety(failed[0].robotId())) return false;
+    var retried = failed[0].retryFailedStep();
+    if (resume) start();
+    return retried;
   }
 
   /** Scene ids of the objects the tool links are holding right now. */
@@ -717,8 +921,17 @@ class ApplicationSimulation {
   }
   /** The drive of the project's wheeled assembly, for twist commands; null when it has none. */
   public function mobileBase():Null<robotkit.mobile.MobileBase> return mobile;
-  /** The mission the assembly robot is running, or null when its project ships none. */
-  public function missionPlayer():Null<MissionPlayer> return mission;
+  /** The cell's one program, or null when its project ships none; a cell with several programs names one. */
+  public function missionPlayer(?controllerId:String):Null<MissionPlayer> {
+    if (controllerId != null) {
+      for (program in missions) if (program.mission.controllerId == controllerId) return program;
+      return null;
+    }
+    if (missions.length > 1) throw "The cell runs several programs; name the controller whose program is wanted";
+    return missions.length == 0 ? null : missions[0];
+  }
+  /** Every robot controller's program, in authored order. */
+  public function missionPlayers():Array<MissionPlayer> return missions.copy();
   /** The weld metal the mission has laid, or null when it does not weld. */
   public function weldBeads():Null<WeldBeads> return beads;
   /** The simulated welder on the assembly's torch, or null when it has none. */
@@ -740,13 +953,32 @@ class ApplicationSimulation {
    * per tick, so a slow frame cannot starve them of motion.
    */
   public function pump():Void {
+    if (playbackActive) {
+      playbackMutex.acquire();
+      var failure = playbackFailure, frame = playbackFrame;
+      playbackMutex.release();
+      if (failure != null) { stop(); error = failure; return; }
+      if (frame != null && frame.revision != presentedPlaybackRevision) {
+        // Logical-world events and subscribed streams remain on their UI owner.
+        world.pump();
+        for (robot in ownedRobots) robot.streams();
+        world.pump();
+        presentMembers();
+        presentedPlaybackRevision = frame.revision;
+      }
+      return;
+    }
+    pumpOwner(true);
+  }
+
+  function pumpOwner(present:Bool):Void {
     var active = space;
     if (active == null || !running) return;
     var now = Sys.time();
     var elapsed = pumpStamp < 0.0 ? 0.0 : Math.max(0.0, now - pumpStamp);
     pumpStamp = now;
     var due = active.session.dueTicks(haxe.Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
-    runTicks(due);
+    runOwnerTicks(due, present);
   }
 
   /**
@@ -754,20 +986,84 @@ class ApplicationSimulation {
    * so the cost of a frame can be measured without waiting on the wall clock.
    */
   public function runTicks(count:Int):Void {
+    if (playbackActive) throw "Background playback owns the simulation ticks";
+    runOwnerTicks(count, true);
+  }
+
+  function runOwnerTicks(count:Int, present:Bool):Void {
     var active = space;
     if (active == null || !running) return;
     for (_ in 0...count) {
       feedMembers();
       active.session.stepPaced();
     }
-    if (count > 0) presentMembers();
+    if (present && count > 0) presentMembers();
+  }
+
+  #if !wasm
+  function startPlayback():Void {
+    var active = space;
+    if (active == null) throw "Apply the pending simulation configuration first";
+    playbackFrame = captureOwnerSnapshot();
+    playbackStop = false;
+    playbackFailure = null;
+    playbackDone = new Lock();
+    playbackActive = true;
+    var done = playbackDone;
+    Thread.create(function() {
+      try {
+        active.session.stop(); // Transfer the prepared world to the playback owner.
+        var previous = -1;
+        while (true) {
+          playbackMutex.acquire();
+          var stop = playbackStop;
+          var commands = playbackCommands;
+          playbackCommands = [];
+          playbackMutex.release();
+          for (command in commands) command();
+          if (stop) break;
+          pumpOwner(false);
+          var revision = haxe.Int64.toInt(active.session.stepIndex());
+          if (revision != previous) {
+            var frame = captureOwnerSnapshot();
+            playbackMutex.acquire();
+            playbackFrame = frame;
+            playbackMutex.release();
+            previous = revision;
+          }
+          Sys.sleep(0.001);
+        }
+      } catch (failure:Dynamic) {
+        playbackMutex.acquire();
+        playbackFailure = Std.string(failure);
+        playbackMutex.release();
+      }
+      done.release();
+    });
+  }
+  #end
+
+  function stopPlayback():Void {
+    #if !wasm
+    if (!playbackActive) return;
+    playbackMutex.acquire();
+    playbackStop = true;
+    playbackMutex.release();
+    playbackDone.wait();
+    playbackDone = null;
+    playbackActive = false;
+    playbackFrame = null;
+    presentedPlaybackRevision = -1;
+    #end
   }
 
   function feedMembers():Void {
     if (virtualWelder && !virtualDevicePrepared && simulation != null && tools != null && tools.welders.length > 0)
       virtualDevicePrepared = simulation.virtualDeviceReady(tools.welders[0].robotIndex);
+    if (virtualNutrunner && !virtualDevicePrepared && simulation != null && tools != null && tools.screwdrivers.length > 0)
+      virtualDevicePrepared = simulation.virtualDeviceReady(@:privateAccess tools.screwdrivers[0].robotIndex);
     for (member in members) {
-      if (virtualWelder && !virtualDevicePrepared && member == mission) continue;
+      if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared && Std.isOfType(member, MissionPlayer)) continue;
       // The editor's realtime run plans a program's first plan beside the simulation; a deterministic step waits for it.
       if (Std.isOfType(member, ToolpathPlayer)) {
         var toolpath:ToolpathPlayer = cast member;
@@ -798,6 +1094,16 @@ class ApplicationSimulation {
   public function simulatedRobotIds():Array<String> return simulatedIds.copy();
   /** Captures physics poses once, then combines them with the matching sensor streams. */
   public function capturePresentationSnapshot():ApplicationPresentationSnapshot {
+    if (playbackActive) {
+      playbackMutex.acquire();
+      var frame = playbackFrame;
+      playbackMutex.release();
+      if (frame != null) return frame;
+    }
+    return captureOwnerSnapshot();
+  }
+
+  function captureOwnerSnapshot():ApplicationPresentationSnapshot {
     var active = space, robotsInSession = simulation;
     var frame = active == null ? null : active.session.capture();
     var physics = frame == null || robotsInSession == null ? null : robotsInSession.presentFrame(frame);
@@ -814,14 +1120,15 @@ class ApplicationSimulation {
       // Poll every attached robot as before, but avoid constructing a WorldSnapshot that this
       // presentation never reads. Streams already observe the runtime snapshot and return the
       // immutable frames needed by the viewport.
-      world.pump();
-      for (robot in world.robots()) {
+      if (!playbackActive) world.pump();
+      var observedRobots = playbackActive ? ownedRobots : world.robots();
+      for (robot in observedRobots) {
         var id = robot.id();
         var frames = robot.streams().latestFrames();
         var index = simulatedIds.indexOf(id);
         if (index >= 0) robotSensorFrames[index] = frames;
       }
-      world.pump();
+      if (!playbackActive) world.pump();
     } catch (error:Dynamic) {
       if (physics != null) physics.dispose();
       if (frame != null) frame.dispose();
@@ -881,7 +1188,7 @@ class ApplicationSimulation {
   }
   public function clear():Void {
     stop();
-    if (mission != null) mission.beforeReset();
+    for (program in missions) program.beforeReset();
     for (participant in participants) participant.leave();
     var retired = workforce;
     if (retired != null) {
@@ -900,11 +1207,15 @@ class ApplicationSimulation {
     digitalProgram = null;
     if (pressBrake != null) pressBrake.beforeReset();
     pressBrake = null;
-    cnc = null; print = null; mobile = null; mission = null; beads = null; cellSignals = null; refreshMembers();
+    cnc = null; print = null; mobile = null; missions = []; beads = null; cellSignals = null; refreshMembers();
     // A mission's programs are planned on worker threads that finish the plan they are on after they are cancelled; the
     // world they plan for goes now, so wait for them (see ProgramPlanner).
-    motionkit.robot.ProgramPlanner.shutdown();
-    for (id in simulatedIds) { var robot=world.detach(id); if(robot!=null)robot.close(); }
+    if (!preparationOnly) motionkit.robot.ProgramPlanner.shutdown();
+    if (detachedPreparedRobots != null) {
+      for (robot in detachedPreparedRobots) robot.close();
+      detachedPreparedRobots = null;
+    } else for (id in simulatedIds) { var robot=world.detach(id); if(robot!=null)robot.close(); }
+    ownedRobots = [];
     simulatedIds.resize(0);
     simulatedLinks.resize(0); simulatedObjects.resize(0);
     assemblyParts.resize(0);
