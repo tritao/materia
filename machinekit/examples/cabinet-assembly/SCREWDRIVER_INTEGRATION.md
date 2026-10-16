@@ -36,7 +36,11 @@ integrated nominal placement passes at 0.0041841 mm position error; overload,
 missing support and excessive recovery correction also pass their refusal
 gates. These four trials used the main-integration binary before the support's
 named-thread metadata was added. The full sixteen-case campaign against the
-updated cabinet geometry is running; its qualification remains pending.
+updated cabinet geometry now passes: eleven accepted placements and five
+expected refusals. All sixteen scene hashes and exact case coverage were
+verified, with a maximum accepted position error of 0.00441396 mm. This campaign
+used the frozen `ae6f7d10c` placement binary and its original integrated native
+libraries; subsequent screwdriver/evidence changes are separate checkpoints.
 Main's previous screwdriver
 acceptance is evidence for its own source state; the integrated whole-tool and
 cabinet screw sequences still require validation. No cabinet screw installation

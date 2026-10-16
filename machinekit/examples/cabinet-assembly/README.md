@@ -10,8 +10,10 @@ still recipe steps.
 Current simulated qualification: the strict eight-iteration NoSlip force profile
 passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
 Every accepted placement holds 3 N ± 0.25 N for 0.25 s before release and passes
-independent final seating checks. The largest accepted position error is
-0.004020 mm. SDF candidates remain experimental: representative manifold tests
+independent final seating checks. The integrated main/support-thread baseline's
+largest accepted position error is 0.004414 mm. Its sixteen exact scene hashes
+and case coverage are verified; this campaign used frozen `ae6f7d10c` placement
+source. SDF candidates remain experimental: representative manifold tests
 reject adoption, and a smooth capsule exposes a separate convex-partition seam
 issue. Full assembly and hardware acceptance remain open.
 
