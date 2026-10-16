@@ -626,3 +626,35 @@ An explicit NoSlip-one comparison is now running the same frozen executable
 with the same 1 ms timestep, geometry, control gains and acceptance limits.
 This investigates friction-solver convergence; it is not an accepted fastening
 or an implicit change to the cabinet's production configuration.
+
+## Native thread-solver characterization
+
+The existing helix fixture now accepts explicit NoSlip count, contact response,
+thread lead, tightening effort and tool effort ceiling. Defaults retain the
+original exact/approximate-inertia regressions. Force, rest, retention, reversal
+and reset gates remain unchanged. A new registered half-millimetre-lead case
+uses 0.5 ms contact response, 0.012 Nm tightening, a 0.02 Nm tool ceiling and one
+NoSlip iteration. This is the same reduced flat-seat/5 mm-radius-head fixture,
+not the cabinet's M3 geometry or actual shared tool.
+
+Both default regressions pass. With approximate inertia, the 1 mm-lead reference
+passes with NoSlip 1 but loses all preload after unpowering with NoSlip 0, even
+when load-dependent friction is enabled. The half-millimetre-lead variant also
+loses preload with NoSlip 0 (including an exact-inertia comparison), while
+NoSlip 1 and 8 pass their complete both-hand, 1/2 ms lifecycle checks. At the
+first 1 ms/right-hand loaded case, NoSlip 1 retains about 60.2 N after unpowering
+and socket removal. This isolates a solver-accuracy requirement independently
+of the cabinet's large contact manifold. It does not qualify a NoSlip-zero
+physical tightening path.
+
+An initial 0.012 Nm tool-ceiling variant retained clamp with NoSlip enabled but
+could not satisfy the existing backout gate. Tightening effort and the tool's
+maximum effort are now authored separately: the final comparison keeps 0.012 Nm
+tightening and supplies 0.02 Nm for reversal. The original underpowered-backout
+refusals are preserved as diagnostics. No force or retention threshold changed.
+
+The large-cell NoSlip-one comparison remains running, at substantially lower
+throughput than NoSlip zero. Next investigate an explicit per-joint friction
+solver response before relying on global friction post-processing for all
+cabinet contacts. Any candidate must preserve passive torque limits, zero-drive
+retention, backout and reset, then pass the actual cabinet sequence.

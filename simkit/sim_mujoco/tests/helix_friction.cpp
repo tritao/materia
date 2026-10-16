@@ -7,11 +7,17 @@
 #include <limits>
 #include <initializer_list>
 #include <cstring>
+#include <cstdlib>
 #include <thread>
 
 namespace {
 constexpr double pi=3.14159265358979323846;
 bool exact_inertia=true;
+unsigned no_slip_iterations=8;
+double contact_time_constant=0.001;
+double lead_m=0.001;
+double maximum_effort=0.02;
+double tightening_effort=0;
 struct Fixture {
     nkscene_scene scene=0;
     nksim_world world=0;
@@ -19,7 +25,7 @@ struct Fixture {
     nksim_joint motor=0,thread=0;
     double lead=0;
     double initial_z=0;
-    explicit Fixture(double dt,double hand,bool physical=true):lead(hand*0.001) {
+    explicit Fixture(double dt,double hand,bool physical=true):lead(hand*lead_m) {
         assert(nkscene_scene_create(&scene)==NKS_OK);
         nksim_world_desc d{};d.struct_size=sizeof(d);d.scene=scene;
         d.fixed_timestep=dt;d.physics_substeps=8;
@@ -27,13 +33,13 @@ struct Fixture {
         if (physical) {
             assert(nksim_world_configure_exact_constraint_inertia(world,2)==NKSIM_ERROR_INVALID_ARGUMENT);
             assert(nksim_world_configure_exact_constraint_inertia(world,exact_inertia ? 1 : 0)==NKSIM_OK);
-            assert(nksim_world_configure_noslip(world,8,1e-12)==NKSIM_OK);
+            assert(nksim_world_configure_noslip(world,no_slip_iterations,1e-12)==NKSIM_OK);
         }
         const double half[]={0.02,0.02,0.002};nksim_shape plate=0,head=0;
         assert(nksim_shape_create_box(world,half,&plate)==NKSIM_OK);
         assert(nksim_shape_create_cylinder(world,0.005,0.002,&head)==NKSIM_OK);
         nksim_surface surface{};surface.struct_size=sizeof(surface);surface.friction_dimensions=1;
-        surface.contact_time_constant=0.001;surface.contact_damping_ratio=1;
+        surface.contact_time_constant=contact_time_constant;surface.contact_damping_ratio=1;
         assert(nksim_shape_set_surface(world,plate,&surface)==NKSIM_OK);
         assert(nksim_shape_set_surface(world,head,&surface)==NKSIM_OK);
         seat=body(-0.002,0,plate);
@@ -41,7 +47,7 @@ struct Fixture {
         screw=body(0.00105,0.01,head);
         nksim_joint_desc j{};j.struct_size=sizeof(j);j.type=NKSIM_JOINT_REVOLUTE;
         j.body_a=base;j.body_b=spindle;j.axis_a[2]=-1;
-        j.lower_limit=-20;j.upper_limit=20;j.max_force=0.02;
+        j.lower_limit=-20;j.upper_limit=20;j.max_force=maximum_effort;
         assert(nksim_joint_create(world,&j,&motor)==NKSIM_OK);
         j.type=NKSIM_JOINT_HELICAL;j.body_a=nut;j.body_b=screw;j.anchor_a[2]=0.01105;
         j.lead=lead;j.lead_stiffness=1e7;j.lead_damping_ratio=1;
@@ -82,7 +88,7 @@ struct Fixture {
         // Explicit 0.003 Nm/(rad/s) velocity-servo gain; a mass-normalized
         // free-motion controller need not develop its ceiling against friction.
         target.mode=speed==0 ? NKSIM_JOINT_TARGET_EFFORT : NKSIM_JOINT_TARGET_SERVO;
-        target.velocity=speed;target.damping=speed==0 ? 0 : 0.003;target.max_force=0.02;
+        target.velocity=speed;target.damping=speed==0 ? 0 : 0.003;target.max_force=speed*lead>0 ? tightening_effort : maximum_effort;
         assert(nksim_world_set_joint_targets(world,&target,1)==NKSIM_OK);
     }
     nksim_joint_state state(nksim_joint joint) {
@@ -178,9 +184,32 @@ void run(double dt,double hand,bool loaded) {
 }
 }
 int main(int argc,char** argv) {
-    if (argc==2 && std::strcmp(argv[1],"--approximate")==0) exact_inertia=false;
-    else assert(argc==1);
-    std::printf("Constraint inertia: %s\n",exact_inertia ? "exact" : "approximate");
+    for (int i=1;i<argc;++i) {
+        if (std::strcmp(argv[i],"--approximate")==0) {exact_inertia=false;continue;}
+        const char* value=nullptr;enum {NoSlip,Contact,Lead,Effort,Tightening} option=NoSlip;
+        if (std::strncmp(argv[i],"--noslip=",9)==0) value=argv[i]+9;
+        else if (std::strncmp(argv[i],"--contact-time-constant=",24)==0) {value=argv[i]+24;option=Contact;}
+        else if (std::strncmp(argv[i],"--lead-mm=",10)==0) {value=argv[i]+10;option=Lead;}
+        else if (std::strncmp(argv[i],"--maximum-effort=",17)==0) {value=argv[i]+17;option=Effort;}
+        else if (std::strncmp(argv[i],"--tightening-effort=",20)==0) {value=argv[i]+20;option=Tightening;}
+        else {std::fprintf(stderr,"Unknown helix characterization option: %s\n",argv[i]);return 2;}
+        char* end=nullptr;const double parsed=std::strtod(value,&end);
+        if (end==value || *end || !std::isfinite(parsed) ||
+            (option==NoSlip ? parsed<0 || parsed>64 || parsed!=std::floor(parsed) : parsed<=0)) {
+            std::fprintf(stderr,"Invalid helix characterization value: %s\n",argv[i]);return 2;
+        }
+        if (option==NoSlip) no_slip_iterations=static_cast<unsigned>(parsed);
+        else if (option==Contact) contact_time_constant=parsed;
+        else if (option==Lead) lead_m=parsed/1000;
+        else if (option==Effort) maximum_effort=parsed;
+        else tightening_effort=parsed;
+    }
+    if (tightening_effort==0) tightening_effort=maximum_effort;
+    if (tightening_effort>maximum_effort || !(lead_m>0)) {
+        std::fprintf(stderr,"Tightening effort must fit the tool ceiling and lead must remain positive\n");return 2;
+    }
+    std::printf("Constraint inertia: %s; NoSlip %u; contact time constant %g s; lead %g m; tightening %g Nm; tool ceiling %g Nm\n",
+        exact_inertia ? "exact" : "approximate",no_slip_iterations,contact_time_constant,lead_m,tightening_effort,maximum_effort);std::fflush(stdout);
     {Fixture f(0.001,1,false);
         assert(nksim_joint_configure_helix_friction(f.world,f.thread,0.0003)==NKSIM_ERROR_UNSUPPORTED);
         assert(nksim_world_configure_exact_constraint_inertia(f.world,1)==NKSIM_ERROR_UNSUPPORTED);
