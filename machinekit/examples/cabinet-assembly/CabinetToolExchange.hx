@@ -228,7 +228,8 @@ class CabinetToolExchange {
   }
   function moveCoupling(target:Transform3):Void {
     var robot=new CabinetPlanningRobot(assets.scene);
-    function prepare(from:Array<Float>,goal:Transform3,depth:Int):Array<{pose:Transform3,q:Array<Float>}> {
+    function prepare(from:Array<Float>,goal:Transform3):Array<Array<Float>> {
+      if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
       var flangeGoal=goal.compose(halfMate).compose(flangeTcoupling.inverse());
       var yaw=Math.atan2(flangeGoal.translation.y,flangeGoal.translation.x),half=Math.PI/2;
       var seeds=[from,reference,[yaw,-half,-half,half,-half,0.0],[yaw,-Math.PI/4,-half,-half,half,0.0],
@@ -243,22 +244,19 @@ class CabinetToolExchange {
       }
       if (selected==null) throw 'Dock endpoint blocked at ${goal.translation.toArray()}: $obstruction';
       var end=selected;
-      if (planner.certify(from,end)) return [{pose:goal,q:end}];
-      var reason=planner.failure;
-      if (!planner.certify(from,from)) throw 'Dock start blocked: ${planner.failure}';
-      if (depth>=6) throw 'Dock path could not be certified: $reason';
-      // A joint chord may cut across a nearby fixture. Refine the Cartesian
-      // approach, then certify every resulting joint chord before any playback.
-      var start=planner.memberPose(master,from).compose(metricConnector(master,"tool")).compose(halfMate.inverse());
-      var middle=new Transform3(start.translation.add(goal.translation).scale(0.5),goal.rotation);
-      var first=prepare(from,middle,depth+1);
-      return first.concat(prepare(first[first.length-1].q,goal,depth+1));
+      if (planner.certify(from,end)) return [end];
+      // A blocked straight joint chord need not imply an unreachable dock.
+      // Search the existing shared space instead of introducing artificial
+      // Cartesian midpoint targets that can themselves lie in obstacles.
+      var path=planner.route(from,end);
+      Sys.println('Free-space detour with ${path.length-1} checked joint edges (tool=$active).');Sys.stdout().flush();
+      return path.slice(1);
     }
-    var waypoints:Array<{pose:Transform3,q:Array<Float>}>;
-    try waypoints=planner.withCollisionChecks(() -> prepare(planner.coordinates(),target,0)) catch (error:Dynamic)
+    var waypoints:Array<Array<Float>>;
+    try waypoints=planner.withCollisionChecks(() -> prepare(planner.coordinates(),target)) catch (error:Dynamic)
       throw 'Dock path (active=$active, docking=$docking, target=${target.translation.toArray()}): $error';
     for (waypoint in waypoints) {
-      var motion=planner.edgeMotion(waypoint.q,[for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5]);
+      var motion=planner.edgeMotion(waypoint,[for (_ in 0...6) 1.0],() -> null,[for (_ in 0...6) 0.5]);
       for (_ in 0...100000) {if (motion.completed() || motion.failure()!=null) break;motion.update(0.02);}
       if (!motion.completed()) throw 'Dock joint playback failed: ${motion.failure()}';
     }

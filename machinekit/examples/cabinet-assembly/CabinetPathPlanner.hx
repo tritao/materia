@@ -270,6 +270,29 @@ class CabinetPathPlanner {
     } catch (error:Dynamic) {closeCollisionSpace();throw error;}
   }
 
+  /** Find a free-space detour with the shared planner against this exact
+   * scene. Return source joint coordinates; playback reuses checked edges and
+   * still rejects any intervening observation/ownership change.
+   */
+  public function route(from:Array<Float>,to:Array<Float>,?activeScrew:String):Array<Array<Float>> {
+    if (!bounded(from) || !bounded(to)) throw "Cabinet route needs finite in-bounds endpoints";
+    return withCollisionChecks(() -> {
+      var current=collisionSpace(from,activeScrew);
+      var search=new motionkit.planner.RrtConnect(current.space,7);
+      search.maxIterations=1000;search.step=0.4;search.shortcutRounds=16;search.visibilityCheckLimit=64;
+      var result=search.plan([for (i in 0...6) from[i]-initial[i]],[for (i in 0...6) to[i]-initial[i]]);
+      var path=result.waypoints;
+      if (path==null) throw 'Cabinet free-space route refused: ${result.failure}';
+      var sourcePath=[for (q in path) [for (i in 0...6) q[i]+initial[i]]];
+      // Restore the caller's exact endpoints, then qualify the actual source
+      // coordinates that playback will use (including conversion residue).
+      sourcePath[0]=from.copy();sourcePath[sourcePath.length-1]=to.copy();
+      for (i in 1...sourcePath.length) if (!certify(sourcePath[i-1],sourcePath[i],activeScrew))
+        throw 'Cabinet free-space playback edge refused: $failure';
+      return sourcePath;
+    });
+  }
+
   /** Share compiled geometry during a bounded group of queries. Observed
    * world/link-local geometry must remain unchanged within its scene revision.
    * Invalidation rebuilds the space; exiting the outer scope releases it even

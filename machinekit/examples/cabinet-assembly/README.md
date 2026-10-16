@@ -122,6 +122,14 @@ continuation still uses the shared screwdriver runner. The development
 `--backplate-run` test is not yet a qualified workspace gate: complete collision
 execution and runtime reduction remain open.
 
+Free-space moves now fall back to the existing shared RRT-Connect planner
+when a direct joint chord is obstructed. Every returned edge is rechecked in
+source joint coordinates before the same edge is played; a changed scene
+invalidates the proof. Current-pose obstruction refuses before endpoint IK.
+Dock contacts keep their explicit collision policy. CollisionKit queries their
+sparse stationary pairs directly, avoiding a search over every fixture pair;
+the continuous two-screw reference passes in 49.65 s with that optimization.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

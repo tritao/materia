@@ -10,6 +10,15 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The cabinet motion adapter now uses the existing shared RRT-Connect search
+for a blocked free-space joint chord instead of imposing obstructed Cartesian
+midpoints. Returned source-coordinate edges are requalified before playback;
+current-pose collisions refuse before any endpoint search or movement.
+CollisionKit retains explicitly checked stationary pairs without traversing
+all fixture pairs. Its loop/tree identity tests and all four native tests pass;
+the continuous two-screw gate passes in 49.65 s / 67.33 planning seconds.
+No MuJoCo engine or ABI change is involved.
+
 The whole-backplate coordinator now preserves one executed attachment graph
 through module capture, seating and the three-tool changer. Gripper configuration
 changes use CAD joint FK and swept geometry; named compliant pad contacts remain
