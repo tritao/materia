@@ -4955,6 +4955,17 @@ class ProjectSourceTests {
   static function checkTendingInteractive(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
+    // Keep the real cell, wiring and production steps, but hold its first
+    // motion behind a known input for this transport/lifetime check. Cold
+    // path planning may take longer than the publication window; it must not
+    // determine whether the controlled asynchronous Stop setup is reached.
+    var programs=generated.missions;
+    if (programs==null) throw "Interactive tending fixture needs its robot mission";
+    var robotPrograms=[for (program in programs) if (program.controllerId=="robotController") program];
+    check(robotPrograms.length==1,"Interactive tending fixture needs one robot mission");
+    var startupHold:SceneArtifactMissionStep={kind:"waitFor",
+      waitFor:{name:"infeed/slot-0-0-present",value:false,timeout:60.0}};
+    robotPrograms[0].steps=[startupHold].concat(robotPrograms[0].steps);
     var work = "/tmp/materia-tending-interactive-" + Sys.getPid();
     FileSystem.createDirectory(work);
     var fonts = FontCollection.create();
@@ -4999,6 +5010,17 @@ class ProjectSourceTests {
         "; error=" + simulation.error + "; playback=" + simulation.playbackFailure +
         "; planners=" + motionkit.robot.ProgramPlanner.active() +
         "; active=" + simulation.playbackActive + "; log=" + editor.logLines.join(" | "));
+      var initialMission=simulation.missionPlayer();
+      var blankPresent=initialMission!=null && switch initialMission.missionInput("infeed/slot-0-0-present") {
+        case Digital(value): value;
+        case _: false;
+      };
+      check(initialMission!=null && initialMission.stepIndex==0 && initialMission.failure==null &&
+        blankPresent && motionkit.robot.ProgramPlanner.active()==0,
+        "Lifecycle fixture holds on the present blank before production planning" +
+        "; present=" + blankPresent + "; step=" + (initialMission==null ? -1 : initialMission.stepIndex) +
+        "; failure=" + (initialMission==null ? "no mission" : initialMission.failure) +
+        "; planners=" + motionkit.robot.ProgramPlanner.active());
       editor.commands.execute("sim.pause");
       var paused = simulation.activeSession().simulationTime();
       Sys.sleep(0.02);
