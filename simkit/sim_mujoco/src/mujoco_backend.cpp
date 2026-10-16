@@ -2007,13 +2007,11 @@ private:
         }
     }
 
-    // F2: a single motor actuator per non-fixed joint. apply_joint_targets
-    // computes the actual torque every substep (position/velocity gains
-    // scaled by the joint's own mass-matrix diagonal, plus gravity/Coriolis
-    // compensation), rather than relying on MuJoCo's built-in position and
-    // velocity actuators, whose bias (-kp*q - kv*qdot for a position
-    // actuator) applies even at ctrl=0 — an idle position actuator dragged a
-    // velocity- or effort-commanded joint back toward q=0.
+    // F2: one affine actuator per non-fixed joint. Position/velocity/flow
+    // commands compute torque with inertia and bias compensation; physical
+    // servo commands use MuJoCo's affine velocity/position feedback. Resetting
+    // gain and bias on every mode transition prevents an idle servo law from
+    // dragging an effort-commanded joint back toward its old reference.
     // F4: within one articulation, keep direct parent/child pairs out of contact,
     // and keep pairs that already overlap in the authored rest pose out of contact.
     // Unrelated environment bodies must never inherit a self-collision exclusion.
@@ -2196,39 +2194,22 @@ private:
             const auto &joint = joints.at(joint_id);
             if (joint.desc.type == NKSIM_JOINT_FIXED)
                 continue;
-            auto *actuator = mjs_addActuator(spec, nullptr);
-            if (!actuator)
+            // One physical drive changes law between effort and servo modes.
+            // Keeping two simultaneous actuators creates an artificial shared
+            // force cap and prevents a bounded implicit servo representation.
+            auto *drive = mjs_addActuator(spec, nullptr);
+            if (!drive)
                 return NKSIM_ERROR_OUT_OF_MEMORY;
-            const auto name = joint.name + "_motor";
-            if (mjs_setName(actuator->element, name.c_str()) != 0)
+            const auto name = joint.name + "_drive";
+            if (mjs_setName(drive->element, name.c_str()) != 0)
                 return NKSIM_ERROR_BACKEND;
-            actuator->trntype = mjTRN_JOINT;
-            mjs_setString(actuator->target, joint.name.c_str());
-            const char *error = mjs_setToMotor(actuator);
-            if (error && error[0] != '\0')
-                return NKSIM_ERROR_BACKEND;
-            // NKSIM_JOINT_TARGET_SERVO runs as MuJoCo's own affine servo, so
-            // integrators that treat velocity-dependent actuator force
-            // implicitly (implicitfast) treat its damping implicitly too, as
-            // for an MJCF position actuator. apply_joint_targets sets its
-            // gains each step; they stay zero, and it exerts nothing, while
-            // the joint is in another mode.
-            auto *servo = mjs_addActuator(spec, nullptr);
-            if (!servo)
-                return NKSIM_ERROR_OUT_OF_MEMORY;
-            const auto servo_name = joint.name + "_servo";
-            if (mjs_setName(servo->element, servo_name.c_str()) != 0)
-                return NKSIM_ERROR_BACKEND;
-            servo->trntype = mjTRN_JOINT;
-            mjs_setString(servo->target, joint.name.c_str());
-            servo->gaintype = mjGAIN_FIXED;
-            servo->biastype = mjBIAS_AFFINE;
-            servo->ctrllimited = mjLIMITED_FALSE;
-            // Its limit is the joint's actuator force range, as for an MJCF
-            // actuatorfrcrange: MuJoCo keeps a joint-clamped actuator in the
-            // implicit velocity derivative, but drops one clamped by its own
-            // forcerange.
-            servo->forcelimited = mjLIMITED_FALSE;
+            drive->trntype = mjTRN_JOINT;
+            mjs_setString(drive->target, joint.name.c_str());
+            drive->gaintype = mjGAIN_FIXED;
+            drive->biastype = mjBIAS_AFFINE;
+            drive->gainprm[0] = 0.0;
+            drive->ctrllimited = mjLIMITED_FALSE;
+            drive->forcelimited = mjLIMITED_FALSE;
         }
         return NKSIM_OK;
     }
@@ -2747,57 +2728,48 @@ private:
 
         for (const auto joint_id : joint_order) {
             auto &joint = joints.at(joint_id);
-            // A plain joint-space PD with feedforward, the law a motor driver
-            // runs: force = kp (target - q) + kd (velocity - qdot) + ff, as
-            // gain kp on ctrl = target with an affine bias [kd v + ff, -kp, -kd].
-            // Outside servo mode every term is zero, so it exerts nothing.
-            const auto servo = model_actuator_id(joint, "servo");
-            if (servo >= 0) {
-                const auto limit = joint.target_max_force != 0.0
-                    ? joint.target_max_force : joint.desc.max_force;
-                const bool servoing = joint.target_mode == NKSIM_JOINT_TARGET_SERVO && limit >= 0.0;
-                auto *servo_gain = model->actuator_gainprm + mjNGAIN * servo;
-                auto *servo_bias = model->actuator_biasprm + mjNBIAS * servo;
-                const auto reference = servo_reference(joint);
-                const int native_joint = model_joint_id(joint);
-                const double inertia_effort = native_joint >= 0
-                    ? servo_effort[model->jnt_dofadr[native_joint]] : 0.0;
-                servo_gain[0] = servoing ? joint.target_stiffness : 0.0;
-                servo_bias[0] = servoing
-                    ? joint.target_damping * reference.velocity + joint.target_feedforward
-                        + inertia_effort : 0.0;
-                servo_bias[1] = servoing ? -joint.target_stiffness : 0.0;
-                servo_bias[2] = servoing ? -joint.target_damping : 0.0;
-                data->ctrl[servo] = servoing ? reference.position : 0.0;
-                // Every mode clamps to this same bound, so a joint-level clamp
-                // changes nothing for the motor's already-clamped torque.
-                const auto joint_model = model_joint_id(joint);
-                // MuJoCo's implicit derivative recognises actuator force saturation. A
-                // joint-only clamp leaves the full damping derivative active after saturation.
-                model->actuator_forcelimited[servo] = limit > 0.0 ? 1 : 0;
-                model->actuator_forcerange[2 * servo] = limit > 0.0 ? -limit : 0.0;
-                model->actuator_forcerange[2 * servo + 1] = limit > 0.0 ? limit : 0.0;
-                if (joint_model >= 0) {
-                    model->jnt_actfrclimited[joint_model] = limit > 0.0 ? 1 : 0;
-                    model->jnt_actfrcrange[2 * joint_model] = limit > 0.0 ? -limit : 0.0;
-                    model->jnt_actfrcrange[2 * joint_model + 1] = limit > 0.0 ? limit : 0.0;
-                }
-            }
-            if (joint.target_mode == 0)
-                continue;
             const auto model_id = model_joint_id(joint);
-            if (model_id < 0)
+            const auto actuator = model_actuator_id(joint);
+            if (model_id < 0 || actuator < 0)
                 continue;
             const auto type = model->jnt_type[model_id];
             if (type != mjJNT_HINGE && type != mjJNT_SLIDE)
                 continue;
-            const auto actuator = model_actuator_id(joint, "motor");
-            if (actuator < 0)
+
+            const auto limit = joint.target_max_force != 0.0
+                ? joint.target_max_force : joint.desc.max_force;
+            const bool enabled = joint.target_mode != 0 && limit >= 0.0;
+            const bool servoing = enabled && joint.target_mode == NKSIM_JOINT_TARGET_SERVO;
+            auto *gain = model->actuator_gainprm + mjNGAIN * actuator;
+            auto *affine = model->actuator_biasprm + mjNBIAS * actuator;
+            const auto control = model->actuator_ctrladr[actuator];
+            // Reset every term on every mode transition. Constant effort has
+            // gain 1 and zero bias; an idle or disabled drive has zero gain.
+            gain[0] = servoing ? joint.target_stiffness : enabled ? 1.0 : 0.0;
+            affine[0] = affine[1] = affine[2] = 0.0;
+            data->ctrl[control] = 0.0;
+            model->actuator_forcelimited[actuator] = limit > 0.0 ? 1 : 0;
+            model->actuator_forcerange[2 * actuator] = limit > 0.0 ? -limit : 0.0;
+            model->actuator_forcerange[2 * actuator + 1] = limit > 0.0 ? limit : 0.0;
+            model->jnt_actfrclimited[model_id] = limit > 0.0 ? 1 : 0;
+            model->jnt_actfrcrange[2 * model_id] = limit > 0.0 ? -limit : 0.0;
+            model->jnt_actfrcrange[2 * model_id + 1] = limit > 0.0 ? limit : 0.0;
+            if (!enabled)
                 continue;
 
             const auto dof = static_cast<std::size_t>(model->jnt_dofadr[model_id]);
-            const auto bias = data->qfrc_bias[dof];
+            if (servoing) {
+                // force = kp*(target-q) + kd*(velocity-qdot) + feedforward.
+                const auto reference = servo_reference(joint);
+                affine[0] = joint.target_damping * reference.velocity
+                    + joint.target_feedforward + servo_effort[dof];
+                affine[1] = -joint.target_stiffness;
+                affine[2] = -joint.target_damping;
+                data->ctrl[control] = reference.position;
+                continue;
+            }
 
+            const auto bias = data->qfrc_bias[dof];
             double torque = 0.0;
             switch (joint.target_mode) {
             case NKSIM_JOINT_TARGET_POSITION:
@@ -2807,22 +2779,14 @@ private:
             case NKSIM_JOINT_TARGET_FLOW:
                 torque = m_qacc[dof] + bias - contact_load[dof];
                 break;
-            case NKSIM_JOINT_TARGET_SERVO:
-                break; // The servo actuator below applies it.
             case NKSIM_JOINT_TARGET_EFFORT:
             default:
                 torque = joint.target;
                 break;
             }
-
-            const auto max_force = joint.target_max_force != 0.0
-                ? joint.target_max_force : joint.desc.max_force;
-            if (max_force < 0.0) torque = 0.0;
-            else if (max_force > 0.0) {
-                if (torque > max_force) torque = max_force;
-                if (torque < -max_force) torque = -max_force;
-            }
-            data->ctrl[actuator] = torque;
+            if (limit > 0.0)
+                torque = std::clamp(torque, -limit, limit);
+            data->ctrl[control] = torque;
         }
     }
 
@@ -2846,10 +2810,10 @@ private:
         return mj_name2id(model, mjOBJ_JOINT, (joint.name + "_advance").c_str());
     }
 
-    int model_actuator_id(const JointRecord &joint, const char *mode) const noexcept {
+    int model_actuator_id(const JointRecord &joint) const noexcept {
         if (!model)
             return -1;
-        const auto name = joint.name + "_" + mode;
+        const auto name = joint.name + "_drive";
         return mj_name2id(model, mjOBJ_ACTUATOR, name.c_str());
     }
 

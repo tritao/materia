@@ -190,3 +190,32 @@ new bounded solve. A native small-inertia braking regression and correction of
 the mutually exclusive actuator representation are required before another
 cabinet qualification claim. The production capture did match all 28,047
 accepted drive frames and the rejecting frame; no operation completed.
+
+## Native single-drive integration
+
+`nativekit_sim_mujoco_native_servo_probe` goes through NativeKit's public world,
+joint and command APIs, using the cabinet spindle inertia. Its 36 cases cover
+Euler/implicitfast, auto/dense/sparse, NoSlip 0/1/8 and 0.1/0.025 ms steps.
+Each checks the independent bounded backward-Euler velocity, braking to rest,
+then effort/coast/servo transitions and reported effort bounds. It does not
+claim that a final-state effort query is the previous step's applied impulse.
+All 36 paired-actuator cases fail; the frozen negative control reproduces that
+output byte-for-byte. One affine drive per joint passes all 36, maximum velocity
+error below 3.3e-14 rad/s. The native test is registered with CTest only when the
+experimental bounded-servo engine is enabled.
+
+The adapter resets every gain/bias term on mode changes and preserves position,
+velocity, flow and feedforward laws and force limits. Its candidate native suite
+passes 12 tests. The pinned engine passes 11 tests and all four shared physical
+screwdriver fixtures; those four reports are byte-identical to the earlier
+reference. No engine pin changes.
+
+With the bounded solve actually active, the shared loaded fixture at eight
+substeps times out. A diagnostic leaves acceptance unchanged and compares
+applied per-tick contact windows against final-state evaluation: applied mean
+clamp stays 46–51 N, while evaluated clamp periodically reaches zero and axial
+speed oscillates above the qualified rest limit. All four cases pass at 16,
+32 and 64 substeps, including loaded stop/withdrawal and refused controls.
+The loaded 32/64 results agree within 0.01% in retained clamp and 0.077 micrometre
+in depth. These are reference-fixture convergence results, not cabinet
+qualification; the eight-substep failure remains preserved.
