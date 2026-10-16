@@ -971,3 +971,36 @@ and other geometries, with its API and reduced retention gates already tested.
 The next solver experiment should target matrix materialization and residual
 work directly, preserve the same friction law and force limits, and qualify
 both dense and sparse Jacobians before any production adoption.
+
+### Factorized NoSlip checkpoint
+
+The isolated engine experiment now avoids constructing the full Gram matrix
+for primal-solver NoSlip, using whitened Jacobian rows and an incrementally
+updated generalized force product. PGS keeps its original path. The engine
+flag defaults off; the production submodule pin is unchanged.
+
+A new fixed-state probe covers 576 configurations with 16 states each,
+including six-dimensional contact friction, free-joint friction, both cone and
+Jacobian representations, all three solvers, four integrators, exact diagonal
+and island options. Both initial engine builds expose the same pre-existing
+sparse-Y construction failure after 4,640 states. The common correction uses
+the allocated mass-row pattern instead of a different kinematic parent chain,
+with capacity checks before writes. The corrected reference passes all 34
+engine constraint tests, including the added free-joint regression.
+
+Both corrected engines complete all 9,216 states. The strict 1e-9 absolute/relative
+comparison still refuses 12 scalar values; maximum acceleration difference is
+3.2572244e-6. In the largest differing case, the original sparse result differs
+from its dense result by 3.2572271e-6, whereas the candidate sparse/dense difference
+is 2.9e-12. Preserve this discrepancy rather than claiming exact parity.
+The candidate passes seven native helix/retention tests and four contact,
+friction and session tests. These are reduced-fixture checks, not full-cell
+acceptance or a throughput measurement.
+
+Materia checkpoint `91a313081` contains the probe and strict comparator;
+`simkit/sim_mujoco/bench/NOSLIP.md` describes reproduction and limits. The isolated
+engine reference is `e5cdea41`, candidate `b0b65405`, both based on pinned
+`b8f6aa6d`. Their source is preserved in a Git bundle and patches, alongside
+28 checksum-verified evidence files at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-fixed-state-20261016`.
+No unpublished engine commit is installed as the production submodule pin.
