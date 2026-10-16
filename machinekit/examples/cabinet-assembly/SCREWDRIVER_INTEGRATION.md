@@ -10,6 +10,21 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Native work fixtures now follow live canonical work poses at a released process
+boundary, through existing SimKit object-pose APIs. Their bodies are preserved;
+accepted screw carriers/offsets persist and update on the next native tick.
+Committed screw poses derive from measured threaded-member frames instead of
+construction-time world poses. Later shared-runner plans use the live work and
+presenter transforms. The twenty-job observed-fixture relocation test passes
+translation plus rotation between two actual controller phases, unchanged native
+identities and synchronization clocks, CAD/COM conversion, retained screw
+following, supply presence and second-screw execution at the moved target
+(165.85 s wall / 81.14 modeled seconds). This is an isolated fidelity-boundary
+fixture; actual populated-panel carrying remains a separate gate and integrated
+plate/cover fastening is still open. Nominal plus missing-second-screw regression
+passes in 24.35 s. No SimKit, shared screwdriver or MuJoCo implementation/pin
+changes. Full-source runtime remains outside the seconds-only workspace target.
+
 Explicit fastening phases now preflight only their requested screw identities,
 seating and recipe guards, then reuse the persistent shared runner/contact owner.
 Unknown, duplicate, previously accepted, unseated or recipe-blocked jobs refuse
@@ -19,9 +34,9 @@ now selects only its twelve module jobs; panel recipe receipts use enclosure
 mating targets. The twenty-job development fixture executes the two controller
 screws in separate phases with actual pickup/entry, modeled tightening and
 native/canonical attachment checks. The gate passes in 179.34 s wall / 81.15
-modeled seconds; it remains outside the workspace suite. Native fixture following
-after panel movement, actual later panel fastening and full closure qualification
-remain open. This changes cabinet adapters only; shared screwdriver runner/model
+modeled seconds; it remains outside the workspace suite. The fixture mapping
+above supersedes that adapter gap; actual later panel fastening and full closure
+qualification remain open. This changes cabinet adapters only; shared screwdriver runner/model
 ownership and implementation are unchanged.
 
 Populated-backplate handling now passes an isolated planning-stage fixture:

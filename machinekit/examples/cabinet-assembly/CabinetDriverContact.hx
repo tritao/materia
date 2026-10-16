@@ -24,15 +24,21 @@ import processkit.screwdriving.ChannelScrewdriverOutputs;
 private class CabinetThreadMember implements SimulationObjectFixture {
   final owner:CabinetDriverContact;
   final member:SimObject;
-  final world:Transform3;
-  public var retained(default,null):Null<SimPose>;
-  public function new(owner:CabinetDriverContact,member:SimObject,world:Transform3) {
-    this.owner=owner;this.member=member;this.world=world;
+  var retainedRelative:Null<Transform3>;
+  public var retained(get,never):Null<SimPose>;
+  public function new(owner:CabinetDriverContact,member:SimObject) {
+    this.owner=owner;this.member=member;
+  }
+  function world():Transform3 return CabinetDriverContact.transform(owner.h.space.session.objectPose(member));
+  function get_retained():Null<SimPose> {
+    var relative=retainedRelative;
+    return relative==null ? null : ScrewScenePlan.pose(world().compose(relative));
   }
   public function threadedBody():NativeKitSim.nksim_body return member.nativeBody();
   public function retain(screw:SimObject,pose:SimPose):Void {
-    owner.h.space.session.holdObject(screw,member.nativeBody(),ScrewScenePlan.pose(world.inverse().compose(CabinetDriverContact.transform(pose))));
-    retained=pose;
+    var relative=world().inverse().compose(CabinetDriverContact.transform(pose));
+    owner.h.space.session.holdObject(screw,member.nativeBody(),ScrewScenePlan.pose(relative));
+    retainedRelative=relative;
   }
   public function carries(screw:SimObject):Bool return owner.h.space.session.objectCarrier(screw)==member.nativeBody();
 }
@@ -144,7 +150,7 @@ class CabinetDriverContact {
         var body=h.space.session.createObject(moving ? Dynamic : Static,SimShape.compoundConvex(hulls),ScrewScenePlan.pose(pose),moving ? mass : 0,
           null,null,inertial);
         bodies.set(o.id,body);centers.set(o.id,[for (v in center) v*scale]);poses.set(o.id,pose);
-        if (!moving) members.set(o.id,new CabinetThreadMember(this,body,pose));
+        if (!moving) members.set(o.id,new CabinetThreadMember(this,body));
       }
       h.space.session.endTopologyUpdate();
       h.simulation.addStepObserver(driver);
@@ -155,6 +161,7 @@ class CabinetDriverContact {
     var center=centers.get(job.screw),member=members.get(job.frame),screw=bodies.get(job.screw);
     if (center==null || member==null || (screw==null && job.screw!=absentScrew)) throw "Contact slot lost its actual screw or threaded member";
     if (configured) resumeAfterProcess();
+    synchronizeFixtures();
     driver.configure(job.slot,{program:new processkit.screwdriving.TighteningProgram(job.program),
       joint:ScrewScenePlan.joint(job,springRate),screw:screw,hand:job.hand,processClocked:true,fixture:member,
       connection:{fastening:job.fastening,member:job.frame,face:job.threadFace},
@@ -162,6 +169,30 @@ class CabinetDriverContact {
       work:() -> ScrewScenePlan.work(job,worldPose(job.frame),center)});
     outputs.selectProgram(job.slot);
     configured=true;
+  }
+  /** Map observed kinematic work into the persistent contact world at a
+   * released process boundary. Existing static bodies move in place; native
+   * screw carriers and offsets remain intact and follow on the next native tick.
+   * This is the contact-fidelity boundary, not playback of the panel carry.
+   */
+  public function synchronizeFixtures():Void {
+    if (driver.carried()!=null || (configured && (driver.model==null ||
+        driver.model.reading.result!=robotkit.tool.ScrewdriverContract.OK)))
+      throw "Contact fixture synchronization requires a released accepted process boundary";
+    var targets:Array<{id:String,pose:Transform3}> = [];
+    for (id in members.keys()) {
+      var center=centers.get(id),previous=poses.get(id);
+      if (center==null || previous==null) throw "Contact fixture lost its CAD origin mapping";
+      var target=worldPose(id).compose(new Transform3(Vec3.fromArray(center),Quat.identity()));
+      if (target.translation.sub(previous.translation).norm()>1e-12 || target.rotation.angularDistance(previous.rotation)>1e-7)
+        targets.push({id:id,pose:target});
+    }
+    if (targets.length==0) return;
+    h.simulation.stopForTopologyChange();
+    for (target in targets) {
+      var body=bodies.get(target.id);if (body==null) throw "Contact fixture lost its persistent body";
+      body.teleport(ScrewScenePlan.pose(target.pose));poses.set(target.id,target.pose);
+    }
   }
   /** Return from modeled withdrawal at rest. This is an explicit fidelity
    * mapping of the local tool coordinates, not a physical braking experiment.

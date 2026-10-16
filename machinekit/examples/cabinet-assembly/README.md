@@ -230,9 +230,9 @@ all 38 retained module/support/screw/harness transforms and collision refusal at
 a moved screw head. It is an isolated stage-eight fixture, not continuous recipe
 qualification. It passes in 83.97 s wall / 201.48 modeled seconds with a
 968 MiB peak; it remains outside the normal workspace suite while runtime misses
-the seconds-only target. Phase-specific fastening, native fixture pose following,
-cover placement and closure recipe execution remain open before the full scene
-can run.
+the seconds-only target. The phase and native-fixture adapters below prepare
+later fastening; actual plate/cover fastening, cover placement and closure recipe
+execution remain open before the full scene can run.
 
 Fastening phases now use explicit screw identities through
 `CabinetControllerSequence.runJobs`. The complete requested phase is checked
@@ -249,8 +249,17 @@ and completing their recipe operation only after both receipts. It also checks
 whole-phase refusal without clock or attachment changes. The gate passes in
 179.34 s wall / 81.15 modeled seconds; full-source runtime remains unqualified.
 Panel seating/placement receipts use their actual enclosure targets.
-Native fixture following after a panel moves still needs its explicit fidelity
-boundary before the later physical pickup/entry phases can run.
+At the released process boundary, native work fixtures now map to the observed
+canonical poses in place using existing SimKit APIs. Accepted screw carriers and
+relative transforms persist; their native bodies follow on the next contact tick.
+Committed process poses derive from the measured member frame, and subsequent
+screw plans use live work/presenter poses. The development
+`--fastening-fixture-follow` gate relocates and rotates the observed plate between
+actual controller screw phases, checks persistent body identities, COM/CAD poses,
+retained screw following and untouched supply, then fastens at the moved target.
+It passes in 165.85 s wall / 81.14 modeled seconds; the ordinary nominal plus
+missing-second-screw regression passes in 24.35 s. This isolates a fidelity
+boundary, not robot panel-carry or full closure qualification.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in

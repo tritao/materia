@@ -139,7 +139,9 @@ class CabinetControllerSequence {
       var startedAt=planner.timeSeconds;
       try contact.configure(job) catch (error:Dynamic)
         throw 'Configure ${job.screw} at ${planner.timeSeconds} planning / ${contact.h.simulation.simulationTime()} native seconds: $error';
-      var plan=ScrewScenePlan.plan(job,contact.metric(planner.state.worldPose(job.presenter)),contact.metric(planner.state.worldPose(job.frame)));
+      var presenter=exchange==null ? contact.metric(planner.state.worldPose(job.presenter)) : exchange.worldPose(job.presenter);
+      var work=exchange==null ? contact.metric(planner.state.worldPose(job.frame)) : exchange.worldPose(job.frame);
+      var plan=ScrewScenePlan.plan(job,presenter,work);
       try runner.run(plan) catch (error:Dynamic) throw 'Start ${job.screw} at ${planner.timeSeconds}: $error';
       var attached=false;
       for (_ in 0...30000) {
