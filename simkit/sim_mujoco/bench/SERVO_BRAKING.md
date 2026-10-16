@@ -166,3 +166,27 @@ establish inverse behavior for delayed, dynamic, plugin or nonlinear actuators.
 The four previous probe matrices also pass at `9a38016a` with factorized NoSlip
 disabled. That comparison covers 216 API, 324 damping, 324 coupled/loaded cases
 and 60 scalar records. The default-off bounded-servo comparison remains separate.
+
+## Actuator block addressing and native integration
+
+The control-slot probe has 648 cases: 324 require bounded control after a
+multi-input PID, and 324 require conservative fallback after an SO3 actuator.
+The baseline incorrectly reads limits by actuator id and fails 108 supported
+cases. Lookup now uses the actual control address; gear lookup uses the actual
+force-output address. All 648 pass. SO3 does not become supported by this fix.
+The existing 162 inverse, 216 API, 324 damping, 324 coupled/loaded cases and
+60 scalar records remain passing.
+
+The bounded-servo-OFF build also reproduces the earlier factorized engine's
+60 scalar and 9,216 fixed contact/friction records byte-for-byte. This does not
+qualify all fallback trajectories.
+
+The frozen `9a38016a` full cabinet trial reproduced the earlier clamp/stop
+refusal exactly. Native integration was bypassing the new solver: SimKit creates
+a motor plus servo per joint under an aggregate joint cap, while the prototype
+rejects that shared-cap combination even with a zero motor command. The prior
+four passing native screwdriver fixtures thus exercised compatibility, not the
+new bounded solve. A native small-inertia braking regression and correction of
+the mutually exclusive actuator representation are required before another
+cabinet qualification claim. The production capture did match all 28,047
+accepted drive frames and the rejecting frame; no operation completed.

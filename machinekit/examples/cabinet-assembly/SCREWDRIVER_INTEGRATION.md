@@ -1306,3 +1306,41 @@ delayed, plugin and nonlinear actuator handling unchanged. All 162 fresh and
 primed cases now pass, maximum force error below 2e-18 N m, and the existing
 API, damping and coupled/loaded matrices still pass. The ongoing cabinet trial
 continues using frozen `9a38016a`; it is not evidence for this later inverse fix.
+
+### Addressed actuator blocks and disabled-feature checks
+
+Engine `11644f13` indexes control limits by control address and gear rows by
+output address. The 648-case probe includes 324 supported scalar cases after a
+multi-input PID and 324 SO3 fallback cases. Baseline `16859bc6` fails 108 PID
+cases; the corrected lookup passes all 648. SO3 remains outside the supported
+transmission subset and explicitly requires the known legacy saturated step.
+Initial tests incorrectly expected a bounded row for SO3; that fixture
+expectation was corrected without widening engine eligibility.
+
+The 162 fresh-inverse, 216 API, 324 damping, 324 coupled/loaded cases and 60
+scalar records still pass. With bounded servos OFF, the 60 scalar and 9,216
+fixed contact/friction records are byte-identical to engine `b0b65405`.
+This is reduced compatibility evidence, not general trajectory equivalence.
+
+### Frozen full-cabinet outcome and native integration bypass
+
+The `778f521ed` cabinet executable with frozen engine `9a38016a` is terminal,
+exit 1. It accepts 28,047 consecutive drive frames, sequences 17917–45963,
+then refuses 45964 at 45.964 s: clamp 307.715784 N exceeds 200 N. At 47.966 s,
+spindle stop remains unacknowledged, shaft speed is 0.686451478 rad/s and
+retained clamp is 309.286010 N. Withdrawal never begins. Reported execution
+wall time is 1389.794 s; this concurrent-work run is not a performance comparison.
+
+The production recipe capture now matches the independent collector for the
+entire accepted prefix and the rejecting frame. The recipe remains incomplete.
+The drive stream, rejecting frame and terminal physical acquisition also equal
+the earlier `b0b65405` trial exactly.
+
+Code inspection identifies a native bypass: SimKit creates a motor plus servo
+per joint, sets a joint aggregate effort cap, and retains motor gain 1 while
+commanding that motor to zero in servo mode. The experimental engine rejects
+this shared-cap configuration. Thus the native fixture passes above establish
+legacy-path compatibility, not active bounded-servo qualification. The next work
+is a native small-inertia braking regression and a single affine actuator per
+joint for its mutually exclusive drive modes, followed by renewed physical
+qualification. No clamp/torque threshold or production pin has changed.
