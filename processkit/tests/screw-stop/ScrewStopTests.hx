@@ -40,6 +40,7 @@ class ScrewStopTests {
   }
   public static function main():Void {
     KinematicMotionTests.run();
+    JointMotionTests.run();
     for (outcome in [ScrewdriverContract.OK,ScrewdriverContract.EARLY_HIGH_TORQUE]) {
       var acknowledged=false,motion=new StopMotion(),outputs=new StopOutputs();
       var runner=new ScrewdrivingRunner(motion,outputs,() -> true,null,() -> acknowledged);

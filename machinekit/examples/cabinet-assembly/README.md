@@ -38,10 +38,12 @@ and controller motion while supports remain fixed. Both controller socket
 frames pass the actual arm's joint-limited IK and independent FK checks with
 the fitted driver TCP. The normal fixture also certifies actual robot-link
 pickup approaches and carried-screw air paths for both screws, updates observed
-screw geometry between them, and refuses new obstacles or invalid joint limits.
-It takes about 25 s including CAD generation. Physical pickup/engagement,
-tool exchange and playback of the certified joint curves still need coupling
-in the continuous controller sequence.
+screw geometry between them, and plays the certified joint curves in the full
+CAD state on one planning clock. Carried screws follow the actual link FK; the
+first screw remains seated during the second path. New observations invalidate
+outstanding paths before playback can advance. It takes about 30 s including
+CAD generation. Physical pickup/engagement, process continuation and tool
+exchange still need coupling in the continuous controller sequence.
 
 ## Controller screw execution
 

@@ -17,13 +17,20 @@ existing conservative `CollisionPlannerSpace` joint-edge certifier. Screw
 geometry changes from a fixture to a carried payload and back to observed
 stationary geometry between the two operations. New obstacles invalidate
 clearance even after pickup; nonfinite/out-of-limit coordinates are refused.
-These checks run in about 25 seconds, including CAD generation, with no physics
+Shared `JointScrewdrivingMotion` plays each certified joint curve in the actual
+full CAD state. Held screws follow carrier FK; the first seated screw stays
+fixed during second-screw travel. Each endpoint passes independent full-cell
+socket FK. New scene observations invalidate outstanding playback before the
+next sample, preserving accepted coordinates and clock. The reference air
+clock uses 1 rad/s joint speeds and no acceleration model; it excludes the
+physical/process/tool-change durations.
+These checks run in about 30 seconds, including CAD generation, with no physics
 engine or per-attempt artifacts.
 
 The post-pickup poses and completed first-screw pose are declared planning
 boundaries in this fixture. They do not count as vacuum, physical pickup,
 thread-engagement or tightening evidence. The contact pickup/retract primitive,
-tool change, physical handoff and joint-path playback still need coupling in
+tool change, physical handoff and process continuation still need coupling in
 one controller sequence. The existing contact-placement campaign remains the
 seating physics gate. The certificate applies to joint interpolation, not to
 a different Cartesian trajectory played between the same endpoints.

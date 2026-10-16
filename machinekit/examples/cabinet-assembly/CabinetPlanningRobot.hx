@@ -35,6 +35,13 @@ class CabinetPlanningRobot {
     q=arm.ready();restore();
   }
   public function coordinates():Array<Float> return q.copy();
+  /** Accept an already certified joint sample; validate the whole state first. */
+  public function setCoordinates(next:Array<Float>):Void {
+    if (next==null || next.length!=joints.length) throw "Planning arm needs its six joint coordinates";
+    for (i in 0...next.length) if (!Math.isFinite(next[i]) || next[i]<limits[i].lower || next[i]>limits[i].upper)
+      throw "Planning arm sample is outside its authored joint limits";
+    q=next.copy();restore();
+  }
   public function flange():AssemblyFrame return state.worldConnector("arm/toolFlange","face");
   public function solveFlange(target:AssemblyFrame):Bool {
     if (target==null) return false;

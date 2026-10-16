@@ -84,6 +84,18 @@ certified joint interpolation, and process coordinates remain held at the
 source snapshot. Physical handoff, tool exchange and continuous execution
 remain open; reference-pose or endpoint checks alone cannot close those gates.
 
+`CabinetPathPlanner.motion()` now uses shared `JointScrewdrivingMotion` to play
+the certified joint interpolation in its full CAD state. Both screws' air
+motions share one planning clock, actual held-body FK, and independent socket
+endpoint FK checks. A newly observed scene invalidates outstanding playback
+before another sample; failed certificates preserve the accepted state and
+clock. Planning stops and pose-owner failures are covered in `screw-stop`.
+Contact moves are refused by this air adapter and remain with their physical
+primitive. The three-second air-motion clock uses reference 1 rad/s joint
+speeds, without acceleration or hardware cycle-time qualification. The
+post-pickup and first-seat boundaries are still declared test inputs; physical
+handoff, process continuation and tool exchange remain to be connected.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver

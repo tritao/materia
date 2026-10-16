@@ -1,0 +1,74 @@
+package processkit.simulation;
+
+import processkit.screwdriving.ScrewdrivingMotion;
+import robotkit.spatial.Transform3;
+
+/** Planning playback of a certified straight joint-space edge. IK supplies the
+ * endpoint; the qualifier must certify this exact joint interpolation, including
+ * its payload. Contact requests remain explicit to that qualifier: a joint
+ * curve does not imply a straight TCP approach or contact-physics qualification.
+ */
+class JointScrewdrivingMotion implements ScrewdrivingMotion {
+  final read:Void->Array<Float>;
+  final write:Array<Float>->Float->Void;
+  final solve:Transform3->Array<Float>;
+  final qualify:Array<Float>->Array<Float>->Bool->Void;
+  final speeds:Array<Float>;
+  final contactScale:Float;
+  var origin:Null<Array<Float>>;
+  var goal:Null<Array<Float>>;
+  var expected:Array<Float>;
+  var duration=0.0;
+  var elapsed=0.0;
+  var fault:Null<String>;
+
+  public function new(read:Void->Array<Float>,write:Array<Float>->Float->Void,solve:Transform3->Array<Float>,
+      qualify:Array<Float>->Array<Float>->Bool->Void,speeds:Array<Float>,contactScale:Float=0.1) {
+    if (read==null || write==null || solve==null || qualify==null || speeds==null || speeds.length==0 ||
+        !Math.isFinite(contactScale) || contactScale<=0 || contactScale>1)
+      throw "Joint planning motion needs a state owner, IK, edge certifier and bounded speeds";
+    for (speed in speeds) if (!Math.isFinite(speed) || speed<=0) throw "Joint playback speeds must be positive and finite";
+    this.read=read;this.write=write;this.solve=solve;this.qualify=qualify;
+    this.speeds=speeds.copy();this.contactScale=contactScale;
+    expected=coordinates(read());
+  }
+  public function move(target:Transform3,contact:Bool):Void {
+    if (fault!=null) throw fault;
+    if (target==null) throw "Joint planning motion needs a target";
+    var start=coordinates(read()),end=coordinates(solve(target));
+    // Defensive copies prevent either callback from rewriting the certified edge.
+    qualify(start.copy(),end.copy(),contact);
+    duration=0;
+    for (i in 0...speeds.length) duration=Math.max(duration,Math.abs(end[i]-start[i])/(speeds[i]*(contact ? contactScale : 1)));
+    origin=start;goal=end;expected=start.copy();elapsed=0;
+  }
+  public function update(dt:Float):Void {
+    if (!Math.isFinite(dt) || dt<=0) throw "Joint playback needs positive finite elapsed time";
+    var end=goal,start=origin;if (end==null || start==null || fault!=null) return;
+    try {
+      var actual=coordinates(read());
+      for (i in 0...actual.length) if (Math.abs(actual[i]-expected[i])>1e-9)
+        throw "Joint playback state changed outside its certified edge";
+      elapsed=Math.min(duration,elapsed+dt);
+      var fraction=duration==0 ? 1.0 : elapsed/duration;
+      var sample=[for (i in 0...speeds.length) start[i]+(end[i]-start[i])*fraction];
+      write(sample.copy(),dt);
+      actual=coordinates(read());
+      for (i in 0...actual.length) if (Math.abs(actual[i]-sample[i])>1e-9)
+        throw "Joint pose owner did not commit the certified sample";
+      expected=sample;
+      if (fraction==1) {goal=null;origin=null;}
+    } catch (error:Dynamic) {fault=Std.string(error);goal=null;origin=null;}
+  }
+  public function completed():Bool return goal==null && fault==null;
+  public function failure():Null<String> return fault;
+  public function synchronize():Void {if (fault!=null) throw fault;stop();}
+  public function stop():Void {goal=null;origin=null;}
+  public function stopped():Bool return completed();
+  public function abort():Void {stop();if (fault==null) fault="Joint planning motion aborted";}
+  function coordinates(q:Array<Float>):Array<Float> {
+    if (q==null || q.length!=speeds.length) throw "Joint motion coordinate count differs from the qualified arm";
+    for (v in q) if (!Math.isFinite(v)) throw "Joint motion coordinates must be finite";
+    return q.copy();
+  }
+}

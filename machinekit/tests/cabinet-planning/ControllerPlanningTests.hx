@@ -79,6 +79,17 @@ class ControllerPlanningTests {
     var job=materia.project.SceneScrewInvocation.job(scene.missions[0].steps[0].screw,scene.missions[0].steps);
     if (job==null) throw "Cabinet path test lost its actual job";
     var pick=job.pickup;if (pick==null) throw "Cabinet path test lost its actual pickup frame";
+    var active:Null<String> = job.screw;
+    var motion=planner.motion([for (_ in 0...6) 1.0],() -> active);
+    function play(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
+      motion.move(metric(frame),false);
+      for (_ in 0...100000) {if (motion.completed() || motion.failure()!=null) break;motion.update(0.02);}
+      check(motion.completed(),'Actual certified joint playback: ${motion.failure()}');
+      var tcp=planner.state.worldConnector("arm/tool/driver/carrier","tcp");
+      check(metric(tcp).translation.sub(metric(frame).translation).norm()<0.000005 &&
+        metric(tcp).rotation.angularDistance(metric(frame).rotation)<0.00005,
+        "Actual full-cell FK must reach the requested socket after joint playback");
+    }
     var presenter=state.worldPose(job.presenter),screwPose=state.worldPose(job.screw);
     var pickup=materia.assembly.AssemblyFrames.compose(presenter,{x:pick.x*1000,y:pick.y*1000,z:pick.z*1000,
       qx:pick.qx,qy:pick.qy,qz:pick.qz,qw:pick.qw});
@@ -86,24 +97,31 @@ class ControllerPlanningTests {
     check(robot.solveDriverSocket(pickup),"Actual first presenter must be reachable");
     var contact=robot.coordinates();
     check(planner.certify(start,contact,job.screw),'Pickup path clearance: ${planner.failure}');
+    var initialTcp=state.worldConnector("arm/tool/driver/carrier","tcp");
+    play(pickup);play(initialTcp);
     // The contact pickup/retract section remains the physical primitive.
     // This declares its nominal post-retract planning boundary; it is not a
     // substitute for measured seal/engagement evidence from that owner.
-    var initialTcp=state.worldConnector("arm/tool/driver/carrier","tcp");
     var handoff=new Transform3(new Vec3((screwPose.x+initialTcp.x-pickup.x)*0.001,
       (screwPose.y+initialTcp.y-pickup.y)*0.001,(screwPose.z+initialTcp.z-pickup.z)*0.001),
       new Quat(screwPose.qx,screwPose.qy,screwPose.qz,screwPose.qw));
-    planner.carry(job.screw,handoff,start);
+    var stale=planner.coordinates();stale[0]+=0.001;
+    rejects(() -> planner.carry(job.screw,handoff,stale),"Pickup handoff must match the current robot state");
+    planner.carry(job.screw,handoff,planner.coordinates());
     var work=state.worldPose(job.frame);
     var entry=materia.assembly.AssemblyFrames.compose(work,{x:job.entry.x*1000,y:job.entry.y*1000,z:job.entry.z*1000,
       qx:job.entry.qx,qy:job.entry.qy,qz:job.entry.qz,qw:job.entry.qw});
     var axis=materia.assembly.AssemblyFrames.transformVector(entry,0,0,1);
     entry.x-=axis.x*40;entry.y-=axis.y*40;entry.z-=axis.z*40;
     check(robot.solveDriverSocket(entry),"Actual work approach must be reachable");
-    var atWork=robot.coordinates();
-    check(planner.certify(start,atWork,job.screw),'Held air-travel clearance: ${planner.failure}');
+    play(entry);
+    var atWork=planner.coordinates();
+    check(metric(planner.state.worldPose(job.screw)).translation.sub(handoff.translation).norm()>0.1,
+      "Carried CAD screw must follow the robot during continuous joint playback");
     var socket=metric(work).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
     planner.observeScrew(job.screw,socket.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket).inverse()));
+    active=null;
+    var completedPose=planner.state.worldPose(job.screw),firstClock=planner.timeSeconds;
     check(planner.certify(atWork,atWork),"Updated first-screw geometry must preserve work-approach clearance");
     var second=materia.project.SceneScrewInvocation.job(scene.missions[0].steps[1].screw,scene.missions[0].steps);
     if (second==null) throw "Cabinet path lost the second actual screw";
@@ -113,10 +131,11 @@ class ControllerPlanningTests {
     var approach2=materia.assembly.AssemblyFrames.compose(pickup2,materia.assembly.AssemblyFrames.identity());
     approach2.x-=pickAxis.x*40;approach2.y-=pickAxis.y*40;approach2.z-=pickAxis.z*40;
     check(robot.solveDriverSocket(approach2),"Second pickup approach must be reachable");
-    var atSecond=robot.coordinates();
-    check(planner.certify(atWork,atSecond),'Second pickup air travel: ${planner.failure}');
+    play(approach2);
+    var atSecond=planner.coordinates();
     check(robot.solveDriverSocket(pickup2),"Second actual pickup must be reachable");
-    check(planner.certify(atSecond,robot.coordinates(),second.screw),'Second pickup approach: ${planner.failure}');
+    active=second.screw;
+    play(pickup2);play(approach2);atSecond=planner.coordinates();
     var body2=state.worldPose(second.screw);
     planner.carry(second.screw,new Transform3(new Vec3((body2.x+approach2.x-pickup2.x)*0.001,
       (body2.y+approach2.y-pickup2.y)*0.001,(body2.z+approach2.z-pickup2.z)*0.001),
@@ -125,7 +144,17 @@ class ControllerPlanningTests {
     var axis2=materia.assembly.AssemblyFrames.transformVector(entry2,0,0,1);
     entry2.x-=axis2.x*40;entry2.y-=axis2.y*40;entry2.z-=axis2.z*40;
     check(robot.solveDriverSocket(entry2),"Second actual work approach must be reachable");
-    check(planner.certify(atSecond,robot.coordinates(),second.screw),'Second held air path: ${planner.failure}');
+    play(entry2);
+    check(planner.timeSeconds>firstClock && metric(planner.state.worldPose(job.screw)).translation.sub(metric(completedPose).translation).norm()<1e-12,
+      "Second-screw playback must preserve the same clock and completed first-screw geometry");
+    motion.move(metric(approach2),false);
+    var certified=planner.coordinates(),certifiedClock=planner.timeSeconds;
+    planner.obstacle("new-remote-fixture",box(0.001)[0],point(5,5,5));
+    motion.update(0.02);
+    check(motion.failure()!=null && planner.timeSeconds==certifiedClock,
+      "A newly observed scene must invalidate an outstanding path before its next sample");
+    for (i in 0...6) check(planner.coordinates()[i]==certified[i],"An invalidated certificate must preserve the last accepted joint state");
+    motion=planner.motion([for (_ in 0...6) 1.0],() -> active);
     var bad=start.copy();bad[0]=1e6;
     check(!planner.certify(bad,atSecond,second.screw),"A geometrically convenient but out-of-limits path must be refused");
     bad[0]=Math.NaN;check(!planner.certify(bad,atSecond,second.screw),"Nonfinite joint paths must be refused");
@@ -133,7 +162,12 @@ class ControllerPlanningTests {
     planner.obstacle("new-fixture",box(0.001)[0],point(obstruction.x*0.001,obstruction.y*0.001,obstruction.z*0.001));
     check(!planner.certify(atSecond,atSecond,second.screw),"A new fixture must invalidate clearance even after a held-body snapshot was created");
     check(planner.failure!=null && planner.failure.indexOf("new-fixture")>=0,"Refusal must identify the newly observed obstacle");
-    Sys.println("Cabinet actual robot reference, pickup and carried air paths plus obstacle/limit refusals passed.");
+    var before=planner.coordinates(),clock=planner.timeSeconds;
+    rejects(() -> motion.move(metric(approach2),false),"A blocked joint playback request must be refused before movement");
+    check(planner.timeSeconds==clock,"A blocked request must not advance the planning clock");
+    for (i in 0...6) check(planner.coordinates()[i]==before[i],"A blocked request must preserve the actual robot state");
+    rejects(() -> motion.move(metric(entry2),true),"Air certificates cannot qualify a physical contact primitive");
+    Sys.println('Cabinet actual robot joint playback, carried air paths and obstacle/limit refusals passed; ${planner.timeSeconds} planning seconds.');
   }
 
   static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3

@@ -27,6 +27,11 @@ class CabinetPathPlanner {
   var snapshot:CellCollisionSnapshot;
   var carried:Null<CellCollisionSnapshot>;
   var carriedId:Null<String>;
+  var carriedLocal:Null<Transform3>;
+  public final state:cadkit.modeling.AssemblyState;
+  public var timeSeconds(default,null)=0.0;
+  final scale:Float;
+  var revision=0;
   final screwSolids:Map<String,Array<Array<Float>>> = [];
   final carrier:String;
   final arm:Manipulator;
@@ -39,7 +44,8 @@ class CabinetPathPlanner {
   public function new(scene:SceneArtifact.SceneArtifactData) {
     var definition=scene.assemblyDefinition;
     if (definition==null) throw "Cabinet path planning needs its actual CAD definition";
-    var state=new cadkit.modeling.AssemblyState(definition,scene.assemblyState);
+    scale=scene.metresPerUnit;
+    state=new cadkit.modeling.AssemblyState(definition,scene.assemblyState);
     var tool=scene.robotTools[0],capacity=tool.screwdriver;
     if (capacity==null) throw "Cabinet planning lost the fitted screwdriver";
     bit=capacity.bitMember;
@@ -79,11 +85,47 @@ class CabinetPathPlanner {
     snapshot=CellCollisionSnapshot.fromAssembly("cabinet-planning",definition,physical,state,converted,[],members);
   }
 
+  public function coordinates():Array<Float> return [for (i in 1...7) state.joint('arm/j$i')];
+
+  /** Air motion only, with the exact certified joint curve. Contact primitives
+   * own their physical approach and entry, rather than borrowing this proof.
+   */
+  public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>):processkit.simulation.JointScrewdrivingMotion {
+    if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
+    var robot=new CabinetPlanningRobot();
+    var qualifiedRevision=revision;
+    return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
+      if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
+      if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
+      for (i in 0...6) state.setJoint('arm/j${i+1}',q[i]);
+      var local=carriedLocal,id=carriedId;
+      if (local!=null && id!=null) {
+        var world=arm.linkPoses([for (i in 0...6) q[i]-initial[i]],[carrier])[0].compose(local);
+        state.setRootPose(id,sourcePose(world));
+      }
+      state.forwardKinematics();timeSeconds+=dt;
+    },target -> {
+      robot.setCoordinates(coordinates());
+      if (!robot.solveDriverSocket(sourcePose(target))) throw "Cabinet joint target is unreachable";
+      return robot.coordinates();
+    },(from,to,contact) -> {
+      if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";
+      if (!certify(from,to,activeScrew())) throw failure;
+      qualifiedRevision=revision;
+    },speeds);
+  }
+
+  function sourcePose(world:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var p=world.translation,q=world.rotation;
+    return {x:p.x/scale,y:p.y/scale,z:p.z/scale,qx:q.x,qy:q.y,qz:q.z,qw:q.w};
+  }
+
   /** World-space planning obstacle, e.g. a newly observed fixture. */
   public function obstacle(id:String,hull:Array<Float>,pose:Transform3):Void {
     if (snapshot.includes(id)) throw "Planning obstacles need unique observation identities";
     snapshot.fixture(id,hull,pose);
     var held=carried;if (held!=null) held.fixture(id,hull,pose);
+    revision++;
   }
 
   /** Pickup transfers the actual body pose onto the moving tool's carrier.
@@ -93,6 +135,8 @@ class CabinetPathPlanner {
   public function carry(screw:String,bodyWorld:Transform3,at:Array<Float>):Void {
     if (carried!=null || at==null || at.length!=6) throw "Cabinet planner needs one newly captured screw and six arm coordinates";
     if (!bounded(at) || bodyWorld==null) throw "Carried screw needs a finite in-bounds arm state and body pose";
+    var current=coordinates();
+    for (i in 0...6) if (Math.abs(at[i]-current[i])>1e-9) throw "Pickup handoff does not match the current robot state";
     var pieces=screwSolids.get(screw);
     if (pieces==null) throw "Cabinet planner cannot carry an unidentified screw";
     var relative=[for (i in 0...6) at[i]-initial[i]];
@@ -102,7 +146,9 @@ class CabinetPathPlanner {
       robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",carrier),pieces[i],local,false,screw));
     var next=new CellCollisionSnapshot("cabinet-planning",Transform3.identity(),[],observations);
     for (part in snapshot.parts) if (part.member!=screw) next.part(part);
-    carried=next;carriedId=screw;
+    state.setRootPose(screw,sourcePose(bodyWorld));
+    carried=next;carriedId=screw;carriedLocal=local;
+    revision++;
   }
 
   /** Update collision geometry after a body transfer. Process acceptance and
@@ -122,7 +168,9 @@ class CabinetPathPlanner {
       }
     }
     if (!found) throw "Screw observation lost its original CAD geometry";
-    snapshot=next;carried=null;carriedId=null;
+    state.setRootPose(screw,sourcePose(world));
+    snapshot=next;carried=null;carriedId=null;carriedLocal=null;
+    revision++;
   }
 
   public function certify(from:Array<Float>,to:Array<Float>,?activeScrew:String):Bool {
