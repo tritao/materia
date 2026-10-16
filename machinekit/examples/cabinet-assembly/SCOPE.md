@@ -1,5 +1,8 @@
 # Cabinet assembly: simulation fidelity scope (2026-10-16)
 
+Updated by the user after the main merge: planning uses simple collision proxies
+and kinematic screw engagement. The budgets below are completion gates.
+
 This decision supersedes the open full-cell physical-fastening gates in
 `SCREWDRIVER_INTEGRATION.md`. That document stays as history. It no longer
 defines what "done" means for this example.
@@ -27,9 +30,9 @@ have not started. The cost is in the wrong place.
 
 | Operation | Fidelity |
 |---|---|
-| Motion, reach, collision, sequence, tool change | Kinematic plus collision checks |
+| Motion, reach, collision, sequence, tool change | One kinematic scene with simple collision proxies: one convex hull or box per module/part, capsules for harness segments. Refine to exact CAD hulls only for tight margins or intended contact, including bores, sockets and mating faces. |
 | Controller placement and seating | Keep the existing contact-physics gate (16-case campaign, passing) |
-| Fastening | Physics up to screw pickup and thread engagement. Then the joint process model (torque vs. angle, duration, fault outcomes). On pass, attach the screw to the support with a weld/attachment. No helical friction or clamp dynamics in the cell run. |
+| Fastening | Kinematic pickup and attach-on-engage events on the existing KinematicCell attachments, followed by the shared joint process model (torque vs. angle, duration, fault outcomes). Retain the accepted screw on its named support. Planning has one scene and no MuJoCo session to synchronize. |
 | Harness, enclosure, electrical test | Sequence and process logic first. Add physics only for a specific question that needs it. |
 
 The process-model level is the clean model here: it is the level at which the
@@ -37,6 +40,10 @@ real cell is controlled. Do not build a cabinet-only fastening stack. If the
 shared screwdriver runner has no process-level completion path, add one there
 as a small explicit fidelity option. Keep that change minimal and note it in
 the commit message: the screwdriving worktree owns that code.
+
+MuJoCo contact remains for the existing placement seating gate and the shared
+screwdriving project's bench. Do not start new native pickup/entry sessions for
+planning or optimize CollisionKit queries over full CAD hulls.
 
 Detailed fastening physics (helix friction, retention, braking) belongs to the
 screwdriving project as an optional single-screw bench. It is not part of the
@@ -85,10 +92,24 @@ outcome, the cabinet still switches to process-model fastening.
 Stages 10 and 11 (hardware transfer, reliability) still need real supplier
 parts and a physical cell. Leave them as documented open inputs.
 
+## Runtime budgets
+
+- Each normal cabinet workspace planning test: **under approximately 10 seconds**.
+- The complete continuous cabinet sequence: **under approximately one minute**.
+- Measure wall runtime including scene preparation and checks. Cold compiler and
+  native build time is reported separately. The modeled production cycle clock
+  remains separate from the test's wall runtime.
+- The retained contact-physics seating qualification and shared screwdriver bench
+  answer separate physics questions; report their runtimes separately.
+
+These are gates to achieve, not claims about the current implementation. Reducing
+collision fidelity outside tight margins and removing the planning physics session
+must supply the speed; do not relax reach, attachment identity or process checks.
+
 ## Done for this example
 
 - Every simulated stage runs end to end in one continuous scene at planning
-  fidelity.
+  fidelity, with one canonical KinematicCell scene and no parallel screw physics session.
 - Workspace tests cover nominal and fault cases per stage, and each test runs
   in seconds.
 - The README states plainly what is simulated at which fidelity, and what
