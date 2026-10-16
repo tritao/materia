@@ -72,6 +72,7 @@ class BendingRobotGripCheck implements GripCheck {
 						if (accepted) break;
 						var seed = branch.copy(), clear = true, margin = 1.0, wristSine = 1.0;
 						var joints:Array<Array<Float>> = [];
+						var opening:Null<Array<Float>> = null;
 						for (sample in 0...stroke.length) {
 							var pose = stroke[sample], travel = station.ramTravel(pose.depth);
 							if (sample > 0) {
@@ -100,8 +101,45 @@ class BendingRobotGripCheck implements GripCheck {
 							wristSine = Math.min(wristSine, Math.abs(Math.sin(seed[4])));
 							joints.push(seed.copy());
 						}
+
 						if (clear) {
-							checked.push(new BendingReachStroke(setup, grip, gauge, joints, margin, wristSine));
+							var releasedState = new cadkit.sheetmetal.SheetState();
+							for (bend in sheet.bends()) {
+								var copied = releasedState.set(bend.id, bend.id == setup.bend
+									? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);
+							}
+							var releasedPose = stroke[stroke.length - 1].withStateAtRoot(sheet, releasedState);
+							var target = PressBendFollowTarget.atPose(sheet, releasedPose, grip, baseFromPress, gripFromTcp);
+							var solution = arm.solve(target, seed, options);
+							if (!solution.converged) {
+								addFailure(failures, 'Opening IK residual ${solution.positionError} m/${solution.orientationError} rad'); clear = false;
+							} else {
+								opening = solution.q.copy();
+								var limit = marginFailure(arm, opening);
+								if (limit != null) { addFailure(failures, 'Opening: $limit'); clear = false; }
+								margin = Math.min(margin, jointMargin(arm, opening));
+								wristSine = Math.min(wristSine, Math.abs(Math.sin(opening[4])));
+							}
+							// Hold the released grip while the ram returns through its full travel.
+							var from = Math.max(press.ramTravel.lower, setup.ramTravel - PressBrakeControlSettings.RELEASE_TRAVEL_MM);
+							var intervals = Std.int(Math.max(1, stroke.length - 1));
+							for (sample in 0...(intervals + 1)) {
+								if (!clear) break;
+								var q = opening;
+								if (q == null) throw "Opening branch lost its released configuration";
+								var travel = from + (press.ramTravel.lower - from) * sample / intervals;
+								var fixtures = PressCollisionGeometry.tools(press, travel);
+								for (body in PressCollisionGeometry.machineMembers(press, travel, gauge.strokeX, gauge.r, setup.ramTravel)) fixtures.push(body);
+								var clearance = new BendingReachClearance(arm, ready, baseFromPress,
+									fixtures, PressCollisionGeometry.sheet(sheet, releasedPose), cellFixtures);
+								var hit:Null<String> = null;
+								try hit = clearance.violation(q) catch (error:Dynamic) { clearance.dispose(); throw error; }
+								clearance.dispose();
+								if (hit != null) { addFailure(failures, 'Opening sample $sample, ram $travel mm: $hit'); clear = false; }
+							}
+						}
+						if (clear) {
+							checked.push(new BendingReachStroke(setup, grip, gauge, joints, margin, wristSine, opening));
 							accepted = true;
 						}
 					}

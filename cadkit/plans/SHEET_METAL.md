@@ -1285,9 +1285,11 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   `opening-root-stroke-tests.log`.
 - P1/controller and clamp regressions above predate the moved-stock patch correction;
   rerun them on final code. Complete P2/P3 programs use current configured-step wiring.
-- An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
-  The subsequent regeneration against stronger support checks was terminated by earlyoom.
-  Regenerate with current wiring and transfer checks under controlled memory, then replay.
+- Current-wiring P4 regeneration against stronger support checks now finishes with exit 0,
+  producing a 6,913,886-byte artifact with four bends and three table regrips. The artifact
+  is preserved as `p4-ack-winding.scene`; its current physical replay is running. It
+  predates the new opening guard, so opening clearance still needs validation. Evidence:
+  `p4-ack-winding-generator-run.json`, `physical-p4-current.log`.
 - Full carried-stock path certification remains open alongside robot/fixture certificates.
   No partial physical checkpoint establishes SM14 acceptance.
 - Relative collision bounds reduced one observed transfer search from 23.06 to 3.89 wall
@@ -4346,3 +4348,12 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   and retains the P3 release grip; the native fixed-root released-state/follow check
   passes. Full P2 regeneration/replay and continuous opening/path certification remain
   required. This is focused regression evidence, not a complete physical or real-time pass.
+
+- SM14 isolated opening-guard verification (2026-10-16): the guard also passes with
+  the pre-existing per-branch checker, independently of the draft batched-world traversal
+  refactor (`opening-isolated-tests.log`, exit 0). Released joint samples are retained
+  separately for winding-limit checks; ordinary closing samples keep their existing
+  length and meaning. P2 regeneration with the new guard is active. P4 generation
+  finished successfully and its saved artifact is now in physical replay; opening
+  checks and full-cycle results remain pending. The maintained opening regression is
+  wired into the draft MachineKit suite and will land with its multi-bend fixture foundation.
