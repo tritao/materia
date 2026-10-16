@@ -1259,7 +1259,7 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `dd0697d18`.
+  supporting correctness and performance changes are committed through `71b5b798d`.
 - P1 passed its full physical cycle: 61.81 simulated seconds, 90.06249° released angle,
   0.21607 mm maximum follow error, no unintended contacts and 23.59% minimum joint margin.
   The corrected-native press-clamp handoff also passed: 65.90 s, 90.07975°, 0.21213 mm,
@@ -1274,8 +1274,10 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   in focused checks; a complete replay must still verify it physically.
 - The preceding P3 replay completes regrip at 70.99 s, then faults on the left backgauge
   finger hinge exceeding its declared elastic travel. A draft controlled stop discards queued
-  registration creep and waits for measured robot rest before requesting the stroke. It compiles;
-  its focused runtime checks and full physical replay remain pending. Do not widen joint limits.
+  registration creep and waits for measured robot rest before requesting the stroke. The change
+  and narrowly scoped physical-verifier handling are committed and pass focused runtime checks.
+  Fresh P2/P3 replays pass first registration and reach 30 simulated seconds in the first bend;
+  later bends and full physical acceptance remain open. Joint limits remain unchanged.
 - An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
   The subsequent regeneration against stronger support checks was terminated by earlyoom.
   Regenerate with current wiring and transfer checks under controlled memory, then replay.
@@ -4203,3 +4205,19 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   regeneration with the new wire. The physical runner fixture, 126 press-interface assertions,
   and measured follow checks pass (0.07558 mm maximum deviation). Evidence:
   `ack-checks-tests.log`. Full physical P2 replay with newly generated wiring remains required.
+
+- SM14 controlled registration stop (2026-10-16): `b79e45d13` discards queued creep
+  through controlled robot abort once both fingers confirm, keeps declared hold outputs,
+  and requests the press stroke only after the native session is idle, its trajectory queue
+  is inactive and measured joint speeds meet the servo's rest threshold. A fresh follow
+  session starts from the measured TCP. `71b5b798d` exposes the runner-owned stop phase
+  so the full-cell verifier accepts STOPPING only there; fault codes and other safety stops
+  still fail. The focused native runner fixture verifies queue draining, measured rest,
+  hold retention and removal of the phase exemption after the stroke request; 126 press
+  interface assertions and measured follow checks pass (0.07558 mm maximum deviation).
+  Evidence: `registration-stop-owned-tests.log`, exit 0. The first P2/P3 attempts stopped
+  at the verifier's former unconditional READY check; fresh immutable-runtime replays pass
+  that checkpoint and reach 30 simulated seconds. Full-cycle results remain pending.
+  Evidence: `p2-registration-owned-run.json`, `p3-registration-owned-run.json`,
+  `registration-owned-replay-build.json`. Current P4 generation and normal/clamp P1
+  artifact regeneration run in memory-limited scopes; these are not physical acceptance.
