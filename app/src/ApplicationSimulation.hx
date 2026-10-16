@@ -135,7 +135,7 @@ class ApplicationSimulation {
       throw "Simulation physics substep floor must be positive";
     this.world=world;this.backend=DETERMINISTIC;setBackend(backend);
     // A caller cannot silently mutate the next rebuilt world's profile.
-    this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,
+    this.solver = solver == null ? null : {integrator:solver.integrator,frictionCone:solver.frictionCone,jacobian:solver.jacobian,
       solverIterations:solver.solverIterations,lineSearchIterations:solver.lineSearchIterations,
       frictionImpedanceRatio:solver.frictionImpedanceRatio,contactWindows:solver.contactWindows,
       noSlipIterations:solver.noSlipIterations,noSlipTolerance:solver.noSlipTolerance,

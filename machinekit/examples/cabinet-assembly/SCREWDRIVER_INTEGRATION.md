@@ -912,3 +912,35 @@ per-phase runner failure separately from the primary fastening refusal, so a
 stop-confirmation fault cannot be hidden by the earlier clamp refusal. No stop
 or fastening threshold is relaxed. NoSlip-zero full-cell shutdown remains
 unqualified; the older frozen NoSlip-one comparison continues independently.
+
+
+## Explicit Jacobian representation
+
+The profiling checkpoint motivates comparing MuJoCo's existing sparse storage
+before implementing a custom NoSlip solver. SimKit now exposes clock-zero
+`nksim_world_configure_jacobian` with explicit auto/dense/sparse modes. It rejects
+invalid handles/modes, foreign-thread and post-step changes, and unsupported
+backends. Both the live model and rebuild specification retain the option;
+existing default behavior remains automatic. No engine fork, friction parameter,
+solver tolerance, force limit or actuator ownership changes are introduced.
+
+Scene v46 carries optional `project.simulation.jacobian` values `auto`, `dense`
+or `sparse` through the SDK, document and background-preparation paths. Other
+backends refuse the setting rather than silently ignoring it. Native bindings
+are regenerated with the portable ABI audit. The physical diagnostic accepts a
+fourth argument after report path, NoSlip count and timestep; its requested mode
+is recorded with effective runtime inputs. The reference scene's default mode
+is not changed to sparse.
+
+All seven native helix CTests pass, including explicit dense and sparse modes,
+the half-millimetre lead, and one-minute sparse/NoSlip-one holds after unpowering
+and socket removal. Both thread hands and 1/2 ms steps retain their existing
+lifecycle gates. Sparse/NoSlip-zero still loses all preload in the first loaded
+control and correctly refuses retention. Saved-profile checks and native
+application foreground/background override checks pass. These establish the
+option's bounded API and reduced-fixture behavior, not full-cell fastening
+qualification or a measured full-cell speed improvement.
+
+The new native core/plugin bundle is isolated at
+`/media/joao/DEV/materia-builds/cabinet-assembly/jacobian-native-v1/out`.
+The original frozen NoSlip-one trial continues with its original libraries.

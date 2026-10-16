@@ -25,6 +25,9 @@ class SimWorld {
     public function enableContactWindows(enabled:Bool):Void {
         check(NativeKitSim.nksim_world_enable_contact_windows(nativeHandle(),enabled ? 1 : 0),"world.enableContactWindows");
     }
+    public function configureJacobian(mode:Int):Void {
+        check(NativeKitSim.nksim_world_configure_jacobian(nativeHandle(),mode),"world.configureJacobian");
+    }
     public function configureNoSlip(iterations:Int, tolerance:Float = 1e-6):Void {
         check(NativeKitSim.nksim_world_configure_noslip(nativeHandle(),iterations,tolerance),"world.configureNoSlip");
     }
@@ -45,6 +48,7 @@ class SimWorld {
         }
         try {
             if (options != null && options.solverMemoryBytes != null) configureSolverMemory(options.solverMemoryBytes);
+            if (options != null && options.jacobian != null) configureJacobian(options.jacobian);
             if (options != null && options.noSlipTolerance != null && options.noSlipIterations == null)
                 throw "NoSlip tolerance needs an explicit iteration cap";
             if (options != null && options.noSlipIterations != null)

@@ -1095,6 +1095,17 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result configure_jacobian(std::uint32_t mode) override {
+        if (engine_failed) return NKSIM_ERROR_BACKEND;
+        if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;
+        const int selected=mode==NKSIM_JACOBIAN_DENSE ? mjJAC_DENSE
+            : mode==NKSIM_JACOBIAN_SPARSE ? mjJAC_SPARSE : mjJAC_AUTO;
+        spec->option.jacobian=model->opt.jacobian=selected;
+        derived_stale=true;
+        invalidate_contact_interval();
+        return NKSIM_OK;
+    }
+
     nksim_result configure_exact_constraint_inertia(bool enabled) override {
         if (engine_failed) return NKSIM_ERROR_BACKEND;
         if (!spec || !model) return NKSIM_ERROR_INVALID_STATE;

@@ -97,6 +97,16 @@ if(NK_BUILD_TESTS)
     add_test(NAME sim_mujoco_helix_friction_retention_long COMMAND nativekit_sim_mujoco_helix_friction_tests
         --approximate --noslip=1 --retention-seconds=60)
     set_tests_properties(sim_mujoco_helix_friction_retention_long PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 180)
+    add_test(NAME sim_mujoco_helix_friction_sparse_retention_long COMMAND nativekit_sim_mujoco_helix_friction_tests
+        --approximate --noslip=1 --jacobian=sparse --retention-seconds=60)
+    set_tests_properties(sim_mujoco_helix_friction_sparse_retention_long PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 180)
+    add_test(NAME sim_mujoco_helix_friction_dense COMMAND nativekit_sim_mujoco_helix_friction_tests
+        --approximate --noslip=1 --jacobian=dense)
+    set_tests_properties(sim_mujoco_helix_friction_dense PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 60)
+    add_test(NAME sim_mujoco_helix_friction_sparse_half_mm COMMAND nativekit_sim_mujoco_helix_friction_tests
+        --approximate --lead-mm=0.5 --contact-time-constant=0.0005 --maximum-effort=0.02 --tightening-effort=0.012
+        --noslip=1 --jacobian=sparse)
+    set_tests_properties(sim_mujoco_helix_friction_sparse_half_mm PROPERTIES LABELS "sim;mujoco;fastening" TIMEOUT 60)
 
     add_executable(nativekit_sim_mujoco_engine_error_tests tests/engine_errors.cpp)
     target_compile_features(nativekit_sim_mujoco_engine_error_tests PRIVATE cxx_std_20)

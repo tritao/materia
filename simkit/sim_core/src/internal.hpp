@@ -283,6 +283,7 @@ public:
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result configure_friction_impedance(double ratio);
     nksim_result configure_noslip(std::uint32_t iterations, double tolerance);
+    nksim_result configure_jacobian(std::uint32_t mode);
     nksim_result configure_exact_constraint_inertia(bool enabled);
     nksim_result configure_solver_memory(std::uint64_t bytes);
     nksim_result enable_contact_windows(std::uint32_t enabled);

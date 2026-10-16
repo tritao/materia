@@ -53,6 +53,7 @@ class SimulationSpace {
 		if (solver != null) {
 			options.integrator = solver.integrator;
 			options.frictionCone = solver.frictionCone;
+			options.jacobian = solver.jacobian;
 			options.solverIterations = solver.solverIterations;
 			options.lineSearchIterations = solver.lineSearchIterations;
 			options.frictionImpedanceRatio = solver.frictionImpedanceRatio;

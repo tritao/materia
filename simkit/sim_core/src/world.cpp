@@ -1422,6 +1422,13 @@ nksim_result nksim::World::configure_noslip(std::uint32_t iterations, double tol
     return backend->configure_noslip(iterations,tolerance);
 }
 
+nksim_result nksim::World::configure_jacobian(std::uint32_t mode) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
+    if (mode > NKSIM_JACOBIAN_SPARSE) return NKSIM_ERROR_INVALID_ARGUMENT;
+    return backend->configure_jacobian(mode);
+}
+
 nksim_result nksim::World::configure_exact_constraint_inertia(bool enabled) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
@@ -1478,6 +1485,11 @@ nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(nksim_world wor
 nksim_result NKSIM_CALL nksim_world_configure_noslip(nksim_world world, uint32_t iterations, double tolerance) {
     const auto value = nksim::resolve_world(world);
     return value ? value->configure_noslip(iterations,tolerance) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result NKSIM_CALL nksim_world_configure_jacobian(nksim_world world, uint32_t mode) {
+    const auto value = nksim::resolve_world(world);
+    return value ? value->configure_jacobian(mode) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result NKSIM_CALL nksim_world_configure_exact_constraint_inertia(nksim_world world, uint32_t enabled) {

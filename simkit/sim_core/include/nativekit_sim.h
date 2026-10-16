@@ -111,6 +111,13 @@ enum {
     NKSIM_INTEGRATOR_RK4 = 3
 };
 
+/** Constraint-Jacobian storage. AUTO preserves the backend's dimension heuristic. */
+enum {
+    NKSIM_JACOBIAN_AUTO = 0,
+    NKSIM_JACOBIAN_DENSE = 1,
+    NKSIM_JACOBIAN_SPARSE = 2
+};
+
 /** Friction cone approximations. */
 enum {
     NKSIM_FRICTION_CONE_DEFAULT = 0,
@@ -477,6 +484,11 @@ NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_friction_impedance(
  * does not calibrate material friction or guarantee sticking. */
 NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_noslip(
     nksim_world world, uint32_t iterations, double tolerance);
+/** At clock zero, select automatic, dense or sparse constraint-Jacobian storage.
+ * This changes numerical representation, not contact/friction parameters or
+ * solver tolerances. Unsupported backends refuse the option. */
+NKSIM_API nksim_result NKSIM_CALL nksim_world_configure_jacobian(
+    nksim_world world, uint32_t mode);
 /** At clock zero, explicitly select exact projected inverse inertia for the
  * constraint diagonal (diag(J M^-1 J^T)). Useful for coupled rotary/linear
  * coordinates whose approximate inertias have incompatible scales.

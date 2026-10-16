@@ -35,6 +35,9 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 */
 	const NKSIM_INTEGRATOR_IMPLICIT_FAST = 2;
 	const NKSIM_INTEGRATOR_RK4 = 3;
+	const NKSIM_JACOBIAN_AUTO = 0;
+	const NKSIM_JACOBIAN_DENSE = 1;
+	const NKSIM_JACOBIAN_SPARSE = 2;
 	const NKSIM_JOINT_BRAKE_CONFIGURED = 1;
 	const NKSIM_JOINT_BRAKE_RELEASED = 2;
 	/**
@@ -143,8 +146,14 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Backends without physical friction return NKSIM_ERROR_UNSUPPORTED.
 	 */
 	extern fn nksim_joint_configure_brake(world: nksim_world, joint: nksim_joint, holding_effort: f64, release_delay: f64, application_delay: f64) -> nksim_result;
+	/**
+	 * Opt-in reduced Coulomb thread law for a compliant helical joint: passive
+	 * friction effort is friction_loss + effective_radius * abs(elastic_flank_load).
+	 * effective_radius is an authored mu*radius in metres, not a calibrated rating.
+	 * Zero disables the load-dependent term. Does not add a drive or a pose hold.
+	 * Unsupported physics backends refuse this configuration.
+	 */
 	extern fn nksim_joint_configure_helix_friction(world: nksim_world, joint: nksim_joint, effective_radius: f64) -> nksim_result;
-	extern fn nksim_joint_uncouple(world: nksim_world, leader: nksim_joint, follower: nksim_joint) -> nksim_result;
 	extern fn nksim_joint_couple(world: nksim_world, desc: ptr<const<nksim_joint_coupling_desc>>) -> nksim_result;
 	extern fn nksim_joint_create(world: nksim_world, desc: ptr<const<nksim_joint_desc>>, out_joint: ptr<nksim_joint> @out) -> nksim_result;
 	extern fn nksim_joint_destroy(world: nksim_world, joint: nksim_joint) -> void;
@@ -159,6 +168,12 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * re-derived by the backend at its next step.
 	 */
 	extern fn nksim_joint_set_state(world: nksim_world, joint: nksim_joint, position: f64, velocity: f64) -> nksim_result;
+	/**
+	 * Remove one declared transmission term, preserving the joints and their
+	 * current coordinates. Other terms retain their authored offsets. No pose hold
+	 * is introduced. An absent term returns INVALID_STATE.
+	 */
+	extern fn nksim_joint_uncouple(world: nksim_world, leader: nksim_joint, follower: nksim_joint) -> nksim_result;
 	/**
 	 * Captures the clock and every body's state under one session lock.
 	 */
@@ -376,6 +391,13 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 */
 	extern fn nksim_world_begin_topology_update(world: nksim_world) -> nksim_result;
 	/**
+	 * At clock zero, explicitly select exact projected inverse inertia for the
+	 * constraint diagonal (diag(J M^-1 J^T)). Useful for coupled rotary/linear
+	 * coordinates whose approximate inertias have incompatible scales.
+	 * enabled is zero or one. Unsupported backends refuse the option.
+	 */
+	extern fn nksim_world_configure_exact_constraint_inertia(world: nksim_world, enabled: u32) -> nksim_result;
+	/**
 	 * Sets friction-to-normal constraint impedance while the world clock is zero.
 	 * ratio must be finite and positive. Requires a backend with elliptic friction
 	 * constraints; other backends/cones return NKSIM_ERROR_UNSUPPORTED. Does not
@@ -387,6 +409,12 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 */
 	extern fn nksim_world_configure_integration(world: nksim_world, substeps: u32, integrator: u32) -> nksim_result;
 	/**
+	 * At clock zero, select automatic, dense or sparse constraint-Jacobian storage.
+	 * This changes numerical representation, not contact/friction parameters or
+	 * solver tolerances. Unsupported backends refuse the option.
+	 */
+	extern fn nksim_world_configure_jacobian(world: nksim_world, mode: u32) -> nksim_result;
+	/**
 	 * Configures optional friction-only NoSlip post-processing at world clock zero.
 	 * iterations is a nonnegative signed-32-bit work cap; zero disables the pass.
 	 * tolerance must be finite and positive; it controls early termination, not
@@ -395,7 +423,6 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * does not calibrate material friction or guarantee sticking.
 	 */
 	extern fn nksim_world_configure_noslip(world: nksim_world, iterations: u32, tolerance: f64) -> nksim_result;
-	extern fn nksim_world_configure_exact_constraint_inertia(world: nksim_world, enabled: u32) -> nksim_result;
 	/**
 	 * Sets an explicit positive solver arena/stack budget in bytes at clock zero.
 	 * The budget must fit the platform address space and signed 64-bit engine sizes.

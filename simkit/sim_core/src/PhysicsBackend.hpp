@@ -214,6 +214,7 @@ public:
     virtual nksim_result configure_integration(std::uint32_t) { return NKSIM_OK; }
     virtual nksim_result configure_friction_impedance(double) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result configure_noslip(std::uint32_t, double) { return NKSIM_ERROR_UNSUPPORTED; }
+    virtual nksim_result configure_jacobian(std::uint32_t) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result configure_exact_constraint_inertia(bool) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result configure_solver_memory(std::uint64_t) { return NKSIM_ERROR_UNSUPPORTED; }
     virtual nksim_result enable_contact_windows(bool enabled) { return enabled ? NKSIM_ERROR_UNSUPPORTED : NKSIM_OK; }

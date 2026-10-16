@@ -15,6 +15,7 @@ namespace {
 constexpr double pi=3.14159265358979323846;
 bool exact_inertia=true;
 unsigned no_slip_iterations=8;
+unsigned jacobian=NKSIM_JACOBIAN_AUTO;
 double contact_time_constant=0.001;
 double lead_m=0.001;
 double maximum_effort=0.02;
@@ -36,6 +37,9 @@ struct Fixture {
             assert(nksim_world_configure_exact_constraint_inertia(world,2)==NKSIM_ERROR_INVALID_ARGUMENT);
             assert(nksim_world_configure_exact_constraint_inertia(world,exact_inertia ? 1 : 0)==NKSIM_OK);
             assert(nksim_world_configure_noslip(world,no_slip_iterations,1e-12)==NKSIM_OK);
+            assert(nksim_world_configure_jacobian(world,3)==NKSIM_ERROR_INVALID_ARGUMENT);
+            assert(nksim_world_configure_jacobian(0,jacobian)==NKSIM_ERROR_INVALID_HANDLE);
+            assert(nksim_world_configure_jacobian(world,jacobian)==NKSIM_OK);
         }
         const double half[]={0.02,0.02,0.002};nksim_shape plate=0,head=0;
         assert(nksim_shape_create_box(world,half,&plate)==NKSIM_OK);
@@ -127,12 +131,14 @@ void run(double dt,double hand,bool loaded) {
     std::thread foreign([&]{
         assert(nksim_joint_configure_helix_friction(f.world,f.thread,0.0003)==NKSIM_ERROR_WRONG_THREAD);
         assert(nksim_world_configure_exact_constraint_inertia(f.world,1)==NKSIM_ERROR_WRONG_THREAD);
+        assert(nksim_world_configure_jacobian(f.world,jacobian)==NKSIM_ERROR_WRONG_THREAD);
         assert(nksim_joint_uncouple(f.world,f.motor,f.thread)==NKSIM_ERROR_WRONG_THREAD);
     });
     foreign.join();
     assert(nksim_joint_configure_helix_friction(f.world,f.thread,loaded ? 0.0003 : 0)==NKSIM_OK);
     f.drive(hand*8);f.step(800);
     assert(nksim_world_configure_exact_constraint_inertia(f.world,1)==NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_world_configure_jacobian(f.world,jacobian)==NKSIM_ERROR_INVALID_STATE);
     const auto driven=f.clamp(),angle=f.state(f.thread).position;
     std::printf("helix dt=%g hand=%g loaded=%d driven=%g N flank=%g N angle=%g drive=%g Nm\n",dt,hand,loaded,driven,f.flank_load(),angle,f.state(f.motor).effort);std::fflush(stdout);
     assert(driven>10 && driven<250);
@@ -188,6 +194,14 @@ void run(double dt,double hand,bool loaded) {
 }
 int main(int argc,char** argv) {
     for (int i=1;i<argc;++i) {
+        if (std::strncmp(argv[i],"--jacobian=",11)==0) {
+            const char* mode=argv[i]+11;
+            if (std::strcmp(mode,"auto")==0) jacobian=NKSIM_JACOBIAN_AUTO;
+            else if (std::strcmp(mode,"dense")==0) jacobian=NKSIM_JACOBIAN_DENSE;
+            else if (std::strcmp(mode,"sparse")==0) jacobian=NKSIM_JACOBIAN_SPARSE;
+            else {std::fprintf(stderr,"Unknown Jacobian mode: %s\n",mode);return 2;}
+            continue;
+        }
         if (std::strcmp(argv[i],"--approximate")==0) {exact_inertia=false;continue;}
         const char* value=nullptr;enum {NoSlip,Contact,Lead,Effort,Tightening,Retention} option=NoSlip;
         if (std::strncmp(argv[i],"--noslip=",9)==0) value=argv[i]+9;
@@ -215,10 +229,12 @@ int main(int argc,char** argv) {
     }
     std::printf("Constraint inertia: %s; NoSlip %u; contact time constant %g s; lead %g m; tightening %g Nm; tool ceiling %g Nm\n",
         exact_inertia ? "exact" : "approximate",no_slip_iterations,contact_time_constant,lead_m,tightening_effort,maximum_effort);std::fflush(stdout);
+    std::printf("Jacobian: %s\n",jacobian==NKSIM_JACOBIAN_DENSE ? "dense" : jacobian==NKSIM_JACOBIAN_SPARSE ? "sparse" : "auto");
     std::printf("Retention horizon: %g s (zero preserves the 800-tick default)\n",retention_seconds);std::fflush(stdout);
     {Fixture f(0.001,1,false);
         assert(nksim_joint_configure_helix_friction(f.world,f.thread,0.0003)==NKSIM_ERROR_UNSUPPORTED);
         assert(nksim_world_configure_exact_constraint_inertia(f.world,1)==NKSIM_ERROR_UNSUPPORTED);
+        assert(nksim_world_configure_jacobian(f.world,jacobian)==NKSIM_ERROR_UNSUPPORTED);
         assert(nksim_joint_uncouple(f.world,f.motor,f.thread)==NKSIM_OK);
         assert(nksim_joint_uncouple(f.world,f.motor,f.thread)==NKSIM_ERROR_INVALID_STATE);
         assert(f.state(f.motor).position==0 && f.state(f.thread).position==0);

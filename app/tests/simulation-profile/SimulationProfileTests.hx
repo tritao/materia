@@ -29,10 +29,10 @@ class SimulationProfileTests {
   }
   public static function main():Void {
     var profile:SimulationProfile={backend:"mujoco",timestepSeconds:0.001,physicsSubsteps:8,
-      integrator:"implicit-fast",noSlipIterations:0,noSlipTolerance:1e-12,
+      integrator:"implicit-fast",jacobian:"sparse",noSlipIterations:0,noSlipTolerance:1e-12,
       solverMemoryBytes:"134217728",contactWindows:true};
     var mapped=SimulationProfileSettings.options(profile,ApplicationSimulation.MUJOCO);
-    check(mapped.integrator==2 && mapped.physicsSubsteps==8 && mapped.contactWindows==true &&
+    check(mapped.integrator==2 && mapped.jacobian==NativeKitSimConstants.NKSIM_JACOBIAN_SPARSE && mapped.physicsSubsteps==8 && mapped.contactWindows==true &&
       memory(mapped)=="134217728","Portable options must map to native quantities exactly");
     var wide:SimulationProfile={backend:"mujoco",timestepSeconds:0.001,physicsSubsteps:1,solverMemoryBytes:"9007199254740993"};
     check(memory(SimulationProfileSettings.options(wide,ApplicationSimulation.MUJOCO))=="9007199254740993",
@@ -41,7 +41,7 @@ class SimulationProfileTests {
     if (project==null) {project={dynamicParts:["work/controller-screw1"],motions:[]};scene.project=project;}
     project.simulation=profile;
     var generated=new ProjectArtifactLoader().load(SceneArtifact.encode(scene));
-    check(generated.simulationProfile!=null && generated.simulationProfile.physicsSubsteps==8,
+    check(generated.simulationProfile!=null && generated.simulationProfile.physicsSubsteps==8 && generated.simulationProfile.jacobian=="sparse",
       "Artifact loading must retain the saved numerical profile");
     var session=new ProjectDocumentSession(null,false);
     session.openGeneratedProject(generated,sys.FileSystem.fullPath("../../../machinekit/examples/cabinet-assembly/fastening.project.json"));
@@ -50,20 +50,20 @@ class SimulationProfileTests {
     if (generatedProfile==null) throw "Generated numerical profile missing";
     generatedProfile.physicsSubsteps=77;
     var installed=session.simulationProfile;
-    check(installed!=null && installed.physicsSubsteps==8,
+    check(installed!=null && installed.physicsSubsteps==8 && installed.jacobian=="sparse",
       "Document settings must be detached from generator and loader objects");
     var exposed=session.simulationProfile;
     if (exposed==null) throw "Session profile missing";
     exposed.physicsSubsteps=66;
     var independent=session.simulationProfile;
-    check(independent!=null && independent.physicsSubsteps==8,
+    check(independent!=null && independent.physicsSubsteps==8 && independent.jacobian=="sparse",
       "Public profile reads must be detached from live document settings");
     var simulation=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO);
     measured(simulation,session,0.001,8,8);
     simulation.clear();
-    var overrides:nativekit.sim.SimWorldOptions={physicsSubsteps:3,noSlipIterations:0};
+    var overrides:nativekit.sim.SimWorldOptions={physicsSubsteps:3,noSlipIterations:0,jacobian:NativeKitSimConstants.NKSIM_JACOBIAN_DENSE};
     var overridden=new ApplicationSimulation(new RobotWorld(),ApplicationSimulation.MUJOCO,overrides);
-    overrides.physicsSubsteps=2;
+    overrides.physicsSubsteps=2;overrides.jacobian=NativeKitSimConstants.NKSIM_JACOBIAN_SPARSE;
     // This fixture's drive loops require four substeps, above the authored floor.
     measured(overridden,session,0.001,3,4);
     var prepared=overridden.preparationTarget();

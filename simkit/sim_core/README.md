@@ -181,3 +181,14 @@ unsupported feedback, and history invalidated by an edit or reset return `null`.
 Queued host edits preserve the previous completed snapshot until executed; direct
 state and inertial edits invalidate history immediately. Captured intervals and
 their timestamps remain immutable after later edits or owner destruction.
+
+
+### Constraint Jacobian storage
+
+`nksim_world_configure_jacobian(world, mode)` selects `NKSIM_JACOBIAN_AUTO`,
+`NKSIM_JACOBIAN_DENSE` or `NKSIM_JACOBIAN_SPARSE` before the first step.
+MuJoCo implements all three; unsupported backends return `NKSIM_ERROR_UNSUPPORTED`.
+The choice persists across topology rebuilds and reset. It changes numerical
+storage without changing contacts, friction coefficients or solver tolerances.
+Haxe callers may use `SimWorldOptions.jacobian` or `configureJacobian()`.
+Omitting the option preserves the backend's existing automatic selection.

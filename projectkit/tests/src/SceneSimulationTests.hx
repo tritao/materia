@@ -10,9 +10,11 @@ class SceneSimulationTests {
     check(refused,"Invalid simulation profile was accepted: "+label);
   }
   public static function run(data:SceneArtifactData):Void {
-    for (raw in [null,true,1,"invalid",[]]) rejects(() -> {SceneSimulationProfile.decode(raw);},"non-object");
+    var empty:Array<Dynamic> = [];
+    var invalidObjects:Array<Dynamic> = [null,true,1,"invalid",empty];
+    for (raw in invalidObjects) rejects(() -> {SceneSimulationProfile.decode(raw);},"non-object");
     var profile:SimulationProfile={backend:"mujoco",timestepSeconds:0.001,physicsSubsteps:8,
-      integrator:"implicit-fast",frictionCone:"elliptic",solverIterations:100,lineSearchIterations:50,
+      integrator:"implicit-fast",frictionCone:"elliptic",jacobian:"sparse",solverIterations:100,lineSearchIterations:50,
       frictionImpedanceRatio:10,noSlipIterations:1,noSlipTolerance:1e-12,
       solverMemoryBytes:"9007199254740993",contactWindows:true};
     data.project={dynamicParts:[],motions:[],simulation:profile};
@@ -20,7 +22,7 @@ class SceneSimulationTests {
     if (restored==null || restored.simulation==null) throw "Scene lost its simulation profile";
     var decoded=restored.simulation;
     check(decoded.solverMemoryBytes=="9007199254740993" && decoded.timestepSeconds==0.001 &&
-      decoded.physicsSubsteps==8 && decoded.noSlipIterations==1 && decoded.noSlipTolerance==1e-12 &&
+      decoded.physicsSubsteps==8 && decoded.jacobian=="sparse" && decoded.noSlipIterations==1 && decoded.noSlipTolerance==1e-12 &&
       decoded.integrator=="implicit-fast" && decoded.frictionCone=="elliptic" && decoded.contactWindows==true &&
       decoded.solverIterations==100 && decoded.lineSearchIterations==50 && decoded.frictionImpedanceRatio==10,
       "Portable solver values, including decimal 64-bit memory, must survive scene round-trip");
@@ -28,7 +30,7 @@ class SceneSimulationTests {
     check(profile.noSlipIterations==1,"Decoded simulation settings must be detached");
     var copied=SceneSimulationProfile.copy(profile);copied.physicsSubsteps=1;
     check(profile.physicsSubsteps==8,"Copied simulation settings must be detached");
-    for (fault in ["backend","missing","fraction","negative","nan","infinity","string","integrator","cone","unknown",
+    for (fault in ["backend","missing","fraction","negative","nan","infinity","string","integrator","cone","jacobian","unknown",
         "iterations","tolerance","memory-number","memory-overflow","memory-zero","memory-leading","memory-sign",
         "memory-fraction","memory-empty","windows","rk4","impedance","deterministic"]) {
       var raw:Dynamic=haxe.Json.parse(haxe.Json.stringify(profile));
@@ -42,6 +44,7 @@ class SceneSimulationTests {
         case "string": raw.timestepSeconds="0.001";
         case "integrator": raw.integrator="discrete";
         case "cone": raw.frictionCone="unknown";
+        case "jacobian": raw.jacobian="unknown";
         case "unknown": Reflect.setField(raw,"noSlipIteration",8);
         case "iterations": raw.solverIterations=2147483648.0;
         case "tolerance": Reflect.deleteField(raw,"noSlipIterations");

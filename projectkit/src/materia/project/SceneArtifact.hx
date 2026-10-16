@@ -884,8 +884,8 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	/** v45 preserves explicit project simulation profiles; older readers must not silently ignore them. */
-	public static inline var VERSION:Int = 45;
+	/** v46 adds explicit Jacobian storage to saved simulation profiles. */
+	public static inline var VERSION:Int = 46;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;

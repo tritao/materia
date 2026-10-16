@@ -8,6 +8,8 @@ typedef SimWorldOptions = {
     /** NKSIM_INTEGRATOR_* and NKSIM_FRICTION_CONE_*; zero keeps the backend default. */
     ?integrator:Int,
     ?frictionCone:Int,
+    /** Optional NKSIM_JACOBIAN_* storage selection; unset preserves backend defaults. */
+    ?jacobian:Int,
     /** Constraint solver iteration limits; zero keeps the backend default. */
     ?solverIterations:Int,
     ?lineSearchIterations:Int,

@@ -57,7 +57,7 @@ target is 2.15 Nm, with source `simulation-reference:cabinet-controller/M3`,
 synthetic 3 Nm/rad final joint stiffness and a 0.2–1.0 rad final-angle window. These are reference execution inputs, not
 cabinet joint specifications. CAD-derived programs now require an explicit
 joint target and source; catalog guidance cannot supply them implicitly. Scene
-artifacts use schema v45 and must be regenerated from source. Clamp force is
+artifacts use schema v46 and must be regenerated from source. Clamp force is
 unavailable in this shared tool contract and remains unclaimed. Real joint qualification, support installation,
 both-screw execution, recipe evidence integration and hardware remain open.
 
@@ -828,7 +828,7 @@ cell remain required inputs for product-specific and hardware acceptance.
 
 ## Saved physical simulation profile
 
-Scene schema v45 preserves numerical settings in `project.simulation`. The
+Scene schema v46 preserves numerical settings in `project.simulation`. The
 physical reference scene authors MuJoCo, a 2 ms control tick, an eight-substep
 floor, NoSlip 8 at tolerance 1e-12, a 128 MiB solver arena and applied contact
 windows. These are reference inputs, not a passing cabinet qualification.
@@ -841,3 +841,10 @@ Background preparation preserves the same settings. Diagnostic CLI timestep and
 NoSlip arguments remain explicit overrides, recorded separately from the saved
 scene. Older scene artifacts must be regenerated; frozen evidence retains its
 original schema and native bundle.
+
+
+The saved profile optionally accepts `jacobian: "auto"`, `"dense"` or `"sparse"`.
+The physical diagnostic CLI accepts the same optional fourth argument after
+report path, NoSlip iterations and timestep. This selects matrix representation;
+it does not replace NoSlip precision or qualify the cabinet joint. Sparse-mode
+full-cell performance and acceptance remain under evaluation.

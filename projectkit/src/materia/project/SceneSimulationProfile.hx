@@ -10,6 +10,7 @@ typedef SimulationProfile = {
   var physicsSubsteps:Int;
   @:optional var integrator:String;
   @:optional var frictionCone:String;
+  @:optional var jacobian:String;
   @:optional var solverIterations:Int;
   @:optional var lineSearchIterations:Int;
   @:optional var frictionImpedanceRatio:Float;
@@ -20,7 +21,7 @@ typedef SimulationProfile = {
 }
 
 class SceneSimulationProfile {
-  static final fields = ["backend","timestepSeconds","physicsSubsteps","integrator","frictionCone",
+  static final fields = ["backend","timestepSeconds","physicsSubsteps","integrator","frictionCone","jacobian",
     "solverIterations","lineSearchIterations","frictionImpedanceRatio","noSlipIterations","noSlipTolerance",
     "solverMemoryBytes","contactWindows"];
 
@@ -63,6 +64,7 @@ class SceneSimulationProfile {
       throw "Simulation profile needs a backend, timestep and physics substep floor";
     var integrator=choice(raw,"integrator",["default","euler","implicit-fast","rk4"]);
     var cone=choice(raw,"frictionCone",["default","pyramidal","elliptic"]);
+    var jacobian=choice(raw,"jacobian",["auto","dense","sparse"]);
     var solver=integer(raw,"solverIterations",0),search=integer(raw,"lineSearchIterations",0);
     var impedance=positive(raw,"frictionImpedanceRatio"),noslip=integer(raw,"noSlipIterations",0);
     var tolerance=positive(raw,"noSlipTolerance");
@@ -80,10 +82,10 @@ class SceneSimulationProfile {
     if (impedance!=null && cone!="elliptic") throw "Simulation friction impedance needs an explicit elliptic cone";
     if (windows==true && integrator=="rk4") throw "Applied contact windows do not support RK4";
     if (backend=="deterministic" && ((integrator!=null && integrator!="default") ||
-        (cone!=null && cone!="default") || solver!=null || search!=null || impedance!=null || noslip!=null ||
+        (cone!=null && cone!="default") || jacobian!=null || solver!=null || search!=null || impedance!=null || noslip!=null ||
         tolerance!=null || memory!=null || windows!=null))
       throw "Deterministic simulation cannot apply MuJoCo solver settings";
-    return {backend:backend,timestepSeconds:dt,physicsSubsteps:substeps,integrator:integrator,frictionCone:cone,
+    return {backend:backend,timestepSeconds:dt,physicsSubsteps:substeps,integrator:integrator,frictionCone:cone,jacobian:jacobian,
       solverIterations:solver,lineSearchIterations:search,frictionImpedanceRatio:impedance,noSlipIterations:noslip,
       noSlipTolerance:tolerance,solverMemoryBytes:memory,contactWindows:windows};
   }
