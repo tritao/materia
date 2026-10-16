@@ -22,7 +22,7 @@ class ScrewdrivingScene {
 		return AssemblyFrames.fromRotationMatrix(thread.origin[0]*metres,thread.origin[1]*metres,thread.origin[2]*metres,
 			[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]]);
 	}
-	public static function fromFastening(source:FastenedAssembly, fastening:Fastening, prefix:String,
+	public static function fromFastening(source:machinekit.assembly.MachineAssembly, fastening:Fastening, prefix:String,
 		scene:SceneArtifactData, presenter:String, presentedScrew:String, presentSensor:String,
 		slot:Int, policy:TighteningPolicy, simulation:ScrewSimulationSettings, approach:Float = 0.04):SceneScrew {
 		var definition = scene.assemblyDefinition;
@@ -64,5 +64,34 @@ class ScrewdrivingScene {
 			slot:slot,program:TighteningPrograms.fromFastening(fastening,policy).settings,simulation:simulation,approach:approach};
 		SceneScrewDefinition.validateScene(job,flat,scene);
 		return job;
+	}
+
+	public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void {
+		var definition = scene.assemblyDefinition;
+		if (definition == null) throw "Screw execution needs its CAD assembly";
+		var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat,scene.assemblyState);
+		var removed = [for (supply in supplies) supply.template], freed = [for (supply in supplies) supply.body];
+		for (supply in supplies) {
+			var bodies = [for (item in flat.occurrences) if (item.id == supply.body) item];
+			var originals = [for (item in flat.occurrences) if (item.id == supply.like) item];
+			if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
+			var pose = state.worldPose(supply.template);
+			if (bodies.length == 0) flat.occurrences.push({id:supply.body,definition:originals[0].definition,initialPose:pose});
+			else if (bodies.length == 1) bodies[0].initialPose = pose;
+			else throw 'Supply "${supply.body}" has ambiguous body identity';
+		}
+		flat.joints = [for (joint in flat.joints) if (removed.indexOf(joint.parent) < 0 && removed.indexOf(joint.child) < 0 && freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
+		flat.occurrences = [for (item in flat.occurrences) if (removed.indexOf(item.id) < 0) item];
+		var mates = flat.mates;
+		if (mates != null) flat.mates = [for (mate in mates) if (removed.indexOf(mate.first) < 0 && removed.indexOf(mate.second) < 0 && freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
+		var exposed = flat.exposedConnectors;
+		if (exposed != null) flat.exposedConnectors = [for (item in exposed) if (removed.indexOf(item.occurrence) < 0) item];
+		var previous = scene.assemblyState;
+		if (previous == null) throw "Screw execution lost its initial state";
+		var execution = new AssemblyState(flat);
+		for (coordinate in previous.jointCoordinates) execution.setJoint(coordinate.joint,coordinate.value);
+		for (root in previous.rootPoses) if (removed.indexOf(root.occurrence) < 0 && freed.indexOf(root.occurrence) < 0)
+			execution.setRootPose(root.occurrence,root.pose);
+		scene.assemblyDefinition = flat; scene.assemblyState = execution.record();
 	}
 }

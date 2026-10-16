@@ -15,14 +15,47 @@ independent final seating checks. The largest accepted position error is
 reject adoption, and a smooth capsule exposes a separate convex-partition seam
 issue. Full assembly and hardware acceptance remain open.
 
-Fastening now has a separate engaged-screw process fixture: one successful
+Fastening has a separate engaged-screw process fixture: one successful
 tightening/retention cycle and seven measured refusal/cancellation cases pass.
-This does not yet install either controller screw from the loose-parts kit.
+A one-controller-screw reference cell also passes shared-runner pickup,
+physical rundown, model tightening, release and retained seat. This starts from
+a seated controller and fitted supports; full controller assembly remains open.
 
 The shared screwdriver stack supplies the planned robot fastening execution.
 See [the integration plan](SCREWDRIVER_INTEGRATION.md) for ownership, measurement
 mapping and validation gates; avoid extending this fixture into a second
 screwdriver execution stack.
+
+## Controller screw execution
+
+`CabinetAssembly fastening-scene OUTPUT.mtrg` exports a separate one-screw
+reference cell. It starts with the controller seated and its supports fitted;
+the second screw is absent. The shared screwdriver runner picks the actual
+first screw from a hand-loaded presenter, approaches its named support thread,
+executes physical helical rundown, and hands final tightening to the existing
+joint process model. This operation cannot complete the cabinet recipe.
+
+The selected M3 tool has a screw-sized rigid vacuum nose. Native CAD checks
+verify socket clearance, its head-plane sealing land and controller housing
+access; they do not establish suction or seal performance. Process joints are
+owned by the wired controller of the robot carrying the tool. Physical forward
+rundown uses effort-bounded velocity control, rather than repeatedly requesting
+a small position increment from the measured spindle position.
+
+Open `fastening.project.json` to execute the cell in the editor; its manifest
+marks the presented screw as dynamic. Run its repeatable evaluation with:
+
+```sh
+./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only cabinet-screwdriving --no-test-cache
+```
+
+The test records the exact scene hash, picked screw identity, observed phases,
+process-model torque and final retained seat. The catalog demonstration target
+is 2.15 Nm, with an explicitly synthetic 3 Nm/rad final joint stiffness and
+0.2–1.0 rad final-angle window. These are reference execution inputs, not
+cabinet joint specifications. Clamp force is unavailable in this shared tool
+contract and remains unclaimed. Real joint qualification, support installation,
+both-screw execution, recipe evidence integration and hardware remain open.
 
 ## Engaged-fastener process fixture
 

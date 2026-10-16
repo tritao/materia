@@ -1,0 +1,9 @@
+{
+  "format": "materia.project",
+  "version": 1,
+  "name": "Cabinet controller screw reference operation",
+  "dynamicParts": ["work/controller-screw1"],
+  "defaultEntrypoint": "fastening",
+  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "entrypoints": {"fastening": {"kind": "cad-preview", "module": "CabinetScrewdrivingCell", "function": "preview"}}
+}

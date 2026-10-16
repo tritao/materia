@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "package": {"name": "cabinet-screwdriver-tool-checks"},
+  "entry": "CabinetScrewToolChecks",
+  "sources": ["CabinetScrewToolChecks.hx"],
+  "scopeSourceRoots": false,
+  "sourceRoots": ["."],
+  "dependencies": {
+    "machinekit-cabinet-assembly-example": {"path": "../../examples/cabinet-assembly"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}

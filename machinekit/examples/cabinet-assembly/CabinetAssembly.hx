@@ -33,6 +33,10 @@ class CabinetAssembly {
 				var response = CabinetUiExtension.render(Json.parse(File.getContent(args[1])));
 				File.saveContent(args[2], Json.stringify(response) + "\n");
 			case "check": CabinetChecks.run();
+			case "fastening-scene":
+				if (args.length != 2) throw "Usage: fastening-scene OUTPUT.mtrg";
+				File.saveBytes(args[1],CabinetScrewdrivingCell.preview());
+				Sys.println('Exported reference controller screw operation to ${args[1]}');
 			case "plan":
 				var recipe = new CabinetProduct().recipe();
 				for (op in recipe.ordered()) Sys.println('${op.id} [${op.executor}] ${op.label} <- ${op.requires.join(", ")}');

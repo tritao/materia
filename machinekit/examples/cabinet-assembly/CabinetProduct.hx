@@ -107,9 +107,14 @@ class CabinetProduct {
 	}
 
 	/** Design-only seated connections for CAD discovery; no assembly execution is implied. */
-	public function controllerMountingAssembly():MachineAssembly {
+	public function controllerMountingAssembly(?screws:Array<Int>):MachineAssembly {
 		var result=new MachineAssembly();
-		var ids=["backplate","controller","controller-support1","controller-support2","controller-screw1","controller-screw2"];
+		var ids=["backplate","controller","controller-support1","controller-support2"];
+		for (index in screws == null ? [1,2] : screws) {
+			var id='controller-screw$index';
+			if ((index != 1 && index != 2) || ids.indexOf(id) >= 0) throw "Controller mounting needs distinct existing screw indices";
+			ids.push(id);
+		}
 		for (id in ids) {
 			var entry=member(id);
 			result.addComponent(id,entry.component,entry.target);

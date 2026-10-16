@@ -12,17 +12,20 @@ import materia.assembly.AssemblyFrames;
 class ScrewPresenter extends MachineAssembly {
 	public final screw:SocketHeadCapScrew;
 
-	public function new(screw:SocketHeadCapScrew) {
+	/** Without an escapement this is a hand-loaded, unactuated single nest. */
+	public function new(screw:SocketHeadCapScrew, withEscapement:Bool = true) {
 		super(); this.screw = screw;
 		addComponent("nest", new PresenterNest(screw));
-		addComponent("escapement", new PresenterGate());
-		addMateOnAxis("escapement-slide", "prismatic", "nest", "gate", "escapement", "mount", {x: 1, y: 0, z: 0}, 0,
-			{lower: 0, upper: 15, velocity: 50, effort: 10});
+		if (withEscapement) {
+			addComponent("escapement", new PresenterGate());
+			addMateOnAxis("escapement-slide", "prismatic", "nest", "gate", "escapement", "mount", {x: 1, y: 0, z: 0}, 0,
+				{lower: 0, upper: 15, velocity: 50, effort: 10});
+			exposePort("escapement", "escapement", "control");
+		}
 		addComponent("screw", screw);
 		addMate("presented-screw", "fixed", "nest", "seat", "screw", "head");
 		exposeConnector("mount", "nest", "mount"); exposeConnector("pick", "screw", "head");
 		addPresence("part-present", "nest/sense", screw.spec.headHeight + 2);
-		exposePort("escapement", "escapement", "control");
 	}
 }
 private class PresenterNest extends MachineComponent {

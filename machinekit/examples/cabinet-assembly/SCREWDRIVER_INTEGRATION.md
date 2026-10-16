@@ -1,9 +1,9 @@
 # Cabinet integration with the shared screwdriver
 
-Preparation while the screwdriver branch rebases and validates. This is an
-integration plan, not an implemented adapter or qualification result. The
-comparison used screwdriver commit `9bae25674` and cabinet commit `602d47192`;
-recheck the merged implementation before changing APIs.
+This document tracks integration ownership, implemented checkpoints and the
+remaining acceptance adapter. The original comparison used screwdriver commit
+`9bae25674` and cabinet commit `602d47192`; the checkpoints below supersede that
+comparison where implemented.
 
 ## Main integration checkpoint (2026-10-16)
 
@@ -44,6 +44,33 @@ or hardware acceptance is established here.
 
 ## Ownership
 
+### One-controller-screw reference checkpoint
+
+`CabinetScrewdrivingCell` now executes one M3 screw through the shared runner.
+Native CAD checks establish access for the selected 4 mm-radius sleeve, no
+bit/screw overlap, and an annular nose ending at the actual screw head plane.
+The controller owns the mounted tool's feed/spindle through its actual mounting
+chain; presenter presence is explicitly wired. The shared `ScrewdrivingScene`
+owns start-of-run supply staging, including the old screwdriver example's path.
+
+The live operation passes pickup, physical threaded rundown, process-model
+tightening, measured stopping, release, retreat and retained CAD seat at
+31.75 simulated seconds. The actual picked occurrence is retained; the second
+controller screw is absent. Final torque is the model's 2.15 Nm catalog
+demonstration target with synthetic 3 Nm/rad stiffness and a 0.2–1.0 rad angle
+window. No cabinet joint specification or clamp measurement is established.
+The product recipe remains unqualified for fastening.
+
+Forward physical rundown uses a native process-owned velocity target under
+the existing torque ceiling. A native regression measures 1 rad/s for a 1 rad/s
+request, versus 0.2657 rad/s with repeated short position targets, and checks
+the effort ceiling, braking and later position hold. Stop, reverse, feed and
+the final process-model path retain their existing ownership and commands.
+The hand-loaded presenter has no unowned escapement actuator. Vacuum nose
+geometry does not qualify seal/airflow performance.
+
+### Shared execution ownership
+
 Reuse ProcessKit's screwdriver execution, device ownership, feeding, pickup,
 entry search, recovery and identified attempt reports. Keep cabinet operation
 dependencies and assembly evidence in MachineKit. Keep the engaged-fastener
@@ -83,6 +110,9 @@ different explicitly declared evidence requirements.
 2. Map cabinet screw, threaded support, head-seat and approach frames into the
    shared CAD fastening model. Author cabinet-specific tool access and joint
    policies; the reference fixture's values are not cabinet specifications.
+   In particular, the current shared program builder uses the screw catalog's
+   maximum assembly torque. Production integration needs an explicitly authored
+   joint target and its source, distinct from that catalog guidance.
 3. Execute one controller screw through the shared presenter/pickup, approach,
    entry, rundown, tightening, stop and release sequence. Record actual identity
    and measured observations with their provenance.
@@ -90,7 +120,10 @@ different explicitly declared evidence requirements.
    the cabinet recipe. Keep the recipe gate closed for missing requirements.
 5. Execute both controller screws after qualified placement. Check the module
    remains seated after tool withdrawal and invalidate dependent assembly
-   records if either fastening needs rework.
+   records if either fastening needs rework. Preserve the same live part
+   identities and physical state across placement, tool change and fastening;
+   combining reports from separately initialized cells does not establish that
+   sequence. The current screw reference cell still initializes a seated module.
 
 The controller's design-only mounting assembly now resolves both screws through
 the shared CAD discovery code: M3 x 0.5, 9 mm engagement, distinct support/seat

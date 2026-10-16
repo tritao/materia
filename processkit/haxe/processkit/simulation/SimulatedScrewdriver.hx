@@ -647,7 +647,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       if (armOwnsAxialMotion) springFeed();
       else simulation.driveProcessJoint(robotIndex, feedJoint, -Math.min(strokeLimitMm,stroke)/1000, 0);
       var targetAngle = start && reverse ? reverseTargetAngle : angle + driveSpeed*dt;
-      simulation.driveProcessJoint(robotIndex, spindleJoint, origin + setup.hand*targetAngle,
+      if (threadedScrew() != null && !reverse && driveSpeed != 0)
+        simulation.driveProcessJointVelocity(robotIndex,spindleJoint,setup.hand*driveSpeed,threadTorqueLimit(setup));
+      else simulation.driveProcessJoint(robotIndex, spindleJoint, origin + setup.hand*targetAngle,
         setup.hand*driveSpeed, threadedScrew() != null ? threadTorqueLimit(setup) : 0);
       observed.speed = setup.hand*(joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed);
       var anchoredScrew = suctionScrew() != null ? suctionScrew() : engagedScrew();
