@@ -1260,12 +1260,15 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
   supporting correctness and performance changes are committed through `b11abcc93`.
-- Current-controller P1 passes its full physical cycle: 61.86 simulated seconds, 90.03236°
-  released angle, 0.21585 mm maximum follow error, no unintended contacts, 23.59% minimum
-  joint margin and 2.02% predicted-time error. The press-clamp handoff also passes: 65.98 s,
-  90.07881°, 0.21276 mm, no unintended contacts, 23.59% margin and 2.81% time error.
-  Both verifiers exit 0. A separate P1 regression against the installed native body-pair
-  optimisation also exits 0 with identical physical results. None establishes real-time playback.
+- Current moved-patch/braking P1 passes its full physical cycle (verifier exit 0):
+  61.90 simulated seconds, 90.01746° released angle, 0.21664 mm maximum follow error,
+  zero unintended contacts, 23.59% minimum joint margin and 2.085% predicted-time error.
+  The same saved artifact previously failed at 55.59 s; the corrected streamed brake
+  now completes withdrawal and outfeed with the same released angle. The clamp-handoff
+  replay also exits 0: 65.64 s, 90.07147°, 0.21233 mm follow, zero unintended contacts,
+  23.59% margin and 2.311% time error. Evidence: `p1-servo-brake-run.json`,
+  `p1-clamp-servo-brake-run.json`. These are physical-core regressions, not real-time
+  playback; final frozen-source integration checks remain required.
 - Current P3 completes its full physical cycle with verifier exit 0: 128.07 simulated
   seconds, released bends +90.01304° and -90.05265°, 0.29876 mm maximum follow error,
   zero unintended contacts, 22.10% minimum joint margin and 0.626% predicted-time error.
@@ -1283,11 +1286,10 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   is not reached after the collision failure. Evidence: `p2-moved-patches-run.json`,
   `physical-p2-contact-pairs.log`, `opening-checks-after-tests.log`,
   `opening-root-stroke-tests.log`.
-- P1/controller and clamp passes above predate the moved-stock patch correction. The
-  current moved-patch P1 replay releases at 90.01746 degrees but fails withdrawal at
-  55.59 s with runtime.submitPlan status -10; final acceptance is not reached. Diagnose
-  this new final-code failure and rerun the clamp path. Evidence: `physical-p1-final-patch.log`.
-  Complete P2/P3 programs use current configured-step wiring.
+- The moved-patch P1 withdrawal failure (`physical-p1-final-patch.log`) is resolved
+  by `82f160194`; both corrected P1 replay results above include the moved-patch model.
+  The latest sheet-snapshot presentation change is checked separately through the normal
+  background preview lifecycle. Complete P2/P3 programs use current configured-step wiring.
 - Current-wiring P4 regeneration against stronger support checks now finishes with exit 0,
   producing a 6,913,886-byte artifact with four bends and three table regrips. The artifact
   is preserved as `p4-ack-winding.scene`; its current physical replay is running. It
@@ -4408,3 +4410,21 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   P1's last accepted joint-6 velocity (0.02006384 rad/s) is just above its
   0.01998 rad/s per-period braking allowance, consistent with this defect; rerun
   the same saved scene on a fresh runtime to establish the physical outcome.
+
+- SM14 worker-owned sheet presentation (2026-10-16): extending the public prepared-stock
+  regression to background Play/Pause exposes a native wrong-thread read (status -7).
+  The physics owner now captures complete sheet mesh frames alongside the existing
+  pose/sensor snapshot; the UI uploads only that captured data. Captures share unchanged
+  immutable mesh buffers and never modify prior frames. The renderer compares buffers
+  against its own last presentation, so skipping worker frames cannot lose a patch update.
+  When patch count changes, all remaining patches are re-uploaded because the viewport
+  replaces its part nodes. No physics shapes, timestep or collision policy change.
+  `prepared-stock-background-before-tests.log` exits 1 on the wrong-thread read;
+  `prepared-stock-snapshot-progress-tests.log` exits 0, including actual background
+  physics progress, pause, archived-frame stability, patch-count shrink/restore and
+  runtime-mesh retirement. The standalone test also passes from the normal project source
+  with source edits frozen (`prepared-stock-from-source-tests.log`, exit 0), generating
+  the current P1 program rather than relying on the saved replay artifact. This remains
+  headless lifecycle/presentation evidence; rendered full-cycle FPS, latency and 1×
+  throughput are unverified. P1 and clamp physical replays both pass after `82f160194`;
+  P4 remains active after two bends and two table regrips.

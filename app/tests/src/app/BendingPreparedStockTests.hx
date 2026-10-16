@@ -34,7 +34,38 @@ class BendingPreparedStockTests {
         throw "Desktop stepping must retain the installed stock and its native root";
       if (!simulation.reset() || stock.sheet.root != rootObject || simulation.sheetStock(stock.id) != stock)
         throw "Desktop reset must preserve the installed stock identity";
+      var view = simulation.capturePresentationSnapshot();
+      if (view.sheets.length != 1 || view.sheets[0].id != stock.id
+          || view.sheets[0].meshes.length != stock.sheet.physicalParts().length)
+        throw "Presentation must capture every physical sheet patch";
+      var capturedCount = view.sheets[0].meshes.length;
+      var mesh = view.sheets[0].meshes[0];
+      stock.presentSnapshot(new SheetStockPresentation(stock.id, [mesh, mesh]));
+      if (project.scene.runtimePartNodes(stock.id).length != 2)
+        throw "Sheet presentation must upload every patch in a complete frame";
+      stock.presentSnapshot(new SheetStockPresentation(stock.id, [mesh]));
+      if (project.scene.runtimePartNodes(stock.id).length != 1)
+        throw "A patch-count change must retain unchanged geometry when replacing the viewport parts";
+      stock.presentSnapshot(view.sheets[0]);
+      if (project.scene.runtimePartNodes(stock.id).length != capturedCount)
+        throw "A complete frame must restore all patches after skipped presentations";
+      simulation.backgroundPacing = true;
+      simulation.start();
+      var until = Sys.time() + 1.0;
+      while (Sys.time() < until) { simulation.pump(); Sys.sleep(0.005); }
+      simulation.requestPause();
+      while (simulation.isPausing()) { simulation.pump(); Sys.sleep(0.005); }
+      if (simulation.error != null) throw simulation.error;
+      var played = simulation.capturePresentationSnapshot();
+      if (played.simulationTime <= view.simulationTime || played.sheets.length != 1)
+        throw "Background playback must advance physics and publish sheet geometry";
+      if (view.sheets[0].meshes.length != capturedCount)
+        throw "Background captures must not mutate an earlier presentation frame";
+      if (simulation.sheetStock(stock.id) != stock || stock.sheet.root != rootObject)
+        throw "Background playback must retain the installed physical stock";
       simulation.clear();
+      if (project.scene.runtimePartNodes(stock.id).length != 0)
+        throw "Retiring stock must remove its captured runtime meshes";
       if (simulation.sheetStock(stock.id) != null || simulation.isActive())
         throw "Desktop clear must retire the installed physical stock and world";
     } catch (error:Dynamic) {

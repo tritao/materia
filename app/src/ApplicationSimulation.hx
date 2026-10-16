@@ -1082,7 +1082,7 @@ class ApplicationSimulation {
         world.pump();
         for (robot in ownedRobots) robot.streams();
         world.pump();
-        presentMembers();
+        presentMembers(frame);
         presentedPlaybackRevision = frame.revision;
       }
       return;
@@ -1199,8 +1199,15 @@ class ApplicationSimulation {
   }
 
   /** Publishes every member's current state to the scene, once per presented frame. */
-  function presentMembers():Void {
-    for (member in members) member.present();
+  function presentMembers(?frame:ApplicationPresentationSnapshot):Void {
+    for (member in members) {
+      if (frame != null && Std.isOfType(member, SimulatedSheetStock)) {
+        var stock:SimulatedSheetStock = cast member;
+        var snapshots = [for (sheet in frame.sheets) if (sheet.id == stock.id) sheet];
+        if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
+        stock.presentSnapshot(snapshots[0]);
+      } else member.present();
+    }
   }
 
   /** True in both running and paused simulation modes. */
@@ -1298,8 +1305,14 @@ class ApplicationSimulation {
       var pose = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
       orderedEnvironment.push({id:part.id, position:pose.position, rotation:pose.rotation});
     }
+    var sheets:Array<SheetStockPresentation>;
+    try sheets = [for (stock in sheetStocks) stock.capturePresentation()]
+    catch (error:Dynamic) {
+      if (physics != null) physics.dispose();
+      throw error;
+    }
     return new ApplicationPresentationSnapshot(physics, robots, orderedEnvironment,
-      presentationEpoch);
+      presentationEpoch, sheets);
   }
 
   /** Compatibility helper; frame consumers should share capturePresentationSnapshot(). */

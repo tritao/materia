@@ -19,7 +19,9 @@ class SimulatedSheetStock implements SessionMember {
   public final session:SimSession;
   final scene:EditorScene;
   var shown:Bool = false;
-  var published:Array<{object:nativekit.sim.SimObject, pose:Transform3}> = [];
+  var captured:Array<{object:nativekit.sim.SimObject, pose:Transform3}> = [];
+  var capturedMeshes:Array<nativekit.scene.GeometryData> = [];
+  var presentedMeshes:Array<nativekit.scene.GeometryData> = [];
   final refreshDistance:Float;
 
   public function new(record:SceneArtifactSheet, object:SceneObjectData, project:ProjectDocumentSession,
@@ -84,17 +86,21 @@ class SimulatedSheetStock implements SessionMember {
     .compose(new Transform3(previewCentre.negate(), Quat.identity()));
   public function feed():Void {}
   public function beforeReset():Void {}
-  public function reset():Void { sheet.reset(); if (shown) scene.clearRuntimeGeometry(id); shown = false; published = []; }
-  /** Display the same physical patches used for contact, at their measured native poses. */
-  public function present():Void {
+  public function reset():Void {
+    sheet.reset(); if (shown) scene.clearRuntimeGeometry(id);
+    shown = false; captured = []; capturedMeshes = []; presentedMeshes = [];
+  }
+  /** Read native poses only on the physics owner; the UI receives ordinary immutable mesh data. */
+  public function capturePresentation():SheetStockPresentation {
     var root = transform(session.objectPose(sheet.root)).compose(visualOffset);
-    var parts = sheet.physicalParts(), meshes = new Map<Int, nativekit.scene.GeometryData>();
-    var next = published.copy();
+    var parts = sheet.physicalParts(), meshes = capturedMeshes.copy();
+    var next = captured.copy();
+    meshes.resize(parts.length); next.resize(parts.length);
     for (i in 0...parts.length) {
       var part = parts[i], pose = root.inverse().compose(transform(session.objectPose(part.object)));
-      if (i < published.length && published[i].object == part.object &&
-          published[i].pose.translation.sub(pose.translation).norm() <= refreshDistance &&
-          published[i].pose.rotation.angularDistance(pose.rotation) <= 1e-8) continue;
+      if (i < captured.length && captured[i].object == part.object &&
+          captured[i].pose.translation.sub(pose.translation).norm() <= refreshDistance &&
+          captured[i].pose.rotation.angularDistance(pose.rotation) <= 1e-8) continue;
       var mesh = new FlatMesh();
       for (piece in part.geometry.pieces()) {
         var points = [for (point in piece.vertices()) pose.transformPoint(new Vec3(point.x * 0.001,
@@ -112,13 +118,26 @@ class SimulatedSheetStock implements SessionMember {
           triangle(mesh, points[j], points[count + k], points[count + j], centre);
         }
       }
-      meshes.set(i, mesh.geometry());
+      meshes[i] = mesh.geometry();
       next[i] = {object: part.object, pose: pose};
     }
-    if (meshes.iterator().hasNext()) {
-      scene.setRuntimeGeometryParts(id, parts.length, meshes); shown = true; published = next;
+    captured = next; capturedMeshes = meshes;
+    return new SheetStockPresentation(id, meshes);
+  }
+  /** Upload on the UI owner. Full frames remain correct even when intermediate captures were skipped. */
+  public function presentSnapshot(snapshot:SheetStockPresentation):Void {
+    if (snapshot.id != id) throw "Sheet presentation belongs to another stock";
+    var meshes = snapshot.meshes, changed = new Map<Int, nativekit.scene.GeometryData>();
+    var replaceAll = !shown || presentedMeshes.length != meshes.length;
+    for (i in 0...meshes.length)
+      if (replaceAll || presentedMeshes[i] != meshes[i]) changed.set(i, meshes[i]);
+    if (replaceAll || changed.iterator().hasNext()) {
+      scene.setRuntimeGeometryParts(id, meshes.length, changed);
+      shown = true; presentedMeshes = meshes.copy();
     }
   }
+  /** Deterministic stepping owns physics and presentation on the same thread. */
+  public function present():Void presentSnapshot(capturePresentation());
   /** A convex piece's face, facing away from the piece's centre. */
   static function triangle(mesh:FlatMesh, a:Vec3, b:Vec3, c:Vec3, centre:Vec3):Void {
     var normal = b.sub(a).cross(c.sub(a));
