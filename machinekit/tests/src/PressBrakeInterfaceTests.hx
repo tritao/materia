@@ -48,6 +48,66 @@ class PressBrakeInterfaceTests {
 		for (_ in 0...6) output = tick(fsm, image);
 		fault(output, expected, "each unacknowledged phase reaches its named timeout");
 	}
+	static function extraction(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs {
+		var output = bottom(fsm, image);
+		image.requestStroke = false; image.holding = true; image.clear = false;
+		image.holdAfterDecompression = true; image.requestOpen = true;
+		output = tick(fsm, image);
+		check(output.phase == Decompressing && output.command == Decompress,
+			"extraction still waits for measured unloading");
+		image.atBottom = false; image.decompressed = true; image.ramPositionMm = 82.4;
+		output = tick(fsm, image);
+		check(output.phase == AwaitingExtraction && output.command == Hold && output.decompressed
+			&& !output.clamping && !output.atTop && !output.ready,
+			"a requested extraction holds the unloaded ram without claiming top or press ownership");
+		return output;
+	}
+	static function extractionChecks():Void {
+		var image = new PressImage(), fsm = fresh(), output = extraction(fsm, image);
+		image.holdAfterDecompression = false;
+		check(tick(fsm, image).phase == AwaitingExtraction,"dropping extraction hold alone cannot open the press");
+		image.clear = true; output = tick(fsm, image);
+		check(output.phase == Opening && output.command == Open,"fresh clearance releases the decompression hold");
+		image.atTop = true; image.ramPositionMm = 0;
+		check(tick(fsm, image).phase == Idle,"extraction return still needs the real top switch");
+		image = new PressImage(); fsm = fresh(); output = extraction(fsm, image);
+		image.clear = true;
+		check(tick(fsm, image).command == Open,"fresh clearance resumes the latched return mode without changing the program");
+		for (condition in 0...7) {
+			image = new PressImage(); fsm = fresh(); output = extraction(fsm, image);
+			var expected:PressBrakeAlarm = None;
+			switch condition {
+				case 0: image.safetyReady = false; expected = SafetyInterlock;
+				case 1: image.holding = false; expected = RobotHoldLost;
+				case 2: image.decompressed = false; expected = OpenInterlock;
+				case 3: image.depthStopInPosition = false; expected = PositioningLost;
+				case 4: image.programStep = 1; expected = ProgramChanged;
+				case 5: image.configuredStep = 1; expected = ProgramChanged;
+				case 6: image.requestStroke = true; expected = Busy;
+			}
+			fault(tick(fsm, image),expected,"extraction interlocks stop with neutral valves");
+		}
+		image = new PressImage(); fsm = fresh(); output = extraction(fsm, image);
+		timeout(fsm, image, ExtractionTimeout);
+		image = new PressImage(); fsm = fresh(); output = bottom(fsm, image);
+		image.requestStroke = false; image.requestOpen = true; image.holding = true;
+		image.holdAfterDecompression = true; tick(fsm, image);
+		image.holdAfterDecompression = false; image.clear = true;
+		image.decompressed = true; image.atBottom = false;
+		check(tick(fsm, image).phase == AwaitingExtraction,"the requested return mode is latched before decompression");
+		check(tick(fsm, image).command == Hold,"clearance asserted before the hold acknowledgement is stale");
+		image.clear = false; tick(fsm, image); image.clear = true;
+		check(tick(fsm, image).command == Open,"clearance must rise after the extraction hold is acknowledged");
+		image = new PressImage(); fsm = fresh(); output = bottom(fsm, image);
+		image.requestStroke = false; image.requestOpen = true; image.holding = true; tick(fsm, image);
+		image.holdAfterDecompression = true;
+		fault(tick(fsm, image),OpenInterlock,"an unlatched late extraction request cannot change a running return");
+		for (code in 0...22) {
+			var alarm = PressBrakeChannels.alarmFromCode(code);
+			check(alarm != null && PressBrakeChannels.alarmCode(alarm) == code,"press alarm codes retain their stable wire values");
+		}
+		check(PressBrakeChannels.alarmCode(ExtractionTimeout)==21,"extraction timeout has its own named wire alarm");
+	}
 	public static function main():Void run();
 	public static function run():Void {
 		assertions = 0;
@@ -237,6 +297,7 @@ class PressBrakeInterfaceTests {
 		}
 		check(alarmSafe && safeCode == PressBrakeChannels.alarmCode(RuntimeFailure),
 			"native safe outputs report a stopped press controller");
+		extractionChecks();
 		Sys.println('Press brake interface tests passed ($assertions assertions)');
 	}
 }
@@ -245,6 +306,7 @@ private class PressImage {
 	public var requestStroke = false;
 	public var requestClampOnly = false;
 	public var requestOpen = false;
+	public var holdAfterDecompression = false;
 	public var programStep = 0;
 	public var clear = false;
 	public var holding = true;
@@ -264,5 +326,5 @@ private class PressImage {
 	public function new() {}
 	public function sample():PressBrakeInput return new PressBrakeInput(requestStroke, requestClampOnly,
 		requestOpen, programStep, clear, holding, faultReset, safetyReady, fingerLeft, fingerRight,
-		configuredStep, axesInPosition, depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm);
+		configuredStep, axesInPosition, depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm, holdAfterDecompression);
 }

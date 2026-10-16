@@ -9,6 +9,7 @@ class PressBrakeInterface {
 	var previous:Null<PressBrakeInput>;
 	var step:Int = -1;
 	var clampOnly:Bool = false;
+	var extractionRequested:Bool = false;
 
 	public function new(requestTimeoutSeconds:Float) {
 		if (!Math.isFinite(requestTimeoutSeconds) || requestTimeoutSeconds <= 0)
@@ -25,6 +26,7 @@ class PressBrakeInterface {
 		var clamp = input.requestClampOnly && (old == null || !old.requestClampOnly);
 		var open = input.requestOpen && (old == null || !old.requestOpen);
 		var reset = input.faultReset && (old == null || !old.faultReset);
+		var clearance = input.clear && (old == null || !old.clear);
 		previous = input;
 		var valid = Math.isFinite(input.ramPositionMm) && input.programStep >= 0 &&
 			input.configuredStep >= 0 && !(input.atTop && (input.atClamp || input.atBottom)) &&
@@ -36,7 +38,7 @@ class PressBrakeInterface {
 			!input.requestClampOnly && !input.requestOpen) {
 			alarm = None;
 			begin(Idle);
-			step = -1;
+			step = -1; extractionRequested = false;
 		}
 		if (alarm == None) {
 			if ((stroke ? 1 : 0) + (clamp ? 1 : 0) + (open ? 1 : 0) > 1)
@@ -44,6 +46,11 @@ class PressBrakeInterface {
 			else if (phase != Idle && (input.programStep != step || phase != Positioning && input.configuredStep != step))
 				fail(ProgramChanged);
 			else if (phase == Positioning && (!input.atTop || !input.decompressed)) fail(PositioningLost);
+			else if ((phase == Decompressing || phase == Opening) && input.holdAfterDecompression && !extractionRequested)
+				fail(OpenInterlock);
+			else if (phase == AwaitingExtraction && !input.decompressed) fail(OpenInterlock);
+			else if ((phase == AwaitingExtraction || phase == Decompressing && extractionRequested)
+				&& !input.holding && !input.clear) fail(RobotHoldLost);
 			else if (phase == ClosingToClamp && (!input.fingerLeft || !input.fingerRight))
 				fail(RegistrationLost);
 			else if (phase == ClosingToClamp && !input.holding) fail(RobotHoldLost);
@@ -63,9 +70,10 @@ class PressBrakeInterface {
 			}
 		}
 		if (alarm == None && open) {
-			if (!((phase == Clamped || phase == Withdrawing) && input.atClamp || phase == Bottom && input.atBottom) || (!input.holding && !input.clear))
+			if (!((phase == Clamped || phase == Withdrawing) && input.atClamp || phase == Bottom && input.atBottom) || (!input.holding && !input.clear)
+				|| input.holdAfterDecompression && !input.holding)
 				fail(OpenInterlock);
-			else begin(Decompressing);
+			else { extractionRequested = input.holdAfterDecompression; begin(Decompressing); }
 		}
 		if (alarm == None && phase == Idle && input.atTop && input.decompressed &&
 			(input.programStep != input.configuredStep || !input.axesInPosition || !input.depthStopInPosition)) {
@@ -80,7 +88,9 @@ class PressBrakeInterface {
 				case ClosingToClamp: if (input.atClamp) begin(clampOnly ? Clamped : Withdrawing);
 				case Withdrawing: if (input.backgaugeWithdrawn) begin(Working);
 				case Working: if (input.atBottom) begin(Bottom);
-				case Decompressing: if (input.decompressed) begin(Opening);
+				case Decompressing: if (input.decompressed) begin(extractionRequested ? AwaitingExtraction : Opening);
+				case AwaitingExtraction:
+					if (clearance) begin(Opening);
 				case Opening: if (input.atTop && input.decompressed) { begin(Idle); step = -1; }
 				case _:
 			}
@@ -114,7 +124,7 @@ class PressBrakeInterface {
 	function begin(next:PressBrakePhase):Void { phase = next; elapsed = 0; }
 	function fail(code:PressBrakeAlarm):Void { alarm = code; begin(Fault); }
 	function pending():Bool return switch phase {
-		case Positioning, ClosingToClamp, Withdrawing, Working, Decompressing, Opening: true;
+		case Positioning, ClosingToClamp, Withdrawing, Working, Decompressing, AwaitingExtraction, Opening: true;
 		case _: false;
 	};
 	function timeoutAlarm():PressBrakeAlarm return switch phase {
@@ -123,6 +133,7 @@ class PressBrakeInterface {
 		case Withdrawing: WithdrawalTimeout;
 		case Working: DepthTimeout;
 		case Decompressing: DecompressionTimeout;
+		case AwaitingExtraction: ExtractionTimeout;
 		case Opening: OpenTimeout;
 		case _: None;
 	};

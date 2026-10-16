@@ -5,6 +5,8 @@ class PressBrakeInput {
 	public final requestStroke:Bool;
 	public final requestClampOnly:Bool;
 	public final requestOpen:Bool;
+	/** Return mode latched on the open request: pause after unloading until fresh robot clearance. */
+	public final holdAfterDecompression:Bool;
 	public final programStep:Int;
 	public final clear:Bool;
 	public final holding:Bool;
@@ -40,10 +42,11 @@ class PressBrakeInput {
 		atClamp:Bool,
 		atBottom:Bool,
 		decompressed:Bool,
-		ramPositionMm:Float) {
+		ramPositionMm:Float, holdAfterDecompression:Bool = false) {
 		this.requestStroke = requestStroke;
 		this.requestClampOnly = requestClampOnly;
 		this.requestOpen = requestOpen;
+		this.holdAfterDecompression = holdAfterDecompression;
 		this.programStep = programStep;
 		this.clear = clear;
 		this.holding = holding;

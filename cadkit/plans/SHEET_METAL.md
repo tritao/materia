@@ -1363,6 +1363,24 @@ SM14 remaining implementation and acceptance order (updated 2026-10-16):
    joint-range margin, supported outfeed within 2 mm/2°, and predicted versus simulated cycle
    time within 15 %. Record intended material/tool/support contacts separately from unintended
    robot or sheet collisions; relabelling contacts must not hide physical interference.
+   Opening/extraction must be proved before admitting the remaining P2/P4 programs.
+   A nominal return via ready with equivalent turns is insufficient when the selected
+   grip fails the returning-punch check. The press must own any decompression hold;
+   the robot only acknowledges checked material clearance. Wire the per-step return
+   mode and a measured hold-ready acknowledgement through the two cabinets, retaining
+   actual top-switch acknowledgement for completion. Bound stop travel using the
+   controller scan delay, return speed and stopping response, and reject an extraction
+   policy before opening if its safe release window cannot contain that bound.
+
+   Certify the exit against the actual press/backgauge state, the complete carried
+   material and measured preceding bends, including continuous motion between checked
+   poses. Retain the normal 5 mm robot clearance; only physically intended sheet/tool
+   support contacts may use the established contact policy. Prepare/reuse the exit
+   before the stroke where valid, cover measured-state uncertainty explicitly and keep
+   the extraction watchdog active. Then regenerate/replay P2 and P4 and repeat the
+   affected physical and real-time preview acceptance. The controller groundwork below
+   does not establish a working extraction cycle.
+
 5. **SM14e — Run a continuous mixed-part batch.** P2, P3 and P4 run unattended, in that order,
    in one cell simulation using the common tooling, with explicit next-blank supply, finished-part
    clearance and per-part mission/stock lifecycle. Separate fresh-scene replays do not satisfy
@@ -4456,3 +4474,26 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   it does not establish a deadlock or justify a larger search budget. Evidence:
   `p4-third-regrip-transfer-perf-report.txt`. An offline return-via-ready check is in
   progress and does not yet certify the carried-stock route or final bend.
+
+- SM14 extraction-hold controller groundwork (2026-10-16): a return-mode input is
+  latched on the open request. After measured unloading it enters AwaitingExtraction
+  with neutral valves, no press ownership and no invented top acknowledgement. A fresh
+  robot-clearance edge after the hold acknowledgement resumes Opening. Dropping the
+  mode flag alone and stale/early clearance cannot resume the ram; a late unlatched
+  mode change is refused. Safety, vacuum/hold, unloading, configured program and depth
+  stop interlocks remain active. ExtractionTimeout has stable alarm code 21; existing
+  codes and five-bit width are retained. The default full-open behavior remains the
+  default input value. This change is not wired to cell missions yet.
+  The desired hold fails before implementation (`extraction-interface-before-tests.log`).
+  Current interface checks pass 233 assertions; a controlled build containing only these
+  owned changes passes 219 assertions independently of the staged clamp-resume draft.
+  The existing native wire fixture and streamed follow pass with 0.07558 mm maximum
+  deviation. Evidence: `extraction-latched-mode-tests.log`,
+  `extraction-latched-isolated-tests.log`, `extraction-latched-default-wire-tests.log`,
+  `extraction-interface-verification.json` (all exit 0).
+- The P4 final-grip check using measured previous angles rejects the current opening
+  policy despite the nominal equivalent-winding route candidate. Taller-die probes at
+  110 and 115 mm yield no accepted P2 grips; 125 mm exceeds the press's tool-stack space
+  for the upper clamp. No tooling default or collision margin was changed. Evidence:
+  `p4-stroke-checks-tests.log`, `raised-die-110-tests.log`,
+  `raised-die-115-tests.log`, `raised-die-125-tests.log`.
