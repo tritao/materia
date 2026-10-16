@@ -4994,7 +4994,11 @@ class ProjectSourceTests {
         editor.tick(); editor.submit(new LayoutFrame(1320.0, 900.0)); Sys.sleep(0.005);
       }
       check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
-        "Background playback advances and publishes complete presentation snapshots");
+        "Background playback advances and publishes complete presentation snapshots" +
+        "; time=" + simulation.capturePresentationSnapshot().simulationTime +
+        "; error=" + simulation.error + "; playback=" + simulation.playbackFailure +
+        "; planners=" + motionkit.robot.ProgramPlanner.active() +
+        "; active=" + simulation.playbackActive + "; log=" + editor.logLines.join(" | "));
       editor.commands.execute("sim.pause");
       var paused = simulation.activeSession().simulationTime();
       Sys.sleep(0.02);
