@@ -1259,7 +1259,7 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `7623fe26b`.
+  supporting correctness and performance changes are committed through `decd73fbf`.
 - Current-controller P1 passes its full physical cycle: 61.86 simulated seconds, 90.03236°
   released angle, 0.21585 mm maximum follow error, no unintended contacts, 23.59% minimum
   joint margin and 2.02% predicted-time error. The press-clamp handoff also passes: 65.98 s,
@@ -1281,7 +1281,11 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   the fresh replay passes that checkpoint, but fails at 108.02 s with 66.34 mm follow error
   and large physical robot velocities after second-stroke contact. The next replay records
   contact ownership, robot/link and piece identities plus per-bend release angles to identify
-  the physical interference. Full P2/P3 acceptance remains open; joint limits are unchanged.
+  the physical interference. A moved-stock regression now proves that newly repartitioned free
+  patches were created at the original blank location, 2.83 m from the measured stock in the test.
+  The correction creates free patches beside the measured root and passes stroke/release/reset
+  regression checks. Fresh P2/P3 replays with that correction are running; neither is accepted.
+  Joint limits remain unchanged.
 - An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
   The subsequent regeneration against stronger support checks was terminated by earlyoom.
   Regenerate with current wiring and transfer checks under controlled memory, then replay.
@@ -4287,3 +4291,21 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   This does not reproduce the original desktop rebuild label and does not measure rendering,
   input p95, long route planning, full-cycle throughput or real-time acceptance. Evidence:
   `prepared-preview-probe.log`, `prepared-preview-probe-run.json`.
+
+- SM14 moved-stock patch placement (2026-10-16): a targeted native regression moves
+  and rotates a blank away from its creation frame, then starts a stroke. Before the fix,
+  the first new bend patch is 2.82905 m from the stock before physics; the carrier would
+  interpolate that displacement through the cell in one tick. `decd73fbf` creates free
+  stroke patches relative to the measured root. Rigid children retain creation-frame
+  offsets because fixed-joint rest frames derive from them. The regression now passes,
+  checking every new strip's position and rotation before physics, flat material after
+  the first tick, rigid offsets after release and physics, and original placement after
+  session/stock reset. Existing full forming/release and shared-follow checks also pass
+  (maximum discrepancy 2.23e-16 m). Evidence: `moved-patch-regression.json`,
+  `moved-patch-before-tests.log` (exit 1), `moved-patch-after-tests.log` (exit 0).
+  Fresh immutable-runtime P2/P3 replays run alongside the earlier diagnostic cases;
+  this proves the patch defect and its focused correction, not complete cell acceptance
+  or yet the complete explanation of P3's contact impulse. Evidence:
+  `runtime-moved-patches-build.json`, `p2-moved-patches-run.json`,
+  `p3-moved-patches-run.json`. Current P4 generation remains active with continuing
+  support certificates; it has not produced a new accepted artifact.
