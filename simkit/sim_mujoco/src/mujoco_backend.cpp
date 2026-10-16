@@ -385,7 +385,7 @@ public:
 
     nksim_result actuator_stats(nksim_mujoco_actuator_stats &out) const {
         if (engine_failed || !model || !data) return NKSIM_ERROR_BACKEND;
-        out.actuator_count = static_cast<uint32_t>(model->nu);
+        out.actuator_count = static_cast<uint32_t>(model->nactuator);
         out.bounded_servo_rows = 0;
         out.bounded_servo_compiled = 0;
 #ifdef NKSIM_MUJOCO_BOUNDED_SERVOS
