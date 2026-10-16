@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "package": {
+    "name": "motionkit-rigid-query-tests"
+  },
+  "entry": "RigidCollisionQueryTests",
+  "sourceRoots": [
+    "src"
+  ],
+  "dependencies": {
+    "processkit": {
+      "path": "../../../processkit"
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "sources": [
+    "src/RigidCollisionQueryTests.hx"
+  ],
+  "scopeSourceRoots": false
+}

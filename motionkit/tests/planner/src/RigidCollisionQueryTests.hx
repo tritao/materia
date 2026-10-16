@@ -1,0 +1,58 @@
+import collisionkit.CollisionDescription;
+import collisionkit.CollisionPose;
+import collisionkit.CollisionPairRule;
+import collisionkit.CollisionPairStatus;
+import collisionkit.kinematics.ModelBodies;
+import collisionkit.native.NativeCollisionWorld;
+import kinematicskit.KinematicModelBuilder;
+import kinematicskit.KinematicState;
+import kinematicskit.JointKind;
+import kinematicskit.Transform;
+import kinematicskit.Vector3;
+import motionkit.robot.RigidCollisionQuery;
+import motionkit.robot.CollisionPlannerSpace;
+
+class RigidCollisionQueryTests {
+  static function check(ok:Bool,message:String):Void {if (!ok) throw message;}
+  static function main():Void run();
+  public static function run():Void {
+    for (scenario in ["clear","overlap","wall","world-rule","margin","rule","groups"]) {
+      var builder=new KinematicModelBuilder(),base=builder.addBody("base"),slider=builder.addBody("slider");
+      builder.addJoint("slide",JointKind.Prismatic,base,slider,Transform.identity(),Transform.identity(),new Vector3(1,0,0),-2,2);
+      var model=builder.build(),source=new CollisionDescription(0.005);
+      var mapping=ModelBodies.describe(source,model,"rigid-query",0,new KinematicState(model,[-0.5]),"start",true);
+      var a=mapping.carry(slider,"a",1),b=mapping.carry(slider,"b",scenario=="groups" ? 2 : 1);
+      if (scenario=="groups") source.setGroupMargins(1,0,0.03,0.03);
+      var first=source.addObject("part-a",a,CollisionPose.identity(),Sphere(0.02));
+      var second=source.addObject("part-b",b,CollisionPose.translation(0,scenario=="overlap" ? 0.03 : 0.05,0),Sphere(0.02));
+      if (scenario=="rule") source.setObjectRule(first,second,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact);
+      if (scenario=="margin") source.setObjectMargins(first,second,0.011,0.011);
+      if (scenario=="world-rule") {
+        source.setBodyRule(mapping.bodies[slider],-1,CollisionPairRule.Allow,CollisionPairStatus.ProcessContact);
+        source.addObject("world-wall",-1,CollisionPose.identity(),Box(0.01,0.01,0.2));
+      }
+      if (scenario=="wall") source.addFixed("wall",CollisionPose.identity(),Box(0.01,0.01,0.2),0);
+      mapping.declare();
+      var query=RigidCollisionQuery.project(source,mapping),live=mapping.copyForDescription(query),world=new NativeCollisionWorld();
+      try {
+        var build=query.build(world),space=new CollisionPlannerSpace(query,build,live,query.margins);
+        check(source.objects[first].body!=source.objects[second].body,"Projection must preserve the original transfer-capable description");
+        check((query.objects[first].body==query.objects[second].body)==(scenario!="groups"),"Only equivalent margins may share a rigid query body");
+        check(query.objects[first].member==source.objects[first].member,"Projection must retain physical member identity");
+        if (scenario=="overlap" || scenario=="margin") check(space.invalid([-0.5])!=null,"Rigid internal penetration must still refuse a point");
+        else {
+          check(space.invalid([-0.5])==null,"Valid rigid reference must remain clear");
+          var clear=space.edgesClear([-0.5,0.5],1)[0];
+          check(clear==(scenario!="wall" && scenario!="world-rule"),"Projection must preserve swept external obstacle refusal");
+          if (scenario=="clear") {
+            check(space.queries==1,"Rigid internal clearance must not force global-motion subdivision");
+            check(world.pairStatus(build.objects[first],build.objects[second])==CollisionPairStatus.Checked,"Rigid internal clearance must remain checked, not exempted");
+          }
+          if (scenario=="rule") check(world.pairStatus(build.objects[first],build.objects[second])==CollisionPairStatus.ProcessContact,"Authored process-contact status must survive projection");
+        }
+        world.dispose();
+      } catch (error:Dynamic) {world.dispose();throw error;}
+    }
+    Sys.println("Rigid collision projection: internal checks, external sweep refusal and authored rules/margins passed.");
+  }
+}

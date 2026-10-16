@@ -304,11 +304,13 @@ class CabinetPathPlanner {
     if (contactPolicy!=null) contactPolicy(scene);
     var world=new NativeCollisionWorld();
     try {
-      var build=scene.build(world);
-      var collisionSpace=new CollisionPlannerSpace(scene.description,build,scene.bodies,scene.margins());
+      scene.bodies.declare();
+      var query=motionkit.robot.RigidCollisionQuery.project(scene.description,scene.bodies);
+      var mapped=scene.bodies.copyForDescription(query),build=query.build(world);
+      var collisionSpace=new CollisionPlannerSpace(query,build,mapped,scene.margins());
       if (activeScrew!=null || contactPolicy!=null) collisionSpace.depthLimit=16;
       current={revision:revision,screw:activeScrew,world:world,
-        space:new ManipulatorPlannerSpace(collisionSpace,arm,reference,scene.bodies.reference.q)};
+        space:new ManipulatorPlannerSpace(collisionSpace,arm,reference,mapped.reference.q)};
       querySpace=current;return current;
     } catch (error:Dynamic) {world.dispose();throw error;}
   }
