@@ -103,3 +103,23 @@ tightening, without helical/clamp/braking qualification.
 
 Run `haxeon workspace test --workspace materia.workspace.json --only cabinet-continuous --no-test-cache`
 and the corresponding `--only cabinet-continuous-fault` gate.
+
+The `cabinet-backplate-layout` gate extends source-CAD checks to all six modules,
+twelve actual threaded connections and twelve reachable presenter frames.
+Grasp aperture comes from the authored housing solids above the mounting flange,
+with jaw travel inside the actual gripped-switch window. The three drive modules
+use the other closing direction; the 16 mm terminal housing requires the smaller
+20 mm nominal gripper configuration. The shared changer transaction and typed
+air service select that actual configuration. Unknown/duplicate modules, repeated
+screw indices and the unsupported large-gripper/terminal pairing refuse.
+
+`cabinet-backplate-scene` constructs the corresponding full prepared CAD scene.
+Five modules remain independent roots on actual tray seat datums; only the
+controller starts seated. All twelve screws have distinct actual jobs, presenters,
+threaded supports and clamped-module references. The scene encodes with explicit
+process-model engagement. Supports start fitted as reference-cell inputs. These
+gates do not yet execute the five placements, extra tool transfer or twelve screw
+operations, and do not certify their swept paths.
+
+Run the corresponding workspace gates with `--only cabinet-backplate-layout`
+and `--only cabinet-backplate-scene`.

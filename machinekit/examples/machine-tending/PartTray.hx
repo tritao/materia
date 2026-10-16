@@ -34,17 +34,21 @@ class PartTray extends MachineAssembly {
 	public final partDepth:Float;
 	public final pitchX:Float;
 	public final pitchY:Float;
+	/** Distinct pocket datums can share pad geometry when several stock sizes coexist. */
+	public final seatConnector:String;
 	public final width:Float;
 	public final depth:Float;
 	final pieces:Array<PartTrayCollisionPiece> = [];
 
 	public function new(rows:Int, columns:Int, partWidth:Float, partDepth:Float,
-			pitchX:Float, pitchY:Float) {
+			pitchX:Float, pitchY:Float, seatConnector:String="seat") {
 		super();
 		if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth) ||
 				!positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH ||
 				pitchY < partDepth + PAD_EDGE_DEPTH)
 			throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
+		if (seatConnector==null || StringTools.trim(seatConnector).length==0) throw "Tray seat needs a named connector";
+		this.seatConnector=seatConnector;
 		this.rows = rows;
 		this.columns = columns;
 		this.partWidth = partWidth;
@@ -82,10 +86,10 @@ class PartTray extends MachineAssembly {
 			var member = padMember;
 			if (member == null) throw 'Part tray slot $row-$column has no datum pad';
 			var name = slot(row, column);
-			addMemberConnector(member, "seat", {x: partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5,
+			addMemberConnector(member, seatConnector, {x: partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5,
 				y: partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5,
 				z: PAD_HEIGHT, qx: 0, qy: 0, qz: 0, qw: 1});
-			exposeConnector(name, member, "seat");
+			exposeConnector(name, member, seatConnector);
 		}
 	}
 
@@ -98,7 +102,7 @@ class PartTray extends MachineAssembly {
 	/** The fixed datum pad that carries this pocket's seat connector. */
 	public function placeTarget(row:Int, column:Int):PartTrayPlaceTarget {
 		slot(row, column);
-		return {occurrence: 'seat-r$row-c$column-x-1-y-1', connector: "seat"};
+		return {occurrence: 'seat-r$row-c$column-x-1-y-1', connector: seatConnector};
 	}
 
 	/** Blank bottom datum at the top of the four chamfered support pads. */

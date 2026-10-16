@@ -38,12 +38,13 @@ class CabinetToolSet implements ArmTool {
   public final selected:String;
   public var set(default,null):Null<EndEffectorSet>;
   var fitted:Null<EndEffector>;
-  public function new(selected:String) {
-    if (selected!="gripper" && selected!="driver" && selected!="master") throw "Unknown cabinet changer tool";
-    this.selected=selected;
+  final available:Array<String>;
+  public function new(selected:String,?available:Array<String>) {
+    if (selected!="gripper" && selected!="driver" && selected!="master" && selected!="terminals") throw "Unknown cabinet changer tool";
+    this.selected=selected;this.available=available==null ? (selected=="terminals" ? backplateTools() : ["gripper","driver"]) : available.copy();
   }
   public function build(flange:RobotFlange):EndEffector {
-    var design=reference(flange);set=design;
+    var design=reference(flange,available);set=design;
     fitted=selected=="master" ? design : design.configuration(selected);return fitted;
   }
   public function expose(arm:MachineAssembly):Void {
@@ -55,7 +56,7 @@ class CabinetToolSet implements ArmTool {
       var port=configuration.port(name);arm.exposePort(name,"tool/"+port.instanceId,port.portName);
     }
   }
-  public static function reference(flange:RobotFlange):EndEffectorSet {
+  public static function reference(flange:RobotFlange,?available:Array<String>):EndEffectorSet {
     var result=new EndEffectorSet();
     result.addComponent("plate",new EndEffectorPlate(flange));
     result.addComponent("master",new CabinetChangerMaster());
@@ -76,13 +77,20 @@ class CabinetToolSet implements ArmTool {
       mapping.push({robot:"coupled/"+service.name,tool:service.name});
     }
     result.changer("coupling","master","tool",mapping);
-    for (id in ["gripper","driver"]) result.addTool(id,tool(flange,id));
+    for (id in available==null ? ["gripper","driver"] : available) result.addTool(id,tool(flange,id));
     return result;
+  }
+  public static function backplateTools():Array<String> return ["gripper","terminals","driver"];
+  public static function gripperTool(id:String):ArmGripperTool return switch id {
+    case "gripper":new ArmGripperTool(32,70,40,16);
+    case "terminals":new ArmGripperTool(25,20,40,8);
+    case _:throw "Selected tool is not a cabinet gripper";
   }
   /** Independent tool half and payload, suitable for the parked-tool scene. */
   public static function tool(flange:RobotFlange,id:String):EndEffector {
     var payload:EndEffector=switch id {
-      case "gripper":new ArmGripperTool(32,70,40,16).build(flange);
+      case "gripper":gripperTool(id).build(flange);
+      case "terminals":gripperTool(id).build(flange);
       case "driver":new ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(SocketHeadCapScrew.metric("M3",12),45,4,0.03)).build(flange);
       case _:throw "Unknown cabinet changer payload";
     };
@@ -95,7 +103,7 @@ class CabinetToolSet implements ArmTool {
     for (service in services()) result.exposePort(service.name,"half",service.name+"In");
     for (name in payload.portNames()) {
       var port=payload.port(name);
-      var channel=selectedService(id,name);
+      var channel=selectedService(id=="terminals" ? "gripper" : id,name);
       result.connectPorts("service/"+name,"half",channel,"payload/"+port.instanceId,port.portName);
     }
     for (name in payload.workingFrameNames()) {

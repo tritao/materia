@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "package": {
+    "name": "cabinet-backplate-layout-tests"
+  },
+  "entry": "BackplateLayoutTests",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "machinekit-cabinet-assembly-example": {
+      "path": "../../examples/cabinet-assembly"
+    },
+    "cadbridge": {
+      "path": "../../../robotkit/cadbridge"
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "sources": [
+    "BackplateLayoutTests.hx"
+  ],
+  "scopeSourceRoots": false
+}

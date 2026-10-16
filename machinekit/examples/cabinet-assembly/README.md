@@ -87,6 +87,26 @@ qualification remains the retained independent campaign; the continuous scene
 begins at its declared seated boundary. Runtime is still over one minute, so
 further planning-cost reduction remains open alongside the remaining stages.
 
+Stage-six preparation is now available through `CabinetBackplateCell.scene()`.
+It uses the same product CAD and shared fastening discovery for all six modules
+and twelve mounting screws, with a separate actual presenter for each screw.
+The controller starts seated; the other five modules have independent roots in
+actual `PartTray` fixtures. Supports remain fitted reference-cell inputs.
+`CabinetBackplateLayout` supplies reachable kit/assembly frames and chooses grasp
+direction from the authored upper-housing solids. The terminal housing needs a
+smaller gripper; the whole-backplate tool set now explicitly includes that
+existing gripper component configuration alongside the large gripper and driver.
+Its shared changer runtime and typed air service are checked. These reference
+tools still need supplier and hardware qualification.
+
+The `cabinet-backplate-layout` workspace gate checks full-frame IK and independent
+CAD FK for every module grasp, screw seat and presenter, plus tool/kit refusals.
+`cabinet-backplate-scene` checks actual identities, loose module roots, tray seat
+datums and scene serialization. These are prepared execution inputs: module
+carrying paths, the smaller-tool dock transfer and the twelve-screw continuous
+sequence remain to be executed and collision-checked. Reach alone does not
+establish a collision-free path or a completed assembly.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

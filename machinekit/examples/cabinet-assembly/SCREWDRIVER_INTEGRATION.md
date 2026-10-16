@@ -10,6 +10,16 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The source scene builder now accepts an explicit module subset and reuses the
+same shared fastening discovery/program/staging path for every module. The
+prepared whole-backplate scene supplies twelve actual screw jobs/presenters;
+five loose modules stay on real tray datums, while the controller and reference
+supports start fitted. A third actual gripper configuration addresses the
+terminal housing's smaller aperture through the same changer/service stack.
+Layout reach/FK and prepared-scene tests cover these inputs; continuous module
+placement, the extra dock transfer and the twelve-screw continuation remain open.
+No additional screwdriver runner or tightening implementation was introduced.
+
 The `cabinet-continuous` gate now carries the actual tool-exchange planner,
 executed attachment graph, captured tool calibration and clock into both shared
 screw runs. The local contact owner takes its driver root and world poses from

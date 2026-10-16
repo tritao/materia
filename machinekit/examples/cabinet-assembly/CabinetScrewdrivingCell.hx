@@ -27,14 +27,16 @@ class CabinetScrewdrivingCell extends MachineAssembly {
   public final arm:CobotArm;
   public final presenter:ScrewPresenter;
 
-  public function new(sleeveRadius:Float = 4,bothScrews:Bool=false,changer:Bool=false) {
+  public function new(sleeveRadius:Float = 4,bothScrews:Bool=false,changer:Bool=false,?selectedModules:Array<String>) {
     super();
+    if (selectedModules!=null && !bothScrews) throw "Backplate preparation needs both screws per module";
+    var count=selectedModules==null ? (bothScrews ? 2 : 1) : selectedModules.length*2;
     driver=new ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(screw,45,sleeveRadius,0.03));
     if (changer && sleeveRadius!=4) throw "Cabinet changer reference needs its declared 4 mm sleeve";
-    var tool:machinekit.robotics.ArmTool=changer ? new CabinetToolSet("driver") : driver;
+    var tool:machinekit.robotics.ArmTool=changer ? new CabinetToolSet("driver",selectedModules==null ? null : CabinetToolSet.backplateTools()) : driver;
     arm=new CobotArm(Reach850,tool);
     include("arm",arm,AssemblyFrames.translation(0,0,220));
-    addComponent("robotController",new RobotController(6,bothScrews ? 2 : 1,0,0),AssemblyFrames.translation(1000,600,0));
+    addComponent("robotController",new RobotController(6,count,0,0),AssemblyFrames.translation(1000,600,0));
     for (i in 1...7) connectPorts('axis$i',"robotController",'axis$i','arm/driver$i',"bus");
     addComponent("tightening",new TighteningController([1]),AssemblyFrames.translation(1000,800,0));
     addComponent("vacuum",new VacuumGenerator(60,null,null,machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()),
@@ -48,36 +50,55 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     if (changer) for (service in ["lock","air1","air2","signal"]) {
       var port=arm.port(service);exposePort("changer/"+service,"arm/"+port.instanceId,port.portName);
     }
-    work=product.controllerMountingAssembly(bothScrews ? [1,2] : [1]);
+    work=selectedModules==null ? product.controllerMountingAssembly(bothScrews ? [1,2] : [1]) : product.moduleMountingAssembly(selectedModules);
     include("work",work,AssemblyFrames.translation(0,-500,CabinetPlacementCell.TABLE_Z-12));
     addComponent("fixture",new CabinetParts("fixture","CUSTOM-PLACEMENT-FIXTURE",360,320,20),
       AssemblyFrames.translation(0,-500,CabinetPlacementCell.TABLE_Z-20));
-    presenter=addPresenter("presenter",-450,"input1");
-    if (bothScrews) addPresenter("presenter2",-350,"input2");
+    if (selectedModules==null) {
+      presenter=addPresenter("presenter",-450,"input1");
+      if (bothScrews) addPresenter("presenter2",-350,"input2");
+    } else {
+      var layout=new CabinetBackplateLayout(product),kit=new MachineAssembly(),hasKit=false;
+      for (id in selectedModules) if (id!="controller") {
+        var spec=[for (entry in product.moduleSpecs) if (entry.id==id) entry][0];
+        var at=layout.presentation(id);at.z-=PartTray.SEAT_Z;
+        kit.include(id,new PartTray(1,1,spec.width,spec.depth,spec.width+28,spec.depth+20,"seat-"+id),at);hasKit=true;
+      }
+      if (hasKit) include("kit",kit);
+      presenter=addPresenterAt("presenter",layout.presenterOrigin(0),"input1");
+      for (i in 1...count) addPresenterAt(presenterId(i),layout.presenterOrigin(i),'input${i+1}');
+    }
   }
-  function addPresenter(id:String,y:Float,input:String):ScrewPresenter {
+  static function presenterId(index:Int):String return index==0 ? "presenter" : "presenter"+(index+1);
+  function addPresenter(id:String,y:Float,input:String):ScrewPresenter
+    return addPresenterAt(id,AssemblyFrames.translation(250,y,CabinetPlacementCell.TABLE_Z),input);
+  function addPresenterAt(id:String,pose:materia.assembly.AssemblyRecord.AssemblyFrame,input:String):ScrewPresenter {
     var result=new ScrewPresenter(screw,false);
     result.addComponent("part-present",new machinekit.control.DigitalSensor("presence"));
     result.addMemberConnector("nest","sensor-head",Solids.axial(32,0,screw.length+5));
     result.addMate("presence-mount","fixed","nest","sensor-head","part-present","mount");
-    include(id,result,AssemblyFrames.translation(250,y,CabinetPlacementCell.TABLE_Z));
+    include(id,result,pose);
     connectPorts(id+"-presence",id+"/part-present","signal","robotController",input);
     return result;
   }
 
-  public static function scene(fullPhysical:Bool=false,changer:Bool=false):SceneArtifact.SceneArtifactData {
-    var cell=new CabinetScrewdrivingCell(4,!fullPhysical,changer);
+  public static function scene(fullPhysical:Bool=false,changer:Bool=false,?selectedModules:Array<String>):SceneArtifact.SceneArtifactData {
+    if (fullPhysical && selectedModules!=null) throw "Whole-backplate preparation uses process-model fastening";
+    var modules=selectedModules==null ? ["controller"] : selectedModules;
+    var cell=new CabinetScrewdrivingCell(4,!fullPhysical,changer,selectedModules);
     // Explicit reference qualification for this simulated process model. Actual
     // cabinet joint limits remain absent from the product assembly recipe.
     var policies:Map<String,machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
-    for (index in fullPhysical ? [1] : [1,2]) policies.set("controller-screw"+index,{minimumDiameters:null,angleWindow:{minimum:fullPhysical ? 0.0 : 0.2,maximum:1.0},
+    for (module in modules) for (index in fullPhysical ? [1] : [1,2]) policies.set(module+"-screw"+index,{minimumDiameters:null,angleWindow:{minimum:fullPhysical ? 0.0 : 0.2,maximum:1.0},
       torqueTarget:{torqueNm:fullPhysical ? 0.012 : 2.15,
-        source:fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : "simulation-reference:cabinet-controller/M3"}});
+        source:fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" :
+          selectedModules==null ? "simulation-reference:cabinet-controller/M3" : "simulation-reference:cabinet-backplate/M3"}});
     var found=machinekit.screwdriving.Fastenings.find(cell.work,policies).require();
-    var candidates=[for (connection in found) if (StringTools.startsWith(connection.screw.member,"controller-screw")) connection];
-    candidates.sort((a,b) -> Reflect.compare(a.screw.member,b.screw.member));
-    if (candidates.length != (fullPhysical ? 1 : 2)) throw "Controller screw sequence lost its named connections";
-    var scene=AssemblyPreview.scene(cell,"cabinet-controller-screw");
+    var order=[for (module in modules) for (i in fullPhysical ? [1] : [1,2]) module+"-screw"+i];
+    var candidates=[for (connection in found) if (order.indexOf(connection.screw.member)>=0) connection];
+    candidates.sort((a,b) -> order.indexOf(a.screw.member)-order.indexOf(b.screw.member));
+    if (candidates.length!=order.length) throw "Cabinet sequence lost its named screw connections";
+    var scene=AssemblyPreview.scene(cell,selectedModules==null ? "cabinet-controller-screw" : "cabinet-backplate-prepared");
     var definition=scene.assemblyDefinition;
     if (definition == null) throw "Controller screw cell lost its CAD assembly";
     var state=new AssemblyState(definition);
@@ -104,7 +125,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     scene.robotTools=machinekit.robot.RobotScene.robotTools(cell.arm.tool,"arm/tool");
     SceneArtifact.assignToolControllers(scene);
     var jobs=[for (index in 0...candidates.length) {
-      var connection=candidates[index],nest=index==0 ? "presenter" : "presenter2";
+      var connection=candidates[index],nest=presenterId(index);
       ScrewdrivingScene.fromFastening(cell.work,connection,"work/",scene,
         nest+"/nest",nest+"/screw",nest+"/part-present",1,
         {runDownSpeed:fullPhysical ? 8 : 20,finalSpeed:fullPhysical ? 0.1 : 1,runDownTorqueLimit:fullPhysical ? 0.003 : 0.2,
@@ -131,7 +152,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
           contactDampingRatio:1.0,filter:materia.project.SceneContactFilter.Layers}}];
     }
     ScrewdrivingScene.stage(scene,[for (index in 0...jobs.length)
-      {body:jobs[index].screw,template:(index==0 ? "presenter" : "presenter2")+"/screw",like:jobs[index].screw}]);
+      {body:jobs[index].screw,template:presenterId(index)+"/screw",like:jobs[index].screw}]);
     if (fullPhysical) {
       machinekit.assembly.AssemblyStaging.freeAtCurrentPose(scene,[job.clamped]);
       scene.project={dynamicParts:[job.screw,job.clamped],motions:[],simulation:{backend:"mujoco",timestepSeconds:0.002,

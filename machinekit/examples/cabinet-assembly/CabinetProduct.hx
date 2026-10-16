@@ -107,20 +107,26 @@ class CabinetProduct {
 		connections.push({id: id, harness: 'harness-$id', from: {part: from, connector: id}, to: {part: to, connector: id}});
 	}
 
-	/** Design-only seated connections for CAD discovery; no assembly execution is implied. */
-	public function controllerMountingAssembly(?screws:Array<Int>):MachineAssembly {
-		var result=new MachineAssembly();
-		var ids=["backplate","controller","controller-support1","controller-support2"];
-		for (index in screws == null ? [1,2] : screws) {
-			var id='controller-screw$index';
-			if ((index != 1 && index != 2) || ids.indexOf(id) >= 0) throw "Controller mounting needs distinct existing screw indices";
-			ids.push(id);
+	/** Design-only seated connections for CAD discovery; no execution is implied. */
+	public function controllerMountingAssembly(?screws:Array<Int>):MachineAssembly
+		return moduleMountingAssembly(["controller"],screws);
+
+	/** The same real backplate, supports, modules and screws for any named subset. */
+	public function moduleMountingAssembly(selected:Array<String>,?screws:Array<Int>):MachineAssembly {
+		if (selected==null || selected.length==0) throw "Backplate design needs named modules";
+		var result=new MachineAssembly(),ids=["backplate"],seen:Map<String,Bool> = [];
+		var indices=screws==null ? [1,2] : screws;
+		for (i in 0...indices.length) if ((indices[i]!=1 && indices[i]!=2) || indices.indexOf(indices[i])!=i)
+			throw "Module mounting needs distinct existing screw indices";
+		for (id in selected) {
+			if (modules.indexOf(id)<0 || seen.exists(id)) throw "Backplate design needs distinct existing modules";
+			seen.set(id,true);ids.push(id);ids.push(id+"-support1");ids.push(id+"-support2");
+			for (index in indices) ids.push('$id-screw$index');
 		}
 		for (id in ids) {
-			var entry=member(id);
-			result.addComponent(id,entry.component,entry.target);
-			if (ids.indexOf(entry.parent) >= 0) result.addMate(id+"-seat",AssemblyJointType.Fixed,
-				entry.parent,entry.connector,id,id.indexOf("screw") >= 0 ? "head" : "mount");
+			var entry=member(id);result.addComponent(id,entry.component,entry.target);
+			if (ids.indexOf(entry.parent)>=0) result.addMate(id+"-seat",AssemblyJointType.Fixed,
+				entry.parent,entry.connector,id,id.indexOf("screw")>=0 ? "head" : "mount");
 		}
 		return result;
 	}
