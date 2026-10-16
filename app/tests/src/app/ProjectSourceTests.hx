@@ -4987,10 +4987,24 @@ class ProjectSourceTests {
       }
       check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
         "Background playback advances and publishes complete presentation snapshots");
+      function finishPause():Void {
+        var until = Sys.time() + 60.0;
+        var frames = 0;
+        while (simulation.isPausing() && Sys.time() < until) {
+          editor.tick(); editor.submit(new LayoutFrame(1320.0, 900.0)); frames++;
+          Sys.sleep(0.005);
+        }
+        check(!simulation.isPausing(), "Transport returns native ownership while the editor keeps rendering");
+        check(frames > 0, "A background pause is presented before its completion");
+      }
+      var pauseIssued = Sys.time();
       editor.commands.execute("sim.pause");
+      var pauseRequestMilliseconds = (Sys.time() - pauseIssued) * 1000;
+      check(simulation.isPausing(), "Pause acknowledges the pending owner handoff without joining on the UI thread");
+      finishPause();
       var paused = simulation.activeSession().simulationTime();
       Sys.sleep(0.02);
-      check(simulation.activeSession().simulationTime() == paused, "Pause joins playback before returning");
+      check(simulation.activeSession().simulationTime() == paused, "Completed pause keeps the shared clock stopped");
       editor.commands.execute("sim.step");
       check(simulation.activeSession().simulationTime() > paused, "Paused playback can step on the UI owner");
       editor.commands.execute("sim.reset");
@@ -4998,9 +5012,12 @@ class ProjectSourceTests {
       editor.commands.execute("sim.play");
       Sys.sleep(0.03);
       editor.commands.execute("sim.stop");
+      check(simulation.isPausing(), "Stop defers world retirement until the owner returns");
+      finishPause();
       check(!simulation.isActive(), "Stop retires background playback before its native worlds");
       Sys.println(haxe.Json.stringify({tendingInteractive: true, playMilliseconds: playMilliseconds,
-        preparationFrames: frames, slowestPreparationFrameMilliseconds: slowestFrame * 1000}));
+        preparationFrames: frames, slowestPreparationFrameMilliseconds: slowestFrame * 1000,
+        pauseRequestMilliseconds: pauseRequestMilliseconds}));
     } catch (error:Dynamic) { editor.dispose(); fonts.dispose(); throw error; }
     editor.dispose(); fonts.dispose();
   }

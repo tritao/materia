@@ -117,6 +117,8 @@ class ApplicationSimulation {
   final playbackMutex = new Mutex();
   var playbackActive = false;
   var playbackStop = false;
+  var pausePending = false;
+  var afterPause:Array<Void->Void> = [];
   var playbackCommands:Array<Void->Void> = [];
   var playbackFailure:Null<String>;
   var playbackFrame:Null<ApplicationPresentationSnapshot>;
@@ -898,7 +900,19 @@ class ApplicationSimulation {
         (workforce == null || workforce.ids().length == 0)) startPlayback();
     #end
   }
-  public function stop():Void { stopPlayback(); var active = space; if (active != null) active.session.stop(); running = false; pumpStamp = -1.0;
+  /** Request a desktop pause without waiting on planning or an in-flight physics tick.
+   * Callbacks run on the caller's pump thread after the native world returns to it. */
+  public function requestPause(?after:Void->Void):Void {
+    if (!playbackActive) { stop(); if (after != null) after(); return; }
+    if (after != null) afterPause.push(after);
+    pausePending = true;
+    playbackMutex.acquire();
+    playbackStop = true;
+    playbackMutex.release();
+  }
+  public function isPausing():Bool return pausePending;
+
+  public function stop():Void { pausePending = false; afterPause = []; stopPlayback(); var active = space; if (active != null) active.session.stop(); running = false; pumpStamp = -1.0;
     if (tools != null) {tools.safeWelders(); tools.safeFeeders();}
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false; }
@@ -1042,6 +1056,20 @@ class ApplicationSimulation {
    * per tick, so a slow frame cannot starve them of motion.
    */
   public function pump():Void {
+    #if !wasm
+    if (pausePending && playbackActive) {
+      if (!playbackDone.wait(0.0)) return;
+      var actions = afterPause;
+      playbackMutex.acquire();
+      var failure = playbackFailure;
+      playbackMutex.release();
+      stopPlayback(true);
+      stop();
+      if (failure != null) error = failure;
+      for (action in actions) action();
+      return;
+    }
+    #end
     if (playbackActive) {
       playbackMutex.acquire();
       var failure = playbackFailure, frame = playbackFrame;
@@ -1083,6 +1111,12 @@ class ApplicationSimulation {
     var active = space;
     if (active == null || !running) return;
     for (_ in 0...count) {
+      if (playbackActive) {
+        playbackMutex.acquire();
+        var stopping = playbackStop;
+        playbackMutex.release();
+        if (stopping) break;
+      }
       feedMembers();
       active.session.stepPaced();
     }
@@ -1132,13 +1166,13 @@ class ApplicationSimulation {
   }
   #end
 
-  function stopPlayback():Void {
+  function stopPlayback(finished:Bool = false):Void {
     #if !wasm
     if (!playbackActive) return;
     playbackMutex.acquire();
     playbackStop = true;
     playbackMutex.release();
-    playbackDone.wait();
+    if (!finished) playbackDone.wait();
     playbackDone = null;
     playbackActive = false;
     playbackFrame = null;

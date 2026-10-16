@@ -1566,6 +1566,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
   }
 
   function simulationStateLabel():String {
+    if (simulation.isPausing()) return "Pausing…";
     var mission = simulation.missionPlayer();
     var text = mission != null && (mission.failure != null || simulation.isRunning())
       ? mission.statusLabel() : simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";

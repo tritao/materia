@@ -11,7 +11,14 @@ import haxeon.ui.core.UiModifier;
 class SimulationCommands {
   public static function install(app:ReferenceEditorApp):Void {
     var simulation = app.simulation;
-    function available():Bool return !app.documents.blocked();
+    function available():Bool return !app.documents.blocked() && !simulation.isPausing();
+    function paused(action:Void->Void):Void {
+      simulation.requestPause(function() {
+        action();
+        app.commands.refresh();
+        app.invalidateView();
+      });
+    }
     // Applies the pending configuration, or builds the first one, before a transport action.
     function ensureBuilt(after:Void->Void):Void {
       if (simulation.isActive() && !simulation.pending(app.sensors, app.scene)) after();
@@ -27,8 +34,7 @@ class SimulationCommands {
       });
     }
     function pause():Void {
-      simulation.stop();
-      app.log("Simulation paused");
+      paused(function() app.log("Simulation paused"));
     }
     function transport(action:Void->Void):Void->Void
       return function() {
@@ -52,12 +58,12 @@ class SimulationCommands {
       });
     }), new Shortcut(UiKey.F10), function() return available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(function() {
-      app.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");
+      paused(function() app.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset"));
     }), new Shortcut(UiKey.F5, UiModifier.Shift), function() return available() && simulation.isActive()));
     app.commands.register(new Command("sim.emergency-stop", "Simulation: Emergency Stop",
       transport(function() app.log(simulation.emergencyStop() ?
         "Emergency stop requested for every simulated robot" : "No simulated robots to stop")), null,
-      function() return available() && simulation.isActive()));
+      function() return !app.documents.blocked() && simulation.isActive()));
     app.commands.register(new Command("sim.retry-mission", "Simulation: Reset Fault and Retry Mission",
       transport(function() app.log(simulation.retryMission() ? "Mission recovery requested" :
         "No recoverable mission fault")), null, function() {
@@ -66,9 +72,11 @@ class SimulationCommands {
         }));
     app.commands.register(new Command("sim.stop", "Simulation: Stop and return to Design",
       transport(function() {
-        simulation.clear();
-        app.log("Returned to design mode");
-        app.leaveSimulationMode();
+        paused(function() {
+          simulation.clear();
+          app.log("Returned to design mode");
+          app.leaveSimulationMode();
+        });
       }), null, function() return available() && simulation.isActive()));
     app.commands.register(new Command("sim.rebuild", "Simulation: Apply / Rebuild",
       transport(function() app.prepareSimulation()), null, available));
