@@ -11,11 +11,13 @@ class ReferenceArmsPreview {
   static final ROOT:String = ReferenceAssetLocation.DIRECTORY + "/";
   static function check(value:Bool, message:String):Void {if (!value) throw message;}
   public static function main():Void {
+    if (Sys.args().indexOf("--original-review")>=0) {OriginalArmReview.run();return;}
     if (Sys.args().indexOf("--registration-previews")>=0) {CellRegistration.previews();return;}
     if (Sys.args().indexOf("--registration-properties")>=0) {CellRegistration.properties();return;}
     if (Sys.args().indexOf("--registration")>=0) {CellRegistration.run();return;}
     if (Sys.args().indexOf("--comparison")>=0) {ComparisonReview.run();return;}
     if (Sys.args().indexOf("--straight-clearance")>=0) {StraightCurveReview.run();return;}
+    if (Sys.args().indexOf("--straight-boundaries")>=0) {StraightBoundaryReview.run();return;}
     var models = [for (arg in Sys.args()) if (!StringTools.startsWith(arg,"--")) arg];
     if (models.length == 0) models = ["ur5e","fairino5_v6"];
     for (id in models) {
