@@ -16,14 +16,14 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
   public function new(cell:CabinetControllerSequence) {
     this.cell=cell;
     air=cell.planner.motion([for (_ in 0...6) 1.0],() -> cell.job.screw,[for (_ in 0...6) 0.5]);
-    var robot=new CabinetPlanningRobot();
+    var robot=new CabinetPlanningRobot(cell.scene);
     contact=new KinematicScrewdrivingMotion(() -> cell.tcp(),(pose,dt) -> {
       robot.setCoordinates(cell.planner.coordinates());
       var p=pose.translation,q=pose.rotation;
-      if (!robot.solveDriverSocket({x:p.x*1000,y:p.y*1000,z:p.z*1000,qx:q.x,qy:q.y,qz:q.z,qw:q.w}))
+      if (!robot.solveToolFrame({x:p.x*1000,y:p.y*1000,z:p.z*1000,qx:q.x,qy:q.y,qz:q.z,qw:q.w}))
         throw "Controller contact pose is outside actual arm reach";
       cell.planner.contactCoordinates(robot.coordinates(),dt);
-    },0.05,0.02);
+    },0.05,0.02,null,0.00005);
     active=air;
   }
   public function move(pose:Transform3,isContact:Bool):Void {
@@ -51,7 +51,7 @@ class CabinetControllerSequence {
   public final results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult> = [];
   public var job(default,null):SceneScrew;
   public var modeledSeconds(default,null)=0.0;
-  final scene:SceneArtifact.SceneArtifactData;
+  public final scene:SceneArtifact.SceneArtifactData;
   final process:ProcessScrewdriverHandoff;
   final runner:ScrewdrivingRunner;
   public function new(scene:SceneArtifact.SceneArtifactData,?absentScrew:String,?physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData) {
@@ -65,7 +65,10 @@ class CabinetControllerSequence {
     });
     runner=new ScrewdrivingRunner(new CabinetControllerMotion(this),process,() -> contact.present(job));
   }
-  public function tcp():Transform3 return contact.metric(planner.state.worldConnector("arm/tool/driver/carrier","tcp"));
+  public function tcp():Transform3 {
+    var at=scene.robotTools[0].contact;
+    return contact.metric(planner.state.worldConnector(at.occurrence,at.connector));
+  }
   public function run():Void {
     if (results.length!=0) throw "Controller sequence already ran";
     for (step in scene.missions[0].steps) {

@@ -2,7 +2,7 @@
 	"version": 1,
 	"package": {"name": "machinekit-cabinet-assembly-example"},
 	"entry": "CabinetAssembly",
-	"sources": ["CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "CabinetPlanningRobot.hx", "CabinetPathPlanner.hx", "CabinetDriverContact.hx", "CabinetControllerSequence.hx", "../machine-tending/PartTray.hx"],
+	"sources": ["CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "CabinetPlanningRobot.hx", "CabinetToolSet.hx", "CabinetPathPlanner.hx", "CabinetDriverContact.hx", "CabinetControllerSequence.hx", "../machine-tending/PartTray.hx"],
 	"sourceRoots": [".", "../machine-tending"],
 	"dependencies": {
 		"collisionkit-native": {"path": "../../../collisionkit/native"},

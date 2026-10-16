@@ -52,7 +52,7 @@ class CabinetDriverContact {
   final centers:Map<String,Array<Float>> = [];
   final poses:Map<String,Transform3> = [];
   final members:Map<String,CabinetThreadMember> = [];
-  final root="arm/tool/plate";
+  final root:String;
   final scale:Float;
   final springRate:Float;
   final absentScrew:Null<String>;
@@ -63,10 +63,17 @@ class CabinetDriverContact {
     this.state=state;scale=scene.metresPerUnit;this.absentScrew=absentScrew;
     var definition=scene.assemblyDefinition;
     if (definition==null) throw "Driver contact needs its actual cabinet CAD";
+    var tool=scene.robotTools[0],capacity=tool.screwdriver;
+    var flat=AssemblyDefinitionFlattener.flatten(definition);
+    var parents:Map<String,String> = [];
+    for (joint in flat.joints) if (joint.role==materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) parents.set(joint.child,joint.parent);
+    var roots=[for (member in tool.members) if (!parents.exists(member) || tool.members.indexOf(parents.get(member))<0) member];
+    if (roots.length!=1) throw "Driver contact needs one declared mounted tool subtree";
+    root=roots[0];
     var physical=prepared==null ? CabinetPathPlanner.physicalData(scene) : prepared;
     var detached=AssemblySimulationBridge.subtree(definition,root,state.record());
     var converted=AssemblySimulationBridge.toRobotModel(detached.definition,physical,detached.state);
-    var model=converted.model,tool=scene.robotTools[0],capacity=tool.screwdriver;
+    var model=converted.model;
     if (capacity==null || tool.sensor==null || model.joints.length!=2) throw "Contact scene must retain the actual two-joint driver";
     springRate=capacity.springRate;
     var feed=-1,spindle=-1;
@@ -77,7 +84,6 @@ class CabinetDriverContact {
     if (feed<0 || spindle<0) throw "Contact driver lost its CAD process joints";
     var part=converted.partLinks.get(tool.contact.occurrence);
     if (part==null) throw "Contact driver lost its CAD TCP carrier";
-    var flat=AssemblyDefinitionFlattener.flatten(definition);
     var occurrence=[for (o in flat.occurrences) if (o.id==tool.contact.occurrence) o][0];
     var component=[for (d in flat.definitions) if (d.id==occurrence.definition) d][0];
     var connector=[for (c in component.connectors) if (c.name==tool.contact.connector) c][0];

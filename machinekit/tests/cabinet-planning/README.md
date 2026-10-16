@@ -1,8 +1,9 @@
 # Cabinet planning geometry and reach
 
-This fast fixture builds the cabinet's existing authored collision solids
-through `AssemblySimulationBridge.collisionPieces` and `CadKinematicCell`.
-It needs no BRep rendering or physics engine. A gauge must pass the actual
+This fixture uses the cabinet's authored collision solids through
+`AssemblySimulationBridge.collisionPieces` and `CadKinematicCell`. Gauge checks
+use those solids directly; the full robot path fixture prepares CAD geometry
+once and runs without a physics engine. A gauge must pass the actual
 controller/support/backplate bores; an offset gauge must hit material. Moving
 the controller preserves the prepared supports and the planning clock.
 
@@ -10,6 +11,13 @@ the controller preserves the prepared supports and the planning clock.
 and the fitted screwdriver's mount-to-TCP transform. Both controller socket
 frames pass full-frame IK and independent FK checks. Unreachable and invalid
 targets must preserve the last accepted arm coordinates.
+
+`ToolSetPlanningTests` also checks the actual nested mounts and typed services of
+`CabinetToolSet`'s changer-mounted gripper and driver. Both reach their controller
+targets with independent CAD FK. The shared changer runtime/lock transaction
+selects the actual driver configuration. These checks use a definition-only
+scene for IK; runtime tool mass evaluation uses the CAD components. They do not
+qualify dock trajectories or body ownership transfers.
 
 The normal fixture also checks actual full-robot reference clearance, pickup
 approaches and carried-screw air paths for both controller screws through the
@@ -50,12 +58,13 @@ freeze native physics and use the planning/process clock. Returning to contact
 maps only the local feed/spindle back to rest, rather than simulating their
 release/braking. All screw identities and member attachments persist.
 
-The nominal fixture checks both CAD seats against the actual retained native
+The normal gate now uses the changer-mounted driver, with flange/TCP and local
+driver root taken from the source declarations. The nominal fixture checks both CAD seats against the actual retained native
 bodies. A physically absent second screw must fail the shared runner's presence
 gate while preserving the first completed attachment. This still starts with
 a seated controller and fitted driver; placement and tool exchange are not
 covered by this combined fixture.
-Nominal plus fault runs take about 51 seconds including CAD generation. The
+Nominal plus fault runs take about 40 seconds including CAD generation. The
 separate shared process/stop fixtures cover additional torque/angle/lead-in
 faults and motion failures in under one second.
 

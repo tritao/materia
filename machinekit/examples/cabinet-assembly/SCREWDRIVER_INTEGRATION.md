@@ -10,6 +10,22 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+`CabinetToolSet` now declares a reference robot master, matching tool halves and
+the actual gripper/driver payloads. Services cross explicit typed interfaces;
+unmapped services still fail the existing end-effector checks. Cobot mounting
+uses the declared EOAT mount instead of assuming `tool/plate`; the built-in
+single/dual grippers now declare their mount. Cabinet IK calibrates flange-to-TCP
+from the actual scene, including the changer stack. The local native driver root
+and TCP are also resolved from scene declarations. The normal controller gate
+now uses this changer-mounted driver and passes nominal/missing-second-screw in
+40.12 s. Both tool configurations and the shared lock/runtime transaction pass
+their CAD check in about 5 s; existing end-effector regressions pass in 10.43 s.
+Dock trajectories and pose-preserving body ownership transfers remain open.
+Supplier lock/payload ratings and connector implementations remain stage 10
+inputs. The motion adapter's optional attitude tolerance matches the cabinet's
+50 microradian IK acceptance; its default remains unchanged. That shared adapter
+is screwdriving-worktree-owned code.
+
 The new `cabinet-controller-sequence` workspace gate uses one persistent local
 contact scene and the existing shared runner for both actual screws. Full CAD
 arm air paths use joint speed/acceleration limits; local CAD driver dynamics

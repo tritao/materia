@@ -14,17 +14,21 @@ class KinematicScrewdrivingMotion implements ScrewdrivingMotion {
   final travelSpeed:Float;
   final contactSpeed:Float;
   final qualify:Null<Transform3->Void>;
+  final attitudeToleranceRad:Float;
   var target:Null<Transform3>;
   var speed=0.0;
   var fault:Null<String>;
-  public function new(read:Void->Transform3,write:Transform3->Float->Void,travelSpeed:Float,contactSpeed:Float,?qualify:Transform3->Void) {
+  public function new(read:Void->Transform3,write:Transform3->Float->Void,travelSpeed:Float,contactSpeed:Float,?qualify:Transform3->Void,
+      attitudeToleranceRad:Float=1e-6) {
     if (read==null || write==null || !Math.isFinite(travelSpeed) || travelSpeed<=0 || !Math.isFinite(contactSpeed) || contactSpeed<=0)
       throw "Planning screw motion needs a pose owner and positive finite speeds";
+    if (!Math.isFinite(attitudeToleranceRad) || attitudeToleranceRad<=0) throw "Planning motion needs a finite positive attitude tolerance";
     this.read=read;this.write=write;this.travelSpeed=travelSpeed;this.contactSpeed=contactSpeed;this.qualify=qualify;
+    this.attitudeToleranceRad=attitudeToleranceRad;
   }
   public function move(request:Transform3,contact:Bool):Void {
     if (fault!=null) throw fault;
-    if (request==null || read().rotation.angularDistance(request.rotation)>1e-6)
+    if (request==null || read().rotation.angularDistance(request.rotation)>attitudeToleranceRad)
       throw "Planning screw translation requires a constant socket attitude";
     if (qualify!=null) qualify(request);
     target=request;speed=contact ? contactSpeed : travelSpeed;

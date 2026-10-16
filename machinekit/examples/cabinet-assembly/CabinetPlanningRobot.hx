@@ -12,16 +12,25 @@ import machinekit.robot.ToolAxisReach;
 class CabinetPlanningRobot {
   public final arm:CobotArm;
   public final state:AssemblyState;
-  public final driverMountTtcp:AssemblyFrame;
+  public final toolMountTtcp:AssemblyFrame;
   final joints:Array<String>;
   final limits:Array<{lower:Float,upper:Float}>;
   var q:Array<Float>;
 
-  public function new() {
+  public function new(?source:materia.project.SceneArtifact.SceneArtifactData) {
     arm=new CobotArm(Reach850);
-    var assembly=new MachineAssembly();
-    assembly.include("arm",arm,AssemblyFrames.translation(0,0,CabinetPlacementCell.TABLE_Z-20));
-    var definition=assembly.definition();state=new AssemblyState(definition);
+    var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = source==null || source.robotTools==null ? [] : cast source.robotTools;
+    var definition:materia.assembly.AssemblyDefinition;
+    if (source==null) {
+      var assembly=new MachineAssembly();
+      assembly.include("arm",arm,AssemblyFrames.translation(0,0,CabinetPlacementCell.TABLE_Z-20));
+      definition=assembly.definition();
+    } else {
+      if (source.assemblyDefinition==null || source.metresPerUnit!=0.001 || tools.length!=1)
+        throw "Cabinet IK needs one actual tool and a millimetre CAD definition";
+      definition=source.assemblyDefinition;
+    }
+    state=new AssemblyState(definition,source==null ? null : source.assemblyState);
     joints=[for (i in 1...7) 'arm/j$i'];limits=[];
     for (id in joints) {
       var found=[for (j in definition.joints) if (j.id==id) j];
@@ -29,10 +38,15 @@ class CabinetPlanningRobot {
         throw "Planning arm lost its authored joint limits";
       limits.push({lower:cast found[0].limits.lower,upper:cast found[0].limits.upper});
     }
-    var screw=machinekit.standard.SocketHeadCapScrew.metric("M3",12);
-    var driver=new machinekit.screwdriving.ArmScrewdrivingTool(machinekit.screwdriving.ScrewdriverBit.forSocketScrew(screw,45,4,0.03));
-    driverMountTtcp=driver.build(arm.toolFlange).mountTFrame("tcp").raw();
-    q=arm.ready();restore();
+    q=source==null ? arm.ready() : [for (id in joints) state.joint(id)];restore();
+    if (source==null) {
+      var screw=machinekit.standard.SocketHeadCapScrew.metric("M3",12);
+      var driver=new machinekit.screwdriving.ArmScrewdrivingTool(machinekit.screwdriving.ScrewdriverBit.forSocketScrew(screw,45,4,0.03));
+      toolMountTtcp=driver.build(arm.toolFlange).mountTFrame("tcp").raw();
+    } else {
+      var tool=tools[0];
+      toolMountTtcp=AssemblyFrames.compose(AssemblyFrames.inverse(flange()),state.worldConnector(tool.contact.occurrence,tool.contact.connector));
+    }
   }
   public function coordinates():Array<Float> return q.copy();
   /** Accept an already certified joint sample; validate the whole state first. */
@@ -54,7 +68,7 @@ class CabinetPlanningRobot {
     if (solved==null) {restore();return false;}
     q=solved;restore();return true;
   }
-  public function solveDriverSocket(socket:AssemblyFrame):Bool
-    return solveFlange(AssemblyFrames.compose(socket,AssemblyFrames.inverse(driverMountTtcp)));
+  public function solveToolFrame(target:AssemblyFrame):Bool
+    return solveFlange(AssemblyFrames.compose(target,AssemblyFrames.inverse(toolMountTtcp)));
   function restore():Void {for (i in 0...joints.length) state.setJoint(joints[i],q[i]);state.forwardKinematics();}
 }

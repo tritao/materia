@@ -13,6 +13,7 @@ class ControllerPlanningTests {
   }
   static function box(r:Float):Array<Array<Float>> return [[for (a in [-1,1]) for (b in [-1,1]) for (c in [-1,1]) for (v in [a*r,b*r,c*r]) v]];
   static function main():Void {
+    if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--sequence") {checkSequence();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--paths") {checkPaths();return;}
     var product=new CabinetProduct(),assembly=product.controllerMountingAssembly([]),definition=assembly.definition();
@@ -43,11 +44,12 @@ class ControllerPlanningTests {
       moving.dispose();
     } catch (error:Dynamic) {moving.dispose();throw error;}
     checkDriverReach(product);
+    ToolSetPlanningTests.run();
     Sys.println("Cabinet planning CAD: through-hole passage, surrounding material refusal, module motion and actual arm/socket reach passed.");
     checkPaths();
   }
   public static function checkSequence():Void {
-    var scene=CabinetScrewdrivingCell.scene(),physical=CabinetPathPlanner.physicalData(scene),sequence=new CabinetControllerSequence(scene,null,physical);
+    var scene=CabinetScrewdrivingCell.scene(false,true),physical=CabinetPathPlanner.physicalData(scene),sequence=new CabinetControllerSequence(scene,null,physical);
     try {
       sequence.run();
       check(sequence.results.length==2 && sequence.modeledSeconds>0,"Both actual screws must complete their shared runner and clocked process");
@@ -89,8 +91,8 @@ class ControllerPlanningTests {
       var body=poses.get('controller-screw$i');
       if (body==null) throw "Planning fastening lost the actual CAD seat";
       var socket=materia.assembly.AssemblyFrames.compose(origin,materia.assembly.AssemblyFrames.compose(body,screw.driveFrame()));
-      var master=materia.assembly.AssemblyFrames.compose(socket,materia.assembly.AssemblyFrames.inverse(robot.driverMountTtcp));
-      var solved=robot.solveDriverSocket(socket);
+      var master=materia.assembly.AssemblyFrames.compose(socket,materia.assembly.AssemblyFrames.inverse(robot.toolMountTtcp));
+      var solved=robot.solveToolFrame(socket);
       check(solved,'Controller screw $i socket must be reachable with the actual driver TCP and arm limits');
       var actual=robot.flange();
       var error=Math.sqrt(Math.pow(actual.x-master.x,2)+Math.pow(actual.y-master.y,2)+Math.pow(actual.z-master.z,2));
@@ -129,7 +131,7 @@ class ControllerPlanningTests {
     var pickup=materia.assembly.AssemblyFrames.compose(presenter,{x:pick.x*1000,y:pick.y*1000,z:pick.z*1000,
       qx:pick.qx,qy:pick.qy,qz:pick.qz,qw:pick.qw});
     var robot=new CabinetPlanningRobot();
-    check(robot.solveDriverSocket(pickup),"Actual first presenter must be reachable");
+    check(robot.solveToolFrame(pickup),"Actual first presenter must be reachable");
     var contact=robot.coordinates();
     check(planner.certify(start,contact,job.screw),'Pickup path clearance: ${planner.failure}');
     var initialTcp=state.worldConnector("arm/tool/driver/carrier","tcp");
@@ -148,7 +150,7 @@ class ControllerPlanningTests {
       qx:job.entry.qx,qy:job.entry.qy,qz:job.entry.qz,qw:job.entry.qw});
     var axis=materia.assembly.AssemblyFrames.transformVector(entry,0,0,1);
     entry.x-=axis.x*40;entry.y-=axis.y*40;entry.z-=axis.z*40;
-    check(robot.solveDriverSocket(entry),"Actual work approach must be reachable");
+    check(robot.solveToolFrame(entry),"Actual work approach must be reachable");
     play(entry);
     var atWork=planner.coordinates();
     check(metric(planner.state.worldPose(job.screw)).translation.sub(handoff.translation).norm()>0.1,
@@ -165,10 +167,10 @@ class ControllerPlanningTests {
     var pickAxis=materia.assembly.AssemblyFrames.transformVector(pickup2,0,0,1);
     var approach2=materia.assembly.AssemblyFrames.compose(pickup2,materia.assembly.AssemblyFrames.identity());
     approach2.x-=pickAxis.x*40;approach2.y-=pickAxis.y*40;approach2.z-=pickAxis.z*40;
-    check(robot.solveDriverSocket(approach2),"Second pickup approach must be reachable");
+    check(robot.solveToolFrame(approach2),"Second pickup approach must be reachable");
     play(approach2);
     var atSecond=planner.coordinates();
-    check(robot.solveDriverSocket(pickup2),"Second actual pickup must be reachable");
+    check(robot.solveToolFrame(pickup2),"Second actual pickup must be reachable");
     active=second.screw;
     play(pickup2);play(approach2);atSecond=planner.coordinates();
     var body2=state.worldPose(second.screw);
@@ -178,7 +180,7 @@ class ControllerPlanningTests {
     var work2=state.worldPose(second.frame),entry2=materia.assembly.AssemblyFrames.compose(work2,scaled(second.entry));
     var axis2=materia.assembly.AssemblyFrames.transformVector(entry2,0,0,1);
     entry2.x-=axis2.x*40;entry2.y-=axis2.y*40;entry2.z-=axis2.z*40;
-    check(robot.solveDriverSocket(entry2),"Second actual work approach must be reachable");
+    check(robot.solveToolFrame(entry2),"Second actual work approach must be reachable");
     play(entry2);
     check(planner.timeSeconds>firstClock && metric(planner.state.worldPose(job.screw)).translation.sub(metric(completedPose).translation).norm()<1e-12,
       "Second-screw playback must preserve the same clock and completed first-screw geometry");

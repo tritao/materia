@@ -25,5 +25,11 @@ class KinematicMotionTests {
     faulted.move(point(1),false);faulted.update(0.1);
     check(faulted.failure()=="Collision owner refused sample" && !faulted.completed() && !faulted.stopped(),
       "A pose-owner refusal must remain a fault, never successful motion or rest");
+    var calibrated=new KinematicScrewdrivingMotion(() -> new Transform3(new Vec3(0,0,0),Quat.fromAxisAngle(new Vec3(0,0,1),0.00002)),
+      (_,_) -> {},1,1,null,0.00005);
+    calibrated.move(point(1),true);
+    var rotated=false;try calibrated.move(new Transform3(new Vec3(1,0,0),Quat.fromAxisAngle(new Vec3(0,0,1),0.001)),true)
+      catch (_:Dynamic) rotated=true;
+    check(rotated,"Measured IK attitude tolerance must not admit an intentional orientation change");
   }
 }

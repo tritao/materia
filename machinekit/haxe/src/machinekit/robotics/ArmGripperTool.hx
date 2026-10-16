@@ -40,6 +40,7 @@ class ArmGripperTool implements ArmTool {
 		var valve = new SolenoidValve(true, false);
 		var result = new EndEffector();
 		result.addComponent("plate", new EndEffectorPlate(flange));
+		result.mount("plate", "robot");
 		result.include("gripper", gripper);
 		result.addComponent("valve", valve);
 		result.addMate("gripper-mount", "fixed", "plate", "tool", "gripper/body", "mount");

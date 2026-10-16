@@ -31,6 +31,7 @@ class CabinetPathPlanner {
   public final state:cadkit.modeling.AssemblyState;
   public var timeSeconds(default,null)=0.0;
   final scale:Float;
+  final source:SceneArtifact.SceneArtifactData;
   var revision=0;
   final screwSolids:Map<String,Array<Array<Float>>> = [];
   final carrier:String;
@@ -42,6 +43,7 @@ class CabinetPathPlanner {
   public var failure(default,null):Null<String>;
 
   public function new(scene:SceneArtifact.SceneArtifactData,?prepared:AssemblyPhysicalData) {
+    source=scene;
     var definition=scene.assemblyDefinition;
     if (definition==null) throw "Cabinet path planning needs its actual CAD definition";
     scale=scene.metresPerUnit;
@@ -104,7 +106,7 @@ class CabinetPathPlanner {
    */
   public function motion(speeds:Array<Float>,activeScrew:Void->Null<String>,?accelerations:Array<Float>):processkit.simulation.JointScrewdrivingMotion {
     if (activeScrew==null) throw "Cabinet motion needs its current payload identity owner";
-    var robot=new CabinetPlanningRobot();
+    var robot=new CabinetPlanningRobot(source);
     var qualifiedRevision=revision;
     return new processkit.simulation.JointScrewdrivingMotion(coordinates,(q,dt) -> {
       if (revision!=qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
@@ -112,7 +114,7 @@ class CabinetPathPlanner {
       acceptCoordinates(q,dt);
     },target -> {
       robot.setCoordinates(coordinates());
-      if (!robot.solveDriverSocket(sourcePose(target))) throw "Cabinet joint target is unreachable";
+      if (!robot.solveToolFrame(sourcePose(target))) throw "Cabinet joint target is unreachable";
       return robot.coordinates();
     },(from,to,contact) -> {
       if (contact) throw "Cabinet contact motion requires its physical pickup/entry primitive";

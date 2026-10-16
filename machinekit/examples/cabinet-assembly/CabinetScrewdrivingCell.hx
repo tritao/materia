@@ -27,21 +27,27 @@ class CabinetScrewdrivingCell extends MachineAssembly {
   public final arm:CobotArm;
   public final presenter:ScrewPresenter;
 
-  public function new(sleeveRadius:Float = 4,bothScrews:Bool=false) {
+  public function new(sleeveRadius:Float = 4,bothScrews:Bool=false,changer:Bool=false) {
     super();
     driver=new ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(screw,45,sleeveRadius,0.03));
-    arm=new CobotArm(Reach850,driver);
+    if (changer && sleeveRadius!=4) throw "Cabinet changer reference needs its declared 4 mm sleeve";
+    var tool:machinekit.robotics.ArmTool=changer ? new CabinetToolSet("driver") : driver;
+    arm=new CobotArm(Reach850,tool);
     include("arm",arm,AssemblyFrames.translation(0,0,220));
     addComponent("robotController",new RobotController(6,bothScrews ? 2 : 1,0,0),AssemblyFrames.translation(1000,600,0));
     for (i in 1...7) connectPorts('axis$i',"robotController",'axis$i','arm/driver$i',"bus");
     addComponent("tightening",new TighteningController([1]),AssemblyFrames.translation(1000,800,0));
     addComponent("vacuum",new VacuumGenerator(60,null,null,machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()),
       AssemblyFrames.translation(1000,1100,0));
-    connectPorts("tool-power","tightening","toolPower","arm/tool/driver/body","power");
-    connectPorts("tool-control","tightening","tool","arm/tool/driver/body","control");
-    connectPorts("tool-vacuum","vacuum","vacuum","arm/tool/driver/body","vacuum");
+    var power=arm.port(changer ? "power" : "driverPower"),control=arm.port("driverControl"),air=arm.port(changer ? "vacuum" : "driverVacuum");
+    connectPorts("tool-power","tightening","toolPower","arm/"+power.instanceId,power.portName);
+    connectPorts("tool-control","tightening","tool","arm/"+control.instanceId,control.portName);
+    connectPorts("tool-vacuum","vacuum","vacuum","arm/"+air.instanceId,air.portName);
     exposePort("mains","tightening","mains"); exposePort("control","tightening","control");
     exposePort("air","vacuum","air");
+    if (changer) for (service in ["lock","air1","air2","signal"]) {
+      var port=arm.port(service);exposePort("changer/"+service,"arm/"+port.instanceId,port.portName);
+    }
     work=product.controllerMountingAssembly(bothScrews ? [1,2] : [1]);
     include("work",work,AssemblyFrames.translation(0,-500,CabinetPlacementCell.TABLE_Z-12));
     addComponent("fixture",new CabinetParts("fixture","CUSTOM-PLACEMENT-FIXTURE",360,320,20),
@@ -59,8 +65,8 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     return result;
   }
 
-  public static function scene(fullPhysical:Bool=false):SceneArtifact.SceneArtifactData {
-    var cell=new CabinetScrewdrivingCell(4,!fullPhysical);
+  public static function scene(fullPhysical:Bool=false,changer:Bool=false):SceneArtifact.SceneArtifactData {
+    var cell=new CabinetScrewdrivingCell(4,!fullPhysical,changer);
     // Explicit reference qualification for this simulated process model. Actual
     // cabinet joint limits remain absent from the product assembly recipe.
     var policies:Map<String,machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
@@ -88,7 +94,10 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         throw 'Controller screw arm has no bounded joint $id';
       limits.push({lower:cast matches[0].limits.lower,upper:cast matches[0].limits.upper});
     }
-    var initial=machinekit.robot.ToolAxisReach.solveFrame(state,joints,limits,pickup,ready,"arm/tool/driver/carrier","tcp");
+    var fitted=cell.arm.tool;
+    if (fitted==null || fitted.primaryFrame==null) throw "Controller screw cell needs its declared tool frame";
+    var contact=fitted.workingFrameReference(fitted.primaryFrame);
+    var initial=machinekit.robot.ToolAxisReach.solveFrame(state,joints,limits,pickup,ready,"arm/tool/"+contact.instanceId,contact.connectorName);
     if (initial == null) throw "Controller screw presenter has no initial full-frame arm pose";
     for (i in 0...6) state.setJoint('arm/j${i+1}',initial[i]);
     scene.assemblyState=state.record();

@@ -31,8 +31,9 @@ See [the integration plan](SCREWDRIVER_INTEGRATION.md) for ownership, measuremen
 mapping and validation gates; avoid extending this fixture into a second
 screwdriver execution stack.
 
-The fast `cabinet-planning` workspace test now uses the same authored CAD
-collision solids, without rendering BRep or running a physics engine. It
+The `cabinet-planning` workspace test uses the authored CAD collision solids.
+It prepares the full robot CAD scene once, then checks geometry and plays
+paths without a physics engine. It
 checks actual through-hole clearance, refusal against surrounding material,
 and controller motion while supports remain fixed. Both controller socket
 frames pass the actual arm's joint-limited IK and independent FK checks with
@@ -55,8 +56,17 @@ local feed/spindle coordinates map back to rest; objects, attachments and the
 cell clock persist. This supplies process results, not physical clamp/braking
 qualification. The sequence still starts seated with the driver fitted:
 preceding placement and tool exchange remain to be coupled.
-The nominal plus missing-second-screw workspace gate passes in about 51 s;
+The nominal plus missing-second-screw workspace gate passes in about 40 s;
 the fault preserves the first completed attachment.
+
+That gate now uses `CabinetToolSet`'s actual changer-mounted driver. The same
+reference design includes the placement gripper and a bare master, with declared
+mounts, a shared contact frame and typed service pass-throughs. Both fitted tools
+pass source-CAD IK and independent FK checks; runtime selection uses the existing
+changer transaction. Dock motion and
+pose-preserving tool-body transfers remain to be connected before this is a
+continuous placement-to-fastening cell. Changer geometry and electrical/pneumatic
+interfaces are reference assumptions pending supplier hardware and ratings.
 
 ## Controller screw execution
 
