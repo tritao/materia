@@ -368,3 +368,28 @@ retained-engagement and 52 head-seat-continuation checks). The four-M6 MuJoCo
 physical-rundown/model-tightening sequence also passes against the updated native
 runtime. These preserve existing behavior; they do not qualify full physical
 tightening for those actual tool assemblies.
+
+## Measured drive-start geometry checkpoint
+
+Physical travel is now bound at the first actual start acquisition.
+`ScrewStartBinding` checks the actual supplied identity, source clock, time and
+sequence against that acquisition; the CAD entry/seat span remains unchanged.
+The observed socket must lie within the already authored lead-in. The remaining
+travel is resolved from that measured socket to the CAD seat, with every other
+force, torque, geometric, freshness and settling limit preserved. This records
+the initial state rather than widening a depth tolerance to cover it.
+
+The driver exports a detached start binding for identical replay and separate
+acquisition envelopes after stop acceptance for subsequent withdrawal inspection.
+Those later frames are not appended to the terminal stop trace. Both-hand
+component trials still pass their retained-clamp/withdrawal checks and both
+constant-friction controls are refused. Tests reject substituted identities,
+edited seat geometry and starts outside the qualified lead-in.
+
+The first actual cabinet full-physical trial exposed a 0.490 mm pre-entry start
+inside its declared 0.5 mm lead-in; its nominal 9 mm travel must therefore be
+resolved to approximately 9.490 mm. The bound-start trial progresses beyond
+that earlier refusal, but still has no measured head-seat clamp and correctly
+refuses depth overshoot. Saved-scene/MissionPlayer integration and the actual
+cell's contact/body representation remain work in progress; this checkpoint
+does not qualify the cabinet fastening.

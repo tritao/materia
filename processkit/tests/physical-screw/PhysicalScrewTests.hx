@@ -107,6 +107,19 @@ class PhysicalScrewTests {
       var reading=driver.reading(),observation=driver.physicalObservation();
       if (observation==null) throw "Shared physical cycle produced no joint observation";
       Sys.println('Shared physical hand=$hand loaded=$loaded reading=${haxe.Json.stringify(reading)} failure=${driver.physicalFailure()} observation=${haxe.Json.stringify(observation)}');
+      var acquisitions=driver.physicalEvidence("reference-screw"),startBinding=driver.physicalStart();
+      if (startBinding==null || acquisitions.length==0) throw "Shared physical cycle lost its measured start binding";
+      var resolvedPolicy=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,startBinding,acquisitions[0]);
+      check(resolvedPolicy.targetTorqueNm==policy.targetTorqueNm && resolvedPolicy.minimumClampN==policy.minimumClampN &&
+        resolvedPolicy.maximumClampN==policy.maximumClampN && resolvedPolicy.depthToleranceM==policy.depthToleranceM &&
+        resolvedPolicy.leadToleranceM==policy.leadToleranceM,"Start binding cannot weaken authored force, torque or geometry limits");
+      var wrongStart=processkit.screwdriving.ScrewStartBinding.copy(startBinding);
+      wrongStart.fastenerId="reference-joint";
+      rejects(() -> {var ignored=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,wrongStart,acquisitions[0]);});
+      wrongStart=processkit.screwdriving.ScrewStartBinding.copy(startBinding);wrongStart.seatHeadMember[2]+=0.001;
+      rejects(() -> {var ignored=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,wrongStart,acquisitions[0]);});
+      wrongStart=processkit.screwdriving.ScrewStartBinding.copy(startBinding);wrongStart.startHeadMember[2]+=0.001;
+      rejects(() -> {var ignored=processkit.screwdriving.ScrewStartBinding.policy(policy,0.0005,wrongStart,acquisitions[0]);});
       if (!loaded) {
         check(reading.result!=ScrewdriverContract.OK && observation!=null && observation.driveStopped &&
           (driver.physicalFailure()=="Fastening clamp lost after drive stop" ||
@@ -122,15 +135,14 @@ class PhysicalScrewTests {
         var elasticLoad=1e7*Math.abs(policy.pitchM*observation.angleRad/(2*Math.PI)-observation.advanceM);
         check(Math.abs(observation.clampForceN-elasticLoad)<0.01*observation.clampForceN,
           "Measured head-seat clamp must agree with independent elastic thread extension");
-        var acquisitions=driver.physicalEvidence("reference-screw");
-        var replay=new FasteningEvidence(policy,"reference-screw",Actuator,"simulation");
+        var replay=new FasteningEvidence(resolvedPolicy,"reference-screw",Actuator,"simulation");
         for (sample in acquisitions) replay.observe(sample);
         check(driver.physicalEvidence("reference-joint").length==0,"A design connection cannot substitute for actual supplied screw identity");
         check(replay.phase==Complete,"The shared physical acquisitions must independently replay to acceptance");
-        var wrongIdentity=new FasteningEvidence(policy,"reference-joint",Actuator,"simulation");
+        var wrongIdentity=new FasteningEvidence(resolvedPolicy,"reference-joint",Actuator,"simulation");
         for (sample in acquisitions) wrongIdentity.observe(sample);
         check(wrongIdentity.phase==Failed,"A connection identity cannot accept another supplied screw's measurements");
-        var unacknowledged=new FasteningEvidence(policy,"reference-screw",Actuator,"simulation");
+        var unacknowledged=new FasteningEvidence(resolvedPolicy,"reference-screw",Actuator,"simulation");
         for (sample in acquisitions) {
           var detached=FasteningEvidence.copy(sample);detached.observation.driveStopped=false;
           unacknowledged.observe(detached);
@@ -153,7 +165,7 @@ class PhysicalScrewTests {
         outcome:loaded ? "accepted-stop-and-checked-withdrawal" : "refused-post-stop-unloading",
         scope:"shared driver reference joint; stop acceptance plus separate measured carrier withdrawal check",
         exclusions:["complete cabinet","presenter/search","supplier calibration","physical tool collision geometry","hardware"],
-        connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,policy:policy,spindleVelocityDampingNmPerRadps:0.03,
+        connectionId:"reference-joint",fastenerId:"reference-screw",program:program.settings,nominalPolicy:policy,policy:resolvedPolicy,startBinding:startBinding,spindleVelocityDampingNmPerRadps:0.03,
         acquisitions:driver.physicalEvidence("reference-screw"),failure:driver.physicalFailure(),
         resultObservation:observation,finalObservation:finalObservation,carrierPositionM:runtime.snapshot().q.get(0)};
       sys.io.File.saveContent(directory+"/"+name+".json",haxe.Json.stringify(result,null,"\t")+"\n");

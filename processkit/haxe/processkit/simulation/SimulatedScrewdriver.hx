@@ -432,7 +432,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
           if (connection==null) throw "Physical thread lost its identified connection";
           physicalCycle=new PhysicalScrewTightening(cast setup.physicalTightening,setup.program,connection.fastening,
             simulation.objectBody(screw),member,holeAxis,setup.hand,
-            'simulation-screw:${++nextPhysicalClock}',initial,threadTorqueLimit(setup));
+            'simulation-screw:${++nextPhysicalClock}',initial,threadTorqueLimit(setup),referenceHead,
+            transform(setup.work().screwPose).inverse().compose(referenceHead),setup.joint.leadInMm/1000);
           initial.dispose();
         } catch (error:Dynamic) {initial.dispose();throw error;}
       }
@@ -748,6 +749,10 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     for (installed in physicalRetained) if (installed.cycle.fastenerId==fastenerId) return installed.cycle.snapshot();
     return [];
   }
+  public function physicalStart():Null<processkit.screwdriving.ScrewStartBinding.ScrewStartObservation>
+    return physicalCycle==null ? null : physicalCycle.startBinding();
+  public function physicalAcquisition():Null<robotkit.manipulation.FasteningEvidence.FasteningAcquisition>
+    return physicalCycle==null ? null : physicalCycle.acquisition();
   public function physicalObservation():Null<robotkit.manipulation.FasteningObservation>
     return physicalCycle == null ? null : physicalCycle.latest;
   public function physicalFailure():Null<String> return physicalCycle == null ? null : physicalCycle.failure;

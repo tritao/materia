@@ -50,4 +50,14 @@ class FasteningPolicy {
     maximumSampleAgeSeconds=c.maximumSampleAgeSeconds; restAngularSpeedRadps=c.restAngularSpeedRadps;
     restAxialSpeedMps=c.restAxialSpeedMps; reverseToleranceRad=c.reverseToleranceRad;
   }
+  /** Resolve remaining travel from a separately qualified measured start.
+   * Constructor validation is retained; every other authored limit is copied.
+   */
+  public function withAdvanceM(value:Float):FasteningPolicy return new FasteningPolicy({pitchM:pitchM,advanceM:value,
+    depthToleranceM:depthToleranceM,leadToleranceM:leadToleranceM,driveSpeedRadps:driveSpeedRadps,
+    targetTorqueNm:targetTorqueNm,torqueToleranceNm:torqueToleranceNm,maximumTorqueNm:maximumTorqueNm,
+    maximumRundownTorqueNm:maximumRundownTorqueNm,minimumClampN:minimumClampN,maximumClampN:maximumClampN,
+    stableSeconds:stableSeconds,timeoutSeconds:timeoutSeconds,maximumSampleAgeSeconds:maximumSampleAgeSeconds,
+    restAngularSpeedRadps:restAngularSpeedRadps,restAxialSpeedMps:restAxialSpeedMps,reverseToleranceRad:reverseToleranceRad});
+
 }

@@ -13,6 +13,8 @@ import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningPhase;
 import robotkit.tool.ScrewdriverContract;
 import processkit.screwdriving.TighteningProgram;
+import processkit.screwdriving.ScrewStartBinding;
+import processkit.screwdriving.ScrewStartBinding.ScrewStartObservation;
 import processkit.screwdriving.ScrewdriverReading;
 import processkit.screwdriving.ScrewdriverSensor;
 
@@ -40,9 +42,16 @@ class PhysicalScrewTightening {
   public final screw:nksim_body;
   public final member:nksim_body;
   public final clock:String;
-  final evidence:FasteningEvidence;
+  var evidence:FasteningEvidence;
+  final nominalPolicy:FasteningPolicy;
+  final entryHead:Vec3;
+  final seatHead:Vec3;
+  final bodyToHead:Transform3;
+  final maximumEntryOffsetM:Float;
+  var startObservation:Null<ScrewStartObservation>;
   public var reading(default,null):ScrewdriverReading = ScrewdriverSensor.idle();
   public var latest(default,null):Null<FasteningObservation>;
+  var latestAcquisition:Null<FasteningAcquisition>;
   public var requestedSpeed(default,null):Float = 0;
   public var unpower(default,null):Bool = false;
   public var phase(get,never):FasteningPhase;
@@ -51,7 +60,7 @@ class PhysicalScrewTightening {
   function get_failure():Null<String> return evidence.failure;
   final hand:Float;
   final axis:Vec3;
-  final origin:Vec3;
+  var origin:Vec3;
   var previous:Transform3;
   var previousTime:Float;
   var angle:Float = 0;
@@ -60,7 +69,8 @@ class PhysicalScrewTightening {
   var started:Bool = false;
 
   public function new(settings:PhysicalTighteningSettings,program:TighteningProgram,id:String,
-      screw:nksim_body,member:nksim_body,worldAxis:Vec3,hand:Float,clock:String,initial:SimFrame,rundownTorqueLimitNm:Float) {
+      screw:nksim_body,member:nksim_body,worldAxis:Vec3,hand:Float,clock:String,initial:SimFrame,rundownTorqueLimitNm:Float,
+      referenceHead:Transform3,bodyToHead:Transform3,maximumEntryOffsetM:Float) {
     if (settings == null || settings.policy == null ||
         !Math.isFinite(settings.effectiveFrictionRadiusM) || settings.effectiveFrictionRadiusM < 0 ||
         !Math.isFinite(settings.spindleVelocityDampingNmPerRadps) || settings.spindleVelocityDampingNmPerRadps<=0 ||
@@ -80,6 +90,8 @@ class PhysicalScrewTightening {
     var work=transform(initial.bodyState(member).pose);
     previous=work.inverse().compose(transform(initial.bodyState(screw).pose));
     axis=work.rotation.conjugate().rotate(worldAxis).normalized();
+    nominalPolicy=settings.policy;this.bodyToHead=bodyToHead;this.maximumEntryOffsetM=maximumEntryOffsetM;
+    entryHead=work.inverse().compose(referenceHead).translation;seatHead=entryHead.add(axis.scale(nominalPolicy.advanceM));
     origin=previous.translation;previousTime=initial.simulationTime();
     evidence=new FasteningEvidence(settings.policy,fastenerId,Actuator,"simulation");
   }
@@ -101,6 +113,9 @@ class PhysicalScrewTightening {
     var turn=2*Math.atan2(sign*(delta.x*axis.x+delta.y*axis.y+delta.z*axis.z),sign*delta.w);
     angle+=hand*turn;
     var advance=relative.translation.sub(origin).dot(axis);
+    var axialSpeed=(advance-previousAdvance)/dt;
+    var starting=!started && start && phase!=Failed;
+    if (starting) {origin=relative.translation;advance=0;angle=0;}
     var clamp=0.0,worldAxis=work.rotation.rotate(axis);
     if (!frame.contactWrenchesAvailable()) throw "Physical tightening contact loads unavailable";
     for (i in 0...frame.contactCount()) {
@@ -112,12 +127,24 @@ class PhysicalScrewTightening {
       clamp-=wrench.forceX*worldAxis.x+wrench.forceY*worldAxis.y+wrench.forceZ*worldAxis.z;
     }
     var observation:FasteningObservation={sourceClock:clock,fastenerId:fastenerId,timeSeconds:time,present:true,driveStopped:zeroApplied,
-      angleRad:angle,advanceM:advance,angularSpeedRadps:hand*turn/dt,axialSpeedMps:(advance-previousAdvance)/dt,
+      angleRad:angle,advanceM:advance,angularSpeedRadps:hand*turn/dt,axialSpeedMps:axialSpeed,
       torqueNm:torqueNm,clampForceN:Math.max(0,clamp)};
     latest=observation;
+    var acquired:FasteningAcquisition={domain:"simulation",sequence:sequence,receivedClock:clock,receivedAt:receipt,
+      torqueSource:Actuator,observation:observation};
+    latestAcquisition=acquired;
+    if (starting) {
+      var binding:ScrewStartObservation={fastenerId:fastenerId,sourceClock:clock,timeSeconds:time,sequence:sequence,
+        axisMember:axis.toArray(),entryHeadMember:entryHead.toArray(),seatHeadMember:seatHead.toArray(),
+        startHeadMember:relative.compose(bodyToHead).translation.toArray()};
+      settings.policy=ScrewStartBinding.policy(nominalPolicy,maximumEntryOffsetM,binding,acquired);
+      startObservation=binding;
+      evidence=new FasteningEvidence(settings.policy,fastenerId,Actuator,"simulation");
+      started=true;
+    }
     previous=relative;previousAdvance=advance;previousTime=time;
     requestedSpeed=0;unpower=false;
-    if (start) started=true;
+
     if (started && phase != Complete && phase != Failed) {
       if (!start && phase != Stopping) refuse("Physical tightening interrupted before retained stop");
       else {
@@ -127,8 +154,7 @@ class PhysicalScrewTightening {
           refuse("Physical tightening angle exceeded its authored window");
         if (phase == Stopping && (snug == null || angle-cast(snug,Float)<program.settings.minimumAngle))
           refuse("Physical tightening stopped outside its authored minimum angle");
-        evidence.observe({domain:"simulation",sequence:sequence,receivedClock:clock,receivedAt:receipt,
-          torqueSource:Actuator,observation:observation});
+        evidence.observe(acquired);
       }
     }
     switch phase {
@@ -141,6 +167,15 @@ class PhysicalScrewTightening {
       phase:switch phase {case Rundown:ScrewdriverContract.RUN_DOWN;case Tightening:ScrewdriverContract.FINAL;
         case Stopping:ScrewdriverContract.FINAL;case Complete:ScrewdriverContract.COMPLETE;case Failed:ScrewdriverContract.FINAL;},
       result:phase==Complete ? ScrewdriverContract.OK : phase==Failed ? ScrewdriverContract.NO_START : ScrewdriverContract.NONE};
+  }
+  /** Separate acquisitions continue after stop acceptance, for withdrawal inspection.
+   * They must not be appended to the already terminal stop-acceptance trace.
+   */
+  public function acquisition():Null<FasteningAcquisition> {
+    var current=latestAcquisition;return current==null ? null : FasteningEvidence.copy(current);
+  }
+  public function startBinding():Null<ScrewStartObservation> {
+    var current=startObservation;return current==null ? null : ScrewStartBinding.copy(current);
   }
   public function snapshot():Array<FasteningAcquisition> return evidence.snapshot();
   static function transform(p:SimPose):Transform3
