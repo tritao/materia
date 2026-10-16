@@ -31,6 +31,14 @@ See [the integration plan](SCREWDRIVER_INTEGRATION.md) for ownership, measuremen
 mapping and validation gates; avoid extending this fixture into a second
 screwdriver execution stack.
 
+The fast `cabinet-planning` workspace test now uses the same authored CAD
+collision solids, without rendering BRep or running a physics engine. It
+checks actual through-hole clearance, refusal against surrounding material,
+and controller motion while supports remain fixed. Both controller socket
+frames pass the actual arm's joint-limited IK and independent FK checks with
+the fitted driver TCP. This takes about 2 s. It does not yet certify robot
+paths or the continuous placement/tool-change/fastening sequence.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

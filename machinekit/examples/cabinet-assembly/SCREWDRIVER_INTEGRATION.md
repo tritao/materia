@@ -43,6 +43,16 @@ swept translation checks. The two-tool exchange fixture uses the existing
 in 0.016 s. It does not yet prove cabinet IK, robot-link clearance or the
 combined placement/fastening sequence; those are the next integration work.
 
+The CAD planning bridge now uses `AssemblySimulationBridge.collisionPieces`
+directly, retaining authored bores and cavities with explicit SI conversion.
+The cabinet fixture checks gauge passage through the actual controller,
+support and backplate holes, refuses an offset gauge against material, and
+moves the controller without moving its prepared supports. The actual arm,
+joint limits and driver TCP also pass full-frame socket IK / independent FK
+for both screws; an unreachable or invalid target preserves accepted arm
+coordinates. These combined checks pass in 1.76 s. Robot-link path clearance
+and connection to the shared process owner remain open integration work.
+
 ## Main integration checkpoint (2026-10-16)
 
 Integration uses committed local main `4a4996565`, including the screwdriver
