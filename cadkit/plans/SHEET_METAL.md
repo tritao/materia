@@ -1259,33 +1259,27 @@ Each review item has its own commit and gate; SM14 waits for the complete review
 SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
 
 - SM13R R0–R12 is complete. The SM14 mission/transfer foundation remains a draft;
-  supporting correctness and performance changes are committed through `decd73fbf`.
+  supporting correctness and performance changes are committed through `b11abcc93`.
 - Current-controller P1 passes its full physical cycle: 61.86 simulated seconds, 90.03236°
   released angle, 0.21585 mm maximum follow error, no unintended contacts, 23.59% minimum
   joint margin and 2.02% predicted-time error. The press-clamp handoff also passes: 65.98 s,
   90.07881°, 0.21276 mm, no unintended contacts, 23.59% margin and 2.81% time error.
   Both verifiers exit 0. A separate P1 regression against the installed native body-pair
   optimisation also exits 0 with identical physical results. None establishes real-time playback.
-- Complete P2 and P3 programs have now been regenerated with the configured-step wire and
-  equivalent-turn selection. Both generators pass; neither new artifact has physical acceptance.
-  Evidence: `p2-ack-winding-generator-run.json`, `p3-ack-winding-generator-run.json`.
-- The preceding P2 physical replay completes regrip at 68.71 simulated seconds and reaches
-  its second bend entry at 75.99 s, then fails because the robot sees the previous press
-  step's ready image. The committed configured-step acknowledgement fixes that protocol race
-  in focused checks; the fresh replay passes that selection checkpoint, but later fails during
-  clamp settling at 104.53 s because measured ram travel retreats 0.0316 mm above contact.
-  The adapter now retains the flat contact pose while the punch is unloaded; its native
-  stroke regression passes. A fresh complete P2 replay is running.
-- The preceding P3 replay's left-finger overtravel is corrected by controlled registration
-  stopping and measured rest before requesting the stroke. Focused runtime checks pass;
-  the fresh replay passes that checkpoint, but fails at 108.02 s with 66.34 mm follow error
-  and large physical robot velocities after second-stroke contact. The next replay records
-  contact ownership, robot/link and piece identities plus per-bend release angles to identify
-  the physical interference. A moved-stock regression now proves that newly repartitioned free
-  patches were created at the original blank location, 2.83 m from the measured stock in the test.
-  The correction creates free patches beside the measured root and passes stroke/release/reset
-  regression checks. Fresh P2/P3 replays with that correction are running; neither is accepted.
-  Joint limits remain unchanged.
+- Current P3 completes its full physical cycle with verifier exit 0: 128.07 simulated
+  seconds, released bends +90.01304° and -90.05265°, 0.29876 mm maximum follow error,
+  zero unintended contacts, 22.10% minimum joint margin and 0.626% predicted-time error.
+  The moved-stock patch correction removes the prior second-stroke motion impulse in this
+  run. Evidence: `physical-p3-moved-patches.log`, `p3-moved-patches-run.json`.
+- Current P2 completes both bends and every mission step in 120.93 simulated seconds,
+  but fails acceptance on 554 unintended robot-contact samples. The first is arm/link6
+  against another robot link at 113.18 s, just after second release. The earlier pre-contact
+  correction passes that second-stroke checkpoint. A fresh replay logs the named opposite
+  link, both shape pieces, press phase/ram and joint positions at the first contact so its
+  release/withdrawal geometry can be reproduced. Final outfeed/angle acceptance is not
+  reached after the collision failure. Evidence: `p2-moved-patches-run.json`.
+- P1/controller and clamp regressions above predate the moved-stock patch correction;
+  rerun them on final code. Complete P2/P3 programs use current configured-step wiring.
 - An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
   The subsequent regeneration against stronger support checks was terminated by earlyoom.
   Regenerate with current wiring and transfer checks under controlled memory, then replay.
@@ -1299,8 +1293,9 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   `bc3658a91`; this branch was rebased onto `a61406111`. Preserve the shared main checkout's
   uncommitted work and reconcile only in the sheet-metal worktree.
 
-Immediate execution order: finish the corrected P2 replay and diagnose P3's second-stroke
-contact impulse; finish current P4 generation and replay it; finish carried-stock certification. Instrument
+Immediate execution order: diagnose and correct P2's release/withdrawal contact; finish
+current P4 generation and replay it; finish carried-stock certification and final P1/clamp
+regressions. Preserve the passing P3 physical result and rerun affected paths after new changes. Instrument
 preview preparation and physics alongside that diagnosis, finish background preparation/reuse
 and forming throughput, validate the real-time desktop contract, run the continuous batch, then
 reconcile main and gate. Commit coherent verified sub-steps throughout.
@@ -1488,7 +1483,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
 | SM12 | done: typed physical sheet bodies, exact developed mass/inertia, measured-depth motion, measured-angle recovery, free table rest and material A/B checks; maintained actual hydraulic/PLC acceptance passes at 54 sheet samples and 90.2265° released; five quick suites pass within full gate `sm12-hydraulic-sheet-final`; all RobotKit restructure stages run with recorded upstream failures and passing app/worker/native supplements; no casts or saved-format changes | b01f244b1; 116f5b9cc; final acceptance in this commit |
 | SM13 | in progress: SM11, SM12, MT3, MT8 and MT10 are on local main `f28178ac7`. Typed follow, cabinet wiring, mounted tooling, grip reach, portable sheet graphs, physical stock, suction handoff and public flat-stock handling have focused passing checks. Quick checkpoint gates pass; P1–P5 and compared router/CoreXY summaries are unchanged. Prior full gates are failed gates: the default project-source suite stopped at the timed home assertion and later checks were unverified. R0 follows up that regression before further SM13 handling. Native P1 pickup, automatic finger registration, one-bend follow and outfeed now pass: 64.89 s, 0.693 mm maximum follow error, 90.067-degree released angle, zero unintended contacts and 23.59 percent minimum joint margin. Before the latest main merge, quick gate and complete default project-source pass (`sm13-cell-complete`). After merging main `84cc38d7a`, exact cup-contact permissions and process-owned tooling withdrawal pass the complete default project-source suite: 63.49 s, 0.688 mm maximum follow error, 90.056-degree released angle, zero unintended contacts. Quick gate `sm13-main-cap-reconciled` passes all five suites; complete project-source exits 0. Full acceptance remains blocked by the six diagnosed workspace actions; restructuring results are recorded below. | existing foundation checkpoints; implementation verified |
 | SM13R | implemented and verified (broader gate failures recorded below): R0 removes private handling access, diagnostic output, the new environment selector and example tuning; restores the 2 rad/s² cap; and compiles the public test outside access overrides. R0 home-regression follow-up initially extended preview settling after SM12 changed hydraulic closure. Local-main `17908acce` now fixes the missing explicit ram-cap response; the merged model removes the extra dwell and retains the original 0.2 s schedule, with one assumed 50 µm cap allowance and critical response derived from maximum flow speed. Home/switch tolerances remain unchanged. Focused recovery and complete project-source execution pass (exit 0), including all checks after home. Full gate `sm13-r0-home-recovery` fails on six pre-existing workspace actions, explicitly blocked by their named causes below. Earlier full gates failed and do not establish completion. 2026-10-14: local main merged (`5ec8a39dd`); R9a (bounds-first prism distance, lazy grips, four MachineKit shards) done early; R1 done (gate `sm13r-r1`: P1–P5 1–12 ms shorter, P1 stock 0.11433 kg, cell 63.07 s, 0.677 mm follow, 90.028° released); R2 done (flanges, hems and corners store wall + segment identity, picked once; gate `sm13r-r2`, programs unchanged); R3 done (the ledger is the only id allocator; gate `sm13r-r3`); 2026-10-15: local main merged again (`06d9d915b`: per-case project-source runner, stored tending reach layout); follow-ups build sheet stock after the environment topology batch, publish project wrappers atomically (parallel loads read them truncated) and leave the artifact format version out of the reach fingerprint. R4 done (one physical `Sheet.evaluate`, named stroke refusals, follow from measured angles) and R5 done (one springback function, typed press carrier), gate `sm13r-r45m`: MachineKit 510 s in four shards; cell 62.62 s (main's via-point fly-by), 0.680 mm follow, 90.023° released, no collisions. R7 done (hosted press program in MachineKit, typed cabinet kinds and terminals, artifact v39), gate `sm13r-r7`; R8 done (part carriers, one flat mesher, suction resumes only at its sealed pose); R9 done (exact bounds certificates and per-pose bend sections: P4 132 → 21 s, P5 120 → 27 s, programs unchanged), gate `sm13r-r89`. R10 implemented and verified (2026-10-15): generic fluid rod/manifold, hydraulic package, one saved cylinder record; all 38 project-source cases pass with unchanged cell numbers. Broader gates retain the pre-existing failures recorded below. R11 implemented and verified (shared material validation, flat guides/setbacks, one grip API, removal of dead SAT/clamp metadata and small type files); quick gate and all 38 project-source cases pass, workspace retains its five existing failures. Rebased onto local main `fa9a50dd1607bcac66c5066214591f06189a5f90`. R12 implemented and verified (2026-10-15): welded frame, physical seats, supported services/gauges/robot, generic support and sampled travel checks. Cell 61.60 s, 0.609 mm follow, 90.024° released, no collisions; both regrips pass. All 89 MachineKit groups pass. Project-source 37/38 pass; printer path timing fails identically with R12 shelved. Broader workspace retains its five existing failures. R6 implemented and verified: all geometric machine members follow compiled assembly FK, including independent depth-stop positioning; 217 collision assertions, P1–P5 planning, measured follow checks and all seven affected project-source cases pass. Physical cell results exactly match R12. SM14 is next. | 73f06fc26, f718efd5c; home follow-up verified |
-| SM14 | in progress: current-controller P1 normal/clamp cycles pass; installed-native P1 regression also passes identically. P2/P3 complete first bend/regrip, then fail later in their second bend. P2 pre-contact ram settling has a committed native-tested fix and fresh replay; P3 contact impulse diagnosis is running with richer telemetry. Current P4 regeneration remains active. Native body-pair pruning passes native/ABI checks and shows about 10% lower diagnostic wall time. A short background-preview probe stays current and pauses in 45 ms; full rendered preview acceptance remains open alongside carried-stock certification, complete P2–P4 physical acceptance and the continuous batch. Feature foundation remains a draft. See SM14a–f. | `7623fe26b`, `7b95e1e68`, `71b5b798d` and earlier supporting commits |
+| SM14 | in progress: P3 full physical cycle passes at 128.07 s with both bends within tolerance and no unintended contacts. P2 completes its steps but fails on release/withdrawal contacts; named-pair replay is running. P1/clamp have prior passing regressions and need final-code reruns. Current P4 regeneration remains active. Deferred desktop Pause/Reset/Stop requests and typed-fixture migration pass the focused project-source gate. Route planning still occurs during playback; full rendered real-time acceptance, teardown responsiveness, carried-stock certification, continuous batch and integration remain open. Feature foundation remains a draft. See SM14a–f. | `b11abcc93`, `7c9f07b39`, `decd73fbf` and earlier supporting commits |
 | SM15 | blocked: requires SM14 multi-bend simulation to supply measured bends for calibration | |
 | SM16 | blocked: requires SM15 calibration and the preceding simulated bending cell (SM13–SM15) for safe-state fault and recovery scenarios | |
 | SM17 | blocked: requires SM13–SM16 bending-cell and tool-change foundation; external tending dependencies are on local main `e6fc61d58` | |
@@ -4309,3 +4304,33 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `runtime-moved-patches-build.json`, `p2-moved-patches-run.json`,
   `p3-moved-patches-run.json`. Current P4 generation remains active with continuing
   support certificates; it has not produced a new accepted artifact.
+
+- SM14 P3 physical acceptance (2026-10-16): current moved-patch runtime completes all
+  nine mission steps with verifier exit 0. Cycle 128.07 simulated seconds; released bends
+  +90.01304° and -90.05265°; maximum follow error 0.29876 mm; zero unintended contacts;
+  minimum joint-range margin 22.10%; predicted-time error 0.626%. Supported outfeed and
+  one-stock-root checks pass. Evidence: `physical-p3-moved-patches.log`,
+  `p3-moved-patches-run.json`. This is individual physical evidence, not real-time or batch
+  acceptance. Current P2 reaches outfeed in 120.93 s but fails on 554 unintended robot
+  contacts beginning at 113.18 s after second release; later final acceptance checks are
+  unverified. The previous pre-contact-only runtime similarly ends with 568 contact samples.
+  A fresh diagnostic names the other link/pieces and records actual joint positions and
+  press state at the first contact. Evidence: `p2-moved-patches-run.json`,
+  `p2-precontact-run.json`, `p2-contact-pairs-run.json`.
+- SM14 desktop transport handoff (2026-10-16): a phase-triggered P2 probe confirms
+  synchronous Pause blocks the UI-side call for 5.50 s during moveVia planning. `b11abcc93`
+  adds requestPause: the UI acknowledges immediately, displays Pausing, polls completion
+  without waiting, and performs Reset/Stop callbacks only after native ownership returns.
+  The worker completes its current tick and checks the stop request before another tick;
+  synchronous internal teardown remains available. Emergency stop retains availability.
+  Separate phase-triggered pause/reset/clear probes exit 0, verify one callback, a stopped
+  clock and subsequent UI-owner stepping/reset/world retirement. Requests take 1–2 us;
+  native planning completion still takes about 5.1–5.4 s. Pause/reset pump maxima are
+  0.137/7.50 ms, while final clear disposal takes 400 ms in one pump and remains to improve.
+  The focused project-source gate passes with edits frozen: typed screwdriver fixture
+  migration `7c9f07b39` passes 122/108/52 check groups on both backends; tending-interactive
+  passes real command/lifecycle checks, presents 1,138 preparation layout frames, records
+  a 16.63 ms slowest preparation frame and a 0.00787 ms pause request. This does not
+  establish full rendered-cycle FPS, p95, 1× physics or prepared-route reuse. Evidence:
+  `prepared-preview-phase-pause.log`, `prepared-preview-async-actions.json`,
+  `preview-async-project-source-tests.log` (exit 0), `preview-async-gate-run.json`.

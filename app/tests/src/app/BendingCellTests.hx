@@ -106,8 +106,19 @@ class BendingCellTests {
             for (wall in stock.sheet.wallBodies()) if (wall.handle.rawValue() == contact.otherObject) intended = true;
           if (!intended) {
             collisions++;
-            if (firstCollision.length == 0)
-              firstCollision = 'time ${active.simulationTime()}, link ${robot.model.links[contact.linkIndex].id}, other ${contact.otherObject}, depth ${contact.distance}';
+            if (firstCollision.length == 0) {
+              var other = contact.otherRobot == carrier.robotIndex ? robot : press.assemblyRobot();
+              var knownRobot = other.parts.length > 0 && other.parts[0].robotIndex == contact.otherRobot;
+              var otherName = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && knownRobot
+                && contact.otherLink >= 0 && contact.otherLink < other.model.links.length
+                ? other.model.links[contact.otherLink].id : "unmapped";
+              firstCollision = 'time ${active.simulationTime()}, step ${mission.stepIndex}, link ${robot.model.links[contact.linkIndex].id}'
+                + ', other $otherName (kind=${contact.otherKind}, robot=${contact.otherRobot}, link=${contact.otherLink}, object=${contact.otherObject})'
+                + ', pieces ${contact.toolPieceIndex}/${contact.otherPieceIndex}, payload ${contact.carriedObject}, depth ${contact.distance}'
+                + ', q=[' + [for (index in indices) measured.q.get(index)].join(",") + ']'
+                + (image == null ? "" : ', press=${image.phase}, ram=${image.ramPositionMm}');
+              Sys.println('Bending first unintended contact: $firstCollision'); Sys.stdout().flush();
+            }
           }
         }
       }
