@@ -3904,3 +3904,23 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   937 assertions, including material conservation and the error guarantee at the narrower
   maximum travel; stroke ownership/follow checks pass with 2.23e-16 m target disagreement.
   Full-cell forming performance and multi-bend acceptance still require fresh replays.
+
+- SM14 fresh replay and contact diagnosis (2026-10-16): the revised P2 support target
+  uses elbow -2.095100481639662 rad instead of the equivalent +4.188084825539924 rad.
+  Support checks pass and the current runtime compiles. The fresh full replay uses immutable
+  `runtime-support-unwound.hl` and `p2-support-unwound.scene`, with hashes in
+  `build/sm14-evidence/p2-support-unwound-run.json`; it has passed pickup and the first
+  transfer and is still forming the first bend. The older compact replay was deliberately
+  superseded after its first-bend checkpoint; no completion is claimed.
+- An isolated native diagnostic built directly from current MuJoCo backend sources (no coarse
+  collision-mask prototype) passes all 937 physical assertions and stroke ownership/follow
+  checks. The stroke-only fixture reports 396 velocity degrees of freedom and 156 active
+  contacts among the physical sheet bodies, including neighboring bend patches. This supports
+  investigating artificial internal interfaces of the continuous material, but does not justify
+  blanket sheet self-collision exclusions or establish full-cell throughput. Backend names and
+  public generational handles are different identifiers and must not be joined by stripping
+  generation bits. Logs: `patch-forming-details.log` and `stroke-profile-tests.log` under the
+  evidence directory. Production native libraries and physics settings were unchanged.
+- The older fourth MachineKit shard ended with exit 241 without a pass summary. It remains
+  unverified and must be rerun; its earlier P4 progress line is not successful acceptance.
+  A fresh P4 generator is running from the saved current planner (`plan-support-unwound.hl`).
