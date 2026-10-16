@@ -103,6 +103,14 @@ class AssemblyFasteningTests {
     try {
       check(simulation.rebuild(document.sensors,document.scene,document),'Native assembly capture rebuild: ${simulation.error}');
       var mission=simulation.missionPlayer();if (mission==null) throw "Native binding fixture lost its mission";
+      var owners=@:privateAccess mission.screwdrivers;
+      if (owners.length!=1) throw "Native binding fixture lost its tool owner";
+      var owner=owners[0],inertia=@:privateAccess owner.spindleInertia,feedMass=@:privateAccess owner.feedMass;
+      check(inertia>0 && feedMass>0,"Physical fixture needs actual positive tool inertia and feed mass");
+      sys.FileSystem.createDirectory("build");
+      sys.io.File.saveContent("build/tool-parameters.json",haxe.Json.stringify({version:1,
+        scope:"derived CAD tool parameters; not a measured supplier qualification or full coupled effective inertia",
+        spindleInertiaKgM2:inertia,feedMassKg:feedMass,physicalProfile:job.physicalTightening,program:job.program},null,"\t")+"\n");
       // Synthetic policy is only for registration/reset checks; no drive is run.
       var reference=recipe(job.screw,"arm/tool/driver/carrier.screwdriver"),run=new AssemblyRun(reference,"simulation");
       rejects(() -> mission.captureAssemblyFastening(new AssemblyRun(reference,"physical"),"install","secured",0));

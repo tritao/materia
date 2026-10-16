@@ -1,0 +1,66 @@
+# Bounded servo braking diagnostic
+
+Build `nativekit_sim_mujoco_servo_braking_probe` explicitly. It runs an isolated
+one-DOF rotor with no contacts, gravity, socket, thread or joint constraints.
+Its initial velocity is 0.6864514779427751 rad/s, taken from the refused cabinet
+stop. Damping is 0.2 N m/(rad/s), torque is bounded to +/-0.012 N m, and the
+target velocity is zero. Each case runs for two simulated seconds.
+
+```sh
+cmake --build simkit/build-assembly --target nativekit_sim_mujoco_servo_braking_probe --parallel 2
+simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_servo_braking_probe
+simkit/build-assembly/sim_mujoco/nativekit_sim_mujoco_servo_braking_probe 8.636477520317598e-7
+```
+
+The optional positive finite argument adds an inertia to the default matrix:
+Euler/implicitfast/discrete, inertias 1e-8/1e-7/1e-6/6e-5 kg m^2, timesteps
+0.1/0.025 ms, and two controller representations. Default output has 48 JSONL
+records; the additional cabinet inertia produces 60. Nonfinite state, engine
+warnings, unexpected constraints and torque-bound violations fail the probe.
+Failed energy/rest checks in the scalar oracle also fail it. Existing affine
+actuator failures are diagnostic records, not an automatic passing acceptance
+test; inspect `dissipative`, `rested`, `energyIncreases` and `reversals`.
+
+## Scalar reference
+
+The physical ODE is `I * dw/dt = -clip(D*w, -Fmax, Fmax)`. Its solution slows
+linearly while saturated, then decays exponentially. It cannot reverse or gain
+kinetic energy without external forces. The probe computes this continuous
+solution independently.
+
+The second representation supplies the exact scalar backward-Euler force:
+first compute `w_next = w / (1 + h*D/I)` and clamp `-D*w_next` to the same torque
+bound. A constant motor force over the step applies that impulse. This is an
+oracle for a known isolated scalar inertia; it does not implement a general
+robot actuator or a correction for coupled contact dynamics. No production
+backend, gain, inertia, joint limit or engine pin is changed.
+
+## Observed pinned-engine behavior
+
+The native cabinet fixture reports CAD spindle inertia
+8.636477520317598e-7 kg m^2 and feed mass 0.06925010602547277 kg. These are
+derived model properties, not supplier measurements or the complete coupled
+effective inertia. `app/tests/assembly-fastening` exports them to
+`build/tool-parameters.json` while checking native binding/reset lifecycle.
+
+At this spindle inertia and 0.1 ms, the existing affine saturated actuator
+alternates between +0.68645148 and -0.70300388 rad/s. It has 20,000 reversals,
+10,000 kinetic-energy increases and no rest after two seconds. The scalar
+backward-Euler representation reaches rest with no energy increase or meaningful
+reversal, and peak torque 0.00568312 N m, below the same 0.012 N m ceiling.
+At 0.025 ms, implicitfast and discrete reach rest but still cross zero once;
+Euler continues oscillating. The oracle remains dissipative without that reversal.
+
+Pinned `b8f6aa6d` skips velocity derivatives for force-clamped actuators in
+`actuatorDerivSkip`. In this saturated one-DOF case, implicitfast and discrete
+therefore reproduce the explicit Euler response. This isolates a numerical
+mechanism capable of preventing the cabinet spindle's bounded stop. It does
+not prove the cause of the cabinet's clamp overload.
+
+The reference engine and isolated factorized-NoSlip engine must be compared
+on identical input matrices. NoSlip is inactive in this contact-free fixture.
+The next engine correction needs a coupled bounded implicit actuator solve,
+with force/impulse reporting consistent with the applied step. Adding arbitrary
+rotor inertia, reducing the authored gain or removing torque clipping is not
+established by this diagnostic. The scalar oracle alone does not qualify an
+engine change or a cabinet joint.

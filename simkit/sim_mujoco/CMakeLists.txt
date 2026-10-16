@@ -161,7 +161,11 @@ if(NK_BUILD_EXAMPLES)
 endif()
 
 if(NK_BUILD_TESTS)
-    # Explicit performance experiment; not a production backend or acceptance test.
+    # Explicit diagnostics; not production backend options or acceptance tests.
+    add_executable(nativekit_sim_mujoco_servo_braking_probe bench/servo_braking.cpp)
+    target_compile_features(nativekit_sim_mujoco_servo_braking_probe PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_servo_braking_probe PRIVATE ${NK_MUJOCO_TARGET})
+
     add_executable(nativekit_sim_mujoco_noslip_probe bench/noslip_probe.cpp)
     target_compile_features(nativekit_sim_mujoco_noslip_probe PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_noslip_probe PRIVATE ${NK_MUJOCO_TARGET})
