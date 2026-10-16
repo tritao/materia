@@ -35,7 +35,9 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
     var body=cell.contact.bodies.get(cell.job.screw);
     if (!isContact && body!=null && cell.contact.driver.carried()==body)
       cell.planner.carry(cell.job.screw,cell.contact.partPose(cell.job.screw),cell.planner.coordinates());
-    active=isContact ? contact : air;active.move(pose,isContact);
+    active=isContact ? contact : air;
+    if (isContact) active.move(pose,true);
+    else cell.planner.withCollisionChecks(() -> {active.move(pose,false);return true;});
   }
   public function update(dt:Float):Void active.update(dt);
   public function completed():Bool return active.completed();

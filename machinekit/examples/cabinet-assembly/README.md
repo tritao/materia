@@ -7,8 +7,10 @@ This example starts an end-to-end assembly workflow for a three-axis CNC
 controller cabinet. It provides CAD geometry, a BOM, a connection map, a
 validated operation graph, and an Inspector walkthrough. A separate placement
 cell runs the first controller-module operation with a simulated robot and
-contact gripper. Electrical tests and the remaining assembly operations are
-still recipe steps.
+contact gripper. A continuous planning scene now transfers the actual tools,
+places the remaining five modules and fastens all twelve module screws through
+the shared process runner. Perception, harnesses, closure and electrical
+acceptance still need their execution adapters.
 
 Current simulated qualification: the strict eight-iteration NoSlip force profile
 passes the sixteen-case variation/refusal campaign (11 accepted, five refused).
@@ -84,8 +86,9 @@ The nominal gate passes in about 72 s including CAD preparation, at 67.33
 planning seconds. `cabinet-continuous-fault` exercises an absent second screw;
 the already accepted first screw must remain attached. Placement contact
 qualification remains the retained independent campaign; the continuous scene
-begins at its declared seated boundary. Runtime is still over one minute, so
-further planning-cost reduction remains open alongside the remaining stages.
+begins at its declared seated boundary. The latest two-screw regression passes
+in 43.92 s wall / 67.05 modeled seconds. Whole-backplate runtime reduction and
+the remaining stages stay open.
 
 Stage-six preparation is now available through `CabinetBackplateCell.scene()`.
 It uses the same product CAD and shared fastening discovery for all six modules
@@ -102,10 +105,10 @@ tools still need supplier and hardware qualification.
 The `cabinet-backplate-layout` workspace gate checks full-frame IK and independent
 CAD FK for every module grasp, screw seat and presenter, plus tool/kit refusals.
 `cabinet-backplate-scene` checks actual identities, loose module roots, tray seat
-datums and scene serialization. These are prepared execution inputs: module
-carrying paths, the smaller-tool dock transfer and the twelve-screw continuous
-sequence remain to be executed and collision-checked. Reach alone does not
-establish a collision-free path or a completed assembly.
+datums and scene serialization. These gates establish prepared inputs and endpoint reach. The development
+continuous run additionally executes the five carrying paths, smaller-tool dock
+transfer and all twelve fastenings, preserving both native and canonical screw
+attachments and completing the module recipe operations.
 
 `CabinetBackplateAssembly` now owns continuous module transfers and selects
 among the actual large gripper, small gripper and driver. Jaw opening/closure
@@ -119,8 +122,10 @@ The backplate guard test refuses incompatible tooling, capture before closure
 and fastening an unseated module set. Fastening validates the whole set before
 allocating its contact scene and revalidates at execution. The twelve-screw
 continuation still uses the shared screwdriver runner. The development
-`--backplate-run` test is not yet a qualified workspace gate: complete collision
-execution and runtime reduction remain open.
+`--backplate-run` now passes continuously: six seated modules, twelve accepted
+screw attachments and corresponding planning recipe operations, at 449.65
+modeled seconds. The first complete run took 906.06 s wall / peak 3.4 GiB.
+That runtime does not qualify it as the requested normal workspace gate.
 
 Free-space moves now fall back to the existing shared RRT-Connect planner
 when a direct joint chord is obstructed. Every returned edge is rechecked in
@@ -154,7 +159,7 @@ before any prefix plays, preserves the selected endpoints and joint limits,
 and discards pending edges on stop. This fixes a first-screw air-path refusal
 found after the full backplate tool exchange. Its shared motion/stop regression
 passes in 0.23 s; recipe nominal/fault/domain/rework checks pass in 0.28 s.
-These checks do not yet establish continuous twelve-screw completion.
+The complete continuous run above separately verifies all twelve screws.
 
 Dock and screw air motion now select collision-free IK endpoints through the
 same cached planner helper. Full-frame IK alone may select a blocked elbow even
@@ -164,6 +169,16 @@ pass CAD FK and live collision checks before route planning starts.
 prepared twelve-job scene against actual driver geometry and separate CAD FK;
 it passes in 35.25 s without moving the executed arm. Endpoints alone do not
 qualify the connecting paths or screw pickup/entry.
+
+The kinematic owner's pose graph remains authoritative immediately after an
+observation or attachment transfer. Its private collision cache now updates
+before a query consumes it, avoiding unused native pose writes during every arm
+sample. Screw air commands also share their compiled query world through IK,
+route search and edge qualification. The kinematic-cache regression passes in 0.019 s; the two-screw continuation
+passes in 43.92 s at the same 67.05 modeled seconds. Neither optimization
+removes collision checks or introduces physics claims. The optimized complete
+backplate runtime still needs measurement. The isolated nominal plus missing-
+second-screw check passes in 37.51 s, preserving the first attachment on refusal.
 
 ## Controller screw execution
 

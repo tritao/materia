@@ -10,6 +10,25 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+The first complete backplate continuation passes: five kit pickups plus the
+prepared controller, actual large/small-gripper/driver transfers, twelve shared
+fastenings, native/canonical retained-pose agreement and every module recipe
+operation. It takes 449.65 planning seconds / 906.06 s wall (peak 3.4 GiB).
+It remains a development gate because that runtime misses the workspace target.
+This establishes functional stage-six execution; perception, harnesses,
+enclosure closure and acceptance execution remain open.
+
+KinematicCell now flushes its private collision pose cache before queries,
+while canonical observed poses/attachments stay immediately available. Its
+observation/descendant/detach/sweep regression passes in 0.019 s. Cabinet screw
+air commands additionally retain one query scope through endpoint IK, route
+planning and qualification. Shared screwdriver runner/model ownership is
+unchanged; no MuJoCo changes or physical fastening gates were added. The
+optimized two-screw regression passes in 43.92 s / 67.05 modeled seconds;
+optimized full-backplate runtime remains unmeasured. The isolated nominal plus
+absent-second-screw regression also passes (37.51 s), with its first attachment
+preserved after refusal.
+
 A shared cabinet endpoint helper now serves both dock moves and screw air
 motion: deterministic full-frame IK candidates must clear actual CAD collisions
 before the shared path planner is called. This removes the inconsistent policy
@@ -62,8 +81,8 @@ existing 0.5 mm seating tolerance, without a force or slip qualification.
 Unseated jobs refuse before a native contact owner is allocated and are checked
 again when execution starts. This is a cabinet adapter; the shared screwdriver
 runner and its process model remain owned by the screwdriving worktree.
-The development full-backplate run is still open; prepared-scene and guard
-checks do not establish twelve-screw completion or acceptable runtime.
+The later complete-run checkpoint above supersedes this earlier twelve-screw
+execution gap; acceptable full-backplate runtime remains open.
 
 The source scene builder now accepts an explicit module subset and reuses the
 same shared fastening discovery/program/staging path for every module. The
