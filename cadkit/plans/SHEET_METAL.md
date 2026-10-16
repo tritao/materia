@@ -4076,3 +4076,23 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   `planner-handling-diagnostic-tests.log`. Searching more of the existing support surface,
   full carried-stock path checks and complete physical replay remain open. No clearance
   requirement or fixture geometry was relaxed.
+
+- SM14 transition-selection result (2026-10-16): the draft now runs a non-authoring full
+  support-access check during grip-transition selection, caching by the formed state and
+  complete held/next grip coordinates, faces and rotations. A failed table transfer can use
+  the existing checked clamp fallback or another successor. Complete P2 generation passes
+  with a different second grip (wall 2, x=18.31341463414634 mm, y=9 mm, face A, rotation pi/2).
+  Its nine-step artifact `p2-support-selection.scene` has SHA256
+  `2a04632ac00242cd592da48b25ec457e02f39a2898f6634737039e273928b983`.
+  This run retains the stricter air margin and precedes the support working-contact policy
+  below. Full physical replay is recorded separately in `p2-support-selection-physical-run.json`;
+  generation alone does not establish execution acceptance.
+- The new endpoint/continuous checker also exposed a policy mismatch: a cup holding thin
+  stock intentionally comes closer to its support top than the 5 mm air margin. During that
+  support's Cartesian handling stroke only, explicitly typed cups can use the existing
+  0.5 mm working-contact margin against that named top. Bars, columns, other fixtures and
+  ordinary transport retain 5 mm. Six isolated native cases pass: valid cup/top proximity,
+  close bar rejection, close column rejection, sub-contact-margin rejection, real interference
+  rejection and ordinary-air rejection. The canonical old grip also has a robot/support
+  access witness with this policy (`support-working-contact.log`); physical acceptance remains
+  required. The helper's focused evidence is `support-working-policy-tests.log`.

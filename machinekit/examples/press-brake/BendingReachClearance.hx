@@ -21,7 +21,8 @@ class BendingReachClearance {
 	final space:ManipulatorPlannerSpace;
 
 	public function new(arm:Manipulator, reference:Array<Float>, baseFromPress:Transform3,
-			press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>, ?fixtures:CollisionDescription) {
+			press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>, ?fixtures:CollisionDescription,
+			?supportContact:String) {
 		description = new CollisionDescription();
 		var options = new RobotCollisionOptions("bending-arm");
 		options.reference = arm.stateOf(reference).q;
@@ -38,6 +39,7 @@ class BendingReachClearance {
 			if (members.indexOf(description.objects[i].name) >= 0) i];
 		if (cupObjects.length == 0) throw "Bending reach lost the typed suction contact geometry";
 		BendingStockClearance.describe(description, stockObjects, cupObjects);
+		if (supportContact != null) BendingSupportClearance.describe(description, supportContact, cupObjects);
 		build = description.build(new NativeCollisionWorld());
 		space = new ManipulatorPlannerSpace(new CollisionPlannerSpace(description, build, robot.bodies, margins),
 			arm, reference);

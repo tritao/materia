@@ -3,6 +3,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetEvaluation;
+import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
 import robotkit.manipulation.IkOptions;
@@ -45,15 +46,21 @@ class BendingHandlingReach {
 
 	public static function solve(arm:Manipulator, reference:Array<Float>, target:Transform3, rootFromPress:Transform3,
 			fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3,
-			?evaluation:SheetEvaluation):Array<Float> {
+			?evaluation:SheetEvaluation, preferUnwound:Bool = false):Array<Float> {
 		var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
 		var actual = evaluation == null ? sheet.evaluate(sheet.flat()) : evaluation;
 		var stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
-		var clearance = new BendingReachClearance(arm, reference, rootFromPress, [], stock, fixtures);
+		return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound);
+	}
+
+	/** A fixture-held sheet stays fixed while the released tool approaches a different material face. */
+	public static function solveFixed(arm:Manipulator, reference:Array<Float>, target:Transform3, rootFromPress:Transform3,
+			press:Array<PressCollisionBody>, stock:Array<PressCollisionBody>, fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String):Array<Float> {
+		var clearance = new BendingReachClearance(arm, reference, rootFromPress, press, stock, fixtures, supportContact);
 		var starts = [reference.copy()], reasons:Array<String> = [];
-		for (pan in [-Math.PI, -Math.PI / 2, 0.0, Math.PI / 2])
-			for (elbow in [-Math.PI / 2, Math.PI / 2]) for (wrist in [-Math.PI / 2, Math.PI / 2])
-				starts.push([pan, -Math.PI / 2, elbow, -elbow, wrist, 0.0]);
+		var lifts = BendingRobotGeometry.lifts(arm);
+		var inverse = motionkit.robot.BranchIk.of(arm, new motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
+		for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, target, reference)) starts.push(seed);
 		var options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
 		var chosen:Null<Array<Float>> = null, distance = Math.POSITIVE_INFINITY;
 		var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;
@@ -63,18 +70,22 @@ class BendingHandlingReach {
 				if (result.positionError < minimumPosition) { minimumPosition = result.positionError; correspondingAngle = result.orientationError; }
 				if (!result.converged) continue;
 				converged++;
-				var reason = BendingRobotGripCheck.marginFailure(arm, result.q);
-				if (reason == null) reason = clearance.violation(result.q);
+				// Released-tool flips can request an unwound branch; ordinary carried moves keep their reference turns.
+				var q:Null<Array<Float>> = result.q;
+				if (preferUnwound || BendingRobotGripCheck.marginFailure(arm, result.q) != null)
+					q = BendingRobotGeometry.leastWound(arm, lifts, result.q);
+				if (q == null) { if (reasons.indexOf("No bounded joint lift has the required margin") < 0) reasons.push("No bounded joint lift has the required margin"); continue; }
+				var reason = clearance.violation(q);
 				if (reason != null) { if (reasons.indexOf(reason) < 0) reasons.push(reason); continue; }
 				var cost = 0.0;
-				for (index in 0...reference.length) cost += (result.q[index] - reference[index]) * (result.q[index] - reference[index]);
-				if (cost < distance) { chosen = result.q.copy(); distance = cost; }
+				for (index in 0...reference.length) cost += (q[index] - reference[index]) * (q[index] - reference[index]);
+				if (cost < distance) { chosen = q.copy(); distance = cost; }
 			}
 		} catch (failure:Dynamic) { clearance.dispose(); throw failure; }
 		clearance.dispose();
 		if (chosen == null) {
-			if (converged == 0) throw 'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad';
-			throw "No converged IK branch clears the target: " + reasons.join("; ");
+			if (converged == 0) throw new SheetDiagnosis("press.handling-reach", 'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad');
+			throw new SheetDiagnosis("press.handling-reach", "No converged IK branch clears the target: " + reasons.join("; "));
 		}
 		return chosen;
 	}

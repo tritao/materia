@@ -8,6 +8,7 @@ import collisionkit.native.NativeCollisionWorld;
 class BendingStockClearanceChecks {
 	public static function main():Void run();
 	public static function run():Void {
+		BendingSupportClearanceChecks.run();
 		var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
 		var contacts = BendingStockClearance.contacts(tool);
 		if (contacts.length != 4 || contacts.indexOf("bar") >= 0 || contacts.indexOf("cup1") < 0)
