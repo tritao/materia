@@ -106,6 +106,16 @@ class BendingStrokeTests {
     var released = stroke.releasedAngle;
     if (released == null || !stroke.released() || stroke.heldByPress()) throw "Measured decompression must release exactly one stroke";
     var releasedPose = stroke.releasedGripPose(), afterRelease = session.step();
+    var loadedState = source.flat(); var retainedLoad = loadedState.set(bend.id, loaded);
+    var unloadedState = source.flat(); var retainedRelease = unloadedState.set(bend.id, released);
+    var loadedPose = PressSheetPose.manufactured(source, loadedState, bend.id, tooling, station, orientation);
+    var unloadedPose = loadedPose.withStateAtRoot(source, unloadedState);
+    var predictedRelease = machinekit.pressbrake.PressBendFollowTarget.atPose(source, unloadedPose,
+      grip, Transform3.identity(), gripFromTcp);
+    near(predictedRelease.translation.sub(releasedPose.translation).norm(), 0, 0.00005,
+      "Opening preflight uses the native release's fixed root placement");
+    near(predictedRelease.rotation.angularDistance(releasedPose.rotation), 0, 0.0001,
+      "Opening preflight uses the native release's material orientation");
     var releasedTcp = stock.wallFrame(grip.wall).compose(transform(grip.localFrame(source))).compose(gripFromTcp);
     near(releasedPose.translation.sub(releasedTcp.translation).norm(), 0, 0.00005, "Released target follows the actual root and rebuilt stock state");
     near(stock.measuredAngle(bend.id), released, Math.PI / 1800, "Native stock carries its actual released angle");

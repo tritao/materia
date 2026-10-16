@@ -1273,11 +1273,16 @@ SM14 checkpoint (2026-10-16, updated after configured-step acknowledgement):
   run. Evidence: `physical-p3-moved-patches.log`, `p3-moved-patches-run.json`.
 - Current P2 completes both bends and every mission step in 120.93 simulated seconds,
   but fails acceptance on 554 unintended robot-contact samples. The first is arm/link6
-  against another robot link at 113.18 s, just after second release. The earlier pre-contact
-  correction passes that second-stroke checkpoint. A fresh replay logs the named opposite
-  link, both shape pieces, press phase/ram and joint positions at the first contact so its
-  release/withdrawal geometry can be reproduced. Final outfeed/angle acceptance is not
-  reached after the collision failure. Evidence: `p2-moved-patches-run.json`.
+  against press/rodLeft at 113.18 s, during Opening at 75.014 mm ram travel, just after
+  second release. The named-pair diagnostic repeats the 554-contact failure and records
+  the actual joint configuration. Separately, a focused opening preflight regression now
+  rejects the old P2 grip trapped by returning tooling while retaining the passing P3
+  release grip; the fixed-root release/follow regression also passes. These focused tests
+  do not prove the observed rod contact is resolved. Regenerate P2 with the new guard and
+  verify the complete opening/withdrawal path physically. Final outfeed/angle acceptance
+  is not reached after the collision failure. Evidence: `p2-moved-patches-run.json`,
+  `physical-p2-contact-pairs.log`, `opening-checks-after-tests.log`,
+  `opening-root-stroke-tests.log`.
 - P1/controller and clamp regressions above predate the moved-stock patch correction;
   rerun them on final code. Complete P2/P3 programs use current configured-step wiring.
 - An earlier complete P4 program generated in 12m07s, with four bends and three table regrips.
@@ -4334,3 +4339,10 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   establish full rendered-cycle FPS, p95, 1× physics or prepared-route reuse. Evidence:
   `prepared-preview-phase-pause.log`, `prepared-preview-async-actions.json`,
   `preview-async-project-source-tests.log` (exit 0), `preview-async-gate-run.json`.
+
+- SM14 opening-clearance checkpoint (2026-10-16): the named P2 replay identifies
+  arm/link6 against press/rodLeft during Opening at 113.18 s and 75.014 mm ram travel.
+  The new sampled opening preflight rejects the previously closing-safe trapped P2 grip
+  and retains the P3 release grip; the native fixed-root released-state/follow check
+  passes. Full P2 regeneration/replay and continuous opening/path certification remain
+  required. This is focused regression evidence, not a complete physical or real-time pass.

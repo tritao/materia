@@ -20,6 +20,12 @@ class PressSheetPose {
 	}
 	public function wall(id:Int):Location return placement.compose(evaluation.wall(id));
 
+	/** Unloading changes the material state while the existing root stays where the press held it. */
+	public function withStateAtRoot(sheet:Sheet, state:SheetState):PressSheetPose {
+		var released = sheet.evaluate(state), root = sheet.walls()[0].id;
+		return new PressSheetPose(released, wall(root).compose(released.wall(root).inverse()), depth);
+	}
+
 	final bendSections:Map<Int, Null<Array<cadkit.sheetmetal.WallOutline>>> = [];
 	/**
 		Exact sections of uncut bend `record` with its axis on canonical X (`canonical` maps the press frame there),
