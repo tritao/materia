@@ -132,9 +132,16 @@ and withdrawal, preserves the first rejection and exposes detached evidence.
 It commands no actuator and records no operation automatically. Its `complete`
 method still requires every sibling check and replays the whole operation
 before recording it. Rework invalidates all captures from the earlier run
-generation, including captures that have not yet completed. Production mission
-lifecycle wiring remains a separate integration step; the synthetic adapter
-tests do not establish executed cabinet assembly.
+generation, including captures that have not yet completed.
+
+`MissionPlayer.captureAssemblyFastening(run, operationId, checkId, stepIndex)`
+binds this capture before a single-pass physical-tightening step starts. It
+checks the recipe/mission screw identity and simulation domain, then samples
+immediately after the mounted tool owner's physics callback. Missing, changed
+or stale frames refuse capture without interrupting the owner's bounded stop.
+Session reset, world replacement or explicit release closes the observer and
+invalidates the capture. Scripted evidence tests and native registration/reset
+checks pass; those checks do not establish executed cabinet tightening.
 
 The shared `machinekit.screwdriving.Fastenings` discovery now resolves both
 controller mounting screws to their own named internal M3 support threads.

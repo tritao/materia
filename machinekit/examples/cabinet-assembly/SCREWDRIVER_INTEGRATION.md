@@ -1030,7 +1030,8 @@ A new diagnostic uses fresh artifacts, the same frozen `ecac9f08c` cabinet
 executable, NoSlip-one/1 ms/automatic settings and continuous drive/withdrawal
 capture. Its native prefix is
 `/media/joao/DEV/materia-builds/cabinet-assembly/noslip-candidate-v1/out`.
-Its result remains pending; neither attempt qualifies the current branch.
+That attempt is now terminal with the full-cell refusal recorded below; neither
+attempt qualifies the current branch.
 
 ### Original NoSlip-one full-cell refusal
 
@@ -1057,7 +1058,7 @@ withdrawal through the existing RobotKit gates; preserves rejecting frames;
 and provides detached evidence. It issues no tool commands. Explicit completion
 still replays the immutable recipe and requires every sibling acceptance check.
 Rework advances the run generation and invalidates existing captures, including
-pending ones. Production mission lifecycle wiring remains to be implemented.
+pending ones. The subsequent lifecycle integration is described below.
 
 Recipe v4 optionally qualifies `fasteningLeadInM`. When present, report v5 must
 include `fasteningStart` bound to the exact first acquisition; both live capture
@@ -1074,3 +1075,61 @@ compiles against this boundary (2,551 sources); that is compatibility evidence,
 not an executed assembly result. Fifteen checksum-verified source, binary,
 fixture and log files are preserved at
 `/media/joao/DEV/materia-builds/cabinet-assembly/evidence/recipe-fastening-capture-20261016`.
+
+### Production mission lifecycle integration
+
+Checkpoint `443973987` adds `MissionPlayer.captureAssemblyFastening` for an
+explicit ready recipe operation/check and pending mission step. It requires a
+simulation-domain run, a non-looping single-pass physical-tightening job, exact
+fastener identity and one mounted tool owner. Duplicate and late bindings are
+refused. `AssemblyFasteningObserver` runs after that owner's physics callback;
+it checks the current physics sequence/time and continuously feeds the passive
+recipe capture, independently of render frames and mission progression.
+Reader loss, stale frames or changed identity preserve a capture refusal while
+the existing owner remains responsible for bounded stopping. Session reset,
+world replacement and explicit release unregister and invalidate captures.
+Completed historical operation records remain detached from later resets.
+
+Scripted observer tests pass drive/withdrawal collection, explicit completion,
+missing/stale frames, changed identity, missing start geometry, reader faults
+and reset refusal. Native tests bind the actual cabinet mission, step two
+pickup ticks, and verify duplicate/foreign-domain/foreign-fastener refusal,
+reset, release and world replacement. Those two native ticks do not establish
+actual tightening acquisition or joint acceptance.
+
+Checkpoint `0a5b885ca` makes the full physical cabinet diagnostic bind a
+separate one-joint simulation-reference recipe through this production API.
+It compares the mission capture's complete streams to the independent test
+observer and records recipe completion only after drive and withdrawal pass.
+Report v3 persists that reference recipe/run and preserves an incomplete run
+on refusal. Cabinet supplier qualifications remain unset. A detached
+`FasteningPolicy.configuration()` export supplies the authored policy without
+duplicating limit definitions; policy export/travel binding tests pass.
+
+Core recipe tests pass, both diagnostic entries compile (2,552 physical sources),
+and the modeled operation passes at 31.75 simulated seconds with no claimed
+recipe completion. Twenty-eight checksum-verified source, binary, fixture,
+dependency-fingerprint and log files are preserved at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/mission-fastening-lifecycle-20261016`.
+The new `0a5b885ca` full physical run with candidate engine `b0b65405` is pending
+in `build/mission-capture-full.json.artifacts`; it is separate from the physics
+trial below. No runtime library is overwritten between runs.
+
+### Factorized full-cell physical outcome
+
+The restarted prototype trial using frozen `ecac9f08c` is terminal with exit 1.
+It records 28,047 consecutive accepted drive acquisitions, sequences
+17917–45963, then refuses sequence 45964 at 45.964 s for 307.715784 N clamp
+against the unchanged 200 N maximum. Continuity through the rejecting frame is
+verified. Withdrawal never starts. The primary refusal remains distinct from
+the owner's later spindle-stop failure: at 47.966 s, shutdown is unacknowledged,
+spindle speed is 0.686451 rad/s and actual screw clamp is 309.286010 N. The
+two-second stop bound is unchanged. Wall time is 940.623 s.
+
+This confirms useful experimental runtime but does not qualify the integrated
+dynamics, retained installation or production adoption of the engine. The
+original and prototype trajectories have materially different overload values;
+fixed-state comparisons alone cannot establish full-operation equivalence.
+Ten checksum-verified files preserve the complete refusal stream, scene,
+frozen executable, native engine, runner and scope at
+`/media/joao/DEV/materia-builds/cabinet-assembly/evidence/factorized-noslip-full-cell-20261016`.
