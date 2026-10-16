@@ -10,6 +10,8 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Last pre-proxy continuous development run: all 36 recipe operations and twenty native/canonical attachment checks passed at 895.32 modeled seconds, then the serialized unit-record assertion failed; 2798.09 s wall, exit 1. No repeat of this slow run.
+
 The continuous development entry reached all five actual module placements but
 its driver return selected a clear IK endpoint without finding a connecting
 route. Dock and screw air adapters now share route selection across distinct

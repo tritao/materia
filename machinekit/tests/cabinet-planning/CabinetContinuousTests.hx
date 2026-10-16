@@ -16,7 +16,13 @@ class CabinetContinuousTests {
       check(premature && owner.cell.timeSeconds==clock && samples.length==0 && assembly.recipe.run.completed().length==8,
         "Premature closure must refuse before calling process sources, moving or changing prepared recipe inputs");
       if (preflightOnly) {
-        check(haxe.Json.parse(execution.report()).recipe.finished==false,"Prepared inputs cannot report an accepted cabinet");
+        var record:Dynamic=haxe.Json.parse(execution.report());
+        var attachments:Array<Dynamic> = record.attachments,results:Array<Dynamic> = record.processResults;
+        check(record.unit==program.unit,'Unit identity must survive serialization: ${record.unit}');
+        check(record.fidelity=="planning",'Record must retain its planning fidelity: ${record.fidelity}');
+        check(attachments.length==57,'Prepared record must retain all 57 occurrences: ${attachments.length}');
+        check(results.length==0,'Prepared record must contain no process results: ${results.length}');
+        check(record.recipe.finished==false,"Prepared inputs cannot report an accepted cabinet");
         assembly.dispose();Sys.println("Continuous closure preflight and incomplete unit record passed.");return;
       }
       execution.run();
@@ -37,8 +43,12 @@ class CabinetContinuousTests {
       check(owner.cell.parent("work/backplate")=="work/enclosure" && owner.cell.parent("work/cover")=="work/enclosure" &&
         owner.cell.timeSeconds==owner.planner.timeSeconds,"The closed product must retain its original scene and planning clock");
       var record:Dynamic=haxe.Json.parse(execution.report());
-      check(record.unit=="reference-cabinet-001" && record.fidelity=="planning" && record.recipe.finished==true &&
-        record.attachments.length==57 && record.processResults.length==5,"Serializable unit record must retain recipe, numerical process results and all final product attachments");
+      var attachments:Array<Dynamic> = record.attachments,results:Array<Dynamic> = record.processResults;
+      check(record.unit==program.unit,'Unit identity must survive serialization: ${record.unit}');
+      check(record.fidelity=="planning",'Record must retain its planning fidelity: ${record.fidelity}');
+      check(record.recipe.finished==true,"Completed recipe must survive serialization");
+      check(attachments.length==57,'Final record must retain all 57 occurrences: ${attachments.length}');
+      check(results.length==5,'Final record must retain five process results: ${results.length}');
       Sys.println('Continuous cabinet: all 36 operations, 20 fastenings, 8 harnesses, 2 panels and electrical process recipes passed at ${owner.cell.timeSeconds} planning seconds.');
       assembly.dispose();
     } catch (error:Dynamic) {assembly.dispose();throw error;}
