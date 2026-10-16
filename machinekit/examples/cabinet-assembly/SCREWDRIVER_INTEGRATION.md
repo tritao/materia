@@ -10,6 +10,17 @@ comparison where implemented.
 
 ## Scope transition (2026-10-16)
 
+Initial local contact fixtures/screws now use the existing SimKit topology
+batch, avoiding repeated native-model compilation during setup. No engine work
+or runtime scene reset is involved. The prepared twelve-job missing-third-screw
+test passes: both controller attachments survive and missing/downstream screws
+remain unattached (98.36 s, peak 2.7 GiB). It remains a development test pending
+runtime reduction. Shared screwdriver runner/model ownership is unchanged.
+The continuous planning scene has executed all six placements and the three-tool
+transfers; twelve-screw completion and recipe receipts remain open. Two earlier
+continuations received SIGTERM from the system's earlyoom service under memory
+pressure; they are not fastening results. Subsequent heavy checks run serially.
+
 The cabinet motion adapter now uses the existing shared RRT-Connect search
 for a blocked free-space joint chord instead of imposing obstructed Cartesian
 midpoints. Returned source-coordinate edges are requalified before playback;

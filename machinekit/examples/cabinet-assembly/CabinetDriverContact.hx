@@ -118,6 +118,9 @@ class CabinetDriverContact {
         screws.push(job.screw);
       }
       if (absentScrew!=null && screws.indexOf(absentScrew)<0) throw "Missing-screw scenario must name an actual supplied occurrence";
+      // Build the prepared local contact topology once. Adding each fixture
+      // independently otherwise recompiles the same native model repeatedly.
+      h.simulation.stopForTopologyChange();h.space.session.beginTopologyUpdate();
       for (o in flat.occurrences) {
         var moving=screws.indexOf(o.id)>=0;
         if (moving && o.id==absentScrew) {
@@ -143,6 +146,7 @@ class CabinetDriverContact {
         bodies.set(o.id,body);centers.set(o.id,[for (v in center) v*scale]);poses.set(o.id,pose);
         if (!moving) members.set(o.id,new CabinetThreadMember(this,body,pose));
       }
+      h.space.session.endTopologyUpdate();
       h.simulation.addStepObserver(driver);
     } catch (error:Dynamic) {h.dispose();throw error;}
   }

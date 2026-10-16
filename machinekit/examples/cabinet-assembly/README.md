@@ -130,6 +130,15 @@ Dock contacts keep their explicit collision policy. CollisionKit queries their
 sparse stationary pairs directly, avoiding a search over every fixture pair;
 the continuous two-screw reference passes in 49.65 s with that optimization.
 
+The local contact owner batches its initial fixtures and supplied screws
+through SimKit's existing topology-update API. It builds the prepared native
+model once and keeps the same identities, poses and clock for execution.
+The development `BackplateFasteningFaultTests` starts from the twelve-job,
+seated-module reference and omits the third screw. It passes both preceding
+controller fasteners, refuses the missing screw and leaves every later screw
+unattached. Its 98 s runtime still needs reduction before it becomes a normal
+workspace gate. It does not replace the continuous placement/fastening test.
+
 ## Controller screw execution
 
 `CabinetAssembly fastening-scene OUTPUT.mtrg` exports a two-screw reference

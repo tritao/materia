@@ -129,6 +129,7 @@ class CabinetControllerSequence {
       if (!runner.completed() || !attached || runner.tighteningResult==null)
         throw 'Controller screw ${job.screw} failed: ${runner.failure()}';
       results.push(cast runner.tighteningResult);
+      Sys.println('Fastened ${job.screw} at ${planner.timeSeconds} planning seconds.');Sys.stdout().flush();
     }
     contact.resumeAfterProcess();contact.armOwnsAxialMotion=true;contact.step();planner.wait(CabinetDriverContact.DT);
   }

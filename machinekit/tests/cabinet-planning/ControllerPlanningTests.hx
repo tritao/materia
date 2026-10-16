@@ -15,6 +15,7 @@ class ControllerPlanningTests {
   static function main():Void {
     if (Sys.args().length==1 && Sys.args()[0]=="--exchange") {ToolExchangeTests.run();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--tools") {ToolSetPlanningTests.run();return;}
+    if (Sys.args().length==1 && Sys.args()[0]=="--backplate-fastener-fault") {BackplateFasteningFaultTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-guards") {BackplateGuardTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-run") {BackplateAssemblyTests.main();return;}
     if (Sys.args().length==1 && Sys.args()[0]=="--backplate-layout") {BackplateLayoutTests.main();return;}
