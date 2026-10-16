@@ -7,6 +7,12 @@ import nativekit.sim.SimPose;
 import robotkit.spatial.Vec3;
 import robotkit.execution.ProcessEventValue;
 
+/** A declared sealing face in the carrier link frame; connector +Y points out of the cup. */
+typedef SuctionContactFrame = {
+  var linkIndex:Int;
+  var linkFromContact:robotkit.spatial.Transform3;
+}
+
 /**
  * A suction tool on one link of a simulated robot, worked by its control channel as the valve of a
  * real ejector is: once the channel is on, it seals on a free payload touching the link and the
@@ -46,10 +52,11 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   /** The payload, body index in its contact objects, and that body's pose in the cup link's frame when it sealed. */
   var sealedPayload:Null<SimulatedSuctionPayload> = null;
   var sealedIndex:Int = -1;
+  final contactFrames:Null<Array<SuctionContactFrame>>;
   var sealedOffset:Null<SimPose> = null;
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>,
-      payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float, ?sensorId:String) {
+      payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null ||
         (!Math.isFinite(sealedKpa) || !(sealedKpa > 0)))
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
@@ -61,6 +68,10 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     this.payloads = payloads;
     this.sensorId = sensorId;
     this.sealedKpa = sealedKpa;
+    if (contactFrames != null && contactFrames.length == 0) throw "Suction needs at least one declared contact face";
+    if (contactFrames != null) for (face in contactFrames)
+      if (face == null || face.linkIndex < 0 || face.linkFromContact == null) throw "Suction contact face needs a carrier and frame";
+    this.contactFrames = contactFrames == null ? null : contactFrames.copy();
   }
 
   /** Root whose motion this tool currently owns, or null during another carrier's hold. */
@@ -116,10 +127,12 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     var away = touched.normal;
     var toObject = new Vec3(contactPose.x - link.position[0], contactPose.y - link.position[1], contactPose.z - link.position[2]);
     if (away.dot(toObject) < 0.0) away = new Vec3(-away.x, -away.y, -away.z);
-    var shift = Math.max(0.0, CLEARANCE - touched.distance);
+    // A fixture or another tool retains motion ownership during a newly observed handoff seal.
+    var free = simulation.objectCarrier(object).rawValue() == 0;
+    var shift = free ? Math.max(0.0, CLEARANCE - touched.distance) : 0.0;
     var seated = new SimPose(pose.x + away.x * shift, pose.y + away.y * shift, pose.z + away.z * shift,
       pose.qx, pose.qy, pose.qz, pose.qw);
-    carry(object, seated);
+    if (free) carry(object, seated);
     held = object;
     sealedPayload = touched.payload;
     sealedIndex = touched.payload.contactObjects().indexOf(touched.contactObject);
@@ -171,24 +184,46 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (object != null) simulation.releaseObject(object);
   }
 
-  /** The nearest sealable contact belonging to a free payload root. */
+  /** The nearest sealable contact; an existing carrier keeps ownership until its own release. */
   function candidate():Null<{payload:SimulatedSuctionPayload, contactObject:SimObject, normal:Vec3, distance:Float}> {
     var best:Null<{payload:SimulatedSuctionPayload, contactObject:SimObject, normal:Vec3, distance:Float}> = null;
     var bestDistance = REACH;
     for (contact in simulation.robotContacts(runtime)) {
-      if (contact.linkIndex != linkIndex || contact.otherKind != RobotContactOtherKind.Object ||
+      if ((contactFrames == null && contact.linkIndex != linkIndex) || contact.otherKind != RobotContactOtherKind.Object ||
           contact.distance > bestDistance) continue;
+      var sealingNormal = contact.normal;
+      if (contactFrames != null) {
+        var faceNormal = contactFaceNormal(contact);
+        if (faceNormal == null) continue;
+        sealingNormal = faceNormal;
+      }
       for (payload in payloads) {
         var root = payload.rootObject();
-        if (root.motion != MotionType.Dynamic || simulation.objectCarrier(root).rawValue() != 0) continue;
+        if (root.motion != MotionType.Dynamic) continue;
         for (object in payload.contactObjects()) {
           if (object.handle.rawValue() != contact.otherObject) continue;
-          best = {payload: payload, contactObject: object, normal: contact.normal, distance: contact.distance};
+          best = {payload: payload, contactObject: object, normal: sealingNormal, distance: contact.distance};
           bestDistance = contact.distance;
         }
       }
     }
     return best;
+  }
+
+  /** A nearby side or mounting contact cannot seal a declared cup face. */
+  function contactFaceNormal(contact:RobotContact):Null<Vec3> {
+    var frames = contactFrames;
+    if (frames == null) return null;
+    var link = simulation.linkPose(robotIndex, contact.linkIndex);
+    var worldFromLink = robotkit.spatial.Transform3.fromArrays(link.position, link.rotation);
+    for (face in frames) if (face.linkIndex == contact.linkIndex) {
+      var world = worldFromLink.compose(face.linkFromContact);
+      var axis = world.rotation.rotate(new Vec3(0, 1, 0));
+      if (Math.abs(contact.normal.dot(axis)) < Math.cos(SEAL_TILT)) continue;
+      if (Math.abs(contact.position.sub(world.translation).dot(axis)) > REACH) continue;
+      return axis;
+    }
+    return null;
   }
 
   /** The object's pose in the frame of the link that carries it. */

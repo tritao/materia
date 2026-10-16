@@ -54,6 +54,30 @@ class SimulatedTools implements SessionMember {
 		return welder;
 	}
 
+	/** Resolve the authored cup connectors into the same native link frames used by contacts. */
+	public function suctionContactFrames(robot:AssemblyRobot, tool:SceneArtifactRobotTool,
+		project:ProjectDocumentSession):Array<robotkit.runtime.SimulatedSuctionTool.SuctionContactFrame> {
+		var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+		if (definition == null || physical == null) throw "Suction contact faces need the physical assembly";
+		var flat = AssemblyDefinitionFlattener.flatten(definition);
+		var references = tool.suctionContacts == null ? [tool.contact] : tool.suctionContacts;
+		var result:Array<robotkit.runtime.SimulatedSuctionTool.SuctionContactFrame> = [];
+		for (reference in references) {
+			var connector:Null<AssemblyFrame> = null;
+			for (item in flat.occurrences) if (item.id == reference.occurrence)
+				for (component in flat.definitions) if (component.id == item.definition)
+					for (value in component.connectors) if (value.name == reference.connector) connector = value.frame;
+			if (connector == null) throw 'Suction contact "${reference.occurrence}/${reference.connector}" is missing';
+			var part = robot.part("project:" + reference.occurrence), scale = physical.metresPerUnit;
+			var pose = AssemblyFrames.compose(part.offset, {x:connector.x*scale, y:connector.y*scale, z:connector.z*scale,
+				qx:connector.qx, qy:connector.qy, qz:connector.qz, qw:connector.qw});
+			result.push({linkIndex:part.linkIndex, linkFromContact:new Transform3(new Vec3(pose.x,pose.y,pose.z),
+				new Quat(pose.qx,pose.qy,pose.qz,pose.qw))});
+		}
+		if (result.length == 0) throw "Suction tool has no declared contact faces";
+		return result;
+	}
+
 	/**
 	 * The welder a `torch` robot tool describes, on the link of the assembly robot that carries the torch. The wire
 	 * tip is the tool's contact connector and the wire runs along its +Z. Grounded CAD hulls follow either their

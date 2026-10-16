@@ -2195,14 +2195,24 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
             result.carried_object = 0;
         out.push_back(result);
     };
+    // A press or fixture may take ownership through the shared session. A
+    // previous robot binding is only a hint: it must not hide direct contacts
+    // or keep attributing fixture-owned payload loads to this robot link.
+    std::vector<const ObjectCarrierOwner *> live_carriers;
+    for (const auto &owner : object_carriers_) {
+        if (owner.robot_index != robot_index || owner.link_index >= binding->bodies_.size()) continue;
+        nksim_body carrier = 0;
+        if (nksim_session_get_object_carrier(session_, owner.object, &carrier) == NKSIM_OK &&
+            carrier == binding->bodies_[owner.link_index])
+            live_carriers.push_back(&owner);
+    }
     auto internal_to_tool = [&](nksim_body body, uint32_t link_index) {
         if (link_index < binding->bodies_.size() && body == binding->bodies_[link_index]) return true;
         for (const auto &owner : object_joints_)
             if (owner.tool_load && owner.robot_index == robot_index && owner.parent_link_index == link_index &&
                 owner.follower == body) return true;
-        for (const auto &owner : object_carriers_)
-            if (owner.robot_index == robot_index && owner.link_index == link_index && owner.body == body)
-                return true;
+        for (const auto *owner : live_carriers)
+            if (owner->link_index == link_index && owner->body == body) return true;
         return false;
     };
     for (uint64_t i = 0; result_code == RK_OK && i < count; ++i) {
@@ -2239,7 +2249,8 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
             if (!internal_to_tool(other_body, owner.parent_link_index))
                 append_contact(source, owner.follower, owner.parent_link_index, -1, owner.follower);
         }
-        for (const auto &owner : object_carriers_) {
+        for (const auto *current : live_carriers) {
+            const auto &owner = *current;
             if (owner.robot_index != robot_index ||
                 (source.body_a != owner.body && source.body_b != owner.body))
                 continue;

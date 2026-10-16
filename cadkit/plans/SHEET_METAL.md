@@ -3986,3 +3986,28 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   complete support checks also pass. The companion early tool-grip filter remains in the
   SM14 feature draft, and fresh P2 generation/full replay must still validate grip selection.
   Evidence: `support-contact-policy-tests.log`.
+
+- SM14 suction/handoff diagnosis (2026-10-16): the stricter P2 preflight generates the
+  same artifact (SHA256 `786a5fbeb1da5a72ee566e10c66afaebf30aedce03bcfe656cbd9682b37bc76c`).
+  A direct geometry probe gives the second grip 6.52988 mm nominal bar clearance and 6.50 mm
+  with a small bend-angle perturbation; pickup depth alone does not explain the measured
+  2.62191 mm post-regrip gap. Do not claim the stricter filter repairs that physical failure.
+- An isolated suction probe reproduces a false seal on a tool-body side, more than 10 mm
+  behind the intended contact face (`suction-side-tests.log`). Suction now accepts optional
+  declared cup frames: contact normals must match the face within the existing seal tilt, and
+  the contact must be within the existing reach of its plane. Seating uses that cup axis.
+  The application adapter resolves typed cup connector frames (wiring remains in the SM14
+  feature draft); primitive scripted tools retain their existing explicit no-frame mode.
+- The current P1 clamp regression fails at 46.67 simulated seconds because the new seal
+  is not confirmed. Native contact capture was still treating a formerly robot-carried root
+  as internal after the shared session transferred it to the press. Capture now checks live
+  carrier ownership before suppressing direct contacts or attributing payload loads. The
+  focused new-seal-on-press-owned-root regression fails against the old native library and
+  passes against the isolated corrected one; all 14 suction assertions and the freshly built
+  native RobotKit SimKit suite pass. Evidence: `suction-contact-old-tests.log`,
+  `suction-contact-live-tests.log`, `robot-live-carriers-tests.log`. Full clamp acceptance
+  still requires a new replay with the corrected native runtime.
+- Fresh P2 replay `physical-p2-suction-faces.log` is running from immutable hashed artifacts
+  recorded in `p2-suction-faces-run.json`, with the cup-face adapter and bend-interface physics.
+  It has completed the first bend and is checking the table transfer. It started before the
+  corrected native contact-ownership library was installed, so it does not validate that fix.
