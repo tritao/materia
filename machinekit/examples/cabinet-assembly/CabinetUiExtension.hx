@@ -1,4 +1,5 @@
-import AssemblyRecipe.AssemblyRun;
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 
 /** Stateless replay of the editor's action history, confined to the synthetic walkthrough domain. */
 class CabinetUiExtension {

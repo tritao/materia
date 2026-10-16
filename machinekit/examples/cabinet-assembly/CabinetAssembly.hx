@@ -1,9 +1,11 @@
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyEvidence;
+import machinekit.assembly.AssemblyRecipe.AssemblyOperation;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 import haxe.io.Bytes;
 import haxe.Json;
 import sys.io.File;
 import sys.FileSystem;
-import AssemblyRecipe.AssemblyRun;
-import AssemblyRecipe.AssemblyEvidence;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
 
@@ -114,6 +116,6 @@ class CabinetAssembly {
 		FileSystem.createDirectory(path);
 	}
 
-	public static function demonstrationEvidence(op:AssemblyRecipe.AssemblyOperation):Array<AssemblyEvidence>
+	public static function demonstrationEvidence(op:AssemblyOperation):Array<AssemblyEvidence>
 		return [for (check in op.checks) {checkId: check.id, passed: true, positionErrorMm: 0.0, angleErrorRad: 0.0}];
 }

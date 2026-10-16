@@ -1,3 +1,5 @@
+package machinekit.assembly;
+
 import haxe.Json;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
@@ -49,7 +51,7 @@ typedef AssemblyEvidence = {
 	@:optional var fasteningAcquisitions:Array<FasteningAcquisition>;
 }
 
-/** Example-local process graph. Evidence is an external observation, never inferred from a move. */
+/** Product operation graph. Evidence is an external observation, never inferred from a move. */
 class AssemblyRecipe {
 	public final data:AssemblyRecipeData;
 

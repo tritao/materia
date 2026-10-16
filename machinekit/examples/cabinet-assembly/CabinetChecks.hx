@@ -1,4 +1,5 @@
-import AssemblyRecipe.AssemblyRun;
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 import machinekit.component.ComponentDetail;
 import cadkit.modeling.AssemblyState;
 import materia.project.SceneArtifact;

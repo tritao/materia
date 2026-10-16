@@ -1,3 +1,5 @@
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 import app.ApplicationSimulation;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
@@ -6,7 +8,6 @@ import materia.project.SceneArtifact;
 import sys.FileSystem;
 import haxe.Json;
 import sys.io.File;
-import AssemblyRecipe.AssemblyRun;
 import app.MissionAlarmCode;
 import app.MissionAlarmClassifier;
 

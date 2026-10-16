@@ -1,6 +1,7 @@
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyCheck;
+import machinekit.assembly.AssemblyRecipe.AssemblyOperation;
 import CabinetParts.CabinetHarness;
-import AssemblyRecipe.AssemblyOperation;
-import AssemblyRecipe.AssemblyCheck;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;

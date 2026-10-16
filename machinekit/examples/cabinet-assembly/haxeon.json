@@ -2,7 +2,7 @@
 	"version": 1,
 	"package": {"name": "machinekit-cabinet-assembly-example"},
 	"entry": "CabinetAssembly",
-	"sources": ["AssemblyRecipe.hx", "CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "../machine-tending/PartTray.hx"],
+	"sources": ["CabinetParts.hx", "CabinetTappedSupport.hx", "CabinetProduct.hx", "CabinetAssembly.hx", "CabinetChecks.hx", "CabinetUiExtension.hx", "CabinetPlacementCell.hx", "CabinetScrewdrivingCell.hx", "../machine-tending/PartTray.hx"],
 	"sourceRoots": [".", "../machine-tending"],
 	"dependencies": {
 		"robotkit-core": {"path": "../../../robotkit/core"},

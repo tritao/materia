@@ -1,3 +1,5 @@
+import machinekit.assembly.AssemblyRecipe;
+import machinekit.assembly.AssemblyRecipe.AssemblyRun;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningMonitor;
@@ -114,7 +116,7 @@ class CabinetFasteningTests {
         parts:["fixture-screw"],tools:["fixture-driver"],recovery:"Stop and inspect",
         checks:[{id:"secured",kind:"fastener",subject:"fixture-screw",fasteningPolicy:configuration(),fasteningTorqueSource:Actuator}]
       }]});
-    var run=new AssemblyRecipe.AssemblyRun(recipe,"simulation");
+    var run=new AssemblyRun(recipe,"simulation");
     var rejected=false;
     try run.complete("drive","simulation",[{checkId:"secured",passed:true}]) catch (_:Dynamic) rejected=true;
     check(rejected && !run.finished(),"A passing boolean cannot complete a fastener check");
@@ -149,14 +151,14 @@ class CabinetFasteningTests {
       try run.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:changed}]) catch (_:Dynamic) rejected=true;
       check(rejected && !run.finished(),fault+": altered acquisition envelope completed its recipe operation");
     }
-    var physicalRun=new AssemblyRecipe.AssemblyRun(recipe,"physical");
+    var physicalRun=new AssemblyRun(recipe,"physical");
     rejected=false;
     try physicalRun.complete("drive","physical",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]) catch (_:Dynamic) rejected=true;
     check(rejected && !physicalRun.finished(),"Simulation acquisitions completed a physical operation");
     var other=AssemblyRecipe.decode(recipe.encode());
     other.data.parts=["different-screw"]; other.operation("drive").parts=["different-screw"];
     other.operation("drive").checks[0].subject="different-screw";
-    var otherRun=new AssemblyRecipe.AssemblyRun(other,"simulation");
+    var otherRun=new AssemblyRun(other,"simulation");
     rejected=false;
     try otherRun.complete("drive","simulation",[{checkId:"secured",passed:true,fasteningAcquisitions:samples}]) catch (_:Dynamic) rejected=true;
     check(rejected && !otherRun.finished(),"A fixture trace completed a different fastener");

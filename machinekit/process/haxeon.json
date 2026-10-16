@@ -4,7 +4,8 @@
   "sourceRoots": ["haxe"],
   "dependencies": {
     "machinekit": {"path": ".."},
-    "processkit": {"path": "../../processkit"}
+    "processkit": {"path": "../../processkit"},
+    "robotkit-core": {"path": "../../robotkit/core"}
   },
   "target": "host"
 }

@@ -573,3 +573,19 @@ the owner-provided withdrawal acquisition, actual clamped-member pose and native
 last-step pair-load/mean-force interval. These interval quantities are diagnostics
 and do not replace instantaneous clamp acceptance. No complete cabinet fastening
 or production joint qualification is established by either refusal.
+
+## Shared MachineKit operation graph
+
+The product operation graph, bound execution records and evidence validation now
+live in `machinekit-process` as `machinekit.assembly.AssemblyRecipe`, with its
+`AssemblyRun` and record types. The cabinet example and placement/fastening
+consumers import that implementation directly. The base CAD component package
+retains its existing dependencies; operational RobotKit evidence belongs in the
+process package alongside the screwdriver integration. There is one recipe
+implementation and no example-specific execution fork.
+
+This extraction preserves recipe v2 and report v3 behavior. The cabinet's
+57-part/36-operation graph, bound-recipe edits, evidence refusals, CAD mapping,
+BOM and scene checks pass through the shared implementation. Withdrawal-policy
+serialization and installed-fastener completion requirements are the next
+behavioral change; extraction alone does not credit installed assembly.
