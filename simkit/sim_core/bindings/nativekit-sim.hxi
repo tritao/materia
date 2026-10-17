@@ -612,7 +612,7 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 		flags: u32 @offset(32);
 		reserved: array<u64, 2> @offset(40);
 	}
-	struct nksim_joint_target @layout(88, 8) {
+	struct nksim_joint_target @layout(96, 8) {
 		struct_size: u32 @offset(0) @struct_size;
 		joint: nksim_joint @offset(4);
 		mode: u32 @offset(8);
@@ -628,6 +628,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 		end_position: f64 @offset(64);
 		end_velocity: f64 @offset(72);
 		reference_duration: f64 @offset(80);
+		/**
+		 * Fraction [0,1] of generalized gravity/Coriolis bias carried by the servo drive.
+		 */
+		gravity_compensation: f64 @offset(88);
 	}
 	struct nksim_object_desc @layout(312, 8) {
 		struct_size: u32 @offset(0) @struct_size;

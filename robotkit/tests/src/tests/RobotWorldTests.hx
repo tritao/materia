@@ -219,6 +219,8 @@ class RobotWorldTests {
   }
 
   public static function main():Void {
+    MotorHoldTests.run();
+    SimulationIntegrationLevelTests.run();
     testSimulationFidelity();
     assertions += SensorStreamTests.run();
     assertions += ForceTorqueMeasurementTests.run();
@@ -229,6 +231,14 @@ class RobotWorldTests {
       regenerateFixtures(root + "/robotkit/tests/fixtures");
       regenerateFixtures(root + "/robotkit/deployment/bench-nucleo-g474re");
       Sys.println("Current RobotKit fixtures regenerated");
+      return;
+    }
+    if (Sys.getEnv("ROBOTKIT_ONLY") == "stepper-quantization") {
+      StepperQuantizationTests.run();
+      return;
+    }
+    if (Sys.getEnv("ROBOTKIT_ONLY") == "runtime-endpoint") {
+      Sys.println('Runtime endpoint passed (${RuntimeEndpointTests.run()} assertions)');
       return;
     }
     if (Sys.getEnv("ROBOTKIT_ONLY") == "peripherals") {
@@ -254,6 +264,7 @@ class RobotWorldTests {
       return;
     }
     assertions += RuntimeEndpointTests.run();
+    assertions += StepperQuantizationTests.run();
     testPolynomialExecutionPlan();
     testAttachDetachAndIdentity();
     testSequenceAndTopology();
@@ -1046,6 +1057,7 @@ class RobotWorldTests {
     source.actuators[0].microsteps = 16;
     source.actuators[0].maxStepRate = 200000;
     source.actuators[0].servoDamping = 2.0;
+    source.actuators[0].transmissionStiffness = 67000.0;
     // A bare stepper writes only its steps, as models did before drive kinds; one with ratings writes its drive.
     var bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
     check(bare.actuators[0].drive != null && bare.actuators[0].fullStepsPerRevolution == 200.0 &&
@@ -1076,6 +1088,7 @@ class RobotWorldTests {
       "RobotModel codec preserves geometry references");
     equal(restored.joints[0].parentFramePosition[1], 0.25,
       "RobotModel codec preserves joint frame transforms");
+    equal(restored.actuators[0].transmissionStiffness, 67000.0, "RobotModel preserves reducer compliance");
     equal(restored.actuators.length, 2,
       "v5 RobotModel accepts two actuators on one joint");
     equal(restored.couplings.length, 1, "v5 RobotModel preserves joint couplings");

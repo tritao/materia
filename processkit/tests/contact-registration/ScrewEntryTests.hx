@@ -53,6 +53,25 @@ class ScrewEntryTests {
     check(rejected, "Missing or zero commissioned gains cannot silently enable force control");
 
 
+    // A contact observation locates the opening. Queued braking then coasts outside the existing 0.5 mm lead-in.
+    // The engage target must recover that observed location, rather than registering the coasting endpoint as a hole.
+    var inserted = new Transform3(new Vec3(0.0001, 0.00043, 0.04), Quat.identity());
+    var stopped = new Transform3(new Vec3(-0.00008, 0.000575, 0.04004), Quat.identity());
+    var registered = Transform3.identity();
+    var handoff = ForceGuidedScrewEntry.handoffTarget(inserted, stopped, registered);
+    check(Math.sqrt(stopped.translation.x * stopped.translation.x + stopped.translation.y * stopped.translation.y) > 0.0005 &&
+      Math.sqrt(handoff.translation.x * handoff.translation.x + handoff.translation.y * handoff.translation.y) < 0.0005,
+      "The handoff recovers the contact-qualified location when braking drift exceeds the unchanged lead-in");
+    check(Math.abs(handoff.translation.z - stopped.translation.z) < 1e-12 && handoff.rotation == stopped.rotation,
+      "Handoff preserves stopped axial travel and orientation instead of adding compression twice");
+    var root = new Transform3(new Vec3(0.4, -0.2, 0.1), Quat.fromAxisAngle(new Vec3(1, 1, 0).normalized(), 0.7));
+    var rotated = ForceGuidedScrewEntry.handoffTarget(root.compose(inserted), root.compose(stopped), root.compose(registered));
+    check(rotated.translation.sub(root.compose(handoff).translation).norm() < 1e-12,
+      "Contact registration and stopping are independent of the world orientation");
+    var noDrift = ForceGuidedScrewEntry.handoffTarget(inserted, inserted, registered);
+    check(noDrift.translation.sub(inserted.translation).norm() < 1e-12,
+      "A stop without lateral drift retains its original entry target");
+
     // Controller transitions under scripted measurements: u = x, v = y, advance along z.
     var limits = new ScrewEntryLimits(5.0, 2.0, 2, 0.002, 0.004, 0.0016, 0.0004, 0.002, 10.0, 0.00015, 0.0003, 0.5);
     function entry():ScrewEntryController

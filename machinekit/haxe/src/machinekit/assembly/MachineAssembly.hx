@@ -546,9 +546,10 @@ class MachineAssembly {
 	 * Rebuilding the assembly works them out again from the motor and driver settings.
 	 */
 	public function addMotor(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5,
-			?gearbox:String, ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive):Void
+			?gearbox:String, ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive,
+			?servoBandwidthHz:Float, ?servoDampingRatio:Float):Void
 		addMotorRecord({actuator: id, joint: joint, motor: motor, driver: driver, margin: margin, gearbox: gearbox,
-			processVelocity: processVelocity});
+			processVelocity: processVelocity, servoBandwidthHz: servoBandwidthHz, servoDampingRatio: servoDampingRatio});
 
 	function addMotorRecord(record:MotorRecord):Void {
 		for (joint in mechanical.joints) if (joint.id == record.joint && joint.passive == true)

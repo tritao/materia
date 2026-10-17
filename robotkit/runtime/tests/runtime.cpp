@@ -410,18 +410,18 @@ void drive_reference_timing_is_per_coupled_group(const rk_robot_runtime_blueprin
 void process_fault_is_confined_to_its_runtime(const rk_robot_runtime_blueprint &blueprint) {
     auto first_endpoint = std::make_shared<EchoEndpoint>(blueprint.joint_count);
     auto second_endpoint = std::make_shared<EchoEndpoint>(blueprint.joint_count);
-    robotkit::RobotRuntime first(blueprint, first_endpoint, std::chrono::milliseconds(10));
-    robotkit::RobotRuntime second(blueprint, second_endpoint, std::chrono::milliseconds(10));
-    first.fail_tick(RK_FAULT_PROCESS_CHANNEL_TYPE);
+    auto first = std::make_unique<robotkit::RobotRuntime>(blueprint, first_endpoint, std::chrono::milliseconds(10));
+    auto second = std::make_unique<robotkit::RobotRuntime>(blueprint, second_endpoint, std::chrono::milliseconds(10));
+    first->fail_tick(RK_FAULT_PROCESS_CHANNEL_TYPE);
     rk_robot_snapshot failed{};
     failed.struct_size = sizeof(failed);
-    assert(first.snapshot_full(failed) == RK_OK);
+    assert(first->snapshot_full(failed) == RK_OK);
     assert(failed.safety == RK_SAFETY_FAULT && failed.fault_code == RK_FAULT_PROCESS_CHANNEL_TYPE);
     uint64_t timestamp = 0;
-    assert(second.submit_segments(trajectory_command(1),
+    assert(second->submit_segments(trajectory_command(1),
         trajectory_batch({{0, 0.0}, {100'000'000, 0.5}, {200'000'000, 1.0}})) == RK_OK);
-    apply_cycle(second, timestamp);
-    const auto healthy = apply_cycle(second, timestamp);
+    apply_cycle(*second, timestamp);
+    const auto healthy = apply_cycle(*second, timestamp);
     assert(healthy.safety == RK_SAFETY_READY && healthy.position[0] > 0.0);
 }
 
@@ -2562,7 +2562,8 @@ int main() {
 
     // Zero is a valid source epoch, not a missing-timestamp sentinel.
     auto clock_endpoint = std::make_shared<FaultEndpoint>();
-    robotkit::RobotRuntime clock_runtime(blueprint, clock_endpoint);
+    auto clock_runtime_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, clock_endpoint);
+    auto &clock_runtime = *clock_runtime_storage;
     const auto before_receive = std::chrono::steady_clock::now().time_since_epoch();
     assert(clock_runtime.publish_sample(0) == RK_OK);
     rk_robot_state clock_state{};
@@ -2579,7 +2580,8 @@ int main() {
         std::chrono::duration_cast<std::chrono::nanoseconds>(after_receive).count()));
 
     auto endpoint = std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
-    robotkit::RobotRuntime runtime(blueprint, std::move(endpoint));
+    auto runtime_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, std::move(endpoint));
+    auto &runtime = *runtime_storage;
 
     rk_robot_command command{};
     command.struct_size = sizeof(command);
@@ -2604,10 +2606,12 @@ int main() {
     // of whether its endpoint is the loopback adapter or a hardware-like peer.
     auto simulated_endpoint = std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
     auto physical_endpoint = std::make_shared<EchoEndpoint>(blueprint.joint_count);
-    robotkit::RobotRuntime simulated_control(blueprint, simulated_endpoint,
+    auto simulated_control_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, simulated_endpoint,
                                              std::chrono::milliseconds(100));
-    robotkit::RobotRuntime physical_control(blueprint, physical_endpoint,
+    auto &simulated_control = *simulated_control_storage;
+    auto physical_control_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, physical_endpoint,
                                             std::chrono::milliseconds(100));
+    auto &physical_control = *physical_control_storage;
     rk_robot_command rate_limited{};
     rate_limited.struct_size = sizeof(rate_limited);
     rate_limited.sequence = 1;
@@ -2648,8 +2652,9 @@ int main() {
     mixed_blueprint.links[3].inertia_tensor[4] = 1.0;
     mixed_blueprint.links[3].inertia_tensor[8] = 1.0;
     auto mixed_endpoint = std::make_shared<robotkit::InMemoryRobot>(3);
-    robotkit::RobotRuntime mixed_control(mixed_blueprint, mixed_endpoint,
+    auto mixed_control_storage = std::make_unique<robotkit::RobotRuntime>(mixed_blueprint, mixed_endpoint,
                                          std::chrono::milliseconds(100));
+    auto &mixed_control = *mixed_control_storage;
     rk_robot_command mixed_targets{};
     mixed_targets.struct_size = sizeof(mixed_targets);
     mixed_targets.sequence = 1;
@@ -2688,7 +2693,8 @@ int main() {
     assert(physical_stopped_state.safety == RK_SAFETY_STOPPING);
 
     auto stale_sample_endpoint = std::make_shared<StaleSampleEndpoint>();
-    robotkit::RobotRuntime stale_sample(blueprint, stale_sample_endpoint);
+    auto stale_sample_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, stale_sample_endpoint);
+    auto &stale_sample = *stale_sample_storage;
     assert(stale_sample.publish_sample(100) == RK_OK);
     assert(stale_sample.publish_sample(200) == RK_ERROR_STALE_STATE);
     assert(stale_sample.snapshot(state) == RK_OK);
@@ -2696,14 +2702,16 @@ int main() {
     assert(stale_sample_endpoint->emergency_stop_received);
 
     auto out_of_limit_endpoint = std::make_shared<OutOfLimitEndpoint>();
-    robotkit::RobotRuntime out_of_limit(blueprint, out_of_limit_endpoint);
+    auto out_of_limit_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, out_of_limit_endpoint);
+    auto &out_of_limit = *out_of_limit_storage;
     assert(out_of_limit.publish_sample(100) == RK_ERROR_LIMIT);
     assert(out_of_limit.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);
     assert(out_of_limit_endpoint->emergency_stop_received);
 
     auto wrong_sensor_endpoint = std::make_shared<WrongSensorLayoutEndpoint>();
-    robotkit::RobotRuntime wrong_sensor_layout(blueprint, wrong_sensor_endpoint);
+    auto wrong_sensor_layout_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, wrong_sensor_endpoint);
+    auto &wrong_sensor_layout = *wrong_sensor_layout_storage;
     assert(wrong_sensor_layout.publish_sample(100) == RK_ERROR_BACKEND);
     assert(wrong_sensor_layout.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);
@@ -2751,8 +2759,9 @@ int main() {
     assert(state.safety == RK_SAFETY_FAULT);
 
     auto threaded_endpoint = std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
-    robotkit::RobotRuntime threaded(blueprint, std::move(threaded_endpoint),
+    auto threaded_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, std::move(threaded_endpoint),
                                std::chrono::milliseconds(1));
+    auto &threaded = *threaded_storage;
     assert(threaded.start() == RK_OK);
     assert(threaded.running());
     assert(threaded.stop() == RK_OK);
@@ -2760,7 +2769,8 @@ int main() {
 
     auto apply_failure_endpoint = std::make_shared<FaultEndpoint>();
     apply_failure_endpoint->fail_apply = true;
-    robotkit::RobotRuntime apply_failure(blueprint, apply_failure_endpoint);
+    auto apply_failure_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, apply_failure_endpoint);
+    auto &apply_failure = *apply_failure_storage;
     command.sequence = 1;
     command.kind = RK_COMMAND_JOINT_TARGETS;
     command.target_count = 1;
@@ -2776,14 +2786,16 @@ int main() {
 
     auto sample_failure_endpoint = std::make_shared<FaultEndpoint>();
     sample_failure_endpoint->fail_sample = true;
-    robotkit::RobotRuntime sample_failure(blueprint, sample_failure_endpoint);
+    auto sample_failure_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, sample_failure_endpoint);
+    auto &sample_failure = *sample_failure_storage;
     assert(sample_failure.publish_sample(100) == RK_ERROR_STALE_STATE);
     assert(sample_failure_endpoint->emergency_stop_count == 1);
     assert(sample_failure.snapshot(state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);
     {
         auto stop_endpoint = std::make_shared<HomingStopEndpoint>();
-        robotkit::RobotRuntime stopped(blueprint, stop_endpoint);
+        auto stopped_storage = std::make_unique<robotkit::RobotRuntime>(blueprint, stop_endpoint);
+        auto &stopped = *stopped_storage;
         assert(stopped.publish_sample(100'000'000) == RK_OK);
         rk_device_homing_control stop{};
         stop.struct_size = sizeof(stop); stop.action = 4;

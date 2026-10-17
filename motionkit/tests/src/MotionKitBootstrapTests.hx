@@ -65,6 +65,18 @@ class MotionKitBootstrapTests {
       Sys.println('Continuous jog tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
+    if (Sys.getEnv("MOTIONKIT_CHANGES_ONLY") == "1") {
+      sessionTests.testMotionChangesStayWithinLimits();
+      sessionTests.testContinuousJog();
+      sessionTests.testLateJogReplacementRejectsLateArrival();
+      Sys.println('Motion changes tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_HOLD_SWEEP_ONLY") == "1") {
+      sessionTests.testHoldDecelerationStaysWithinLimitsThroughoutMove();
+      Sys.println('Hold sweep tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_SESSION_END_ONLY") == "1") {
       sessionTests.testImmediateMotionReplacesNativeQueue();
       sessionTests.testSmoothReplacementRetriesLateSubmission();

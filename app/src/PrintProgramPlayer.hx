@@ -89,6 +89,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	/** Each layer's first G-code line, in order, and the layer count. */
 	var layerLines:Array<Int> = [];
 	var readyAt:Float;
+	/** Whether the virtual device has reported its state (where its motors stand) and its clock is established. */
+	final deviceReady:Void->Bool;
 	var synchronised = false;
 	/** Whether the printed material is contoured for the scene as it grows; a measurement that only reads the stock turns it off. */
 	public var showPrint:Bool = true;
@@ -212,6 +214,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		}
 		physicalSlots = [for (id in wanted) indexOf(id)];
 		physicalJoints = new PhysicalJoints(simulation, robotIndex, robot.model, physicalSlots);
+		deviceReady = () -> simulation.virtualDeviceReady(robotIndex);
 		var axisJoint = new Map<String, Int>();
 		for (index in 0...job.axes.length)
 			for (joint in 0...joints) if (machineModel.joints[joint].id == job.axes[index]) axisJoint.set(job.axes[index], joint);
@@ -287,10 +290,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	}
 
 	override function waiting():Bool {
-		if (session.simulationTime() < readyAt) return true;
+		if (session.simulationTime() < readyAt || !deviceReady()) return true;
 		if (!synchronised) {
-			// A virtual device counts its steps from zero, which is the machine's origin: once it has taken over the joints
-			// the machine stands there, wherever the assembly's initial pose was, and the program runs from that position.
+			// The virtual device powers on where the machine stands (the assembly's initial pose, in its motors' steps; its
+			// zero is the machine's origin), so it takes the joints over where they are and the program runs from there.
 			synchronised = true;
 			try compileFromRobot() catch (error:Dynamic) { fail('The print program: $error'); return true; }
 		}
@@ -317,7 +320,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		var snapshot = robot.robot.snapshot();
 		var reported = [for (index in axisJoints) snapshot.positions.get(index)];
 		var actual = reported.copy();
-		var values = physicalJoints.read([for (slot in physicalSlots) reported[slot]], session.simulationTime());
+		var values = physicalJoints.read([for (slot in physicalSlots) reported[slot]]);
 		for (slot in 0...physicalSlots.length) actual[physicalSlots[slot]] = values[slot];
 		var pose = solver.forward(actual);
 		var fed = actual[extruderIndex] * gearRadius;

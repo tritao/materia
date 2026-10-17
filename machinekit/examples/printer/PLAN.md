@@ -9,15 +9,20 @@ failed attempts and run chronology belong in commit messages; historical evidenc
 ## Execution and publication contract
 
 - Continue in the DATA1 `3d-printing` worktree. Preserve unrelated work and do not modify the dirty main checkout.
-- No push. Publish NativeKit `6168df3b8ab0b1937f87bdcc636b79744438cdad`, Haxeon
-  `e32024b6d8ae02e51ed5c6cf4d67bb8cbd2bb638`, TOPP-RA `558a3404cfd5839ad3539d07e4b5cbd361812848`,
-  then Materia. The TOPP-RA follow-up retains original forward controls atop cleaned `materia` `11a85f364`;
-  Release and Debug tests pass. The retired `materia-tr2-free-end` branch receives no new commits.
+- No push. Publish HashLink `2fc282253fed199cafee0b9707ed14dee74c7b86` and NativeKit
+  `08409c696f304069e646c295afc6847b59dc96cb` before Haxeon `384a0bf2ff4800baeb7325f64fc72a96858c87a8`,
+  then Materia. NativeKit and Haxeon's base `7e7a1a8e` are inherited main prerequisites; coordinate their owners.
+  Haxeon's own fidelity commits are `2953c2b5` and `384a0bf2`; the ref is `fidelity-byte-storage-rebased`.
+  HashLink's own commits are `a46147dd` and `2fc28225`, on `fidelity-external-bytes-rebased`.
+  TOPP-RA `558a3404cfd5839ad3539d07e4b5cbd361812848` is unchanged from main and already published on
+  `materia`; it retains original forward controls atop cleaned `11a85f364`, with Release/Debug verification.
+  The retired `materia-tr2-free-end` branch receives no new commits.
   Future fork changes build on `materia`, with upstreamable subjects/bodies, and remain for the user to push.
 - Scope is frozen: finish the checkpoint, commit all own work and stop/report. No PL1, new features or further
   changes to other examples' behaviour. Verify workspace without test cache, unsharded MachineKit, MotionKit
   native/Haxe, printing, every app project-source case, editor and full cube; report the branch's own commits.
-- The branch is linearly rebased onto local main `73b480f4c0bd8419f7f4bec2c901062e7ee9dc78`. Preserve main's
+- The verification base is local main `7b406da44f0f2b8c199d8f0f7e51f2ff30a605a2`. Coordinate any further
+  main advance with the main-repair candidate run; do not silently change this snapshot. Preserve main's
   async simulation Stop, reference-arm, screwdriving and sheet-metal behaviour. Old merge/prototype history is
   consolidated; the reach certificate is regenerated, not hand-merged. Do not merge main or move local main.
 - The previous PL0 smoke pass is historical evidence, not proof of the final checkpoint after current changes.
@@ -82,15 +87,15 @@ interfaces; no Klipper/Moonraker source is copied. Generic assumed mechanics rem
   or a demonstrated bound for these workloads, rather than silently shrinking the tolerance. RF14 already uses
   an absolute-impulse-response bound for arbitrary bounded forcing; assess that formulation here, accounting for
   position-varying stiffness. Recorded RF15 SmallTab: 835 um deviation / 919 um permitted, 118.1 mm^3 deposited.
-- **RF4 — implemented locally; dependency publication remains user-controlled.** NativeKit HTTP and WebSocket
+- **RF4 — implemented locally; publication remains user-controlled.** NativeKit HTTP and WebSocket
   message/text mode replace a second networking implementation; share the pump and retain cancellation/ownership.
-  NativeKit origin is `https://github.com/tritao/nativekit.git`. Pin `6168df3b` passes CI-pinned ClangFormat 18.1.8
-  and the 31 runnable Linux CTests, including transport/PTY contracts; privileged joystick input is skipped.
-  Haxeon `e32024b6` adds four printing commits on local main `1434bcea`: message transports, repository
-  formatting, the NativeKit repair pin and standalone module identities. Format, compiler/runtime, integration,
-  Wasm and fixed-point self-hosting gates pass at this exact pin. `printing-without-rf13` must fast-forward local
-  Haxeon main at publication, then be deleted. The shared base is local-only: `6464b8c9` was 87 commits ahead
-  of origin/main; `1434bcea` adds its formatter repair. Publish pins in the order above.
+  NativeKit origin is `https://github.com/tritao/nativekit.git`; the current inherited pin is `08409c69`.
+  CI ClangFormat 18.1.8 passes all 223 selected files; native transport/PTY and GPU checks pass, with privileged
+  joystick input skipped. Haxeon `384a0bf2` adds external-byte GC pressure and execution-thread allocation counters
+  on main's `7e7a1a8e` prerequisite. Format, 56 unit groups and Bytes/FFI stress pass; 553/554 contracts pass.
+  `bytes-stream-float` fails with `BytesInput.hx:8:22: E1020: Unknown type "Bytes"`, reproduced with main's
+  compiler, standard library and native runtime. This inherited failure belongs to main repair; no workaround here.
+  Publish exact refs in the contract above; preserve backup refs until landing.
 - **RF5 — complete locally.** One coupling projection and separate `PathSampler`, `TimedMotionTransforms`,
   `PlanCertification`; distance-drive columns follow IK for every solver. Preserve refinement, one-sided curvature,
   process discontinuities, entry/retreat E, clearance-proof invalidation and held process state in transitions.
@@ -126,33 +131,68 @@ interfaces; no Klipper/Moonraker source is copied. Generic assumed mechanics rem
   clearance trajectory (118 versus 78 plans);
   no gains, tolerance or example changed. RF15 replaces the unit-incorrect solver-cost allowance. RF3's dynamic-error
   derivation remains separately open.
-- **RF13 — moved to follow-up branch `rf13-motor-holds`.** Physical motor holds, absolute joint referencing,
-  pulse counters and takeover/brake changes are excluded from this landing. Quantized positions overwrote analytic
-  hold-reference endpoints while retaining unquantized velocities: preserve one consistent plan sample for position,
-  velocity and acceleration; round only emitted/reported steps. Carriage-to-arm inertial feedforward regression:
-  predicted/measured missing response 50.15900180/50.15900174 urad; corrected response effectively zero.
-  Converse reaction-load check: predicted/measured carriage displacement 139.693387817 um. These native checks
-  do not explain remaining app errors: track seam 1.631 mm, overhead path 2.319 mm; gantry rejects a start
-  1.374 um below its X limit. No gains, example limits or tolerances were tuned. Mill servo policy remains a user
-  decision: derive gains from reflected inertia at a declared bandwidth, author gains on the example, or retain
-  main's ServoDrive defaults. Generic fallback at 10 Hz predicts roughly 6.75/9.85/9.63 mm X/Y/Z lag; this is not
-  a reason to change the landing's existing servo policy. The unchanged 1 um no-creep assertion moves with RF13:
-  the generic law has timestep-dependent bed creep (fresh main -16.23 um at 2.5 ms; landing with soft impedance
-  -14.19 um at 2.5 ms; max-impedance diagnostic +9.89 um at 10 ms). Landing retains the sag diagnostic and RF3 constant-offset assertions. The settled
-  reference hides a constant physical bed offset: raw commanded-versus-physical Z is 175.84 um low at 10 ms,
-  and 196.48 um low after 100 s at 2.5 ms (210.67 um at 1 s). RF13 must resolve that offset and the generic law's
-  timestep sensitivity. Maximum ideal-transmission
-  impedance and the missing follower-load correction must land together on RF13. Acceptance includes the housing
-  fourth flange screw (soft impedance completes in 185.66 s versus main 185.64 s; maximum impedance times out)
-  and the split free-rundown/frictionless/frictional screw oracle. The original screw oracle passes with the landing's
-  soft impedance; both the impedance change and its corrected oracle/regression move to the follow-up.
+- **RF13 — implemented and verified on main `7b406da44`.** All 13 Physical/mixed selections pass, including
+  four cobots, force nominal/offset, housing normal/damaged on Physical/Test, and paired routers. Modeled motors hold their own shafts;
+  preserve absolute physical references, independent pulse counters and takeover/brake rules. Authored servo gains or
+  explicit bandwidth tuning supply a hold; drive defaults alone do not. Declared reducer stiffness acts in series,
+  with consistent damping and motor/output encoder compensation; no catalogue proxy. Mill policy: explicitly assume
+  30 Hz, zeta=1, K=J*(2*pi*f)^2, C=2*zeta*J*2*pi*f; full reflected inertia tunes the loop across compliant screws,
+  while shaft inertia bounds integration. This frequency is the nominal second-order parameter, not measured loaded
+  bandwidth; 4 kHz is the separate driver sampling rate. Steppers retain their torque-angle spring and static load lag.
+  Rapid clearance consumes the same effective `MotorHold` spring, including declared bandwidth and reducer stiffness;
+  defaults alone add no hold. Reflect shaft stiffness only through the remaining coupling path, and count a directly
+  actuated axis's rotor once. Independent direct/geared/screw regressions cover these coordinate and model boundaries.
+  All positional drives consume one unquantized analytic plan sample. Generic drives retain their ten-Hz error gains
+  and static law, adding reference velocity/acceleration feedforward. Independent constant-speed prediction: old lag
+  3.2331 mm, measured 3.2281 mm; corrected residual below 1e-12 m. Cross-reference reaction -m*L*a=-0.2 N measures
+  -0.2 N; generic error feedback never becomes another drive's reference. Maximum ideal impedance and follower-load
+  allocation stay together. MuJoCo's split actuator/constraint solve must resolve the light shaft's fast relaxation,
+  including its overdamped pole; cache that requirement on topology/gain changes, only for ideal transmissions.
+  Independent critical two-body response predicts 99.9500 mm, measures 99.9501 mm; ideal relation residual falls from
+  1.638 mm to 0.10 nm. Gains and tolerances are unchanged. The former .789 -> 1.131 mm track-weld increase was an
+  unresolved numerical mode at 5 ms, not real rack compliance: 8x finer integration gives .00766 mm; resolved production
+  integration plus coherent references gives .0000358 mm. Track positioning is .0907 mm. Overhead's old 2.338 mm error
+  contains 2.334 mm of arm lag; independent command-history integration predicts about 2.20 mm (sampled/local-Jacobian
+  approximation). Current path/endpoint errors are .0143/.0214 mm. Main's mounted-supply mass correction
+  (2.3328 -> .864 kg) changes the load-derived timing; the same 2.86749 m path ends positioning at 19.73 versus
+  19.81 s. The matched error shifts are +1.604/+4.671 um, not a new control change. Gantry weld error is .0198 mm; a start 1.374 um
+  below zero is inside its declared 19.635 um nearest-step half-cell. Canonicalize only the IK seed; preserve physical
+  observations, authored ranges and certified/runtime bounds. CNC homing uses the same half-step rule only for the
+  compiler initial coordinate: +.191 um at the router Z stop is within its declared .3125 um half-cell; target travel
+  stays strict. Both routers, bench and enclosed mills pass; paired router checks retain their real comparison baseline.
+  Native SimKit 9/9 and runtime 26/26 pass on identical native/control source; stop-admission
+  regression rejects beyond-cell seeds and out-of-range authored grids. Four cobots pass with bit-identical tracking;
+  their full scope peaks at 2.53 GiB with one compiler worker (future job allowance 3 GiB, plus the unchanged
+  ten-percent-RAM + 2 GiB reserve). No budget reduction was used for this verification.
+  Bench/brake checks select `materia.bench.project.json`, not main's different reference mill. Correct motor-hold
+  clearance adds one checked feed window (118 plans, 78.02 s versus 117 plans, 72 s); X/Y/Z peaks are
+  .04396/.03076/.09902 mm against .15 mm; K=3.6001/3.6896/6.9634 N m/rad,
+  C=.03820/.03915/.07388 N m s/rad. Independent reduced two-body prediction from CAD and the earlier 72 s command
+  polynomials gives .04214/.02577/.10894 mm (X/Y/Z), about 4/16/4% below that run's .04396/.03076/.11360 mm; it includes the declared
+  variable screw stiffness, damping, gravity compensation and effort limits, not fitted observations. The CAD
+  spring-frequency bound gives 44 steps per 10 ms in this reduced model; finer-step predictions expose the
+  discretization contribution, so these are approximate physical predictions, not an exact full-arm oracle.
+  Bed sag predicts 1.021 um, measures 1.02 um at 10/2.5 ms through 100 s; original
+  1 um and tighter .1 um creep bounds pass. Physical tab measures 837 um against 919 um; independent force/stiffness
+  and damped overshoot predict about 836 um. Ideal/Test omit physical motor integration; dynamic contact/stop floors
+  apply only to dynamic layers. Physical track-weld verification costs about 133 s wall versus about 13 s with the
+  unresolved integration; Kinematic/Ideal omit this physical substepping. Force entry peaks at 6.048 N versus the
+  matched main baseline's 7.493 N and hands the offset fastening to its 16.5 Nm qualified driver. Stopping displaced
+  the insertion datum: about .23 mm after the phase-log observation, or .34 mm from the earlier captured control
+  sample. The following compression command adds only about 1 um laterally; reusing the stopped position as a new
+  registration left the bit axis .572 mm off-centre versus the unchanged .5 mm qualification. Preserve the observed
+  insertion location through braking, retaining stopped axial depth/orientation for the checked engage move;
+  actual stopped observation and derived target remain separate. Observed engage TCP is about .420 mm off-centre
+  and the qualified tightening completes. Contact/plant units and the physical offset case pass. No example,
+  force/travel/time limit, gain or qualification bound changes. Evidence: `simkit/plans/rf13-verification.json`.
 - **RF14 — complete locally.** Fixed-stock CNC rapids reserve cutter envelope plus absolute compliance response,
-  backlash and one step; motor-hold displacement is deferred with RF13. Close portions become exact-stop feed moves; risky travel without
+  backlash, one step and RF13's modeled motor-hold displacement. Close portions become exact-stop feed moves; risky travel without
   a cutting feed refuses. Damped bounded-force gain is coth(pi*zeta/(2*sqrt(1-zeta^2))) below critical damping,
   otherwise 1; undamped compliance refuses a finite bound. This fixed-stock pass does not certify moving blanks.
-  Belt/screw routers: zero rapid contacts/holder collisions/stalls; 297.2/315.8 s machining, roughly 96 s extra each.
-  Belt displacement reservation [8218,11311,54] um; screw [54,54,54] um. Accuracy allowances were not borrowed
-  from a leftover-stock percentage. Bench mill: 69.0 s, 3866.3 mm^3 removed / 3.5 leftover / 0.3 gouge.
+  Belt/screw routers: zero rapid contacts/holder collisions/stalls; 306.2/324.8 s machining with RF13.
+  Belt displacement reservation [8445,11356,54] um; screw [54,54,54] um. Accuracy allowances were not borrowed
+  from a leftover-stock percentage. Bench with RF13: 78.02 s, 3872.4 mm^3 removed / 3.3 leftover / 6.4 gouge,
+  with zero rapid/holder stock contacts and unchanged acceptance bounds.
 - **RF15 — complete locally.** Observation precision is relative position representation roundoff, not MuJoCo's
   dimensionless solver cost tolerance. MuJoCo reports eight mjtNum epsilons (1.776e-15 for double), scaled at the
   runtime boundary by max(1,abs(limit)); rigid core reports zero. This does not bound physical soft-stop compression
@@ -236,14 +276,16 @@ and PL: Ruckig for free/reactive motion; path stops stay on TOPP-RA/TR3; jerk on
   registration fits leave retained zero Z/roll/pitch bounds (cutoff Z: main/landing 54.12/53.84 um; mission
   -29.71/-27.56 um; later energy probe 35.36733/35.36721 um); the pack mass/CAD-inertia check fails identically.
   These are inherited app-gate failures, not a green app gate or a reason to change examples/tolerances here.
-  SF2 synthetic merged-contour startup audit: five alternating profiled 4x/8x pairs, unchanged compiler,
-  spans 185/377 and grid nodes 973/1981; first-plan readiness median 19.22/36.59 ms. Median stage wall ms:
-  geometry/IK 2.60/5.79, native geometry .19/.40, grid 1.06/2.48, once-per-section merge proof 1.82/4.23,
-  interval-table preparation 1.78/3.92, backward including those tables 4.25/9.85, forward .55/1.68,
-  polynomial lowering 1.33/3.05 and continuous validation 1.49/2.87. Haxe/native transfer 2.62/4.47
-  includes native geometry/grid; nested timers must not be added twice. This is approximately linear work
-  over a merged immutable section, not runaway window overhead; no timing or tolerance change warranted.
-  Whole/replay clocks remain exactly 7233959764/14456821148 ns. These are synthetic contours, not real cubes.
+  Synthetic merged-contour startup audit: five alternating profiled 1x/4x/8x samples, unchanged compiler,
+  spans 41/185/377 and grid nodes 217/973/1981; first-plan readiness median 7.62/18.12/34.01 ms.
+  Median stage wall ms: geometry/IK .459/2.278/4.924, native geometry .068/.227/.481,
+  grid .328/1.440/2.896, once-per-section merge proof .493/2.148/4.337,
+  interval tables .420/1.936/2.872, backward including tables 1.174/5.201/6.910,
+  forward .051/.407/.997, lowering .501/.936/2.027, continuous validation .638/1.041/2.117.
+  Haxe/native transfer includes native geometry/grid; nested timers must not be added twice.
+  Growth is approximately linear over the immutable section; no planner/tolerance changes warranted.
+  The 4x/8x clocks remain exactly 7233959764/14456821148 ns, matching the previous whole/replay audit.
+  These are synthetic contours, not real cubes.
   Raw stages/provenance: `simkit/plans/fidelity-first-plan-profile.json`. Stop optimizing this fixture;
   reopen for a real program exceeding 100 ms first-plan latency, or real-time preview replanning on every edit.
 - **TR4 — removed.** Optional parallel window preparation showed no repeatable gain: matched gear elapsed

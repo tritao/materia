@@ -324,8 +324,23 @@ class CncProgramPlayer extends ToolpathPlayer {
 		if (job.workOffsets != null) for (entry in job.workOffsets)
 			controller.setWorkOffset(entry.number,entry.offset[0],entry.offset[1],entry.offset[2]);
 		// A program runs from wherever the machine is, so each pass compiles it from there.
+		var startLoads = [for (id in job.axes) robotkit.model.DriveLoads.basicForAxis(machineModel, id)];
 		compileFrom = position -> {
-			var compiled = CncCompiler.compileDetailed(job.source, controller, position, machine.travel);
+			// Homing reports the physical position, which can straddle an authored
+			// stop within the nearest-step cell. Canonicalize only the compiler's
+			// initial point; retain measured feedback and strict target/travel checks.
+			var coordinates = [position.x, position.y, position.z];
+			var travel = machine.travel;
+			if (travel != null) {
+				var lows = [travel.lower.x, travel.lower.y, travel.lower.z];
+				var highs = [travel.upper.x, travel.upper.y, travel.upper.z];
+				for (index in 0...3) {
+					var load = startLoads[index];
+					if (load != null) coordinates[index] = load.planningStartAtStop(coordinates[index], lows[index], highs[index]);
+				}
+			}
+			var initial = new Point3(coordinates[0], coordinates[1], coordinates[2]);
+			var compiled = CncCompiler.compileDetailed(job.source, controller, initial, machine.travel);
 			var sourceLines = job.source.split("\n");
 			var errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) {
 				var message = diagnostic.toString();
@@ -448,6 +463,12 @@ class CncProgramPlayer extends ToolpathPlayer {
 		};
 		homing = newHoming();
 		homingComplete = homing == null;
+		// A pulse counter can stop one emitted step short of the continuous plan endpoint.
+		// Keep the machining completion band at least as wide as the drive's resolution.
+		var completionTolerance = [for (index in planning.indices) {
+			var load = robotkit.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
+			load == null ? 1e-5 : Math.max(1e-5, load.stepResolution() * (1.0 + 1e-9));
+		}];
 		newMotion = () -> {
 			var state = robot.runtime.snapshot();
 			var currentBinding = new ToolpathMotionBinding(machine, binding.blueprint, state.modelRevision, state.calibrationRevision);
@@ -469,7 +490,7 @@ class CncProgramPlayer extends ToolpathPlayer {
 					return EventValue.Digital(true);
 				},
 				() -> robot.runtime.pollEvents(), planning.indices,
-					[for (_ in planning.indices) 1e-5]);
+					completionTolerance);
 			made.slip = slip;
 			return made;
 		};

@@ -37,6 +37,11 @@ struct VirtualDeviceConfig6 {
     std::vector<double> steps_per_unit;
     std::vector<DeviceActuator6> actuators;
     std::vector<VirtualInputSwitch6> inputs;
+    /**
+     * Each actuator's step count at power-on, where the machine stands. Empty: where the robot is built, every joint at its
+     * coordinate zero (the actuator's coordinate there is `-measured_ratio x measured_offset`).
+     */
+    std::vector<std::int64_t> power_on_steps;
     double target_error = 1e-5;
     std::uint64_t clock_bound_ns = 500'000;
     std::uint64_t link_loss_timeout_ns = 500'000'000;

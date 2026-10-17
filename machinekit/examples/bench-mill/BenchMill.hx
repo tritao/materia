@@ -357,7 +357,9 @@ class BenchMill extends MachineAssembly {
 		attach(driver, new MotorDriver("GENERIC-400V-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)),
 			AssemblyFrames.translation(-190 + index * 65, base.depth / 2 - 30, 0), "base");
 		connectPorts(driver + "-power", "powerSupply", 'power$index', driver, "power");
-		addMotor(motorId, id + "-turn", motorId, driver);
+		// Assumed closed-loop position bandwidth, not the amplifier's 4 kHz sampling rate.
+		// Critical damping and gains derived from the actual rotor + reflected rigid load.
+		addMotor(motorId, id + "-turn", motorId, driver, 0.5, null, null, 30.0, 1.0);
 		if (brake != null) bindMotorBrake(motorId, motorId + "Brake-shell-0",
 			"zBrake.release", "zBrake.released", 250, 30);
 		var encoderId = motorId + "Encoder";

@@ -540,7 +540,7 @@ void wheel_velocity_target_does_not_stall() {
     nkscene_scene_destroy(scene);
 }
 
-void position_target_holds_under_gravity() {
+void position_target_holds_under_gravity(double compensation = -1.0) {
     // F2: torque is scaled by the joint's own mass-matrix diagonal plus
     // gravity/Coriolis bias, so a fixed kp/kv no longer sags under a heavier
     // link's weight.
@@ -579,14 +579,38 @@ void position_target_holds_under_gravity() {
     target.mode = NKSIM_JOINT_TARGET_POSITION;
     target.target = 0.0; // Hold horizontal against gravity.
     target.max_force = 200.0;
+    if (compensation >= 0.0) {
+        target.mode = NKSIM_JOINT_TARGET_SERVO;
+        target.stiffness = 1000.0;
+        target.damping = 50.0;
+        target.gravity_compensation = compensation;
+    }
     assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
     step_world(world, 300); // 3 s to settle.
 
     nksim_joint_state joint_state{};
     joint_state.struct_size = sizeof(joint_state);
     assert(nksim_joint_get_state(world, joint, &joint_state) == NKSIM_OK);
-    assert(std::abs(joint_state.position) < 1e-3);
+    if (compensation < 0.0) assert(std::abs(joint_state.position) < 1e-3);
+    else {
+        // Static equilibrium: the spring carries the fraction of gravity not supplied by the drive.
+        // Zero is an open-loop hold, a partial fraction preserves reducer sag, one closes on the output.
+        const double residual = target.stiffness * joint_state.position
+            - (1.0 - compensation) * 4.905 * std::cos(joint_state.position);
+        assert(std::abs(residual) < 1e-3);
+    }
     assert(std::abs(joint_state.velocity) < 1e-2);
+    if (compensation == 0.0) for (double next : {1.0, 0.0}) {
+        // Changing load compensation without changing mode/limits refreshes its cached allocation.
+        target.gravity_compensation = next;
+        assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+        step_world(world, 300);
+        assert(nksim_joint_get_state(world, joint, &joint_state) == NKSIM_OK);
+        const double residual = target.stiffness * joint_state.position
+            - (1.0 - next) * 4.905 * std::cos(joint_state.position);
+        assert(std::abs(residual) < 1e-3);
+        assert(std::abs(joint_state.velocity) < 1e-2);
+    }
 
     nksim_joint_destroy(world, joint);
     nksim_body_destroy(world, arm);
@@ -1766,8 +1790,9 @@ void coupled_prismatic_joints_use_equality_and_convex_collision() {
 }
 
 // Zero coupling stiffness denotes an ideal relation in RobotKit. It must stay
-// rigid when a pneumatic cylinder applies hundreds of newtons to one jaw.
-void rigid_coupling_holds_under_high_effort(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT, double stiffness = 0.0) {
+// rigid under pneumatic effort or a modeled motor spring, including a coarse stable motor step.
+void rigid_coupling_holds_under_high_effort(bool modeled, uint32_t substeps,
+    uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT, double stiffness = 0.0) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -1775,7 +1800,7 @@ void rigid_coupling_holds_under_high_effort(uint32_t fidelity = NKSIM_FIDELITY_B
     desc.scene = scene;
     desc.fidelity = fidelity;
     desc.fixed_timestep = 0.01;
-    desc.physics_substeps = 20;
+    desc.physics_substeps = substeps;
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
     const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
@@ -1805,8 +1830,11 @@ void rigid_coupling_holds_under_high_effort(uint32_t fidelity = NKSIM_FIDELITY_B
     nksim_joint_target force{};
     force.struct_size = sizeof(force);
     force.joint = left;
-    force.mode = NKSIM_JOINT_TARGET_EFFORT;
-    force.target = 500.0;
+    force.mode = modeled ? NKSIM_JOINT_TARGET_SERVO : NKSIM_JOINT_TARGET_EFFORT;
+    force.target = modeled ? 0.3 : 500.0;
+    // Synthetic authored hold: the two 1 kg masses reflect 2 kg to its shaft.
+    force.stiffness = modeled ? 5000.0 : 0.0;
+    force.damping = modeled ? 2.0 * std::sqrt(2.0 * force.stiffness) : 0.0;
     force.max_force = 500.0;
     assert(nksim_world_set_joint_targets(world, &force, 1) == NKSIM_OK);
     step_world(world, 4);
@@ -2391,7 +2419,9 @@ void physical_screw_lead_transmits_workpiece_reaction() {
 void a_helical_screw_turned_through_its_socket_clamps_its_seat() {
     constexpr double pi = 3.14159265358979323846;
     const double timesteps[] = {0.001, 0.002};
-    for (const double timestep : timesteps) {
+    for (const double timestep : timesteps) for (int contact_case : {0, 1, 2}) {
+        const bool with_seat = contact_case != 0;
+        const bool frictional = contact_case == 2;
         nkscene_scene scene = 0;
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc desc{};
@@ -2405,7 +2435,7 @@ void a_helical_screw_turned_through_its_socket_clamps_its_seat() {
 
         nksim_surface steel{};
         steel.struct_size = sizeof(steel);
-        steel.friction_dimensions = 3;
+        steel.friction_dimensions = frictional ? 3 : 1;
         steel.friction[0] = 0.15;
         steel.contact_time_constant = 2.0 * timestep / 8.0;
         steel.contact_damping_ratio = 1.0;
@@ -2414,7 +2444,7 @@ void a_helical_screw_turned_through_its_socket_clamps_its_seat() {
         nksim_shape seat_shape = 0;
         assert(nksim_shape_create_box(world, seat_half_extents, &seat_shape) == NKSIM_OK);
         assert(nksim_shape_set_surface(world, seat_shape, &steel) == NKSIM_OK);
-        const auto seat = make_body(world, make_node_xyz(scene, 0.0, 0.0, -0.002), NKSIM_MOTION_STATIC, 0.0, seat_shape);
+        const auto seat = make_body(world, make_node_xyz(scene, 0.0, 0.0, -0.002), NKSIM_MOTION_STATIC, 0.0, with_seat ? seat_shape : 0);
         const auto nut = make_body(world, make_node_xyz(scene, 0.0, 0.0, -0.01), NKSIM_MOTION_STATIC, 0.0);
         const auto spindle_base = make_body(world, make_node_xyz(scene, 0.0, 0.0, 0.03), NKSIM_MOTION_STATIC, 0.0);
 
@@ -2505,7 +2535,7 @@ void a_helical_screw_turned_through_its_socket_clamps_its_seat() {
         drive.max_force = 0.02;
         assert(nksim_world_set_joint_targets(world, &drive, 1) == NKSIM_OK);
 
-        double final_force = 0.0;
+        double final_force = 0.0, final_friction_torque = 0.0;
         nksim_contact contacts[16]{};
         for (int tick = 0; tick < 800; ++tick) {
             step_world(world, 1);
@@ -2515,32 +2545,46 @@ void a_helical_screw_turned_through_its_socket_clamps_its_seat() {
             nksim_body_state body{};
             body.struct_size = sizeof(body);
             assert(nksim_body_get_state(world, screw, &body) == NKSIM_OK);
-            // Running down free, the screw stands where its lead puts it (the flank carries only what
-            // accelerating the advance takes), on the axis.
+            // The seat-free companion checks free rundown over the whole motion. A gap after
+            // an impact is rebound, not free rundown; loaded flanks may still be stretched.
             const double advance = screw_z - body.position[2];
-            if (advance < gap - 2.0e-6) assert(std::abs(advance - per_radian * turn.position) < 2.0e-6);
+            if (!with_seat) assert(std::abs(advance - per_radian * turn.position) < 2.0e-6);
             assert(std::abs(body.position[0]) < 1e-6 && std::abs(body.position[1]) < 1e-6);
             uint32_t count = 0;
-            final_force = 0.0;
+            final_force = final_friction_torque = 0.0;
             assert(nksim_world_get_contacts(world, contacts, 16, &count) == NKSIM_OK);
             for (uint32_t index = 0; index < count && index < 16; ++index) {
                 const auto &contact = contacts[index];
                 if (!contact.active || !contact.wrench_valid || (contact.body_a != seat && contact.body_b != seat)) continue;
                 final_force += std::abs(contact.force_on_body_a[2]);
+                final_friction_torque += contact.position[0] * contact.force_on_body_a[1]
+                    - contact.position[1] * contact.force_on_body_a[0] + contact.torque_on_body_a[2];
             }
         }
         nksim_joint_state spindle_state{}, turn{};
         spindle_state.struct_size = turn.struct_size = sizeof(turn);
         assert(nksim_joint_get_state(world, spindle_joint, &spindle_state) == NKSIM_OK);
         assert(nksim_joint_get_state(world, thread, &turn) == NKSIM_OK);
+        if (!with_seat) {
+            assert(final_force == 0.0);
+            assert(std::abs(spindle_state.position - drive.target) < 5e-3);
+            nksim_world_destroy(world);
+            nkscene_scene_destroy(scene);
+            continue;
+        }
         // The socket held the screw to the spindle; the 50 um gap closes after 0.314 rad and the drive stalls there.
-        // The socket turns the screw with the spindle. As an ideal constraint on a light coordinate it winds up by
-        // MuJoCo's constraint impedance, about 1.4 mrad at the stall torque, close to a real bit's torsion.
+        // The ideal socket turns the screw with the spindle; it has no authored torsional spring.
         assert(std::abs(turn.position - spindle_state.position) < 5e-3);
         // The 50 um gap closes after 0.314 rad; the flank then stretches by the clamp load over its stiffness
         // (0.08 rad more) and the torque-limited drive stalls, far from its 2 rad target.
-        assert(spindle_state.position > 0.35 && spindle_state.position < 0.45);
-        const double clamp = 2.0 * pi * drive.max_force / lead;
+        if (!frictional) assert(spindle_state.position > 0.35 && spindle_state.position < 0.45);
+        else assert(spindle_state.position > gap / per_radian && spindle_state.position < drive.target);
+        // Head friction consumes spindle torque too. Apply the lead/work relation to the torque
+        // left for the thread, retaining the original force and deflection tolerances.
+        assert(std::abs(spindle_state.effort) > 0.99 * drive.max_force);
+        const double thread_torque = drive.max_force - std::abs(final_friction_torque);
+        assert(thread_torque > 0.0);
+        const double clamp = 2.0 * pi * thread_torque / lead;
         assert(final_force > 0.75 * clamp && final_force < 1.25 * clamp);
         // Seated, the flank yields by the clamp load over its stiffness.
         nksim_body_state seated{};
@@ -3608,13 +3652,281 @@ void unstable_dynamics_reject_the_tick() {
     nkscene_scene_destroy(scene);
 }
 
+void generic_coupled_drive_carries_its_load() {
+    nkscene_scene scene = 0; assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{}; desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.001; desc.physics_substeps = 4; desc.gravity[2] = -9.81;
+    nksim_world world = 0; assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    nksim_body_desc rotor{}; rotor.struct_size = sizeof(rotor); rotor.node = make_node(scene, 0.0);
+    rotor.motion_type = NKSIM_MOTION_DYNAMIC; rotor.mass = 0.1; rotor.has_inertial_properties = 1;
+    rotor.inertia_tensor[0] = rotor.inertia_tensor[4] = rotor.inertia_tensor[8] = 1e-4;
+    nksim_body shaft = 0; assert(nksim_body_create(world, &rotor, &shaft) == NKSIM_OK);
+    const auto load_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 20.0);
+    nksim_joint_desc joint{}; joint.struct_size = sizeof(joint); joint.body_a = base;
+    joint.body_b = shaft; joint.type = NKSIM_JOINT_REVOLUTE; joint.axis_a[2] = 1.0;
+    joint.lower_limit = -100.0; joint.upper_limit = 100.0; joint.max_force = 3.0;
+    nksim_joint motor = 0, load = 0; assert(nksim_joint_create(world, &joint, &motor) == NKSIM_OK);
+    joint.body_b = load_body; joint.type = NKSIM_JOINT_PRISMATIC; joint.max_force = 1000.0;
+    assert(nksim_joint_create(world, &joint, &load) == NKSIM_OK);
+    nksim_joint_coupling_desc coupling{}; coupling.struct_size = sizeof(coupling);
+    coupling.leader = motor; coupling.follower = load; coupling.ratio = 0.002;
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    nksim_joint_target target{}; target.struct_size = sizeof(target); target.joint = motor;
+    target.mode = NKSIM_JOINT_TARGET_POSITION; target.max_force = 3.0;
+    assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+    step_world(world, 2000);
+    nksim_joint_state drive{}, carried{}; drive.struct_size = carried.struct_size = sizeof(drive);
+    assert(nksim_joint_get_state(world, motor, &drive) == NKSIM_OK);
+    assert(nksim_joint_get_state(world, load, &carried) == NKSIM_OK);
+    std::printf("generic coupled load: rotor=%g load=%g torque=%g expected=%g\n", drive.position, carried.position, drive.effort, 20.0 * 9.81 * coupling.ratio);
+    assert(std::abs(drive.position) < 1e-4);
+    assert(std::abs(carried.position) < 1e-5);
+    assert(std::abs(drive.effort - 20.0 * 9.81 * coupling.ratio) < 1e-4);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
+// A static physical hold gets reference feedforward, not another controller's
+// position-error feedback. The moving arm may react on its carriage normally.
+void generic_feedback_is_not_physical_reference_feedforward() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 1e-6; desc.physics_substeps = 1; desc.gravity[2] = 0.0;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0), NKSIM_MOTION_STATIC, 0);
+    const auto carriage = make_body(world, make_node(scene, 0), NKSIM_MOTION_DYNAMIC, 1);
+    const auto arm = make_body(world, make_node_xyz(scene, 0, 1, 0), NKSIM_MOTION_DYNAMIC, 1);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint); joint.body_a = base; joint.body_b = carriage;
+    joint.type = NKSIM_JOINT_PRISMATIC; joint.axis_a[0] = 1;
+    joint.lower_limit = -2; joint.upper_limit = 2; joint.max_force = 100;
+    nksim_joint slide = 0, turn = 0;
+    assert(nksim_joint_create(world, &joint, &slide) == NKSIM_OK);
+    joint.body_a = carriage; joint.body_b = arm; joint.type = NKSIM_JOINT_REVOLUTE;
+    joint.axis_a[0] = 0; joint.axis_a[2] = 1; joint.anchor_b[1] = -1;
+    assert(nksim_joint_create(world, &joint, &turn) == NKSIM_OK);
+    nksim_joint_target targets[2]{};
+    for (auto &target : targets) { target.struct_size = sizeof(target); target.max_force = 100; }
+    targets[0].joint = slide; targets[0].mode = NKSIM_JOINT_TARGET_SERVO;
+    targets[0].stiffness = 1000; targets[0].damping = 100;
+    targets[1].joint = turn; targets[1].mode = NKSIM_JOINT_TARGET_POSITION; targets[1].target = 0.01;
+    assert(nksim_world_set_joint_targets(world, targets, 2) == NKSIM_OK);
+    step_world(world, 1);
+    nksim_joint_state held{}; held.struct_size = sizeof(held);
+    assert(nksim_joint_get_state(world, slide, &held) == NKSIM_OK);
+    const double reference_effort = held.effort + targets[0].stiffness * held.position
+        + targets[0].damping * held.velocity;
+    std::printf("static hold: effort=%g N, reference residual=%g N\n", held.effort, reference_effort);
+    std::fflush(stdout);
+    assert(std::abs(reference_effort) < 1e-8);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
+// A rigid relation carries the load, but MuJoCo solves its impulse after
+// integrating the shaft actuator. Resolve the shaft's own spring mode as well
+// as the lower-frequency reflected-load mode used to choose the hold damping.
+void held_light_shaft_drives_rigid_load() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.01; desc.physics_substeps = 1; desc.gravity[2] = 0;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0), NKSIM_MOTION_STATIC, 0);
+    const auto load = make_body(world, make_node(scene, 0), NKSIM_MOTION_DYNAMIC, 1);
+    const auto shaft = make_body(world, make_node(scene, 0), NKSIM_MOTION_DYNAMIC, 0.0001);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint); joint.body_a = base;
+    joint.type = NKSIM_JOINT_PRISMATIC; joint.axis_a[0] = 1;
+    joint.lower_limit = -1; joint.upper_limit = 1; joint.max_force = 100;
+    nksim_joint driven = 0, motor = 0;
+    joint.body_b = load; assert(nksim_joint_create(world, &joint, &driven) == NKSIM_OK);
+    joint.body_b = shaft; assert(nksim_joint_create(world, &joint, &motor) == NKSIM_OK);
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling); coupling.leader = driven;
+    coupling.follower = motor; coupling.ratio = 1;
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    const double mass = 1.0001, stiffness = 100, omega = std::sqrt(stiffness / mass);
+    nksim_joint_target target{};
+    target.struct_size = sizeof(target); target.joint = motor; target.mode = NKSIM_JOINT_TARGET_SERVO;
+    target.target = 0.1; target.stiffness = stiffness; target.damping = 2 * std::sqrt(stiffness * mass);
+    target.max_force = 100;
+    assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+    double residual = 0;
+    nksim_joint_state a{}, b{}; a.struct_size = b.struct_size = sizeof(a);
+    for (int step = 0; step < 100; ++step) {
+        step_world(world, 1);
+        assert(nksim_joint_get_state(world, driven, &a) == NKSIM_OK);
+        assert(nksim_joint_get_state(world, motor, &b) == NKSIM_OK);
+        residual = std::max(residual, std::abs(a.position - b.position));
+    }
+    const double predicted = target.target * (1 - (1 + omega) * std::exp(-omega));
+    std::printf("light shaft: predicted=%g m, measured=%g m, ideal residual=%g m\n", predicted, a.position, residual);
+    std::fflush(stdout);
+    assert(std::abs(a.position - predicted) < 0.0001);
+    assert(residual < 0.00001);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
+// A streamed generic axis must use the same reference sample as its held
+// carriage: the ten-Hz error law remains, with analytic velocity/acceleration
+// feedforward. Without it a constant-speed reference lags by 2*v/omega.
+void generic_axis_tracks_its_streamed_reference() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.001; desc.physics_substeps = 10; desc.gravity[2] = 0;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0), NKSIM_MOTION_STATIC, 0);
+    const auto moving = make_body(world, make_node(scene, 0), NKSIM_MOTION_DYNAMIC, 1);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint); joint.body_a = base; joint.body_b = moving;
+    joint.type = NKSIM_JOINT_PRISMATIC; joint.axis_a[0] = 1;
+    joint.lower_limit = -1; joint.upper_limit = 1; joint.max_force = 100;
+    nksim_joint axis = 0;
+    assert(nksim_joint_create(world, &joint, &axis) == NKSIM_OK);
+    constexpr double speed = 0.1, dt = 0.001;
+    nksim_joint_target target{};
+    target.struct_size = sizeof(target); target.joint = axis;
+    target.mode = NKSIM_JOINT_TARGET_POSITION; target.max_force = 100;
+    target.velocity = target.end_velocity = speed; target.reference_duration = dt;
+    for (int step = 0; step < 2000; ++step) {
+        target.target = speed * step * dt; target.end_position = target.target + speed * dt;
+        assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    nksim_joint_state state{}; state.struct_size = sizeof(state);
+    assert(nksim_joint_get_state(world, axis, &state) == NKSIM_OK);
+    std::printf("generic ramp: old-law lag prediction=%g m, observed=%g m\n",
+        2 * speed / (20 * 3.14159265358979323846) + speed * dt / 2, 0.2-state.position);
+    std::fflush(stdout);
+    assert(std::abs(state.position - 0.2) < 0.00001);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
+void generic_reference_reacts_on_physical_carriage() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 1e-6; desc.physics_substeps = 1; desc.gravity[2] = 0.0;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0), NKSIM_MOTION_STATIC, 0);
+    const auto carriage = make_body(world, make_node(scene, 0), NKSIM_MOTION_DYNAMIC, 1);
+    const auto arm = make_body(world, make_node_xyz(scene, 0, 1, 0), NKSIM_MOTION_DYNAMIC, 1);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint); joint.body_a = base; joint.body_b = carriage;
+    joint.type = NKSIM_JOINT_PRISMATIC; joint.axis_a[0] = 1;
+    joint.lower_limit = -2; joint.upper_limit = 2; joint.max_force = 100;
+    nksim_joint slide = 0, turn = 0;
+    assert(nksim_joint_create(world, &joint, &slide) == NKSIM_OK);
+    joint.body_a = carriage; joint.body_b = arm; joint.type = NKSIM_JOINT_REVOLUTE;
+    joint.axis_a[0] = 0; joint.axis_a[2] = 1; joint.anchor_b[1] = -1;
+    assert(nksim_joint_create(world, &joint, &turn) == NKSIM_OK);
+    nksim_joint_target targets[2]{};
+    for (auto &target : targets) { target.struct_size = sizeof(target); target.max_force = 100; }
+    targets[0].joint = slide; targets[0].mode = NKSIM_JOINT_TARGET_SERVO;
+    targets[0].stiffness = 1000; targets[0].damping = 100;
+    targets[1].joint = turn; targets[1].mode = NKSIM_JOINT_TARGET_POSITION; targets[1].target = 0.0;
+    constexpr double acceleration = 0.2, duration = 0.001;
+    targets[1].velocity = 0.0;
+    targets[1].reference_duration = duration;
+    targets[1].end_position = 0.5 * acceleration * duration * duration;
+    targets[1].end_velocity = acceleration * duration;
+    assert(nksim_world_set_joint_targets(world, targets, 2) == NKSIM_OK);
+    step_world(world, 1);
+    nksim_joint_state held{}; held.struct_size = sizeof(held);
+    assert(nksim_joint_get_state(world, slide, &held) == NKSIM_OK);
+    const double reference_effort = held.effort + targets[0].stiffness * held.position
+        + targets[0].damping * held.velocity;
+    std::printf("generic reference reaction: expected=-0.2 N, observed=%g N, reference=%g N\n", held.effort, reference_effort);
+    std::fflush(stdout);
+    // Independent M_carriage,arm = -m*L = -1 kg m at the zero pose.
+    assert(std::abs(reference_effort + acceleration) < 1e-8);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
+// Known carriage acceleration must reach the mounted generic arm without
+// injecting the arm's position feedback into the carriage reference.
+void physical_reference_accelerates_generic_arm() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.fixed_timestep = 0.001; desc.physics_substeps = 10; desc.gravity[2] = 0;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0), NKSIM_MOTION_STATIC, 0);
+    auto body = [&](double y) {
+        nksim_body_desc value{};
+        value.struct_size = sizeof(value); value.node = make_node_xyz(scene, 0, y, 0);
+        value.motion_type = NKSIM_MOTION_DYNAMIC; value.mass = 1; value.has_inertial_properties = 1;
+        value.inertia_tensor[0] = value.inertia_tensor[4] = value.inertia_tensor[8] = 0.01;
+        nksim_body result = 0;
+        assert(nksim_body_create(world, &value, &result) == NKSIM_OK);
+        return result;
+    };
+    const auto carriage = body(0), arm = body(1);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint); joint.body_a = base; joint.body_b = carriage;
+    joint.type = NKSIM_JOINT_PRISMATIC; joint.axis_a[0] = 1;
+    joint.lower_limit = -2; joint.upper_limit = 2; joint.max_force = 100;
+    nksim_joint slide = 0, turn = 0;
+    assert(nksim_joint_create(world, &joint, &slide) == NKSIM_OK);
+    joint.body_a = carriage; joint.body_b = arm; joint.type = NKSIM_JOINT_REVOLUTE;
+    joint.axis_a[0] = 0; joint.axis_a[2] = 1; joint.anchor_b[1] = -1;
+    assert(nksim_joint_create(world, &joint, &turn) == NKSIM_OK);
+    constexpr double acceleration = 0.2, dt = 0.001, omega = 2 * 3.14159265358979323846 * 10;
+    nksim_joint_target targets[2]{};
+    for (auto &target : targets) { target.struct_size = sizeof(target); target.max_force = 100; }
+    targets[0].joint = slide; targets[0].mode = NKSIM_JOINT_TARGET_SERVO;
+    targets[0].stiffness = 1000; targets[0].damping = 100;
+    targets[1].joint = turn; targets[1].mode = NKSIM_JOINT_TARGET_POSITION;
+    for (int step = 0; step < 2000; ++step) {
+        const double t = step * dt;
+        targets[0].target = 0.5 * acceleration * t * t;
+        targets[0].velocity = acceleration * t;
+        targets[0].end_position = 0.5 * acceleration * (t + dt) * (t + dt);
+        targets[0].end_velocity = acceleration * (t + dt);
+        targets[0].reference_duration = dt;
+        assert(nksim_world_set_joint_targets(world, targets, 2) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    nksim_joint_state held{}, mounted{};
+    held.struct_size = mounted.struct_size = sizeof(held);
+    assert(nksim_joint_get_state(world, slide, &held) == NKSIM_OK);
+    assert(nksim_joint_get_state(world, turn, &mounted) == NKSIM_OK);
+    // M = [[2, -m*L], [-m*L, I_com+m*L^2]], with m=L=1 and I_com=.01.
+    // Omitting M_arm,carriage*a forces the generic controller to make this
+    // angle error to supply the missing -.2 N m through its 10 Hz feedback.
+    const double missing_reference_error = acceleration / (1.01 * omega * omega);
+    std::printf("mounted generic arm: missing-reference prediction=%g rad, observed=%g rad, effort=%g N m\n",
+        missing_reference_error, mounted.position, mounted.effort);
+    assert(std::abs(mounted.position) < missing_reference_error * 0.01);
+    assert(std::abs(mounted.effort + acceleration) < 1e-5);
+    nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
 int main() {
     cross_level_accelerating_pair(400.0, 0.002, 4);
     cross_level_accelerating_pair(1600.0, 0.002, 4);
     cross_level_accelerating_pair(400.0, 0.001, 4);
     ideal_position_source_has_no_authored_servo_sag();
-    rigid_coupling_holds_under_high_effort(NKSIM_FIDELITY_IDEAL, 1.0);
+    rigid_coupling_holds_under_high_effort(false, 4, NKSIM_FIDELITY_IDEAL, 1.0);
     plane_shape_stops_dynamic_body(NKSIM_FIDELITY_IDEAL);
+    held_light_shaft_drives_rigid_load();
+    generic_axis_tracks_its_streamed_reference();
+    generic_reference_reacts_on_physical_carriage();
+    physical_reference_accelerates_generic_arm();
+    generic_feedback_is_not_physical_reference_feedforward();
+    generic_coupled_drive_carries_its_load();
     unstable_dynamics_reject_the_tick();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
     spring_applied_brake_holds_without_a_motor_target();
@@ -3639,6 +3951,9 @@ int main() {
     rotated_free_body_preserves_world_angular_velocity();
     wheel_velocity_target_does_not_stall();
     position_target_holds_under_gravity();
+    position_target_holds_under_gravity(0.0);
+    position_target_holds_under_gravity(0.1);
+    position_target_holds_under_gravity(1.0);
     effort_target_respects_max_force_clamp();
     non_adjacent_links_do_not_self_collide();
     cross_backend_link_poses_agree_with_fk();
@@ -3654,7 +3969,10 @@ int main() {
     body_without_inertials_has_center_of_mass_at_origin();
     applied_force_and_torque_act_on_their_own_axes();
     coupled_prismatic_joints_use_equality_and_convex_collision();
-    rigid_coupling_holds_under_high_effort();
+    for (auto substeps : {1u, 20u}) {
+        rigid_coupling_holds_under_high_effort(false, substeps);
+        rigid_coupling_holds_under_high_effort(true, substeps);
+    }
     physical_screw_lead_transmits_workpiece_reaction();
     a_helical_screw_turned_through_its_socket_clamps_its_seat();
     a_follower_with_two_leaders_uses_a_tendon_equality();

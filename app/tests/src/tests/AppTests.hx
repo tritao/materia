@@ -5,6 +5,7 @@ import app.MachineKitRecipeProjectTests;
 /** Default app regression entry point. */
 class AppTests {
 	static function main():Int {
+    if (CncStartAdmissionTests.main() != 0) return 1;
 		ProjectProcessTests.run();
     SceneVisibilityTests.run();
     SceneTreeSelectionTests.run();

@@ -1,0 +1,537 @@
+{
+  "schema": 1,
+  "scope": "RF13 coupled control and force-entry handoff; no gains or existing acceptance bounds tuned",
+  "baseMain": "7b406da44f0f2b8c199d8f0f7e51f2ff30a605a2",
+  "sourceFingerprintSha256": "5a8daeb405fcd06eee367acbd856beffc2f3ebdb89fba37b185ee8bc537ab638",
+  "sourceFingerprintFiles": [
+    "app/src/CncProgramPlayer.hx",
+    "app/src/PhysicalJoints.hx",
+    "app/src/PrintProgramPlayer.hx",
+    "app/src/ToolpathPlayer.hx",
+    "app/tests/src/app/ProjectSourceTests.hx",
+    "app/tests/src/tests/AppTests.hx",
+    "app/tests/src/tests/CncStartAdmissionTests.hx",
+    "machinekit/examples/bench-mill/BenchMill.hx",
+    "machinekit/haxe/src/machinekit/assembly/DriveSystem.hx",
+    "machinekit/haxe/src/machinekit/assembly/MachineAssembly.hx",
+    "machinekit/haxe/src/machinekit/assembly/MachineAssemblyDescription.hx",
+    "machinekit/haxe/src/machinekit/motion/Gearbox.hx",
+    "machinekit/haxe/src/machinekit/motion/PlanetaryReducer.hx",
+    "machinekit/haxe/src/machinekit/motion/ReducerSpec.hx",
+    "machinekit/haxe/src/machinekit/motion/ServoMotor.hx",
+    "machinekit/tests/src/GearboxTests.hx",
+    "motionkit/robot/haxe/motionkit/robot/ExternalAxisGrid.hx",
+    "motionkit/robot/haxe/motionkit/robot/HomingAxis.hx",
+    "motionkit/robot/haxe/motionkit/robot/MotionSystem.hx",
+    "motionkit/tests/src/ExternalAxisAdmissionTests.hx",
+    "motionkit/tests/src/HomingTests.hx",
+    "motionkit/tests/src/KinematicsTests.hx",
+    "motionkit/tests/src/MotionKitBootstrapTests.hx",
+    "motionkit/tests/src/MotionKitTestSupport.hx",
+    "motionkit/tests/src/PlanCheckTests.hx",
+    "motionkit/tests/src/ProcessTests.hx",
+    "motionkit/tests/src/SessionTests.hx",
+    "processkit/haxe/processkit/screwdriving/ForceGuidedScrewEntry.hx",
+    "processkit/tests/contact-registration/ScrewEntryTests.hx",
+    "projectkit/src/materia/assembly/AssemblyDefinition.hx",
+    "projectkit/src/materia/assembly/AssemblyDefinitionCodec.hx",
+    "projectkit/src/materia/assembly/AssemblyDefinitionFlattener.hx",
+    "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+    "robotkit/cadbridge/tests/src/tests/CadBridgeTests.hx",
+    "robotkit/core/haxe/robotkit/model/Actuator.hx",
+    "robotkit/core/haxe/robotkit/model/DriveLoads.hx",
+    "robotkit/core/haxe/robotkit/model/MotorHold.hx",
+    "robotkit/core/haxe/robotkit/model/RobotModel.hx",
+    "robotkit/core/haxe/robotkit/model/RobotModelCodec.hx",
+    "robotkit/core/haxe/robotkit/runtime/RobotRuntime.hx",
+    "robotkit/core/haxe/robotkit/runtime/RobotRuntimeBlueprint.hx",
+    "robotkit/core/haxe/robotkit/runtime/RobotRuntimeCompiler.hx",
+    "robotkit/core/haxe/robotkit/runtime/RobotRuntimeJointBlueprint.hx",
+    "robotkit/core/haxe/robotkit/runtime/VirtualActuatorOptions.hx",
+    "robotkit/device_virtual/include/rkd_virtual.h",
+    "robotkit/runtime/include/robotkit_runtime.h",
+    "robotkit/runtime/include/robotkit_runtime.hpp",
+    "robotkit/runtime/include/robotkit_simkit.h",
+    "robotkit/runtime/src/joint_feedback.hpp",
+    "robotkit/runtime/src/rkd6_endpoint.cpp",
+    "robotkit/runtime/src/rkd6_endpoint.hpp",
+    "robotkit/runtime/src/runtime.cpp",
+    "robotkit/runtime/src/simulation.cpp",
+    "robotkit/runtime/src/simulation_robot.cpp",
+    "robotkit/runtime/src/simulation_robot.hpp",
+    "robotkit/runtime/src/validation.cpp",
+    "robotkit/runtime/src/virtual_device_endpoint.cpp",
+    "robotkit/runtime/src/virtual_device_endpoint.hpp",
+    "robotkit/runtime/tests/brake_runtime.cpp",
+    "robotkit/runtime/tests/mujoco.cpp",
+    "robotkit/runtime/tests/runtime.cpp",
+    "robotkit/runtime/tests/validation.cpp",
+    "robotkit/runtime/tests/virtual_device_endpoint.cpp",
+    "robotkit/serial/haxe/robotkit/device/DeviceBinding.hx",
+    "robotkit/sim/haxe/robotkit/runtime/SimulatedSwitchSensorAdapter.hx",
+    "robotkit/sim/haxe/robotkit/runtime/SimulationSpace.hx",
+    "robotkit/tests/src/tests/MotorHoldTests.hx",
+    "robotkit/tests/src/tests/RobotWorldTests.hx",
+    "robotkit/tests/src/tests/RuntimeEndpointTests.hx",
+    "robotkit/tests/src/tests/SimulationIntegrationLevelTests.hx",
+    "robotkit/tests/src/tests/SimulationPoseResetTests.hx",
+    "robotkit/tests/src/tests/StepperQuantizationTests.hx",
+    "simkit/sim_core/include/nativekit_sim.h",
+    "simkit/sim_core/src/PhysicsBackend.hpp",
+    "simkit/sim_core/src/world.cpp",
+    "simkit/sim_mujoco/src/mujoco_backend.cpp",
+    "simkit/sim_mujoco/src/servo_feedforward.hpp",
+    "simkit/sim_mujoco/tests/mujoco.cpp"
+  ],
+  "baselineNotes": "Archived fresh-main measurements: ed685b2d803e8e7fe6b4924ca071f436bc56eaef for arms/cobots/force (fidelity-suite-comparison.json); 8200af2e1 for the original bench fixture. These are historical baselines, not a claim to have rebuilt current main.",
+  "tracking": [
+    {
+      "case": "track positioning",
+      "unit": "mm",
+      "main": 0.13610339010848538,
+      "current": 0.09069891894595278,
+      "explanation": "Consistent analytic references and resolved motor/ideal-constraint relaxation.",
+      "preRebase": 0.09078198831434227
+    },
+    {
+      "case": "track weld",
+      "unit": "mm",
+      "main": 0.025915616,
+      "current": 3.5794566644050695e-05,
+      "explanation": "Unresolved 5 ms shaft mode fell to .007659748 mm at 8x resolution; production fast-pole floor plus coherent references remove it.",
+      "preRebase": 3.859938125841663e-05
+    },
+    {
+      "case": "overhead path",
+      "unit": "mm",
+      "main": 0.07452672398011338,
+      "before": 2.3376921339,
+      "current": 0.014265601169702201,
+      "predictedOldLag": 2.1974697121,
+      "measuredJointErrorsTimesJacobian": 2.3339598374,
+      "explanation": "Old generic law followed frozen position while the carriage followed a moving reference. Ten-Hz gains unchanged.",
+      "preRebase": 0.012661373902972091,
+      "currentEndpoint": 0.021423623570213497
+    },
+    {
+      "case": "gantry weld",
+      "unit": "mm",
+      "main": 0.115158985,
+      "current": 0.019828046866171206,
+      "admissionStartUm": -1.374,
+      "derivedHalfStepUm": 19.635,
+      "explanation": "Only the IK search seed is canonicalized within the declared drive half-step; physical observations and authored/certified bounds stay unchanged."
+    },
+    {
+      "case": "cobot sizes 500/850/900/1300",
+      "unit": "mrad",
+      "main": [
+        0.005985730787486099,
+        0.007236976739752321,
+        0.0139953950522349,
+        0.02096578117742609
+      ],
+      "current": [
+        0.00029756009763126645,
+        0.0002754868907856034,
+        0.00023857859586529084,
+        0.000238578589641103
+      ],
+      "bound": 1,
+      "explanation": "Authored holds retained; consistent unquantized reference derivatives and full articulated inertia feedforward remove the larger tracking lag."
+    },
+    {
+      "case": "bench X/Y/Z",
+      "unit": "mm",
+      "main": [
+        0.0238431299,
+        0.014784635,
+        0.0599278901
+      ],
+      "current": [
+        0.04396117025455559,
+        0.030761156774197815,
+        0.09902188770660736
+      ],
+      "bound": 0.15,
+      "independentReducedModel": [
+        0.04213857116626765,
+        0.025769835759685555,
+        0.10894445165979261
+      ],
+      "reducedModelGapPercent": [
+        4.15,
+        16.23,
+        4.1
+      ],
+      "explanation": "Deliberately declared 30 Hz critically damped servo policy with full reflected tuning inertia, finite variable screw compliance and shaft inertia. Prediction is an approximate two-body model, not a fitted or exact full-MuJoCo oracle.",
+      "previous72SecondProgram": [
+        0.04396117025456253,
+        0.030761156774198682,
+        0.11359638228561342
+      ],
+      "predictionScope": "Independent reduced model uses the earlier 72 s command polynomials; not a prediction of the revised 78.02 s program.",
+      "programChange": "Correct hold clearance adds one checked feed window: 118 plans / 78.02 s versus 117 / 72 s; X/Y unchanged, Z decreases."
+    }
+  ],
+  "independentRegressions": {
+    "lightShaftCriticalResponseM": {
+      "predicted": 0.09995,
+      "measured": 0.0999501,
+      "oldIdealResidual": 0.00163813,
+      "currentIdealResidual": 1.01802e-10
+    },
+    "genericConstantSpeedLagM": {
+      "predictedOld": 0.0032331,
+      "measuredOld": 0.0032281,
+      "current": 8.60423e-16
+    },
+    "converseReferenceReactionN": {
+      "predicted": -0.2,
+      "measured": -0.2
+    }
+  },
+  "forceEntry": {
+    "offsetMm": 1,
+    "mainPeakN": 7.493080294237902,
+    "currentPeakN": 6.047886306788468,
+    "maximumForceN": 25,
+    "leadInMm": 0.5,
+    "oldBitAxisAtEntryMm": 0.5721840259574882,
+    "newObservedEngageTcpMm": 0.42,
+    "qualifiedTorqueNm": 16.5,
+    "status": "physical offset passed",
+    "logSha256": "e137a73512798061a3f8ac0da6354c829573131c3f01f5687a38fe9698e0b9a9",
+    "explanation": "Capture the insertion observation before planned braking. Derive the engage target from its in-plane coordinates and the stopped normal coordinate/orientation; measuredEntry remains the actual stopped observation."
+  },
+  "printer": {
+    "sagPredictedUm": 1.021,
+    "sagObservedUm": 1.02,
+    "creepBoundsUm": [
+      1,
+      0.1
+    ],
+    "timestepsMs": [
+      10,
+      2.5
+    ],
+    "durationSeconds": 100,
+    "tabPredictedUm": 836,
+    "tabObservedUm": 837,
+    "tabBoundUm": 919
+  },
+  "verification": {
+    "simkitNativeSuites": 9,
+    "runtimeSuites": 26,
+    "housing": "normal/damaged Physical and Test all pass, including replacement recovery and portable export",
+    "processContactUnits": "22 screw-entry assertions, 49 plant checks and existing registration groups pass",
+    "nativeLogSha256": "cd11301a79deeb473ac51e71cb9e433b95b217145fd1c10c6ffcf46e0940a3e3",
+    "housingLogSha256": "fd06b04528b5adfbec9d3c94c43eeb8c3eb8f72f542a2438afe560661bfe60c9",
+    "postRebaseNativeRuntimeLogSha256": "3293df3e9b697bb88b75e1110e076b68e6ba11878754f981342c0f3f1e9bff9e",
+    "allNativeRegistered": 68,
+    "allNativePassed": 67,
+    "allNativeSkipped": "linux_joystick_uinput: device unavailable",
+    "allNativeLogSha256": "14e6ac18556e63d406415d3e6f014afc2086f254a5e97932de02d1d94c98f9e0",
+    "postRebaseAppResults": [
+      {
+        "case": "track-arm",
+        "code": 0,
+        "wallIncludingQueue": 313.4097653599456,
+        "log": "/tmp/rf13-rebase7b-track-arm.log",
+        "logSha256": "cdad2e7054efa499a9d1160555258d8e2c7c9f19619ade5ca02f90100156ccdf",
+        "scopePeakBytes": 2954350592
+      },
+      {
+        "case": "track-weld",
+        "code": 0,
+        "wallIncludingQueue": 440.4662000769749,
+        "log": "/tmp/rf13-rebase7b-track-weld.log",
+        "logSha256": "a5d82c29160f23f6843460ec3b8bef70ff553ccef045133274d2665f3facbff0",
+        "scopePeakBytes": 1050193920
+      },
+      {
+        "case": "overhead-arm",
+        "code": 0,
+        "wallIncludingQueue": 107.40676885284483,
+        "log": "/tmp/rf13-rebase7b-overhead-arm.log",
+        "logSha256": "c2b569c86998d21c8c8dc47cceb8499f18834cbc3c49ca246424aec4d92699c0",
+        "scopePeakBytes": 2286174208
+      },
+      {
+        "case": "gantry-welder",
+        "code": 0,
+        "wallIncludingQueue": 272.4431351479143,
+        "log": "/tmp/rf13-rebase7b-gantry-welder.log",
+        "logSha256": "0423e6817c12cba0912bce24ad9d48e96981ce65e16af33c6937e38fcd57f91c",
+        "scopePeakBytes": 2404999168
+      },
+      {
+        "case": "screwdriver-force-search",
+        "code": 0,
+        "wallIncludingQueue": 201.6391700557433,
+        "log": "/tmp/rf13-rebase7b-screwdriver-force-search.log",
+        "logSha256": "96f98a91e3ee4f0e37ed30a5630dd9246b6221e738b18d500b074fac8c8633c4",
+        "scopePeakBytes": 2720079872
+      },
+      {
+        "case": "bench-mill",
+        "code": 0,
+        "wallIncludingQueue": 50.99718446005136,
+        "log": "/tmp/rf13-rebase7b-bench-mill.log",
+        "logSha256": "ce6dfae0c4de76f3f6e9fce3676a1f815358527459bbfac78ca7a54e6b9a5ff5",
+        "scopePeakBytes": 2767224832
+      },
+      {
+        "case": "brake",
+        "code": 0,
+        "wallIncludingQueue": 20.86121273599565,
+        "log": "/tmp/rf13-rebase7b-brake.log",
+        "logSha256": "72d98719a550e67a5d47588efb23183120e41f169e685a4547cd2ccfe4165f95",
+        "scopePeakBytes": 291221504
+      },
+      {
+        "case": "printer-sag",
+        "code": 0,
+        "wallIncludingQueue": 63.26814912026748,
+        "log": "/tmp/rf13-rebase7b-printer-sag.log",
+        "logSha256": "f7e1de98c70dd411c63ebc8312f3e21ad7c552d4d9da944f68db08e78930d47a",
+        "scopePeakBytes": 2610397184
+      },
+      {
+        "case": "printer-physical",
+        "code": 0,
+        "wallIncludingQueue": 95.9542333832942,
+        "log": "/tmp/rf13-rebase7b-printer-physical.log",
+        "logSha256": "27c09c08a611d5e9a98415d8ba8d2c9aa12b55de5c93c7bf25e18ce4d2ca6ab0",
+        "scopePeakBytes": 1591963648
+      },
+      {
+        "case": "cobot",
+        "code": 0,
+        "testStarted": true,
+        "wallIncludingQueue": 229.22056746203452,
+        "log": "/tmp/rf13-rebase7b-cobot-retry.log",
+        "deferredAttempt": "/tmp/rf13-rebase7b-cobot-deferred.json",
+        "logSha256": "1b8025966fc1a8797dff53f40bea6a862a9153550f751bd8d4423f8816585173",
+        "scopePeakBytes": 2720321536
+      },
+      {
+        "case": "cnc-router,belts",
+        "code": 0,
+        "wallIncludingQueue": 127.01657775277272,
+        "log": "/tmp/rf13-rebase7b-cnc-router-belts.log",
+        "logSha256": "f062c6a775cce5e9c65b0294354787f606710a4c022fb532b008649e41ad4caf",
+        "scopePeakBytes": 2870358016
+      },
+      {
+        "case": "enclosed-mill",
+        "code": 0,
+        "wallIncludingQueue": 54.7907740380615,
+        "log": "/tmp/rf13-rebase7b-enclosed-mill.log",
+        "logSha256": "fb6768d927916ccae6db5c33a537b266a379044bdb0aa404745c003da8dc5d07",
+        "scopePeakBytes": 2760171520
+      },
+      {
+        "case": "screwdriver-assembly",
+        "code": 0,
+        "wallIncludingQueue": 825.1109581040218,
+        "log": "/tmp/rf13-rebase7b-screwdriver-assembly.log",
+        "logSha256": "b63298e37a078cec4113731da5712acbeb24bcf5a560625e6e7499e1c1b9ff93",
+        "scopePeakBytes": 2394787840
+      }
+    ],
+    "postRebaseAppSourceHead": "df4a78c646778fd8de3da24af99137d381961f07",
+    "unchangedPhysicalControlSinceAppResults": true,
+    "haxeonUnitsPassed": 56,
+    "haxeonContracts": {
+      "passed": 553,
+      "total": 554,
+      "inheritedFailure": "bytes-stream-float: BytesInput.hx:8:22 E1020 Unknown type Bytes",
+      "mainReproductionLogSha256": "16a3c862e117efe27c5a5490a6bfe1bac9d5c4186bbc52889c1ec373e7612e74"
+    },
+    "nativekitFormatFiles": 223,
+    "nativekitClangFormatVersion": "18.1.8",
+    "postRebaseAppBaseMain": "7b406da44f0f2b8c199d8f0f7e51f2ff30a605a2",
+    "deferredResourceAttempts": [
+      {
+        "result": {
+          "case": "cobot",
+          "code": -15,
+          "wallIncludingQueue": 148.91974517097697,
+          "log": "/tmp/rf13-rebase7b-cobot.log"
+        },
+        "schedulingRecord": {
+          "case": "cobot",
+          "label": "rf13-rebase7b-cobot",
+          "guardPid": 3286440,
+          "testStarted": false,
+          "reason": "Defer larger unstarted job so three remaining lower-memory selections can complete; retry later with the same reserve and budget",
+          "time": 1792627751.8606026
+        },
+        "successfulRetry": {
+          "case": "cobot",
+          "code": 0,
+          "testStarted": true,
+          "wallIncludingQueue": 229.22056746203452,
+          "log": "/tmp/rf13-rebase7b-cobot-retry.log",
+          "deferredAttempt": "/tmp/rf13-rebase7b-cobot-deferred.json"
+        }
+      }
+    ]
+  },
+  "memoryAndLatency": [
+    "FIDELITY_MEMORY.md",
+    "fidelity-live-memory-ownership.json",
+    "fidelity-first-plan-profile.json"
+  ],
+  "limitations": [
+    "Reduced mill prediction has 4\u201316% residual against the full model.",
+    "Resolved Physical shaft dynamics require more integration steps; no Kinematic/Ideal cost change is claimed.",
+    "This RF13 record is not a new workspace-wide green claim; inherited main failures remain outside this task."
+  ],
+  "previousBaseMain": "dd773d347a77840af8e24ef25bd5e6936c110227",
+  "previousSourceFingerprintSha256": "cee5b03a7576487bc4701423df0c114a98f93bfc379a930a331d48fc28a045e2",
+  "rapidHoldProjection": {
+    "scope": "CNC rapid clearance only; physical motor controls unchanged",
+    "policy": "Use MotorHold.of, reflect only the remaining path and count a directly actuated rotor once",
+    "beforeUnmodeledServoAllowanceRad": 1e-06,
+    "unmodeledServoAllowanceRad": 0.0,
+    "derived30HzAllowanceRad": 0.00011257909293593089,
+    "declaredReducerAllowanceRad": 0.00019285714285714286,
+    "separateShaftAllowanceM": 5.631513262545088e-05,
+    "redLogSha256": "5569c6e33ca0c97e839b9c868bafabf9e10af862fe4bdae63714a56973f5d3fd",
+    "greenLogSha256": "95a1c0af057439fcd575987f1f710cde23985ededdab0b4cfb2c71e0539fb015",
+    "cncCallerVerification": "All four affected Physical callers pass on fresh 9ff7b997a bytecode: screw router, belt router, bench mill and enclosed mill.",
+    "appBuildObservedPeakBytes": 4289839104,
+    "benchProgramSeconds": 78.02000000000301,
+    "benchPlans": 118,
+    "routerClearanceUm": [
+      54,
+      54,
+      54
+    ]
+  },
+  "planningStartAdmission": {
+    "scope": "Compiler initial coordinate only; physical observations and commanded target validation unchanged",
+    "policy": "Only an out-of-range start within half the declared emitted step is represented by the authored stop",
+    "regressionLog": "/tmp/rf13-start-cell-unit.log",
+    "matchedBeforeLog": "/tmp/rf13-router-before-clearance.log",
+    "observedRouterZMetres": 1.9082687162925707e-07,
+    "appVerification": "Fresh app at 9ff7b997a: cnc-router, belts, bench-mill and enclosed-mill all pass; standalone CNC regression verifies unchanged target bounds.",
+    "routerZHalfStepMetres": 3.125e-07,
+    "targetRegression": "Passed: admitted measured start within half-step; rejected larger start overtravel and targets beyond both authored stops",
+    "targetRegressionLogSha256": "ec0a2f392c50f3dc9f17ddf123c80a48bc22c26924125d1cbd6e195a5bf3b23a",
+    "targetRegressionPeakBytes": 17911808,
+    "fullAppResults": {
+      "head": "9ff7b997a751ba7197a898a47bd21fe5621f165f",
+      "provenance": {
+        "root": "/media/joao/DATA1/materia-worktrees/3d-printing",
+        "head": "9ff7b997a751ba7197a898a47bd21fe5621f165f",
+        "haxeon": "384a0bf2ff4800baeb7325f64fc72a96858c87a8"
+      },
+      "results": [
+        {
+          "case": "cnc-router",
+          "code": 0,
+          "wallIncludingQueue": 222.96013673907146,
+          "log": "/tmp/rf13-start-cnc-router.log",
+          "logSha256": "a4dce111e9184d564a6d01d4a87d379603815ad7a5b92f7dca93be16e8d040fe"
+        },
+        {
+          "case": "belts",
+          "code": 0,
+          "wallIncludingQueue": 140.26249332958832,
+          "log": "/tmp/rf13-start-belts.log",
+          "logSha256": "6b55e05a13365d9a3449994232935e751cc43e38875c26dbe6028fa32c98fc1e"
+        },
+        {
+          "case": "bench-mill",
+          "code": 0,
+          "wallIncludingQueue": 49.66171131003648,
+          "log": "/tmp/rf13-start-bench-mill.log",
+          "logSha256": "e21bed4e716d1fefdb3e20374857c71d48115a7503181aa9f9c96bad60b421d3"
+        },
+        {
+          "case": "enclosed-mill",
+          "code": 0,
+          "wallIncludingQueue": 54.1831000931561,
+          "log": "/tmp/rf13-start-enclosed-mill.log",
+          "logSha256": "42ca9f98c93c52dfcc13db7a36105026306e4b5dcbb662bb69f4490c6387d52f"
+        }
+      ]
+    },
+    "cncPairVerification": "Passed cnc-router,belts in one process: 324.8/306.2 s machining, 0.05/1.77 mm worst predicted drive deviation, 0/77 plans over 0.1 mm; real process-local comparison baseline exercised",
+    "cncPairLogSha256": "733d3ce6f77f863df1c8fe1d5604ea2df18883757ef234a95cb218dbaed818e0",
+    "cncPairPeakBytes": 847794176
+  },
+  "verificationMeasuredOnMain": "7b406da44f0f2b8c199d8f0f7e51f2ff30a605a2",
+  "verifiedCheckpointHead": "d31acd8e0a481773dad904771bc71677445900b5",
+  "rebase": {
+    "baseMain": "7b406da44f0f2b8c199d8f0f7e51f2ff30a605a2",
+    "previousBaseMain": "eaac56a3867f3de1e436b7af3fd44a9c6bbf8606",
+    "backupRef": "backup/rf13-verified-before-7b406-landing",
+    "controlAndNativeSourceUnchanged": true,
+    "modelInputsChangedOnMain": [
+      "Purchased electrical housings use sourced effective densities",
+      "RobotArm power supply is fixed to its pedestal and moves with a track-mounted arm",
+      "HeatedBed envelope includes the heater pad",
+      "Reference mill drive selections and casting tooling changed"
+    ],
+    "postRebasePhysicalVerification": "Fresh app compiled at df4a78c64/base7b406; all13 named selections pass, including four cobot sizes and all housing variants. The unstarted cobot job was deferred for scheduling, then passed with the unchanged reserve. Native/control source is unchanged, so prior native suite evidence remains applicable.",
+    "staticImpact": {
+      "source": "RobotArm.hx: 180x80x60 mm supply fixed to pedestal; PowerSupply.effectiveDensity=1000 kg/m3 replaces solid aluminium6061 at2700 kg/m3",
+      "oldSupplyMassKg": 2.3327999999999998,
+      "newSupplyMassKg": 0.864,
+      "deltaMovingMassKg": -1.4687999999999999,
+      "deltaGravityForceNAt9_81": -14.408928,
+      "centroidalInertiaDeltaKgM2": [
+        -0.001224,
+        -0.0044063999999999996,
+        -0.00474912
+      ],
+      "affectedTopology": "TrackArm carries the pedestal; OverheadArm mounts it on the XYZ gantry. The supply changes their carriage load, but is upstream of the six internal arm joints. No measured tracking change is claimed.",
+      "stationaryMountExamples": "Printer supply is fixed to basePlate; standalone RobotArm pedestal is grounded. Full collision/envelope effects still require runtime verification.",
+      "predictionScope": "Independent rectangular-envelope mass/inertia arithmetic only; not a simulation or tracking acceptance result."
+    },
+    "appBuildMemory": {
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/heavy-rf13-rebase7b-app-3219046.scope",
+      "observedPeakBytes": 4268261376,
+      "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+      "observedSeconds": 10.417307615280151
+    },
+    "appProvenance": {
+      "root": "/media/joao/DATA1/materia-worktrees/3d-printing",
+      "head": "df4a78c646778fd8de3da24af99137d381961f07",
+      "haxeon": "384a0bf2ff4800baeb7325f64fc72a96858c87a8"
+    },
+    "cobotMeasuredFullScopePeakBytes": 2720321536,
+    "futureCobotBudget": "For this exact SDK/native/workers1 configuration, use3GiB job headroom and4GiB cap, plus unchanged ten-percentRAM+2GiB reserve; do not infer other configurations from parent RSS.",
+    "overheadInputEffect": {
+      "pathErrorDeltaUm": 1.6042272667301098,
+      "endpointErrorDeltaUm": 4.671258055657941,
+      "geometricPathLengthM": 2.867490191787934,
+      "oldPositioningEndSeconds": 19.810000000000297,
+      "newPositioningEndSeconds": 19.730000000000285,
+      "scope": "Same control source and geometric path; changed mounted mass changes load-derived timing. These are matched observed input effects, not an independent exact prediction of tracking error."
+    },
+    "initialReplayIdenticalCommits": 15,
+    "initialRangeDiffSha256": "af4102d3f63ba2ea87e6f946b0ad84a17832699f5a59b1fb57ecd36b2f20724e",
+    "finalAmendments": "Only plan/provenance/result documentation after the unchanged initial replay; no control/native/application/test source changes after the fresh app build.",
+    "nativeSourceProof": {
+      "comparedTo": "d31acd8e0a481773dad904771bc71677445900b5",
+      "unchangedPaths": [
+        "robotkit",
+        "motionkit",
+        "simkit/sim_core",
+        "simkit/sim_mujoco",
+        "processkit",
+        "app/src",
+        "app/tests"
+      ],
+      "currentNativeMujocoSha256": "503a7249f8a7c87bd13dc5b1c8cf913d60663bf8d7adafee485be9ac456fe84e",
+      "currentRobotRuntimeSha256": "eec779c0a7a6415b2cbe9fc752864f6cb1184824e6a1182e44a3cbc7549cb54c"
+    },
+    "coordinatedVerificationBase": "Remain on7b406 for the main-repair248-case candidate run. Later local main advances require coordination and are not part of this tested snapshot."
+  },
+  "previousVerificationMeasuredOnMain": "eaac56a3867f3de1e436b7af3fd44a9c6bbf8606"
+}

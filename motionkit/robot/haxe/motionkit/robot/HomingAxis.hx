@@ -28,7 +28,8 @@ class HomingAxis {
   public final upperTravel:Float;
 
   public function new(id:String, joint:Int, switches:Array<JointSwitch>, velocity:Float,
-      acceleration:Float, lower:Float, upper:Float, overtravel:Float, home:Float, timestep:Float, ?dynamics:HomingDynamics, ?maximumCaptureOverrun:Float, ?captureSpeedLimit:Float) {
+      acceleration:Float, lower:Float, upper:Float, overtravel:Float, home:Float, timestep:Float, ?dynamics:HomingDynamics,
+      ?maximumCaptureOverrun:Float, ?captureSpeedLimit:Float, positionResolution:Float = 0.0) {
     if (id == null || id.length == 0 || joint < 0 || switches == null || switches.length == 0)
       throw "Homing axis requires an ID, joint and physical home switches";
     for (value in [velocity, acceleration, overtravel, timestep])
@@ -51,6 +52,7 @@ class HomingAxis {
       if (contact.repeatability > 0) precision = Math.min(precision, contact.repeatability);
     }
     if (!(margin > 0)) throw "Home switch leaves no braking distance before the end stop";
+    if (!Math.isFinite(positionResolution) || positionResolution < 0.0) throw "Homing drive resolution must be finite and non-negative";
     if (!Math.isFinite(precision)) precision = 1e-6;
     // Two owner periods for command admission and one for a fresh switch observation.
     // The jerk limit is an explicit planning policy until a drive supplies a tighter limit.
@@ -59,7 +61,7 @@ class HomingAxis {
       throw "Homing dynamics must respect the physical drive and owner period";
     seekSpeed = this.dynamics.speedForRoom(margin, velocity);
     latchSpeed = Math.min(seekSpeed, precision / timestep * 0.25);
-    releaseDistance = Math.max(release, precision * 4);
+    releaseDistance = Math.max(release, Math.max(precision * 4, positionResolution * 2));
     // Finite backoff plans decelerate at their endpoint; they need no release-triggered stop.
     backoffSpeed = seekSpeed;
     // One coordinate may use the available end-stop room. Independent side holds
@@ -79,6 +81,6 @@ class HomingAxis {
         !Math.isFinite(latchSpeed) || latchSpeed <= 0 ||
         !Math.isFinite(backoffSpeed) || backoffSpeed <= 0 ||
         !Math.isFinite(capturedApproachSpeed) || capturedApproachSpeed <= 0) throw "Homing derived travel/speeds must be finite and positive";
-    positionTolerance = precision;
+    positionTolerance = precision + positionResolution;
   }
 }

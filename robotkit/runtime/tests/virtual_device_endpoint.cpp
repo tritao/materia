@@ -284,7 +284,19 @@ void router_leader_skew() {
         blueprint) == RK_OK);
     for (std::uint64_t now = 130'000'000; now <= 320'000'000; now += 10'000'000)
         assert(missed->sample(now, state) == RK_OK);
-    assert(missed->miss_next_steps(1, 1000));
+    // At 16k requested pulses/s and a 20k pulse/s ceiling, suppressing 1000
+    // pulses lasts 50 ms: the healthy peer advances exactly 800 steps = 0.5 mm.
+    // That equals the bound; floor's negative-step bias used to produce the
+    // extra pulse that made this test trip. Derive a guaranteed crossing instead.
+    // Bound both endpoint quantization phases by one pulse, and leave one
+    // suppressed pulse for the phase of the first eligible hardware tick.
+    const double nominal_pulses_per_second = 0.01 * ratio * steps_per_radian;
+    const double maximum_pulses_per_second = double(config.step_tick_hz) / config.actuators[1].min_step_ticks;
+    const double bound_pulses = config.actuators[1].dual_drive_skew_bound * ratio * steps_per_radian;
+    const auto suppressed = static_cast<std::uint32_t>(std::ceil(
+        (bound_pulses + 2.0) * maximum_pulses_per_second / nominal_pulses_per_second)) + 1;
+    assert(suppressed / maximum_pulses_per_second < 0.08);
+    assert(missed->miss_next_steps(1, suppressed));
     for (std::uint64_t now = 330'000'000; now <= 410'000'000; now += 10'000'000)
         assert(missed->sample(now, state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);
@@ -315,6 +327,8 @@ void motor_feedback_reconstructs_leaders() {
                         {3, 1.0, -0.03, 100'000.0, 4}};
     config.actuators[0].id = "motor.a";
     config.actuators[1].id = "motor.b";
+    // Counter zero carries each affine coupling intercept, as the plan's initial state requires.
+    config.power_on_steps = {0, 0};
     auto endpoint = VirtualDeviceEndpoint::create(blueprint, config);
     assert(endpoint);
     rk_robot_state state{};
@@ -353,6 +367,7 @@ void motor_feedback_reconstructs_leaders() {
     assert(std::abs(joints[4] - 0.06) < 1e-5);
     // One motor cannot observe both independent CoreXY coordinates.
     config.actuators.resize(1);
+    config.power_on_steps.resize(1);
     assert(!VirtualDeviceEndpoint::create(blueprint, config));
 }
 
@@ -377,6 +392,8 @@ void lead_screw_carriage_coupling() {
                         {1, 1.0, 0.001, 400'000.0, 10}};
     config.actuators[0].id = "screw";
     config.actuators[1].id = "carriage";
+    // Start on the affine coupling, with both pulse counters at zero.
+    config.power_on_steps = {0, 0};
     auto endpoint = VirtualDeviceEndpoint::create(blueprint, config);
     assert(endpoint);
     rk_robot_state state{};
@@ -537,18 +554,21 @@ void host_stall_keeps_device_moving() {
     assert(std::abs(endpoint->actuator_positions()[0] - 0.5) <= 0.00101);
 
     // A simulation reset rewinds host time while preserving the endpoint object
-    // held by Runtime. Recreate the board, stream and clock-sync state together.
+    // held by Runtime. Recreate the board, stream and clock-sync state together, at the current physical pose.
+    const auto reset_position = endpoint->actuator_positions()[0];
     assert(endpoint->reset());
-    assert(endpoint->actuator_positions()[0] == 0.0);
+    assert(endpoint->actuator_positions()[0] == reset_position);
     assert(endpoint->step_log().empty());
     assert(endpoint->sample(0, state) == RK_ERROR_STALE_STATE);
     for (std::uint64_t now = 2'000'000; now <= 120'000'000; now += 2'000'000)
         endpoint->sample(now, state);
+    plan.start_position[0] = reset_position;
+    for (auto &segment : plan.segments.segments) segment.coefficients[0].value[0] += reset_position;
     assert(endpoint->submit_device_plan(plan, 0, 120'000'000, 20'000'000, blueprint) == RK_OK);
     for (std::uint64_t now = 130'000'000; now <= 1'400'000'000; now += 10'000'000)
         assert(endpoint->sample(now, state) == RK_OK);
     assert(state.safety == RK_SAFETY_READY);
-    assert(std::abs(endpoint->actuator_positions()[0] - 0.5) <= 0.00101);
+    assert(std::abs(endpoint->actuator_positions()[0] - (reset_position + 0.5)) <= 0.00101);
 }
 
 void midsegment_replacement_keeps_events() {
@@ -869,6 +889,8 @@ void runtime_boot_anchor_uses_device_counter_origin() {
     config.clock_bound_ns = 5'000'000;
     config.actuators = {{0, 2.0, 1.0, 1'000.0, 1}};
     config.actuators[0].id = "offset-motor";
+    // Explicitly boot at counter zero (joint 1), rather than RF13's model-pose default (joint 0).
+    config.power_on_steps = {0};
     auto endpoint = VirtualDeviceEndpoint::create(blueprint, config);
     assert(endpoint);
     RobotRuntime runtime(blueprint, endpoint, std::chrono::milliseconds(10));

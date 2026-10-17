@@ -271,6 +271,7 @@ class RobotModel {
       Every descendant contributes its rotated tensor and parallel-axis term.
       Simulation uses the live articulated mass matrix for acceleration feedforward. */
   @:allow(robotkit.model.DriveLoads)
+  @:allow(robotkit.model.MotorHold)
   @:allow(robotkit.device.DeviceBinding)
   @:allow(robotkit.runtime.RobotRuntimeCompiler)
   /**

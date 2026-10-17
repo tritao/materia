@@ -159,13 +159,6 @@ interface RobotKitSimKit @target("portable-abi64") @library("robotkit_runtime") 
 	 * Removes an articulated robot mount created by this simulation while the host is stopped.
 	 */
 	extern fn rk_simulation_destroy_robot_joint(simulation: rk_simulation, joint: nksim_joint) -> rk_result;
-	/**
-	 * Drives one process-owned tool joint without changing other joints or their commands.
-	 * Called between physics ticks. Only prismatic and rotary tool coordinates are admitted. `max_effort` is the
-	 * controller's force or torque limit for this command, positive and within the joint's rating; zero applies the
-	 * rating itself.
-	 */
-	extern fn rk_simulation_set_servo_feedforward(simulation: rk_simulation, robot_index: u32, joint: u32, effort: f64) -> rk_result;
 	extern fn rk_simulation_drive_process_joint(simulation: rk_simulation, robot_index: u32, joint: u32, position: f64, velocity: f64, max_effort: f64) -> rk_result;
 	/**
 	 * Drives one attached robot's kinematic base to a pose for the next tick.
@@ -303,7 +296,8 @@ interface RobotKitSimKit @target("portable-abi64") @library("robotkit_runtime") 
 	 */
 	extern fn rk_simulation_set_differential_drive(simulation: rk_simulation, robot_index: u32, desc: ptr<const<rk_simulation_differential_drive_desc>>) -> rk_result;
 	/**
-	 * Places one attached robot's joints at positions, in joint order, as a pose
+	 * Places one attached robot's joints, including passive/coupled followers,
+	 * at positions in joint order as a pose
 	 * to start from, such as a humanoid's standing keyframe. Velocities become
 	 * zero. Accepted only while the simulation is stopped, like
 	 * rk_simulation_teleport_robot(); reset returns joints to zero. Fixed joints
@@ -342,7 +336,15 @@ interface RobotKitSimKit @target("portable-abi64") @library("robotkit_runtime") 
 	 */
 	extern fn rk_simulation_set_power_up_sides(simulation: rk_simulation, robot_index: u32, offsets: ptr<const<f64>> @in_array("count"), count: u32, side_drives: ptr<const<u32>> @in_array("side_count"), side_count: u32) -> rk_result;
 	/**
-	 * Hold an actuated, nonpassive shaft at a physical SI position during squaring.
+	 * Drives one process-owned tool joint without changing other joints or their commands.
+	 * Called between physics ticks. Only prismatic and rotary tool coordinates are admitted. `max_effort` is the
+	 * controller's force or torque limit for this command, positive and within the joint's rating; zero applies the
+	 * rating itself.
+	 */
+	extern fn rk_simulation_set_servo_feedforward(simulation: rk_simulation, robot_index: u32, joint: u32, effort: f64) -> rk_result;
+	/**
+	 * Hold an actuated, nonpassive shaft during squaring. An open-loop stepper freezes its current pulse counter;
+	 * other drives hold the supplied physical SI position.
 	 * active must be 0 or 1. Release preserves accumulated follower slip; reset clears it.
 	 * The caller owns homing authorization and must release holds on cancellation or fault.
 	 */

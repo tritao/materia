@@ -26,6 +26,11 @@ public:
                 config.peripheral_kind, config.peripheral_parameters.data(), config.peripheral_parameters.size())) {
             rkd_virtual_destroy(device_); device_ = nullptr;
         }
+        for (std::size_t i = 0; device_ && i < config.power_on_steps.size(); ++i)
+            if (i >= count || !rkd_virtual_power_on_at(device_, static_cast<std::uint32_t>(i), config.power_on_steps[i])) {
+                rkd_virtual_destroy(device_);
+                device_ = nullptr;
+            }
         for (std::size_t i = 0; device_ && i < config.inputs.size(); ++i) {
             const auto &input = config.inputs[i];
             if (!rkd_virtual_configure_switch(device_, i, input.wiring.actuator,
@@ -228,6 +233,13 @@ std::shared_ptr<VirtualDeviceEndpoint> VirtualDeviceEndpoint::create(
             if (prior.switch_id == input.wiring.switch_id) return {};
         input_wiring.push_back(input.wiring);
     }
+    if (config.power_on_steps.empty() && !config.actuators.empty())
+        for (const auto &actuator : config.actuators) {
+            // The machine stands where the robot is built, every joint at its coordinate zero.
+            const auto steps = -actuator.measured_ratio() * actuator.measured_offset() * actuator.steps_per_unit;
+            if (!std::isfinite(steps) || std::abs(steps) > 9.007199254740992e15) return {};
+            config.power_on_steps.push_back(std::llround(steps));
+        }
     auto transport = std::make_unique<Link>(config, count);
     if (!transport->valid()) return {};
     auto *link = transport.get();
@@ -273,7 +285,13 @@ rk_result VirtualDeviceEndpoint::submit_device_plan(const PlanRequest &plan,
 }
 
 bool VirtualDeviceEndpoint::reset() {
-    auto fresh = create(*blueprint_, config_);
+    // A board that is reset powers on where its motors stand now.
+    auto config = config_;
+    config.power_on_steps.clear();
+    const auto positions = link_->positions();
+    for (std::size_t i = 0; i < positions.size() && i < config.actuators.size(); ++i)
+        config.power_on_steps.push_back(std::llround(positions[i] * config.actuators[i].steps_per_unit));
+    auto fresh = create(*blueprint_, config);
     if (!fresh) return false;
     inner_ = std::move(fresh->inner_);
     link_ = fresh->link_;

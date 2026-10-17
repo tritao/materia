@@ -210,6 +210,18 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
     }
     /// After a normal Stop, a new queue starts at the held physical counters.
     /// Rebase time so the first tick excludes the interval spent stopped.
+    /// A new core starts where the motors stand (their counters, in device coordinates), not at zero: a session may open
+    /// on a machine that has moved. Only before any queue.
+    pub fn start_at(&mut self, positions: [f64; A]) -> Result<(), QueueError> {
+        if self.len != 0 || self.revision != 0 || self.stopped || self.stopping.is_some() {
+            return Err(QueueError::Stopped);
+        }
+        if !positions.iter().all(|v| v.is_finite()) { return Err(QueueError::BadExpectedState); }
+        self.position = positions;
+        self.expected_start_position = positions;
+        Ok(())
+    }
+
     pub fn prepare_stopped_queue(&mut self, now_ticks: u64, positions: [f64; A])
         -> Result<(), QueueError> {
         if !self.stopped || self.stopping != Some(StopReason::Stop) || self.len != 0 ||

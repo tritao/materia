@@ -1,0 +1,397 @@
+{
+  "schema": 1,
+  "method": "Same frozen RF13 app/providers; ordinary allocation/GC policy; live owner run samples malloc/new >=64KiB exactly, smaller allocations at 1/1024. Profiling changes scheduling; owner totals are not an exact RSS decomposition. HWM is historical, not instantaneous RSS. GC heap includes external Bytes and overlaps malloc totals.",
+  "joined": {
+    "schema": 1,
+    "suite": "sf6-memory",
+    "case": "joined",
+    "head": "ab16f7b5e080147f9995961c533e73ffaa1a7c37",
+    "trackedChanges": true,
+    "recordedUtc": "2026-10-21T18:11:43.678345+00:00",
+    "command": [
+      "python3",
+      "build/rf13-resume/run.py",
+      "branch",
+      "/tmp/rf13-final-app.hl"
+    ],
+    "exitCode": 0,
+    "enclosingCgroupMemory": {
+      "scope": "heavy-sf6-memory-joined-attribution-2441252.scope",
+      "peakBytes": 3252895744,
+      "limitBytes": 8589934592,
+      "oomKills": 0
+    },
+    "wallSeconds": 183.59,
+    "userSeconds": 185.5,
+    "systemSeconds": 21.86,
+    "peakRssKiB": 1930468
+  },
+  "live": {
+    "schema": 1,
+    "suite": "sf6-memory",
+    "case": "live",
+    "head": "ab16f7b5e080147f9995961c533e73ffaa1a7c37",
+    "trackedChanges": true,
+    "recordedUtc": "2026-10-21T18:15:54.237221+00:00",
+    "command": [
+      "python3",
+      "build/rf13-resume/run.py",
+      "branch",
+      "/tmp/rf13-final-app.hl"
+    ],
+    "exitCode": 0,
+    "enclosingCgroupMemory": {
+      "scope": "heavy-sf6-memory-live-attribution-2450890.scope",
+      "peakBytes": 4028108800,
+      "limitBytes": 8589934592,
+      "oomKills": 0
+    },
+    "wallSeconds": 153.18,
+    "userSeconds": 298.59,
+    "systemSeconds": 17.79,
+    "peakRssKiB": 3824228
+  },
+  "ownerTraceSha256": "4ae11b728a76e5152a1bb1c762e7bd18deebf4eb43f084f552976a8b4efa1644",
+  "geometry": {
+    "stockMeshBytes": 470030688,
+    "scenePayloadBytes": 443917872,
+    "vertices": 13056408,
+    "chunks": 500,
+    "clockNs": "905184361181"
+  },
+  "ownerSamples": [
+    {
+      "pid": 2491214,
+      "time": 2558165.568723,
+      "arena": 2568970240,
+      "used": 1551491008,
+      "free": 1017479232,
+      "mmap": 267849728,
+      "dropped": 0,
+      "hwmKiB": 3145132,
+      "gcHeap": 1052545904,
+      "collections": 409,
+      "owners": [
+        {
+          "largeBytes": 799696480,
+          "sampledSmallEstimate": 638976,
+          "samples": 296,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x32b7d realtime___bytes_alloc"
+        },
+        {
+          "largeBytes": 283639104,
+          "sampledSmallEstimate": 0,
+          "samples": 5,
+          "site": "$WORKTREE/build/rf13-resume/native/robotkit/trajectory/libtrajectory_core.so+0x957e mk_trajectory_append_segment"
+        },
+        {
+          "largeBytes": 201532736,
+          "sampledSmallEstimate": 0,
+          "samples": 74,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x3b2f9 ?"
+        },
+        {
+          "largeBytes": 150686256,
+          "sampledSmallEstimate": 0,
+          "samples": 45,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x3b4e0 ?"
+        },
+        {
+          "largeBytes": 74745432,
+          "sampledSmallEstimate": 0,
+          "samples": 28,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x94b0 ?"
+        },
+        {
+          "largeBytes": 410176,
+          "sampledSmallEstimate": 68608000,
+          "samples": 9,
+          "site": "/home/joao/dev/materia-worktrees/sf6-main-baseline/build/sf6-landing-workspace/host/cmake/media-joao-DATA1-materia-worktrees-3d-printing-stockkit-core--stockkit_core/out/libstockkit_core.so+0x3ff79 _ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 44306432,
+          "samples": 13,
+          "site": "/home/joao/dev/materia-worktrees/sf6-main-baseline/build/sf6-landing-workspace/host/cmake/media-joao-DATA1-materia-worktrees-3d-printing-stockkit-core--stockkit_core/out/libstockkit_core.so+0x3fda1 _ZNSt6vectorIjSaIjEE17_M_default_appendEm"
+        },
+        {
+          "largeBytes": 12577896,
+          "sampledSmallEstimate": 26542080,
+          "samples": 162,
+          "site": "/home/joao/dev/materia-worktrees/sf6-main-baseline/build/sf6-landing-workspace/host/cmake/media-joao-DATA1-materia-worktrees-3d-printing-stockkit-core--stockkit_core/out/libstockkit_core.so+0x40151 _ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+        }
+      ],
+      "omittedSmallerOwnerSites": 32
+    },
+    {
+      "pid": 2491214,
+      "time": 2558190.579932,
+      "arena": 2790105088,
+      "used": 1326835424,
+      "free": 1463269664,
+      "mmap": 15663104,
+      "dropped": 0,
+      "hwmKiB": 3828540,
+      "gcHeap": 880156752,
+      "collections": 446,
+      "owners": [
+        {
+          "largeBytes": 586600696,
+          "sampledSmallEstimate": 28491776,
+          "samples": 230,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x32b7d realtime___bytes_alloc"
+        },
+        {
+          "largeBytes": 210594880,
+          "sampledSmallEstimate": 0,
+          "samples": 74,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x3b2f9 ?"
+        },
+        {
+          "largeBytes": 157482864,
+          "sampledSmallEstimate": 0,
+          "samples": 45,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x3b4e0 ?"
+        },
+        {
+          "largeBytes": 78143736,
+          "sampledSmallEstimate": 0,
+          "samples": 28,
+          "site": "$WORKTREE/build/sf6-landing/native/scenekit/scene/libnativekit_scene.so+0x94b0 ?"
+        },
+        {
+          "largeBytes": 47456896,
+          "sampledSmallEstimate": 0,
+          "samples": 5,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x236b4 hl_gc_mark_grow"
+        },
+        {
+          "largeBytes": 14273664,
+          "sampledSmallEstimate": 26935296,
+          "samples": 181,
+          "site": "/home/joao/dev/materia-worktrees/sf6-main-baseline/build/sf6-landing-workspace/host/cmake/media-joao-DATA1-materia-worktrees-3d-printing-stockkit-core--stockkit_core/out/libstockkit_core.so+0x40151 _ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+        },
+        {
+          "largeBytes": 20618024,
+          "sampledSmallEstimate": 16941056,
+          "samples": 33,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x2b883 hl_malloc"
+        },
+        {
+          "largeBytes": 1508704,
+          "sampledSmallEstimate": 30441472,
+          "samples": 24,
+          "site": "/home/joao/dev/materia-worktrees/sf6-main-baseline/build/sf6-landing-workspace/host/cmake/media-joao-DATA1-materia-worktrees-3d-printing-stockkit-core--stockkit_core/out/libstockkit_core.so+0x3ff79 _ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+        }
+      ],
+      "omittedSmallerOwnerSites": 32
+    },
+    {
+      "pid": 2491214,
+      "time": 2558191.942923,
+      "arena": 2486538240,
+      "used": 460614640,
+      "free": 2025923600,
+      "mmap": 15663104,
+      "dropped": 0,
+      "hwmKiB": 3828540,
+      "gcHeap": 419354472,
+      "collections": 448,
+      "owners": [
+        {
+          "largeBytes": 329773072,
+          "sampledSmallEstimate": 98304,
+          "samples": 77,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x32b7d realtime___bytes_alloc"
+        },
+        {
+          "largeBytes": 47456896,
+          "sampledSmallEstimate": 0,
+          "samples": 5,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x236b4 hl_gc_mark_grow"
+        },
+        {
+          "largeBytes": 20618024,
+          "sampledSmallEstimate": 16941056,
+          "samples": 33,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x2b883 hl_malloc"
+        },
+        {
+          "largeBytes": 12456232,
+          "sampledSmallEstimate": 0,
+          "samples": 2,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x24a4d ?"
+        },
+        {
+          "largeBytes": 8690376,
+          "sampledSmallEstimate": 0,
+          "samples": 1,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0x32d00 ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 2557952,
+          "samples": 24,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0xf265 ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 2487296,
+          "samples": 36,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0xf47d ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 2359296,
+          "samples": 29,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0xf599 ?"
+        }
+      ],
+      "omittedSmallerOwnerSites": 21
+    }
+  ],
+  "ownerSampling": {
+    "samples": 33,
+    "selected": "maximum active malloc, first maximum RSS high-water, final disposal sample",
+    "largestActiveBytes": 1551491008,
+    "largestArenaFreeBytes": 2025923600
+  },
+  "joinedOwnerSamples": [
+    {
+      "pid": 2595476,
+      "time": 2560534.454541,
+      "arena": 455864320,
+      "used": 368174064,
+      "free": 87690256,
+      "mmap": 254574592,
+      "dropped": 0,
+      "hwmKiB": 1136308,
+      "gcHeap": 198613188,
+      "collections": 9,
+      "owners": [
+        {
+          "largeBytes": 286096320,
+          "sampledSmallEstimate": 0,
+          "samples": 4,
+          "site": "$WORKTREE/build/rf13-resume/native/robotkit/trajectory/libtrajectory_core.so+0x957e mk_trajectory_append_segment"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 56655872,
+          "samples": 13,
+          "site": "$WORKTREE/app/build/host/native/app/libmotionkit_core.so+0x6a76a ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 52690944,
+          "samples": 8,
+          "site": "$WORKTREE/app/build/host/native/app/libmotionkit_core.so+0x14cd0b _ZN6toppra6solver6Seidel10initializeERKSt6vectorISt10shared_ptrINS_16LinearConstraintEESaIS5_EERKS3_INS_13GeometricPathEERKN5Eigen6MatrixIdLin1ELi1ELi0ELin1ELi1EEE"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 39223296,
+          "samples": 9,
+          "site": "$WORKTREE/app/build/host/native/app/libmotionkit_core.so+0x14875d _ZN6toppra18allocateLinearPartEmllbRSt6vectorIN5Eigen6MatrixIdLin1ELi1ELi0ELin1ELi1EEESaIS3_EES6_S6_RS0_INS2_IdLin1ELin1ELi0ELin1ELin1EEESaIS7_EES6_"
+        },
+        {
+          "largeBytes": 20618024,
+          "sampledSmallEstimate": 12582912,
+          "samples": 33,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x2b883 hl_malloc"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 26148864,
+          "samples": 12,
+          "site": "$WORKTREE/app/build/host/native/app/libmotionkit_core.so+0x148b80 _ZN6toppra18allocateLinearPartEmllbRSt6vectorIN5Eigen6MatrixIdLin1ELi1ELi0ELin1ELi1EEESaIS3_EES6_S6_RS0_INS2_IdLin1ELin1ELi0ELin1ELin1EEESaIS7_EES6_"
+        },
+        {
+          "largeBytes": 20586528,
+          "sampledSmallEstimate": 0,
+          "samples": 3,
+          "site": "$WORKTREE/build/rf13-resume/native/robotkit/trajectory/libtrajectory_core.so+0xb38c mk_trajectory_slice"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 17432576,
+          "samples": 8,
+          "site": "$WORKTREE/app/build/host/native/app/libmotionkit_core.so+0x6a8b8 ?"
+        }
+      ],
+      "omittedSmallerOwnerSites": 32
+    },
+    {
+      "pid": 2595476,
+      "time": 2560698.777326,
+      "arena": 1039560704,
+      "used": 116639136,
+      "free": 922921568,
+      "mmap": 381251584,
+      "dropped": 0,
+      "hwmKiB": 1947704,
+      "gcHeap": 453447368,
+      "collections": 129,
+      "owners": [
+        {
+          "largeBytes": 365579424,
+          "sampledSmallEstimate": 0,
+          "samples": 3,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x32b7d realtime___bytes_alloc"
+        },
+        {
+          "largeBytes": 34075728,
+          "sampledSmallEstimate": 0,
+          "samples": 4,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x236b4 hl_gc_mark_grow"
+        },
+        {
+          "largeBytes": 20618024,
+          "sampledSmallEstimate": 12582912,
+          "samples": 33,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x2b883 hl_malloc"
+        },
+        {
+          "largeBytes": 12456232,
+          "sampledSmallEstimate": 0,
+          "samples": 2,
+          "site": "$WORKTREE/haxeon/out/haxeon_runtime.hdll+0x24a4d ?"
+        },
+        {
+          "largeBytes": 8690376,
+          "sampledSmallEstimate": 0,
+          "samples": 1,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0x32d00 ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 4538368,
+          "samples": 22,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0xf599 ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 4194304,
+          "samples": 2,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/libhl.so.1+0x25e07 ?"
+        },
+        {
+          "largeBytes": 0,
+          "sampledSmallEstimate": 1208320,
+          "samples": 20,
+          "site": "$WORKTREE/haxeon/.tools/hashlink/hl+0xf265 ?"
+        }
+      ],
+      "omittedSmallerOwnerSites": 22
+    }
+  ],
+  "joinedOwnerTraceSha256": "026dfc472cb40527d588e44dd5cf6ac6825c1d2bc1997e29ac2fad4464183d1f",
+  "profiledFinalBoundary": {
+    "liveRssMiB": 2522,
+    "joinedRssMiB": 1493,
+    "liveActiveMallocAndMmapBytes": 476277744,
+    "joinedActiveMallocAndMmapBytes": 497890720,
+    "liveFreeArenaBytes": 2025923600,
+    "joinedFreeArenaBytes": 922921568,
+    "note": "Destructor owner snapshots follow the app-reported final RSS; near-boundary comparisons, not a disjoint exact peak-RSS sum."
+  }
+}

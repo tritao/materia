@@ -32,6 +32,44 @@ upload copies. Headless results exclude viewport/GPU memory. No old-snapshot lea
 or constant large-part RSS bound is claimed. Current clocks, geometry, timings and
 Physical checks are in [FIDELITY_ACCEPTANCE.md](FIDELITY_ACCEPTANCE.md).
 
+**Live versus joined attribution.** Matched runs of the frozen RF13 app reproduce
+1930468 / 3824228 KiB process peaks (joined/live), with identical 905184361181 ns
+clocks, beads and geometry. A separate sampled ownership run resolves the live
+SceneKit allocation sites to position, attribute and index vectors: about 446 MB
+including static scene data, consistent with the independent 443917872-byte stock
+upload size. StockMesh streams occupy 470030688 bytes; worker/main generations
+and not-yet-collected replacement buffers overlap during publication. Joined
+export also allocates about 444 MB of concatenation buffers, so an upload copy
+alone does not explain the gap.
+
+The ownership run's late sample has 1.327 GB active malloc storage and 1.463 GB
+freed arena space; after disposal these become 0.461 GB active and 2.026 GB freed,
+and all large SceneKit payload sites disappear. Large owned Bytes fall from
+586.6 MB to 329.8 MB in those same samples. Allocator high-water retention and
+transient generations explain the remaining footprint; this is not a retained
+scene-publication history. Samples are not simultaneous with the uninstrumented
+RSS peak, and sampled small allocations / GC heap must not be added as exact,
+disjoint RSS components. See [ownership evidence](fidelity-live-memory-ownership.json).
+
+The matched joined ownership run separates workload overlap from retention:
+both modes temporarily own about 284–286 MB of native trajectory storage, but
+live publication overlaps that planning work with hundreds of MB of meshes and
+SceneKit payloads; joined export builds its meshes after replay. At disposal,
+active malloc plus mmap storage is nearly equal (476 / 498 MB live/joined),
+while freed arena storage is 2026 / 923 MB. The app's corresponding final RSS is
+2522 / 1493 MiB. The roughly 1 GiB residual difference therefore tracks allocator
+high-water storage, rather than growing live ownership. Profiling changes timing;
+these near-boundary observations do not form an exact peak-RSS sum.
+
+The worker permits one active snapshot, publication replaces the same chunk IDs,
+and scene snapshots/resource deltas have bounded lifetimes. Those bounds concern
+generations, not bytes: material/stock provenance grows with the program, mesh
+size with the part, and planning owns its current immutable source section.
+Malloc arenas retain their workload-dependent high-water mark. No constant
+RSS bound independent of program/part size is claimed. No unnecessary live
+history was found to remove; no forced collection, allocator tuning or coarser
+geometry is introduced.
+
 **Execution allocation budgets.** Global accounting must retain background Bytes
 pressure, while the mill/router's unchanged 80 KB execution-tick limit measures
 the calling thread with `hl.Gc.currentThreadAllocated()`. Report the process counter
@@ -42,8 +80,11 @@ limits, contour cadence and physics are unchanged. Native Release/Debug checks
 cover managed/external allocations and thread isolation; substituting the global
 counter fails. See [the allocation record](fidelity-execution-allocations.json).
 
-**Runtime checks.** Fresh format, all 56 unit groups, 547 compiler/runtime contract
-cases and Bytes/FFI stress pass. The native lifetime/pressure regression verifies
+**Runtime checks.** The earlier SF6 checkpoint passed format, all 56 unit groups, 547 compiler/runtime contract
+cases and Bytes/FFI stress. After the latest rebase, 56 unit groups and Bytes/FFI stress still pass;
+553 of 554 contracts pass. `bytes-stream-float` fails with `BytesInput.hx:8:22: E1020: Unknown type "Bytes"`,
+reproduced with main's compiler, standard library and native runtime; it is an inherited main issue.
+The native lifetime/pressure regression verifies
 zeroing, borrowed views, balanced release and automatic retirement of an unrooted
 128 MiB buffer at the next ordinary allocation; the unchanged-runtime control
 fails. Asynchronous simulation builds propagate the acceptance boundary's

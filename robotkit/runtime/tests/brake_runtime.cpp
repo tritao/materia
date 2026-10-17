@@ -85,8 +85,11 @@ bool release_coil(robotkit::RobotRuntime &runtime) {
     return output.digital != 0;
 }
 
-int main() {
+void run(bool modeled) {
     auto spec = blueprint();
+    if (!modeled) spec->joint_servo[0] = {};
+    assert(rk_robot_runtime_blueprint_validate(spec.get()) == RK_OK);
+    const auto hold_mode = modeled ? RK_TARGET_SERVO : RK_TARGET_POSITION;
     {
         auto starting = std::make_shared<BrakeFeedbackEndpoint>();
         starting->position = 0.4;
@@ -97,6 +100,7 @@ int main() {
         assert(cold.publish_sample(10'000'000) == RK_OK);
         assert(cold.apply_pending_commands(20'000'000) == RK_OK);
         assert(starting->position == 0.4);
+        assert(starting->last.target_count == 1 && starting->last.targets[0].mode == hold_mode);
         cold.discard_pending_commands();
         assert(!release_coil(cold));
         assert(cold.apply_pending_commands(20'000'000) == RK_OK);
@@ -206,6 +210,7 @@ int main() {
     assert(runtime.apply_pending_commands(tick) == RK_OK);
     assert(!release_coil(runtime));
     assert(endpoint->last.kind == RK_COMMAND_JOINT_TARGETS);
+    assert(endpoint->last.targets[0].mode == hold_mode);
     assert(endpoint->last.target_count == 1 && endpoint->last.servos[0].velocity == 0.0);
     const double held = endpoint->last.targets[0].target;
     assert(runtime.publish_sample(tick) == RK_OK);
@@ -248,4 +253,9 @@ int main() {
         assert(checked.snapshot_full(fault) == RK_OK);
         assert(fault.fault_code == RK_FAULT_BRAKE_FEEDBACK);
     }
+}
+
+int main() {
+    run(true);
+    run(false);
 }

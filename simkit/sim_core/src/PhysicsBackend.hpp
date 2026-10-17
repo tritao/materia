@@ -114,6 +114,7 @@ struct BackendJointTarget {
     double end_position = 0.0;
     double end_velocity = 0.0;
     double reference_duration = 0.0;
+    double gravity_compensation = 0.0;
 };
 
 struct BackendComplianceCoordinate { std::uint64_t joint; double gradient; };

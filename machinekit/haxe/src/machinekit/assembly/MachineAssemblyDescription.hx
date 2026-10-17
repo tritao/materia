@@ -131,6 +131,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 	/** A process speed/direction pair for a CNC spindle; both channels are analog. */
 	@:id(7) @:optional var processVelocity:Null<materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive>;
 	@:id(8) @:optional var brake:Null<MotorBrakeRecord>;
+	/** Explicit assumed closed-loop bandwidth and damping ratio for inertia-derived servo gains. */
+	@:id(9) @:optional var servoBandwidthHz:Null<Float>;
+	@:id(10) @:optional var servoDampingRatio:Null<Float>;
 }
 
 /** A fluid cylinder on a prismatic joint; pressure, force and direction come from installed parts. */

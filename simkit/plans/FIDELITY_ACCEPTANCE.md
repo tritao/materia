@@ -43,7 +43,8 @@ bit-identical between fresh main and the branch for force search, all four cobot
 sizes, track arm, track welding, overhead arm, gantry welding and short printing.
 The probe forwards existing reads, adds no state queries and changes no model.
 Counts and digests are retained in the [comparison ledger](fidelity-suite-comparison.json).
-Physical's existing impedance/control policy is preserved; RF13 remains separate.
+At this checkpoint Physical's existing impedance/control policy was preserved and RF13 was separate.
+RF13 is now active on this branch; these earlier identity results do not certify that integration.
 
 **Verification.** The [current paired ledger](fidelity-suite-comparison.json) and
 [runtime record](fidelity-runtime-verification.json) report fresh controls against

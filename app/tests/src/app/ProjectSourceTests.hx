@@ -700,10 +700,10 @@ class ProjectSourceTests {
   }
 
   /**
-   * The printer's bed does not creep under its own weight on MuJoCo, at two physics steps. The z screws are rigid couplings
-   * (a trapezoidal thread has no stiffness), so a sag would be the solver's softness of an ideal constraint, which scales with
-   * the step squared; the bed settles in the first tenth of a second after the device takes over and then stays: between 1 s
-   * (about where the print player references the machine) and 100 s it moves less than a micrometre at either step.
+   * The printer's bed under its own weight on MuJoCo, at two physics steps (RF13). The device powers on where the machine
+   * stands and its three screw steppers hold the bed there; the z screws are rigid couplings (a trapezoidal thread has no
+   * stiffness), so the bed hangs by its weight over the steppers' hold through the screws (`bedHold`, about a micrometre),
+   * within a tenth of it, and does not creep between 1 s and 100 s.
    */
   static function checkPrinterSag(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
@@ -720,16 +720,20 @@ class ProjectSourceTests {
       simulation.setTimestep(dt);
       check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
       var bed = model.links.indexOf([for (joint in model.joints) if (joint.id == "z") joint][0].child);
-      // The bed's height at 0.1, 1, 3, 10, 30 and 100 s, against its height at 1 s (where the print player references the machine).
+      // The bed's height as built (where the device powers on and its motors hold it), then at 0.1, 1, 3, 10, 30 and 100 s.
+      var built = simulation.physicalLinkPosition(0, bed)[2];
       var heights:Array<Float> = [], marks = [0.1, 1.0, 3.0, 10.0, 30.0, 100.0], tick = 0;
       for (mark in marks) {
         while (tick * dt < mark - 1e-9) { simulation.step(); tick++; }
         heights.push(simulation.physicalLinkPosition(0, bed)[2]);
       }
-      var sag = heights[1] - heights[5];
-      Sys.println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0...marks.length) '${marks[k]} s: ${Math.round((heights[k] - heights[1]) * 1e7) / 10} um'].join(", "));
-      var load = robotkit.model.DriveLoads.forAxis(DeviceBinding.planningModel(model, 40000), "z", new SteadyLoads());
-      Sys.println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
+      var held = bedHold(model);
+      var hang = built - heights[1], creep = heights[1] - heights[5];
+      Sys.println('printer sag: step ${dt * 1000} ms: the bed is, against its height as built, ' + [for (k in 0...marks.length) '${marks[k]} s: ${Math.round((heights[k] - built) * 1e8) / 100} um'].join(", ") +
+        '; derived ${held.text}');
+      check(Math.abs(hang - held.sag) <= 0.1 * held.sag, 'the bed hangs by its weight over its motors\' hold at a ${dt * 1000} ms step: ${hang * 1e6} um, derived ${held.text}');
+      check(Math.abs(creep) < 1e-7, 'the bed does not creep between 1 s and 100 s at a ${dt * 1000} ms step: ${creep * 1e6} um');
+      check(Math.abs(creep) < 1e-6, 'the bed does not creep between 1 s and 100 s at a ${dt * 1000} ms step: ${creep * 1e6} um');
       simulation.dispose();
       session.dispose();
     }
@@ -776,7 +780,10 @@ class ProjectSourceTests {
         'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; ' +
         'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
       check(run.deviation <= bound, 'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
-      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster, 'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      var held = bedHold(model);
+      Sys.println('printer tab: the bed hangs at most ${held.text} below where its motors hold it');
+      check(Math.abs(run.low[2] - reference.low[2]) <= held.sag + raster && Math.abs(run.high[2] - reference.high[2]) <= held.sag + raster,
+        'the bed stands where its motors hold it, within their static error (${held.text}) and a ray spacing: ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
       check(Math.abs(dVolume) <= wallArea * bound, 'the physical tab holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
         'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
@@ -784,6 +791,30 @@ class ProjectSourceTests {
     simulation.dispose();
     session.dispose();
     return run;
+  }
+
+  /**
+   * How far the bed hangs below where its motors hold it, derived (RF13): its weight over the stiffness its screws' steppers
+   * hold it with, each motor's torque-angle stiffness (`MotorHold`) through its screw, `K x ratio^2`, the three in parallel.
+   * A stepper runs open loop, so nothing feeds the weight forward: this is the static error the hold leaves.
+   */
+  static function bedHold(model:RobotModel):{sag:Float, stiffness:Float, text:String} return axisHold(model, "z");
+
+  /** How far an axis hangs below where its motors hold it under its weight (`bedHold`), for any axis on held screws. */
+  static function axisHold(model:RobotModel, axis:String):{sag:Float, stiffness:Float, text:String} {
+    var stiffness = 0.0;
+    for (coupling in model.couplings) if (coupling.leader == axis)
+      for (actuator in model.actuators) switch actuator.transmission {
+        case SimpleTransmission(shaft, _, _) if (shaft == coupling.follower):
+          var hold = robotkit.model.MotorHold.of(model, actuator);
+          if (hold != null) stiffness += hold.stiffness * coupling.ratio * coupling.ratio;
+        case _:
+      }
+    var load = robotkit.model.DriveLoads.forAxis(model, axis, new SteadyLoads());
+    if (load == null || !(stiffness > 0.0)) throw 'axis $axis has no held drive';
+    var weight = Math.abs(load.gravityForce);
+    return {sag: weight / stiffness, stiffness: stiffness,
+      text: '${Math.round(weight * 100) / 100} N / ${Math.round(stiffness / 1e4) / 100} MN/m = ${Math.round(weight / stiffness * 1e9)} nm'};
   }
 
   /**
@@ -1016,7 +1047,9 @@ class ProjectSourceTests {
         'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); ' +
         '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (Test reference: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
       check(run.deviation <= bound, 'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
-      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster, 'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      var held = bedHold(model);
+      check(Math.abs(run.low[2] - reference.low[2]) <= held.sag + raster && Math.abs(run.high[2] - reference.high[2]) <= held.sag + raster,
+        'the bed stands where its motors hold it, within their static error (${held.text}) and a ray spacing: ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
       check(Math.abs(dVolume) <= wallArea * bound, 'the physical cube holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
         'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
@@ -1827,6 +1860,30 @@ class ProjectSourceTests {
     }
   }
 
+  /** Cartesian displacement of the new stepper holds up to their holding torque, plus one emitted step (RF13b).
+   * K_rotor = holdingTorque * fullSteps / 4, hence the holding-torque angle is 4 / fullSteps radians.
+   * Parallel motors share an axis: its worst displacement is bounded by the largest motor displacement through its
+   * transmission. Independent Cartesian axes combine in quadrature. The separate placement and no-stall checks remain.
+   */
+  static function stepperHoldDisplacement(model:RobotModel):Float {
+    var squared = 0.0;
+    for (load in robotkit.model.DriveLoads.basic(model)) if (load.sliding) {
+      var error = 0.0;
+      for (motor in load.motors) {
+        var drive = motor.actuator.drive;
+        var stepper = drive == null ? null : drive.stepper();
+        if (stepper == null || !stepper.hasTorqueData()) continue;
+        var microsteps = motor.actuator.microsteps;
+        if (microsteps == null || microsteps <= 0) throw "A stepper hold bound needs the driver microsteps";
+        var phase = 4.0 / stepper.fullStepsPerRevolution;
+        var step = 2.0 * Math.PI / (stepper.fullStepsPerRevolution * microsteps);
+        error = Math.max(error, (phase + step) / Math.abs(motor.ratio));
+      }
+      squared += error * error;
+    }
+    return Math.sqrt(squared);
+  }
+
   /** Runs the actual Cartesian picker mission and measures its placement and drive budget. */
   static function checkGantryPicker(root:String, yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/gantry-picker/" + (yaw ? "materia.yaw.project.json" : "materia.project.json"));
@@ -1858,6 +1915,7 @@ class ProjectSourceTests {
       var toolLink = toolKinematics.link;
       var motion = initialHandling.motion;
       var model = mission.robot.model;
+      var holdDisplacement = stepperHoldDisplacement(model);
       check(motion.compiler.solver.jointCount() == (yaw ? 4 : 3), "picker plans XYZ and its selected C head");
       var restoredModel = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
       for (contact in model.switches) if (contact.role == "home") {
@@ -1954,7 +2012,8 @@ class ProjectSourceTests {
           // fixed root reports it against the carton, and a held carton reports
           // the same support as a payload load on its carrying link.
           var supported = false;
-          var supportDepth = currentHandling.pressDepth + 0.002;
+          // Reserve open-loop holding displacement in addition to the contact compliance.
+          var supportDepth = currentHandling.pressDepth + 0.002 + holdDisplacement;
           var carton = contact.carriedObject != 0 ? contact.carriedObject
             : contact.linkIndex == 0 && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object ? contact.otherObject : 0;
           var onFixedRoot = contact.carriedObject == 0 ||
@@ -2029,6 +2088,8 @@ class ProjectSourceTests {
       check(mission.finished && mission.completed == 12 && placed == 6, "picker places all six cartons: completed=" +
         mission.completed + ", placed=" + placed + ", plans=" + planned + ", homing=" + mission.homingSeconds +
         ", time=" + simulation.activeSession().simulationTime() + ", motion=" + motion.sessionState() +
+        ", homingState=" + (@:privateAccess mission.homing.homingAxis()) + ":" + (@:privateAccess mission.homing.homingStatus()) +
+        ", phases=" + [for (key in homingPhases.keys()) key + "=" + homingPhases.get(key)].join(",") +
         ", q=" + mission.robot.runtime.snapshot().q.toArray().join(","));
       check(mission.statusLabel() == "Mission complete", "picker reports mission completion");
       check(mission.homingSeconds > 0 && mission.homingSeconds < (startup == "far" ? 100 : 15),
@@ -4345,26 +4406,38 @@ class ProjectSourceTests {
 
   /** The moving-table mill machines its single-tool bearing block in the shared backend. */
   static function checkBenchMill(root:String,dt:Float = 0.01):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.project.json");
+    var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.bench.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
+    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    var driverRate = 0.0;
+    for (actuator in model.actuators) driverRate = Math.max(driverRate, actuator.positionLoopRate);
+    check(driverRate == 4000, "mill driver loop rate survives project generation");
+    check(blueprint.fastestPositionLoopRate() == 4000,
+      "the mill explicitly models its axis servo loops at the authored driver sample rate");
+    check(Math.isFinite(blueprint.servoStabilityInterval()) && blueprint.servoStabilityInterval() > 0.0,
+      "the mill derives a finite integration interval from its modeled holds");
+    for (actuator in model.actuators) if (actuator.servoBandwidthHz > 0.0) {
+      var hold = robotkit.model.MotorHold.of(model, actuator);
+      if (hold == null) throw "Declared mill servo gain model produced no hold";
+      check(actuator.servoBandwidthHz == 30.0 && actuator.servoDampingRatio == 1.0,
+        "the mill declares the 30 Hz critically damped gain policy");
+      Sys.println('mill hold ${actuator.id}: bandwidth ${actuator.servoBandwidthHz} Hz, shaft inertia ${hold.inertia}, tuning inertia ${hold.tuningInertia}, ' +
+        'stiffness ${hold.stiffness}, damping ${hold.damping}, interval ${hold.interval()} s');
+    }
     checkMillBrake(model);
     var job = generated.cncJob;
     if (job == null) throw "Mill project has no CNC job";
     var axisNames = job.axes;
     var axes = [for (joint in model.joints) if (axisNames.indexOf(Std.string(joint.id)) >= 0) joint];
     check([for (joint in axes) Std.string(joint.id)].join(",") == "y,x,z", "mill has three mechanical axes");
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    check(blueprint.fastestPositionLoopRate() == 4000, "mill driver loop rate survives project generation");
     var processOwned = blueprint.processJoints();
     var processNames = [for (index in 0...model.joints.length) if (processOwned[index]) Std.string(model.joints[index].id)];
     processNames.sort(Reflect.compare);
     check(processNames.join(",") == "spindle-motor-turn,spindle-turn",
       "the spindle motor and belt-coupled cartridge both reject controller position targets");
-    check(blueprint.servoStabilityInterval() > 0 && Math.isFinite(blueprint.servoStabilityInterval()),
-      "mill servo stability bound comes from its reflected inertia");
     var limits:Array<String> = [];
     for (joint in axes) {
       var rate = model.coupledLimits(joint.id, new SteadyLoads());
@@ -4431,9 +4504,10 @@ class ProjectSourceTests {
       check(stock.rapidContacts == 0 && stock.collisions == 0,
         'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
+      var modeledLoopRate = blueprint.fastestPositionLoopRate();
       Sys.println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, ' +
         '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: ' +
-        '${Math.min(1.0 / blueprint.fastestPositionLoopRate(), blueprint.servoStabilityInterval())} s');
+        '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, blueprint.servoStabilityInterval())} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
       Sys.println('bench mill bearing block: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, ' +
@@ -4482,8 +4556,7 @@ class ProjectSourceTests {
     var datum = state.worldConnector("mill/vise/body", "datum");
     check(opening.y < datum.y && opening.z < datum.z, "door opening and vise datum survive project generation");
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
-    var enclosedRate = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).fastestPositionLoopRate();
-    checkPneumaticDynamics(model, doorActuator, viseActuator, Math.ceil(enclosedRate * 0.01));
+    checkPneumaticDynamics(model, doorActuator, viseActuator);
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects, manifest,
@@ -6350,8 +6423,7 @@ class ProjectSourceTests {
     return (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
 
   /** Run the assembled cylinders' real pressure and flow limits in MuJoCo. */
-  static function checkPneumaticDynamics(model:RobotModel, doorActuator:Actuator, viseActuator:Actuator,
-      physicsSubsteps:Int):Void {
+  static function checkPneumaticDynamics(model:RobotModel, doorActuator:Actuator, viseActuator:Actuator):Void {
     var doorMotor = doorActuator.drive, viseMotor = viseActuator.drive;
     var doorDrive = doorMotor == null ? null : doorMotor.pneumatic();
     var viseDrive = viseMotor == null ? null : viseMotor.pneumatic();
@@ -6415,7 +6487,9 @@ class ProjectSourceTests {
     // stroke and flow instead of reversing the older door at a fixed 1.6 s.
     var reverseTick = Std.int(Math.ceil(1.15 * doorDrive.stroke / doorDrive.ratedSpeed / 0.01)) + 2;
     var finalTick = reverseTick + Std.int(Math.ceil(1.15 * expectedDoorCloseSeconds / 0.01)) + 10;
-    var physical = new SimulationHarness(0.01, physicsSubsteps, SimulationSpace.MUJOCO);
+    // Start with one 10 ms fixture step. addRobot derives the cylinder cushion's stability
+    // interval from its pressure, mass and overtravel; this check has no servo-loop dependency.
+    var physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
     try {
       var runtime = physical.simulation.addRobot(blueprint);
       var stroke = new TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(finalTick * 10000000.0),
@@ -7443,6 +7517,7 @@ class ProjectSourceTests {
       suite("screwdriver-cad", mixed, root -> checkScrewdrivingOne(root)),
       suite("screwdriver-virtual", mixed, root -> checkScrewdrivingOne(root, true)),
       suite("screwdriver-assembly", mixed, root -> checkScrewdrivingAssembly(root)),
+      focused("screwdriver-assembly-deterministic", diagnostic, root -> checkScrewdrivingAssembly(root,ApplicationSimulation.DETERMINISTIC,false)),
       focused("screwdriver-assembly-deterministic-damaged", diagnostic, root -> checkScrewdrivingAssembly(root,ApplicationSimulation.DETERMINISTIC,true)),
       suite("screwdriver-required", mixed, RequiredFasteningTests.run),
       suite("robot-recovery", mixed, RobotOnlyRecoveryTests.run),
@@ -7855,7 +7930,7 @@ class ProjectSourceTests {
   }
 
   static function checkMillBrakeProject(root:String):Void {
-    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.project.json"));
+    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.bench.project.json"));
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill brake check has no assembly definition";
     checkMillBrake(AssemblySimulationBridge.toRobotModel(definition, generated.physical).model);

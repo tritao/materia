@@ -83,6 +83,14 @@ impl<const A: usize, const C: usize> VirtualBoard<A, C> {
         true
     }
     pub fn step_counts(&self) -> [i64; A] { self.steps }
+    /// The motors' counts at power-on: where the machine stands, in steps of each actuator's coordinate.
+    pub fn power_on_at(&mut self, actuator: usize, steps: i64) -> bool {
+        if actuator >= self.actuator_count { return false; }
+        self.steps[actuator] = steps;
+        // The position output holds where the motor stands until the core drives it.
+        self.targets[actuator] = steps as f64 / self.steps_per_unit[actuator];
+        true
+    }
     pub fn miss_next_steps(&mut self, actuator: usize, count: u32) -> bool {
         if actuator >= self.actuator_count { return false; }
         self.missed_steps[actuator] = count;

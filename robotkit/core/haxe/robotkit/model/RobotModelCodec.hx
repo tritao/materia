@@ -666,6 +666,12 @@ class RobotModelCodec {
       }
     };
     if (value.positionLoopRate > 0) record.positionLoopRate = value.positionLoopRate;
+    if (value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0) {
+      record.servoBandwidthHz = value.servoBandwidthHz;
+      record.servoDampingRatio = value.servoDampingRatio;
+    }
+    if (value.transmissionStiffness > 0) record.transmissionStiffness = value.transmissionStiffness;
+    if (value.servoEncoderPlacement != "motor") record.servoEncoderPlacement = value.servoEncoderPlacement;
     if (value.speedLimiter != "") record.speedLimiter = value.speedLimiter;
     if (value.encoder != "") record.encoder = value.encoder;
     if (value.assumptions.length > 0) record.assumptions = value.assumptions.copy();
@@ -743,6 +749,17 @@ class RobotModelCodec {
     if (value == null) throw "Robot actuator is null";
     nonNegative(value.servoStiffness, "actuator servoStiffness");
     nonNegative(value.servoDamping, "actuator servoDamping");
+    nonNegative(value.servoBandwidthHz, "actuator servoBandwidthHz");
+    nonNegative(value.servoDampingRatio, "actuator servoDampingRatio");
+    if (value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0) {
+      if (value.drive == null || value.drive.servo() == null || value.processVelocity != null ||
+          !(value.servoBandwidthHz > 0.0) || !(value.servoDampingRatio > 0.0) ||
+          value.servoStiffness != 0.0 || value.servoDamping != 0.0)
+        throw "Servo bandwidth tuning needs both positive parameters and cannot also author gains";
+    }
+    nonNegative(value.transmissionStiffness, "actuator transmissionStiffness");
+    if (value.servoEncoderPlacement != "motor" && value.servoEncoderPlacement != "output")
+      throw "Servo encoder placement must be motor or output";
     if (!(value.efficiency > 0.0 && value.efficiency <= 1.0)) throw "Actuator efficiency must be in (0, 1]";
     nonNegative(value.fullStepsPerRevolution, "actuator fullStepsPerRevolution");
     if (value.fullStepsPerRevolution > 0 && (value.microsteps == null || value.maxStepRate == null))
@@ -783,6 +800,15 @@ class RobotModelCodec {
     if (Reflect.hasField(value, "speedLimiter")) actuator.speedLimiter = text(value, "speedLimiter");
     actuator.servoStiffness = nonNegative(number(value, "servoStiffness"), "actuator servoStiffness");
     actuator.servoDamping = nonNegative(number(value, "servoDamping"), "actuator servoDamping");
+    if (Reflect.hasField(value, "servoBandwidthHz")) actuator.servoBandwidthHz = nonNegative(number(value, "servoBandwidthHz"), "actuator servoBandwidthHz");
+    if (Reflect.hasField(value, "servoDampingRatio")) actuator.servoDampingRatio = nonNegative(number(value, "servoDampingRatio"), "actuator servoDampingRatio");
+    if (Reflect.hasField(value, "servoEncoderPlacement")) {
+      actuator.servoEncoderPlacement = text(value, "servoEncoderPlacement");
+      if (actuator.servoEncoderPlacement != "motor" && actuator.servoEncoderPlacement != "output")
+        throw "Servo encoder placement must be motor or output";
+    }
+    if (Reflect.hasField(value, "transmissionStiffness"))
+      actuator.transmissionStiffness = nonNegative(number(value, "transmissionStiffness"), "actuator transmissionStiffness");
     if (Reflect.hasField(value, "drive") && Reflect.field(value, "drive") != null)
       actuator.drive = readActuatorDrive(Reflect.field(value, "drive"));
     if (Reflect.hasField(value, "processVelocity") && Reflect.field(value, "processVelocity") != null) {

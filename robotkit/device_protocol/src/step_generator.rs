@@ -215,14 +215,15 @@ impl<const A: usize> StepGenerator<A> {
                 continue;
             }
             let raw = self.nominal_steps[a] + self.counter_origin_steps[a] + self.alignment_steps[a];
-            // A captured integer counter converted to units and back can fall just below
-            // its own step boundary. Preserve that boundary when the excess
-            // is only representation error, without rounding ordinary targets.
-            let nearest = (raw + if raw >= 0.0 { 0.5 } else { -0.5 }) as i64 as f64;
-            let boundary_error = (4.0 * f64::EPSILON * raw.abs().max(1.0)).min(1e-4);
-            let raw = if (raw - nearest).abs() <= boundary_error { nearest } else { raw };
+            // Nearest physical step, with exact half steps away from zero. Split off the
+            // integer part rather than adding 0.5 to raw: that addition can move an
+            // already-integral odd counter above 2^52. This works without std/libm.
+            // Setup and rate limits below can still delay following the quantized target.
             let truncated = raw as i64;
-            let desired = truncated.saturating_sub(i64::from(raw < truncated as f64));
+            let remainder = raw - truncated as f64;
+            let desired = if remainder >= 0.5 { truncated.saturating_add(1) }
+                else if remainder <= -0.5 { truncated.saturating_sub(1) }
+                else { truncated };
             let actual = board.step_count(a);
             if desired == actual { continue; }
             let forward = desired > actual;

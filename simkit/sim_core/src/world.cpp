@@ -554,7 +554,8 @@ nksim_result World::set_joint_targets(const nksim_joint_target *targets, std::ui
         if (source.mode == NKSIM_JOINT_TARGET_SERVO &&
             (!std::isfinite(source.velocity) || !std::isfinite(source.stiffness) ||
              !std::isfinite(source.damping) || !std::isfinite(source.feedforward) ||
-             source.stiffness < 0.0 || source.damping < 0.0))
+             source.stiffness < 0.0 || source.damping < 0.0 ||
+             !std::isfinite(source.gravity_compensation) || source.gravity_compensation < 0.0 || source.gravity_compensation > 1.0))
             return NKSIM_ERROR_INVALID_ARGUMENT;
         const auto *joint = joints.get(targets[index].joint);
         if (!joint)
@@ -569,14 +570,16 @@ nksim_result World::set_joint_targets(const nksim_joint_target *targets, std::ui
             target.stiffness = source.stiffness;
             target.damping = source.damping;
             target.feedforward = source.feedforward;
-            {
-                if (!std::isfinite(source.end_position) || !std::isfinite(source.end_velocity) ||
-                    !std::isfinite(source.reference_duration) || source.reference_duration < 0.0)
-                    return NKSIM_ERROR_INVALID_ARGUMENT;
-                target.end_position = source.end_position;
-                target.end_velocity = source.end_velocity;
-                target.reference_duration = source.reference_duration;
-            }
+            target.gravity_compensation = source.gravity_compensation;
+        }
+        if (source.mode == NKSIM_JOINT_TARGET_SERVO || source.mode == NKSIM_JOINT_TARGET_POSITION) {
+            if (!std::isfinite(source.velocity) || !std::isfinite(source.end_position) || !std::isfinite(source.end_velocity) ||
+                !std::isfinite(source.reference_duration) || source.reference_duration < 0.0)
+                return NKSIM_ERROR_INVALID_ARGUMENT;
+            target.velocity = source.velocity;
+            target.end_position = source.end_position;
+            target.end_velocity = source.end_velocity;
+            target.reference_duration = source.reference_duration;
         }
         backend_targets.push_back(target);
     }

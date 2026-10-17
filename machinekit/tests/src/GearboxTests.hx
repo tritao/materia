@@ -16,14 +16,14 @@ class GearboxTests {
 		machine.addTo(model, "");
 		return model.definition("gearbox");
 	}
-	static function fixture(gearbox:String):MachineAssembly {
+	static function fixture(gearbox:String, outputStiffness:Float = 0):MachineAssembly {
 		var machine = new MachineAssembly();
 		machine.addComponent("base", new RobotFlange(50));
 		machine.addComponent("motor", new ArmJoint(80, 80, null, ServoMotor.model("GENERIC-SERVO-50W")));
 		machine.addComponent("driver", new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)));
 		machine.addComponent("servo-supply", new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(310), new machinekit.power.DcCurrent(5), 1, 120, 60, 30, 1000));
 		machine.connectPorts("servo-power", "servo-supply", "power1", "driver", "power");
-		machine.addComponent("gearbox", new Gearbox(10, 0.9, 60, 40, 8, true));
+		machine.addComponent("gearbox", new Gearbox(10, 0.9, 60, 40, 8, true, 0.000005, true, outputStiffness));
 		machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", {x: 0, y: 0, z: 1});
 		machine.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
 		machine.addMate("gearbox-mount", "fixed", "base", "face", "gearbox", "input");
@@ -36,13 +36,19 @@ class GearboxTests {
 		check(Math.abs(standard.inputInertia - 0.000005) < 1e-12 &&
 			Math.abs(compact.inputInertia - 0.000000625) < 1e-12 && compact.massKg < standard.massKg,
 			"Assumed gearbox inertia and mass follow its authored size");
-		var machine = fixture("gearbox");
+		var unknown = definition(fixture("gearbox"));
+		check(unknown.actuators != null && unknown.actuators[0].gearStiffness == null,
+			"An unidentified reducer does not acquire a catalogue stiffness proxy");
+		var machine = fixture("gearbox", 45000);
 		var before = definition(machine);
 		check(before.actuators != null && before.encoders != null, "A geared servo compiles its actuator and intrinsic sensor");
 		check(before.actuators[0].gearRatio == 10 && before.actuators[0].gearEfficiency == 0.9,
 			"The actuator derives reduction and efficiency from its member");
 		check(before.actuators[0].assumed != null && before.actuators[0].assumed.indexOf("gearbox efficiency") >= 0,
 			"Assumed gearbox ratings reach the actuator");
+		var stiffness = before.actuators[0].gearStiffness;
+		check(stiffness == 45000,
+			"Authored reducer compliance reaches the compiled actuator");
 		var edited:MachineAssemblyDescription = haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(machine.describe()));
 		edited.machine.members = [for (member in edited.machine.members) member.occurrence != "gearbox" ? member :
 			{occurrence: member.occurrence, source: switch member.source {
@@ -65,7 +71,7 @@ class GearboxTests {
 		var included = new MachineAssembly();
 		included.include("unit", changed);
 		var nested = MachineAssembly.decode(included.encode()), compiled = definition(nested);
-		check(compiled.actuators != null && compiled.actuators[0].gearRatio == 20,
+		check(compiled.actuators != null && compiled.actuators[0].gearRatio == 20 && compiled.actuators[0].gearStiffness == after.actuators[0].gearStiffness,
 			"Included and reconstructed bindings resolve prefixed gearbox members");
 		var rejected = false;
 		try { var invalid = fixture("driver"); } catch (_:Dynamic) rejected = true;

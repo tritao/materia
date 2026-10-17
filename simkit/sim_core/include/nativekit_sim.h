@@ -355,15 +355,20 @@ typedef struct nksim_joint_target {
     uint32_t mode;
     double target;
     double max_force; /**< 0: inherit joint ceiling; negative: unpowered; positive: override ceiling. */
-    /* NKSIM_JOINT_TARGET_SERVO terms; the complete current layout is required. */
+    /* Servo parameters; POSITION plan references also carry velocity. The complete current layout is required. */
     double velocity;
     double stiffness;
     double damping;
     double feedforward;
-    /* Drive reference advanced from the command epoch at every physics substep. */
+    /* Consistent plan reference, advanced from the command epoch at each physics substep.
+       POSITION references use analytic velocity/acceleration feedforward with
+       the unchanged generic error gains, and supply reaction loads to physical drives.
+       A zero duration retains the static generic position law. */
     double end_position;
     double end_velocity;
     double reference_duration;
+    /** Fraction [0,1] of generalized gravity/Coriolis bias carried by the servo drive. */
+    double gravity_compensation;
 } nksim_joint_target;
 
 /**

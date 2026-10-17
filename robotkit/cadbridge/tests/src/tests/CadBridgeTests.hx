@@ -874,10 +874,11 @@ class CadBridgeTests {
     geared.mateOnAxis("turn", "revolute", "base", "mount", "slider", "mount",
       {x: 0, y: 1, z: 0}, 0, {lower: -3, upper: 3, velocity: 100, effort: 1000});
     geared.actuateDrive({id: "servo", joint: "turn", maxEffort: 2.0, maxRate: 500, rotorInertia: 2e-5, drive: "servo", ratedTorque: 0.6,
-      peakTorque: 2.0, ratedSpeed: 300, maxSpeed: 500, gearRatio: 100, gearEfficiency: 0.8});
+      peakTorque: 2.0, ratedSpeed: 300, maxSpeed: 500, gearRatio: 100, gearEfficiency: 0.8, gearStiffness: 31000});
     var gearedModel = AssemblySimulationBridge.toRobotModel(geared.definition("gear-test"), parts).model;
     var gearedMotor = gearedModel.actuators[0];
     var gearing = switch gearedMotor.transmission { case SimpleTransmission(_, ratio, _): ratio; };
+    check(gearedMotor.transmissionStiffness == 31000, "Declared output reducer stiffness reaches the runtime model");
     check(gearing == 100.0 && gearedMotor.efficiency == 0.8, "a gearbox's ratio and efficiency reach the robot actuator");
     check(Math.abs(gearedModel.joints[0].armature - 2e-5 * 100.0 * 100.0) < 1e-12, "the rotor's inertia is seen through the ratio squared");
     check(gearedModel.joints[0].limits.velocity == 5.0 && gearedModel.joints[0].limits.effort == 160.0,

@@ -108,3 +108,13 @@ outside this landing's frozen scope.
 
 **Order.** SF0 -> SF1 -> SF2 -> SF3 -> SF4 -> SF5 -> SF6. Before or alongside pellet PL1; PL8 and
 PL12 rely on Kinematic for full-size parts.
+
+## RF13 checkpoint
+
+RF13 motor holds are implemented on this branch at the user's request; the 13 Physical/mixed
+selections pass on the coordinated main snapshot `7b406da44`.
+The SF6 ledgers above describe the earlier checkpoint, before this integration;
+they do not certify the changed Physical drive/impedance behavior. Ideal retains
+its exact-drive contract. RF13 acceptance and the explicit mill gain policy are
+tracked in the [printer plan](../../machinekit/examples/printer/PLAN.md) and the
+[source-qualified verification record](rf13-verification.json).

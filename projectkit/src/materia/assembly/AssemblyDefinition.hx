@@ -270,6 +270,13 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
 	@:id(27) @:optional var brake:Null<AssemblyMotorBrake>;
 	/** Hydraulic cylinder on the same process-driven joint mechanism as a pneumatic drive. */
 	@:id(28) @:optional var hydraulic:Null<AssemblyHydraulicDrive>;
+	/** Output-shaft torsional stiffness of a collapsed gearbox, N m/rad; absent when none is declared. */
+	@:id(29) @:optional var gearStiffness:Null<Float>;
+	/** Servo position feedback: "motor" rotor, or "output" after the reducer. */
+	@:id(30) @:optional var servoEncoderPlacement:Null<String>;
+	/** Explicit closed-loop gain model, Hz and dimensionless damping; independent of drive sampling rate. */
+	@:id(31) @:optional var servoBandwidthHz:Null<Float>;
+	@:id(32) @:optional var servoDampingRatio:Null<Float>;
 }
 
 /**

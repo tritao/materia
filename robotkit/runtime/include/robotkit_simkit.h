@@ -520,7 +520,8 @@ RK_API rk_result RK_CALL rk_simulation_reset_robot(rk_simulation simulation,
  */
 RK_API rk_result RK_CALL rk_simulation_set_joint_slip(
     rk_simulation simulation, uint32_t robot_index, uint32_t joint, double offset);
-/** Hold an actuated, nonpassive shaft at a physical SI position during squaring.
+/** Hold an actuated, nonpassive shaft during squaring. An open-loop stepper freezes its current pulse counter;
+ * other drives hold the supplied physical SI position.
  * active must be 0 or 1. Release preserves accumulated follower slip; reset clears it.
  * The caller owns homing authorization and must release holds on cancellation or fault. */
 RK_API rk_result RK_CALL rk_simulation_set_squaring_hold(

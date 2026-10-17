@@ -59,8 +59,8 @@ inline DenseRows coupling_nullspace(DenseRows equations, std::size_t columns) {
     return result;
 }
 
-/** The active motor coordinates of a space, cached until drive ownership changes. */
-class ServoCoordinateMap {
+/** The active drive coordinates of a space, cached until drive ownership changes. */
+class DriveCoordinateMap {
 public:
     std::vector<int> motors;
     std::vector<int> dofs;
@@ -72,7 +72,7 @@ public:
     std::vector<double> weights;
     std::size_t dimensions = 0;
 
-    ServoCoordinateMap(const DriveCoordinateSpace &space, const std::vector<int> &active) {
+    DriveCoordinateMap(const DriveCoordinateSpace &space, const std::vector<int> &active) {
         dofs = space.dofs;
         const std::size_t count = space.basis.empty() ? 0 : space.basis[0].size();
         DenseRows controlled;
@@ -111,7 +111,7 @@ public:
                 for (std::size_t j = 0; j < dimensions; ++j)
                     acceleration_factor[i * dimensions + j] += motor[i] * motor[j];
         if (dimensions > 0 && mju_cholFactor(acceleration_factor.data(), static_cast<int>(dimensions), 1e-14) != static_cast<int>(dimensions))
-            throw std::runtime_error("Servo reference coordinates are singular");
+            throw std::runtime_error("Drive reference coordinates are singular");
         acceleration_rhs.resize(dimensions); coordinates.resize(dimensions);
         effort_factor.resize(dimensions * dimensions); effort_rhs.resize(dimensions); effort_coordinates.resize(dimensions);
         weights.resize(motors.size());
@@ -154,7 +154,7 @@ public:
                     effort_factor[i * dimensions + j] += weights[motor] * motor_map[motor][i] * motor_map[motor][j];
         }
         if (mju_cholFactor(effort_factor.data(), static_cast<int>(dimensions), 1e-14) != static_cast<int>(dimensions))
-            throw std::runtime_error("Servo effort coordinates are singular");
+            throw std::runtime_error("Drive effort coordinates are singular");
         mju_cholSolve(effort_coordinates.data(), effort_factor.data(), effort_rhs.data(), static_cast<int>(dimensions));
         for (std::size_t motor = 0; motor < motors.size(); ++motor)
             for (std::size_t column = 0; column < dimensions; ++column)
