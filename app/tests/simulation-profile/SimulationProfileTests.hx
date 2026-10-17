@@ -38,7 +38,16 @@ class SimulationProfileTests {
     check(memory(SimulationProfileSettings.options(wide,ApplicationSimulation.MUJOCO))=="9007199254740993",
       "The adapter must preserve all solver-memory bits without floating-point conversion");
     var scene=CabinetScrewdrivingCell.scene(),project=scene.project;
-    if (project==null) {project={dynamicParts:["work/controller-screw1"],motions:[]};scene.project=project;}
+    if (project==null) {
+      var screws:Array<String> = [],steps=scene.missions[0].steps;
+      for (step in steps) {
+        var job=materia.project.SceneScrewInvocation.job(step.screw,steps);
+        if (job==null) throw "Profile fixture lost its named screw job";
+        screws.push(job.screw);
+      }
+      check(screws.length==2,"The profile fixture must retain both independently staged screws");
+      project={dynamicParts:screws,motions:[]};scene.project=project;
+    }
     project.simulation=profile;
     var generated=new ProjectArtifactLoader().load(SceneArtifact.encode(scene));
     check(generated.simulationProfile!=null && generated.simulationProfile.physicsSubsteps==8 && generated.simulationProfile.jacobian=="sparse",

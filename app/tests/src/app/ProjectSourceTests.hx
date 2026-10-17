@@ -86,6 +86,23 @@ class ProjectSourceTests {
     if (!value) throw message;
   }
 
+  /** Supply/entry adapters must preserve each named authored joint program. */
+  static function checkReferenceTighteningResults(results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult>,
+      steps:Array<SceneArtifactMissionStep>,context:String):Void {
+    for (result in results) {
+      var matches:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+      for (step in steps) {
+        var job=materia.project.SceneScrewInvocation.job(step.screw,steps);
+        if (job!=null && job.fastening==result.fastening) matches.push(job);
+      }
+      check(matches.length==1,context+": result must identify one authored fastening: "+result.fastening);
+      var program=matches[0].program;
+      check(program.targetTorqueSource=="simulation-reference:robot-screwdriver/M6" &&
+        result.outcome==robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm-program.targetTorque)<1e-8,
+        context+': ${result.fastening}, outcome ${result.outcome}, torque ${result.torqueNm}, authored ${program.targetTorque}');
+    }
+  }
+
   static function checkTendingAlarmClassification():Void {
     function timeoutAlarm(channel:String):MissionAlarmCode {
       var step:SceneArtifactMissionStep = {kind: "waitFor", waitFor: {name: channel, value: true, timeout: 0.1}};
@@ -2378,8 +2395,7 @@ class ProjectSourceTests {
           var results = mission.screwResults;
           check(results.length == 4,"Fed flange records all four results");
           for (job in jobs) check(witnessed.exists(job.screw),"Each identified screw is sensed at the nest before pickup");
-          for (result in results) check(result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm-16.5) < 1e-8,
-            "Feeding preserves the published M6 tightening target");
+          checkReferenceTighteningResults(results,definition.steps,"Feeding preserves its authored joint program");
           check(simulation.heldObjectIds().length == 0,"Fed flange releases the final screw");
           check(simulation.reset() && feeder.model.deliveries == 0 && feeder.model.bulk() == 4,
             "Reset restores physical stock and its authored feeder inventory");
@@ -2464,7 +2480,7 @@ class ProjectSourceTests {
           check(mission.finished && mission.failure == null && feeder.model.transport.deliveries == 4,
             'Blown flange tightens four delivered screws: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, screw ${screwDetail}, deliveries ${feeder.model.transport.deliveries}, joints ${(@:privateAccess mission.robot).robot.description().joints.join(",")}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}');
           check(mission.screwResults.length == 4,"Blown flange records the unchanged qualified controller outcomes");
-          for (result in mission.screwResults) check(result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm-16.5) < 1e-8,"Blow feed preserves the published M6 tightening target");
+          checkReferenceTighteningResults(mission.screwResults,work.steps,"Blow feed preserves its authored joint program");
           check([for (id in witnessed.keys()) id].length == 4,"Every actual received body is witnessed at the tool");
           check(simulation.heldObjectIds().length == 0 && simulation.reset() && feeder.model.transport.bulk() == 4,"Blown inventory and physical poses reset together");
         } else if (failure == "damaged") {
@@ -2698,10 +2714,8 @@ class ProjectSourceTests {
           'Force search hands the first CAD fastening to the qualified driver: ${mission.failure}, finished ' +
           '${mission.finished}, step ${mission.stepIndex}, runs ${mission.screwRuns.length}, results ' +
           '${mission.screwResults.length}, time ${clock.simulationTime()}');
-        for (result in mission.screwResults)
-          check(result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm - 16.5) < 1e-8,
-            'Force-search entry preserves the unchanged qualified tightening program: ${result.fastening}, ' +
-            'outcome ${result.outcome}, torque ${result.torqueNm}');
+        checkReferenceTighteningResults(mission.screwResults,missionDefinition.steps,
+          "Force-search entry preserves its authored joint program");
         var seated:robotkit.spatial.Transform3 = entry, start:robotkit.spatial.Transform3 = origin;
         var axes:processkit.screwdriving.ScrewEntryController = control;
         var delta = seated.translation.sub(start.translation);
@@ -2870,7 +2884,9 @@ class ProjectSourceTests {
       check(screwPieces != null && screwPieces.length > 1,"The CAD screw retains separate head, socket and shank collision pieces");
       if (Sys.getEnv("SCREWDRIVING_TRACE") == "1") Sys.println("Screwdriving CAD job: "+haxe.Json.stringify(job));
       check(step.kind == "screw" && job.screw == "work/flange/screw1" && job.frame == "work/plate" &&
-        job.leadMm == 1 && job.program.targetTorque == 16.5,"The actual M6 12.9 fastening supplies its lead and published target");
+        job.leadMm == 1 && job.program.targetTorque == 9.9 &&
+        job.program.targetTorqueSource=="simulation-reference:robot-screwdriver/M6",
+        "The M6 reference fastening supplies its lead and explicitly authored simulation target");
       var session = new ProjectDocumentSession(null,false);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.virtualNutrunner = virtualNutrunner;
