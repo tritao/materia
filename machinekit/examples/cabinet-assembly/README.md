@@ -35,6 +35,94 @@ Run the continuous gate from the repository root:
   --only cabinet-full-sequence --no-test-cache
 ```
 
+## Current validation (2026-10-17)
+
+Migration `7410bfa89` passes all 29 selected cabinet/shared workspace entries.
+The separate post-commit continuous run passes every functional assertion: twenty
+fastenings, eight harnesses, two panel transfers, and final electrical refusal
+followed by a fresh accepted retry. It starts with eight declared prerequisites
+and executes the other 28 recipe operations in the same scene.
+
+**Runtime gates remain open.** Test-process wall time is 169.95 s against the
+60 s whole-cabinet budget; the modeled production clock is 888.69 s. Several
+normal planning tests exceed approximately 10 s, with the lifter test at 32.71 s.
+The full-run CPU sample attributes 61.5% to CollisionKit and 10.4% to HashLink;
+this is CPU attribution, not a division of wall time. No CollisionKit or engine
+optimization follows this profile in this checkpoint.
+
+Times below include scene preparation and checks, exclude compiler/native build
+time, and have approximately 0.1 s process-sampling resolution. The matrix took
+780 s including compilation; the separate full run took 195 s including its
+23 s compilation. The short KinematicCell test finished between process samples
+and passed in the workspace runner (under one second).
+
+| Workspace entry | Wall runtime |
+|---|---:|
+| `cabinet-assembly` | 4.93 s |
+| `cabinet-backplate-endpoints` | 8.31 s |
+| `cabinet-backplate-guards` | 8.56 s |
+| `cabinet-backplate-layout` | 5.22 s |
+| `cabinet-backplate-perception` | 11.19 s |
+| `cabinet-backplate-scene` | 6.23 s |
+| `cabinet-closure-design` | 1.14 s |
+| `cabinet-closure-preflight` | 10.78 s |
+| `cabinet-closure-scene` | 10.24 s |
+| `cabinet-continuous` | 8.00 s |
+| `cabinet-continuous-fault` | 7.90 s |
+| `cabinet-controller-sequence` | 10.04 s |
+| `cabinet-fastening-phases` | 22.62 s |
+| `cabinet-fixture-follow` | 22.39 s |
+| `cabinet-harness-execution` | 13.61 s |
+| `cabinet-harness-plans` | 1.63 s |
+| `cabinet-lifter` | 32.71 s |
+| `cabinet-planning` | 10.20 s |
+| `cabinet-process` | 0.12 s |
+| `cabinet-process-execution` | 11.51 s |
+| `cabinet-screw-tool` | 11.06 s |
+| `cabinet-terminal-presentation` | 21.15 s |
+| `cabinet-tool-exchange` | 7.77 s |
+| `cadbridge-collision` | 10.13 s |
+| `machinekit-screwdriving` | 5.66 s |
+| `motionkit-planner` | 0.24 s |
+| `processkit-planning-screw` | 0.24 s |
+| `processkit-screw-stop` | 0.21 s |
+| `robotkit-kinematic-cell` | <1 s |
+| `cabinet-full-sequence` (separate post-commit run) | 169.95 s |
+
+Planning profiles no longer carry the `mujoco` test tag. The retired
+`cabinet-screwdriving` full-cell physics entry is removed from the default
+workspace; its source remains historical. `cabinet-placement` retains its
+physics tag and separate qualification. The post-merge native MuJoCo suite
+passed 16/16 in 92.38 s; the retained placement campaign passed its 16 cases
+(11 accepted, 5 refused) in 1602 s before this migration. They were not repeated
+as planning gates. The vendor pin remains `b8f6aa6db35cc29358c801a9a17c3053bc970e63`.
+
+The selected post-merge application regressions pass after targeted fixture
+corrections in `152025247`. Robot-screwdriver examples explicitly author a
+9.9 Nm simulation reference; old feeder/blow-feed assertions still compared it
+to the 16.5 Nm catalog value. Results now match each named authored program and
+its source. The numerical-profile fixture now declares both staged screw bodies
+as dynamic. The unchanged registration case was not repeated after these
+corrections; feeder, blow-feed and the numerical profile were rerun as actual
+workspace tests. These tests do not qualify supplier joint values.
+
+| Application workspace entry / selected source case | Wall runtime |
+|---|---:|
+| `app-regression` (`tests.AppTests`) | 43.61 s |
+| `app-screwdriver-bench` (396 checks, both backends) | 2.68 s |
+| `assembly-fastening` | 13.21 s |
+| `simulation-profile` (corrected fixture, final rerun) | 36.34 s |
+| `screwdriver-registration` (both backends) | 1706.8 s |
+| `screwdriver-feeder` (normal/jam, both backends) | 1377.1 s |
+| `screwdriver-blow-feed` (six cases per backend) | 2045.6 s |
+
+The long project-source runs are shared screwdriver physics regressions,
+separate from cabinet planning budgets. A brief sample of the slow deterministic
+registration run placed its active CPU time in the existing test backend's
+contact step; that backend was not changed. Force-search and drive-one
+expectations were updated consistently with the same authored reference; their
+full physical campaigns were not part of this selected sweep.
+
 ## Historical development checkpoints
 
 The following notes retain earlier results and design investigations. SCOPE.md

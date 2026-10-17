@@ -19,10 +19,17 @@ seat check. Unrelated pairs retain the 1 mm clearance. Planning exports use robo
 envelopes and omit Inspector face annotations; semantic thread packets remain.
 No MuJoCo engine branch, vendor pin or remote branch is changed.
 
-The continuous workspace gate now includes closure and a final electrical
-failure/retry with one unit record. Runtime qualification and the full workspace
-matrix are being completed; the historical sections below are not current
-completion gates.
+The continuous workspace gate includes closure and a final electrical
+failure/retry with one unit record. Migration `7410bfa89` passes 29 selected
+cabinet/shared workspace entries; the post-commit whole-cabinet run passes every
+functional assertion in 169.95 s. The 60 s whole-run and approximately 10 s normal
+test budgets remain open. Whole-run CPU sampling attributes 61.5% to CollisionKit
+and 10.4% to HashLink. The selected application regressions now pass, including
+registration, feeder and blow-feed on both backends. Commit `152025247` corrects
+stale catalog-torque assertions and the numerical fixture's second dynamic screw;
+current test names and times are in README.md and the SCOPE.md landing summary.
+The retained placement qualification and shared screwdriver bench stay separate.
+The historical sections below are not current completion gates.
 
 This document tracks integration ownership, implemented checkpoints and the
 remaining acceptance adapter. The original comparison used screwdriver commit

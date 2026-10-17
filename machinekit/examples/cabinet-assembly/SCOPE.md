@@ -1,5 +1,50 @@
 # Cabinet assembly: simulation fidelity scope (2026-10-16)
 
+## Landing checkpoint (2026-10-17)
+
+Migration `7410bfa89`, workspace cleanup `cc8ce3ac3` and application fixture
+fixes `152025247` have passing functional checks. The continuous run starts from
+eight declared fixture/support/seated-controller prerequisites, executes the
+other 28 operations in one canonical kinematic scene and records all 36.
+
+| Stage | Reference coverage |
+|---|---|
+| 1 — Product | 57 occurrences, BOM, mating frames and 36-operation recipe; supplier configuration remains open. |
+| 2 — Cell | Four interchangeable tools, fixtures, separate kits, reach and collision checks. |
+| 3 — Seating | Retained 16-case contact-physics qualification, separate from planning. |
+| 4 — Perception | Fourteen qualified synthetic pose inputs, with identity/uncertainty/tolerance refusals. |
+| 5 — Fastening | Shared runner/process model, qualified pickup/entry, twenty accepted screw attachments. |
+| 6 — Backplate | Five loose modules placed around the prepared controller; all twelve module screws accepted. |
+| 7 — Harnesses | Eight clocked connection processes, capsule routes, access checks and rework invalidation. |
+| 8 — Closure | Populated plate and cover transferred and seated; eight closure screws accepted. |
+| 9 — Acceptance | Inspection/electrical recipes, failed final continuity then fresh retry, one unit record. |
+
+29/29 cabinet/shared workspace entries pass. Representative **test-process wall
+times**, including preparation/checks and excluding compilation:
+
+| Workspace test | Seconds |
+|---|---:|
+| `cabinet-continuous` / `cabinet-continuous-fault` | 8.00 / 7.90 |
+| `cabinet-fastening-phases` / `cabinet-fixture-follow` | 22.62 / 22.39 |
+| `cabinet-harness-execution` / `cabinet-process-execution` | 13.61 / 11.51 |
+| `cabinet-lifter` | 32.71 |
+| `cabinet-full-sequence` — one separate post-commit run | 169.95 |
+| `app-regression` / `app-screwdriver-bench` / `assembly-fastening` / `simulation-profile` | 43.61 / 2.68 / 13.21 / 36.34 |
+| `screwdriver-registration` / `screwdriver-feeder` / `screwdriver-blow-feed` (both backends) | 1706.8 / 1377.1 / 2045.6 |
+
+**Runtime gates remain open:** several normal planning tests exceed ~10 s and
+the whole cabinet exceeds 60 s. Whole-run CPU sampling attributes 61.5% to
+collision checks and 10.4% to HashLink. No CollisionKit/native optimization was
+started after this profile. The modeled production clock is separately 888.69 s.
+[README.md](README.md#current-validation-2026-10-17) has every test name/time,
+compile-time accounting and the separate physics qualification results.
+
+Open inputs remain supplier drawings/tolerances, support fastening details,
+qualified joint programs, tool payload/lock/vacuum ratings and actual electrical
+procedures/limits. Stages **10–11** need physical-cell calibration/commissioning
+and real reliability/failure data. Work stops at this review checkpoint; the user
+decides when it lands on main. No merge to main, push, engine or pin change.
+
 Updated by the user after the main merge: planning uses simple collision proxies
 and kinematic screw engagement. The budgets below are completion gates.
 
@@ -8,6 +53,8 @@ This decision supersedes the open full-cell physical-fastening gates in
 defines what "done" means for this example.
 
 ## Why
+
+This records the situation at the scope change; the landing checkpoint above is current.
 
 The example exists to plan and check the assembly of the cabinet:
 
@@ -66,6 +113,10 @@ cabinet gate.
   forward or fix a defect.
 
 ## One quick check before switching
+
+**Completed earlier:** the assumed `0.00042 kg m²` spindle armature passed all four
+small shared fixtures in 2.12 s on the pinned engine; see SCREWDRIVER_INTEGRATION.md.
+This check is closed. The original bounded instruction follows for context.
 
 The spindle uses CAD-derived inertia only (8.6e-7 kg m^2). A real screwdriver
 also has motor rotor and gearbox inertia, which is much larger: rotor inertia
