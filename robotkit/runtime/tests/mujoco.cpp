@@ -1,4 +1,5 @@
 #include "robotkit_simkit.h"
+#include "tool_mount_mass.hpp"
 #include "nativekit_sim_mujoco.h"
 #include <algorithm>
 #include <cassert>
@@ -1595,6 +1596,7 @@ int main() {
     link_shape_contact_filters_reach_the_backend();
     fixed_object_follower_tracks_and_releases_a_live_cad_body();
     articulated_robot_follower_tracks_and_releases_without_losing_tool_joints();
+    mounted_tool_mass_loads_arm<SessionFixture>();
     robots_start_in_a_joint_pose();
     rated_stop_load_is_not_position_roundoff();
     observed_limit_tolerance_allows_compliant_stops();

@@ -46,14 +46,14 @@ CadBridge (194):
   subtree off the robot, rebase it at its root and compile it as a floating
   articulated runtime that keeps its internal joints. Not compiled yet.
 
-Uncompiled native drafts (RobotKit/SimKit, both backends):
+Native attachment support (RobotKit/SimKit, both backends; TC0 verified 2026-10-18):
 - A removable fixed joint from one robot runtime's link to a second runtime's
   floating root. It captures the measured relative pose (no snap) and rejects
   duplicates and cycles.
 - A fixed follower from any session body, such as a static dock, to a floating
   root.
-- Regressions for attach, follow, internal joint actuation and release. In the
-  last run, the RobotKit MuJoCo test failed at static-dock reattachment.
+- Regressions for attach, follow, internal joint actuation, release and static
+  dock reattachment pass. The earlier MuJoCo reattachment failure is fixed.
 
 Mission data, SceneArtifact v45 at the time:
 - A `toolChanger` record: master and dock connectors, removable CAD
@@ -65,7 +65,7 @@ Mission data, SceneArtifact v45 at the time:
 
 ## Steps
 
-**TC0. Land the native joints.** Build and run the robot-to-robot and
+**TC0. Land the native joints (done, 2026-10-18).** Build and run the robot-to-robot and
 dock-to-robot followers on SimKit and MuJoCo:
 - Fix the static-dock reattachment failure, diagnosing it first. Done
   2026-10-14 during SD12, which uses the fixed object follower. There were
@@ -139,3 +139,23 @@ the others are held in their docks.
 Show equivalent mission behaviour on both backends and scripted cell I/O.
 
 Order: TC0 → TC1 → TC2 → TC3 and TC4 (independent) → TC5 → TC6.
+
+## TC0 current-main acceptance (2026-10-18)
+
+Work continues on branch `tool-change`, based on committed main `2c45249ef`;
+unrelated main working changes are left in place. Both current RobotKit native
+suites pass, including no-snap attachment, duplicate/cycle refusal, moving-arm
+following, independent internal tool joints, release pose, dock reattachment
+and refusal of topology edits while the realtime host owns the world.
+
+A shared physical-load regression now runs on both backends. A 19.62 N effort
+drive lifts a bare 1 kg vertical carriage at 0.981 m/s after 0.1 seconds. With
+a separately simulated 2 kg tool attached to it, the same drive produces
+-0.327 m/s, matching the combined mass and gravity. This distinguishes a
+physical attachment from copying the arm pose without transmitting tool load.
+
+The generated SimKit FFI audit passes for Linux x86-64, Windows x86-64, macOS
+x86-64 and macOS ARM64 with `portable-abi64`. Its output is byte-identical to
+the checked-in interface. Evidence is retained outside the repository under
+`tool-change-20261018`. TC1 through TC6 remain open; these native checks do not
+claim an executable mission exchange.
