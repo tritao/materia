@@ -241,13 +241,19 @@ class AssemblyRobot {
   public static function add(candidate:Simulation, scene:EditorScene, session:ProjectDocumentSession,
       assembly:AssemblyDefinition, supportsClosures:Bool, revision:Int, robotIndex:Int,
       ?channels:Array<ProcessChannelDeclaration>, virtualWelder:Bool = false, ?control:SceneArtifactCellController,
-      ?restContactGroup:haxe.Int64, virtualNutrunner:Bool = false):AssemblyRobot {
+      ?restContactGroup:haxe.Int64, virtualNutrunner:Bool = false,
+      ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):AssemblyRobot {
+    var ownerProgram = programOf(session, control);
+    var program = floating == null ? ownerProgram : null;
+    var localToolsOnly = control != null || floating != null ||
+      (ownerProgram != null && ownerProgram.toolChanger != null);
     var warnings:Array<String> = [];
     var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
-    var unowned = unownedOccurrences(session, assembly, free);
+    var unowned = floating == null ? unownedOccurrences(session, assembly, free) : free;
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     var physicalParts = new Map<String, cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart>();
@@ -278,16 +284,18 @@ class AssemblyRobot {
         throw 'Assembly occurrence "${occurrence.id}" has an invalid mass';
       masses.set(occurrence.id, chosenMass);
     }
-    var ownedJoints = control == null ? null : control.joints;
+    var ownedJoints = control == null || floating != null ? null : control.joints;
     if (ownedJoints != null) {
       var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints)
         if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") joint.id];
       if (movable.length == ownedJoints.length) ownedJoints = null;
     }
     var converted = AssemblySimulationBridge.toRobotModel(assembly, physical,
-      session.projectAssemblyState, [for (id in free.keys()) id], id -> masses.get(id),
-      control == null ? session.mobileBase : null,
-      ownedJoints, control == null || ownedJoints == null ? null : control.sensors);
+      floating != null ? floating.state : savedState != null ? savedState : session.projectAssemblyState,
+      [for (id in free.keys()) id], id -> masses.get(id),
+      control == null && floating == null ? session.mobileBase : null,
+      ownedJoints, control == null || ownedJoints == null ? null : control.sensors,
+      floating != null);
     // Link collision geometry is installed with generated-part hulls in the
     // collision phase; the runtime's generic 10 cm robot box is not a part shape.
     converted.model.collisionApproximation = CollisionApproximation.None;
@@ -402,7 +410,7 @@ class AssemblyRobot {
     // Each tool reports on its sensor (a suction tool's vacuum, a torch's weld circuit), mounted at the tool's
     // contact on the link that carries it.
     for (tool in session.robotTools) {
-      if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
       var sensorId = tool.sensor;
       if (sensorId == null) continue;
       var carrier = converted.partLinks.get(tool.contact.occurrence);
@@ -422,7 +430,7 @@ class AssemblyRobot {
     }
     // A print job's heaters report on sensors of their own, mounted on the parts that carry the thermistors. In a cell
     // of several controllers, the job runs on the one whose robot drives the extruder.
-    var printJob = session.printJob;
+    var printJob = floating == null ? session.printJob : null;
     if (printJob != null && control != null && [for (joint in converted.model.joints) if (joint.id == printJob.extruder) joint].length == 0)
       printJob = null;
     if (printJob != null) for (heater in printJob.heaters) {
@@ -450,22 +458,21 @@ class AssemblyRobot {
     // Each tool's contact is a frame of the robot, where its arm's programs put the tool.
     var toolFrames = new Map<String, robotkit.model.Frame>();
     for (tool in session.robotTools)
-      if (control == null || converted.partLinks.get(tool.contact.occurrence) != null)
+      if (!localToolsOnly || converted.partLinks.get(tool.contact.occurrence) != null)
         toolFrames.set(tool.contact.occurrence, mountFrame(tool.contact.occurrence + " contact", tool.contact));
     // Each scanner scans from its mount connector.
     for (scanner in session.robotSensors) {
-      if (control != null && converted.partLinks.get(scanner.mount.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(scanner.mount.occurrence) == null) continue;
       var sensor = converted.model.addSensor(new robotkit.model.Sensor(scanner.id, scanner.kind,
         scanner.updateRate == null ? 0.0 : cast scanner.updateRate, scanner.id));
       if (scanner.rayCount != null) sensor.rayCount = cast scanner.rayCount;
       if (scanner.maxRange != null) sensor.maxRange = cast scanner.maxRange;
       sensor.frame = mountFrame(scanner.id + " mount", scanner.mount);
     }
-    if (control != null) for (wire in session.signals)
+    if (control != null && floating == null) for (wire in session.signals)
       if (wire.to.controller == control.id)
         converted.model.addSensor(new robotkit.model.Sensor(wire.name, "digital_input", 0.0, wire.name));
     var missionFrames = new Map<String, robotkit.model.Frame>();
-    var program = programOf(session, control);
     if (program != null)
       for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia") {
       var at:SceneArtifactPlace = cast step.at;
@@ -506,7 +513,7 @@ class AssemblyRobot {
     var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, revision);
     blueprint.linkCollisionShapes.resize(0);
     for (source in simulationShapes) blueprint.linkCollisionShapes.push(source);
-    if (control != null) for (name in control.channels) {
+    if (control != null && floating == null) for (name in control.channels) {
       var found = false;
       for (entry in blueprint.channels) if (entry.id == name) found = true;
       if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
@@ -518,7 +525,7 @@ class AssemblyRobot {
     // keeps holding through a commanded stop, as when its base arrives somewhere carrying a part; a torch's arc and wire
     // go off on any stop. A declaration made above that disagrees with the tool is refused.
     for (tool in session.robotTools) {
-      if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
       var driver = tool.screwdriver;
       if (driver != null) {
         for (name in [driver.feedJoint, driver.spindleJoint]) {
@@ -544,7 +551,8 @@ class AssemblyRobot {
       robotkit.runtime.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (virtualWelder) {
-      var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];
+      var torches = [for (tool in session.robotTools) if (tool.torch != null &&
+        (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (torches.length != 1 || device == null) throw "A virtual welding device needs exactly one torch";
       var torch = torches[0];
       var welding = torch.torch;
@@ -554,7 +562,8 @@ class AssemblyRobot {
     }
     if (virtualNutrunner) {
       if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
-      var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null) tool];
+      var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null &&
+        (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (drivers.length != 1 || device == null) throw "A virtual nutrunner needs exactly one screwdriver";
       var tool = drivers[0], driver = tool.screwdriver;
       if (driver == null) throw "Virtual nutrunner capability is missing";
@@ -565,16 +574,21 @@ class AssemblyRobot {
         processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
     }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
-    var origin = session.mobileBase == null ? null : session.mobileBase.origin;
-    var position = origin == null ? [0.0, 0.0, 0.0] : [origin.x, origin.y, 0.0];
-    var rotation = origin == null ? [0.0, 0.0, 0.0, 1.0] : [0.0, 0.0, Math.sin(origin.yaw / 2), Math.cos(origin.yaw / 2)];
+    var origin = session.mobileBase == null || floating != null ? null : session.mobileBase.origin;
+    var position = floating != null
+      ? [floating.rootPose.x * physical.metresPerUnit, floating.rootPose.y * physical.metresPerUnit,
+          floating.rootPose.z * physical.metresPerUnit]
+      : origin == null ? [0.0, 0.0, 0.0] : [origin.x, origin.y, 0.0];
+    var rotation = floating != null
+      ? [floating.rootPose.qx, floating.rootPose.qy, floating.rootPose.qz, floating.rootPose.qw]
+      : origin == null ? [0.0, 0.0, 0.0, 1.0] : [0.0, 0.0, Math.sin(origin.yaw / 2), Math.cos(origin.yaw / 2)];
     // Like a machine whose servos are on, its joints hold their designed pose until something commands
     // them, such as an arm while its base drives.
     var runtime = candidate.addRobotAtPose(blueprint, position, rotation, device, null, closures, null, null, null, null,
       true, simulationExcludes(converted.model, simulationShapes), restContactGroup);
-    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = session.cncJob != null ? session.cncJob.powerUpOffsets :
+    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = floating != null ? null : session.cncJob != null ? session.cncJob.powerUpOffsets :
       program == null ? null : program.powerUpOffsets;
-    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = session.cncJob != null ? session.cncJob.powerUpSideOffsets :
+    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = floating != null ? null : session.cncJob != null ? session.cncJob.powerUpSideOffsets :
       program == null ? null : program.powerUpSideOffsets;
     if ((authored != null && authored.length > 0) || (sideOffsets != null && sideOffsets.length > 0)) {
       var named = new Map<String, Float>();

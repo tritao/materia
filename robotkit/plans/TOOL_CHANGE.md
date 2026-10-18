@@ -176,7 +176,9 @@ passes after it (195 assertions). The expanded CadBridge suite passes all
 motion, dock pose, source immutability, invalid boundaries and conservation of
 the combined arm/tool mass. Fixed assembly conversion keeps its existing anchor.
 
-Application-side fragment startup and its both-backend ownership/motion/dock
-regression are under validation. Normal application startup is not yet wired
+Application-side fragment startup now compiles each floating tool with only its
+physical joints, sensors and work outputs. Its ownership, internal joint motion
+and parked-tool regression passes on both backends, as does the complete app
+test suite using current main's pinned SDK (9e37bf4ac / NativeKit 6168df3b8). Normal application startup is not yet wired
 to split changer tools automatically; gripper/screwdriver acceptance and the
 remaining TC1 integration must pass before this step can be marked done.

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "package": {"name": "tool-change-runtime-tests"},
+  "entry": "tests.ToolRuntimeTests",
+  "sourceRoots": ["src"],
+  "scopeSourceRoots": false,
+  "dependencies": {"app": {"path": ".."}},
+  "target": "host",
+  "outputDir": "../build"
+}
