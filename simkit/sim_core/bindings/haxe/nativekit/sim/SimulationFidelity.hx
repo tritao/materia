@@ -7,7 +7,7 @@ enum abstract SimulationFidelity(Int) to Int {
     var Physical = 1;
     /** Rigid dynamics and contacts with ideal drives; reserved for the Ideal layer implementation. */
     var Ideal = 2;
-    /** Exact timed-plan replay; implemented by SF2, not the deterministic test backend. */
+    /** Exact timed-plan replay through KinematicSession, not the deterministic test backend. */
     var Kinematic = 3;
     /** Diagnostic simplified dynamics, never an engineering fidelity guarantee.
      * Levels are categories, not an ordered accuracy scale. */

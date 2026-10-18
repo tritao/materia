@@ -104,10 +104,12 @@ explicit Physical and the unchanged default follow exactly the same code path.
 The parity regression compares the bits of every body pose and velocity component
 for 100 ticks including falling and contact, rather than only a final tolerance.
 
-Ideal and Kinematic have stable vocabulary but are rejected with
-`NKSIM_ERROR_UNSUPPORTED` until their execution layers exist. SF2 supplies timed-plan
-Kinematic replay; Ideal drive/transmission construction must exist before SF3
-migrates contact checks. The deterministic test backend is neither replay nor an
+Ideal drive/transmission construction remains unsupported and must exist before
+SF3 migrates contact checks. Kinematic replay uses `KinematicSession<State>` over
+an authoritative timed-state source, without constructing a native physics world.
+Requesting Kinematic on a Test or MuJoCo world still fails with
+`NKSIM_ERROR_UNSUPPORTED`: those numerical backends are not plan replay.
+See the [replay contract](../plans/FIDELITY_REPLAY.md). The deterministic test backend is neither replay nor an
 engineering Ideal implementation. It has the concrete `Test` level and a separate
 `testDynamics` layer (simplified body dynamics, projected joint targets and collision
 proxies). It remains useful for device, protocol, runtime and orchestration checks.

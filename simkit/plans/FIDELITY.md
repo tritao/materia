@@ -56,7 +56,9 @@ results bit-for-bit.
 
 **SF2. Kinematic backend.** Replays the ExecutionPlan's timed joint states, with deposition, stock
 removal and collision queries driven from them. Identical joint trajectories to the plan at sample
-times; no device stepping.
+times; no device stepping. The [replay contract](FIDELITY_REPLAY.md) describes
+session ownership, ordered window retirement, explicit process barriers and
+geometric consumers; its matched benchmark retains the original compiler.
 
 **SF3. Declared check levels.** Each acceptance check declares its minimum level; the harness refuses
 mismatches. Migrate project-source and MachineKit cases; cases whose checks are all geometric move to

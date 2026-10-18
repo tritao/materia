@@ -236,6 +236,16 @@ and PL: Ruckig for free/reactive motion; path stops stay on TOPP-RA/TR3; jerk on
   registration fits leave retained zero Z/roll/pitch bounds (cutoff Z: main/landing 54.12/53.84 um; mission
   -29.71/-27.56 um; later energy probe 35.36733/35.36721 um); the pack mass/CAD-inertia check fails identically.
   These are inherited app-gate failures, not a green app gate or a reason to change examples/tolerances here.
+  SF2 synthetic merged-contour startup audit: five alternating profiled 4x/8x pairs, unchanged compiler,
+  spans 185/377 and grid nodes 973/1981; first-plan readiness median 19.22/36.59 ms. Median stage wall ms:
+  geometry/IK 2.60/5.79, native geometry .19/.40, grid 1.06/2.48, once-per-section merge proof 1.82/4.23,
+  interval-table preparation 1.78/3.92, backward including those tables 4.25/9.85, forward .55/1.68,
+  polynomial lowering 1.33/3.05 and continuous validation 1.49/2.87. Haxe/native transfer 2.62/4.47
+  includes native geometry/grid; nested timers must not be added twice. This is approximately linear work
+  over a merged immutable section, not runaway window overhead; no timing or tolerance change warranted.
+  Whole/replay clocks remain exactly 7233959764/14456821148 ns. These are synthetic contours, not real cubes.
+  Raw stages/provenance: `simkit/plans/fidelity-first-plan-profile.json`. Stop optimizing this fixture;
+  reopen for a real program exceeding 100 ms first-plan latency, or real-time preview replanning on every edit.
 - **TR4 — removed.** Optional parallel window preparation showed no repeatable gain: matched gear elapsed
   serial 21.171 s, one helper 17.212 s, two helpers 20.871 s; peak RSS 631444/722380/736220 KiB.
   Keep one retained-window timing implementation and cooperative single-threaded execution. Remove the pool,

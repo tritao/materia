@@ -188,3 +188,14 @@ without the reserve exceeded the 12.5 m/s² limit on the 50 µm corner (12.5107 
 so collocation and the existing curvature reserve remain in use. Interpolation
 adoption needs another continuous-error argument or refinement before it can
 replace that policy.
+
+## Kinematic replay
+
+`motionkit.robot.KinematicProgramReplay` consumes the same `ProgramPlanner`
+windows as device execution, sampling each `ExecutionPlan` directly at integer
+nanosecond times and retiring it after use. It owns its planner and exposes
+Kinematic-labelled samples, source-path progress, events and explicit input
+barriers. `ExecutionPlan.evaluateNanoseconds` is the shared native sampler;
+there is no resampling into another trajectory representation.
+See [SimKit's replay contract](../simkit/plans/FIDELITY_REPLAY.md) for ownership,
+geometry consumers, limitations and matched clock/memory measurements.

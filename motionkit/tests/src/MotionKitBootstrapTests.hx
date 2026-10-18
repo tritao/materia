@@ -145,6 +145,7 @@ class MotionKitBootstrapTests {
     var freedomTests = new ToolFreedomTests();
     // Each group is independent of the others, so that the workspace can run them as parallel shards.
     var everything = Shards.run([
+      {name: "KinematicReplayTests.run", run: () -> KinematicReplayTests.run(), weight: 0.05},
       {name: "PathTimingStreamTests.run", run: () -> PathTimingStreamTests.run(), weight: 0.1},
       {name: "DistanceDriveCompilerTests.run", run: () -> DistanceDriveCompilerTests.run(), weight: 0.1},
       {name: "RevoluteReachBoundTests.main", run: () -> RevoluteReachBoundTests.main(), weight: 1.0},

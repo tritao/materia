@@ -31,6 +31,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
   public final trajectoryRevision:Int64;
   public final requiredCapabilities:Int64;
   public final planningAuthority:Int;
+  public final durationNs:Int64;
   public final durationSeconds:Float;
   public function duration():Float return durationSeconds;
   public final jointCount:Int;
@@ -62,7 +63,8 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
     trajectoryRevision = info.get_trajectory_revision();
     requiredCapabilities = info.get_required_capabilities();
     planningAuthority = info.get_planning_authority();
-    durationSeconds = Int64.toFloat(info.get_duration_ns()) * 1e-9;
+    durationNs = info.get_duration_ns();
+    durationSeconds = Int64.toFloat(durationNs) * 1e-9;
     jointCount = info.get_joint_count();
     storedEvents = [];
     for (index in 0...info.get_event_count()) {
@@ -232,10 +234,17 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
     if (disposed) throw "Native plan has been disposed";
+    return evaluateNanoseconds(Trajectory.nanoseconds(timeSeconds));
+  }
+
+  /** The same native sampler without a floating-point clock round-trip. */
+  public function evaluateNanoseconds(timeNs:Int64):TrajectoryState {
+    if (disposed) throw "Native plan has been disposed";
+    if (Int64.compare(timeNs, Int64.ofInt(0)) < 0) throw "Negative native plan time";
     var state = TrajectoryStateBuffer.acquire();
     try {
       check(TrajectoryCore.mk_plan_evaluate(owner.borrow(),
-        Trajectory.nanoseconds(timeSeconds), state), "plan.evaluate");
+        timeNs, state), "plan.evaluate");
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;

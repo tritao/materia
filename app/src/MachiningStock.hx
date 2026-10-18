@@ -1,7 +1,6 @@
 package app;
 
 import nativekit.scene.GeometryData;
-import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;
@@ -48,8 +47,8 @@ class MachiningStock {
 	final meshes:StockMeshes;
 	/** The tool in the spindle; nothing cuts until one is loaded. */
 	var tool:Null<Tool> = null;
-	final stockPart:SimulationAssemblyPart;
-	final spindlePart:SimulationAssemblyPart;
+	final stockPart:StockPoseSource;
+	final spindlePart:StockPoseSource;
 	final center:Array<Float>;
 	var last:Null<Point3> = null;
 	/** Volume removed so far, in cubic metres. */
@@ -66,7 +65,7 @@ class MachiningStock {
 	 * box. `spacing` is the stock's ray spacing.
 	 */
 	public function new(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float,
-			stockPart:SimulationAssemblyPart, spindlePart:SimulationAssemblyPart,
+			stockPart:StockPoseSource, spindlePart:StockPoseSource,
 			?targetMesh:{positions:Array<Float>, indices:Array<Int>}, ?stockMesh:{positions:Array<Float>, indices:Array<Int>}) {
 		this.stockPart = stockPart;
 		this.spindlePart = spindlePart;

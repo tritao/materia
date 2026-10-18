@@ -335,20 +335,7 @@ class ManipulatorMotion {
     var op = planIndex < block.opIndices.length ? block.opIndices[planIndex] : -1;
     var distance = 0.0;
     if (planIndex < block.plans.length) {
-      var plan = block.plans[planIndex];
-      var times = block.pathTimes[planIndex];
-      var distances = block.pathDistances[planIndex];
-      if (times.length > 1) {
-        distance = distances[distances.length - 1];
-        for (index in 1...times.length)
-          if (executor.elapsedSeconds <= times[index]) {
-            var fraction = (executor.elapsedSeconds - times[index - 1]) /
-              (times[index] - times[index - 1]);
-            distance = distances[index - 1] + fraction *
-              (distances[index] - distances[index - 1]);
-            break;
-          }
-      }
+      distance = block.distanceAt(planIndex, executor.elapsedSeconds);
     }
     return new ManipulatorProgress(completedBlockCount+blockIndex, op, distance,
       planIndex < block.plans.length ? block.plans[planIndex].guarantees() : null,

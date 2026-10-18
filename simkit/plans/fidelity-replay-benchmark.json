@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "workload": "Synthetic merged square printer contour, repeated at the same Z; real G-code, ToolpathMotion and TR3. Not the reference cube or gear.",
+  "provenance": {
+    "baseHead": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+    "source": "SF2 source committed alongside this record; measured before commit",
+    "binarySha256": "47517c958942fdace0d236b90903f9adbedb783fb7fc5e11838535d667aa1fa0",
+    "entry": "app.KinematicReplayGeometryTests",
+    "scales": [
+      1,
+      4,
+      8
+    ],
+    "noDynamicsLibraryAudit": true
+  },
+  "interpretation": {
+    "clocks": "Whole-drain and replay match exactly in integer nanoseconds and native window count.",
+    "peakPlans": "Delivered, unretired main-thread windows only; excludes worker/outbox and compiler geometry.",
+    "startup": "Plan-ready latency grows with merged source contour length. Replay evaluation adds microseconds. Constant arbitrary-program startup is not established.",
+    "rss": "Whole-process high water; includes runtime and authored source geometry. These samples do not prove all program memory bounded.",
+    "processTiming": "Includes process startup and teardown; per-stage wallSeconds excludes them."
+  },
+  "runs": [
+    {
+      "scale": 1,
+      "reference": true,
+      "code": 0,
+      "log": "build/sf2/scale-1-whole.log",
+      "clockNs": "1816813726",
+      "plans": 8,
+      "peakPlans": 0,
+      "firstSampleSeconds": -1,
+      "planReadySeconds": -1,
+      "replayStartSeconds": 0,
+      "wallSeconds": 0.007701873779296875,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-1-whole",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:24:54.770771+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.78,
+        "userSeconds": 0.65,
+        "systemSeconds": 0.1,
+        "peakRssKiB": 140480
+      },
+      "logSha256": "25f93da73689138c9b4622c1ed05f741b074cb13800e41af73f9c7e363f8bd9d",
+      "measurementSha256": "dcfe57024d05963a773fbb25f3a8ac285dac38fdfe302c85a81bb01a0d14106b"
+    },
+    {
+      "scale": 1,
+      "reference": false,
+      "code": 0,
+      "log": "build/sf2/scale-1-replay.log",
+      "clockNs": "1816813726",
+      "plans": 8,
+      "peakPlans": 1,
+      "firstSampleSeconds": 0.007055044174194336,
+      "planReadySeconds": 0.0070400238037109375,
+      "replayStartSeconds": 1.5020370483398438e-05,
+      "wallSeconds": 0.01860213279724121,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-1-replay",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:24:56.027372+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.86,
+        "userSeconds": 0.76,
+        "systemSeconds": 0.08,
+        "peakRssKiB": 140968
+      },
+      "logSha256": "1524c1ccddd1b437f9d2df24f1debc1ad463bbe9e0e6fa48130e41fd88834db5",
+      "measurementSha256": "130fd9ec37ea5c38463079e4fd0b4a5af88967649cccc0f4480fdbd57890db25"
+    },
+    {
+      "scale": 4,
+      "reference": true,
+      "code": 0,
+      "log": "build/sf2/scale-4-whole.log",
+      "clockNs": "7233959764",
+      "plans": 29,
+      "peakPlans": 0,
+      "firstSampleSeconds": -1,
+      "planReadySeconds": -1,
+      "replayStartSeconds": 0,
+      "wallSeconds": 0.03160500526428223,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-4-whole",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:24:57.108362+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.67,
+        "userSeconds": 0.6,
+        "systemSeconds": 0.06,
+        "peakRssKiB": 140552
+      },
+      "logSha256": "13d81f24a5bf15f35186260918b8b4e790fd2939111dbe31a79c2a5b1fed2662",
+      "measurementSha256": "bcaff41349e17eb9a99b2de3936f1af5874bca49988b188ad37142ccb7ce6469"
+    },
+    {
+      "scale": 4,
+      "reference": false,
+      "code": 0,
+      "log": "build/sf2/scale-4-replay.log",
+      "clockNs": "7233959764",
+      "plans": 29,
+      "peakPlans": 2,
+      "firstSampleSeconds": 0.019939184188842773,
+      "planReadySeconds": 0.01992511749267578,
+      "replayStartSeconds": 1.4066696166992188e-05,
+      "wallSeconds": 0.06366109848022461,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-4-replay",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:24:58.202818+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.73,
+        "userSeconds": 0.63,
+        "systemSeconds": 0.08,
+        "peakRssKiB": 140756
+      },
+      "logSha256": "d91694567fbc3ca4d9f3a2e1b95c2cc349a5743ed3e444dbd7d961808660e820",
+      "measurementSha256": "72b986f186a6d8e5ff909bd15b6764840ac61b6fd3fac6a2c2bd9fbe89af8fff"
+    },
+    {
+      "scale": 8,
+      "reference": true,
+      "code": 0,
+      "log": "build/sf2/scale-8-whole.log",
+      "clockNs": "14456821148",
+      "plans": 58,
+      "peakPlans": 0,
+      "firstSampleSeconds": -1,
+      "planReadySeconds": -1,
+      "replayStartSeconds": 0,
+      "wallSeconds": 0.09386205673217773,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-8-whole",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:24:59.582876+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.89,
+        "userSeconds": 0.77,
+        "systemSeconds": 0.09,
+        "peakRssKiB": 140668
+      },
+      "logSha256": "21f2b005fb30d83243a6ee3693426a75aacdce17821bf7a9a438739fbb7a06f7",
+      "measurementSha256": "6ebf85a5cf153d07bfef3ab5494edbd37f48c4c5cc40598dc070e6a1ff308d95"
+    },
+    {
+      "scale": 8,
+      "reference": false,
+      "code": 0,
+      "log": "build/sf2/scale-8-replay.log",
+      "clockNs": "14456821148",
+      "plans": 58,
+      "peakPlans": 2,
+      "firstSampleSeconds": 0.05171489715576172,
+      "planReadySeconds": 0.05169796943664551,
+      "replayStartSeconds": 1.6927719116210938e-05,
+      "wallSeconds": 0.1348099708557129,
+      "process": {
+        "schema": 1,
+        "suite": "KinematicReplay",
+        "case": "scale-8-replay",
+        "head": "c96413918bf1e939276a704b1f7dc86870c34fcb",
+        "trackedChanges": true,
+        "recordedUtc": "2026-10-18T14:25:00.805112+00:00",
+        "command": [
+          "python3",
+          "build/tr3-landing-app-run.py",
+          "build/sf2/geometry.hl"
+        ],
+        "exitCode": 0,
+        "wallSeconds": 0.83,
+        "userSeconds": 0.72,
+        "systemSeconds": 0.08,
+        "peakRssKiB": 140520
+      },
+      "logSha256": "803dc859dd2c1e48cb731574d72c97f3755febccf2c873f7f71f26ff56e58914",
+      "measurementSha256": "d04022c36387bc0225dfdbe35e45c304ac49d9226fe9b1b0a3fa6e0d992a0530"
+    }
+  ]
+}
