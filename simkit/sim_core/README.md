@@ -118,3 +118,13 @@ The C descriptors use former reserved storage without changing struct size or
 existing field offsets. Zero-initialized legacy world descriptions retain their
 backend's existing behaviour. Unsupported explicit levels fail before allocating
 a world; changing integration, resetting and starting a session retain its profile.
+
+## Typed joint frames
+
+`SimWorld.createJoint` and `MujocoSimWorld.createJoint` require two local rest
+frames (`SimPose`), one in each body's coordinates. Both must locate the same
+world pivot and orientation. The hinge/slide axis is body A's local +Z. This
+exposes the native contract instead of guessing zero anchors for separated bodies.
+For bodies at world X=0 and X=1, local pivots X=1 and X=0 meet. The binding smoke
+checks that zero/zero is rejected, matching frames preserve the initial pose,
+and the driven joint then moves. Native frame consistency checks stay unchanged.

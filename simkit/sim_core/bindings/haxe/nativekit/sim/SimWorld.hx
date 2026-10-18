@@ -153,13 +153,27 @@ class SimWorld {
         return body;
     }
 
-    public function createJoint(type:JointType, bodyA:Body, bodyB:Body):Joint {
+    /** Joint frames in the two bodies' local rest coordinates must describe
+     * the same world pivot. The hinge/slide axis is body A's local +Z. */
+    public function createJoint(type:JointType, bodyA:Body, bodyB:Body,
+            frameA:SimPose, frameB:SimPose):Joint {
         ensureLive();
+        if (frameA == null || frameB == null) throw "Joint creation requires both local rest frames";
         var desc = new nksim_joint_desc();
         desc.set_struct_size(nksim_joint_desc.size());
         desc.set_type(type);
         desc.set_body_a(bodyA.nativeHandle());
         desc.set_body_b(bodyB.nativeHandle());
+        var a = frameA.toNative();
+        var b = frameB.toNative();
+        for (index in 0...3) {
+            desc.set_anchor_a(index, a.get_position(index));
+            desc.set_anchor_b(index, b.get_position(index));
+        }
+        for (index in 0...4) {
+            desc.set_rotation_a(index, a.get_rotation(index));
+            desc.set_rotation_b(index, b.get_rotation(index));
+        }
         desc.set_axis_a(2, 1.0);
         var result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
         check(result.status, "world.createJoint");
