@@ -8,6 +8,8 @@ import nativekit.sim.SimulationFidelity;
 /** Owned polynomial sample, valid after its native window is retired. Events
  * belong exactly to this timestamp. elapsedNs excludes planning wall time. */
 class KinematicReplaySample {
+  /** A plan endpoint, event or process boundary; independent of caller sample cadence. */
+  public final boundary:Bool;
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public final timeNs:Int64;
   public final elapsedNs:Int64;
@@ -19,7 +21,8 @@ class KinematicReplaySample {
   public final events:Array<TimedEvent>;
 
   public function new(timeNs:Int64, elapsedNs:Int64, planId:Null<Int64>, localTimeNs:Int64,
-      opIndex:Int, distance:Float, state:TrajectoryState, events:Array<TimedEvent>) {
+      opIndex:Int, distance:Float, state:TrajectoryState, events:Array<TimedEvent>, boundary:Bool=false) {
+    this.boundary=boundary;
     this.timeNs=timeNs; this.elapsedNs=elapsedNs; this.planId=planId; this.localTimeNs=localTimeNs;
     this.opIndex=opIndex; this.distance=distance; this.state=state; this.events=events;
   }

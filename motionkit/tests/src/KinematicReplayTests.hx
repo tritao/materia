@@ -107,6 +107,8 @@ class KinematicReplayTests {
         if (id!=null) {
           var index=Int64.toInt(id)-1;
           var expected=plans[index].evaluateNanoseconds(frame.localTimeNs);
+          var boundary=same(frame.localTimeNs,Int64.ofInt(0)) || same(frame.localTimeNs,plans[index].durationNs) || frame.events.length>0;
+          check(frame.boundary==boundary,"material boundary metadata is independent of caller cadence");
           for (values in [[expected.positions,frame.state.positions],[expected.velocities,frame.state.velocities],
               [expected.accelerations,frame.state.accelerations],[expected.jerks,frame.state.jerks]])
             for (joint in 0...values[0].length)

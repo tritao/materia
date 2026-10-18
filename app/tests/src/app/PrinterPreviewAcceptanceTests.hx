@@ -21,7 +21,7 @@ class PrinterPreviewAcceptanceTests {
     var job=generated.printJob;
     if (job==null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
-    job.source="G21\nG90\nM82\nG92 E0\nG1 X115 Y110 Z0.6 F3000\nG1 X120 Y110 E1 F1200\n";
+    job.source="G21\nG90\nM82\nG92 E0\nG1 X115 Y110 Z0.6 F3000\n;LAYER_CHANGE\n;Z:0.6\n;HEIGHT:0.2\n;TYPE:External perimeter\nG1 X120 Y110 E0.2 F1200\n";
     FileSystem.createDirectory(root+"/build/sf5");
     var editor=new ReferenceEditorApp(null,root+"/build/sf5/preview-workspace.json");
     try {
@@ -37,6 +37,29 @@ class PrinterPreviewAcceptanceTests {
       check(posed!=initial,"CAD poses follow the certified motion");
       scrub(preview,0); check(haxe.Json.stringify(preview.poses())==initial,"backward scrub restores all CAD part poses");
       scrub(preview,0.05); check(haxe.Json.stringify(preview.poses())==posed,"CAD replay is bit-identical after a backward seek");
+      preview.cursor.resume();
+      var materialDeadline=Sys.time()+30;
+      while (!preview.cursor.completed && Sys.time()<materialDeadline) { preview.cursor.pump(); preview.present(); Sys.sleep(0.001); }
+      check(preview.cursor.completed && preview.cursor.failure==null,"the deposition fixture completes");
+      var material=preview.stock;
+      if (material==null) throw "Preview did not create material stock";
+      var volume=material.stock.volume(),endTime=preview.cursor.time,beads=material.beads;
+      check(material.beads>0 && volume>0,"planned filament creates deposited material");
+      var mesh=material.geometry();
+      check(mesh.vertexCount()>0,"preview material has a visible contour mesh");
+      scrub(preview,0);
+      var empty=preview.stock;
+      if (empty==null) throw "Rewind did not reset material stock";
+      check(empty.stock.volume()==0 && empty.beads==0,"rewind removes material from the future");
+      // Non-grid forward stops must not change the stock at the same final clock.
+      scrub(preview,0.011); scrub(preview,0.037); scrub(preview,endTime);
+      var rebuilt=preview.stock;
+      if (rebuilt==null) throw "Replay lost its material stock";
+      check(rebuilt.stock.volume()==volume && rebuilt.beads==beads,
+        "material volume and bead count are identical after rewind and irregular forward scrubs");
+      materialDeadline=Sys.time()+30;
+      while (preview.needsFrame() && Sys.time()<materialDeadline) { preview.present(); Sys.sleep(0.001); }
+      check(!preview.needsFrame(),"current material meshes finish publishing after a scrub");
       var snapshot=new ApplicationPresentationSnapshot(null,[],preview.poses(),SimulationFidelity.Kinematic,0,
         preview.cursor.time,preview.cursor.revision);
       check(snapshot.fidelity==SimulationFidelity.Kinematic && snapshot.simulationTime==preview.cursor.time,

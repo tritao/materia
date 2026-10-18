@@ -40,6 +40,7 @@ class FidelityPanel {
       var cursor=preview.cursor;
       rows.push(new KeyedView("status",new Text(cursor.status())));
       rows.push(new KeyedView("time",new Text('Geometry time ${Math.round(cursor.time*1000)/1000} s')));
+      rows.push(new KeyedView("material-time",new Text('Material sampled through ${Math.round(preview.stockTime*10000)/10000} s')));
       rows.push(new KeyedView("scrub",new Slider("fidelity-scrub","Geometry time (seconds)",cursor.time,
         0,Math.max(1,cursor.furthest),0.001,function(value) {
           cursor.seek(value); app.invalidateView();

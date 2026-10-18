@@ -15,8 +15,21 @@ import toolpathkit.path.Point3;
 class ProjectKinematicPreview {
   public final cursor:KinematicPreview;
   public final geometry:KinematicGeometry;
+  public var stock(default,null):Null<PrintingStock>;
+  public var stockTime(default,null):Float=0.0;
+  final scene:EditorScene;
+  var stockObject:Null<String>;
+  var newStock:Null<Void->PrintingStock>;
+  var deposition:Null<KinematicDeposition>;
+  var shownAt=Math.NEGATIVE_INFINITY;
+  var meshing=false;
+  var materialShown=false;
+  public function needsFrame():Bool { var material=stock; return cursor.playing || meshing || (material!=null && material.hasChanged()); }
   final parts:Array<{id:String,link:String,offset:materia.assembly.AssemblyRecord.AssemblyFrame}> = [];
-  public function new(project:ProjectDocumentSession,scene:EditorScene,timestep:Float) {
+  public function new(project:ProjectDocumentSession,scene:EditorScene,timestep:Float,?stockSpacing:Float) {
+    this.scene=scene;
+    var spacing=stockSpacing==null ? PrintProgramGeometry.STOCK_SPACING : stockSpacing;
+    if (!Math.isFinite(spacing) || spacing<=0) throw "Preview stock spacing must be positive";
     var definition=project.projectAssemblyDefinition,physical=project.projectPhysical,job=project.printJob;
     if (definition==null || physical==null || job==null)
       throw "Kinematic preview currently needs a generated print job";
@@ -40,6 +53,16 @@ class ProjectKinematicPreview {
     configured.binding.compiler.planCheck=new motionkit.robot.PlanCheck(model,[for (joint in model.joints) joint.id]);
     var start=configured.initialPositions;
     var compiled=new PrintMotionDefinition(job,configured).compile(new Point3(start[0],start[1],start[2]));
+    var printGeometry=new PrintProgramGeometry(compiled.toolpath);
+    var shown=job.deposit;
+    if (shown!=null) {
+      var occurrence=[for (item in definition.occurrences) if (item.id==shown) item];
+      var center=occurrence.length==1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
+      if (center==null) throw 'Preview print has no CAD center for $shown';
+      var centerMetres=[for (coordinate in center) coordinate*physical.metresPerUnit];
+      stockObject="project:"+shown;
+      newStock=() -> printGeometry.createStock(centerMetres,job.filamentDiameter,job.meltLag,spacing);
+    }
     var initial=[for (_ in model.joints) 0.0];
     for (occurrence in definition.occurrences) {
       if (data.unowned.exists(occurrence.id)) continue;
@@ -52,13 +75,48 @@ class ProjectKinematicPreview {
     var query=new collisionkit.native.NativeCollisionWorld();
     try geometry=new KinematicGeometry(model,initial,query)
     catch (error:Dynamic) { query.dispose(); throw error; }
-    try cursor=new KinematicPreview(configured.binding.compiler,compiled.program,initial,positions -> geometry.update(positions))
-    catch (error:Dynamic) { geometry.dispose(); throw error; }
+    function resetMaterial():Void {
+      var old=stock; stock=null; deposition=null; stockTime=0; shownAt=Math.NEGATIVE_INFINITY; meshing=false;
+      var id=stockObject; materialShown=false;
+      if (old!=null) { if (id!=null) scene.clearRuntimeGeometry(id); old.dispose(); }
+      var create=newStock;
+      if (create!=null) {
+        var made=create(); stock=made;
+        deposition=new KinematicDeposition(made,configured.binding.solver,configured.printer.extruderIndex,job.gearRadius);
+        if (old!=null && id!=null) { scene.setRuntimeGeometryParts(id,0,new Map<Int,nativekit.scene.GeometryData>()); materialShown=true; }
+      }
+    }
+    function follow(sample:motionkit.robot.KinematicReplaySample):Void {
+      var material=deposition;
+      if (material==null) return;
+      var provenance=sample.opIndex<0 ? null : compiled.sourceMap.provenanceAt(sample.opIndex,sample.distance);
+      if (provenance==null) provenance=new toolpathkit.path.Provenance(0,0,0);
+      material.follow(sample,printGeometry.heightAt(provenance.line),provenance);
+      stockTime=haxe.Int64.toFloat(sample.timeNs)*1e-9;
+    }
+    try cursor=new KinematicPreview(configured.binding.compiler,compiled.program,initial,positions -> geometry.update(positions),
+      follow,resetMaterial)
+    catch (error:Dynamic) { var material=stock; if (material!=null) material.dispose(); geometry.dispose(); throw error; }
   }
   public function poses():Array<app.ApplicationSimulation.SimulationPoseVisual>
     return [for (part in parts) {
       var pose=AssemblyRobot.compose(geometry.linkPose(part.link),part.offset);
       {id:part.id,position:pose.position,rotation:pose.rotation};
     }];
-  public function dispose():Void { cursor.dispose(); geometry.dispose(); }
+  /** Publishes only meshes from the current stock generation. Retired workers cannot paint a rewound preview. */
+  public function present():Void {
+    var material=stock,id=stockObject;
+    if (material==null || id==null) return;
+    if (!materialShown) { scene.setRuntimeGeometryParts(id,0,new Map<Int,nativekit.scene.GeometryData>()); materialShown=true; }
+    var chunks=material.takePreview();
+    if (chunks!=null) { scene.setRuntimeGeometryParts(id,material.previewChunks(),chunks); meshing=false; }
+    if (material.hasChanged() && (stockTime-shownAt>=0.25 || !cursor.playing) && material.refreshPreview()) {
+      shownAt=stockTime; meshing=true;
+    }
+  }
+  public function dispose():Void {
+    cursor.dispose(); geometry.dispose();
+    var material=stock; stock=null; if (material!=null) material.dispose();
+    var id=stockObject; if (id!=null) scene.clearRuntimeGeometry(id);
+  }
 }

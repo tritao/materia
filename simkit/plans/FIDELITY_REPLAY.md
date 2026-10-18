@@ -13,7 +13,9 @@ uses the same compiler/certification/window publication, and calls
 `ExecutionPlan.evaluateNanoseconds`. Durations come from the native plan as
 `durationNs`; clocks never accumulate rounded floating-point durations. Every
 sample carries position, velocity, acceleration and jerk from that one evaluation.
-No step counters, motor laws, secondary interpolation or alternate planner enter
+Samples also identify intrinsic plan endpoints, events and process boundaries,
+so a stateful material consumer can distinguish them from an arbitrary display
+scrub stop without choosing different plan clocks. No step counters, motor laws, secondary interpolation or alternate planner enter
 this path. Start admission uses each plan's existing position/velocity/acceleration
 tolerances. Returned sample arrays are independent of the retained cursor state.
 

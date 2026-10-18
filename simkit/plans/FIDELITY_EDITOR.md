@@ -18,8 +18,10 @@ print execution. Shared PrintMotionDefinition contains the parser/lowering;
 there is no second planner or alternate G-code approximation. AssemblyRobot's
 shared modelData conversion constructs data, not runtime devices. Canonical
 KinematicGeometry poses the geometry-centered CAD parts with the same link and
-part-center transforms as physical presentation. This initial editor adapter poses the machine CAD; the
-SF2 stock/deposition consumers are not attached to this transport yet. Preview constructs no dynamics
+part-center transforms as physical presentation. The SF2 KinematicDeposition/PrintingStock consumers now
+publish deposited material through the same runtime mesh parts as physical
+printing. PrintProgramGeometry shares bounds, layer heights, feature colours,
+ray-budget policy and stock construction with the physical player. Preview constructs no dynamics
 world, virtual controller, heater, homing or contact observations. Floating bases,
 closures, coordinated cells and other process kinds without a timed adapter are
 explicitly unsupported. This does not advertise a geometry substitute for their
@@ -38,6 +40,18 @@ backward-seek latency is made. Scene changes and leaving Simulate close the
 preview; object editing is disabled while previewing. Viewport snapshots and
 telemetry carry Kinematic and the geometry clock rather than claiming a physics
 step.
+
+**Material clock.** Deposition commits at a 2.5 ms grid anchored to the program
+clock, plus exact plan endpoints, events and process boundaries. A scrub stop
+between these instants updates the CAD pose exactly and shows the material's
+own last committed clock (at most one grid interval behind); it does not change
+the deposition cadence. Elapsed material time includes skipped display-only
+samples. Forward scrubs keep the same stream; backward scrubs discard the stock,
+flow/retraction state and contour worker before replaying from the authored
+reference. Only the current generation can publish meshes. Stop restores the
+original CAD geometry. Completed/paused previews publish the final contour even
+when no further motion frame is due. Mesh refresh retains the physical player's
+0.25 s cadence and the cooperative budget's existing native-operation caveat.
 
 **Inputs.** Dwell, event instants and window endpoints retain the SF2 contract.
 An input wait blocks geometry replay. The operator can explicitly choose
@@ -64,3 +78,9 @@ cross-level-geometry and kinematic-stock. The final generated-printer case
 records both Kinematic and Physical evidence. The full printing gate passes;
 its benchmark sources/native providers are unchanged. Full-workspace and every
 other application's cases were not repeated for this editor change.
+
+**Material verification.** Rewinding resets material and contour ownership;
+irregular forward scrub stops reproduce the same material timestamps, volume and
+bead count. The complete editor suite, replay contracts and Physical short-tab
+comparison pass. Full-cube geometry and measurement scope are recorded in the
+[SF6 printer acceptance](FIDELITY_ACCEPTANCE.md).

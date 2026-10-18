@@ -880,45 +880,12 @@ class ProjectSourceTests {
    * slicer's default infill, slow; `cube-short`: 4 mm, solid, the regular check), `height` its height in millimetres.
    * Runs on the deterministic backend and by itself (`PROJECT_SOURCE_ONLY=printer-cube-short` or `printer-cube`).
    */
-  static function checkPrinterCube(root:String, project:String, height:Float, solid:Bool, backend:Int = ApplicationSimulation.DETERMINISTIC,
-      ?reference:CubeRun):CubeRun {
-    var absolute = reference == null;
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/" + project + "/materia.project.json");
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedProject(generated, manifest);
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
-    simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
-    var player = simulation.printPlayer(), job = session.printJob;
-    if (player == null || job == null) throw "the cube printer has no print player";
-    player.showPrint = false;
-    // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
-    player.stockSpacing = 0.00005;
-    var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
-    var wall = Sys.time();
-    // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
-    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
-    if (definition == null || physical == null) throw "the cube printer has no assembly";
-    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
-    var carriageLink = model.links.indexOf([for (joint in model.joints) if (joint.id == "x") joint][0].child);
-    var carriageLow = Math.POSITIVE_INFINITY, carriageHigh = Math.NEGATIVE_INFINITY;
-    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
-      simulation.step();
-      if (ticks % 50 == 0) {
-        var at = simulation.physicalLinkPosition(0, carriageLink)[0];
-        carriageLow = Math.min(carriageLow, at); carriageHigh = Math.max(carriageHigh, at);
-      }
-      if (ticks % 10000 == 0) Sys.println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
-    }
-    check(player.failure == null, "the printer prints the cube: " + player.failure);
-    check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
-    // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
-    // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
-    check(carriageHigh - carriageLow > 0.015, 'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
-    var laid = player.stock;
-    if (laid == null) throw "the cube print laid no material";
+  /** The same geometric oracle for device execution and commanded deposition. */
+  public static function checkPrintedCubeGeometry(laid:PrintingStock,job:materia.project.SceneArtifact.SceneArtifactPrinting,
+      height:Float,solid:Bool,absolute:Bool):{
+    cube:{volume:Float,low:Array<Float>,high:Array<Float>,outside:Float},fed:Float,cad:Float,
+    holeDiameter:Float,holeOffCentre:Float,holePoints:Int
+  } {
     var cube = measurePrinted(laid.stock, 0.100, 0.120, 0.100, 0.120, 0.0005, laid.center);
     var tall = height * 1e-3;
     var fed = programFilament(job.source) * 1e-3 * Math.PI * job.filamentDiameter * job.filamentDiameter / 4.0;
@@ -981,12 +948,57 @@ class ProjectSourceTests {
       check(Math.abs(holeDiameter - 0.006) <= 0.0003, 'the hole measures ${holeDiameter * 1000} mm across, CAD 6');
       check(holeOffCentre <= 0.0002, 'the hole is ${holeOffCentre * 1e6} um from where CAD has it');
     }
+    return {cube:cube,fed:fed,cad:cad,holeDiameter:holeDiameter,holeOffCentre:holeOffCentre,holePoints:holeWall.length};
+  }
+
+  static function checkPrinterCube(root:String, project:String, height:Float, solid:Bool, backend:Int = ApplicationSimulation.DETERMINISTIC,
+      ?reference:CubeRun):CubeRun {
+    var absolute = reference == null;
+    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/" + project + "/materia.project.json");
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(backend);
+    check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
+    var player = simulation.printPlayer(), job = session.printJob;
+    if (player == null || job == null) throw "the cube printer has no print player";
+    player.showPrint = false;
+    // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
+    player.stockSpacing = 0.00005;
+    var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
+    var wall = Sys.time();
+    // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the cube printer has no assembly";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    var carriageLink = model.links.indexOf([for (joint in model.joints) if (joint.id == "x") joint][0].child);
+    var carriageLow = Math.POSITIVE_INFINITY, carriageHigh = Math.NEGATIVE_INFINITY;
+    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
+      simulation.step();
+      if (ticks % 50 == 0) {
+        var at = simulation.physicalLinkPosition(0, carriageLink)[0];
+        carriageLow = Math.min(carriageLow, at); carriageHigh = Math.max(carriageHigh, at);
+      }
+      if (ticks % 10000 == 0) Sys.println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
+    }
+    check(player.failure == null, "the printer prints the cube: " + player.failure);
+    check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
+    // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
+    // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
+    check(carriageHigh - carriageLow > 0.015, 'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
+    var laid = player.stock;
+    if (laid == null) throw "the cube print laid no material";
+    var measured=checkPrintedCubeGeometry(laid,job,height,solid,absolute);
+    var cube=measured.cube,fed=measured.fed,cad=measured.cad;
+    var holeDiameter=measured.holeDiameter,holeOffCentre=measured.holeOffCentre,holePoints=measured.holePoints;
     Sys.println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((Sys.time() - wall) * 10) / 10} s wall), ' +
       '${Math.round(cube.volume * 1e10) / 10} mm^3 in the cube of ${Math.round(laid.deposited * 1e10) / 10} laid for ${Math.round(fed * 1e10) / 10} fed (CAD ${Math.round(cad * 1e10) / 10}, ' +
       '${Math.round((cube.volume / cad - 1.0) * 1000) / 10} %), spans ' +
       '${Math.round(cube.low[0] * 1e4) / 10}..${Math.round(cube.high[0] * 1e4) / 10} x ${Math.round(cube.low[1] * 1e4) / 10}..${Math.round(cube.high[1] * 1e4) / 10} x ' +
       '${Math.round(cube.low[2] * 1e4) / 10}..${Math.round(cube.high[2] * 1e4) / 10} mm (to the um: ${[for (a in 0...3) Math.round(cube.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(cube.high[a] * 1e6)]}), ' +
-      'hole ${Math.round(holeDiameter * 1e6)} um across, ${Math.round(holeOffCentre * 1e6)} um off its CAD centre (${holeWall.length} holeWall points), ' +
+      'hole ${Math.round(holeDiameter * 1e6)} um across, ${Math.round(holeOffCentre * 1e6)} um off its CAD centre (${holePoints} holeWall points), ' +
       '${laid.beads} beads laid in ${Math.round(player.depositSeconds * 10) / 10} s');
     var run:CubeRun = {volume: cube.volume, low: cube.low, high: cube.high, holeDiameter: holeDiameter, holeOffCentre: holeOffCentre,
       deviation: player.nozzleDeviation, deviationAt: player.nozzleDeviationAt, printSeconds: ticks * dt, wallSeconds: Sys.time() - wall,
@@ -7414,6 +7426,7 @@ class ProjectSourceTests {
       suite("ideal-contact", ideal, _ -> IdealContactAcceptanceTests.run()),
       suite("cross-level-geometry", kinematic, _ -> CrossLevelGeometryTests.run()),
       suite("printer-preview", kinematic, root -> PrinterPreviewAcceptanceTests.run(root)),
+      focused("printer-cube-kinematic", kinematic, root -> KinematicCubeAcceptanceTests.run(root)),
       suite("kinematic-stock", kinematic, _ -> KinematicReplayGeometryTests.run()),
       suite("core", mixed, checkCore),
       suite("press-brake", physical, checkPressBrake),

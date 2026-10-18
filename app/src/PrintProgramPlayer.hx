@@ -45,9 +45,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	 */
 	public static inline final LINK_BAUD = 12000000;
 	/** Ray spacing of the printed material, in metres: a fifth of a bead's height; coarser only for a bed full of it. */
-	static inline final STOCK_SPACING = 0.0001;
-	/** Most rays in the Z grid of the printed material before its spacing grows. */
-	static inline final STOCK_RAYS = 2000000.0;
+	static inline final STOCK_SPACING = PrintProgramGeometry.STOCK_SPACING;
 	/** How far an axis may stand from where a plan ends, metres, before the plan is not complete: about four microsteps. */
 	static inline final POSITION_TOLERANCE = 5e-5;
 
@@ -124,11 +122,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	public var nozzleDeviationLine(default, null):Int = 0;
 	public var nozzleDeviationDetail(default, null):String = "";
 	/** What the program says of each G-code line: the layer height in force and the feature printed. */
-	var heightLines:Array<Int> = [];
-	var heights:Array<Float> = [];
-	var featureLines:Array<Int> = [];
-	var features:Array<PrintFeature> = [];
-	var lastHeight = 0.0;
+	final printGeometry:PrintProgramGeometry;
+	var lastHeight=0.0;
 	/** Wall-clock seconds spent laying and meshing the printed material, for profiling. */
 	public var depositSeconds(default, null):Float = 0.0;
 	public var meshingSeconds(default, null):Float = 0.0;
@@ -181,7 +176,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		}
 		layerLines = lines;
 		layerCount = lines.length;
-		var extent = scanProgram(compiled);
+		var extent = new PrintProgramGeometry(compiled);
+		printGeometry=extent;
 		extruderIndex = printer.extruderIndex;
 		gearRadius = job.gearRadius;
 		var shown = job.deposit;
@@ -194,11 +190,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 			if (center == null) throw 'The print is shown on "$shown", which is not a part of the printer';
 			var centerMetres = [for (coordinate in center) coordinate * metresPerUnit];
 			var filament = job.filamentDiameter, lag = job.meltLag;
-			var margin = 0.001;
-			var low = [for (axis in 0...3) extent.low[axis] - margin], high = [for (axis in 0...3) extent.high[axis] + margin];
-			// The Z grid has a ray a spacing; a bed's worth of beads at a fifth of their height would be too many.
-			newStock = () -> new PrintingStock(low, high, centerMetres,
-				Math.max(stockSpacing, Math.sqrt((high[0] - low[0]) * (high[1] - low[1]) / STOCK_RAYS)), filament, lag, featureAt);
+			newStock = () -> extent.createStock(centerMetres,filament,lag,stockSpacing);
 			stockObject = "project:" + shown;
 		}
 		var robotIndex = robot.parts[0].robotIndex;
@@ -316,7 +308,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	}
 
 	override function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {
-		layer = countThrough(layerLines, currentLine);
+		layer = PrintProgramGeometry.countThrough(layerLines, currentLine);
 		if (newStock == null || extruderIndex < 0) return;
 		if (stock == null) stock = newStock();
 		var clock = Sys.time();
@@ -348,7 +340,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 				}].join(", ") + ", reported speeds " + [for (axis in job.axes) Math.round(snapshot.velocities.get(indexOfJoint(axis)) * 1e3) + " mm/s"].join(" ");
 			}
 		}
-		stock.follow(new Point3(pose.x, pose.y, pose.z), fed, heightAt(currentLine), session.fixedTimestep(), at.op,
+		stock.follow(new Point3(pose.x, pose.y, pose.z), fed, lastHeight=printGeometry.heightAt(currentLine,lastHeight), session.fixedTimestep(), at.op,
 			provenance == null ? new Provenance(0, 0, 0) : provenance);
 		depositSeconds += Sys.time() - clock;
 	}
@@ -376,58 +368,6 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		if (stockObject != null) project.scene.clearRuntimeGeometry(stockObject);
 	}
 
-	/**
-	 * The program's heights and features by G-code line, and the box its beads lie in (machine coordinates, metres):
-	 * the stock for the print is as big as the print.
-	 */
-	function scanProgram(compiled:ToolpathProgram):{low:Array<Float>, high:Array<Float>} {
-		var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, 0.0];
-		var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, 0.0];
-		var depositing = false, width = 0.0, height = 0.0;
-		heightLines = []; heights = []; featureLines = []; features = [];
-		function include(point:Point3):Void {
-			low[0] = Math.min(low[0], point.x - width / 2.0); high[0] = Math.max(high[0], point.x + width / 2.0);
-			low[1] = Math.min(low[1], point.y - width / 2.0); high[1] = Math.max(high[1], point.y + width / 2.0);
-			high[2] = Math.max(high[2], point.z);
-		}
-		for (op in compiled.ops) switch op {
-			case Deposit(_, beadWidth, beadHeight, provenance):
-				depositing = true; width = beadWidth; height = beadHeight;
-				heightLines.push(provenance.line); heights.push(beadHeight);
-			case DepositOff(_): depositing = false;
-			case Feature(kind, provenance): featureLines.push(provenance.line); features.push(kind);
-			case Move(Cut, geometry, _, _, _) if (depositing):
-				var length = GeometryTools.length(geometry);
-				for (step in 0...Std.int(Math.ceil(length / 0.0005)) + 1)
-					include(GeometryTools.pointAt(geometry, Math.min(length, step * 0.0005)));
-			case _:
-		}
-		if (!(low[0] <= high[0])) { low = [0.0, 0.0, 0.0]; high = [0.001, 0.001, 0.001]; }
-		return {low: low, high: high};
-	}
-
-	/** How many of `lines` (ascending) are at or before `line`. */
-	static function countThrough(lines:Array<Int>, line:Int):Int {
-		var low = 0, high = lines.length;
-		while (low < high) {
-			var middle = (low + high) >> 1;
-			if (lines[middle] <= line) low = middle + 1; else high = middle;
-		}
-		return low;
-	}
-
-	/** The feature a G-code line is printed as, or null before any is named. */
-	function featureAt(line:Int):Null<PrintFeature> {
-		var count = countThrough(featureLines, line);
-		return count == 0 ? null : features[count - 1];
-	}
-
-	/** The height of the bead the program lays at a G-code line: the last it set at or before it. */
-	function heightAt(line:Int):Float {
-		var count = countThrough(heightLines, line);
-		if (count > 0) lastHeight = heights[count - 1];
-		return lastHeight;
-	}
 
 	/** A robot that faults while the print runs is told with the heaters' last reports: the controller's fault shows there first. */
 	override function failureReason(reason:String):String {
@@ -445,7 +385,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 			stockShownAt = Math.NEGATIVE_INFINITY;
 		}
 		if (stockObject != null) project.scene.clearRuntimeGeometry(stockObject);
-		lastHeight = 0.0;
+		lastHeight=0.0;
 		nozzleDeviation = 0.0;
 		heaters.reset();
 		readings.clear();

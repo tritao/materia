@@ -55,6 +55,17 @@ class FidelityPreviewTests {
       check(cursor.fidelity==SimulationFidelity.Kinematic,"geometry is explicitly classified");
     } catch (error:Dynamic) { cursor.dispose(); throw error; }
     cursor.dispose(); cursor.dispose();
+    var samples:Array<String> = [];
+    var material=new KinematicPreview(compiler,program,[0],_ -> {},sample -> samples.push(
+      haxe.Json.stringify({time:Int64.toStr(sample.timeNs),elapsed:Int64.toStr(sample.elapsedNs),q:sample.state.positions})),
+      () -> samples=[]);
+    try {
+      material.seek(0.053); until(material,() -> !material.playing); var direct=samples.join(";");
+      material.seek(0);
+      for (time in [0.011,0.037,0.053]) { material.seek(time); until(material,() -> !material.playing); }
+      check(samples.join(";")==direct,"material clocks and polynomial samples do not depend on forward scrub stops");
+    } catch (error:Dynamic) { material.dispose(); throw error; }
+    material.dispose();
     var world=new robotkit.world.RobotWorld();
     var simulation=new app.ApplicationSimulation(world,app.ApplicationSimulation.MUJOCO);
     check(simulation.fidelityLabel()=="Physical","default simulation remains physical");

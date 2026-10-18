@@ -1,0 +1,104 @@
+{
+  "current": {
+    "level": "Kinematic",
+    "plannedSeconds": 905.1843611810001,
+    "replayWallSeconds": 362.17640590667725,
+    "meshWallSeconds": 4.966871976852417,
+    "wallSeconds": 370.0066080093384,
+    "assumptions": 2,
+    "assumedWaitSeconds": 0,
+    "beads": 346907,
+    "volume": 2.7894904636060952e-06,
+    "fed": 2.8100497231997205e-06,
+    "deposited": 2.809744535362476e-06,
+    "low": [
+      0.09999920346561039,
+      0.09994499999999999,
+      -4.930920354286565e-06
+    ],
+    "high": [
+      0.1200007370614379,
+      0.11999566928386848,
+      0.020008392374482434
+    ],
+    "holeDiameter": 0.006029697623168489,
+    "holeOffCentre": 2.1381544963841642e-05,
+    "vertices": 13056408,
+    "processWallSeconds": 401.56,
+    "processCpuSeconds": 408.75,
+    "peakRssKiB": 3918460
+  },
+  "historicalSf0": {
+    "suite": "app",
+    "case": "printer-cube",
+    "measurement": "checkpoint-process",
+    "dependency": "physical",
+    "exit_code": "0",
+    "status": "passed",
+    "wall_seconds": "406.42",
+    "cpu_seconds": "526.00",
+    "peak_rss_kib": "2259548",
+    "evidence_head": "8e36a0b1fbc41763e10d2ff6b3917e43bd070fd7",
+    "time_log": "build/tr3-landing-final-printer-cube.log.rss",
+    "time_sha256": "321a6c58b5a1edc333f4f30f58e3c256a7bc8da4123afd16a5f13c87aa8a91af",
+    "case_log": "build/tr3-landing-final-printer-cube.log",
+    "case_log_sha256": "ebb0acd2a4391df5689608fde2fd9beadc35b0de260f21a1c1de21e545ede255"
+  },
+  "comparison": "Historical reference, not matched A/B. SF0 runs device/Test simulation with thermal waits and no final mesh. Current uses two explicit zero-time input assumptions and contours the final mesh.",
+  "cubeLogSha256": "75b12f594c8ca214a2eddc778aba0f9b6af9c16238cfe0f692ac01aa8b6e10bc",
+  "liveEditorChunks": {
+    "measurement": {
+      "level": "Kinematic",
+      "plannedSeconds": 905.1843611810001,
+      "plannedNs": "905184361181",
+      "replayWallSeconds": 393.11480593681335,
+      "meshWallSeconds": 4.521504878997803,
+      "wallSeconds": 406.704384803772,
+      "renderMode": "live-editor-chunks",
+      "chunks": 500,
+      "assumptions": 2,
+      "assumedWaitSeconds": 0,
+      "beads": 346907,
+      "volume": 2.7894904636060952e-06,
+      "fed": 2.8100497231997205e-06,
+      "deposited": 2.809744535362476e-06,
+      "low": [
+        0.09999920346561039,
+        0.09994499999999999,
+        -4.930920354286565e-06
+      ],
+      "high": [
+        0.1200007370614379,
+        0.11999566928386848,
+        0.020008392374482434
+      ],
+      "holeDiameter": 0.006029697623168489,
+      "holeOffCentre": 2.1381544963841642e-05,
+      "vertices": 0
+    },
+    "process": {
+      "wallSeconds": 409.35,
+      "userSeconds": 691.81,
+      "systemSeconds": 29.72,
+      "cpuSeconds": 721.53,
+      "peakRssKiB": 7149948,
+      "exitCode": 0
+    },
+    "geometryMatchesJoinedExportExactly": [
+      "plannedSeconds",
+      "assumptions",
+      "assumedWaitSeconds",
+      "beads",
+      "volume",
+      "fed",
+      "deposited",
+      "low",
+      "high",
+      "holeDiameter",
+      "holeOffCentre"
+    ],
+    "log": "build/sf5-material/chunks.log",
+    "logSha256": "0af5813a4b738d4fdec6185b008d6e55d7668e9127dec35f1c29f452e7267982",
+    "scope": "Headless real editor present() throughout replay, including scene chunk uploads; no viewport drawing/frame pacing. vertices=0 means joined mesh not requested, not empty chunks. Earlier joined-export measurement is a sequential historical comparison, not a matched load-controlled benchmark."
+  }
+}

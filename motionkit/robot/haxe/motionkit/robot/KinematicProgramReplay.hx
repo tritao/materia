@@ -74,7 +74,7 @@ class KinematicProgramReplay {
       var stop=dwellEnd;
       if (stop!=null) {
         var next=Int64.add(simulationTimeNs(),minimum(stepNs,Int64.sub(stop,simulationTimeNs())));
-        var result=sample(next,Int64.ofInt(0),null,[]);
+        var result=sample(next,Int64.ofInt(0),null,[],Int64.compare(next,stop)==0);
         if (Int64.compare(next,stop)==0) {
           dwellEnd=null; barrier=null; planner.blocks.retireFirstBlock();
         }
@@ -113,7 +113,8 @@ class KinematicProgramReplay {
     while (eventCursor<events.length && Int64.compare(events[eventCursor].timeNs,next)<=0)
       due.push(events[eventCursor++]);
     initialSample=false; localNs=next;
-    var result=sample(Int64.add(startNs,next),next,plan.planId,due);
+    var result=sample(Int64.add(startNs,next),next,plan.planId,due,
+      Int64.compare(next,Int64.ofInt(0))==0 || Int64.compare(next,plan.durationNs)==0 || due.length>0);
     finishedPlan=Int64.compare(next,plan.durationNs)==0;
     return result;
   }
@@ -133,7 +134,7 @@ class KinematicProgramReplay {
         if (!matches) return null;
         last=new TrajectoryState(last.positions.copy(),zeros(last.positions.length),
           zeros(last.positions.length),zeros(last.positions.length));
-        var held=sample(Int64.add(simulationTimeNs(),elapsedNs),Int64.ofInt(0),null,[]);
+        var held=sample(Int64.add(simulationTimeNs(),elapsedNs),Int64.ofInt(0),null,[],true);
         barrier=null; planner.blocks.retireFirstBlock(); return held;
       case _: throw "Kinematic replay is not waiting for input";
     }
@@ -150,7 +151,7 @@ class KinematicProgramReplay {
         throw 'Kinematic start-state mismatch at joint $joint';
   }
 
-  function sample(time:Int64,local:Int64,id:Null<Int64>,due:Array<TimedEvent>):KinematicReplaySample {
+  function sample(time:Int64,local:Int64,id:Null<Int64>,due:Array<TimedEvent>,boundary:Bool=false):KinematicReplaySample {
     var previous=simulationTimeNs();
     var at=active==null ? distance : planner.blocks.blocks[0].distanceAt(0,Int64.toFloat(local)*1e-9);
     var evaluated=clock.seek(time);
@@ -159,7 +160,7 @@ class KinematicProgramReplay {
     last=new TrajectoryState(evaluated.positions.copy(),evaluated.velocities.copy(),
       evaluated.accelerations.copy(),evaluated.jerks.copy());
     distance=at;
-    return new KinematicReplaySample(time,Int64.sub(time,previous),id,local,opIndex,distance,evaluated,due);
+    return new KinematicReplaySample(time,Int64.sub(time,previous),id,local,opIndex,distance,evaluated,due,boundary);
   }
 
   static function minimum(a:Int64,b:Int64):Int64 return Int64.compare(a,b)<0 ? a : b;

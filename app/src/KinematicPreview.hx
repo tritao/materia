@@ -23,18 +23,30 @@ class KinematicPreview {
   final program:MotionProgram;
   final initial:Array<Float>;
   final present:Array<Float>->Void;
+  final follow:Null<KinematicReplaySample->Void>;
+  final resetMaterial:Null<Void->Void>;
+  final materialStepNs:Int64;
+  var materialNs:Int64=Int64.ofInt(0);
+  var nextMaterialNs:Int64;
   var replay:KinematicProgramReplay;
   var target= Math.POSITIVE_INFINITY;
   var disposed=false;
-  public function new(compiler:ProgramCompiler,program:MotionProgram,initial:Array<Float>,present:Array<Float>->Void) {
+  public function new(compiler:ProgramCompiler,program:MotionProgram,initial:Array<Float>,present:Array<Float>->Void,
+      ?follow:KinematicReplaySample->Void,?resetMaterial:Void->Void,materialStepSeconds:Float=0.0025) {
+    if (!Math.isFinite(materialStepSeconds) || materialStepSeconds<=0) throw "Material sample interval must be positive";
+    materialStepNs=motionkit.trajectory.Trajectory.nanoseconds(materialStepSeconds);
+    if (Int64.compare(materialStepNs,Int64.ofInt(0))<=0) throw "Material sample interval is below one nanosecond";
+    this.follow=follow; this.resetMaterial=resetMaterial;
     this.compiler=compiler; this.program=program; this.initial=initial.copy(); this.present=present;
     restart();
   }
   function restart():Void {
     replay=new KinematicProgramReplay(new ProgramPlanner(compiler,program,initial,Int64.ofInt(1),0,1,motionkit.robot.ManipulatorMotion.LOOKAHEAD_SECONDS),initial);
     time=0; failure=null; revision++;
-    try present(initial.copy()) catch (error:Dynamic) { replay.dispose(); throw error; }
+    materialNs=Int64.ofInt(0); nextMaterialNs=materialStepNs;
+    try { var reset=resetMaterial; if (reset!=null) reset(); present(initial.copy()); } catch (error:Dynamic) { replay.dispose(); throw error; }
   }
+  public function timeNs():Int64 return replay.simulationTimeNs();
   function get_completed():Bool return replay.completed;
   function get_barrier():Null<motionkit.robot.ProgramBarrier> return replay.barrier;
   public function seek(seconds:Float):Void {
@@ -53,6 +65,11 @@ class KinematicPreview {
         if (time>=target || completed) { playing=false; break; }
         var remaining=target-time;
         var step=motionkit.trajectory.Trajectory.nanoseconds(Math.min(0.02,remaining));
+        if (follow!=null) {
+          var now=replay.simulationTimeNs();
+          var untilGrid=Int64.sub(nextMaterialNs,now);
+          if (Int64.compare(untilGrid,step)<0) step=untilGrid;
+        }
         if (Int64.compare(step,Int64.ofInt(0))<=0) { playing=false; break; }
         var sample=replay.next(step);
         if (sample==null) { if (completed || barrier!=null) playing=false; break; }
@@ -62,6 +79,13 @@ class KinematicPreview {
     } catch (error:Dynamic) { failure=Std.string(error); playing=false; }
   }
   function apply(sample:KinematicReplaySample):Void {
+    var consume=follow;
+    if (consume!=null && (sample.boundary || Int64.compare(sample.timeNs,nextMaterialNs)==0)) {
+      var canonical=new KinematicReplaySample(sample.timeNs,Int64.sub(sample.timeNs,materialNs),sample.planId,
+        sample.localTimeNs,sample.opIndex,sample.distance,sample.state,sample.events,sample.boundary);
+      consume(canonical); materialNs=sample.timeNs;
+      while (Int64.compare(nextMaterialNs,sample.timeNs)<=0) nextMaterialNs=Int64.add(nextMaterialNs,materialStepNs);
+    }
     present(sample.state.positions.copy()); time=Int64.toFloat(sample.timeNs)*1e-9;
     furthest=Math.max(furthest,time); revision++;
   }

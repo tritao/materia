@@ -84,7 +84,9 @@ input assumptions. Process kinds without a geometry adapter are rejected.
 
 **SF6. Acceptance.** Suite wall time and peak memory against the SF0 baseline; full printer cube and
 the pellet printer's large parts checked at Kinematic for geometry and at Physical on short
-representative sections; no check's verdict changes.
+representative sections; no check's verdict changes. The [printer acceptance](FIDELITY_ACCEPTANCE.md)
+records the full Kinematic cube, unchanged geometric limits, Physical short-tab
+checks, process wall/RSS and the remaining suite/pellet/chunk-publication gates.
 
 **Order.** SF0 -> SF1 -> SF2 -> SF3 -> SF4 -> SF5 -> SF6. Before or alongside pellet PL1; PL8 and
 PL12 rely on Kinematic for full-size parts.

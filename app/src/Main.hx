@@ -1123,9 +1123,10 @@ class ReferenceEditorApp implements DesktopUiApplication {
     var feedback=projectLoadingRevisionKey();
     if(feedback!=projectFeedbackKey){projectFeedbackKey=feedback;invalidateView();}
     var preview=kinematicPreview;
-    if (preview!=null && preview.cursor.playing) {
-      preview.cursor.pump(); invalidateView();
-      if (hostContext!=null) hostContext.requestFrame();
+    if (preview!=null) {
+      if (preview.cursor.playing) preview.cursor.pump();
+      preview.present(); invalidateView();
+      if (preview.needsFrame() && hostContext!=null) hostContext.requestFrame();
     }
     if (simulationStop == null && simulation.isActive() && simulation.isRunning()) {
       simulation.pump();
