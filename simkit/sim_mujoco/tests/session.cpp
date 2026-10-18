@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 
 namespace {
 
@@ -474,6 +475,45 @@ void measured_fastening_transfers_force_through_combined_mass() {
 } // namespace
 
 int main() {
+    {
+        nkscene_scene scene = 0;
+        assert(nkscene_scene_create(&scene) == NKS_OK);
+        nksim_world_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.scene = scene;
+        desc.fixed_timestep = 0.01;
+        desc.physics_substeps = 1;
+        for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_PHYSICAL}) {
+            desc.fidelity = fidelity;
+            nksim_world world = 0;
+            assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+            nksim_session_desc session_desc{};
+            session_desc.struct_size = sizeof(session_desc);
+            session_desc.scene = scene;
+            session_desc.world = world;
+            nksim_session session = 0;
+            assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+            nksim_session_status status{};
+            status.struct_size = sizeof(status);
+            assert(nksim_session_get_status(session, &status) == NKSIM_OK);
+            assert(status.fidelity == NKSIM_FIDELITY_PHYSICAL);
+            assert(status.model_layers == (NKSIM_LAYER_DYNAMICS | NKSIM_LAYER_CONTACTS | NKSIM_LAYER_DRIVE_EFFECTS));
+            assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+            assert(nksim_session_reset(session) == NKSIM_OK);
+            assert(nksim_session_get_status(session, &status) == NKSIM_OK);
+            assert(status.fidelity == NKSIM_FIDELITY_PHYSICAL);
+            nksim_session_destroy(session);
+            nksim_world_destroy(world);
+        }
+        for (const auto fidelity : {NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC}) {
+            desc.fidelity = fidelity;
+            nksim_world rejected = 99;
+            assert(nksim_mujoco_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);
+            assert(rejected == 0);
+        }
+        nkscene_scene_destroy(scene);
+    }
+
     actor_pushes_dynamic_object_without_being_pushed();
     held_object_tracks_pushes_and_releases();
     fixed_object_tree_survives_free_motion_and_child_rebuild();

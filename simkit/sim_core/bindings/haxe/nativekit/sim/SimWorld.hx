@@ -46,6 +46,7 @@ class SimWorld {
         for (index in 0...3)
             desc.set_gravity(index, gravity[index]);
         if (options != null) {
+            if (options.fidelity != null) desc.set_fidelity(options.fidelity);
             if (options.integrator != null) desc.set_integrator(options.integrator);
             if (options.frictionCone != null) desc.set_friction_cone(options.frictionCone);
             if (options.solverIterations != null) desc.set_solver_iterations(options.solverIterations);

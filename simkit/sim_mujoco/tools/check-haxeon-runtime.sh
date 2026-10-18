@@ -9,6 +9,11 @@ haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
 hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/.tools/hashlink/hl"}
 native_build=${NKSIM_MUJOCO_SHARED_BUILD_DIR:-"$simkit_dir/build"}
+entry=${1:-MujocoBindingRuntime}
+if [[ $# -gt 1 || ! "$entry" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    echo "usage: check-haxeon-runtime.sh [fixture-class]" >&2
+    exit 2
+fi
 output=$(mktemp --suffix=.hl)
 trap 'rm -f "$output"' EXIT
 
@@ -19,7 +24,7 @@ fi
 
 "$haxe_bin" --cwd "$haxeon_dir" -cp src --run compiler.tools.HaxeonCompiler \
     --output="$output" \
-    --entry=MujocoBindingRuntime \
+    --entry="$entry" \
     --root="$module_dir/tests/haxeon" \
     --root="$module_dir/bindings/haxe" \
     --root="$simkit_dir/sim_core/bindings/haxe" \
@@ -28,7 +33,7 @@ fi
     --ffi-interface="$simkit_dir/sim_core/bindings/nativekit-sim.hxi" \
     --ffi-interface="$module_dir/bindings/nativekit-sim-mujoco.hxi" \
     --ffi-projection="$simkit_dir/sim_core/bindings/nativekit-sim.hxmap" \
-    "$module_dir/tests/haxeon/MujocoBindingRuntime.hx"
+    "$module_dir/tests/haxeon/$entry.hx"
 
 library_path="$native_build/sim_mujoco:$native_build/sim_core:$native_build/scenekit/scene:$native_build/vendor/mujoco/lib:$native_build/nativekit:$haxeon_dir/out:$haxeon_dir/.tools/hashlink"
 if [[ "$(uname -s)" == "Darwin" ]]; then
@@ -45,4 +50,4 @@ if [[ $status -ne 42 ]]; then
     echo "check-haxeon-runtime: fixture failed with exit $status" >&2
     exit 1
 fi
-echo "check-haxeon-runtime: executed MuJoCo simulation bindings"
+echo "check-haxeon-runtime: executed MuJoCo simulation bindings ($entry)"

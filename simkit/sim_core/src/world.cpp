@@ -165,7 +165,8 @@ bool finite_positive(double value) noexcept {
 }
 
 World::World(const nksim_world_desc &desc, std::unique_ptr<PhysicsBackend> backend)
-    : world_desc(desc), owner_thread(std::this_thread::get_id()), backend(std::move(backend)) {
+    : world_desc(desc), model_layers_(desc.fidelity == NKSIM_FIDELITY_PHYSICAL
+          ? NKSIM_LAYER_DYNAMICS | NKSIM_LAYER_CONTACTS | NKSIM_LAYER_DRIVE_EFFECTS : 0), owner_thread(std::this_thread::get_id()), backend(std::move(backend)) {
     clock.fixed_timestep = desc.fixed_timestep;
 }
 
@@ -1329,7 +1330,8 @@ nksim_result create_world_with_backend(const nksim_world_desc &provided,
                                        nksim_world *out_world) {
     if (!valid_struct_size(provided.struct_size, sizeof(provided)))
         return NKSIM_ERROR_INVALID_ARGUMENT;
-    const auto &desc = provided;
+    auto desc = provided;
+    if (desc.fidelity > NKSIM_FIDELITY_KINEMATIC) return NKSIM_ERROR_INVALID_ARGUMENT;
     if (desc.integrator > NKSIM_INTEGRATOR_RK4 || desc.friction_cone > NKSIM_FRICTION_CONE_ELLIPTIC ||
         !std::isfinite(desc.friction_impedance_ratio) || desc.friction_impedance_ratio < 0.0 ||
         !std::isfinite(desc.solver_tolerance) || desc.solver_tolerance < 0.0 ||
@@ -1343,6 +1345,9 @@ nksim_result create_world_with_backend(const nksim_world_desc &provided,
     if (!backend)
         return NKSIM_ERROR_BACKEND;
     *out_world = 0;
+    if (desc.fidelity == NKSIM_FIDELITY_BACKEND_DEFAULT) desc.fidelity = backend->default_fidelity();
+    if (desc.fidelity != NKSIM_FIDELITY_BACKEND_DEFAULT && !backend->supports_fidelity(desc.fidelity))
+        return NKSIM_ERROR_UNSUPPORTED;
     auto world = std::make_shared<World>(desc, std::move(backend));
     const auto init_result = world->initialize();
     if (init_result != NKSIM_OK)

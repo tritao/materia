@@ -194,7 +194,27 @@ class RobotWorldTests {
   }
 
 
+  static function testSimulationFidelity():Void {
+    var space = robotkit.runtime.SimulationSpace.create(robotkit.runtime.SimulationSpace.DETERMINISTIC, 0.01);
+    check(space.session.fidelity == null && space.session.modelLayers == null,
+      "legacy test backend must not be labelled Kinematic or Physical");
+    space.dispose();
+    for (level in [nativekit.sim.SimulationFidelity.Physical, nativekit.sim.SimulationFidelity.Ideal,
+        nativekit.sim.SimulationFidelity.Kinematic]) {
+      throws(function() {
+        var unsupported = robotkit.runtime.SimulationSpace.create(
+          robotkit.runtime.SimulationSpace.DETERMINISTIC, 0.01, 1, {fidelity: level});
+        unsupported.dispose();
+      }, "SimulationSpace forwards explicit fidelity and rejects unsupported execution");
+    }
+    throws(function() {
+      var unsupported = robotkit.runtime.SimulationSpace.create(99, 0.01);
+      unsupported.dispose();
+    }, "unknown backend must not silently select deterministic execution");
+  }
+
   public static function main():Void {
+    testSimulationFidelity();
     assertions += SensorStreamTests.run();
     assertions += ForceTorqueMeasurementTests.run();
     assertions += RobotAuthorizationTests.run();

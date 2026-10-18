@@ -825,6 +825,29 @@ int main() {
         nksim_world_destroy(world);
         nkscene_scene_destroy(scene);
     }
+    {
+        Space space;
+        nksim_session_status status{};
+        status.struct_size = sizeof(status);
+        assert(nksim_session_get_status(space.session, &status) == NKSIM_OK);
+        assert(status.fidelity == NKSIM_FIDELITY_BACKEND_DEFAULT);
+        assert(status.model_layers == 0);
+        nksim_world_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.scene = space.scene;
+        desc.fixed_timestep = 0.01;
+        desc.physics_substeps = 1;
+        for (const auto fidelity : {NKSIM_FIDELITY_PHYSICAL, NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC}) {
+            desc.fidelity = fidelity;
+            nksim_world rejected = 99;
+            assert(nksim_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);
+            assert(rejected == 0);
+        }
+        desc.fidelity = 99;
+        nksim_world rejected = 0;
+        assert(nksim_world_create(&desc, &rejected) == NKSIM_ERROR_INVALID_ARGUMENT);
+    }
+
     // A completed background builder hands an unstarted world to the UI owner.
     {
         std::unique_ptr<Space> prepared;

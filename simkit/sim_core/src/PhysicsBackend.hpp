@@ -157,6 +157,12 @@ class PhysicsBackend {
 public:
     virtual ~PhysicsBackend() = default;
 
+    /** Explicitly implemented fidelity. The deterministic test backend has no
+     * engineering fidelity: its exact targets are not ExecutionPlan replay. */
+    virtual std::uint32_t default_fidelity() const noexcept { return NKSIM_FIDELITY_BACKEND_DEFAULT; }
+    virtual bool supports_fidelity(std::uint32_t fidelity) const noexcept {
+        return fidelity != NKSIM_FIDELITY_BACKEND_DEFAULT && fidelity == default_fidelity();
+    }
     virtual nksim_result initialize(const nksim_world_desc &desc) = 0;
     /** `NKSIM_WORLD_FEATURE_*` flags of what this backend simulates beyond rigid joints. */
     virtual std::uint32_t features() const noexcept { return 0; }

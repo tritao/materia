@@ -87,3 +87,34 @@ that touch the world must come from the world's owner thread.
 
 Haxeon consumers can use `bindings/nativekit-sim.hxi`, the typed wrappers in
 `bindings/haxe/nativekit/sim/`, and `bindings/nativekit-sim.hxmap`.
+
+## Fidelity and model layers (SF1)
+
+`SimWorldOptions.fidelity` selects `SimulationFidelity.Physical`, `.Ideal`, or
+`.Kinematic` at world construction. The native world resolves the backend default
+once and owns the immutable layer selection; every borrowing `SimSession` exposes
+that same `fidelity` and `modelLayers`. RobotKit's `SimulationSpace.create` passes
+this option through with its integration options. Neither participants nor solver
+reconfiguration can relabel an existing world.
+
+Physical keeps the existing dynamics, contact and authored drive effects together.
+It does not add motor holds, change gains, compensate sag, or change planning and
+model compilation. MuJoCo's existing execution is the Physical implementation;
+explicit Physical and the unchanged default follow exactly the same code path.
+The parity regression compares the bits of every body pose and velocity component
+for 100 ticks including falling and contact, rather than only a final tolerance.
+
+Ideal and Kinematic have stable vocabulary but are rejected with
+`NKSIM_ERROR_UNSUPPORTED` until their execution layers exist. SF2 supplies timed-plan
+Kinematic replay; Ideal drive/transmission construction must exist before SF3
+migrates contact checks. The deterministic test backend is neither replay nor an
+engineering Ideal implementation. Its legacy default remains available and has
+null Haxe fidelity/layers (native fidelity zero), so it cannot silently qualify
+as a lower-level engineering result. This is compatibility for existing backend
+tests, not a fourth fidelity level. Observation capabilities remain a separate
+backend contract.
+
+The C descriptors use former reserved storage without changing struct size or
+existing field offsets. Zero-initialized legacy world descriptions retain their
+backend's existing behaviour. Unsupported explicit levels fail before allocating
+a world; changing integration, resetting and starting a session retain its profile.

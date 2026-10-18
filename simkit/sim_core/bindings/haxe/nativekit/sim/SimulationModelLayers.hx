@@ -1,0 +1,18 @@
+package nativekit.sim;
+
+import NativeKitSim;
+
+/** Immutable layer selection read from the session's world. Backend capabilities
+ * still govern individual observations; a layer is not a sensor capability. */
+class SimulationModelLayers {
+    public final dynamics:Bool;
+    public final contacts:Bool;
+    public final driveEffects:Bool;
+
+    @:allow(SimSession)
+    private function new(flags:Int) {
+        dynamics = (flags & NativeKitSimConstants.NKSIM_LAYER_DYNAMICS) != 0;
+        contacts = (flags & NativeKitSimConstants.NKSIM_LAYER_CONTACTS) != 0;
+        driveEffects = (flags & NativeKitSimConstants.NKSIM_LAYER_DRIVE_EFFECTS) != 0;
+    }
+}

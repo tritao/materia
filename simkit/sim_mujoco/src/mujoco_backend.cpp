@@ -851,6 +851,7 @@ public:
         return NKSIM_OK;
     }
 
+    std::uint32_t default_fidelity() const noexcept override { return NKSIM_FIDELITY_PHYSICAL; }
     std::uint32_t features() const noexcept override { return NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS; }
     double position_precision() const noexcept override {
         // qpos is mjtNum. Preserve the runtime's sixteen representation roundoffs at the coordinate scale, not opt.tolerance:

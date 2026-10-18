@@ -10,6 +10,10 @@ import nativekit.scene.Scene;
  * participant shares. Dispose it before the world and scene.
  */
 class SimSession {
+    /** Null only for the legacy deterministic test backend; it is not Kinematic replay. */
+    public final fidelity:Null<SimulationFidelity>;
+    /** Null with an unclassified legacy backend, rather than a false empty layer set. */
+    public final modelLayers:Null<SimulationModelLayers>;
     final owner:Ownednksim_session;
     final world:nksim_world;
     final stepObservers:Array<{id:Int, callback:Void->Void}> = [];
@@ -26,6 +30,10 @@ class SimSession {
         var result = NativeKitSim.nksim_session_create(desc);
         SimWorld.check(result.status, "session.create");
         owner = result.out_session;
+        var profile = status();
+        fidelity = profile.get_fidelity() == NativeKitSimConstants.NKSIM_FIDELITY_BACKEND_DEFAULT
+            ? null : cast profile.get_fidelity();
+        modelLayers = fidelity == null ? null : new SimulationModelLayers(profile.get_model_layers());
     }
 
     public function nativeHandle():nksim_session {

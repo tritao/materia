@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cstdint>
 #include <cassert>
 #include <cstddef>
 #include <cmath>
@@ -402,12 +404,13 @@ void plane_shape_stops_dynamic_body() {
     nkscene_scene_destroy(scene);
 }
 
-double run_deterministic_fall() {
+std::vector<std::uint64_t> run_deterministic_fall(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     const auto node = make_node(scene, 0.0);
     nksim_world_desc world_desc{};
     world_desc.struct_size = sizeof(world_desc);
+    world_desc.fidelity = fidelity;
     world_desc.scene = scene;
     world_desc.fixed_timestep = 0.01;
     world_desc.physics_substeps = 2;
@@ -415,23 +418,35 @@ double run_deterministic_fall() {
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
     const auto shape = make_box(world);
+    const auto floor = make_body(world, make_node_xyz(scene, 0.0, 0.0, -1.0),
+        NKSIM_MOTION_STATIC, 0.0, shape);
     const auto body = make_body(world, node, NKSIM_MOTION_DYNAMIC, 1.0, shape);
-    step_world(world, 100);
-    nksim_body_state state{};
-    state.struct_size = sizeof(state);
-    assert(nksim_body_get_state(world, body, &state) == NKSIM_OK);
-    const auto z = state.position[2];
+    std::vector<std::uint64_t> trace;
+    for (int tick = 0; tick < 100; ++tick) {
+        step_world(world, 1);
+        nksim_body_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_body_get_state(world, body, &state) == NKSIM_OK);
+        for (int axis = 0; axis < 3; ++axis) {
+            trace.push_back(std::bit_cast<std::uint64_t>(state.position[axis]));
+            trace.push_back(std::bit_cast<std::uint64_t>(state.linear_velocity[axis]));
+            trace.push_back(std::bit_cast<std::uint64_t>(state.angular_velocity[axis]));
+        }
+        for (const auto value : state.rotation) trace.push_back(std::bit_cast<std::uint64_t>(value));
+    }
     nksim_body_destroy(world, body);
+    nksim_body_destroy(world, floor);
     nksim_shape_destroy(world, shape);
     nksim_world_destroy(world);
     nkscene_scene_destroy(scene);
-    return z;
+    return trace;
 }
 
 void mujoco_replay_is_deterministic() {
     const auto first = run_deterministic_fall();
     const auto second = run_deterministic_fall();
     assert(first == second);
+    assert(first == run_deterministic_fall(NKSIM_FIDELITY_PHYSICAL));
 }
 
 void rotated_free_body_preserves_world_angular_velocity() {

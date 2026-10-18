@@ -26,3 +26,7 @@ The sibling checkout locations can be overridden with
 The [fidelity plan](plans/FIDELITY.md) defines Kinematic, Ideal and Physical
 simulation. Its [SF0 survey and baseline](plans/FIDELITY_SURVEY.md) records the
 current effect boundaries, check dependencies and performance measurements.
+
+The [SF1 construction contract](sim_core/README.md#fidelity-and-model-layers-sf1)
+exposes immutable session fidelity and model layers. Physical preserves current
+execution; unsupported Ideal/Kinematic requests fail instead of changing semantics.

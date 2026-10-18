@@ -118,6 +118,23 @@ enum {
     NKSIM_FRICTION_CONE_ELLIPTIC = 2
 };
 
+/** Simulation semantics, independent of the numerical backend. Zero retains the
+ * backend's legacy profile; it is not a fourth fidelity level. Unsupported
+ * explicit levels fail construction rather than falling back to another level. */
+enum {
+    NKSIM_FIDELITY_BACKEND_DEFAULT = 0,
+    NKSIM_FIDELITY_PHYSICAL = 1,
+    NKSIM_FIDELITY_IDEAL = 2,
+    NKSIM_FIDELITY_KINEMATIC = 3
+};
+
+/** Whole model layers. Selected once at construction, never per participant. */
+enum {
+    NKSIM_LAYER_DYNAMICS = 1,
+    NKSIM_LAYER_CONTACTS = 2,
+    NKSIM_LAYER_DRIVE_EFFECTS = 4
+};
+
 typedef struct nksim_world_desc {
     uint32_t struct_size NK_STRUCT_SIZE;
     nkscene_scene scene;
@@ -129,7 +146,7 @@ typedef struct nksim_world_desc {
     double friction_impedance_ratio;
     /** Optional friction-only no-slip postprocessing iterations (MuJoCo); zero disables. */
     uint32_t noslip_iterations;
-    uint32_t reserved0;
+    uint32_t fidelity;
     /** Optional arena+stack memory budget in bytes (MuJoCo); zero keeps its default. */
     uint64_t arena_memory_bytes;
     /** Optional constraint optimizer termination tolerance (MuJoCo); zero keeps its defaults. */

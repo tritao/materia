@@ -5,6 +5,7 @@ import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
+import nativekit.sim.SimulationFidelity;
 
 /** Runtime smoke for scene ownership, simulation stepping, and Haxe resource cleanup. */
 class SimBindingRuntime {
@@ -52,7 +53,15 @@ class SimBindingRuntime {
     static function sessionRuntime():Int {
         var scene = Scene.create();
         var world = new SimWorld(scene, {timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
+        var rejected = false;
+        try {
+            var unsupported = new SimWorld(scene, {fidelity: SimulationFidelity.Kinematic});
+            unsupported.dispose();
+        } catch (_:Dynamic) { rejected = true; }
+        if (!rejected) return 21;
         var session = new SimSession(scene, world.nativeHandle());
+        // Test backend results must not acquire a false engineering fidelity label.
+        if (session.fidelity != null || session.modelLayers != null) return 20;
         var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2),
             new SimPose(3.0, 0.0, 5.0), 1.0);
         var walker = session.createActor([SimShape.capsule(0.15, 0.8)],
