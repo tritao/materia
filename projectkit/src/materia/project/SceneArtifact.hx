@@ -1403,7 +1403,9 @@ class SceneArtifact {
 			// A changeable tool rides the changer master on the arm, not a joint of its own.
 			var changer = program.toolChanger;
 			if (changer != null) for (candidate in changer.tools)
-				if (candidate.occurrence == tool.contact.occurrence) start = changer.master.occurrence;
+				if (candidate.channel == tool.channel && (candidate.occurrence == tool.contact.occurrence ||
+					StringTools.startsWith(tool.contact.occurrence, candidate.occurrence + "/")))
+					start = changer.master.occurrence;
 		}
 		var current = start, visited = new Map<String, Bool>();
 		while (current != null && !visited.exists(current)) {
