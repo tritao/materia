@@ -244,8 +244,8 @@ class AssemblySimulationBridge {
       artifact:AssemblyPhysicalData, rootOccurrence:String, ?savedState:AssemblyStateRecord,
       ?massOf:String->Null<Float>):AssemblySimulationFloatingModel {
     var isolated = subtree(definition, rootOccurrence, savedState);
-    var converted = toRobotModel(isolated.definition, artifact, isolated.state, null, massOf);
-    converted.model.floatingBase = true;
+    var converted = toRobotModel(isolated.definition, artifact, isolated.state, null, massOf,
+      null, null, null, true);
     return {subtree: isolated, converted: converted};
   }
 
@@ -318,7 +318,7 @@ class AssemblySimulationBridge {
       artifact:AssemblyPhysicalData, ?savedState:AssemblyStateRecord,
       ?freeOccurrences:Array<String>, ?massOf:String->Null<Float>,
       ?mobileBase:SceneArtifactMobileBase, ?ownedJoints:Array<String>,
-      ?ownedSensors:Array<String>):AssemblySimulationModel {
+      ?ownedSensors:Array<String>, floatingBase:Bool = false):AssemblySimulationModel {
     var free = new Map<String, Bool>();
     if (freeOccurrences != null) for (id in freeOccurrences) free.set(id, true);
 		var selected = new Map<String, Bool>();
@@ -345,13 +345,19 @@ class AssemblySimulationBridge {
       {x: mobileBase.origin.x / scale, y: mobileBase.origin.y / scale, z: 0.0, qx: 0.0, qy: 0.0,
         qz: Math.sin(mobileBase.origin.yaw / 2), qw: Math.cos(mobileBase.origin.yaw / 2)};
     var model = new RobotModel(definition.id);
+    model.floatingBase = floatingBase;
     var profile = new robotkit.profile.RobotProfile();
     var root = model.addLink(new Link("assembly-root"));
     var links = [root];
     // Mass, centre of mass (link frame, metres) and inertia (about that centre, link axes) of each
     // part, per link, combined once every part is placed.
+    // A fixed world's synthetic anchor must not become ballast in a detached
+    // tool. Its floating root gets its complete mass and inertia from CAD.
+    var anchorMass = floatingBase ? 0.0 : 0.001;
+    var anchorInertia = floatingBase ? 0.0 : 1e-6;
     var masses:Array<Array<{mass:Float, center:Array<Float>, inertia:Array<Float>}>> = [[
-      {mass: 0.001, center: [0.0, 0.0, 0.0], inertia: [1e-6, 0, 0, 0, 1e-6, 0, 0, 0, 1e-6]}]];
+      {mass: anchorMass, center: [0.0, 0.0, 0.0],
+        inertia: [anchorInertia, 0, 0, 0, anchorInertia, 0, 0, 0, anchorInertia]}]];
     var partLinks = new Map<String, AssemblyPartLink>();
     var offsets = new Map<String, AssemblyFrame>();
     var linkIndexOfPart = new Map<String, Int>();

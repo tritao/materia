@@ -44,7 +44,8 @@ CadBridge (194):
   short-to-long exchange that changes the selected TCP.
 - `AssemblySimulationBridge.subtree` / `toFloatingRobotModel`: split a CAD tool
   subtree off the robot, rebase it at its root and compile it as a floating
-  articulated runtime that keeps its internal joints. Not compiled yet.
+  articulated runtime that keeps its internal joints. Compiled and covered by
+  the current CadBridge suite (203 assertions).
 
 Native attachment support (RobotKit/SimKit, both backends; TC0 verified 2026-10-18):
 - A removable fixed joint from one robot runtime's link to a second runtime's
@@ -87,7 +88,7 @@ dock-to-robot followers on SimKit and MuJoCo:
   - release keeps the pose;
   - topology changes only at a stopped or post-tick boundary.
 
-**TC1. Tools as their own runtimes.** `AssemblyRobot` compiles the arm without
+**TC1. Tools as their own runtimes (in progress, 2026-10-18).** `AssemblyRobot` compiles the arm without
 the changer tools and compiles each tool subtree as a floating articulated
 runtime. The tool's own sensors and joints (jaws, feed, spindle, force/torque)
 bind to its runtime. At startup the initial tool is attached at the flange and
@@ -159,3 +160,23 @@ x86-64 and macOS ARM64 with `portable-abi64`. Its output is byte-identical to
 the checked-in interface. Evidence is retained outside the repository under
 `tool-change-20261018`. TC1 through TC6 remain open; these native checks do not
 claim an executable mission exchange.
+
+## TC1 partition and physical mass foundation (2026-10-18)
+
+`AssemblyToolPartition` separates removable tool subtrees from the arm before
+runtime compilation. Internal articulation, saved coordinates, docked world
+poses and local metadata are retained. The source cell is not mutated.
+Overlapping tool subtrees and non-fixed attachment boundaries are rejected,
+so one physical body cannot accidentally belong to both the arm and a tool.
+
+Floating CAD tools no longer inherit the fixed world's synthetic 1 g anchor
+mass and inertia. A new exact CAD-mass assertion failed before the change and
+passes after it (195 assertions). The expanded CadBridge suite passes all
+203 assertions, including root inertia, two-tool partitioning, saved internal
+motion, dock pose, source immutability, invalid boundaries and conservation of
+the combined arm/tool mass. Fixed assembly conversion keeps its existing anchor.
+
+Application-side fragment startup and its both-backend ownership/motion/dock
+regression are under validation. Normal application startup is not yet wired
+to split changer tools automatically; gripper/screwdriver acceptance and the
+remaining TC1 integration must pass before this step can be marked done.
