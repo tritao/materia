@@ -29,8 +29,14 @@ current effect boundaries, check dependencies and performance measurements.
 
 The [SF1 construction contract](sim_core/README.md#fidelity-and-model-layers-sf1)
 exposes immutable session fidelity and model layers. Physical preserves current
-execution; unsupported Ideal/Kinematic requests fail instead of changing semantics.
+execution. Ideal selects rigid position sources/transmissions with contacts;
+Kinematic uses its separate replay session. Unsupported backend requests fail.
 
 [SF2 replay](plans/FIDELITY_REPLAY.md) evaluates the existing execution-plan stream
 at integer nanosecond times, with geometric stock/FK/collision consumers and no
 physics world or device execution.
+
+Acceptance cases declare their minimum semantics through `SimulationAcceptance`
+and bind individual properties with `session.acceptance(name, minimum)`. Model-only
+cases reject simulation construction; diagnostic Test comparisons cannot satisfy
+an engineering minimum. See [Ideal and declared checks](plans/FIDELITY_CHECKS.md).

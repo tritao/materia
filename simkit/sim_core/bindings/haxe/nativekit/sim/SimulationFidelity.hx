@@ -5,7 +5,7 @@ package nativekit.sim;
 enum abstract SimulationFidelity(Int) to Int {
     /** Dynamics and contacts with the model's authored drive effects. */
     var Physical = 1;
-    /** Rigid dynamics and contacts with ideal drives; reserved for the Ideal layer implementation. */
+    /** Rigid dynamics and contacts with ideal position sources and transmissions. */
     var Ideal = 2;
     /** Exact timed-plan replay through KinematicSession, not the deterministic test backend. */
     var Kinematic = 3;

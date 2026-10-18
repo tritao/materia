@@ -23,6 +23,13 @@ class MujocoSimWorld {
         var desc = SimWorld.makeDescription(scene, options);
         var result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);
         SimWorld.check(result.status, "mujocoWorld.create");
+        // The successful MuJoCo factory resolves default to Physical; Ideal is
+        // its only other supported level. Keep world-only checks in the guard.
+        var actual=options!=null && options.fidelity==SimulationFidelity.Ideal
+            ? SimulationFidelity.Ideal : SimulationFidelity.Physical;
+        try SimulationAcceptance.observe(actual) catch (error:Dynamic) {
+            result.out_world.close(); throw error;
+        }
         return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
     }
 

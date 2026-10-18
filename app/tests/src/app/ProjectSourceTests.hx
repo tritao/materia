@@ -772,14 +772,14 @@ class ProjectSourceTests {
     if (reference != null) {
       var bound = run.stretch, raster = laid.stock.lattice.spacing, wallArea = 40.0 * 1.2 * 1e-6, mm = 1000.0;
       var dVolume = run.volume - reference.volume;
-      Sys.println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), ' +
+      Sys.println('printer tab physical against Test reference: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), ' +
         'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; ' +
         'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
       check(run.deviation <= bound, 'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
       check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster, 'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
-      check(Math.abs(dVolume) <= wallArea * bound, 'the physical tab holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      check(Math.abs(dVolume) <= wallArea * bound, 'the physical tab holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
     }
     simulation.dispose();
     session.dispose();
@@ -998,18 +998,18 @@ class ProjectSourceTests {
       var dVolume = run.volume - reference.volume;
       var wallArea = (80.0 + Math.PI * 6.0) * height * 1e-6;
       var mm = 1000.0;
-      Sys.println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), ' +
+      Sys.println('printer $project physical against Test reference: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), ' +
         'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um, ' +
         'hole ${Math.round((run.holeDiameter - reference.holeDiameter) * 1e6)} um wider and ${Math.round((run.holeOffCentre - reference.holeOffCentre) * 1e6)} um further off centre, ' +
         'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); ' +
-        '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (ideal: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
+        '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (Test reference: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
       check(run.deviation <= bound, 'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
       check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster, 'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
-      check(Math.abs(dVolume) <= wallArea * bound, 'the physical cube holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      check(Math.abs(dVolume) <= wallArea * bound, 'the physical cube holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
       check(Math.abs(run.holeDiameter - reference.holeDiameter) <= bound && Math.abs(run.holeOffCentre - reference.holeOffCentre) <= bound,
-        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the ideal ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
+        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the Test reference ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
     }
     simulation.dispose();
     session.dispose();
@@ -2053,30 +2053,26 @@ class ProjectSourceTests {
     switch policy {case Cone(_, _):default:check(found,"authored native candidate set retains original legal configuration");}
   }
 
+  /** Use exactly the same mounted tool frame as execution, without a device world. */
+  static function analyticTool(generated:GeneratedAssemblyScene):robotkit.manipulation.Manipulator {
+    var tools=generated.robotTools;
+    if (tools==null || tools.length!=1) throw "Analytic fixture requires one authored tool";
+    var converted=AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+      generated.physical,generated.assemblyState);
+    var frame=AssemblyRobot.mountModelFrame(converted,generated.assemblyDefinition,
+      generated.physical.metresPerUnit,"analytic mounted TCP",tools[0].contact);
+    return new robotkit.manipulation.Manipulator(converted.model,converted.model.links[0].id,frame.id);
+  }
+
   static function checkCartesianAnalyticExamples(root:String):Void {
     for (fixture in [{example: "gantry-picker", file: "materia.project.json"},
         {example: "gantry-picker", file: "materia.yaw.project.json"},
         {example: "gantry-welder", file: "materia.project.json"}]) {
       var manifest = FileSystem.fullPath(root + "/machinekit/examples/" + fixture.example + "/" + fixture.file);
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false);
-      session.openGeneratedProject(generated, manifest);
-      var simulation = new ApplicationSimulation(new RobotWorld());
-      try {
-        check(simulation.rebuild(session.sensors, session.scene, session), "analytic gantry model builds: " + simulation.error);
-        var mission = simulation.missionPlayer();
-        if (mission == null) throw "analytic gantry has no mission group";
-        var motion:motionkit.robot.ManipulatorMotion;
-        if (fixture.example == "gantry-welder") {
-          var welding = mission.welding;
-          if (welding == null) throw "analytic welder has no welding group";
-          motion = welding.motion;
-        } else {
-          var handling = handlingRunner(mission, singleHandlingChannel(mission));
-          motion = handling.motion;
-        }
-        var numeric:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
-        var group = numeric.manipulator;
+      var group=analyticTool(generated);
+      var numeric=new motionkit.robot.ManipulatorKinematics(group);
+      {
         var analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
         var sampler = new motionkit.robot.CartesianCandidateSampler(group);
         var before = group.numericSolveCount();
@@ -2111,10 +2107,7 @@ class ProjectSourceTests {
         }
         check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
         Sys.println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
-      } catch (error:Dynamic) {
-        simulation.dispose(); session.dispose(); throw error;
       }
-      simulation.dispose(); session.dispose();
     }
   }
 
@@ -2124,16 +2117,15 @@ class ProjectSourceTests {
       var filename = size == 850 ? "materia.project.json" : 'materia.reach$size.project.json';
       var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/" + filename);
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null,false);
-      session.openGeneratedProject(generated,manifest);
-      var simulation = new ApplicationSimulation(new RobotWorld());
-      try {
-        check(simulation.rebuild(session.sensors,session.scene,session),"analytic cobot builds: " + simulation.error);
-        var mission = simulation.missionPlayer();
-        if (mission == null) throw "analytic cobot has no mission";
+      // Analytic FK/IK is model evidence. Use the same canonical assembly
+      // conversion and authored flange directly, without a runtime/device world.
+      var converted=AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+        generated.physical,generated.assemblyState);
+      var model=converted.model;
+      {
         var arm:Null<robotkit.manipulation.Manipulator> = null;
-        for (frame in mission.robot.missionFrames) {
-          var candidate = new robotkit.manipulation.Manipulator(mission.robot.model,mission.robot.model.links[0].id,frame.id);
+        for (frame in model.frames) if (frame.name == "toolFlange robot flange") {
+          var candidate = new robotkit.manipulation.Manipulator(model,model.links[0].id,frame.id);
           if (candidate.group.count() == 6) { arm = candidate; break; }
         }
         if (arm == null) throw "analytic cobot has no six-joint tool chain";
@@ -2168,28 +2160,16 @@ class ProjectSourceTests {
         }
         check(group.numericSolveCount() == before,"authored Cobot analytic checks use no numeric IK");
         Sys.println('Authored Cobot $size: 200 analytic round trips and 60 combined native sets passed');
-      } catch (error:Dynamic) {
-        simulation.dispose();session.dispose();throw error;
       }
-      simulation.dispose();session.dispose();
     }
   }
 
   static function checkRobotArmAnalytic(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedProject(generated, manifest);
-    var simulation = new ApplicationSimulation(new RobotWorld());
-    try {
-      check(simulation.rebuild(session.sensors, session.scene, session), "analytic arm model builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
-      if (mission == null) throw "analytic arm fixture has no mission group";
-      var handling = handlingRunner(mission, singleHandlingChannel(mission));
-      var numeric:motionkit.robot.ManipulatorKinematics = cast handling.motion.compiler.solver;
-      var group = numeric.manipulator;
-      var arm = new robotkit.manipulation.Manipulator(group.robot, group.rootLink, group.flangeFrame,
-        group.flangeTTcp, group.model, null, group.profile);
+    var arm=analyticTool(generated);
+    var numeric=new motionkit.robot.ManipulatorKinematics(arm);
+    {
       var at = robotkit.spatial.Transform3.identity();
       var geometry:Array<Dynamic> = [];
       for (joint in arm.pathJoints()) {
@@ -2219,10 +2199,7 @@ class ProjectSourceTests {
           Math.pow(predicted.z - target.z, 2)) < 1e-6, "authored RobotArm analytic FK matches model FK");
       }
       Sys.println("Authored MachineKit RobotArm: 100 analytic round trips passed");
-    } catch (error:Dynamic) {
-      simulation.dispose(); session.dispose(); throw error;
     }
-    simulation.dispose(); session.dispose();
   }
 
   /** A scene prop outside controller ownership must block a joint plan before submission. */
@@ -7422,104 +7399,117 @@ class ProjectSourceTests {
   /** Every project-source case: the default suite in order, then focused variants and groups. */
   static function cases():Array<ProjectSourceCase> {
     var suite = ProjectSourceCase.suite, focused = ProjectSourceCase.focused, group = ProjectSourceCase.group;
+    var model=nativekit.sim.SimulationRequirement.Model;
+    var physical=nativekit.sim.SimulationRequirement.AtLeast(nativekit.sim.SimulationFidelity.Physical,false);
+    var mixed=nativekit.sim.SimulationRequirement.AtLeast(nativekit.sim.SimulationFidelity.Physical,true);
+    var diagnostic=nativekit.sim.SimulationRequirement.AtLeast(nativekit.sim.SimulationFidelity.Test,false);
+    var kinematic=nativekit.sim.SimulationRequirement.AtLeast(nativekit.sim.SimulationFidelity.Kinematic,false);
+    var ideal=nativekit.sim.SimulationRequirement.AtLeast(nativekit.sim.SimulationFidelity.Ideal,false);
+    // Existing diagnostic backend filters declare Test explicitly; they cannot
+    // turn a Test-only debugging run into reported Physical acceptance.
+    var registrationLevel=Sys.getEnv("PROJECT_SOURCE_DETERMINISTIC_ONLY")=="1" ? diagnostic : mixed;
+    var feederLevel=Sys.getEnv("PROJECT_SOURCE_FEEDER_BACKEND")=="deterministic" ? diagnostic : mixed;
+    var pickPlaceLevel=Sys.getEnv("PICK_PLACE_BACKEND")=="0" ? diagnostic : mixed;
     return [
-      suite("core", checkCore),
-      suite("press-brake", checkPressBrake),
-      suite("press-controller", checkPressController),
-      suite("sheet-press", root -> PressBrakeSimulationChecks.run(root, true)),
-      suite("screwdriver-simulation", _ -> ScrewdriverSimulationTests.run()),
-      suite("screwdriver-equipment", checkScrewdrivingEquipment),
-      suite("screwdriver-cad", root -> checkScrewdrivingOne(root)),
-      suite("screwdriver-virtual", root -> checkScrewdrivingOne(root, true)),
-      suite("screwdriver-assembly", root -> checkScrewdrivingAssembly(root)),
-      focused("screwdriver-assembly-deterministic-damaged", root -> checkScrewdrivingAssembly(root,ApplicationSimulation.DETERMINISTIC,true)),
-      suite("screwdriver-required", RequiredFasteningTests.run),
-      suite("robot-recovery", RobotOnlyRecoveryTests.run),
-      focused("screwdriver-pick-place", PickPlaceFastenTests.run),
-      suite("screwdriver-registration", checkScrewdriverTouchRegistration),
-      suite("screwdriver-feeder", checkScrewFeeder),
-      suite("screwdriver-blow-feed", checkBlowFeed),
-      suite("screwdriver-force-search", checkScrewEntrySearch),
-      suite("screwdriver-physical-thread", checkScrewPhysicalThread),
-      suite("screwdriver-staged", checkScrewdrivingStaged),
-      suite("screwdriver-loss", checkScrewdrivingLoss),
-      suite("arm", checkRobotArm),
-      suite("gripper", checkParallelGripperMission),
-      suite("cobot", root -> checkCobotArms(root)),
-      suite("gantry", root -> checkGantryPicker(root)),
-      suite("gantry-yaw", root -> checkGantryPicker(root, true)),
-      suite("gantry-welder", checkGantryWelder),
-      suite("track-arm", checkTrackArm),
-      suite("overhead-arm", OverheadArmTests.run),
-      suite("clearance", root -> { checkJointSceneClearance(root); checkHeldJointSceneClearance(root); checkHeldJointSceneClearance(root,true); }),
-      suite("welder", checkRobotWelder),
-      suite("mates", checkMates),
-      suite("flexspline-hobber", checkFlexsplineHobber),
-      suite("flexspline-hobber-interactive", root -> checkHobberInteractive(root)),
-      suite("flexspline-hobber-loading", root -> checkHobberInteractive(root,true)),
-      suite("bench-mill", root -> checkBenchMill(root)),
-      focused("bench-mill-fine", root -> checkBenchMill(root,0.005)),
-      suite("enclosed-mill", checkEnclosedMillProject),
-      suite("router-device-home", checkVirtualRouterHoming),
-      suite("cell", checkTendingControllers),
-      suite("interface", checkTendingRobotInterface),
-      suite("tending", root -> checkMachineTending(root, TendingCheck.Production)),
-      suite("sheet-router", checkSheetRouter),
-      suite("cnc-router", root -> checkCncRouter(root)),
-      suite("belts", checkBeltRouter),
-      suite("corexy", checkCoreXyPlotter),
-      suite("printer-project", checkPrinter),
-      suite("printer-stiffness", checkPrinterStiffness),
+      suite("ideal-contact", ideal, _ -> IdealContactAcceptanceTests.run()),
+      suite("kinematic-stock", kinematic, _ -> KinematicReplayGeometryTests.run()),
+      suite("core", mixed, checkCore),
+      suite("press-brake", physical, checkPressBrake),
+      suite("press-controller", physical, checkPressController),
+      suite("sheet-press", physical, root -> PressBrakeSimulationChecks.run(root, true)),
+      suite("screwdriver-simulation", mixed, _ -> ScrewdriverSimulationTests.run()),
+      suite("screwdriver-equipment", mixed, checkScrewdrivingEquipment),
+      suite("screwdriver-cad", mixed, root -> checkScrewdrivingOne(root)),
+      suite("screwdriver-virtual", mixed, root -> checkScrewdrivingOne(root, true)),
+      suite("screwdriver-assembly", mixed, root -> checkScrewdrivingAssembly(root)),
+      focused("screwdriver-assembly-deterministic-damaged", diagnostic, root -> checkScrewdrivingAssembly(root,ApplicationSimulation.DETERMINISTIC,true)),
+      suite("screwdriver-required", mixed, RequiredFasteningTests.run),
+      suite("robot-recovery", mixed, RobotOnlyRecoveryTests.run),
+      focused("screwdriver-pick-place", pickPlaceLevel, PickPlaceFastenTests.run),
+      suite("screwdriver-registration", registrationLevel, checkScrewdriverTouchRegistration),
+      suite("screwdriver-feeder", feederLevel, checkScrewFeeder),
+      suite("screwdriver-blow-feed", mixed, checkBlowFeed),
+      suite("screwdriver-force-search", physical, checkScrewEntrySearch),
+      suite("screwdriver-physical-thread", physical, checkScrewPhysicalThread),
+      suite("screwdriver-staged", mixed, checkScrewdrivingStaged),
+      suite("screwdriver-loss", mixed, checkScrewdrivingLoss),
+      suite("arm", physical, checkRobotArm),
+      suite("gripper", physical, checkParallelGripperMission),
+      suite("cobot", physical, root -> checkCobotArms(root)),
+      suite("gantry", physical, root -> checkGantryPicker(root)),
+      suite("gantry-yaw", physical, root -> checkGantryPicker(root, true)),
+      suite("gantry-welder", physical, checkGantryWelder),
+      suite("track-arm", physical, checkTrackArm),
+      suite("overhead-arm", physical, OverheadArmTests.run),
+      suite("clearance", physical, root -> { checkJointSceneClearance(root); checkHeldJointSceneClearance(root); checkHeldJointSceneClearance(root,true); }),
+      suite("welder", mixed, checkRobotWelder),
+      suite("mates", model, checkMates),
+      suite("bench-mill", physical, root -> checkBenchMill(root)),
+      focused("bench-mill-fine", physical, root -> checkBenchMill(root,0.005)),
+      suite("enclosed-mill", physical, checkEnclosedMillProject),
+      suite("router-device-home", diagnostic, checkVirtualRouterHoming),
+      suite("cell", physical, checkTendingControllers),
+      suite("interface", physical, checkTendingRobotInterface),
+      suite("tending", physical, root -> checkMachineTending(root, TendingCheck.Production)),
+      suite("cnc-router", physical, root -> checkCncRouter(root)),
+      suite("belts", physical, checkBeltRouter),
+      suite("corexy", physical, checkCoreXyPlotter),
+      suite("printer-project", mixed, checkPrinter),
+      suite("printer-stiffness", model, checkPrinterStiffness),
+      suite("flexspline-hobber", physical, checkFlexsplineHobber),
+      suite("flexspline-hobber-interactive", physical, root -> checkHobberInteractive(root)),
+      suite("flexspline-hobber-loading", physical, root -> checkHobberInteractive(root,true)),
+      suite("sheet-router", physical, checkSheetRouter),
       // The short cube's ideal print, then SmallTab and the short cube on MuJoCo against their ideal prints (RF3).
-      suite("printer-cube-short-physical", root -> checkPrinterPhysical(root, checkPrinterCube(root, "cube-short", 4.0, true))),
-      suite("printer-shaping", checkPrinterShaping),
-      suite("printer-mirror", checkPrinterMirror),
-      suite("printer-frame", checkPrinterFrame),
-      suite("mobile-base", checkMobileBase),
-      suite("mobile-mission", checkMobileMission),
-      suite("mobile-obstacle", checkMobileObstacle),
-      suite("overlay-edge", _ -> checkMissionOverlayEdge()),
-      suite("controls", checkCncControls),
-      suite("background", checkBackgroundLaunch),
-      focused("mobile-welder-registration-boundary", root -> MobileWelderTests.runRegistration(root, true)),
-      focused("mobile-welder-registration-boundary-mujoco", root -> MobileWelderTests.runRegistration(root, true, false, ApplicationSimulation.MUJOCO)),
-      focused("mobile-welder-registration", root -> MobileWelderTests.runRegistration(root)),
-      focused("mobile-welder-voltage-cutoff", root -> MobileWelderTests.runRegistration(root, false, true)),
-      focused("mobile-welder-wire-clearance", MobileWelderTests.runWireClearance),
-      focused("mobile-welder-frames", MobileWelderTests.runFrames),
-      focused("mobile-welder-mission", root -> MobileWelderTests.runMission(root)),
-      focused("mobile-welder-mission-mujoco", root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO)),
-      focused("mobile-welder-energy", root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO, true)),
-      focused("mobile-welder-energy-test-backend", root -> MobileWelderTests.runMission(root, ApplicationSimulation.DETERMINISTIC, true)),
-      focused("mobile-welder-joint-handoff", MobileWelderTests.runJointHandoff),
-      focused("mobile-welder", MobileWelderTests.run),
-      focused("printer-cube", root -> checkPrinterCube(root, "cube", 20.0, false)),
-      focused("printer-cube-short", root -> checkPrinterCube(root, "cube-short", 4.0, true)),
-      focused("printer-sag", checkPrinterSag),
-      focused("printer-physical", root -> checkPrinterTab(root, ApplicationSimulation.MUJOCO, checkPrinterTab(root, ApplicationSimulation.DETERMINISTIC))),
-      focused("track-weld", root -> checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm")),
-      focused("gantry-starts", root -> { checkGantryPicker(root, false, false, "far"); checkGantryPicker(root, false, false, "unreferenced"); }),
-      focused("gantry-realtime", root -> checkGantryPicker(root, false, true)),
-      focused("cobot-analytic", checkCobotAnalytic),
-      focused("arm-analytic", checkRobotArmAnalytic),
-      focused("gantry-analytic", checkCartesianAnalyticExamples),
-      focused("welder-whole", root -> { checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "MuJoCo"); checkWholeWeldment(root, ApplicationSimulation.DETERMINISTIC, "test backend"); }),
-      focused("cobot850", root -> checkCobotArms(root, [850])),
-      focused("brake", checkMillBrakeProject),
-      focused("tending-plan", _ -> TendingCyclePlan.TendingCyclePlanChecks.run()),
-      focused("tending-route", root -> checkMachineTending(root, TendingCheck.Route)),
-      focused("tending-realtime-route", root -> checkMachineTending(root, TendingCheck.RealtimeRoute)),
-      focused("tending-performance", root -> checkMachineTending(root, TendingCheck.Performance)),
-      focused("tending-interactive", checkTendingInteractive),
-      focused("tending-reach", root -> checkMachineTending(root, TendingCheck.Reach)),
-      focused("tending-vise", root -> checkMachineTending(root, TendingCheck.Vise)),
-      focused("tending-exchange", root -> checkMachineTending(root, TendingCheck.Exchange)),
-      focused("identity", checkEnclosedCabinetIdentity),
-      focused("clearance-retained", root -> checkHeldJointSceneClearance(root,true)),
-      focused("welder-plate", checkFarPlateWeld),
-      focused("welder-air", checkWeldInTheAir),
-      focused("welder-quality", checkWeldQualities),
-      focused("welder-seam", root -> { checkRobotWelderOn(root, ApplicationSimulation.MUJOCO, "MuJoCo"); checkRobotWelderOn(root, ApplicationSimulation.DETERMINISTIC, "test backend"); }),
+      suite("printer-cube-short-physical", mixed, root -> checkPrinterPhysical(root, checkPrinterCube(root, "cube-short", 4.0, true))),
+      suite("printer-shaping", physical, checkPrinterShaping),
+      suite("printer-mirror", model, checkPrinterMirror),
+      suite("printer-frame", mixed, checkPrinterFrame),
+      suite("mobile-base", mixed, checkMobileBase),
+      suite("mobile-mission", physical, checkMobileMission),
+      suite("mobile-obstacle", physical, checkMobileObstacle),
+      suite("overlay-edge", model, _ -> checkMissionOverlayEdge()),
+      suite("controls", physical, checkCncControls),
+      suite("background", model, checkBackgroundLaunch),
+      focused("mobile-welder-registration-boundary", mixed, root -> MobileWelderTests.runRegistration(root, true)),
+      focused("mobile-welder-registration-boundary-mujoco", physical, root -> MobileWelderTests.runRegistration(root, true, false, ApplicationSimulation.MUJOCO)),
+      focused("mobile-welder-registration", mixed, root -> MobileWelderTests.runRegistration(root)),
+      focused("mobile-welder-voltage-cutoff", mixed, root -> MobileWelderTests.runRegistration(root, false, true)),
+      focused("mobile-welder-wire-clearance", diagnostic, MobileWelderTests.runWireClearance),
+      focused("mobile-welder-frames", mixed, MobileWelderTests.runFrames),
+      focused("mobile-welder-mission", mixed, root -> MobileWelderTests.runMission(root)),
+      focused("mobile-welder-mission-mujoco", physical, root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO)),
+      focused("mobile-welder-energy", physical, root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO, true)),
+      focused("mobile-welder-energy-test-backend", diagnostic, root -> MobileWelderTests.runMission(root, ApplicationSimulation.DETERMINISTIC, true)),
+      focused("mobile-welder-joint-handoff", mixed, MobileWelderTests.runJointHandoff),
+      focused("mobile-welder", mixed, MobileWelderTests.run),
+      focused("printer-cube", diagnostic, root -> checkPrinterCube(root, "cube", 20.0, false)),
+      focused("printer-cube-short", diagnostic, root -> checkPrinterCube(root, "cube-short", 4.0, true)),
+      focused("printer-sag", physical, checkPrinterSag),
+      focused("printer-physical", mixed, root -> checkPrinterTab(root, ApplicationSimulation.MUJOCO, checkPrinterTab(root, ApplicationSimulation.DETERMINISTIC))),
+      focused("track-weld", physical, root -> checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm")),
+      focused("gantry-starts", physical, root -> { checkGantryPicker(root, false, false, "far"); checkGantryPicker(root, false, false, "unreferenced"); }),
+      focused("gantry-realtime", physical, root -> checkGantryPicker(root, false, true)),
+      focused("cobot-analytic", model, checkCobotAnalytic),
+      focused("arm-analytic", model, checkRobotArmAnalytic),
+      focused("gantry-analytic", model, checkCartesianAnalyticExamples),
+      focused("welder-whole", mixed, root -> { checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "MuJoCo"); checkWholeWeldment(root, ApplicationSimulation.DETERMINISTIC, "test backend"); }),
+      focused("cobot850", physical, root -> checkCobotArms(root, [850])),
+      focused("brake", physical, checkMillBrakeProject),
+      focused("tending-plan", model, _ -> TendingCyclePlan.TendingCyclePlanChecks.run()),
+      focused("tending-route", physical, root -> checkMachineTending(root, TendingCheck.Route)),
+      focused("tending-realtime-route", physical, root -> checkMachineTending(root, TendingCheck.RealtimeRoute)),
+      focused("tending-performance", physical, root -> checkMachineTending(root, TendingCheck.Performance)),
+      focused("tending-interactive", diagnostic, checkTendingInteractive),
+      focused("tending-reach", physical, root -> checkMachineTending(root, TendingCheck.Reach)),
+      focused("tending-vise", physical, root -> checkMachineTending(root, TendingCheck.Vise)),
+      focused("tending-exchange", physical, root -> checkMachineTending(root, TendingCheck.Exchange)),
+      focused("identity", physical, checkEnclosedCabinetIdentity),
+      focused("clearance-retained", physical, root -> checkHeldJointSceneClearance(root,true)),
+      focused("welder-plate", physical, checkFarPlateWeld),
+      focused("welder-air", physical, checkWeldInTheAir),
+      focused("welder-quality", mixed, checkWeldQualities),
+      focused("welder-seam", mixed, root -> { checkRobotWelderOn(root, ApplicationSimulation.MUJOCO, "MuJoCo"); checkRobotWelderOn(root, ApplicationSimulation.DETERMINISTIC, "test backend"); }),
       group("mill", ["bench-mill", "enclosed-mill", "interface"]),
       group("printer", ["printer-stiffness", "printer-project", "printer-shaping", "printer-mirror", "printer-frame"]),
       group("mobile", ["mobile-base", "mobile-mission", "mobile-obstacle", "overlay-edge"]),

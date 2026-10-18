@@ -104,8 +104,17 @@ explicit Physical and the unchanged default follow exactly the same code path.
 The parity regression compares the bits of every body pose and velocity component
 for 100 ticks including falling and contact, rather than only a final tolerance.
 
-Ideal drive/transmission construction remains unsupported and must exist before
-SF3 migrates contact checks. Kinematic replay uses `KinematicSession<State>` over
+Ideal selects rigid position-source constraints and rigid transmissions in the
+MuJoCo topology; authored servo gains, belt/reducer compliance and helical spring
+stiffness do not enter those constraints. Effort/flow sources retain capacity
+limits and contacts. Position sources are prescribed coordinates, not a claim of
+motor torque capacity or tracking accuracy. Their residual is the numerical
+constraint solver's, with its timestep floor; they are not exact plan replay.
+Virtual step-counter devices are rejected in Ideal instead of retaining hidden
+quantization. Physical retains their existing execution. See
+[Ideal and declared checks](../plans/FIDELITY_CHECKS.md).
+
+Kinematic replay uses `KinematicSession<State>` over
 an authoritative timed-state source, without constructing a native physics world.
 Requesting Kinematic on a Test or MuJoCo world still fails with
 `NKSIM_ERROR_UNSUPPORTED`: those numerical backends are not plan replay.

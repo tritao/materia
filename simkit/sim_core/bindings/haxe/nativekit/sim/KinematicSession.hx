@@ -16,6 +16,13 @@ class KinematicSession<T> {
         if (sample == null) throw "Kinematic replay needs a timed-state source";
         this.sample = sample;
         modelLayers = new SimulationModelLayers(0);
+        SimulationAcceptance.observe(fidelity);
+    }
+
+    /** Declare the minimum semantics before evaluating an acceptance property. */
+    public function acceptance(name:String, minimum:SimulationFidelity):SimulationCheck {
+        SimulationAcceptance.observe(fidelity);
+        return new SimulationCheck(name, minimum, fidelity);
     }
 
     public function simulationTimeNs():Int64 return timeNs;

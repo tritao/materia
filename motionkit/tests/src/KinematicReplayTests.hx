@@ -44,6 +44,43 @@ class KinematicReplayTests {
       if (same(time,Int64.ofInt(7))) throw "rejected source sample";
       return time;
     });
+    var levels=[SimulationFidelity.Kinematic,SimulationFidelity.Ideal,SimulationFidelity.Physical,SimulationFidelity.Test];
+    var expected=[[true,false,false,false],[true,true,false,false],[true,true,true,false],[false,false,false,true]];
+    for (actual in 0...4) for (minimum in 0...4) {
+      var accepted=false;
+      try {
+        var declared=new nativekit.sim.SimulationCheck("truth table",levels[minimum],levels[actual]);
+        declared.check(true,"supported property"); accepted=true;
+      } catch (_:Dynamic) {}
+      check(accepted==expected[actual][minimum],"explicit fidelity truth table");
+    }
+    throws(() -> session.acceptance("force accuracy",SimulationFidelity.Physical),"Kinematic cannot pass force acceptance");
+    var geometry=session.acceptance("timed geometry",SimulationFidelity.Kinematic);
+    geometry.check(true,"exact samples");
+    check(geometry.result().actual=="Kinematic","results retain actual level");
+    nativekit.sim.SimulationAcceptance.run("model-only declaration",nativekit.sim.SimulationRequirement.Model,() -> {});
+    throws(() -> nativekit.sim.SimulationAcceptance.run("missing evidence",nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical,false),() -> {}),
+      "a declaration without a session cannot pass physics");
+    throws(() -> nativekit.sim.SimulationAcceptance.run("model cannot simulate",nativekit.sim.SimulationRequirement.Model,() -> {
+      var wrong=new KinematicSession<Int>(time -> 0); wrong.dispose();
+    }),"model-only declaration rejects a simulation");
+    throws(() -> nativekit.sim.SimulationAcceptance.run("physical cannot replay",nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical,false),() -> {
+      var wrong=new KinematicSession<Int>(time -> 0); wrong.dispose();
+    }),"Physical declaration rejects Kinematic evidence");
+    throws(() -> nativekit.sim.SimulationAcceptance.run("diagnostic cannot promote",nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical,true),() -> {
+      nativekit.sim.SimulationAcceptance.observe(SimulationFidelity.Test);
+    }),"diagnostic comparison cannot satisfy Physical");
+    var absent:nativekit.sim.SimulationRequirement = null;
+    throws(() -> nativekit.sim.SimulationAcceptance.run("missing declaration",absent,() -> {}),
+      "an absent requirement is not Model");
+    throws(() -> nativekit.sim.SimulationAcceptance.run("model parent",nativekit.sim.SimulationRequirement.Model,() -> {
+      nativekit.sim.SimulationAcceptance.run("nested replay",nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic,false),() -> {
+        var wrong=new KinematicSession<Int>(time -> 0); wrong.dispose();
+      });
+    }),"a nested declaration cannot bypass its parent's model-only contract");
+    nativekit.sim.SimulationAcceptance.run("restored context",nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic,false),() -> {
+      var right=new KinematicSession<Int>(time -> 0); right.dispose();
+    });
     var large=ns("1234567891234567");
     check(same(session.seek(large),large) && same(session.simulationTimeNs(),large),"Kinematic clock preserves integer nanoseconds");
     throws(() -> session.seek(Int64.ofInt(7)),"source failure propagates");

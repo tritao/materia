@@ -43,7 +43,8 @@ struct SessionFixture {
     rk_simulation simulation = RK_INVALID_SIMULATION;
 
     explicit SessionFixture(double fixed_timestep, uint32_t physics_substeps = 1,
-                            uint32_t integrator = NKSIM_INTEGRATOR_DEFAULT, bool default_backend = false) {
+                            uint32_t integrator = NKSIM_INTEGRATOR_DEFAULT, bool default_backend = false,
+                            uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc world_desc{};
         world_desc.struct_size = sizeof(world_desc);
@@ -52,6 +53,7 @@ struct SessionFixture {
         world_desc.physics_substeps = physics_substeps;
         world_desc.gravity[2] = -9.81;
         world_desc.integrator = integrator;
+        world_desc.fidelity = fidelity;
         assert((default_backend ? nksim_world_create(&world_desc, &world)
                                 : nksim_mujoco_world_create(&world_desc, &world)) == NKSIM_OK);
         nksim_session_desc session_desc{};
@@ -146,6 +148,28 @@ static void object_pose(nksim_session session, nksim_object object, double out_p
     assert(nksim_session_get_body_state(session, body, &value) == NKSIM_OK);
     std::copy_n(value.position, 3, out_position);
     std::copy_n(value.rotation, 4, out_rotation);
+}
+
+static void ideal_rejects_step_counter_devices() {
+    SessionFixture fixture(0.005,1,NKSIM_INTEGRATOR_DEFAULT,false,NKSIM_FIDELITY_IDEAL);
+    rk_robot_runtime_blueprint model{};
+    model.struct_size=sizeof(model); model.link_count=2; model.joint_count=1;
+    model.collision_approximation=RK_COLLISION_APPROXIMATION_BOUNDS_BOX;
+    for (auto &link : model.links) {
+        link.mass=1.0;
+        link.inertia_tensor[0]=link.inertia_tensor[4]=link.inertia_tensor[8]=1.0;
+    }
+    model.joints[0]={0,RK_RUNTIME_JOINT_REVOLUTE,0,1,-3.14,3.14,100.0};
+    model.joints[0].parent_frame_rotation[3]=model.joints[0].child_frame_rotation[3]=1.0;
+    model.joints[0].axis[2]=1.0;
+    auto desc=std::make_unique<rk_simulation_robot_desc>();
+    desc->struct_size=sizeof(*desc); desc->virtual_device_enabled=1;
+    rk_robot_runtime robot=0;
+    assert(rk_robot_runtime_blueprint_validate(&model)==RK_OK);
+    assert(rk_simulation_add_robot(fixture.simulation,&model,desc.get(),&robot)==RK_ERROR_UNSUPPORTED);
+    assert(robot==0);
+    desc->virtual_device_enabled=0;
+    assert(rk_simulation_add_robot(fixture.simulation,&model,desc.get(),&robot)==RK_OK);
 }
 
 static void convex_link_and_box_link_build() {
@@ -1591,6 +1615,7 @@ static void shapeless_link_without_approximation_collides_with_nothing() {
 }
 
 int main() {
+    ideal_rejects_step_counter_devices();
     shapeless_link_without_approximation_collides_with_nothing();
     link_shape_contact_filters_reach_the_backend();
     fixed_object_follower_tracks_and_releases_a_live_cad_body();

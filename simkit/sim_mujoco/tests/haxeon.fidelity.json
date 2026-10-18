@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "simulation-fidelity-tests"},
+  "entry": "SimulationFidelityChecks",
+  "sourceRoots": ["haxeon"],
+  "dependencies": {"simkit": {"path": "../.."}},
+  "target": "host",
+  "outputDir": "../../../build/sf3/fidelity-package"
+}

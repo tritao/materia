@@ -303,6 +303,10 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
     nksim_session_status status{};
     status.struct_size = sizeof(status);
     if (nksim_session_get_status(session_, &status) != NKSIM_OK) return RK_ERROR_BACKEND;
+    // Ideal worlds do not execute a step counter/encoder plant. Device protocol
+    // and quantization checks must use Physical or the explicit Test backend.
+    if (status.fidelity == NKSIM_FIDELITY_IDEAL && robot_desc && robot_desc->virtual_device_enabled)
+        return RK_ERROR_UNSUPPORTED;
     // The first tick seals the world layout for every participant.
     const auto world = status.sealed ? 0 : stopped_world();
     if (world == 0)

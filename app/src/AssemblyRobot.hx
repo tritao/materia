@@ -152,6 +152,22 @@ class AssemblyRobot {
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 
+  /** Canonical connector-to-link frame construction, shared by simulation and
+   * model-only kinematic checks. It constructs no runtime or physics world. */
+  public static function mountModelFrame(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+      assembly:AssemblyDefinition, scale:Float, name:String, at:SceneArtifactPlace):robotkit.model.Frame {
+    var carrier = converted.partLinks.get(at.occurrence);
+    if (carrier == null) throw '"$name" is not mounted on a part of the robot';
+    var connector = connectorFrame(assembly, at);
+    var placed = AssemblyFrames.compose(carrier.offset,
+      {x: connector.x * scale, y: connector.y * scale, z: connector.z * scale,
+        qx: connector.qx, qy: connector.qy, qz: connector.qz, qw: connector.qw});
+    var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
+    frame.position = [placed.x, placed.y, placed.z];
+    frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
+    return frame;
+  }
+
   /**
    * The frame of the connector `at` names, in its occurrence's own frame and the assembly's CAD
    * units, whichever occurrence of a shared definition it is.
@@ -438,19 +454,8 @@ class AssemblyRobot {
       sensor.frame = mount;
     }
     // A frame on a link at a connector of the part riding it, in the link's frame and metres.
-    function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame {
-      var carrier = converted.partLinks.get(at.occurrence);
-      if (carrier == null) throw '"$name" is not mounted on a part of the robot';
-      var connector = connectorFrame(assembly, at);
-      var scale = physical.metresPerUnit;
-      var placed = AssemblyFrames.compose(carrier.offset,
-        {x: connector.x * scale, y: connector.y * scale, z: connector.z * scale,
-          qx: connector.qx, qy: connector.qy, qz: connector.qz, qw: connector.qw});
-      var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
-      frame.position = [placed.x, placed.y, placed.z];
-      frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
-      return frame;
-    }
+    function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame
+      return mountModelFrame(converted,assembly,physical.metresPerUnit,name,at);
     // Each tool's contact is a frame of the robot, where its arm's programs put the tool.
     var toolFrames = new Map<String, robotkit.model.Frame>();
     for (tool in session.robotTools)

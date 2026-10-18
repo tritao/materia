@@ -24,6 +24,8 @@ device and orchestration tests still need it, but it cannot satisfy any of the
 three engineering levels above. Every session reports a concrete level; backend
 default selection is a construction request, not a nullable result. Level enum
 numbers are not an accuracy ordering.
+Acceptance also has an explicit `Model` requirement for simulation-free data and
+contract checks. It is not a backend level or an unclassified session.
 
 ## Rules
 
@@ -62,7 +64,10 @@ geometric consumers; its matched benchmark retains the original compiler.
 
 **SF3. Declared check levels.** Each acceptance check declares its minimum level; the harness refuses
 mismatches. Migrate project-source and MachineKit cases; cases whose checks are all geometric move to
-Kinematic, contact-only ones to Ideal.
+Kinematic, contact-only ones to Ideal. The [Ideal/check contract](FIDELITY_CHECKS.md)
+records the executable declarations, Model-only checks, explicit Test comparisons
+and the isolated Kinematic stock / Ideal contact cases. Mixed force/tracking checks
+retain Physical; a lower level cannot erase their assertions.
 
 **SF4. Cross-level consistency.** For each reference scene, a periodic check that Kinematic geometry
 and Physical geometry agree within the physical model's derived deviation (for example belt stretch

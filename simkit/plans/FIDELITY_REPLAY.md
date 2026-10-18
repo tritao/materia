@@ -85,7 +85,6 @@ work: plan-ready time grows with contour length, while replay's first evaluation
 adds only microseconds. These measurements do not establish constant startup for
 arbitrary path sizes. This is visible before the Kinematic sampler receives any
 plan; no timing/certification shortcut was introduced to hide it. Full printer/
-pellet geometry acceptance is SF6; declaring each check's minimum level is SF3,
-including implementation of the still-missing Ideal layer before moving contact
-checks there. Editor mode selection and scrub integration are SF5. RF13 and online
+pellet geometry acceptance is SF6. [Ideal and check declarations](FIDELITY_CHECKS.md)
+keep contact evidence separate from Physical tracking/force accuracy. Editor mode selection and scrub integration are SF5. RF13 and online
 motion remain separate work.

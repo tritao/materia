@@ -350,7 +350,7 @@ void kinematic_scene_state_drives_mujoco() {
     nkscene_scene_destroy(scene);
 }
 
-void plane_shape_stops_dynamic_body() {
+void plane_shape_stops_dynamic_body(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     const auto floor_node = make_node_xyz(scene, 0.0, 0.0, 0.0);
@@ -359,6 +359,7 @@ void plane_shape_stops_dynamic_body() {
     nksim_world_desc world_desc{};
     world_desc.struct_size = sizeof(world_desc);
     world_desc.scene = scene;
+    world_desc.fidelity = fidelity;
     world_desc.fixed_timestep = 0.01;
     world_desc.physics_substeps = 2;
     world_desc.gravity[2] = -9.81;
@@ -1765,12 +1766,13 @@ void coupled_prismatic_joints_use_equality_and_convex_collision() {
 
 // Zero coupling stiffness denotes an ideal relation in RobotKit. It must stay
 // rigid when a pneumatic cylinder applies hundreds of newtons to one jaw.
-void rigid_coupling_holds_under_high_effort() {
+void rigid_coupling_holds_under_high_effort(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT, double stiffness = 0.0) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
     desc.struct_size = sizeof(desc);
     desc.scene = scene;
+    desc.fidelity = fidelity;
     desc.fixed_timestep = 0.01;
     desc.physics_substeps = 20;
     nksim_world world = 0;
@@ -1796,6 +1798,8 @@ void rigid_coupling_holds_under_high_effort() {
     coupling.leader = left;
     coupling.follower = right;
     coupling.ratio = -1.0;
+    coupling.stiffness = stiffness;
+    coupling.damping_ratio = stiffness > 0.0 ? 0.1 : 0.0;
     assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
     nksim_joint_target force{};
     force.struct_size = sizeof(force);
@@ -2822,7 +2826,7 @@ struct ArmRig {
 };
 
 ArmRig make_arm_rig(double armature, double damping, double friction_loss,
-                   double limit_time_constant = 0.0) {
+                   double limit_time_constant = 0.0, uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
     ArmRig rig;
     assert(nkscene_scene_create(&rig.scene) == NKS_OK);
     const auto base_node = make_node(rig.scene, 0.0);
@@ -2830,6 +2834,7 @@ ArmRig make_arm_rig(double armature, double damping, double friction_loss,
     nksim_world_desc world_desc{};
     world_desc.struct_size = sizeof(world_desc);
     world_desc.scene = rig.scene;
+    world_desc.fidelity = fidelity;
     world_desc.fixed_timestep = 0.002;
     world_desc.physics_substeps = 1;
     world_desc.gravity[2] = -9.81;
@@ -2892,6 +2897,35 @@ double servo_arm_angle(double stiffness, double feedforward, double max_force) {
 
 // A servo is a plain PD: it sags by load / stiffness, feedforward cancels the
 // load, and max_force caps the effort.
+void ideal_position_source_has_no_authored_servo_sag() {
+    double measured[2]{};
+    int index = 0;
+    for (double stiffness : {1.0, 100000.0}) {
+        auto rig = make_arm_rig(0.0, 0.0, 0.0, 0.0, NKSIM_FIDELITY_IDEAL);
+        uint32_t features = 99;
+        assert(nksim_world_get_features(rig.world, &features) == NKSIM_OK);
+        assert((features & NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS) == 0);
+        nksim_joint_target target{};
+        target.struct_size = sizeof(target); target.joint = rig.joint;
+        target.mode = NKSIM_JOINT_TARGET_SERVO; target.target = 0.2;
+        target.stiffness = stiffness; target.damping = 5.0;
+        assert(nksim_world_set_joint_targets(rig.world, &target, 1) == NKSIM_OK);
+        step_world(rig.world, 500);
+        measured[index++] = arm_angle(rig);
+        // Constraint residual scales with the solver timestep/impedance,
+        // rather than the authored motor stiffness. 1e-6 rad is below 1 um
+        // at this 0.5 m arm, independent of either chosen servo gain.
+        assert(std::abs(arm_angle(rig) - target.target) < 1e-6);
+        target.mode = NKSIM_JOINT_TARGET_EFFORT; target.target = 0.0;
+        assert(nksim_world_set_joint_targets(rig.world, &target, 1) == NKSIM_OK);
+        step_world(rig.world, 50);
+        assert(std::abs(arm_angle(rig) - 0.2) > 0.01);
+        destroy_arm_rig(rig);
+    }
+    assert(measured[0] == measured[1]);
+    assert(run_deterministic_fall(NKSIM_FIDELITY_IDEAL) == run_deterministic_fall(NKSIM_FIDELITY_PHYSICAL));
+}
+
 void servo_target_is_a_saturating_pd() {
     const double load = 9.81 * 0.5;
     const double sag = servo_arm_angle(100.0, 0.0, 0.0);
@@ -3381,11 +3415,11 @@ void joint_limit_softness_reaches_the_backend() {
 
 // A pressure-limited speed source builds contact effort without changing unloaded response.
 nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, double upper = 1.0,
-                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false) {
+                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false, uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
-    desc.struct_size = sizeof(desc); desc.scene = scene;
+    desc.struct_size = sizeof(desc); desc.scene = scene; desc.fidelity = fidelity;
     desc.fixed_timestep = 0.001; desc.physics_substeps = 2; desc.gravity[2] = -9.81;
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
@@ -3427,6 +3461,14 @@ nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, d
 }
 
 void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
+    for (bool loaded : {false,true}) {
+        const auto physical = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, loaded);
+        const auto ideal = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, loaded, 1.0,
+            NKSIM_MOTION_DYNAMIC, false, NKSIM_FIDELITY_IDEAL);
+        assert(physical.position == ideal.position && physical.velocity == ideal.velocity);
+        assert(physical.effort == ideal.effort);
+    }
+
     const auto unloaded = run_speed_source(NKSIM_JOINT_TARGET_VELOCITY, 2000, false);
     const auto source = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, false);
     assert(std::abs(source.position - unloaded.position) < 1e-9);
@@ -3472,6 +3514,9 @@ void unstable_dynamics_reject_the_tick() {
 }
 
 int main() {
+    ideal_position_source_has_no_authored_servo_sag();
+    rigid_coupling_holds_under_high_effort(NKSIM_FIDELITY_IDEAL, 1.0);
+    plane_shape_stops_dynamic_body(NKSIM_FIDELITY_IDEAL);
     unstable_dynamics_reject_the_tick();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
     spring_applied_brake_holds_without_a_motor_target();

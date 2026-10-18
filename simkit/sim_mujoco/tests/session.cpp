@@ -483,7 +483,7 @@ int main() {
         desc.scene = scene;
         desc.fixed_timestep = 0.01;
         desc.physics_substeps = 1;
-        for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_PHYSICAL}) {
+        for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_PHYSICAL, NKSIM_FIDELITY_IDEAL}) {
             desc.fidelity = fidelity;
             nksim_world world = 0;
             assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
@@ -496,16 +496,16 @@ int main() {
             nksim_session_status status{};
             status.struct_size = sizeof(status);
             assert(nksim_session_get_status(session, &status) == NKSIM_OK);
-            assert(status.fidelity == NKSIM_FIDELITY_PHYSICAL);
-            assert(status.model_layers == (NKSIM_LAYER_DYNAMICS | NKSIM_LAYER_CONTACTS | NKSIM_LAYER_DRIVE_EFFECTS));
+            assert(status.fidelity == (fidelity == NKSIM_FIDELITY_IDEAL ? NKSIM_FIDELITY_IDEAL : NKSIM_FIDELITY_PHYSICAL));
+            assert(status.model_layers == (NKSIM_LAYER_DYNAMICS | NKSIM_LAYER_CONTACTS | (fidelity == NKSIM_FIDELITY_IDEAL ? 0 : NKSIM_LAYER_DRIVE_EFFECTS)));
             assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
             assert(nksim_session_reset(session) == NKSIM_OK);
             assert(nksim_session_get_status(session, &status) == NKSIM_OK);
-            assert(status.fidelity == NKSIM_FIDELITY_PHYSICAL);
+            assert(status.fidelity == (fidelity == NKSIM_FIDELITY_IDEAL ? NKSIM_FIDELITY_IDEAL : NKSIM_FIDELITY_PHYSICAL));
             nksim_session_destroy(session);
             nksim_world_destroy(world);
         }
-        for (const auto fidelity : {NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC, NKSIM_FIDELITY_TEST}) {
+        for (const auto fidelity : {NKSIM_FIDELITY_KINEMATIC, NKSIM_FIDELITY_TEST}) {
             desc.fidelity = fidelity;
             nksim_world rejected = 99;
             assert(nksim_mujoco_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);

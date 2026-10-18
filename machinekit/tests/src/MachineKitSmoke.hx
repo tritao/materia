@@ -2565,6 +2565,12 @@ class MachineKitSmoke {
 
 	/** The groups of this suite, each independent of the others, so that the workspace can run them as parallel shards. */
 	static function main():Void {
+        // These groups inspect model/CAD/planner data; none claims a dynamics
+        // result. An accidental simulation construction fails this declaration.
+        nativekit.sim.SimulationAcceptance.run("MachineKit model checks",nativekit.sim.SimulationRequirement.Model,runModelChecks);
+    }
+
+    static function runModelChecks():Void {
 		if (Sys.getEnv("MACHINEKIT_SCREWDRIVER_ONLY") == "1") {
 			ScrewdriverProcessTests.run();
 			ScrewdrivingMissionTests.run();
@@ -2590,7 +2596,7 @@ class MachineKitSmoke {
 			PrinterKlipperTests.run();
 			return;
 		}
-		var everything = Shards.run([
+		var groups:Array<haxeon.test.Shards.TestGroup> = [
 			{name: "ControllerWiringTests.run", run: ControllerWiringTests.run, weight: 0.05},
 			{name: "TendingCell.TendingMissionChecks.run", run: () -> TendingCell.TendingMissionChecks.run(), weight: 1.0},
 			{name: "FastenerThreadTests.run", run: FastenerThreadTests.run, weight: 0.05},
@@ -2686,7 +2692,11 @@ class MachineKitSmoke {
 			{name: "armParts", run: armParts, weight: 0.05},
 			{name: "assembly", run: assembly, weight: 0.05},
 			{name: "ports", run: ports, weight: 0.05}
-		]);
+        ];
+        var everything=Shards.run([for (entry in groups) {
+          name:entry.name, weight:entry.weight,
+          run:() -> nativekit.sim.SimulationAcceptance.run(entry.name,nativekit.sim.SimulationRequirement.Model,entry.run)
+        }]);
 		if (everything) trace("MachineKit smoke passed");
 	}
 }

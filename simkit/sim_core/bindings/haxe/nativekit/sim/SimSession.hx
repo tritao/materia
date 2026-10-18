@@ -37,6 +37,15 @@ class SimSession {
         }
         fidelity = cast level;
         modelLayers = new SimulationModelLayers(profile.get_model_layers());
+        try SimulationAcceptance.observe(fidelity) catch (error:Dynamic) {
+            owner.close(); throw error;
+        }
+    }
+
+    /** Declare the minimum semantics before evaluating an acceptance property. */
+    public function acceptance(name:String, minimum:SimulationFidelity):SimulationCheck {
+        SimulationAcceptance.observe(fidelity);
+        return new SimulationCheck(name, minimum, fidelity);
     }
 
     public function nativeHandle():nksim_session {

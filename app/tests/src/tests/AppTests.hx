@@ -24,6 +24,7 @@ class AppTests {
     if (WorkspaceSaveWorkerTests.main() != 0) return 1;
     if (SceneEditingTests.main() != 0) return 1;
     if (app.KinematicReplayGeometryTests.main() != 0) return 1;
+    app.IdealContactAcceptanceTests.run();
     if (StockSimulationTests.main() != 0) return 1;
     if (RuntimeGeometryTests.main() != 0) return 1;
     if (CosmeticThreadTests.main() != 0) return 1;
