@@ -1,0 +1,625 @@
+{
+  "schema": 1,
+  "sources": {
+    "materiaCodeBeforePin": "df08cf24da24a5388cface863c55549a4b36dd25",
+    "haxeon": "9d524a8cef18c9e5222d79771a90c3dd39ef7f99",
+    "hashlink": "666402103d2f14aeee2bce1c77904412ac211cc8",
+    "runtimeBinary": {
+      "path": "haxeon/out/haxeon_runtime.hdll",
+      "sha256": "9a07f2e5f157a112aea2b72ed7fa09a4ce961dbb578812127fddd1179caf3957"
+    },
+    "vmBinary": {
+      "path": "haxeon/.tools/hashlink/hl",
+      "sha256": "5b09129fc9b9b8808016d232965a0da2238089cc8805b55983a573ef895acb91"
+    },
+    "libhlBinary": {
+      "path": "haxeon/.tools/hashlink/libhl.so.1",
+      "sha256": "f50f815bd4dc9843a279d6360777739577849497100aa668bd37c011f2f4cfc2"
+    },
+    "cubeBinary": {
+      "path": "build/sf5-material/cube.hl",
+      "sha256": "c75ec1d8f7dd74b5cfaf7a865f5e1e2b4f0cdad415035a42ea2c055cba37e313"
+    }
+  },
+  "acceptance": {
+    "measurement": {
+      "level": "Kinematic",
+      "plannedSeconds": 905.1843611810001,
+      "plannedNs": "905184361181",
+      "replayWallSeconds": 405.43578696250916,
+      "meshWallSeconds": 4.272558927536011,
+      "wallSeconds": 413.1956329345703,
+      "renderMode": "live-editor-chunks",
+      "chunks": 500,
+      "assumptions": 2,
+      "assumedWaitSeconds": 0,
+      "beads": 346907,
+      "volume": 2.7894904636060952e-06,
+      "fed": 2.8100497231997205e-06,
+      "deposited": 2.809744535362476e-06,
+      "low": [
+        0.09999920346561039,
+        0.09994499999999999,
+        -4.930920354286565e-06
+      ],
+      "high": [
+        0.1200007370614379,
+        0.11999566928386848,
+        0.020008392374482434
+      ],
+      "holeDiameter": 0.006029697623168489,
+      "holeOffCentre": 2.1381544963841642e-05,
+      "vertices": 13056408,
+      "stockMeshBytes": 470030688
+    },
+    "process": {
+      "wallSeconds": 446.61,
+      "userSeconds": 679.13,
+      "systemSeconds": 25.46,
+      "cpuSeconds": 704.59,
+      "peakRssKiB": 4016052,
+      "exitCode": 0
+    },
+    "beforeProcess": {
+      "wallSeconds": 359.44,
+      "userSeconds": 623.67,
+      "systemSeconds": 24.31,
+      "cpuSeconds": 647.98,
+      "peakRssKiB": 5516196,
+      "exitCode": 0
+    },
+    "identicalFields": [
+      "plannedNs",
+      "plannedSeconds",
+      "beads",
+      "chunks",
+      "volume",
+      "fed",
+      "deposited",
+      "low",
+      "high",
+      "holeDiameter",
+      "holeOffCentre",
+      "vertices",
+      "stockMeshBytes"
+    ],
+    "log": {
+      "path": "build/sf6-attribution/external-cube.log",
+      "sha256": "933367f7feadd7861a6abbf7a94dd62fbfaf1f0e8ef8cf8efe3113c5051c9040"
+    },
+    "timeLog": {
+      "path": "build/sf6-attribution/external-cube-rss.log",
+      "sha256": "45a3b8e910c69135ba7dcb16bc7208dc785889aad2ceede0778b79463e6a6e2f"
+    },
+    "scope": "Headless live chunk publication; excludes viewport drawing and GPU memory. Sequential process observations under shared load, including preparation/disposal, not a controlled timing A/B."
+  },
+  "profiling": {
+    "method": "Immediate native allocation caller without JIT stack unwinding. All allocations >=64 KiB recorded; smaller ones sampled at 1/1024. 30-second snapshots. Small totals are estimates; samples are not the RSS peak. No cross-sample summation. Profiled runs excluded from process-time comparison.",
+    "tracerSource": {
+      "path": "build/sf6-attribution/allocations.c",
+      "sha256": "94aeb37b6101c9e08fedc841066cc941c1af1cfcc4ccefafca0b25270e6e3ba7"
+    },
+    "before": {
+      "log": {
+        "path": "build/sf6-attribution/callers-v2.log",
+        "sha256": "dfb488d7dd9bcba7bb7df507773213bc56b015beed7d2714a28151f5ac3b019b"
+      },
+      "pid": 2155901,
+      "samples": 13,
+      "peakMallocUsedSample": {
+        "pid": 2155901,
+        "arena": 3851182080,
+        "used": 2468077520,
+        "free": 1383104560,
+        "mmap": 132239360,
+        "dropped": 0,
+        "largestCallers": [
+          {
+            "largeBytes": 1500724056,
+            "smallBytesEstimate": 1646592,
+            "samples": 558,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x323cd",
+            "symbol": "realtime___bytes_alloc"
+          },
+          {
+            "largeBytes": 203901120,
+            "smallBytesEstimate": 43646976,
+            "samples": 75,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c3c9",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 166644864,
+            "smallBytesEstimate": 0,
+            "samples": 4,
+            "module": "libtrajectory_core.so",
+            "offset": "0x9750",
+            "symbol": "mk_trajectory_append_segment"
+          },
+          {
+            "largeBytes": 108735072,
+            "smallBytesEstimate": 49987584,
+            "samples": 881,
+            "module": "libstockkit_core.so",
+            "offset": "0x2969d",
+            "symbol": "_ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 152462544,
+            "smallBytesEstimate": 0,
+            "samples": 45,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c5bb",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 75633576,
+            "smallBytesEstimate": 0,
+            "samples": 28,
+            "module": "libnativekit_scene.so",
+            "offset": "0x9481",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 46699552,
+            "smallBytesEstimate": 0,
+            "samples": 390,
+            "module": "libstockkit_core.so",
+            "offset": "0x294bd",
+            "symbol": "_ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 14658040,
+            "smallBytesEstimate": 25165824,
+            "samples": 33,
+            "module": "libhl.so.1",
+            "offset": "0x2b6c3",
+            "symbol": "hl_malloc"
+          },
+          {
+            "largeBytes": 0,
+            "smallBytesEstimate": 22478848,
+            "samples": 22,
+            "module": "libstockkit_core.so",
+            "offset": "0x222d1",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 12453622,
+            "smallBytesEstimate": 0,
+            "samples": 2,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x34a75",
+            "symbol": "realtime___file_get_bytes"
+          },
+          {
+            "largeBytes": 11214000,
+            "smallBytesEstimate": 0,
+            "samples": 5,
+            "module": "libhl.so.1",
+            "offset": "0x23654",
+            "symbol": "hl_gc_mark_grow"
+          },
+          {
+            "largeBytes": 10860912,
+            "smallBytesEstimate": 0,
+            "samples": 132,
+            "module": "libstockkit_core.so",
+            "offset": "0x2986d",
+            "symbol": "_ZNSt6vectorIjSaIjEE17_M_default_appendEm"
+          }
+        ]
+      },
+      "peakArenaFreeSample": {
+        "pid": 2155901,
+        "arena": 3871866880,
+        "used": 984860272,
+        "free": 2887006608,
+        "mmap": 12783616,
+        "dropped": 0
+      },
+      "peakLargeOwnedBytesSample": {
+        "pid": 2155901,
+        "arena": 3851182080,
+        "used": 2468077520,
+        "free": 1383104560,
+        "mmap": 132239360,
+        "dropped": 0,
+        "largestCallers": [
+          {
+            "largeBytes": 1500724056,
+            "smallBytesEstimate": 1646592,
+            "samples": 558,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x323cd",
+            "symbol": "realtime___bytes_alloc"
+          },
+          {
+            "largeBytes": 203901120,
+            "smallBytesEstimate": 43646976,
+            "samples": 75,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c3c9",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 166644864,
+            "smallBytesEstimate": 0,
+            "samples": 4,
+            "module": "libtrajectory_core.so",
+            "offset": "0x9750",
+            "symbol": "mk_trajectory_append_segment"
+          },
+          {
+            "largeBytes": 108735072,
+            "smallBytesEstimate": 49987584,
+            "samples": 881,
+            "module": "libstockkit_core.so",
+            "offset": "0x2969d",
+            "symbol": "_ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 152462544,
+            "smallBytesEstimate": 0,
+            "samples": 45,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c5bb",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 75633576,
+            "smallBytesEstimate": 0,
+            "samples": 28,
+            "module": "libnativekit_scene.so",
+            "offset": "0x9481",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 46699552,
+            "smallBytesEstimate": 0,
+            "samples": 390,
+            "module": "libstockkit_core.so",
+            "offset": "0x294bd",
+            "symbol": "_ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 14658040,
+            "smallBytesEstimate": 25165824,
+            "samples": 33,
+            "module": "libhl.so.1",
+            "offset": "0x2b6c3",
+            "symbol": "hl_malloc"
+          },
+          {
+            "largeBytes": 0,
+            "smallBytesEstimate": 22478848,
+            "samples": 22,
+            "module": "libstockkit_core.so",
+            "offset": "0x222d1",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 12453622,
+            "smallBytesEstimate": 0,
+            "samples": 2,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x34a75",
+            "symbol": "realtime___file_get_bytes"
+          },
+          {
+            "largeBytes": 11214000,
+            "smallBytesEstimate": 0,
+            "samples": 5,
+            "module": "libhl.so.1",
+            "offset": "0x23654",
+            "symbol": "hl_gc_mark_grow"
+          },
+          {
+            "largeBytes": 10860912,
+            "smallBytesEstimate": 0,
+            "samples": 132,
+            "module": "libstockkit_core.so",
+            "offset": "0x2986d",
+            "symbol": "_ZNSt6vectorIjSaIjEE17_M_default_appendEm"
+          }
+        ]
+      }
+    },
+    "after": {
+      "log": {
+        "path": "build/sf6-attribution/callers-external.log",
+        "sha256": "647021b835594d73e2bbcc420fbfa4788afa600ec796e06a47070f8525e2617e"
+      },
+      "pid": 2245316,
+      "samples": 13,
+      "peakMallocUsedSample": {
+        "pid": 2245316,
+        "arena": 2904612864,
+        "used": 1979909776,
+        "free": 924703088,
+        "mmap": 12783616,
+        "dropped": 0,
+        "largestCallers": [
+          {
+            "largeBytes": 955433656,
+            "smallBytesEstimate": 1298432,
+            "samples": 339,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x3274d",
+            "symbol": "realtime___bytes_alloc"
+          },
+          {
+            "largeBytes": 210456256,
+            "smallBytesEstimate": 0,
+            "samples": 74,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c3c9",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 157378896,
+            "smallBytesEstimate": 0,
+            "samples": 45,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c5bb",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 142854384,
+            "smallBytesEstimate": 2359296,
+            "samples": 1040,
+            "module": "libstockkit_core.so",
+            "offset": "0x2969d",
+            "symbol": "_ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 78091752,
+            "smallBytesEstimate": 0,
+            "samples": 28,
+            "module": "libnativekit_scene.so",
+            "offset": "0x9481",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 69346624,
+            "smallBytesEstimate": 0,
+            "samples": 550,
+            "module": "libstockkit_core.so",
+            "offset": "0x294bd",
+            "symbol": "_ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 14658040,
+            "smallBytesEstimate": 52240384,
+            "samples": 37,
+            "module": "libhl.so.1",
+            "offset": "0x2b883",
+            "symbol": "hl_malloc"
+          },
+          {
+            "largeBytes": 0,
+            "smallBytesEstimate": 25165824,
+            "samples": 25,
+            "module": "libstockkit_core.so",
+            "offset": "0x222d1",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 18784688,
+            "smallBytesEstimate": 131072,
+            "samples": 221,
+            "module": "libstockkit_core.so",
+            "offset": "0x2986d",
+            "symbol": "_ZNSt6vectorIjSaIjEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 16702848,
+            "smallBytesEstimate": 0,
+            "samples": 3,
+            "module": "libtrajectory_core.so",
+            "offset": "0xb6cf",
+            "symbol": "mk_trajectory_slice"
+          },
+          {
+            "largeBytes": 12453622,
+            "smallBytesEstimate": 0,
+            "samples": 2,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x249bd",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 12183360,
+            "smallBytesEstimate": 0,
+            "samples": 5,
+            "module": "libhl.so.1",
+            "offset": "0x23664",
+            "symbol": "hl_gc_mark_grow"
+          }
+        ]
+      },
+      "peakArenaFreeSample": {
+        "pid": 2245316,
+        "arena": 3019825152,
+        "used": 541870320,
+        "free": 2477954832,
+        "mmap": 12783616,
+        "dropped": 0
+      },
+      "peakLargeOwnedBytesSample": {
+        "pid": 2245316,
+        "arena": 2904612864,
+        "used": 1979909776,
+        "free": 924703088,
+        "mmap": 12783616,
+        "dropped": 0,
+        "largestCallers": [
+          {
+            "largeBytes": 955433656,
+            "smallBytesEstimate": 1298432,
+            "samples": 339,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x3274d",
+            "symbol": "realtime___bytes_alloc"
+          },
+          {
+            "largeBytes": 210456256,
+            "smallBytesEstimate": 0,
+            "samples": 74,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c3c9",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 157378896,
+            "smallBytesEstimate": 0,
+            "samples": 45,
+            "module": "libnativekit_scene.so",
+            "offset": "0x3c5bb",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 142854384,
+            "smallBytesEstimate": 2359296,
+            "samples": 1040,
+            "module": "libstockkit_core.so",
+            "offset": "0x2969d",
+            "symbol": "_ZNSt6vectorIfSaIfEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 78091752,
+            "smallBytesEstimate": 0,
+            "samples": 28,
+            "module": "libnativekit_scene.so",
+            "offset": "0x9481",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 69346624,
+            "smallBytesEstimate": 0,
+            "samples": 550,
+            "module": "libstockkit_core.so",
+            "offset": "0x294bd",
+            "symbol": "_ZNSt6vectorIdSaIdEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 14658040,
+            "smallBytesEstimate": 52240384,
+            "samples": 37,
+            "module": "libhl.so.1",
+            "offset": "0x2b883",
+            "symbol": "hl_malloc"
+          },
+          {
+            "largeBytes": 0,
+            "smallBytesEstimate": 25165824,
+            "samples": 25,
+            "module": "libstockkit_core.so",
+            "offset": "0x222d1",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 18784688,
+            "smallBytesEstimate": 131072,
+            "samples": 221,
+            "module": "libstockkit_core.so",
+            "offset": "0x2986d",
+            "symbol": "_ZNSt6vectorIjSaIjEE17_M_default_appendEm"
+          },
+          {
+            "largeBytes": 16702848,
+            "smallBytesEstimate": 0,
+            "samples": 3,
+            "module": "libtrajectory_core.so",
+            "offset": "0xb6cf",
+            "symbol": "mk_trajectory_slice"
+          },
+          {
+            "largeBytes": 12453622,
+            "smallBytesEstimate": 0,
+            "samples": 2,
+            "module": "haxeon_runtime.hdll",
+            "offset": "0x249bd",
+            "symbol": "?"
+          },
+          {
+            "largeBytes": 12183360,
+            "smallBytesEstimate": 0,
+            "samples": 5,
+            "module": "libhl.so.1",
+            "offset": "0x23664",
+            "symbol": "hl_gc_mark_grow"
+          }
+        ]
+      }
+    },
+    "afterLog": {
+      "path": "build/sf6-attribution/external-profile.log",
+      "sha256": "1953701e9707e3e1289bbe3d9e4cf11e142fcdbb3684dddec9dff4f66c62f85a"
+    },
+    "afterGeometryMatchesExactly": true
+  },
+  "verification": {
+    "format": "pass: 1092 files",
+    "coreTests": "pass: 547/547",
+    "ffiBoundary": "pass: native Bytes pressure/lifetime regression, value/closure barriers, 1/4 threads, module lifetime, negative controls",
+    "editor": "pass",
+    "printerPreview": "pass",
+    "testAndPhysicalTab": "pass: unchanged 846 um deviation / 919 um bound",
+    "logs": {
+      "gates": {
+        "path": "build/sf6-attribution/external-gates.log",
+        "sha256": "7b5d8987e0d9816dfd47b46c1e7064154ca22a2bd989210a1ec82e807d5a8ff4"
+      },
+      "ffi": {
+        "path": "build/sf6-attribution/external-final-ffi.log",
+        "sha256": "a4605f84d6ad6895dd85bf94cfa9adcaa25456adb2229432263ffa18504f4408"
+      },
+      "editor": {
+        "path": "build/sf6-attribution/external-editor.log",
+        "sha256": "999241e22a58ad64f9535304f00e193b6bfc07aa50fddfd53e89d152f1f36f66"
+      },
+      "printer": {
+        "path": "build/sf6-attribution/external-tab.log",
+        "sha256": "d4a4cce3755102f289e73a604676322866da8588835f7a019171f456bff72986"
+      },
+      "nativeProbe": {
+        "path": "build/sf6-attribution/external-probe.log",
+        "sha256": "57d715bd384b0b3be89c84d537a5b78485d0c0c99c459ab16518da555a04758c"
+      },
+      "unchangedBytesControl": {
+        "path": "build/sf6-attribution/external-probe-before.log",
+        "sha256": "2daec7befa0f95db67df0e3b8410ffbdfed5e5a70cd001f7aba8a6a8c82ee803"
+      }
+    }
+  },
+  "suiteComparison": {
+    "status": "blocked-before-full-suite",
+    "reason": "MachineKit tending reach certificate rejects loaded-code fingerprint. Same freshly compiled binary fails identically under unchanged-runtime control; not caused by accounting. No tending changes.",
+    "expected": "d66239e39659112bfbae341ad32b988fbf2c6ad3fce374d2bd50b1c881962107",
+    "actual": "330b5404c88c076314b5e7996c0bde49f129d9bab4025cb2122b265ead216c44",
+    "run": {
+      "path": "build/sf6-attribution/machine-suite.log",
+      "sha256": "84bd844573090c771282d69481ea4c65dda6c49991e7da9f9cb200215d72db53"
+    },
+    "unchangedRuntimeControl": {
+      "path": "build/sf6-attribution/machine-baseline-runtime.log",
+      "sha256": "ee8faa0c75a6a21a8f1601b35f7b917fa520c47580d6670da2690edbca508e1e"
+    },
+    "abortedMeasurement": {
+      "path": "build/sf6-attribution/machine-suite.json",
+      "sha256": "10edbee4f454fa6577d93debab32062d90548fa08dfb9b5affa201cbc81b9468"
+    },
+    "notAFullSuiteComparison": true
+  },
+  "publication": {
+    "order": [
+      "HashLink fidelity-external-bytes",
+      "Haxeon fidelity-byte-storage",
+      "Materia simulation-fidelity"
+    ],
+    "pushed": false
+  }
+}

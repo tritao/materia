@@ -56,8 +56,8 @@ measurement excludes compilation and the heavy-run queue (8 GiB cap, 2 GiB
 headroom margin); it includes preparation and disposal. These sequential runs
 are not a controlled performance A/B. Repeated live contouring and publication
 are additional work; chunking alone demonstrably does **not** establish lower
-peak memory. Allocation/retention attribution and reducing the 6.82 GiB peak
-remain open before claiming large-part editor readiness. No tolerances, planner
+peak memory. The subsequent copy-removal and external-memory accounting
+results below quantify that cost before claiming large-part editor readiness. No tolerances, planner
 clocks or production rendering code were changed for this measurement.
 
 **Chunk allocation reduction.** Single-chunk publication now borrows the
@@ -90,11 +90,11 @@ received SIGTERM before its final oracle and is excluded from the comparison;
 heaptrack also crashed before replay, so it supplies no attribution. These
 samples do not allocate ownership to specific call sites or establish a leak.
 No allocator tuning, forced GC, contour coarsening, clock change or tolerance
-relaxation was used. The remaining native/managed allocation split and peak
-reduction for large-part readiness remain open; 448 MiB of stock streams does
-not account for the entire 5.26 GiB peak.
+relaxation was used. The subsequent [memory attribution and accounting fix](FIDELITY_MEMORY.md)
+reduces that peak to 3.83 GiB while preserving the cube result; it identifies
+external Bytes pressure, native geometry/stock allocations and allocator retention.
 
-**Other checks.** The complete editor suite passes (45.08 s process wall,
+**Other checks.** The initial complete editor suite passes (45.08 s process wall,
 32.29 s CPU, 1,567,924 KiB peak RSS on this run). Replay contracts pass 329
 assertions including intrinsic boundary metadata. The real editor deposition
 case verifies stock/contour creation, removal of future material on rewind,
@@ -103,8 +103,8 @@ publication and Physical Play admission. Material sampling uses a fixed program
 clock, preserving existing planner times. Raw summaries and historical provenance
 are in [the printer measurement record](fidelity-printer-geometry.json).
 
-**Remaining SF6.** Suite-wide wall/RSS comparisons, attribution/reduction of live editor
-chunk-publication memory, and the pellet printer's large-part geometry/short
+**Remaining SF6.** Complete suite-wide wall/RSS comparisons (currently blocked by a stale
+MachineKit tending certificate), and the pellet printer's large-part geometry/short
 Physical sections remain. The pellet checks need the PL fixtures; PL8/PL12 keep
 that dependency. Other process adapters are added when their timed programs need
 preview; unsupported programs continue to fail explicitly. No PL1 or new example

@@ -176,5 +176,61 @@
       "physicalNozzleDeviationUm": 846,
       "unchangedPhysicalBoundUm": 919
     }
+  },
+  "externalMemoryAccounting": {
+    "measurement": {
+      "level": "Kinematic",
+      "plannedSeconds": 905.1843611810001,
+      "plannedNs": "905184361181",
+      "replayWallSeconds": 405.43578696250916,
+      "meshWallSeconds": 4.272558927536011,
+      "wallSeconds": 413.1956329345703,
+      "renderMode": "live-editor-chunks",
+      "chunks": 500,
+      "assumptions": 2,
+      "assumedWaitSeconds": 0,
+      "beads": 346907,
+      "volume": 2.7894904636060952e-06,
+      "fed": 2.8100497231997205e-06,
+      "deposited": 2.809744535362476e-06,
+      "low": [
+        0.09999920346561039,
+        0.09994499999999999,
+        -4.930920354286565e-06
+      ],
+      "high": [
+        0.1200007370614379,
+        0.11999566928386848,
+        0.020008392374482434
+      ],
+      "holeDiameter": 0.006029697623168489,
+      "holeOffCentre": 2.1381544963841642e-05,
+      "vertices": 13056408,
+      "stockMeshBytes": 470030688
+    },
+    "process": {
+      "wallSeconds": 446.61,
+      "userSeconds": 679.13,
+      "systemSeconds": 25.46,
+      "cpuSeconds": 704.59,
+      "peakRssKiB": 4016052,
+      "exitCode": 0
+    },
+    "identicalToPrevious": [
+      "plannedNs",
+      "plannedSeconds",
+      "beads",
+      "chunks",
+      "volume",
+      "fed",
+      "deposited",
+      "low",
+      "high",
+      "holeDiameter",
+      "holeOffCentre",
+      "vertices",
+      "stockMeshBytes"
+    ],
+    "details": "fidelity-memory-attribution.json"
   }
 }

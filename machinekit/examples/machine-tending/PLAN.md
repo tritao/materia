@@ -1233,3 +1233,35 @@ Controlled mill inertia attribution (2026-10-10):
 - Restore only `AssemblyPreview` to `81f5563f7`, retaining every other current file and the same current fixture: bare/enclosed become **52.55/53.74 s**. Bare X/Y/Z peaks return to **0.048472051067/0.051497020691/0.060011112459 mm** (`mt-s-mill-preview-attribution.log`). Adding just the component `massProperties()` evaluation to that former exporter reproduces those same values, ruling out the extra evaluation alone (`mt-s-mill-mass-evaluation.log`).
 - Starting from the former exporter, add **only its raw CAD `inertia` field**: bare/enclosed return to **52.73/53.70 s** and bare X/Y/Z peaks to **0.034544382687/0.051463902185/0.059015341764 mm** (`mt-s-mill-cad-inertia.log`). Thus the isolated inertia effect is **+0.18 s bare / -0.04 s enclosed**, with the measured tracking change above. This replaces the earlier code-inspection-only attribution to unspecified mass/inertia handling. No old-format reader, simulation tuning or production fallback was added.
 - Every focused mill run also checks the real brake, pneumatic timing, machining contacts and physical robot/CNC interface. All four diagnostic runs pass. The temporary producer changes are restored byte-for-byte to the committed production exporter; only this evidence ledger changes. The already-passing sequential gate remains the production validation, and MT12–MT13 remain after review and landing.
+
+## Follow-ups separated from simulation fidelity
+
+SF6 keeps main's tending behaviour and certificates. The following experiments are preserved on
+`backup/simulation-fidelity-before-sf6-landing` (tip `25d15c902`); reassess them against the newer
+collision-reviewed electric tending and physical handoffs on main before adoption. None is required
+to declare a simulation fidelity level.
+
+- **Declared placement candidates — `e102e2dc3`.** Include the authored 541 mm arm stand-off even
+  when it falls outside the derived search grid; 35 placement assertions passed. Main's newer
+  placement/certificate reuse takes precedence.
+- **Contact-roll screening — `4c6e2d24d`.** Screen canonical jaw/pad collision pieces at operating
+  endpoints before IK and propagate tray constraints to vise grasps. Independent seat dimensions
+  predict the measured 8.5 mm gap at zero/half-turn; quarter turns touch. Twelve roll checks passed;
+  32 old/new collision diagnostic rows were bit-identical.
+- **Complete tool-sweep tray placement — `5bec0e751`.** Conservative separating plane includes
+  all jaw endpoints and vertical approach: trays/table moved 128 mm outward, retaining 541 mm
+  arm stand-off, 550 mm riser, 5 mm clearance and existing 1 mm placement allowance. Forty-five
+  placement assertions passed. This is an experimental layout, not production accepted.
+- **Certificate regeneration — `2f2cac281`.** Experimental layout certified 96 poses and 23
+  transfers, fingerprint `46b1a15e6eb7cc8ca60204a1069b19fd25ef973761ab517ca67952fca43e3ba5`.
+  Complete search: 1086.75 s wall, 687516 KiB peak RSS. Static coverage omitted the scanner's
+  forbidden volume; production/exchange stopped with RobotInZone alarm 13 at
+  119.00000000002397 s. Old runtime/eager collision reproduced the exact 24-line trace
+  (SHA-256 `53bf93e45fbe58dd6bc04a388f03bee475613711b755ba2f198be5da51010293`).
+  Identify the exact body, path segment and scanner volume before adopting the placement;
+  preserve the interlock and tolerances. This was not the historical 75% utilisation failure.
+- **Reach measurement notes — `e82d65d1f`, `e3cb71921`, `18a67be52` (reach portions).**
+  The earlier 7195108 KiB search was incomplete and is not a matched successful-run denominator.
+  Keep the complete experimental measurement above separate from current-main certification.
+  Lazy collision workspaces are already implemented on main; SF6 does not replay their older
+  implementation (`5e0e0b50d`).
