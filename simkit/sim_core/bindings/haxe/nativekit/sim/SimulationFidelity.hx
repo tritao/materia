@@ -9,4 +9,7 @@ enum abstract SimulationFidelity(Int) to Int {
     var Ideal = 2;
     /** Exact timed-plan replay; implemented by SF2, not the deterministic test backend. */
     var Kinematic = 3;
+    /** Diagnostic simplified dynamics, never an engineering fidelity guarantee.
+     * Levels are categories, not an ordered accuracy scale. */
+    var Test = 4;
 }

@@ -157,9 +157,9 @@ class PhysicsBackend {
 public:
     virtual ~PhysicsBackend() = default;
 
-    /** Explicitly implemented fidelity. The deterministic test backend has no
-     * engineering fidelity: its exact targets are not ExecutionPlan replay. */
-    virtual std::uint32_t default_fidelity() const noexcept { return NKSIM_FIDELITY_BACKEND_DEFAULT; }
+    /** Every backend declares a concrete level. Test is diagnostic only; it
+     * cannot satisfy engineering checks by numeric ordering of enum values. */
+    virtual std::uint32_t default_fidelity() const noexcept = 0;
     virtual bool supports_fidelity(std::uint32_t fidelity) const noexcept {
         return fidelity != NKSIM_FIDELITY_BACKEND_DEFAULT && fidelity == default_fidelity();
     }

@@ -136,8 +136,9 @@ observations through the session capability contract (the existing contact-wrenc
 check is a starting point). Do not change the execution plan, devices, tolerances,
 generic servo policy, coupling impedance or Physical results to implement the enum.
 Backend and level are separate choices, but unsupported combinations must be
-rejected. The legacy deterministic baseline remains unclassified; its backend
-name alone cannot establish that it implements all Ideal or Physical effects.
+rejected. The frozen SF0 deterministic observations have no recorded level; do not
+retroactively relabel those measurements. New sessions use the explicit diagnostic
+`Test` level, which cannot qualify an engineering Kinematic, Ideal or Physical check.
 Select materialized layers from the same immutable model data; model compilation
 must not silently produce a different machine for a different level.
 Kinematic replay is SF2; migrating assertions and selecting faster cases is SF3.

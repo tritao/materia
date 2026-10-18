@@ -52,7 +52,7 @@ class SimBindingRuntime {
     /** A shared session with a falling object and a keyframed actor. */
     static function sessionRuntime():Int {
         var scene = Scene.create();
-        var world = new SimWorld(scene, {timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
+        var world = new SimWorld(scene, {fidelity: SimulationFidelity.Test, timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
         var rejected = false;
         try {
             var unsupported = new SimWorld(scene, {fidelity: SimulationFidelity.Kinematic});
@@ -60,8 +60,8 @@ class SimBindingRuntime {
         } catch (_:Dynamic) { rejected = true; }
         if (!rejected) return 21;
         var session = new SimSession(scene, world.nativeHandle());
-        // Test backend results must not acquire a false engineering fidelity label.
-        if (session.fidelity != null || session.modelLayers != null) return 20;
+        if (session.fidelity != SimulationFidelity.Test || !session.modelLayers.testDynamics ||
+                session.modelLayers.dynamics || session.modelLayers.contacts || session.modelLayers.driveEffects) return 20;
         var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2),
             new SimPose(3.0, 0.0, 5.0), 1.0);
         var walker = session.createActor([SimShape.capsule(0.15, 0.8)],

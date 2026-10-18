@@ -505,7 +505,7 @@ int main() {
             nksim_session_destroy(session);
             nksim_world_destroy(world);
         }
-        for (const auto fidelity : {NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC}) {
+        for (const auto fidelity : {NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC, NKSIM_FIDELITY_TEST}) {
             desc.fidelity = fidelity;
             nksim_world rejected = 99;
             assert(nksim_mujoco_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);

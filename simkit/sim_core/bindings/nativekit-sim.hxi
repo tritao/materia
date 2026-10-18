@@ -26,6 +26,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	const NKSIM_FIDELITY_IDEAL = 2;
 	const NKSIM_FIDELITY_KINEMATIC = 3;
 	const NKSIM_FIDELITY_PHYSICAL = 1;
+	/**
+	 * Simplified diagnostic backend, not an engineering fidelity guarantee.
+	 */
+	const NKSIM_FIDELITY_TEST = 4;
 	const NKSIM_FRICTION_CONE_DEFAULT = 0;
 	const NKSIM_FRICTION_CONE_ELLIPTIC = 2;
 	const NKSIM_FRICTION_CONE_PYRAMIDAL = 1;
@@ -77,6 +81,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	const NKSIM_LAYER_CONTACTS = 2;
 	const NKSIM_LAYER_DRIVE_EFFECTS = 4;
 	const NKSIM_LAYER_DYNAMICS = 1;
+	/**
+	 * Simplified dynamics, projected joints and collision proxies for tests.
+	 */
+	const NKSIM_LAYER_TEST_DYNAMICS = 8;
 	const NKSIM_MAX_COMPLIANCE_COORDINATES = 8;
 	const NKSIM_MAX_COMPLIANCE_SPRINGS = 8;
 	const NKSIM_MOTION_DYNAMIC = 2;

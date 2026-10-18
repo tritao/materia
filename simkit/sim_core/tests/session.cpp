@@ -21,12 +21,13 @@ struct Space {
     nksim_world world = 0;
     nksim_session session = 0;
 
-    explicit Space(double timestep = 0.01) {
+    explicit Space(double timestep = 0.01, std::uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc desc{};
         desc.struct_size = sizeof(desc);
         desc.scene = scene;
         desc.fixed_timestep = timestep;
+        desc.fidelity = fidelity;
         desc.physics_substeps = 1;
         desc.gravity[2] = -9.81;
         assert(nksim_world_create(&desc, &world) == NKSIM_OK);
@@ -825,13 +826,13 @@ int main() {
         nksim_world_destroy(world);
         nkscene_scene_destroy(scene);
     }
-    {
-        Space space;
+    for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_TEST}) {
+        Space space(0.01, fidelity);
         nksim_session_status status{};
         status.struct_size = sizeof(status);
         assert(nksim_session_get_status(space.session, &status) == NKSIM_OK);
-        assert(status.fidelity == NKSIM_FIDELITY_BACKEND_DEFAULT);
-        assert(status.model_layers == 0);
+        assert(status.fidelity == NKSIM_FIDELITY_TEST);
+        assert(status.model_layers == NKSIM_LAYER_TEST_DYNAMICS);
         nksim_world_desc desc{};
         desc.struct_size = sizeof(desc);
         desc.scene = space.scene;

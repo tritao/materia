@@ -196,9 +196,14 @@ class RobotWorldTests {
 
   static function testSimulationFidelity():Void {
     var space = robotkit.runtime.SimulationSpace.create(robotkit.runtime.SimulationSpace.DETERMINISTIC, 0.01);
-    check(space.session.fidelity == null && space.session.modelLayers == null,
-      "legacy test backend must not be labelled Kinematic or Physical");
+    check(space.session.fidelity == nativekit.sim.SimulationFidelity.Test && space.session.modelLayers.testDynamics,
+      "deterministic backend declares diagnostic Test fidelity");
     space.dispose();
+    var explicit = robotkit.runtime.SimulationSpace.create(robotkit.runtime.SimulationSpace.DETERMINISTIC,
+      0.01, 1, {fidelity: nativekit.sim.SimulationFidelity.Test});
+    check(explicit.session.fidelity == nativekit.sim.SimulationFidelity.Test,
+      "explicit Test selection agrees with deterministic backend default");
+    explicit.dispose();
     for (level in [nativekit.sim.SimulationFidelity.Physical, nativekit.sim.SimulationFidelity.Ideal,
         nativekit.sim.SimulationFidelity.Kinematic]) {
       throws(function() {

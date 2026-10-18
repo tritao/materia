@@ -21,7 +21,7 @@ class SimulationFidelityRuntime {
             first.dispose();
             world.dispose();
         }
-        for (level in [SimulationFidelity.Ideal, SimulationFidelity.Kinematic]) {
+        for (level in [SimulationFidelity.Ideal, SimulationFidelity.Kinematic, SimulationFidelity.Test]) {
             var rejected = false;
             try {
                 var unsupported = MujocoSimWorld.create(scene, {fidelity: level});
@@ -35,7 +35,7 @@ class SimulationFidelityRuntime {
 
     static function physical(session:SimSession):Bool {
         var layers = session.modelLayers;
-        return session.fidelity == SimulationFidelity.Physical && layers != null &&
-            layers.dynamics && layers.contacts && layers.driveEffects;
+        return session.fidelity == SimulationFidelity.Physical &&
+            layers.dynamics && layers.contacts && layers.driveEffects && !layers.testDynamics;
     }
 }

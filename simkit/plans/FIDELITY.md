@@ -1,10 +1,11 @@
 # Simulation fidelity levels
 
-Every simulation in Materia currently runs at full physical fidelity: step-level motor counters,
-motor holds, compliant couplings, MuJoCo contacts and pneumatic substeps. That is right when a
-check depends on it (seam tracking, force search, brake holding, frame stretch) and wasted when it
-does not (deposition geometry of a long print, reach and collision sweeps, scrubbing a preview).
-This plan adds explicit fidelity levels over one execution plan.
+Simulation currently advances the runtime/device pipeline even for checks that
+only need geometry. MuJoCo models dynamics, contacts, compliant couplings and
+authored drive laws; the deterministic backend supplies simplified test dynamics.
+Physical execution matters for seam tracking, force search, brake holding and
+frame stretch. Long deposition checks, reach sweeps and preview scrubbing can
+use other explicit contracts. This plan adds fidelity levels over one execution plan.
 
 Packages involved: `simkit` (backends and model layers), `robotkit` (runtime/device simulation),
 `app` (players, project-source cases, editor), `machinekit` (example acceptance).
@@ -16,6 +17,13 @@ Packages involved: `simkit` (backends and model layers), `robotkit` (runtime/dev
 | Kinematic | The plan's timed joint states replayed exactly; no forces, steps or contacts | Toolpath and deposition geometry, reach and collision sweeps, long prints, plan timing |
 | Ideal | Rigid bodies, ideal drives and transmissions, contacts | Grasp and handoff, pneumatics, contact-dependent cycle time |
 | Physical | Ideal plus compliance, motor holds, step rounding, encoder placement, sag | Tracking accuracy, force search, holding and brakes, printer frame stretch, shaping residuals |
+
+`Test` is a separate diagnostic category for the deterministic test backend:
+simplified dynamics, exact target/projection laws and collision proxies. Runtime,
+device and orchestration tests still need it, but it cannot satisfy any of the
+three engineering levels above. Every session reports a concrete level; backend
+default selection is a construction request, not a nullable result. Level enum
+numbers are not an accuracy ordering.
 
 ## Rules
 

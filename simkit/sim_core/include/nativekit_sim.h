@@ -119,20 +119,24 @@ enum {
 };
 
 /** Simulation semantics, independent of the numerical backend. Zero retains the
- * backend's legacy profile; it is not a fourth fidelity level. Unsupported
+ * backend's declared default level; zero is never a resolved session level. Unsupported
  * explicit levels fail construction rather than falling back to another level. */
 enum {
     NKSIM_FIDELITY_BACKEND_DEFAULT = 0,
     NKSIM_FIDELITY_PHYSICAL = 1,
     NKSIM_FIDELITY_IDEAL = 2,
-    NKSIM_FIDELITY_KINEMATIC = 3
+    NKSIM_FIDELITY_KINEMATIC = 3,
+    /** Simplified diagnostic backend, not an engineering fidelity guarantee. */
+    NKSIM_FIDELITY_TEST = 4
 };
 
 /** Whole model layers. Selected once at construction, never per participant. */
 enum {
     NKSIM_LAYER_DYNAMICS = 1,
     NKSIM_LAYER_CONTACTS = 2,
-    NKSIM_LAYER_DRIVE_EFFECTS = 4
+    NKSIM_LAYER_DRIVE_EFFECTS = 4,
+    /** Simplified dynamics, projected joints and collision proxies for tests. */
+    NKSIM_LAYER_TEST_DYNAMICS = 8
 };
 
 typedef struct nksim_world_desc {

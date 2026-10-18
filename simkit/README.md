@@ -24,7 +24,7 @@ The sibling checkout locations can be overridden with
 `SCENEKIT_DIR`, `NATIVEKIT_DIR`, and `HAXEON_DIR`.
 
 The [fidelity plan](plans/FIDELITY.md) defines Kinematic, Ideal and Physical
-simulation. Its [SF0 survey and baseline](plans/FIDELITY_SURVEY.md) records the
+simulation, plus a diagnostic Test category. Its [SF0 survey and baseline](plans/FIDELITY_SURVEY.md) records the
 current effect boundaries, check dependencies and performance measurements.
 
 The [SF1 construction contract](sim_core/README.md#fidelity-and-model-layers-sf1)
