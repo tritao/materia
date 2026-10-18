@@ -43,3 +43,6 @@ an engineering minimum. See [Ideal and declared checks](plans/FIDELITY_CHECKS.md
 
 [Cross-level reference geometry](plans/FIDELITY_CONSISTENCY.md) checks independently
 derived physical and numerical deviations at shared clocks.
+
+[Editor fidelity](plans/FIDELITY_EDITOR.md) separates geometry scrubbing from
+Physical Play and displays each presentation's actual level.

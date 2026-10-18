@@ -162,18 +162,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		var start = configured.initialPositions;
 		// Every plan is checked against the drives: the plan's joints are all of the machine's, the axes' and the extruder's motors are loaded.
 		binding.compiler.planCheck = new PlanCheck(machineModel, [for (joint in machineModel.joints) joint.id], checkOptions);
-		var controller = configured.gcodeController();
-		// A program runs from wherever the machine is, so each pass compiles it from there.
+		var definitionMotion = new PrintMotionDefinition(job, configured);
 		compileFrom = position -> {
-			var compiled = CncCompiler.compileDetailed(job.source, controller, position, machine.travel);
-			var errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) diagnostic.toString()];
-			if (errors.length > 0) throw 'The print program: ${errors.join("; ")}';
-			var lowered = ToolpathMotion.lower(compiled.program, machine);
-			if (lowered.program == null)
-				throw 'The print program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
-			program = lowered.program;
-			sourceMap = lowered.sourceMap;
-			return compiled.program;
+			var compiled = definitionMotion.compile(position);
+			program = compiled.program; sourceMap = compiled.sourceMap;
+			return compiled.toolpath;
 		};
 		solver = binding.solver;
 		var joints = machineModel.joints.length;

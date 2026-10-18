@@ -80,7 +80,7 @@ class InspectorPanel {
     inspector.labelWidth = viewportWidth < 760.0 ? 56.0 :
       viewportWidth < 1180.0 ? 76.0 : 108.0;
     var ownership=session.scriptOwnership;
-    inspector.enabled = ownership==null&&!simulation.isActive() &&
+    inspector.enabled = ownership==null&&!simulation.isActive() && app.kinematicPreview==null &&
       (perspectiveViewport == null || !perspectiveViewport.dragging());
     var rows:Array<KeyedView> = [new KeyedView("heading",sectionHeading(selected.label))];
     if (simulation.isActive()) rows.push(new KeyedView("simulation-hint",

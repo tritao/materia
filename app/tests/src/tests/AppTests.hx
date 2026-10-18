@@ -25,6 +25,7 @@ class AppTests {
     if (SceneEditingTests.main() != 0) return 1;
     if (app.KinematicReplayGeometryTests.main() != 0) return 1;
     app.IdealContactAcceptanceTests.run();
+    FidelityPreviewTests.run();
     if (StockSimulationTests.main() != 0) return 1;
     if (RuntimeGeometryTests.main() != 0) return 1;
     if (CosmeticThreadTests.main() != 0) return 1;

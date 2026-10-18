@@ -254,12 +254,13 @@ class AssemblyRobot {
     }
   }
 
-  public static function add(candidate:Simulation, scene:EditorScene, session:ProjectDocumentSession,
-      assembly:AssemblyDefinition, supportsClosures:Bool, revision:Int, robotIndex:Int,
-      ?channels:Array<ProcessChannelDeclaration>, virtualWelder:Bool = false, ?control:SceneArtifactCellController,
-      ?restContactGroup:haxe.Int64, virtualNutrunner:Bool = false):AssemblyRobot {
+  /** Canonical data conversion shared by physical execution and geometry preview. */
+  public static function modelData(scene:EditorScene,session:ProjectDocumentSession,
+      assembly:AssemblyDefinition,?control:SceneArtifactCellController):{
+    converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+    warnings:Array<String>,unowned:Map<String,Bool>,sceneParts:Map<String,SceneObjectData>,ownedJoints:Null<Array<String>>
+  } {
     var warnings:Array<String> = [];
-    var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
@@ -304,6 +305,19 @@ class AssemblyRobot {
       session.projectAssemblyState, [for (id in free.keys()) id], id -> masses.get(id),
       control == null ? session.mobileBase : null,
       ownedJoints, control == null || ownedJoints == null ? null : control.sensors);
+    return {converted:converted,warnings:warnings,unowned:unowned,sceneParts:sceneParts,ownedJoints:ownedJoints};
+  }
+
+  public static function add(candidate:Simulation, scene:EditorScene, session:ProjectDocumentSession,
+      assembly:AssemblyDefinition, supportsClosures:Bool, revision:Int, robotIndex:Int,
+      ?channels:Array<ProcessChannelDeclaration>, virtualWelder:Bool = false, ?control:SceneArtifactCellController,
+      ?restContactGroup:haxe.Int64, virtualNutrunner:Bool = false):AssemblyRobot {
+    var data=modelData(scene,session,assembly,control);
+    var converted=data.converted,warnings=data.warnings,unowned=data.unowned;
+    var sceneParts=data.sceneParts,ownedJoints=data.ownedJoints;
+    var physical=session.projectPhysical;
+    if (physical==null) throw "Assembly physical properties are unavailable";
+    var parts:Array<AssemblyPart> = [];
     // Link collision geometry is installed with generated-part hulls in the
     // collision phase; the runtime's generic 10 cm robot box is not a part shape.
     converted.model.collisionApproximation = CollisionApproximation.None;

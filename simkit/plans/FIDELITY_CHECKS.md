@@ -56,5 +56,5 @@ missing evidence, Model/Physical mismatches, diagnostic non-promotion, exception
 restoration, and actual-level result labels. Physical native suites and the Haxe
 binding smoke remain regression gates. Existing mixed programs are not converted
 to Ideal solely because their names mention grasp/contact: force and settling
-assertions require splitting first. [Cross-level reference checks](FIDELITY_CONSISTENCY.md) cover SF4; editor
-selection and full-part performance acceptance remain SF5–SF6.
+assertions require splitting first. [Cross-level reference checks](FIDELITY_CONSISTENCY.md) cover SF4; [editor selection and scrubbing](FIDELITY_EDITOR.md) cover SF5's
+initial print-job adapter. Full-part performance acceptance remains SF6.

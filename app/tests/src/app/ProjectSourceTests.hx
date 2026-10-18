@@ -7413,6 +7413,7 @@ class ProjectSourceTests {
     return [
       suite("ideal-contact", ideal, _ -> IdealContactAcceptanceTests.run()),
       suite("cross-level-geometry", kinematic, _ -> CrossLevelGeometryTests.run()),
+      suite("printer-preview", kinematic, root -> PrinterPreviewAcceptanceTests.run(root)),
       suite("kinematic-stock", kinematic, _ -> KinematicReplayGeometryTests.run()),
       suite("core", mixed, checkCore),
       suite("press-brake", physical, checkPressBrake),

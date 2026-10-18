@@ -140,6 +140,8 @@ class SensorPanel {
       new KeyedView("devices-heading",spacedHeading("DEVICES")),
       new KeyedView("actions",actions),
       new KeyedView("list",new Column("sensor-list",rows,listStyle())),
+      new KeyedView("fidelity-heading",spacedHeading("PREVIEW FIDELITY")),
+      new KeyedView("fidelity",FidelityPanel.build(app)),
       new KeyedView("runtime-heading",spacedHeading("SIMULATION")),
       new KeyedView("runtime-actions",runtimeActions)];
     if (simulation.collisionWarnings.length > 0)

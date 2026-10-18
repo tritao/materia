@@ -78,6 +78,9 @@ stiffness/timestep variants; real-machine bounds remain model-specific.
 
 **SF5. Editor.** Level shown and selectable in the editor; scrubbing and long-job preview use
 Kinematic, clearly labelled; Play keeps the real-time physical contract of REALTIME_PREVIEW.
+The [editor contract](FIDELITY_EDITOR.md) defines separate Preview/Play actions,
+actual-level labels, bounded print-job replay, backward recompile and explicit
+input assumptions. Process kinds without a geometry adapter are rejected.
 
 **SF6. Acceptance.** Suite wall time and peak memory against the SF0 baseline; full printer cube and
 the pellet printer's large parts checked at Kinematic for geometry and at Physical on short

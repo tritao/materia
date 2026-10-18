@@ -68,6 +68,18 @@ class ApplicationSimulation {
   public var appliedEnvironmentRevision(default, null):Int = -1;
   public var backend(default,null):Int;
   public var appliedBackend(default,null):Int=-1;
+  public var fidelity(default,null):nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
+  public var appliedFidelity(default,null):nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
+  public function setFidelity(value:nativekit.sim.SimulationFidelity):Bool {
+    if (value!=nativekit.sim.SimulationFidelity.Physical && value!=nativekit.sim.SimulationFidelity.Ideal)
+      throw "Dynamics preview requires Physical or Ideal";
+    if (fidelity==value) return false; fidelity=value; return true;
+  }
+  public function fidelityLabel():String {
+    var active=activeSession();
+    return active!=null ? nativekit.sim.SimulationCheck.label(active.fidelity)
+      : backend==DETERMINISTIC ? "Test" : nativekit.sim.SimulationCheck.label(fidelity);
+  }
   public var timestep(default,null):Float=0.01;
   public var appliedTimestep(default,null):Float=-1.0;
   public var error(default, null):Null<String> = null;
@@ -148,7 +160,7 @@ class ApplicationSimulation {
   public function pending(configuration:SensorConfiguration, scene:EditorScene):Bool
     return appliedDocumentRevision != configuration.revision() ||
       appliedEnvironmentRevision != scene.environmentRevision||appliedBackend!=backend||appliedTimestep!=timestep||
-      appliedParticipantRevision != participantRevision;
+      appliedParticipantRevision != participantRevision || appliedFidelity != fidelity;
 
   /** Adds a participant to every session built from the next rebuild on. */
   public function addParticipant(participant:SessionParticipant):Void {
@@ -242,7 +254,7 @@ class ApplicationSimulation {
       }
       var hobbingConfig=session==null||session.machineMotion==null?null:session.machineMotion.hobbing;
       if(hobbingConfig!=null)timestep=1/hobbingConfig.controllerHz;
-      var createdSpace = SimulationSpace.create(backend, timestep);
+      var createdSpace = SimulationSpace.create(backend, timestep, 1, backend==MUJOCO ? {fidelity:fidelity} : null);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
@@ -681,7 +693,7 @@ class ApplicationSimulation {
       appliedRevision++;
       appliedDocumentRevision = configuration.revision();
       appliedEnvironmentRevision = scene.environmentRevision;
-      appliedBackend=backend;
+      appliedBackend=backend; appliedFidelity=fidelity;
       appliedTimestep=timestep;
       appliedParticipantRevision = participantRevision;
       error = null;
@@ -718,6 +730,7 @@ class ApplicationSimulation {
   public function preparationTarget():ApplicationSimulation {
     var target = new ApplicationSimulation(new RobotWorld(), backend);
     target.setTimestep(timestep);
+    target.setFidelity(fidelity);
     target.appliedRevision = appliedRevision;
     target.preparationOnly = true;
     target.virtualWelder = virtualWelder;
@@ -750,6 +763,7 @@ class ApplicationSimulation {
       throw "Prepared robots were not released by their builder";
     clear();
     for (robot in robots) world.attach(robot);
+    fidelity=prepared.fidelity; appliedFidelity=prepared.appliedFidelity;
     space = prepared.space;
     simulation = prepared.simulation;
     simulatedIds = prepared.simulatedIds;
@@ -1248,6 +1262,7 @@ class ApplicationSimulation {
       orderedEnvironment.push({id:part.id, position:pose.position, rotation:pose.rotation});
     }
     return new ApplicationPresentationSnapshot(physics, robots, orderedEnvironment,
+      active==null ? (backend==DETERMINISTIC ? nativekit.sim.SimulationFidelity.Test : fidelity) : active.session.fidelity,
       presentationEpoch);
   }
 

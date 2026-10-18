@@ -44,7 +44,9 @@ class TelemetryPanel {
     plotStyle.height = LayoutAxis.grow();
     var plot = new PlotView("frame-telemetry", model, plotStyle, "Frame telemetry");
     var physicsStatus = frame == null ? "Physics snapshot unavailable" :
-      "Physics step " + frame.revision + " · time " + Std.string(frame.simulationTime) + " s";
+      nativekit.sim.SimulationCheck.label(frame.fidelity)+
+      (frame.fidelity==nativekit.sim.SimulationFidelity.Kinematic ? " geometry sample " : " step ")+
+      frame.revision + " · time " + Std.string(frame.simulationTime) + " s";
     var rows:Array<KeyedView> = [
       new KeyedView("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8))),
       new KeyedView("plot", plot),

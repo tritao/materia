@@ -600,6 +600,22 @@ class ReferenceEditorApp implements DesktopUiApplication {
 
   final storage:FileDockWorkspacePersistence;
   final workspaceSaves:WorkspaceSaveWorker;
+  public var previewFidelity:nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Kinematic;
+  public var kinematicPreview(default,null):Null<ProjectKinematicPreview>;
+  function geometryPlaying():Bool { var preview=kinematicPreview; return preview!=null && preview.cursor.playing; }
+  function geometryPreviewKey():String {
+    var preview=kinematicPreview;
+    return preview==null ? "none" : preview.cursor.revision+":"+preview.cursor.playing;
+  }
+  public function closeGeometryPreview():Void {
+    var old=kinematicPreview; kinematicPreview=null;
+    if (old!=null) { old.dispose(); if (sceneCollision!=null) { sceneCollision.dispose(); sceneCollision=null; } }
+  }
+  public function openGeometryPreview():Void {
+    if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
+    var candidate=new ProjectKinematicPreview(session,scene,simulation.timestep);
+    closeGeometryPreview(); kinematicPreview=candidate; enterSimulationMode();
+  }
   public final session:ProjectDocumentSession;
   /** The link to a real printer, and whether the project's printer model follows it. */
   public final printerLink:PrinterLink;
@@ -862,7 +878,10 @@ class ReferenceEditorApp implements DesktopUiApplication {
     if (!workspace.isOpen("machine-control")) machineControlPanel.cancelGesture();
     framePresentation = null;
     if (componentLab != null) return componentLab.view(ui);
-    framePresentation = simulation.capturePresentationSnapshot();
+    var preview=kinematicPreview;
+    framePresentation = preview==null ? simulation.capturePresentationSnapshot()
+      : new ApplicationPresentationSnapshot(null,[],preview.poses(),nativekit.sim.SimulationFidelity.Kinematic,0,
+          preview.cursor.time,preview.cursor.revision);
     var workspaceView = new DockWorkspace("reference-workspace", workspace,
       workspacePanelContents);
     workspaceView.availableHeight = Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT);
@@ -1103,6 +1122,11 @@ class ReferenceEditorApp implements DesktopUiApplication {
     }
     var feedback=projectLoadingRevisionKey();
     if(feedback!=projectFeedbackKey){projectFeedbackKey=feedback;invalidateView();}
+    var preview=kinematicPreview;
+    if (preview!=null && preview.cursor.playing) {
+      preview.cursor.pump(); invalidateView();
+      if (hostContext!=null) hostContext.requestFrame();
+    }
     if (simulationStop == null && simulation.isActive() && simulation.isRunning()) {
       simulation.pump();
       if (hostContext != null) hostContext.requestFrame();
@@ -1140,6 +1164,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public function prepareSimulation(?after:Void->Void):Void {
     machineControlPanel.commitGesture();
+    closeGeometryPreview();
     if (simulationBuild != null || simulationStop != null) return;
     #if !wasm
     if (simulation.supportsBackgroundBuild(scene)) {
@@ -1162,6 +1187,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
   }
 
   public function stopSimulation():Void {
+    if (kinematicPreview!=null) { closeGeometryPreview(); leaveSimulationMode(); commands.refresh(); invalidateView(); return; }
     if (simulationStop != null || simulationBuild != null || !simulation.isActive()) return;
     simulationStop = new SimulationStopJob(simulation);
     commands.refresh();
@@ -1355,6 +1381,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
   public function context():UiContext return ui;
 
   public function dispose():Void {
+    closeGeometryPreview();
     if (simulationStop != null) {
       try simulationStop.close() catch (error:Dynamic) log("Simulation stop failed while closing: " + Std.string(error));
       simulationStop = null;
@@ -1639,13 +1666,15 @@ class ReferenceEditorApp implements DesktopUiApplication {
         new KeyedView("cancel", cancel)
       ], style);
     }
-    var running = simulation.isRunning();
+    var running = simulation.isRunning() || geometryPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     var items:Array<KeyedView> = [new KeyedView("play-pause", running
       ? transportButton("toolbar-sim-pause", "sim.pause", "Pause", IconName.Pause,
         "Pause (F5): freeze time, keeping the simulation", false, compact)
       : transportButton("toolbar-sim-play", "sim.play", "Play", IconName.Play,
         "Play (F5): run the simulation", true, compact))];
+    items.push(new KeyedView("preview", transportButton("toolbar-sim-preview", "sim.preview", "Preview", IconName.Play,
+      "Preview at the fidelity selected in Sensors; Kinematic is geometry only", false, compact)));
     items.push(new KeyedView("step", transportButton("toolbar-sim-step", "sim.step", "Step",
       IconName.StepForward, "Step (F10): advance the simulation by one step", false, compact)));
     items.push(new KeyedView("reset", transportButton("toolbar-sim-reset", "sim.reset", "Reset",
@@ -1690,15 +1719,17 @@ class ReferenceEditorApp implements DesktopUiApplication {
   }
 
   function simulationStateLabel():String {
+    if (kinematicPreview!=null) return "Kinematic · geometry only";
     var mission = simulation.missionPlayer();
     var text = mission != null && (mission.failure != null || simulation.isRunning())
       ? mission.statusLabel() : simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
+    if (simulation.isActive()) text+=" · "+simulation.fidelityLabel();
     return simulation.isActive() && simulation.pending(sensors, scene) ? text + " · rebuild pending" : text;
   }
 
   static final topBarCommands:Array<String> = ["editor.new", "editor.open", "editor.save",
     "editor.undo", "editor.redo", "editor.mode.design", "editor.mode.simulate",
-    "sim.play", "sim.pause", "sim.step", "sim.reset", "sim.stop", "scene.frame-selected"];
+    "sim.play", "sim.preview", "sim.pause", "sim.step", "sim.reset", "sim.stop", "scene.frame-selected"];
 
   /** Command predicates can change without a registry refresh (for example after selection). */
   function topBarCommandState():Int {
@@ -1788,6 +1819,8 @@ class ReferenceEditorApp implements DesktopUiApplication {
   }
 
   function statusRuntimeLabel():String {
+    var preview=kinematicPreview;
+    if (preview!=null) return "Kinematic · "+preview.cursor.status();
     var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
     var worldLabel = switch (world.status()) {
@@ -1796,7 +1829,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
       case RobotStatus.Ready: "World Ready";
       case RobotStatus.Fault: "World Fault";
     };
-    return mode + (viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") +
+    return mode + " · "+simulation.fidelityLabel()+(viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") +
       " · " + worldLabel;
   }
 
@@ -1855,7 +1888,9 @@ class ReferenceEditorApp implements DesktopUiApplication {
         function() return "generation=" + session.generation + ":document=" + session.document.revision +
           ":sensors=" + sensors.revision() + ":robot=" + sensors.robotId +
           ":selected=" + sensors.selectedIndex + ":simulation=" + simulation.appliedRevision +
-          ":active=" + simulation.isActive() + ":running=" + simulation.isRunning()),
+          ":active=" + simulation.isActive() + ":running=" + simulation.isRunning()+
+          ":fidelity="+Std.string(previewFidelity)+":"+simulation.fidelityLabel()+
+          ":geometry="+geometryPreviewKey()),
       new DockPanelContent("console", function(_) return consolePanel(), null,
         function() return "log=" + consoleDocument.revision + ":stale=" + session.staleEdits().join("\n") +
           ":dark=" + appearance.dark),
@@ -2190,7 +2225,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
     var collision = sceneCollision;
     if (collision == null) sceneCollision = collision = new SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
     var pairs:Array<SceneCollision.SceneCollisionPair>;
-    var frame = simulation.isActive() ? framePresentation : null;
+    var frame = simulation.isActive() || kinematicPreview!=null ? framePresentation : null;
     try pairs = frame == null ? collision.query(scene, session, collisionNearMillimetres / 1000.0)
       : collision.query(scene, session, collisionNearMillimetres / 1000.0, SceneCollision.SIMULATION_CONTACT,
         frame.environment, frame.revision)
@@ -2284,7 +2319,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
       configurePresentationViewport();
       perspectiveViewport.setPlacementOptions(gridSnapEnabled, gridSpacing, gridVisible);
       var frame = framePresentation;
-      perspectiveViewport.setSimulationState(simulation.isActive(),frame == null ? [] : frame.environment,
+      perspectiveViewport.setSimulationState(simulation.isActive() || kinematicPreview!=null,frame == null ? [] : frame.environment,
         frame == null ? 0 : frame.revision,frame == null ? [] : frame.robots);
       var mission = simulation.missionPlayer();
       perspectiveViewport.setSimulationOverlays(simulationOverlaysVisible);
@@ -2400,6 +2435,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
 
   function documentChanged():Void {
     startFailure=null;
+    closeGeometryPreview();
     if (preferences != null && session.path != null && session.path != lastRecordedPath) {
       lastRecordedPath = session.path;
       preferences.addRecent(session.path);
@@ -2454,7 +2490,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
     commands.refresh();
   }
 
-  function canEditObjects():Bool return session.scriptOwnership==null && !documents.blocked() && !simulation.isActive() &&
+  function canEditObjects():Bool return session.scriptOwnership==null && !documents.blocked() && !simulation.isActive() && kinematicPreview==null &&
     (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   function commitActiveDrag():Void {
@@ -2613,6 +2649,7 @@ class ReferenceEditorApp implements DesktopUiApplication {
   public function switchMode(next:EditorMode):Void {
     if (next == mode) return;
     machineControlPanel.cancelGesture();
+    if (next!=EditorMode.Simulate) closeGeometryPreview();
     modeSnapshots.set(mode.id, layoutSnapshot());
     mode = next;
     // The mode's default layout backs "Reset workspace" while it is active.
