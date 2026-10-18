@@ -168,6 +168,10 @@ public:
     virtual nksim_result body_destroy(std::uint64_t body) = 0;
     virtual nksim_result body_set_state(std::uint64_t body,
                                         const BackendBodyState &state) = 0;
+    /** Reset a constrained body's joint coordinate rather than independently teleporting it. */
+    virtual nksim_result body_reset_state(std::uint64_t body, const BackendBodyState &state) {
+        return body_set_state(body, state);
+    }
     /** Changes the inertial mass of a free environment body, preserving its geometry and velocity. */
     virtual nksim_result body_set_mass(std::uint64_t, double) { return NKSIM_ERROR_UNSUPPORTED; }
     /** Excludes contacts between two bodies for this compiled world. */

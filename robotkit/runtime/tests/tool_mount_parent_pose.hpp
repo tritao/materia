@@ -58,4 +58,24 @@ void robot_mount_with_only_parent_displaced() {
         assert(nksim_session_step(fixture.session, tick * 1000000, nullptr) == NKSIM_OK);
     assert(rk_simulation_get_link_pose(fixture.simulation, 1, 0, &attached) == RK_OK);
     assert(std::abs(attached.position[0] - before.position[0]) < 1e-5);
+    assert(nksim_session_stop(fixture.session) == NKSIM_OK);
+    const auto reset_attached = nksim_session_reset(fixture.session);
+    std::printf("reset attached articulated tool: result=%d\n", reset_attached);
+    std::fflush(stdout);
+    assert(reset_attached == NKSIM_OK);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 1, 0, &attached) == RK_OK);
+    assert(std::abs(attached.position[0] - (0.5 - displacement)) < 1e-6);
+    assert(rk_simulation_reset_robot(fixture.simulation, 1) == RK_OK);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 1, 0, &attached) == RK_OK);
+    assert(std::abs(attached.position[0] - (0.5 - displacement)) < 1e-6);
+    assert(rk_simulation_destroy_robot_joint(fixture.simulation, mount) == RK_OK);
+    assert(nksim_session_reset(fixture.session) == NKSIM_OK);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 1, 0, &attached) == RK_OK);
+    assert(std::abs(attached.position[0] - before.position[0]) < 1e-6);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 1, 1, &attached) == RK_OK);
+    assert(std::abs(attached.position[0] - before.position[0]) < 1e-6);
+    rk_simulation_robot_mount_observation reset_state{};
+    reset_state.struct_size = sizeof(reset_state);
+    assert(rk_simulation_observe_robot_mount(fixture.simulation, 1, &reset_state) == RK_OK);
+    assert(!reset_state.mounted && reset_state.step_index == 0 && reset_state.simulation_time == 0.0);
 }

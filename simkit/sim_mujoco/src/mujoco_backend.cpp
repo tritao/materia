@@ -509,6 +509,16 @@ public:
 
     nksim_result body_set_state(std::uint64_t id,
                                 const nksim::BackendBodyState &state) override {
+        return set_body_state_impl(id, state, false);
+    }
+
+    nksim_result body_reset_state(std::uint64_t id,
+                                  const nksim::BackendBodyState &state) override {
+        return set_body_state_impl(id, state, true);
+    }
+
+    nksim_result set_body_state_impl(std::uint64_t id,
+                                    const nksim::BackendBodyState &state, bool resetting) {
         const auto found = bodies.find(id);
         if (found == bodies.end())
             return NKSIM_ERROR_INVALID_HANDLE;
@@ -526,13 +536,14 @@ public:
             // every substep this tick, not only right now.
             set_free_body_state(body_id, state);
         } else if (const auto incoming = parent_joint_id(id); incoming != 0) {
-            // A constrained link can be reset to its declared rest pose, but
-            // cannot be independently teleported away from its articulation.
+            // Reset owns the joint coordinate. A mount may have rebased this
+            // compiled rest frame since the original body pose was recorded.
+            // Ordinary pose writes still cannot teleport a constrained link.
             const auto &desc = found->second.desc;
-            for (int i = 0; i < 3; ++i)
+            if (!resetting) for (int i = 0; i < 3; ++i)
                 if (std::abs(state.position[i] - desc.position[i]) > 1e-9)
                     return NKSIM_ERROR_UNSUPPORTED;
-            for (int i = 0; i < 4; ++i)
+            if (!resetting) for (int i = 0; i < 4; ++i)
                 if (std::abs(state.rotation[i] - desc.rotation[i]) > 1e-9)
                     return NKSIM_ERROR_UNSUPPORTED;
             auto &joint = joints.at(incoming);

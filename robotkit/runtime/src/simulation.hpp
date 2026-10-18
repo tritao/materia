@@ -153,6 +153,7 @@ private:
      * the next tick, and re-seeds any drive plant from it.
      */
     rk_result set_robot_base_node_pose(uint32_t robot_index, const rk_simulation_pose &pose);
+    rk_result reset_robot_base_pose(uint32_t robot_index, nksim_world world);
     rk_result write_robot_base_node(uint32_t robot_index, const rk_simulation_pose &pose);
     /** Re-seeds a robot's drive plant (pose, heading, tilt). */
     void seed_drive(uint32_t robot_index, const rk_simulation_pose &pose);

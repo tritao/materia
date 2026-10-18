@@ -1092,19 +1092,29 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
 
 namespace { rk_result set_body_pose(nksim_world,nksim_body,const double[3],const double[4]); }
 
+rk_result Simulation::reset_robot_base_pose(uint32_t robot_index, nksim_world world) {
+    auto pose = robot_initial_poses_[robot_index];
+    const bool mounted = std::any_of(robot_joints_.begin(), robot_joints_.end(),
+        [robot_index](const RobotJointOwner &owner) { return owner.child_robot_index == robot_index; });
+    if (mounted) {
+        // Its physical joint owns the root pose, including when only this tool resets.
+        const auto observed = read_body_pose(robot_base_bodies_[robot_index], pose);
+        if (observed != RK_OK) return observed;
+    } else if (set_body_pose(world, robot_base_bodies_[robot_index], pose.position, pose.rotation) != RK_OK)
+        return RK_ERROR_BACKEND;
+    return set_robot_base_node_pose(robot_index, pose);
+}
+
 rk_result Simulation::reset_robots() {
     const auto world = stopped_world();
     if (world == 0) return RK_ERROR_INVALID_STATE;
     for (std::size_t index = 0; index < runtimes_.size(); ++index) {
-        if(set_body_pose(world,robot_base_bodies_[index],robot_initial_poses_[index].position,
-            robot_initial_poses_[index].rotation)!=RK_OK)return RK_ERROR_BACKEND;
+        const auto restored = reset_robot_base_pose(static_cast<uint32_t>(index), world);
+        if (restored != RK_OK) return restored;
         // Kinematic bases follow their scene node on every tick, so a pose
         // driven by drive_robot_base() or a drive plant is restored there too.
         drives_[index].yaw = 0.0;
         std::fill(std::begin(drives_[index].rates), std::end(drives_[index].rates), 0.0);
-        if (set_robot_base_node_pose(static_cast<uint32_t>(index),
-                                     robot_initial_poses_[index]) != RK_OK)
-            return RK_ERROR_BACKEND;
         if (virtual_devices_[index] && !virtual_devices_[index]->reset()) return RK_ERROR_BACKEND;
         if (auto binding = bindings_[index].lock()) binding->reset();
         runtimes_[index]->reset_state();
@@ -1262,13 +1272,11 @@ rk_result Simulation::reset_robot(uint32_t robot_index) {
     for (auto body : binding->bodies_)
         if (nksim_body_reset(world, body) != NKSIM_OK)
             return RK_ERROR_BACKEND;
-    if(set_body_pose(world,robot_base_bodies_[robot_index],robot_initial_poses_[robot_index].position,
-        robot_initial_poses_[robot_index].rotation)!=RK_OK)return RK_ERROR_BACKEND;
+    const auto restored = reset_robot_base_pose(robot_index, world);
+    if (restored != RK_OK) return restored;
     auto &drive = drives_[robot_index];
     drive.yaw = 0.0;
     std::fill(std::begin(drive.rates), std::end(drive.rates), 0.0);
-    if (set_robot_base_node_pose(robot_index, robot_initial_poses_[robot_index]) != RK_OK)
-        return RK_ERROR_BACKEND;
     if (virtual_devices_[robot_index] && !virtual_devices_[robot_index]->reset()) return RK_ERROR_BACKEND;
     binding->reset();
     runtimes_[robot_index]->reset_state();
