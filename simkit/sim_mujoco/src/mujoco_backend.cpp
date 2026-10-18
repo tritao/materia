@@ -716,11 +716,10 @@ public:
         if (would_create_cycle(desc.body_a, desc.body_b))
             return NKSIM_ERROR_INVALID_STATE;
 
-        // A joint added between ticks may attach a moved free body to a live
-        // robot link. Rebase only that body's compiled rest transform from the
-        // parent rest frame and the two explicit joint frames. The separately
-        // retained initial body state still owns reset, and the live state is
-        // restored after recompilation.
+        // A fixed mount defines its complete relative frame. Derive its child's
+        // rest transform from that frame even when only the parent moved.
+        // The separately retained initial body state still owns reset, and
+        // the measured live state is restored after recompilation.
         auto &child = bodies.at(desc.body_b);
         const auto &parent = bodies.at(desc.body_a);
         const auto moved = [&] {
@@ -734,7 +733,8 @@ public:
             for (int axis = 0; axis < 4; ++axis) alignment += state_rotation[axis] * rest_rotation[axis];
             return std::abs(alignment) < 1.0 - 1e-10;
         }();
-        if (topology_update && parent_joint_id(desc.body_b) == 0 && moved) {
+        if (topology_update && parent_joint_id(desc.body_b) == 0 &&
+            (desc.type == NKSIM_JOINT_FIXED || moved)) {
             const auto parent_position = Vec3{parent.desc.position[0], parent.desc.position[1], parent.desc.position[2]};
             const auto parent_rotation = normalize(Quat{parent.desc.rotation[0], parent.desc.rotation[1],
                 parent.desc.rotation[2], parent.desc.rotation[3]});

@@ -179,6 +179,37 @@ the combined arm/tool mass. Fixed assembly conversion keeps its existing anchor.
 Application-side fragment startup now compiles each floating tool with only its
 physical joints, sensors and work outputs. Its ownership, internal joint motion
 and parked-tool regression passes on both backends, as does the complete app
-test suite using current main's pinned SDK (9e37bf4ac / NativeKit 6168df3b8). Normal application startup is not yet wired
-to split changer tools automatically; gripper/screwdriver acceptance and the
-remaining TC1 integration must pass before this step can be marked done.
+test suite using current main's pinned SDK (9e37bf4ac / NativeKit 6168df3b8).
+
+Normal application startup now splits changer tools automatically, attaches the
+selected tool at the live flange and holds the others at their CAD docks. The
+focused process regression has passed pneumatic gripper actuation and a complete
+screwdriver tightening cycle on both backends (`tc1-process-runtime5`). The
+powered-up arm startup and homing check passes too. The lower-level manual
+fixture exposed a parent-only attachment defect in MuJoCo, now fixed and covered
+by both native suites. Reset lifecycle coverage and the final full app regression
+must pass before TC1 can be marked done.
+
+TC2 groundwork is in progress: a native snapshot query returns the physical
+follower joint, parent identity, both body poses and the original physics clock.
+Its generated FFI audit passes on all four targets. A shared clocked digital
+input adapter rejects missing, stale, unknown, contradictory and backward
+lock/identity feedback. The first input/transaction acceptance passes 109 checks;
+additional controller-clock and local-discrete-input cases are under validation.
+Simulation input publication and mission consumption are not yet integrated.
+
+## Native mount state and parent-only displacement (2026-10-18)
+
+The mount query returns a follower only when its joint is present in the sampled
+physics state. Parent and tool-root poses and the original physics clock come
+from that same snapshot. A dock may share a carrier body with another interface;
+the query retains both poses rather than inferring the interface from a body ID.
+Detachment clears the mount without manufacturing a newer acquisition time.
+
+A second native regression reproduced the application's direct-attachment
+failure: an arm displaced 0.125 m, with its floating articulated tool still at its
+original 0.5 m position, attached successfully on SimKit but failed on MuJoCo.
+MuJoCo had only rebased a mount's rest frame when the child moved. Fixed mounts
+now always derive that rest frame from their explicit joint frames, retaining
+the live pose and the whole tool's internal rest relationships. Both RobotKit
+native suites and the MuJoCo SDK core/session suites pass. No tolerance changed.

@@ -105,6 +105,8 @@ public:
     rk_result create_robot_body_fixed_follower(nksim_body parent_body,
         uint32_t child_robot_index, uint32_t child_root_link_index, nksim_joint &out_joint);
     rk_result destroy_robot_joint(nksim_joint joint);
+    rk_result observe_robot_mount(uint32_t child_robot_index,
+        rk_simulation_robot_mount_observation &observation) const;
     rk_result get_robot_contacts(rk_robot_runtime runtime,
                                  std::vector<rk_robot_contact> &out,
                                  uint64_t *step_index = nullptr) const;
