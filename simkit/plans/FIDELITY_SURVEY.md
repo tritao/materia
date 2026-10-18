@@ -101,6 +101,13 @@ intervals, while omitted layers must not impose their integration cost.
   subprocesses this is the process-tree high-water statistic reported by time,
   not summed simultaneous cgroup memory. Keep the same runner and definition in
   comparisons; do not mix it with an aggregate memory budget.
+- New Linux measurements also record `enclosingCgroupMemory`: the v2 scope's
+  peak bytes, limit and OOM kills. This includes detached compiler servers and
+  simultaneous descendants omitted by GNU time's RSS statistic. Use it to size
+  heavy-run guards, not as a replacement for the frozen RSS column. A scope
+  containing multiple commands has a cumulative peak; its scope name identifies
+  that context. Missing cgroup data is `null`. A killed measurement with no result
+  JSON is incomplete, never a passing or comparable observation.
 - App measurements reuse the publication checkpoint on this exact production
   source, with its documented source-equivalent rebase and final docs-only changes.
   Rows retain their original source head and log digest. Queue times are discarded.

@@ -10,6 +10,28 @@ import subprocess
 import tempfile
 
 
+def enclosing_cgroup_memory():
+    """Describe the enclosing v2 scope, including detached compiler servers."""
+    try:
+        for line in pathlib.Path("/proc/self/cgroup").read_text().splitlines():
+            hierarchy, controllers, name = line.split(":", 2)
+            if hierarchy != "0" or controllers:
+                continue
+            directory = pathlib.Path("/sys/fs/cgroup") / name.lstrip("/")
+            peak = int((directory / "memory.peak").read_text())
+            limit = (directory / "memory.max").read_text().strip()
+            events = dict(line.split() for line in (directory / "memory.events").read_text().splitlines())
+            return {
+                "scope": directory.name,
+                "peakBytes": peak,
+                "limitBytes": None if limit == "max" else int(limit),
+                "oomKills": int(events.get("oom_kill", "0")),
+            }
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", required=True)
@@ -39,6 +61,7 @@ def main():
         "recordedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "command": command,
         "exitCode": result.returncode,
+        "enclosingCgroupMemory": enclosing_cgroup_memory(),
         **measurement,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
