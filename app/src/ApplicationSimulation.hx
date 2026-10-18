@@ -83,6 +83,7 @@ class ApplicationSimulation {
   var motions:Null<RobotMotionPlayer> = null;
   /** The simulated tools on the session's robots. */
   var tools:Null<SimulatedTools> = null;
+  var toolRuntimes:Null<AssemblyToolRuntimes> = null;
   /** The battery model of a CAD mobile power system, when present. */
   var power:Null<SimulatedMobilePower> = null;
   var cnc:Null<CncProgramPlayer> = null;
@@ -170,6 +171,7 @@ class ApplicationSimulation {
   /** Rebuilds the list every tick walks, so the tick itself allocates nothing. */
   function refreshMembers():Void {
     members = [];
+    if (toolRuntimes != null) members.push(toolRuntimes);
     if (cellSignals != null) members.push(cellSignals);
     if (motions != null) members.push(motions);
     if (tools != null) members.push(tools);
@@ -215,6 +217,8 @@ class ApplicationSimulation {
     var candidateSignals:Null<CellSignals> = null;
     var candidateBeads:Null<WeldBeads> = null;
     var candidateAssembly:Null<AssemblyRobot> = null;
+    var candidateAssemblyRobots:Array<AssemblyRobot> = [];
+    var candidateToolRuntimes:Null<AssemblyToolRuntimes> = null;
     var assemblyIndex = -1;
 		var candidateByController = new Map<String, AssemblyRobot>();
 		var indexByController = new Map<String, Int>();
@@ -225,6 +229,9 @@ class ApplicationSimulation {
       var hasWorkers = false;
       for (record in scene.records()) if (record.type == "human-worker") { hasWorkers = true; break; }
       var assembly = session == null ? null : session.projectAssemblyDefinition;
+      if (assembly != null && session != null && session.missions != null &&
+          [for (program in session.missions) if (program.toolChanger != null) program].length > 0)
+        candidateToolRuntimes = new AssemblyToolRuntimes(assembly, session.projectAssemblyState, session.missions);
       var restContactGroup = haxe.Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0 && assembly == null && participants.length == 0 &&
           !hasWorkers) throw "Nothing to simulate";
@@ -291,8 +298,11 @@ class ApplicationSimulation {
           if (ownsPress && ownsJob) throw "One controller cannot own both a press and a CNC job";
           var processChannels = ownsPress ? processkit.pressbrake.PressBrakeChannels.declarations()
             : ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
-          var built = AssemblyRobot.add(candidate, scene, session, assembly, backend == MUJOCO,
-            appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup, virtualNutrunner);
+          var built = AssemblyRobot.add(candidate, scene, session,
+            candidateToolRuntimes == null ? assembly : candidateToolRuntimes.partition.armDefinition, backend == MUJOCO,
+            appliedRevision + 1, robotIndex, processChannels, virtualWelder, control, restContactGroup, virtualNutrunner,
+            null, candidateToolRuntimes == null ? null : candidateToolRuntimes.partition.armState);
+          candidateAssemblyRobots.push(built);
           candidateRobots.push(built.robot);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);
@@ -350,6 +360,25 @@ class ApplicationSimulation {
           throw "Machine axis program has no controller owning its axes";
         if (session.machineMotion != null && session.machineMotion.pressBrake != null && candidatePress == null)
           throw "Press program has no controller owning its axes";
+        if (candidateToolRuntimes != null) for (entry in candidateToolRuntimes.tools) {
+          var owner = entry.program.controllerId == null ? null :
+            [for (controller in session.controllers) if (controller.id == entry.program.controllerId) controller][0];
+          var robotIndex = candidateRobots.length;
+          var built = AssemblyRobot.add(candidate, scene, session, entry.source.definition, backend == MUJOCO,
+            appliedRevision + 1, robotIndex, null, virtualWelder, owner, restContactGroup, virtualNutrunner, entry.source);
+          if (world.robot(built.robot.id()) != null && simulatedIds.indexOf(built.robot.id()) < 0)
+            throw 'Robot "${built.robot.id()}" is remote and read-only';
+          entry.robot = built;
+          entry.robotIndex = robotIndex;
+          candidateAssemblyRobots.push(built);
+          candidateRobots.push(built.robot);
+          candidateLinks.push([for (link in built.model.links) link.id]);
+          candidateRobotModels.push(built.model);
+          candidateRuntimes.push(built.runtime);
+          candidateBlueprints.push(built.blueprint);
+          for (part in built.parts) candidateAssemblyParts.push(prepareAssemblyVisual(part));
+          for (warning in built.warnings) candidateWarnings.push(warning);
+        }
       }
       var resolvedMotions = RobotMotionPlayer.resolve(candidateMotions,
         [for (robot in candidateRobots) robot.id()], candidateRobotModels);
@@ -362,12 +391,9 @@ class ApplicationSimulation {
       var environmentRecords = scene.records();
       if (control != null) { control.throwIfCancelled(); control.phase("Building environment"); }
       environmentRecords.sort(function(a, b) return Reflect.compare(a.id, b.id));
-      var hasPneumaticActuator = candidateAssembly != null &&
-        hasPneumaticCylinder(candidateAssembly.blueprint);
-      if (!hasPneumaticActuator && session != null) for (control in session.controllers) {
-        var built = candidateByController.get(control.id);
-        if (built != null && hasPneumaticCylinder(built.blueprint)) hasPneumaticActuator = true;
-      }
+      var hasPneumaticActuator = false;
+      for (blueprint in candidateBlueprints)
+        if (hasPneumaticCylinder(blueprint)) hasPneumaticActuator = true;
       var pneumaticWorkpieceSurface = hasPneumaticActuator
         ? SimulationContactSurfaces.environmentPart() : null;
       // A machining stock has ordinary layer collisions disabled so it can enter the cutter. Keep
@@ -435,6 +461,19 @@ class ApplicationSimulation {
       }
       environmentTopologyOpen = false;
       createdSpace.session.endTopologyUpdate();
+      if (candidateToolRuntimes != null && assembly != null && session != null) {
+        var supports = new Map<String, SimObject>();
+        for (entry in candidateObjects) supports.set(entry.id, entry.object);
+        var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(assembly);
+        var physical = session.projectPhysical;
+        if (physical == null) throw "Tool runtimes require CAD physical properties";
+        candidateToolRuntimes.attachInitial(candidate, assembly, physical.metresPerUnit,
+          candidateAssemblyRobots, supports, occurrence -> {
+            for (part in flat.occurrences) if (part.id == occurrence)
+              return session.assemblyPreviewCenter(part.definition);
+            return null;
+          });
+      }
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {id: entry.id, object: entry.object}], candidate);
       if (control != null) { control.throwIfCancelled(); control.phase("Preparing programs and mission"); }
@@ -476,7 +515,12 @@ class ApplicationSimulation {
       if (session != null && candidateAssembly != null) for (tool in session.robotTools) {
         var toolRobot = candidateAssembly;
         var toolIndex = assemblyIndex;
-        if (session.controllers.length > 0) for (control in session.controllers) {
+        var independent = candidateToolRuntimes == null ? null : candidateToolRuntimes.forChannel(tool.channel);
+        if (independent != null) {
+          if (independent.robot == null) throw 'Tool "${tool.channel}" has no physical runtime';
+          toolRobot = independent.robot;
+          toolIndex = independent.robotIndex;
+        } else if (session.controllers.length > 0) for (control in session.controllers) {
           var bound = candidateByController.get(control.id);
           if (bound != null && bound.toolFrames.exists(tool.contact.occurrence)) {
             toolRobot = bound;
@@ -537,7 +581,7 @@ class ApplicationSimulation {
         var feeders:Array<SimulatedScrewFeeder> = [], deliveries:Array<SimulatedBlowFeed> = [];
         if (work.screwFeeders != null) {
           if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
-          var feederParts = new SimulationAssemblyParts(candidate,[programRobot],candidateTools.objectsByScene(),session);
+          var feederParts = new SimulationAssemblyParts(candidate,candidateAssemblyRobots,candidateTools.objectsByScene(),session);
           for (definition in work.screwFeeders) {
             var feeder = new SimulatedScrewFeeder(definition,candidate,programRobot.runtime,feederParts,drivers[0]);
             candidateTools.screwFeeders.push(feeder); feeders.push(feeder); candidate.addStepObserver(feeder);
@@ -545,7 +589,7 @@ class ApplicationSimulation {
         }
         if (work.blowFeeds != null) {
           if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-          var parts = new SimulationAssemblyParts(candidate,[programRobot],candidateTools.objectsByScene(),session);
+          var parts = new SimulationAssemblyParts(candidate,candidateAssemblyRobots,candidateTools.objectsByScene(),session);
           for (definition in work.blowFeeds) {
             var delivery = new SimulatedBlowFeed(definition,programRobot.runtime,parts,drivers[0]);
             candidateTools.blowFeeds.push(delivery); deliveries.push(delivery); candidate.addStepObserver(delivery);
@@ -577,7 +621,7 @@ class ApplicationSimulation {
             candidate, robotIndex, timestep, welders[0]);
         }
         var player = new MissionPlayer(work, programRobot, candidate, robotIndex, timestep, heldBoxes,
-          candidateTools.objectsByScene(), session, [for (id in candidateByController.keys()) candidateByController.get(id)],
+          candidateTools.objectsByScene(), session, candidateAssemblyRobots,
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.inputFor(work.controllerId),
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId), null,
           virtualWelder || virtualNutrunner ? MissionPlayer.ARM_ACCELERATION * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE
@@ -633,6 +677,7 @@ class ApplicationSimulation {
       motions = resolvedMotions.length == 0 ? null :
         new RobotMotionPlayer(world, createdSpace.session, resolvedMotions);
       tools = candidateTools;
+      toolRuntimes = candidateToolRuntimes;
       power = candidatePower;
       workforce = candidateWorkforce;
       if (cnc != null) cnc.dispose();
@@ -1270,7 +1315,7 @@ class ApplicationSimulation {
       retired.dispose();
       retired.scene.setWorkerVisualsVisible(true);
     }
-    workforce = null; motions = null; tools = null; power = null;
+    workforce = null; motions = null; tools = null; toolRuntimes = null; power = null;
     if (cnc != null) cnc.dispose(releases);
     if (print != null) print.dispose(releases);
     if (beads != null) beads.dispose();

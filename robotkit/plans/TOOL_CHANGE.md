@@ -88,7 +88,7 @@ dock-to-robot followers on SimKit and MuJoCo:
   - release keeps the pose;
   - topology changes only at a stopped or post-tick boundary.
 
-**TC1. Tools as their own runtimes (in progress, 2026-10-18).** `AssemblyRobot` compiles the arm without
+**TC1. Tools as their own runtimes (done, 2026-10-18).** `AssemblyRobot` compiles the arm without
 the changer tools and compiles each tool subtree as a floating articulated
 runtime. The tool's own sensors and joints (jaws, feed, spindle, force/torque)
 bind to its runtime. At startup the initial tool is attached at the flange and
@@ -187,15 +187,19 @@ focused process regression has passed pneumatic gripper actuation and a complete
 screwdriver tightening cycle on both backends (`tc1-process-runtime5`). The
 powered-up arm startup and homing check passes too. The lower-level manual
 fixture exposed a parent-only attachment defect in MuJoCo, now fixed and covered
-by both native suites. Reset lifecycle coverage and the final full app regression
-must pass before TC1 can be marked done.
+by both native suites. Reset lifecycle coverage and the complete app regression now pass against the
+paired reset rebuild (`tc1-reset-lifecycle-green`, `tc1-reset-integrated-app-green`).
+All six native RobotKit and SDK core/session suites pass. Attached resets preserve
+the mount graph; detached resets restore the free tool to its original pose.
+Reset has an explicit backend operation rather than relaxing ordinary constrained
+pose-write checks. TC1 is complete; executable exchange remains TC2 through TC6.
 
 TC2 groundwork is in progress: a native snapshot query returns the physical
 follower joint, parent identity, both body poses and the original physics clock.
 Its generated FFI audit passes on all four targets. A shared clocked digital
 input adapter rejects missing, stale, unknown, contradictory and backward
-lock/identity feedback. The first input/transaction acceptance passes 109 checks;
-additional controller-clock and local-discrete-input cases are under validation.
+lock/identity feedback. The input/transaction acceptance passes 111 checks, including controller-clock
+rollback and local discrete inputs (`tc2-clocked-final-runtime`).
 Simulation input publication and mission consumption are not yet integrated.
 
 ## Native mount state and parent-only displacement (2026-10-18)

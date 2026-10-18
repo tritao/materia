@@ -288,6 +288,8 @@ class AssemblyRobot {
     if (ownedJoints != null) {
       var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints)
         if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") joint.id];
+      if (ownerProgram != null && ownerProgram.toolChanger != null)
+        ownedJoints = [for (joint in ownedJoints) if (movable.indexOf(joint) >= 0) joint];
       if (movable.length == ownedJoints.length) ownedJoints = null;
     }
     var converted = AssemblySimulationBridge.toRobotModel(assembly, physical,
@@ -550,7 +552,8 @@ class AssemblyRobot {
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
       robotkit.runtime.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
-    if (virtualWelder) {
+    if (virtualWelder && (!localToolsOnly || [for (tool in session.robotTools) if (tool.torch != null &&
+        converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
       var torches = [for (tool in session.robotTools) if (tool.torch != null &&
         (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (torches.length != 1 || device == null) throw "A virtual welding device needs exactly one torch";
@@ -560,7 +563,8 @@ class AssemblyRobot {
       processkit.simulation.VirtualWelderSupply.configure(device, blueprint,
         {arc:torch.channel, wireSpeed:welding.wireSpeedChannel, voltage:welding.voltageChannel}, welding.efficiency);
     }
-    if (virtualNutrunner) {
+    if (virtualNutrunner && (!localToolsOnly || [for (tool in session.robotTools) if (tool.screwdriver != null &&
+        converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
       if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
       var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null &&
         (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
@@ -586,10 +590,18 @@ class AssemblyRobot {
     // them, such as an arm while its base drives.
     var runtime = candidate.addRobotAtPose(blueprint, position, rotation, device, null, closures, null, null, null, null,
       true, simulationExcludes(converted.model, simulationShapes), restContactGroup);
-    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = floating != null ? null : session.cncJob != null ? session.cncJob.powerUpOffsets :
-      program == null ? null : program.powerUpOffsets;
-    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = floating != null ? null : session.cncJob != null ? session.cncJob.powerUpSideOffsets :
-      program == null ? null : program.powerUpSideOffsets;
+    var offsetJob = session.cncJob;
+    if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id)) offsetJob = null;
+    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = offsetJob != null ? offsetJob.powerUpOffsets :
+      ownerProgram == null ? null : ownerProgram.powerUpOffsets;
+    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = offsetJob != null ? offsetJob.powerUpSideOffsets :
+      ownerProgram == null ? null : ownerProgram.powerUpSideOffsets;
+    if (ownerProgram != null && ownerProgram.toolChanger != null) {
+      var joints = [for (joint in converted.model.joints) joint.id];
+      if (authored != null) authored = [for (entry in authored) if (joints.indexOf(entry.joint) >= 0) entry];
+      if (sideOffsets != null) sideOffsets = [for (entry in sideOffsets)
+        if ([for (contact in blueprint.switches) if (contact.id == entry.homeSwitch) contact].length == 1) entry];
+    }
     if ((authored != null && authored.length > 0) || (sideOffsets != null && sideOffsets.length > 0)) {
       var named = new Map<String, Float>();
       if (authored != null) for (entry in authored) {
