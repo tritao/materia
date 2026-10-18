@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "suite": "MachineKit",
+  "case": "GripperIntegrityTests.run",
+  "head": "7dfabab0c6da7c8e6c86eca64d42183d723b968e",
+  "trackedChanges": true,
+  "recordedUtc": "2026-10-18T13:04:45.510152+00:00",
+  "command": [
+    "python3",
+    "build/sf1/run-gripper.py"
+  ],
+  "exitCode": 0,
+  "wallSeconds": 8.95,
+  "userSeconds": 8.62,
+  "systemSeconds": 0.11,
+  "peakRssKiB": 206212,
+  "sourceBase": "63c5c08d5f11dc58136580e4bb8b8624813bf9ba",
+  "scope": "Supplement to the frozen SF0 baseline: new GripperIntegrityTests group added on main. Geometry-only; no simulation world or session. All MachineKit/CadKit model sources match sourceBase; simulator-only working changes cannot affect this case.",
+  "evidence": {
+    "build/sf1/gripper-baseline.log": "3240efd30036a7fa5b4bf6d1a9c86c23fa534eaf07b033c32e7703a23ab10f9c",
+    "build/sf1/gripper-build.log": "c9873e457475f1ae128f6bfd5f3af86dc99befdb33d64040ffd43b6ae53b6c71",
+    "build/sf1/gripper-build.time": "523b9859570aafe3b7ebdfba0e3f12c8affa7deac1ee48a94373c27024249375",
+    "build/sf1/run-gripper.py": "5e7741bd6cc9dad2fad30105d511ed029bc614775342fdd1480fc2e760b27827",
+    "machinekit/tests/build/gripper-integrity/host/main.hl": "4128be6af7cfb5491c4e56e84cb155b2a65ee8ff3ff0246e398c22801680baeb"
+  }
+}

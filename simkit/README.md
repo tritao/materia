@@ -22,3 +22,7 @@ ctest --test-dir build -L sim --output-on-failure
 The sibling checkout locations can be overridden with
 `NKSIM_SCENEKIT_DIR` and `NKSCENE_NATIVEKIT_DIR`. Binding tools accept
 `SCENEKIT_DIR`, `NATIVEKIT_DIR`, and `HAXEON_DIR`.
+
+The [fidelity plan](plans/FIDELITY.md) defines Kinematic, Ideal and Physical
+simulation. Its [SF0 survey and baseline](plans/FIDELITY_SURVEY.md) records the
+current effect boundaries, check dependencies and performance measurements.
