@@ -40,3 +40,6 @@ Acceptance cases declare their minimum semantics through `SimulationAcceptance`
 and bind individual properties with `session.acceptance(name, minimum)`. Model-only
 cases reject simulation construction; diagnostic Test comparisons cannot satisfy
 an engineering minimum. See [Ideal and declared checks](plans/FIDELITY_CHECKS.md).
+
+[Cross-level reference geometry](plans/FIDELITY_CONSISTENCY.md) checks independently
+derived physical and numerical deviations at shared clocks.

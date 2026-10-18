@@ -7412,6 +7412,7 @@ class ProjectSourceTests {
     var pickPlaceLevel=Sys.getEnv("PICK_PLACE_BACKEND")=="0" ? diagnostic : mixed;
     return [
       suite("ideal-contact", ideal, _ -> IdealContactAcceptanceTests.run()),
+      suite("cross-level-geometry", kinematic, _ -> CrossLevelGeometryTests.run()),
       suite("kinematic-stock", kinematic, _ -> KinematicReplayGeometryTests.run()),
       suite("core", mixed, checkCore),
       suite("press-brake", physical, checkPressBrake),

@@ -71,7 +71,10 @@ retain Physical; a lower level cannot erase their assertions.
 
 **SF4. Cross-level consistency.** For each reference scene, a periodic check that Kinematic geometry
 and Physical geometry agree within the physical model's derived deviation (for example belt stretch
-m·a/K), so the levels cannot drift apart unnoticed.
+m·a/K), so the levels cannot drift apart unnoticed. The [reference contract](FIDELITY_CONSISTENCY.md)
+checks same-clock free fall across Kinematic/Ideal/Physical and spring-driven
+geometry against independent continuous envelopes and discrete solutions, with
+stiffness/timestep variants; real-machine bounds remain model-specific.
 
 **SF5. Editor.** Level shown and selectable in the editor; scrubbing and long-job preview use
 Kinematic, clearly labelled; Play keeps the real-time physical contract of REALTIME_PREVIEW.

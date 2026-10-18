@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -1889,6 +1890,100 @@ double coupling_overshoot(double damping_ratio, bool ideal = false, double stiff
     return peak / settled - 1.0;
 }
 
+// Synthetic, fully authored references: no defaults or inferred drive data.
+void cross_level_accelerating_pair(double stiffness, double timestep, uint32_t substeps) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = timestep;
+    desc.physics_substeps = substeps;
+    desc.fidelity = NKSIM_FIDELITY_PHYSICAL;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    const auto leader_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 1.0);
+    const auto follower_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 1.0);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint);
+    joint.type = NKSIM_JOINT_PRISMATIC;
+    joint.body_a = base;
+    joint.axis_a[0] = 1.0;
+    joint.lower_limit = -100.0;
+    joint.upper_limit = 100.0;
+    joint.max_force = 1000.0;
+    nksim_joint source = 0, target = 0;
+    joint.body_b = leader_body;
+    assert(nksim_joint_create(world, &joint, &source) == NKSIM_OK);
+    joint.body_b = follower_body;
+    assert(nksim_joint_create(world, &joint, &target) == NKSIM_OK);
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling);
+    coupling.leader = source;
+    coupling.follower = target;
+    coupling.ratio = 1.0;
+    coupling.stiffness = stiffness;
+    coupling.damping_ratio = 0.0;
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    nksim_joint_target push{};
+    push.struct_size = sizeof(push);
+    push.joint = source;
+    push.mode = NKSIM_JOINT_TARGET_EFFORT;
+    push.target = 20.0;
+    push.max_force = 1000.0;
+    assert(nksim_world_set_joint_targets(world, &push, 1) == NKSIM_OK);
+    nksim_joint_state leader{}, follower{};
+    leader.struct_size = follower.struct_size = sizeof(leader);
+    // Kinematic reference: two rigidly joined 1 kg bodies, F=20 N,
+    // x(t)=F*t*t/(4*m). Physical permits relative spring motion.
+    // delta'' + (2*K/m)*delta = F/m, delta(0)=delta'(0)=0.
+    // Symplectic Euler's discrete oscillator has amplitude inflation
+    // 1/sqrt(1-(omega*h/2)^2), derived from its conserved quadratic energy.
+    // COM integration adds exactly a*t*h/2; neither term is fitted.
+    const double h = timestep / substeps, acceleration = 10.0;
+    const double r2 = (2.0 * stiffness) * h * h / 4.0;
+    assert(r2 < 1.0);
+    const double relative_bound = 10.0 / stiffness * (1.0 + 1.0 / std::sqrt(1.0 - r2));
+    double peak_error = 0.0, peak_bound = 0.0;
+    const double theta = 2.0 * std::asin(std::sqrt(r2));
+    for (int tick = 1; tick <= 300; ++tick) {
+        step_world(world, 1);
+        assert(nksim_joint_get_state(world, source, &leader) == NKSIM_OK);
+        assert(nksim_joint_get_state(world, target, &follower) == NKSIM_OK);
+        const double t = tick * timestep;
+        const double reference = 0.5 * acceleration * t * t;
+        const double bound = relative_bound / 2.0 + acceleration * t * h / 2.0;
+        const double n = tick * substeps;
+        const double relative = 10.0 / stiffness *
+            (1.0 - std::cos(n * theta) + std::tan(theta / 2.0) * std::sin(n * theta));
+        const double center = reference + acceleration * t * h / 2.0;
+        const double roundoff = 128.0 * std::numeric_limits<double>::epsilon() * n * n * (1.0 + center);
+        nksim_body_state bodies[2]{};
+        const nksim_body ids[] = {leader_body, follower_body};
+        const double coordinates[] = {leader.position, follower.position};
+        for (int i = 0; i < 2; ++i) {
+            bodies[i].struct_size = sizeof(bodies[i]);
+            assert(nksim_body_get_state(world, ids[i], &bodies[i]) == NKSIM_OK);
+            // At this tick the body's pose is the geometry consumed by rendering.
+            // There are no rest offsets, rotations, contacts or servo sources.
+            const double error = std::abs(bodies[i].position[0] - reference);
+            assert(error <= bound);
+            const double predicted = center + (i == 0 ? 0.5 : -0.5) * relative;
+            assert(std::abs(bodies[i].position[0] - predicted) <= roundoff);
+            assert(std::abs(bodies[i].position[0] - coordinates[i]) <= roundoff);
+            assert(std::abs(bodies[i].position[1]) <= roundoff);
+            assert(std::abs(bodies[i].position[2]) <= roundoff);
+            peak_error = std::max(peak_error, error);
+            peak_bound = std::max(peak_bound, bound);
+        }
+    }
+    std::printf("SF4 pair K=%.0f h=%.6g peak_geometry_error=%.9g derived_bound=%.9g m\n",
+                stiffness, h, peak_error, peak_bound);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
 void a_coupling_rings_as_its_damping_ratio_says() {
     // Any stiffness makes the coupling a spring, and the damping ratio says how it rings. Only a stiffness of zero is an
     // ideal constraint, which keeps the follower at the leader's side: no lag at all.
@@ -3514,6 +3609,9 @@ void unstable_dynamics_reject_the_tick() {
 }
 
 int main() {
+    cross_level_accelerating_pair(400.0, 0.002, 4);
+    cross_level_accelerating_pair(1600.0, 0.002, 4);
+    cross_level_accelerating_pair(400.0, 0.001, 4);
     ideal_position_source_has_no_authored_servo_sag();
     rigid_coupling_holds_under_high_effort(NKSIM_FIDELITY_IDEAL, 1.0);
     plane_shape_stops_dynamic_body(NKSIM_FIDELITY_IDEAL);
