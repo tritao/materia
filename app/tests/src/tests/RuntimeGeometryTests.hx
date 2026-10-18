@@ -8,6 +8,7 @@ import nativekit.scene.Transform;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
 @:access(app.EditorScene)
+@:access(app.StockMeshes)
 class RuntimeGeometryTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
@@ -74,6 +75,21 @@ class RuntimeGeometryTests {
   }
 
   public static function main():Int {
+    // A published chunk must borrow immutable stock streams; joining two
+    // chunks must instead rebase indices without changing either source.
+    var positions=Bytes.alloc(36),normals=Bytes.alloc(36),colors=Bytes.alloc(12),indices=Bytes.alloc(12);
+    for (i in 0...3) { positions.setFloat(i*12,i); indices.setInt32(i*4,i); }
+    var mesh=new stockkit.StockMesh(3,1,positions,normals,indices,colors,Bytes.alloc(4));
+    var borrowed=app.StockMeshes.meshGeometry([mesh]);
+    var p=borrowed.stream(1),n=borrowed.stream(2),c=borrowed.stream(6);
+    if (p==null || n==null || c==null) throw "stock chunk streams missing";
+    check(p.bytes==positions && n.bytes==normals && c.bytes==colors,
+      "single stock chunk publication borrows its immutable streams");
+    var joined=app.StockMeshes.meshGeometry([mesh,mesh]);
+    var jp=joined.stream(1); if (jp==null) throw "joined stock positions missing";
+    check(joined.vertexCount()==6 && joined.triangleCount()==2 && joined.indexAt(3)==3 && joined.indexAt(5)==5 &&
+      jp.bytes.getFloat(36)==0 && indices.getInt32(0)==0,
+      "joined stock chunks rebase copied indices and preserve their source");
     var scene = new EditorScene([]);
     try {
       posedChunksFollowOwner();

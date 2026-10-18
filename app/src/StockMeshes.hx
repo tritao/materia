@@ -40,7 +40,9 @@ class StockMeshes {
 	 * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
 	 * `chunks` is how many chunks the stock shows as.
 	 */
-	public function take():Null<Map<Int, GeometryData>> {
+	public function take():Null<Map<Int, GeometryData>> return harvest(true);
+
+	function harvest(publish:Bool):Null<Map<Int, GeometryData>> {
 		var updates = preview.take();
 		if (updates.length == 0) return null;
 		var changedChunks:Map<Int, GeometryData> = new Map();
@@ -49,7 +51,7 @@ class StockMeshes {
 				chunkMeshes = [for (_ in 0...update.chunksX * update.chunksY) null];
 			for (k in 0...update.chunks.length) {
 				chunkMeshes[update.chunks[k]] = update.meshes[k];
-				changedChunks.set(update.chunks[k], meshGeometry([update.meshes[k]]));
+				if (publish) changedChunks.set(update.chunks[k], meshGeometry([update.meshes[k]]));
 			}
 		}
 		return changedChunks;
@@ -62,7 +64,7 @@ class StockMeshes {
 		preview.wait();
 		refresh();
 		preview.wait();
-		take();
+		harvest(false);
 		return meshGeometry([for (mesh in chunkMeshes) if (mesh != null) mesh]);
 	}
 
@@ -75,10 +77,16 @@ class StockMeshes {
 			vertices += mesh.vertexCount;
 			triangles += mesh.triangleCount;
 		}
-		var positions = Bytes.alloc(vertices * 12), normals = Bytes.alloc(vertices * 12);
-		var colors = Bytes.alloc(vertices * 4), indices = Bytes.alloc(triangles * 12);
+		// StockMesh streams are immutable. A single chunk already has local indices:
+		// borrow its arrays until SceneKit copies them, instead of duplicating the
+		// whole chunk on every publication. Joined exports still need rebasing.
+		var single = meshes.length == 1 ? meshes[0] : null;
+		var positions = single != null ? single.positions : Bytes.alloc(vertices * 12);
+		var normals = single != null ? single.normals : Bytes.alloc(vertices * 12);
+		var colors = single != null ? single.colors : Bytes.alloc(vertices * 4);
+		var indices = single != null ? single.indices : Bytes.alloc(triangles * 12);
 		var vertexBase = 0, indexBase = 0;
-		for (mesh in meshes) {
+		for (mesh in single != null ? [] : meshes) {
 			positions.blit(vertexBase * 12, mesh.positions, 0, mesh.vertexCount * 12);
 			normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
 			colors.blit(vertexBase * 4, mesh.colors, 0, mesh.vertexCount * 4);

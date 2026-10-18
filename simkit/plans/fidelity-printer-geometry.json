@@ -100,5 +100,81 @@
     "log": "build/sf5-material/chunks.log",
     "logSha256": "0af5813a4b738d4fdec6185b008d6e55d7668e9127dec35f1c29f452e7267982",
     "scope": "Headless real editor present() throughout replay, including scene chunk uploads; no viewport drawing/frame pacing. vertices=0 means joined mesh not requested, not empty chunks. Earlier joined-export measurement is a sequential historical comparison, not a matched load-controlled benchmark."
+  },
+  "liveEditorChunksWithoutBufferCopies": {
+    "measurement": {
+      "level": "Kinematic",
+      "plannedSeconds": 905.1843611810001,
+      "plannedNs": "905184361181",
+      "replayWallSeconds": 350.3161070346832,
+      "meshWallSeconds": 3.5914981365203857,
+      "wallSeconds": 356.6613459587097,
+      "renderMode": "live-editor-chunks",
+      "chunks": 500,
+      "assumptions": 2,
+      "assumedWaitSeconds": 0,
+      "beads": 346907,
+      "volume": 2.7894904636060952e-06,
+      "fed": 2.8100497231997205e-06,
+      "deposited": 2.809744535362476e-06,
+      "low": [
+        0.09999920346561039,
+        0.09994499999999999,
+        -4.930920354286565e-06
+      ],
+      "high": [
+        0.1200007370614379,
+        0.11999566928386848,
+        0.020008392374482434
+      ],
+      "holeDiameter": 0.006029697623168489,
+      "holeOffCentre": 2.1381544963841642e-05,
+      "vertices": 13056408,
+      "stockMeshBytes": 470030688
+    },
+    "process": {
+      "wallSeconds": 359.44,
+      "userSeconds": 623.67,
+      "systemSeconds": 24.31,
+      "cpuSeconds": 647.98,
+      "peakRssKiB": 5516196,
+      "exitCode": 0
+    },
+    "geometryMatchesPreviousExactly": [
+      "plannedSeconds",
+      "assumptions",
+      "assumedWaitSeconds",
+      "beads",
+      "volume",
+      "fed",
+      "deposited",
+      "low",
+      "high",
+      "holeDiameter",
+      "holeOffCentre",
+      "vertices (joined-export reference)"
+    ],
+    "log": "build/sf6-memory/final.log",
+    "logSha256": "0898aab744594b1ef841bb5eae59245e8c69dd9b1d60840deb1b20d43605c53c",
+    "change": "Borrow immutable single-chunk StockMesh buffers; harvest joined-export updates without constructing discarded per-chunk GeometryData. Same contour/publication cadence and tolerances. Sequential runs share harness/model, not controlled machine load.",
+    "allocatorDiagnostic": {
+      "instrumentedRun": "build/sf6-memory/after.log",
+      "allocatorSamples": "build/sf6-memory/allocator-after.log",
+      "verdict": "incomplete: SIGTERM before final oracle; excluded from performance comparison",
+      "example": {
+        "approximatelyPlannedSeconds": 350.65,
+        "arenaBytes": 2610454528,
+        "usedBytes": 1377343552,
+        "freeRetainedBytes": 1233110976
+      },
+      "scope": "glibc mallinfo2 samples; not all mappings or allocation ownership. Native allocator retention contributes to RSS, no snapshot leak established. Heaptrack crashed under HashLink before replay; no heaptrack attribution used."
+    },
+    "checks": {
+      "fullEditorSuite": "pass",
+      "printerPreview": "pass",
+      "shortTabTestAndPhysical": "pass",
+      "physicalNozzleDeviationUm": 846,
+      "unchangedPhysicalBoundUm": 919
+    }
   }
 }

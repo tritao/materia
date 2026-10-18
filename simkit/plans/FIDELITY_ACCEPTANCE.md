@@ -60,6 +60,40 @@ peak memory. Allocation/retention attribution and reducing the 6.82 GiB peak
 remain open before claiming large-part editor readiness. No tolerances, planner
 clocks or production rendering code were changed for this measurement.
 
+**Chunk allocation reduction.** Single-chunk publication now borrows the
+immutable `StockMesh` byte streams until SceneKit copies them; it no longer
+allocates and copies a second Haxe position/normal/color/index buffer for every
+changed chunk. Joined exports still concatenate/rebase indices, but harvesting
+their finished chunks no longer constructs upload buffers that are discarded.
+Regression checks cover stream identity, joined indices and source preservation.
+
+| Live editor cube | Before | After |
+|---|---:|---:|
+| Process wall time | 409.35 s | 359.44 s |
+| Process CPU time | 721.53 s | 647.98 s |
+| Peak RSS (KiB) | 7,149,948 | 5,516,196 |
+
+Observed peak falls 22.9% (6.82 to 5.26 GiB); CPU falls 10.2%. These use the
+same full-size fixture, harness, cadence and geometry oracle, sequentially under
+shared machine load; the timing difference is not a controlled speedup claim.
+Planned time, all geometry measurements and bead count match exactly. Final
+chunks contain the same 13,056,408 vertices as the joined export; their retained
+stock streams (including triangle provenance) total 470,030,688 bytes (448 MiB).
+SceneKit additionally owns its native upload copies. Complete editor tests,
+printer rewind/publication acceptance and both short-tab backends pass; Physical
+nozzle deviation remains 846 µm against the unchanged 919 µm bound.
+
+A separate lightweight `mallinfo2` sample at approximately 350 planned seconds
+reports 1.38 GB used and 1.23 GB free but retained in glibc arenas. Thus RSS
+includes allocator retention as well as live geometry. That instrumented run
+received SIGTERM before its final oracle and is excluded from the comparison;
+heaptrack also crashed before replay, so it supplies no attribution. These
+samples do not allocate ownership to specific call sites or establish a leak.
+No allocator tuning, forced GC, contour coarsening, clock change or tolerance
+relaxation was used. The remaining native/managed allocation split and peak
+reduction for large-part readiness remain open; 448 MiB of stock streams does
+not account for the entire 5.26 GiB peak.
+
 **Other checks.** The complete editor suite passes (45.08 s process wall,
 32.29 s CPU, 1,567,924 KiB peak RSS on this run). Replay contracts pass 329
 assertions including intrinsic boundary metadata. The real editor deposition
