@@ -621,5 +621,6 @@
       "Materia simulation-fidelity"
     ],
     "pushed": false
-  }
+  },
+  "measurementScope": "Historical pre-rebase measurements and attribution; current captured-main controls, SDK pins and printer measurements are in fidelity-runtime-verification.json and fidelity-suite-comparison.json. No causal speedup claim against the rebased main is made."
 }

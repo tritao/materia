@@ -1,0 +1,978 @@
+{
+  "schema": 2,
+  "verifiedSourceHead": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+  "mainSourceHead": "ed685b2d803e8e7fe6b4924ca071f436bc56eaef",
+  "landingMainBase": "434f9340e229f2773429b448ec8f9016c9a10e41",
+  "baselineEquivalence": "Landing base differs from measured ed685b2d8 only by app/plans/ASSEMBLY_PRESENTATION.md; every production source/submodule blob is identical.",
+  "sourceProvenance": {
+    "branch": {
+      "root": "/media/joao/DATA1/materia-worktrees/3d-printing",
+      "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+      "haxeon": "2a565f4fed56ee0e245e8144d0af31c30100546b"
+    },
+    "main": {
+      "root": "/home/joao/dev/materia-worktrees/sf6-main-baseline",
+      "head": "ed685b2d803e8e7fe6b4924ca071f436bc56eaef",
+      "haxeon": "c5492b4abe9b0b490a750208da179dbca9f43d37"
+    }
+  },
+  "verifiedBinaryHashes": {
+    "app.hl": "878901032391d215ed714c4ccbbc395aaed2f932ce6bf43a1ec62a34b810be05",
+    "main-app.hl": "c491033e385765b591e767255ec2fdca30332ce3b200ef83f2c4cd5d4d5f8981",
+    "branch-machine.hl": "6fbbbbaf115258508a561bd844a39124684407b006378106c9e2e44936ed592b",
+    "main-machine.hl": "c9c015bd052252e78016db7e2729e3b249a9b476fa1c47ef209e383502a57289",
+    "branch-editor-groups.hl": "6a792c8238bf80396450f11747cd86c542961b911a3d7c4a2f14b636f64c2841",
+    "main-editor-groups.hl": "835f4795a30f63d3292ed490f4d974287dd1462d8fc8b17bd4a0a0d8ecaa3f40"
+  },
+  "historyRewritePolicy": "Final history changes only plans/measurement records and submodule commit metadata; verified production blobs and dependency trees remain identical. Per-run actual source heads are retained.",
+  "suiteCounts": {
+    "pass": 158,
+    "main-fails-identically": 49
+  },
+  "checks": {
+    "simkitNative": {
+      "registered": 65,
+      "passed": 64,
+      "failed": 0,
+      "skipped": [
+        "linux_joystick_uinput (no usable uinput device)"
+      ],
+      "evidence": {
+        "path": "build/sf6-landing/native.log",
+        "sha256": "c1ea2845069226248c7ae46c9a56dc81f999da6b3a688160f0001310d8b74802"
+      }
+    },
+    "haxeonGates": {
+      "format": true,
+      "unitGroups": 56,
+      "contractCases": 547,
+      "bytesFfiStress": true,
+      "evidence": {
+        "path": "build/sf6-landing/haxeon-checks.log",
+        "sha256": "723a26ee749eb5f4e54b73de47164e5010ad79950b49f2f78cf52054edacfb13"
+      }
+    },
+    "hashlinkNativeCounter": {
+      "Release": true,
+      "Debug": true,
+      "evidence": {
+        "path": "build/sf6-landing/hashlink-tests.log",
+        "sha256": "0d76852a1f28248e06c8d056cb9809f430a413229721b8daa39454bd8cdce623"
+      }
+    },
+    "branch-printer-cube-kinematic.json": {
+      "result": {
+        "schema": 1,
+        "suite": "app",
+        "case": "printer-cube-kinematic",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T13:25:33.772457+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/app.hl"
+        ],
+        "exitCode": 0,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-branch-printer-cube-kinematic-1647484.scope",
+          "peakBytes": 2033401856,
+          "limitBytes": 5368709120,
+          "oomKills": 0
+        },
+        "wallSeconds": 150.97,
+        "userSeconds": 172.59,
+        "systemSeconds": 16.91,
+        "peakRssKiB": 1994008
+      },
+      "record": {
+        "path": "build/sf6-landing/branch-printer-cube-kinematic.json",
+        "sha256": "d428732874e2c5dff4f99a1c9632a015409d747fe81bf7158e441d37c49527fe"
+      }
+    },
+    "cube-kinematic-live.json": {
+      "result": {
+        "schema": 1,
+        "suite": "app-extra",
+        "case": "printer-cube-kinematic-live",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T13:30:58.947251+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/app.hl"
+        ],
+        "exitCode": 0,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-branch-printer-cube-kinematic-live-1657964.scope",
+          "peakBytes": 4149403648,
+          "limitBytes": 7516192768,
+          "oomKills": 0
+        },
+        "wallSeconds": 158.77,
+        "userSeconds": 319.67,
+        "systemSeconds": 15.5,
+        "peakRssKiB": 4045188
+      },
+      "record": {
+        "path": "build/sf6-landing/cube-kinematic-live.json",
+        "sha256": "35ad2238422bbc79249e90474d67d8866c5970ed2ca00021221d3c72a60d56a4"
+      }
+    },
+    "branch-printer-cube-short-physical.json": {
+      "result": {
+        "schema": 1,
+        "suite": "app",
+        "case": "printer-cube-short-physical",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T12:15:38.102983+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/app.hl"
+        ],
+        "exitCode": 0,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-branch-printer-cube-short-physical-1436174.scope",
+          "peakBytes": 1881702400,
+          "limitBytes": 5368709120,
+          "oomKills": 0
+        },
+        "wallSeconds": 510.53,
+        "userSeconds": 651.37,
+        "systemSeconds": 57.45,
+        "peakRssKiB": 1817032
+      },
+      "record": {
+        "path": "build/sf6-landing/branch-printer-cube-short-physical.json",
+        "sha256": "8a4832a1169dd3f2baeed253e8d27efc13f1a1ba7afd3df54da2fad92520823f"
+      }
+    },
+    "branch-printer-cube.json": {
+      "result": {
+        "schema": 1,
+        "suite": "app",
+        "case": "printer-cube",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T12:45:52.607775+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/app.hl"
+        ],
+        "exitCode": 0,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-branch-printer-cube-1471801.scope",
+          "peakBytes": 2012676096,
+          "limitBytes": 5368709120,
+          "oomKills": 0
+        },
+        "wallSeconds": 457.15,
+        "userSeconds": 579.91,
+        "systemSeconds": 20.02,
+        "peakRssKiB": 1963544
+      },
+      "record": {
+        "path": "build/sf6-landing/branch-printer-cube.json",
+        "sha256": "cd549304bf13e76b2ae33649c550e52fd1e3178aa8e3c8b8b44526494ef5d968"
+      }
+    },
+    "main-printer-cube.json": {
+      "result": {
+        "schema": 1,
+        "suite": "app",
+        "case": "printer-cube",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T13:20:43.622350+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "main",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/main-app.hl"
+        ],
+        "exitCode": 0,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-main-printer-cube-1621353.scope",
+          "peakBytes": 2169573376,
+          "limitBytes": 5368709120,
+          "oomKills": 0
+        },
+        "wallSeconds": 437.52,
+        "userSeconds": 553.76,
+        "systemSeconds": 16.67,
+        "peakRssKiB": 2125880
+      },
+      "record": {
+        "path": "build/sf6-landing/main-printer-cube.json",
+        "sha256": "c879ecc01018262651dffe128579220ad5947926e6acf98d76b9bfeed3ee02af"
+      }
+    },
+    "editor.json": {
+      "result": {
+        "schema": 1,
+        "suite": "editor",
+        "case": "full",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T09:59:11.681132+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/editor.hl"
+        ],
+        "exitCode": 1,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-editor-1163424.scope",
+          "peakBytes": 1988399104,
+          "limitBytes": 4294967296,
+          "oomKills": 0
+        },
+        "wallSeconds": 23.39,
+        "userSeconds": 9.88,
+        "systemSeconds": 0.96,
+        "peakRssKiB": 353412
+      },
+      "record": {
+        "path": "build/sf6-landing/editor.json",
+        "sha256": "52d2f2fb8efb0017d39be26c8b18193fe8f91799ebad3241e3f8f34be25414e7"
+      }
+    },
+    "main-editor.json": {
+      "result": {
+        "schema": 1,
+        "suite": "editor",
+        "case": "full",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T10:03:38.427669+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "main",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/main-editor.hl"
+        ],
+        "exitCode": 1,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-main-editor-1176561.scope",
+          "peakBytes": 1974882304,
+          "limitBytes": 4294967296,
+          "oomKills": 0
+        },
+        "wallSeconds": 21.9,
+        "userSeconds": 9.09,
+        "systemSeconds": 0.79,
+        "peakRssKiB": 383424
+      },
+      "record": {
+        "path": "build/sf6-landing/main-editor.json",
+        "sha256": "2edfd88e2e941e639a35adb6b743d3a8a37e9be4d3dc8964863e5d94baaeb76f"
+      }
+    },
+    "branch-editor-groups.json": {
+      "result": {
+        "schema": 1,
+        "suite": "editor",
+        "case": "editor-groups",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T12:38:15.164603+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "branch",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/branch-editor-groups.hl"
+        ],
+        "exitCode": 1,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-branch-editor-groups-1446157.scope",
+          "peakBytes": 652808192,
+          "limitBytes": 4294967296,
+          "oomKills": 0
+        },
+        "wallSeconds": 34.03,
+        "userSeconds": 22.0,
+        "systemSeconds": 1.11,
+        "peakRssKiB": 579144
+      },
+      "record": {
+        "path": "build/sf6-landing/branch-editor-groups.json",
+        "sha256": "8539d24c91b988ce80bab6b0270b5e46027bac8e60d1dc3e88a587a3d4ed242f"
+      }
+    },
+    "main-editor-groups.json": {
+      "result": {
+        "schema": 1,
+        "suite": "editor",
+        "case": "editor-groups",
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "trackedChanges": false,
+        "recordedUtc": "2026-10-21T13:05:24.343130+00:00",
+        "command": [
+          "python3",
+          "build/sf6-landing/run.py",
+          "main",
+          "/media/joao/DATA1/materia-worktrees/3d-printing/build/sf6-landing/main-editor-groups.hl"
+        ],
+        "exitCode": 1,
+        "enclosingCgroupMemory": {
+          "scope": "heavy-sf6-fresh-stock-main-editor-groups-1541173.scope",
+          "peakBytes": 1626808320,
+          "limitBytes": 4294967296,
+          "oomKills": 0
+        },
+        "wallSeconds": 36.97,
+        "userSeconds": 24.41,
+        "systemSeconds": 1.43,
+        "peakRssKiB": 1600688
+      },
+      "record": {
+        "path": "build/sf6-landing/main-editor-groups.json",
+        "sha256": "3b8617ac1b3844746d5b3f7b9f6306c828bde9f810fd20e6e745217c8163d57e"
+      }
+    },
+    "workspace-result.json": {
+      "result": {
+        "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "exitCode": 139,
+        "wallSeconds": 4339.792745131068,
+        "testCache": false,
+        "projects": 33
+      },
+      "record": {
+        "path": "build/sf6-landing/workspace-result.json",
+        "sha256": "399462867ebe64af37a50fcdc3539d8794acfe5000dee0cb5705a313dd29991d"
+      }
+    },
+    "branch-editor-coverage": {
+      "groups": [
+        {
+          "name": "ProjectProcessTests",
+          "passed": true
+        },
+        {
+          "name": "SceneVisibilityTests",
+          "passed": true
+        },
+        {
+          "name": "SceneTreeSelectionTests",
+          "passed": true
+        },
+        {
+          "name": "ViewportSelectionTests",
+          "passed": true
+        },
+        {
+          "name": "StartPageTests",
+          "passed": true
+        },
+        {
+          "name": "MissionJobsTests",
+          "passed": true
+        },
+        {
+          "name": "SheetMaterialIntegrationTests",
+          "passed": true
+        },
+        {
+          "name": "AppPreferencesTests",
+          "passed": true
+        },
+        {
+          "name": "EditorSettingsDialogTests",
+          "passed": true
+        },
+        {
+          "name": "SceneAtomicityTests",
+          "passed": true
+        },
+        {
+          "name": "ProjectDocumentTests",
+          "passed": true
+        },
+        {
+          "name": "EditorToolbarLayoutTests",
+          "passed": true
+        },
+        {
+          "name": "EditorWorkspaceLayoutTests",
+          "passed": true
+        },
+        {
+          "name": "DocumentPathTests",
+          "passed": true
+        },
+        {
+          "name": "BimEditorProjectionTests",
+          "passed": true
+        },
+        {
+          "name": "MachineKitRecipeProjectTests",
+          "passed": true
+        },
+        {
+          "name": "WorkspaceSaveWorkerTests",
+          "passed": true
+        },
+        {
+          "name": "SceneEditingTests",
+          "passed": false,
+          "error": "new simulation poses retain unchanged top and status render subtrees"
+        },
+        {
+          "name": "app.KinematicReplayGeometryTests",
+          "passed": true
+        },
+        {
+          "name": "app.IdealContactAcceptanceTests",
+          "passed": true
+        },
+        {
+          "name": "FidelityPreviewTests",
+          "passed": true
+        },
+        {
+          "name": "StockSimulationTests",
+          "passed": true
+        },
+        {
+          "name": "RuntimeGeometryTests",
+          "passed": true
+        },
+        {
+          "name": "CosmeticThreadTests",
+          "passed": true
+        },
+        {
+          "name": "MachineControlTests",
+          "passed": false,
+          "error": "Generated project has no source baseline"
+        },
+        {
+          "name": "HobbingReportTests",
+          "passed": true
+        },
+        {
+          "name": "HobbingHandlingTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerObjectTests",
+          "passed": true
+        },
+        {
+          "name": "SceneCollisionTests",
+          "passed": true
+        },
+        {
+          "name": "ScriptedSetupTests",
+          "passed": true
+        },
+        {
+          "name": "HumanSimulationTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerDemoTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerGalleryTests",
+          "passed": true
+        },
+        {
+          "name": "SceneDocumentTests",
+          "passed": true
+        },
+        {
+          "name": "CadPlateWorkflowTests",
+          "passed": true
+        }
+      ],
+      "passed": 33,
+      "total": 35,
+      "evidence": {
+        "path": "build/sf6-landing/branch-editor-groups.log",
+        "sha256": "a9b4f51fa680811d9592be5f1e21eba0f68b050da26072f82e03d613f4bcc542"
+      }
+    },
+    "main-editor-coverage": {
+      "groups": [
+        {
+          "name": "ProjectProcessTests",
+          "passed": true
+        },
+        {
+          "name": "SceneVisibilityTests",
+          "passed": true
+        },
+        {
+          "name": "SceneTreeSelectionTests",
+          "passed": true
+        },
+        {
+          "name": "ViewportSelectionTests",
+          "passed": true
+        },
+        {
+          "name": "StartPageTests",
+          "passed": true
+        },
+        {
+          "name": "MissionJobsTests",
+          "passed": true
+        },
+        {
+          "name": "SheetMaterialIntegrationTests",
+          "passed": true
+        },
+        {
+          "name": "AppPreferencesTests",
+          "passed": true
+        },
+        {
+          "name": "EditorSettingsDialogTests",
+          "passed": true
+        },
+        {
+          "name": "SceneAtomicityTests",
+          "passed": true
+        },
+        {
+          "name": "ProjectDocumentTests",
+          "passed": true
+        },
+        {
+          "name": "EditorToolbarLayoutTests",
+          "passed": true
+        },
+        {
+          "name": "EditorWorkspaceLayoutTests",
+          "passed": true
+        },
+        {
+          "name": "DocumentPathTests",
+          "passed": true
+        },
+        {
+          "name": "BimEditorProjectionTests",
+          "passed": true
+        },
+        {
+          "name": "MachineKitRecipeProjectTests",
+          "passed": true
+        },
+        {
+          "name": "WorkspaceSaveWorkerTests",
+          "passed": true
+        },
+        {
+          "name": "SceneEditingTests",
+          "passed": false,
+          "error": "new simulation poses retain unchanged top and status render subtrees"
+        },
+        {
+          "name": "StockSimulationTests",
+          "passed": true
+        },
+        {
+          "name": "RuntimeGeometryTests",
+          "passed": true
+        },
+        {
+          "name": "CosmeticThreadTests",
+          "passed": true
+        },
+        {
+          "name": "MachineControlTests",
+          "passed": false,
+          "error": "Generated project has no source baseline"
+        },
+        {
+          "name": "HobbingReportTests",
+          "passed": true
+        },
+        {
+          "name": "HobbingHandlingTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerObjectTests",
+          "passed": true
+        },
+        {
+          "name": "SceneCollisionTests",
+          "passed": true
+        },
+        {
+          "name": "ScriptedSetupTests",
+          "passed": true
+        },
+        {
+          "name": "HumanSimulationTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerDemoTests",
+          "passed": true
+        },
+        {
+          "name": "WorkerGalleryTests",
+          "passed": true
+        },
+        {
+          "name": "SceneDocumentTests",
+          "passed": true
+        },
+        {
+          "name": "CadPlateWorkflowTests",
+          "passed": true
+        }
+      ],
+      "passed": 30,
+      "total": 32,
+      "evidence": {
+        "path": "build/sf6-landing/main-editor-groups.log",
+        "sha256": "ca68e451ccfe31eadcaf12fa75d5aab08d21aa3dfc9f462dbaac7137b1611556"
+      }
+    },
+    "workspace-attribution.json": {
+      "result": {
+        "mainSourceHead": "ed685b2d803e8e7fe6b4924ca071f436bc56eaef",
+        "branchSourceHead": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "testCache": false,
+        "projects": 33,
+        "failedActions": {
+          "test:hobbing-cam": {
+            "control": "build/sf6-landing/hobbing-cam-attribution.json",
+            "identity": "SIGSEGV at0x0, matching ProgramCompiler.resolveTarget:996/advance:454/compile:62/HobbingCamTests.main:104 stacks"
+          },
+          "test:machinekit#1of4": {
+            "control": "build/sf6-landing/main-machine-unsharded.json",
+            "identity": "same inherited tending certificate fingerprint mismatch"
+          },
+          "test:machinekit#2of4": {
+            "control": "build/sf6-landing/main-machine-FastenerDataTests.run.json",
+            "identity": "obsolete free-text material recipe input is rejected"
+          },
+          "test:machinekit#3of4": {
+            "control": "build/sf6-landing/main-machine-unsharded.json",
+            "identity": "same inherited tending certificate fingerprint mismatch"
+          },
+          "test:machinekit#4of4": {
+            "control": "build/sf6-landing/main-machine-FoldedZRouterCheck.main.json",
+            "identity": "direct router mass baseline: expected37.012573386290356, got36.49275706045446"
+          }
+        },
+        "result": {
+          "head": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+          "exitCode": 139,
+          "wallSeconds": 4339.792745131068,
+          "testCache": false,
+          "projects": 33
+        },
+        "note": "All five failed actions have fresh-main controls. Asset preparation mistakes were separately archived and are not acceptance evidence. None of the actual workspace failures was a missing asset. Remaining standalone model/app coverage continues after early failing suites."
+      },
+      "record": {
+        "path": "build/sf6-landing/workspace-attribution.json",
+        "sha256": "d322d97627c414d0637111a293a9146291cde5ddc07c66bc9ea8e72d4b485b3a"
+      }
+    },
+    "hobbing-cam-attribution.json": {
+      "result": {
+        "mainSourceHead": "ed685b2d803e8e7fe6b4924ca071f436bc56eaef",
+        "branchSourceHead": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+        "signal": "SIGSEGV",
+        "faultAddress": "0x0",
+        "sameFaultAndSourceLocation": true,
+        "mainPid": 1322906,
+        "branchPid": 1216034,
+        "backtraces": [
+          [
+            "#0  motionkit.robot.ProgramCompiler.resolveTarget () at motionkit/robot/ProgramCompiler.hx:996",
+            "#0  motionkit.robot.ProgramCompiler.resolveTarget () at motionkit/robot/ProgramCompiler.hx:996",
+            "#1  0x000074c30aae7d48 in motionkit.robot.ProgramCompiler.advance () at motionkit/robot/ProgramCompiler.hx:454",
+            "#2  0x000074c30aaebfaf in motionkit.robot.ProgramCompiler.compile () at motionkit/robot/ProgramCompilation.hx:62",
+            "#3  0x000074c30a8f9a18 in HobbingCamTests.main () at HobbingCamTests.hx:104"
+          ],
+          [
+            "#0  motionkit.robot.ProgramCompiler.resolveTarget () at motionkit/robot/ProgramCompiler.hx:996",
+            "#0  motionkit.robot.ProgramCompiler.resolveTarget () at motionkit/robot/ProgramCompiler.hx:996",
+            "#1  0x00007d59c0ae7cc8 in motionkit.robot.ProgramCompiler.advance () at motionkit/robot/ProgramCompiler.hx:454",
+            "#2  0x00007d59c0aebf2f in motionkit.robot.ProgramCompiler.compile () at motionkit/robot/ProgramCompilation.hx:62",
+            "#3  0x00007d59c08f9a18 in HobbingCamTests.main () at HobbingCamTests.hx:104"
+          ]
+        ],
+        "note": "Native process signal is 11; workspace shell reports139, Python subprocess wrapper propagates245. The actual signal and ProgramCompiler.resolveTarget source stack match."
+      },
+      "record": {
+        "path": "build/sf6-landing/hobbing-cam-attribution.json",
+        "sha256": "04f157be70895c4b4cb57f15a6bcf2ae0d1573a73c13dacc275429619e9bdb57"
+      }
+    },
+    "motion-native-results.json": {
+      "result": [
+        {
+          "case": "motionkit_analytic_cartesian_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.002754670102149248,
+          "log": "build/sf6-landing/native-motionkit_analytic_cartesian_tests.log"
+        },
+        {
+          "case": "motionkit_candidate_sampling_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.04464073991402984,
+          "log": "build/sf6-landing/native-motionkit_candidate_sampling_tests.log"
+        },
+        {
+          "case": "motionkit_configuration_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.00963057717308402,
+          "log": "build/sf6-landing/native-motionkit_configuration_tests.log"
+        },
+        {
+          "case": "motionkit_eaik_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.0698868315666914,
+          "log": "build/sf6-landing/native-motionkit_eaik_tests.log"
+        },
+        {
+          "case": "motionkit_external_lattice_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.0022552725858986378,
+          "log": "build/sf6-landing/native-motionkit_external_lattice_tests.log"
+        },
+        {
+          "case": "motionkit_generator_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.0025049690157175064,
+          "log": "build/sf6-landing/native-motionkit_generator_tests.log"
+        },
+        {
+          "case": "motionkit_joint_lift_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.0014957557432353497,
+          "log": "build/sf6-landing/native-motionkit_joint_lift_tests.log"
+        },
+        {
+          "case": "motionkit_orientation_lattice_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.002295199315994978,
+          "log": "build/sf6-landing/native-motionkit_orientation_lattice_tests.log"
+        },
+        {
+          "case": "motionkit_path_differential_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.0013064942322671413,
+          "log": "build/sf6-landing/native-motionkit_path_differential_tests.log"
+        },
+        {
+          "case": "motionkit_path_tests",
+          "exitCode": 0,
+          "wallSeconds": 5.363367666024715,
+          "log": "build/sf6-landing/native-motionkit_path_tests.log"
+        },
+        {
+          "case": "motionkit_path_timing_session_tests",
+          "exitCode": 0,
+          "wallSeconds": 2.6471182638779283,
+          "log": "build/sf6-landing/native-motionkit_path_timing_session_tests.log"
+        },
+        {
+          "case": "motionkit_path_timing_stream_tests",
+          "exitCode": 0,
+          "wallSeconds": 3.4680005628615618,
+          "log": "build/sf6-landing/native-motionkit_path_timing_stream_tests.log"
+        },
+        {
+          "case": "motionkit_redundancy_qp_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.06797845708206296,
+          "log": "build/sf6-landing/native-motionkit_redundancy_qp_tests.log"
+        },
+        {
+          "case": "motionkit_retained_window_timing_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.006335479207336903,
+          "log": "build/sf6-landing/native-motionkit_retained_window_timing_tests.log"
+        },
+        {
+          "case": "motionkit_structured_ladder_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.08414993295446038,
+          "log": "build/sf6-landing/native-motionkit_structured_ladder_tests.log"
+        },
+        {
+          "case": "motionkit_trajectory_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.002056451980024576,
+          "log": "build/sf6-landing/native-motionkit_trajectory_tests.log"
+        },
+        {
+          "case": "motionkit_validation_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.008934635203331709,
+          "log": "build/sf6-landing/native-motionkit_validation_tests.log"
+        },
+        {
+          "case": "motionkit_window_timing_stream_tests",
+          "exitCode": 0,
+          "wallSeconds": 0.004803295247256756,
+          "log": "build/sf6-landing/native-motionkit_window_timing_stream_tests.log"
+        }
+      ],
+      "record": {
+        "path": "build/sf6-landing/motion-native-results.json",
+        "sha256": "6e711af052cdd32e6f4b7f19a90e504ce078256c8c7fbaa932d2aa236601467d"
+      }
+    }
+  },
+  "nativeStateProbe": {
+    "source": {
+      "path": "build/sf6-landing/state-trace.cpp",
+      "sha256": "7010b945915d1d278005651f68baf2ee7eac46b991f555116a21c967b45cdacf"
+    },
+    "sourceText": "#include \"nativekit_sim.h\"\n#include <dlfcn.h>\n#include <openssl/sha.h>\n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <mutex>\n#include <cstring>\nnamespace {\nstruct Trace { std::mutex lock; SHA256_CTX hash{}; uint64_t joints=0,bodies=0,clocks=0; Trace(){SHA256_Init(&hash);} };\nTrace &trace(){static auto *t=new Trace;return *t;}\ntemplate<class F> F real(const char *name){auto h=dlopen(\"libnativekit_sim_core.so\",RTLD_NOW|RTLD_NOLOAD);if(!h)std::abort();auto p=dlsym(h,name);if(!p)std::abort();dlclose(h);return reinterpret_cast<F>(p);}\nvoid add(Trace &t,const void *p,size_t n){SHA256_Update(&t.hash,p,n);}\n__attribute__((destructor)) void finish(){auto path=std::getenv(\"SF6_STATE_TRACE\");if(!path)return;auto &t=trace();if(t.joints+t.bodies+t.clocks==0)return;unsigned char hash[SHA256_DIGEST_LENGTH];SHA256_Final(hash,&t.hash);FILE *f=std::fopen(path,\"w\");if(!f)return;std::fprintf(f,\"{\\\"jointSamples\\\":%llu,\\\"bodySamples\\\":%llu,\\\"clockSamples\\\":%llu,\\\"sha256\\\":\\\"\",(unsigned long long)t.joints,(unsigned long long)t.bodies,(unsigned long long)t.clocks);for(auto b:hash)std::fprintf(f,\"%02x\",b);std::fprintf(f,\"\\\"}\\n\");std::fclose(f);}\n}\nextern \"C\" nksim_result nksim_snapshot_get_joint(nksim_snapshot s,uint64_t i,nksim_joint_state *out){\n static auto f=real<decltype(&nksim_snapshot_get_joint)>(\"nksim_snapshot_get_joint\");auto result=f(s,i,out);\n if(result==NKSIM_OK){auto &t=trace();std::lock_guard guard(t.lock);uint32_t tag=1;add(t,&tag,sizeof(tag));add(t,&i,sizeof(i));add(t,&out->joint,sizeof(out->joint));add(t,&out->position,3*sizeof(double));++t.joints;}return result;\n}\nextern \"C\" nksim_result nksim_snapshot_get_body(nksim_snapshot s,uint64_t i,nksim_body_state *out){\n static auto f=real<decltype(&nksim_snapshot_get_body)>(\"nksim_snapshot_get_body\");auto result=f(s,i,out);\n if(result==NKSIM_OK){auto &t=trace();std::lock_guard guard(t.lock);uint32_t tag=2;add(t,&tag,sizeof(tag));add(t,&i,sizeof(i));add(t,&out->body,sizeof(out->body));add(t,out->position,3*sizeof(double));add(t,out->rotation,4*sizeof(double));add(t,out->linear_velocity,3*sizeof(double));add(t,out->angular_velocity,3*sizeof(double));++t.bodies;}return result;\n}\nextern \"C\" nksim_result nksim_snapshot_get_clock(nksim_snapshot s,nksim_clock *out){\n static auto f=real<decltype(&nksim_snapshot_get_clock)>(\"nksim_snapshot_get_clock\");auto result=f(s,out);\n if(result==NKSIM_OK){auto &t=trace();std::lock_guard guard(t.lock);uint32_t tag=3;add(t,&tag,sizeof(tag));add(t,&out->step_index,sizeof(out->step_index));add(t,&out->time,sizeof(out->time));add(t,&out->fixed_timestep,sizeof(out->fixed_timestep));++t.clocks;}return result;\n}\n",
+    "note": "Diagnostic only: forwards natural immutable-snapshot getters without adding queries or changing state; hashes joint/body/clock numerical fields and omits wall/owner metadata."
+  },
+  "publishedRefsAtCheck": {
+    "checkedUtc": "2026-10-21T12:35:00Z",
+    "HashLink_haxeon_main": "9c3c68c2e434c6a281a140a21582d00a3e223ef8",
+    "Haxeon_main": "15ea0d4f7d6994818f13bdc1f0a3d4ce404cf8f0",
+    "note": "Haxeon published main has one independent bytes-stream float commit beyond captured c549; it does not supersede the GC APIs. Publish the feature ref or integrate it deliberately, not by silently dropping that newer main commit."
+  },
+  "evidenceLogs": {
+    "native.log": {
+      "path": "build/sf6-landing/native.log",
+      "sha256": "c1ea2845069226248c7ae46c9a56dc81f999da6b3a688160f0001310d8b74802"
+    },
+    "binding-runtime.log": {
+      "path": "build/sf6-landing/binding-runtime.log",
+      "sha256": "a623b0b1e3ed3024a32e913f52cdbfe52df93d2f9ee02fe68c71cf43335e98c9"
+    },
+    "hashlink-tests.log": {
+      "path": "build/sf6-landing/hashlink-tests.log",
+      "sha256": "0d76852a1f28248e06c8d056cb9809f430a413229721b8daa39454bd8cdce623"
+    },
+    "haxeon-checks.log": {
+      "path": "build/sf6-landing/haxeon-checks.log",
+      "sha256": "723a26ee749eb5f4e54b73de47164e5010ad79950b49f2f78cf52054edacfb13"
+    },
+    "state-parity.log": {
+      "path": "build/sf6-landing/state-parity.log",
+      "sha256": "b1d019662e0de66d1d0288eb492fee6517b031e83eeaead2beed12fe620476ea"
+    },
+    "printer-critical.log": {
+      "path": "build/sf6-landing/printer-critical.log",
+      "sha256": "1a6f8be702cc30de1c4c5fc2fb2ba79f131933644d94bd1b1c59ae053a52cb7e"
+    },
+    "workspace.log": {
+      "path": "build/sf6-landing/workspace.log",
+      "sha256": "15161656efa6312047032e20de8db1840c498e56c0a7facd2e2ea0a79bf2eeb4"
+    },
+    "remaining-apps.log": {
+      "path": "build/sf6-landing/remaining-apps.log",
+      "sha256": "a53324b3add032b636e738eebeb01e1c100434c2f1c881dd03c5558efe3e7d04"
+    },
+    "machine-groups.log": {
+      "path": "build/sf6-landing/machine-groups.log",
+      "sha256": "a8f8ac6829729f0a8efe9dd9d79868584bfd03b7c82c7e2f395a87aa741be9b5"
+    },
+    "new-app-controls.log": {
+      "path": "build/sf6-landing/new-app-controls.log",
+      "sha256": "f416fb7c08ab67141ba615afee3affc796753e353e68e8d5dd7e1682e149402b"
+    },
+    "editor-groups.log": {
+      "path": "build/sf6-landing/editor-groups.log",
+      "sha256": "882e4c85973ff30f5d848fae6cb08d7b43d2936a7d273bc446f768664aafa9f1"
+    },
+    "fresh-stock-checks.log": {
+      "path": "build/sf6-landing/fresh-stock-checks.log",
+      "sha256": "9414578e7fa1b1b0f8a571b7f5e6b026f58058ab405971b21c1f89af1a9e1b4c"
+    }
+  },
+  "publication": {
+    "order": [
+      "HashLink",
+      "Haxeon",
+      "Materia"
+    ],
+    "hashlink": {
+      "head": "2fc282253fed199cafee0b9707ed14dee74c7b86",
+      "base": "9c3c68c2e434c6a281a140a21582d00a3e223ef8",
+      "ref": "fidelity-external-bytes-rebased",
+      "remoteUrl": "https://github.com/tritao/hashlink.git",
+      "ownCommits": [
+        {
+          "hash": "a46147ddb4d4b33a0d9b65c158a8b18e6d6a01e9",
+          "subject": "Account external buffers in garbage collection pressure"
+        },
+        {
+          "hash": "2fc282253fed199cafee0b9707ed14dee74c7b86",
+          "subject": "Expose allocation counters for the calling thread"
+        }
+      ]
+    },
+    "haxeon": {
+      "head": "804f0bc8d5bac9210c37e62068fc2a2d5d66b895",
+      "base": "c5492b4abe9b0b490a750208da179dbca9f43d37",
+      "ref": "fidelity-byte-storage-rebased",
+      "remoteUrl": "https://github.com/tritao/haxeon.git",
+      "ownCommits": [
+        {
+          "hash": "fff4cf253d528ccea3653bb6b3dbbc3284fc0bd4",
+          "subject": "Account owned byte buffers in garbage collection pressure"
+        },
+        {
+          "hash": "804f0bc8d5bac9210c37e62068fc2a2d5d66b895",
+          "subject": "Expose the calling thread allocation counter"
+        }
+      ]
+    },
+    "nativekit": {
+      "head": "6168df3b8ab0b1937f87bdcc636b79744438cdad",
+      "changes": "No branch-owned commits; captured-main pin retained"
+    },
+    "obsoletePins": {
+      "hashlink": "6521c983a0f3055c9d69eacc40e413ceadda3000",
+      "haxeon": "f90c26126605987fe357c70d1bfb017f24d66549",
+      "decision": "Additions were not present in captured-main pins; replayed on those newer baselines."
+    },
+    "pushed": false
+  },
+  "tending": {
+    "implementation": "Main behaviour and certificate unchanged",
+    "preservedBackup": "backup/simulation-fidelity-before-sf6-landing",
+    "head": "25d15c902b072b2d6ca9bf514eb623ff5a11051f",
+    "plan": "machinekit/examples/machine-tending/PLAN.md",
+    "scope": "Experimental placement/reach/certificate changes moved out; inherited certificate mismatch reproduced on fresh main, so no scanner/path behaviour changes made."
+  },
+  "limits": [
+    "Not a completely green workspace: all remaining failures need and have identical fresh-main evidence.",
+    "Pellet full-size Kinematic and representative Physical acceptance depends on PL fixtures; no PL1 included.",
+    "Shared-load timings and historical SF0 workloads are not causal speedup comparisons."
+  ],
+  "verifiedProductionManifest": {
+    "sourceHead": "e1a7995d387d6d7ca03e6670481e8ab769444445",
+    "sha256": "c5c1061b5726774f0fc942001183667206cb670f14c1c35b2fde52b7f0e57bfa",
+    "normalization": "All tracked production/test entries; exclude plans and Markdown. Normalize the Haxeon gitlink to its source tree so the commit-body correction cannot change the code identity.",
+    "haxeonVerifiedCommit": "2a565f4fed56ee0e245e8144d0af31c30100546b",
+    "haxeonVerifiedTree": "462081cf877d62a08bbaa35c329df94f5690cf12",
+    "haxeonFinalTree": "462081cf877d62a08bbaa35c329df94f5690cf12"
+  },
+  "historyPreparation": {
+    "mainBase": "434f9340e229f2773429b448ec8f9016c9a10e41",
+    "ownCommits": 14,
+    "mergeCommits": 0,
+    "observedLocalMainAfterVerification": "5580ccce2b88c8e0e75f373ec1e651a8545bdb1f",
+    "note": "Main advanced independently during the complete matched verification. This checkpoint is on the requested captured base, not a claim of verification against later main changes. SDK source tree and all production/test blobs equal the verified source after message/documentation cleanup."
+  }
+}

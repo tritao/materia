@@ -53,8 +53,41 @@ class SimulationFidelityRuntime {
             var valid=MujocoSimWorld.create(scene,{fidelity:SimulationFidelity.Ideal});
             valid.dispose();
         });
+        nativekit.sim.SimulationAcceptance.run("worker Physical evidence",
+            nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical,false),
+            () -> inWorker(() -> ownedWorld(SimulationFidelity.Physical)));
+        if (!rejectWorker(nativekit.sim.SimulationRequirement.Model,SimulationFidelity.Physical,"Model-only check")) return 8;
+        if (!rejectWorker(nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical,false),
+            SimulationFidelity.Ideal,"requires Physical, got Ideal")) return 9;
         scene.dispose();
         return 42;
+    }
+
+    static function ownedWorld(level:SimulationFidelity):Void {
+        var scene=Scene.create();
+        try {
+            var world=MujocoSimWorld.create(scene,{fidelity:level});
+            world.dispose();
+        } catch (error:Dynamic) { scene.dispose(); throw error; }
+        scene.dispose();
+    }
+
+    static function inWorker(body:Void->Void):Void {
+        var finished=new sys.thread.Lock();
+        var problem:Dynamic=null;
+        sys.thread.Thread.create(nativekit.sim.SimulationAcceptance.bindCurrentScope(() -> {
+            try body() catch (error:Dynamic) problem=error;
+            finished.release();
+        }));
+        if (!finished.wait(30.0)) throw "Fidelity worker timed out";
+        if (problem!=null) throw problem;
+    }
+
+    static function rejectWorker(requirement:nativekit.sim.SimulationRequirement,level:SimulationFidelity,message:String):Bool {
+        try nativekit.sim.SimulationAcceptance.run("worker admission",requirement,
+            () -> inWorker(() -> ownedWorld(level)))
+        catch (error:Dynamic) return Std.string(error).indexOf(message)>=0;
+        return false;
     }
 
     static function physical(session:SimSession):Bool {

@@ -54,7 +54,8 @@ case on local main as the baseline.
 
 **SF1. Level vocabulary and model layers.** A `SimulationFidelity` value owned by the simulation
 session; effects grouped into layers selected once at world construction. Physical reproduces today's
-results bit-for-bit.
+results bit-for-bit. Acceptance boundaries follow asynchronous simulation builds; worker
+observations are synchronized and cannot bypass Model-only or minimum-level admission.
 
 **SF2. Kinematic backend.** Replays the ExecutionPlan's timed joint states, with deposition, stock
 removal and collision queries driven from them. Identical joint trajectories to the plan at sample
@@ -88,8 +89,22 @@ representative sections; no check's verdict changes. The [printer acceptance](FI
 records the full Kinematic cube, unchanged geometric limits, Physical short-tab
 checks, full-size chunk publication, process wall/RSS and the remaining suite/pellet gates.
 
-External byte-pressure accounting and preview memory results are in
-[FIDELITY_MEMORY.md](FIDELITY_MEMORY.md).
+External byte-pressure accounting and the printer/editor memory results are in
+[FIDELITY_MEMORY.md](FIDELITY_MEMORY.md). The rebased checkpoint covers 207 cases:
+158 pass and 49 fail identically on fresh main; [the paired ledger](fidelity-suite-comparison.json)
+retains each exception and semantic trace. Native/Haxe, workspace, editor and SDK
+coverage is recorded in [the runtime verification](fidelity-runtime-verification.json).
+Physical state samples match main bit-for-bit in seven representative cases; the
+Kinematic cube keeps its 905184361181 ns plan clock. Existing verdicts and tolerances
+are unchanged by fidelity selection. This is not a completely green workspace.
+
+Main's tending implementation/certificate is retained. Experimental placement,
+roll/reach changes and their 119 s interlock failure are moved to the
+[tending follow-ups](../../machinekit/examples/machine-tending/PLAN.md#follow-ups-separated-from-simulation-fidelity),
+with preserved commit hashes and backup. The current main certificate mismatch
+fails identically in fresh controls; no tending behaviour is changed here.
+Pellet full-size/short Physical acceptance still requires PL fixtures; PL1 remains
+outside this landing's frozen scope.
 
 **Order.** SF0 -> SF1 -> SF2 -> SF3 -> SF4 -> SF5 -> SF6. Before or alongside pellet PL1; PL8 and
 PL12 rely on Kinematic for full-size parts.

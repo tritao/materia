@@ -1,75 +1,68 @@
 # Printer preview memory (SF6)
 
-**Cause and decision.** Owned Haxe `Bytes` used external `calloc` payloads, but
-HashLink saw only their small finalizer wrappers. Contour refreshes could therefore
-accumulate old buffers before collection. Preserve native buffer storage and view
-ownership; charge payload allocation/release to an external-memory ledger, include
-live external bytes in heap/trigger diagnostics, and collect at ordinary GC
-safepoints. No production forced GC, allocator tuning, mesh coarsening or tolerance
-change. GC-backed storage experiments failed the full cube and were discarded;
-no experimental FFI or storage changes are retained.
+**Cause and decision.** Owned Haxe `Bytes` used external `calloc` payloads, while
+HashLink saw only their small finalizer wrappers. Contour refreshes could accumulate
+old buffers before collection. Charge external allocation/release to the collector's
+memory ledger and ordinary safepoint trigger; retain native buffer storage and view
+ownership. No production forced GC, allocator tuning, coarsening, clock changes or
+tolerance changes. GC-backed storage experiments failed and were discarded.
 
-| Full cube, live headless editor publication | Before accounting | After accounting |
-|---|---:|---:|
-| Process peak RSS (KiB) | 5,516,196 | 4,016,052 |
-| Process wall (s) | 359.44 | 446.61 |
-| Process CPU (s) | 647.98 | 704.59 |
-| Replay including ongoing publication (s) | 350.32 | 405.44 |
+Single-chunk publication borrows immutable StockMesh byte streams until SceneKit
+copies them instead of copying another Haxe upload buffer. Joined exports retain
+concatenation/index rebasing but do not create unused upload buffers while harvesting.
+Regression checks cover identity, indices and source preservation.
 
-Peak RSS falls **27.2%**, from 5.26 to 3.83 GiB (the original copied-buffer run
-was 6.82 GiB). These are sequential observations under shared machine load,
-including preparation/disposal; wall/CPU are not a controlled speedup claim.
-After accounting this run reports 503 MiB of GC-accounted heap, which now includes
-external Bytes; older heap-only figures excluded that storage. The editor suite
-passes at 588,940 KiB peak, 62.08 s wall / 33.46 s CPU on this run.
+**Historical attribution.** Before/after records in
+[fidelity-memory-attribution.json](fidelity-memory-attribution.json) observe live
+headless-cube process RSS falling from 6.82 GiB (copied uploads), to 5.26 GiB
+(borrowed streams), to 3.83 GiB (external pressure accounted). The last change is
+27.2%. Those are pre-rebase observations under shared load, not a fresh-main
+performance comparison. Geometry and the 905184361181 ns clock remain identical.
+Large-allocation tracing identifies owned Bytes payloads, SceneKit uploads,
+stock/contour arrays and trajectory buffers; allocator arenas retain substantial
+freed space. Sampled call-site totals and allocator snapshots are not an exact RSS
+decomposition and must not be summed across times. Failed heaptrack/interrupted
+runs are excluded from acceptance.
 
-**Unchanged verdict.** Both cubes have exactly 905184361181 planned ns, 346907
-beads, 500 final chunks, 13,056,408 vertices and 470,030,688 stock-stream bytes.
-Volume, deposited/fed material, bounds and fitted hole match exactly. The shared
-geometry oracle and material cadence are unchanged. Test/Physical short tabs,
-preview/rewind acceptance, the full editor suite, Haxeon format (1092 files),
-547 core tests and the software FFI boundary stress gate pass. The native
-regression checks accounting, zeroing, view lifetime and automatic retirement of
-an unrooted 128 MiB buffer at the next ordinary allocation. Its unchanged-runtime
-control fails.
+**Rebased measurements.** Joined export peaks at 1994008 KiB process RSS /
+2033401856 bytes enclosing-cgroup memory; live chunk publication at 4045188 KiB /
+4149403648 bytes. These include preparation/disposal. The 500 chunks retain
+470030688 stock-stream bytes and 13056408 vertices; SceneKit owns additional
+upload copies. Headless results exclude viewport/GPU memory. No old-snapshot leak
+or constant large-part RSS bound is claimed. Current clocks, geometry, timings and
+Physical checks are in [FIDELITY_ACCEPTANCE.md](FIDELITY_ACCEPTANCE.md).
 
-**Attribution limits.** Separate diagnostic traces record all allocations at
-least 64 KiB by immediate native caller and sample smaller allocations at 1/1024;
-small-allocation totals are estimates, not precise ownership counts. Baseline
-samples identify up to 1.50 GB in large owned Bytes allocations. A sample with
-2.47 GB of malloc-used memory also retains 1.38 GB freed in allocator arenas.
-The final accounted trace samples up to 1.98 GB malloc-used with 0.92 GB
-free in arenas; at that sample, large owned Bytes account for 0.96 GB.
-These are diagnostic snapshots, not the acceptance process peak.
-Other large live allocations belong to SceneKit streams/vertices/indices,
-stock/contour arrays and trajectory buffers. Current stock streams are only one
-part of resident memory: SceneKit owns upload copies and the allocator retains
-freed space. Samples occur every 30 s and are not the process RSS peak; their
-components must not be summed across different times. Headless publication
-excludes viewport drawing/GPU memory. No old-snapshot leak or constant large-part
-RSS bound is claimed. Raw summaries, source hashes and completed-trace samples
-are in [the attribution record](fidelity-memory-attribution.json).
+**Execution allocation budgets.** Global accounting must retain background Bytes
+pressure, while the mill/router's unchanged 80 KB execution-tick limit measures
+the calling thread with `hl.Gc.currentThreadAllocated()`. Report the process counter
+alongside it; frees do not reduce cumulative allocation. Historical profiling
+attributed 2.395 GB to contour work versus 38.9 MB to the caller, and measured
+34422 bytes per execution tick versus 358213 across threads. The exact existing
+limits, contour cadence and physics are unchanged. Native Release/Debug checks
+cover managed/external allocations and thread isolation; substituting the global
+counter fails. See [the allocation record](fidelity-execution-allocations.json).
 
-**Local publication dependency.** HashLink
-`2fc282253fed199cafee0b9707ed14dee74c7b86` (`fidelity-external-bytes-rebased`) precedes
-Haxeon `804f0bc8d5bac9210c37e62068fc2a2d5d66b895` (`fidelity-byte-storage-rebased`), then
-Materia's pin. HashLink's configured origin still names an old local worktree;
-its declared fork URL is `https://github.com/tritao/hashlink.git`. Nothing was pushed.
+**Runtime checks.** Fresh format, all 56 unit groups, 547 compiler/runtime contract
+cases and Bytes/FFI stress pass. The native lifetime/pressure regression verifies
+zeroing, borrowed views, balanced release and automatic retirement of an unrooted
+128 MiB buffer at the next ordinary allocation; the unchanged-runtime control
+fails. Asynchronous simulation builds propagate the acceptance boundary's
+thread-local context and synchronize observations; worker tests reject Model-only
+or insufficient-level construction. Neither fix changes simulated physical state.
+Exact fresh-main traces and all inherited failures are recorded in the
+[runtime verification](fidelity-runtime-verification.json) and
+[paired suite ledger](fidelity-suite-comparison.json).
 
-## Execution and background allocation budgets
+**Tending separation.** Lazy collision workspaces are already on main; no duplicate
+implementation is replayed here. Reach/layout/certificate experiments and their
+historical memory evidence are recorded with their preserved commit hashes in the
+[tending plan](../../machinekit/examples/machine-tending/PLAN.md#follow-ups-separated-from-simulation-fidelity).
+The experimental 128 mm layout was not production accepted. Its old-runtime
+119 s interlock comparison does not establish fresh-main acceptance and is not a
+current SF6 result. Main's newer tending behaviour and certificate are preserved.
 
-External Bytes payloads remain in global allocation pressure and statistics.
-A whole-process native-buffer profile of the mill attributes 2.395 GB to the
-contour worker and 38.9 MB to the calling thread, including startup. The large
-sizes match position, normal, colour and index streams. A global counter mixes
-these asynchronously scheduled frame buffers into a per-execution-tick budget.
-
-Use `hl.Gc.currentThreadAllocated()` for the mill/router's unchanged 80 KB
-execution-thread limits, and report `totalAllocated()` over the same interval
-alongside it. Both counters include owned external buffers; frees do not reduce
-the cumulative counters. The mill measures 34,422 bytes per execution tick and
-358,213 bytes per tick across all threads. Allocation behaviour, contour refresh,
-geometry and physics are unchanged. Native Release/Debug tests cover small and
-large managed allocations, external payloads and concurrent-thread isolation;
-a global-counter substitute fails. The existing external-pressure/lifetime probe
-still passes. See [the allocation record](fidelity-execution-allocations.json).
+**Publication.** HashLink's two additions are replayed on main pin `9c3c68c2`,
+then Haxeon's two additions on main pin `c5492b4a`, then Materia's pin. The old
+`6521c983`/`f90c2612` APIs were not present in those pins, so replay remains needed.
+Exact final commits and refs are in [the runtime record](fidelity-runtime-verification.json).
+Nothing is pushed as part of landing preparation.

@@ -7521,7 +7521,7 @@ class ProjectSourceTests {
       focused("tending-route", physical, root -> checkMachineTending(root, TendingCheck.Route)),
       focused("tending-realtime-route", physical, root -> checkMachineTending(root, TendingCheck.RealtimeRoute)),
       focused("tending-performance", physical, root -> checkMachineTending(root, TendingCheck.Performance)),
-      focused("tending-interactive", diagnostic, checkTendingInteractive),
+      focused("tending-interactive", physical, checkTendingInteractive),
       focused("tending-reach", physical, root -> checkMachineTending(root, TendingCheck.Reach)),
       focused("tending-vise", physical, root -> checkMachineTending(root, TendingCheck.Vise)),
       focused("tending-exchange", physical, root -> checkMachineTending(root, TendingCheck.Exchange)),

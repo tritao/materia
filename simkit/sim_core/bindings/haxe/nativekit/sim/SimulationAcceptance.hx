@@ -1,6 +1,7 @@
 package nativekit.sim;
 
 import sys.thread.Tls;
+import sys.thread.Mutex;
 
 /** Harness boundary for a declared acceptance case. `Model` means model/data only:
  * constructing a simulation is then an error. Mixed cases may explicitly retain
@@ -12,6 +13,7 @@ class SimulationAcceptance {
     final minimum:Null<SimulationFidelity>;
     final diagnosticComparison:Bool;
     final observed:Array<SimulationFidelity> = [];
+    final observationsLock = new Mutex();
 
     function new(name:String, requirement:SimulationRequirement, parent:Null<SimulationAcceptance>) {
         this.parent=parent;
@@ -21,6 +23,31 @@ class SimulationAcceptance {
         diagnosticComparison=switch requirement { case Model: false; case AtLeast(_,compare): compare; };
     }
 
+    /** Capture the caller's boundary, restoring the worker's prior context even on failure.
+     * The caller must await its work before completing the acceptance case. */
+    public static function bindCurrentScope(body:Void->Void):Void->Void {
+        var scope=current.value;
+        return () -> {
+            var previous=current.value;
+            current.value=scope;
+            try body() catch (error:Dynamic) { current.value=previous; throw error; }
+            current.value=previous;
+        };
+    }
+
+    function record(actual:SimulationFidelity):Void {
+        observationsLock.acquire();
+        if (observed.indexOf(actual)<0) observed.push(actual);
+        observationsLock.release();
+    }
+
+    function observations():Array<SimulationFidelity> {
+        observationsLock.acquire();
+        var result=observed.copy();
+        observationsLock.release();
+        return result;
+    }
+
     public static function observe(actual:SimulationFidelity):Void {
         var scope=current.value;
         while (scope!=null) {
@@ -28,7 +55,7 @@ class SimulationAcceptance {
             if (required==null) throw 'Model-only check "${scope.name}" constructed a ${SimulationCheck.label(actual)} session';
             if (!(actual==SimulationFidelity.Test && scope.diagnosticComparison))
                 new SimulationCheck(scope.name,required,actual);
-            if (scope.observed.indexOf(actual)<0) scope.observed.push(actual);
+            scope.record(actual);
             scope=scope.parent;
         }
     }
@@ -40,13 +67,14 @@ class SimulationAcceptance {
         try body() catch (error:Dynamic) { current.value=parent; throw error; }
         current.value=parent;
         var minimum=scope.minimum;
+        var observed=scope.observations();
         if (minimum!=null) {
             var satisfied=false;
-            for (actual in scope.observed) if (SimulationCheck.supports(actual,minimum)) satisfied=true;
+            for (actual in observed) if (SimulationCheck.supports(actual,minimum)) satisfied=true;
             if (!satisfied) throw 'Check "$name" produced no ${SimulationCheck.label(minimum)} evidence';
         }
         Sys.println("SIMULATION_ACCEPTANCE "+haxe.Json.stringify({name:name,
             minimum:minimum==null ? "Model" : SimulationCheck.label(minimum),
-            observed:[for (actual in scope.observed) SimulationCheck.label(actual)]}));
+            observed:[for (actual in observed) SimulationCheck.label(actual)]}));
     }
 }
