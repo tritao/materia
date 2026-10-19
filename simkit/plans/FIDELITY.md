@@ -88,9 +88,8 @@ representative sections; no check's verdict changes. The [printer acceptance](FI
 records the full Kinematic cube, unchanged geometric limits, Physical short-tab
 checks, full-size chunk publication, process wall/RSS and the remaining suite/pellet gates.
 
-External byte-pressure accounting and the full-cube/editor memory results are in
-[FIDELITY_MEMORY.md](FIDELITY_MEMORY.md); the unsharded comparison is blocked by
-a stale tending certificate also rejected by the unchanged-runtime control.
+External byte-pressure accounting and preview memory results are in
+[FIDELITY_MEMORY.md](FIDELITY_MEMORY.md).
 
 **Order.** SF0 -> SF1 -> SF2 -> SF3 -> SF4 -> SF5 -> SF6. Before or alongside pellet PL1; PL8 and
 PL12 rely on Kinematic for full-size parts.

@@ -50,15 +50,26 @@ excludes viewport drawing/GPU memory. No old-snapshot leak or constant large-par
 RSS bound is claimed. Raw summaries, source hashes and completed-trace samples
 are in [the attribution record](fidelity-memory-attribution.json).
 
-**Suite comparison blocker.** Freshly compiled unsharded MachineKit stops on its
-tending reach certificate: expected fingerprint `d66239e3…`, actual `330b5404…`.
-The same binary fails identically with the unchanged-runtime control; this is
-independent of byte accounting. No tending model/certificate is changed here.
-This aborted run is not a full-suite timing comparison or a pass. Complete SF0
-suite comparison remains open, as do the pellet fixtures and large-part acceptance.
+**Local publication dependency.** HashLink
+`2fc282253fed199cafee0b9707ed14dee74c7b86` (`fidelity-external-bytes-rebased`) precedes
+Haxeon `804f0bc8d5bac9210c37e62068fc2a2d5d66b895` (`fidelity-byte-storage-rebased`), then
+Materia's pin. HashLink's configured origin still names an old local worktree;
+its declared fork URL is `https://github.com/tritao/hashlink.git`. Nothing was pushed.
 
-**Local publication dependency.** HashLink `666402103d2f14aeee2bce1c77904412ac211cc8`
-(`fidelity-external-bytes`) precedes Haxeon
-`9d524a8cef18c9e5222d79771a90c3dd39ef7f99` (`fidelity-byte-storage`), then Materia's
-pin. HashLink's configured origin still names an old local worktree; its declared
-fork URL is `https://github.com/tritao/hashlink.git`. Nothing was pushed.
+## Execution and background allocation budgets
+
+External Bytes payloads remain in global allocation pressure and statistics.
+A whole-process native-buffer profile of the mill attributes 2.395 GB to the
+contour worker and 38.9 MB to the calling thread, including startup. The large
+sizes match position, normal, colour and index streams. A global counter mixes
+these asynchronously scheduled frame buffers into a per-execution-tick budget.
+
+Use `hl.Gc.currentThreadAllocated()` for the mill/router's unchanged 80 KB
+execution-thread limits, and report `totalAllocated()` over the same interval
+alongside it. Both counters include owned external buffers; frees do not reduce
+the cumulative counters. The mill measures 34,422 bytes per execution tick and
+358,213 bytes per tick across all threads. Allocation behaviour, contour refresh,
+geometry and physics are unchanged. Native Release/Debug tests cover small and
+large managed allocations, external payloads and concurrent-thread isolation;
+a global-counter substitute fails. The existing external-pressure/lifetime probe
+still passes. See [the allocation record](fidelity-execution-allocations.json).

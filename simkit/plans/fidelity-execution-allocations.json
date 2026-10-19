@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "case": "bench-mill",
+  "measurement": "GC-owned allocation volumes; not process-wide malloc or retained RSS",
+  "profile": {
+    "method": "Interpose calloc calls originating in haxeon_runtime; whole process includes startup",
+    "mainNativeBufferBytes": 38906918,
+    "contourWorkerNativeBufferBytes": 2395076272,
+    "scopeLimit": "Profile totals cover a larger interval than the steady-tick meter and include instrumentation overhead."
+  },
+  "steadyTick": {
+    "limitBytes": 80000,
+    "executionThreadBytes": 34422,
+    "allThreadsBytes": 358213,
+    "budgetScope": "Calling execution OS thread; global counter remains reported and unchanged."
+  },
+  "decision": "Attribute execution and asynchronously produced mesh buffers separately. No change to allocation behaviour, refresh rate, geometry, physics or tolerances.",
+  "verification": {
+    "nativeRelease": "pass",
+    "nativeDebug": "pass",
+    "wrongGlobalCounterControl": "fails isolation",
+    "externalBytesPressureAndViewLifetime": "pass",
+    "haxeonFormatterFiles": 1092,
+    "haxeonContractCases": 547,
+    "contractEvidence": "545 initial passes; two custom-collector fixtures passed after removing the forced-library runner override and updating the local SDK collector."
+  },
+  "hashlink": "6521c983a0f3055c9d69eacc40e413ceadda3000",
+  "haxeon": "f90c26126605987fe357c70d1bfb017f24d66549",
+  "finalMillRerun": {
+    "head": "18a67be528df3b84752d5b896ee5bdf44fdc7c37",
+    "executionThreadBytesPerTick": 34417,
+    "allThreadBytesPerTick": 356092,
+    "exitCode": 0,
+    "note": "Same unchanged80000-byte execution-thread limit; asynchronous contour allocation remains globally accounted."
+  },
+  "finalFineMillRerun": {
+    "head": "18a67be528df3b84752d5b896ee5bdf44fdc7c37",
+    "executionThreadBytesPerTick": 32865,
+    "allThreadBytesPerTick": 231404,
+    "exitCode": 0,
+    "stepSeconds": 0.005
+  }
+}

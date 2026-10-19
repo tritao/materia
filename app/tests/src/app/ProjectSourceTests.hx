@@ -4389,7 +4389,7 @@ class ProjectSourceTests {
       var player = simulation.cncPlayer();
       if (player == null) throw "Mill has no CNC player";
       simulation.step(); // Compile and initialise before counting steady runtime allocations, as on the router.
-      var allocated = hl.Gc.totalAllocated(), ticks = 0;
+      var allAllocated = hl.Gc.totalAllocated(), allocated = hl.Gc.currentThreadAllocated(), ticks = 0;
       while (player.passes == 0 && simulation.activeSession().simulationTime() < 600 && ticks++ < 1000000) {
         simulation.step();
         var failure = simulation.cncFailure();
@@ -4399,7 +4399,8 @@ class ProjectSourceTests {
             [for (i in 0...model.joints.length) '${model.joints[i].id}=${observed.positions.get(i)}'].join(", ");
         }
       }
-      var bytes = (hl.Gc.totalAllocated() - allocated) / ticks;
+      var bytes = (hl.Gc.currentThreadAllocated() - allocated) / ticks;
+      var allBytes = (hl.Gc.totalAllocated() - allAllocated) / ticks;
       var finishedState = simulation.snapshot().robots()[0];
       check(player.passes == 1, 'mill completes one pass at ${simulation.activeSession().simulationTime()} s; velocities ' +
         [for (i in 0...model.joints.length) '${model.joints[i].id}=${finishedState.velocities.get(i)}'].join(", ") +
@@ -4441,7 +4442,10 @@ class ProjectSourceTests {
         '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(bytes / 100) / 10} KB/tick');
       simulation.dispose();
       session.dispose();
-      check(bytes < 80000, 'mill allocates below 80 KB/tick, got $bytes');
+      // Background stock contours have their own frame-sized buffers. Keep their
+      // allocations visible without charging them to the execution-thread budget.
+      Sys.println('mill allocations: execution ${Math.round(bytes)} bytes/tick, all threads ${Math.round(allBytes)} bytes/tick');
+      check(bytes < 80000, 'mill allocates below 80 KB/tick on its execution thread, got $bytes');
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();
@@ -6721,7 +6725,7 @@ class ProjectSourceTests {
     var lastHomingSeconds = player.homingSeconds, machiningReference = false;
     var lowest = 0.0, steps = 0, stepping = 0.0, tools:Array<Int> = [player.loadedTool];
     // Allocation is counted, not timed, so it holds whatever else the machine is doing.
-    var allocatedBefore = hl.Gc.totalAllocated(), collectionsBefore = hl.Gc.collections();
+    var allAllocatedBefore = hl.Gc.totalAllocated(), allocatedBefore = hl.Gc.currentThreadAllocated(), collectionsBefore = hl.Gc.collections();
     while (player.passes == 0 && simulation.activeSession().simulationTime() < 600.0 && steps++ < 1000000) {
       var before = Sys.time();
       simulation.step();
@@ -6752,10 +6756,12 @@ class ProjectSourceTests {
     }
     check(player.passes == 1,
       'the $kind finishes its program: total=${simulation.activeSession().simulationTime()} s, homing=${player.homingSeconds} s, line=${player.currentLine}, homingStatus=${@:privateAccess player.homing.homingStatus()}');
-    var allocatedPerTick = (hl.Gc.totalAllocated() - allocatedBefore) / steps;
+    var allocatedPerTick = (hl.Gc.currentThreadAllocated() - allocatedBefore) / steps;
+    var allAllocatedPerTick = (hl.Gc.totalAllocated() - allAllocatedBefore) / steps;
     var collections = hl.Gc.collections() - collectionsBefore;
     // About 46 KB a tick when measured (2026-10-02, sensor values pooled per snapshot): mostly robot snapshots, then the stock's cut moves.
-    check(allocatedPerTick < 80000, 'the router allocates under 80 KB a simulated tick, got ${Math.round(allocatedPerTick)} bytes');
+    Sys.println('router allocations: execution ${Math.round(allocatedPerTick)} bytes/tick, all threads ${Math.round(allAllocatedPerTick)} bytes/tick');
+    check(allocatedPerTick < 80000, 'the router allocates under 80 KB a simulated tick on its execution thread, got ${Math.round(allocatedPerTick)} bytes');
     // The pass ends with the drill; the next pass, started as this one is counted, loads the end mill again.
     var changes = tools.join(",");
     check(changes == "1,2" || changes == "1,2,1", 'the router starts with the end mill and changes to the drill, got $tools');

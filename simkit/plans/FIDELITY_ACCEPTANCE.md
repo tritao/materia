@@ -103,8 +103,8 @@ publication and Physical Play admission. Material sampling uses a fixed program
 clock, preserving existing planner times. Raw summaries and historical provenance
 are in [the printer measurement record](fidelity-printer-geometry.json).
 
-**Remaining SF6.** Complete suite-wide wall/RSS comparisons (currently blocked by a stale
-MachineKit tending certificate), and the pellet printer's large-part geometry/short
+**Remaining SF6.** Complete suite-wide wall/RSS comparisons, including the documented
+model/naming and Test-only failures, and the pellet printer's large-part geometry/short
 Physical sections remain. The pellet checks need the PL fixtures; PL8/PL12 keep
 that dependency. Other process adapters are added when their timed programs need
 preview; unsupported programs continue to fail explicitly. No PL1 or new example
