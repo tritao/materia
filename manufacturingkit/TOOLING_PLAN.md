@@ -1971,3 +1971,5 @@ Hobber column lifting detail under the aggregate approval: use one continuous C4
 Hobber chip-tray fit follows the revised well: derive its front edge from the well boundary plus the existing 5 mm clearance, retaining the mounting frame, table skirt, drain centre and elevations. This removes the obsolete hard-coded edge rather than cutting a thin casting skin to accommodate it.
 
 Hobber rear-socket land detail: derive the adjacent lightening-pocket end from the relocated socket centre, its full nominal tail half-width and 10 mm cover. This fills the final 1 mm beside both rear-bridge sockets; the old boss station was tied to the superseded 35 mm socket inset. No clamp plane or functional datum moves.
+
+Fill identity performance detail: cache each vertex's canonical string once before sorting component identity, preserving the existing lexical order and component IDs. Geometry, critical levels, trap checks and their tolerances are unchanged.
