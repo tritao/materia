@@ -378,6 +378,8 @@ class HobberSaddle extends MachineComponent {
         var skirt = Math.max(parameterNumber("tableHousingDiameter") / 2 + 15, lip + 5);
         var top = parameterNumber("tableFaceHeight") - 3, bottom = parameterNumber("tableSeatHeight") + 2;
         var shoulder = Math.max(bottom + 5, top - 61);
+        var front = FoundationLayout.WORK_WELL_CENTRE_X
+          - FoundationLayout.WORK_WELL_WIDTH / 2 + FoundationLayout.CHIP_TRAY_WELL_CLEARANCE_MM;
         [
           Part.revolve([
             {r: lip + 2, z: top},
@@ -399,7 +401,7 @@ class HobberSaddle extends MachineComponent {
           Solids.cut(
             Solids.union([
               box(
-                -245,
+                front,
                 90,
                 -170,
                 170,
@@ -407,7 +409,7 @@ class HobberSaddle extends MachineComponent {
                 139
               ),
               box(
-                -245,
+                front,
                 90,
                 -174,
                 -170,
@@ -415,7 +417,7 @@ class HobberSaddle extends MachineComponent {
                 164
               ),
               box(
-                -245,
+                front,
                 90,
                 170,
                 174,

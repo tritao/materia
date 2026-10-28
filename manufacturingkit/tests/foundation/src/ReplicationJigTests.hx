@@ -92,6 +92,7 @@ class ReplicationJigTests {
         b
       ],
       postCureInserts: [],
+      liftingPoints: [],
       envelope: materia.casting.CastingEnvelope.build(
         100,
         80,

@@ -803,6 +803,7 @@ class ToolingTests {
       interfaces: [],
       interfaceContext: null,
       postCureInserts: [],
+      liftingPoints: [],
       envelope: [{
         id: "body",
         profile: [
