@@ -328,7 +328,7 @@ class MotorMount extends MachineComponent {
     if (published
       == null) throw 'Published assembly mass unavailable for $model; do not assign a homogeneous material to its bearings';
     // Catalogue mass, with the nominal drawing's centroid; no inertia declaration.
-    var p = nominal();
+    var p = nominalSolid();
     try {
       var centre = p.massProperties().centerOfMass;
       p.close();
@@ -413,7 +413,7 @@ class MotorMount extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (drawing == NOMINAL) return nominal();
+    if (drawing == NOMINAL) return super.geometry(detail);
     var exterior = supplierCad();
     if (detail != Envelope) return exterior;
     var b = exterior.shape.bounds(), lo = b.get_min(), hi = b.get_max();
@@ -474,76 +474,61 @@ class MotorMount extends MachineComponent {
     }
   }
 
-  /** The body from its row, by how it is built: each starts from the motor flange plate and ends in its rear block. */
-  function nominal():Part return Solids.building([], tracked -> {function keep(p: Part): Part {
-    tracked.push(p);
-    return p;
+  /** The nominal drawing records (its envelope is the drawing itself); a maker's pinned CAD imports and does not. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    if (drawing != NOMINAL) return null;
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return nominal(b);
   }
-  var s = spec, h = s.shaftHeight, pieces:Array<Part> = [], cuts:Array<Part> = [];
-  // The motor flange plate. The flange may hang below the base plane (RBK's underhang): its seat needs relief.
-  pieces.push(keep(Solids.named(s.construction == "module" ? box(s.width, 0, s.rearHeight, 0, s.flange) : box(
-    s.face,
-    h - s.face / 2,
-    h + s.face / 2,
-    0,
-    s.flange
-  ), "flange-plate")));
-  // Side webs from the flange to the rear block; undimensioned on seat and module bodies and on RBK (8 mm assumed).
-  var web = (s.width - s.rearWidth) / 2;
-  if (s.construction != "integrated" || s.family == "RBK" || !(web > 0)) web = 8;
-  var inner = s.width / 2 - web;
-  for (k => side in [-1, 1]) pieces.push(keep(Solids.named(box(
-    web,
-    0,
-    s.construction == "module" ? 10 : 24,
-    s.flange,
-    s.length,
-    side * (inner + web / 2)
-  ), "web" + (k + 1))));
-  pieces.push(keep(Solids.named(box(s.rearWidth, 0, s.rearHeight, s.rearStart, s.rearEnd), "rear-block")));
-  cuts.push(keep(Solids.named(Part.cylinderSpan(s.pilot / 2, -1, s.flange + 0.01, 0, h), "pilot")));
-  cuts.push(keep(Solids.named(Part.cylinderSpan(s.shaftBore / 2, s.rearStart - 1, s.rearEnd + 1, 0, h), "shaft-bore")));
-  // A seat body's pocket takes its flange support's locating boss.
-  if (s.construction == "seat") cuts.push(keep(Solids.named(Part.cylinderSpan(seatRadius(), s.rearStart - 1, s.rearEnd + 1, 0, h), "seat-pocket")));
-  var thread = Std.parseFloat(s.thread.substr(1)),
-    root = s.threadRootRadius != null ? s.threadRootRadius : thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65;
-  for (k => b in s.motorBolts) cuts.push(keep(Solids.named(Part.cylinderSpan(root, -1, s.flange + 1, b.x, h + b.y), "bolt" + (k + 1))));
-  for (k => hole in s.baseHoles) cuts.push(keep(Solids.named(vertical(hole.diameter / 2, -1, s.rearHeight + 1, hole.x, hole.z), "base-hole" + (k + 1))));
-  var all = keep(Solids.union(pieces));
-  return Solids.cut(all, cuts);
-  });
+
+  /** The nominal drawing as a solid, whichever drawing this mount shows; the caller owns it. */
+  function nominalSolid():Part
+    return machinekit.component.PartRecordings.solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(nominal(b))));
+
+  /** The body from its row, by how it is built: each starts from the motor flange plate and ends in its rear block. */
+  function nominal(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+    var s = spec, h = s.shaftHeight, pieces:Array<cadkit.parametric.Feature> = [];
+    function block(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, x:Float = 0):cadkit.parametric.Feature {
+      if (!(width > 0) || !(y1 > y0) || !(z1 > z0)) throw 'Invalid motor mount box: $width $y0 $y1 $z0 $z1';
+      return b.boxBetween(x - width / 2, x + width / 2, y0, y1, z0, z1);
+    }
+    // The motor flange plate. The flange may hang below the base plane (RBK's underhang): its seat needs relief.
+    pieces.push(b.label(s.construction == "module" ? block(s.width, 0, s.rearHeight, 0, s.flange)
+      : block(s.face, h - s.face / 2, h + s.face / 2, 0, s.flange), "Flange plate"));
+    // Side webs from the flange to the rear block; undimensioned on seat and module bodies and on RBK (8 mm assumed).
+    var web = (s.width - s.rearWidth) / 2;
+    if (s.construction != "integrated" || s.family == "RBK" || !(web > 0)) web = 8;
+    var inner = s.width / 2 - web;
+    for (k => side in [-1, 1])
+      pieces.push(b.label(block(web, 0, s.construction == "module" ? 10 : 24, s.flange, s.length, side * (inner + web / 2)), 'Web ${k + 1}'));
+    pieces.push(b.label(block(s.rearWidth, 0, s.rearHeight, s.rearStart, s.rearEnd), "Rear block"));
+    var up = Vector.Z(), axis = new Vector(0, h, 0);
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(axis, up, s.pilot / 2, -1, s.flange + 0.01),
+      b.cylinderAlong(axis, up, s.shaftBore / 2, s.rearStart - 1, s.rearEnd + 1)];
+    var labels = ["pilot", "shaft bore"];
+    // A seat body's pocket takes its flange support's locating boss.
+    if (s.construction == "seat") {
+      tools.push(b.cylinderAlong(axis, up, seatRadius(), s.rearStart - 1, s.rearEnd + 1));
+      labels.push("seat pocket");
+    }
+    var thread = Std.parseFloat(s.thread.substr(1)),
+      root = s.threadRootRadius != null ? s.threadRootRadius : thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65;
+    for (k => bolt in s.motorBolts) {
+      tools.push(b.cylinderAlong(new Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));
+      labels.push('bolt ${k + 1}');
+    }
+    for (k => hole in s.baseHoles) {
+      tools.push(b.cylinderAlong(new Vector(hole.x, 0, hole.z), Vector.Y(), hole.diameter / 2, -1, s.rearHeight + 1));
+      labels.push('base hole ${k + 1}');
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Body"), tools, labels), "Bores and holes");
+  }
 
   /** The seat pocket's radius: the accepted support's locating pilot, from its maker's drawing. */
   function seatRadius():Float {
     var support = spec.acceptsSupport;
     if (support == null) throw '$model accepts no support';
     return HzMotionCatalog.get(support).pilot / 2;
-  }
-
-  static function box(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, x:Float = 0):Part {
-    if (!(width > 0) || !(y1 > y0) || !(z1 > z0)) throw 'Invalid motor mount box: $width $y0 $y1 $z0 $z1';
-    return Part.prism(
-      [
-        new Vector(x - width / 2, y0),
-        new Vector(x + width / 2, y0),
-        new Vector(x + width / 2, y1),
-        new Vector(x - width / 2, y1)
-      ],
-      z0,
-      z1
-    );
-  }
-
-  static function vertical(radius:Float, y0:Float, y1:Float, x:Float, z:Float):Part {
-    var raw = Part.cylinderSpan(radius, y0, y1);
-    try {
-      var p = raw.placed(new Location(new Plane(new Vector(x, 0, z), Vector.X(), Vector.Y())));
-      raw.close();
-      return p;
-    } catch (e:Dynamic) {
-      raw.close();
-      throw e;
-    }
   }
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
