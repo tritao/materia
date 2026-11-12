@@ -1308,6 +1308,9 @@ private typedef InputProbe = {
       subtrees.push({name: name, preparationSeconds: preparationSeconds, buildSeconds: buildSeconds, nodeCount: nodes});
     };
     if (profileSpans && input != null) haxeon.ProfileSpan.begin("tab/" + actionName + "/frame");
+    // Scalar counters bracket every frame, including pilot frames without an input probe.
+    var frameCollectionsBefore = hl.Gc.collections();
+    var framePauseBefore = hl.Gc.markMicros();
     var started = Sys.time();
     frameGc.beginFrame();
     editor.submit(frame);
@@ -1315,6 +1318,8 @@ private typedef InputProbe = {
     frameGc.endFrame();
     lastFrameAllocatedAt = hl.Gc.totalAllocated();
     endActionCensus(actionName);
+    var frameCollectionsAfter = hl.Gc.collections();
+    var framePauseAfter = hl.Gc.markMicros();
     editor.ui.buildContext.buildProbe = null;
     var elapsed = Sys.time() - started;
     if (profileSpans && input != null) haxeon.ProfileSpan.end("tab/" + actionName + "/frame");
@@ -1361,6 +1366,8 @@ private typedef InputProbe = {
       startedAtSeconds : started,
       frameGcEnabled : frameGc.enabled,
       frameSeconds : elapsed,
+      frameGcCollections : frameCollectionsAfter - frameCollectionsBefore,
+      frameGcPauseMicros : framePauseAfter - framePauseBefore,
       submitSeconds : metrics.submitSeconds,
       viewAllocatedBytes : metrics.viewAllocatedBytes,
       treeBuildAllocatedBytes : metrics.treeBuildAllocatedBytes,

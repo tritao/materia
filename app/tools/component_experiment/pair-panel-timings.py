@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Alternate prebuilt modules and extract per-action frame-time medians."""
+"""Alternate prebuilt modules and report per-action frame and in-frame GC-pause percentiles."""
 import argparse
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
-import statistics
 import subprocess
 import tempfile
 
@@ -14,23 +13,52 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 
 
-def measure(module, actions, env):
+def percentiles(series):
+    ordered = sorted(series)
+    if not ordered:
+        raise RuntimeError('Cannot report percentiles without samples')
+    def at(q):
+        position = (len(ordered) - 1) * q
+        low = int(position)
+        high = min(low + 1, len(ordered) - 1)
+        return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
+    return {'samples': len(ordered), 'medianMs': at(.5), 'p95Ms': at(.95),
+            'p99Ms': at(.99), 'maxMs': ordered[-1]}
+
+
+def scenario_for(action):
+    if action.startswith(('cnc-', 'telemetry-step')):
+        return 'component-panels'
+    if action == 'selection':
+        return 'selection-stress'
+    return 'tab-matrix' if '->' in action else 'interaction'
+
+
+def measure(module, actions, scenario, env):
     with tempfile.TemporaryDirectory(prefix='haxeon-component-timing-', dir=os.environ.get('TMPDIR')) as tmp:
         capture = Path(tmp)
         with (capture / 'launch.log').open('w') as log:
             result = subprocess.run([str(ROOT / 'haxeon/scripts/hl'), str(module), str(capture), '3',
-                                     'component-panels'], cwd=ROOT / 'app', env=env,
-                                    stdout=log, stderr=subprocess.STDOUT)
+                                     scenario], cwd=ROOT / 'app', env=env,
+                                    stdout=log, stderr=subprocess.STDOUT, close_fds=True)
         if result.returncode:
             raise RuntimeError(f'{module}: exit {result.returncode}\n' + (capture / 'launch.log').read_text()[-4000:])
         frames = [json.loads(line) for line in (capture / 'frame-timeline.jsonl').read_text().splitlines() if line]
         values = {}
         for action in actions:
-            series = [frame['frameSeconds'] * 1000 for frame in frames if frame['action'] == action]
-            if not series:
+            rows = [frame for frame in frames if frame['action'] == action]
+            if not rows:
                 raise RuntimeError(f'{module}: no frames for {action}')
-            values[action] = {'samples': len(series), 'medianMs': statistics.median(series)}
-        return values
+            if any('frameGcPauseMicros' not in frame or 'frameGcCollections' not in frame for frame in rows):
+                raise RuntimeError(f'{module}: rebuild with the frame GC diagnostic fields')
+            times = [frame['frameSeconds'] * 1000 for frame in rows]
+            pauses = [frame['frameGcPauseMicros'] / 1000 for frame in rows]
+            if any(value < 0 for value in pauses):
+                raise RuntimeError(f'{module}: non-monotonic GC pause counter')
+            values[action] = {**percentiles(times), 'rawFrameMs': times,
+                              'frameGcPauseMs': percentiles(pauses), 'rawFrameGcPauseMs': pauses,
+                              'gcCollections': sum(frame['frameGcCollections'] for frame in rows)}
+        return values, json.loads((capture / 'frame-gc.json').read_text())
 
 
 def main():
@@ -55,17 +83,36 @@ def main():
         env.pop(key, None)
     data = {'modules': {name: {'path': str(path), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
                         for name, path in modules.items()},
-            'verifyRetention': env.get('HAXEON_UI_VERIFY_RETENTION'), 'pairs': []}
+            'verifyRetention': env.get('HAXEON_UI_VERIFY_RETENTION'), 'pairs': [],
+            'gcPauseScope': 'Sum of stop-the-world GC time inside each frame, including zero-GC frames; not a per-collection distribution. Startup/idle GC is excluded here and covered by process maxPauseMicros in gcRuns.',
+            'percentiles': 'Linear interpolation; medianMs is p50. Three cycles per capture; all recorded action frames are included.'}
+    groups = {}
+    for action in args.actions:
+        groups.setdefault(scenario_for(action), []).append(action)
     with (args.lock_dir / 'haxeon-heavy.lock').open('w') as heavy, (args.lock_dir / 'haxeon-measure.lock').open('w') as measurement:
         fcntl.flock(heavy, fcntl.LOCK_EX)
         fcntl.flock(measurement, fcntl.LOCK_EX)
         for index in range(args.pairs):
             order = ['control', 'candidate'] if index % 2 == 0 else ['candidate', 'control']
-            row = {'order': order}
+            row = {'order': order, 'control': {}, 'candidate': {}, 'gcRuns': {}}
             for name in order:
-                row[name] = measure(modules[name], args.actions, env)
+                row['gcRuns'][name] = {}
+                for scenario, actions in groups.items():
+                    values, gc = measure(modules[name], actions, scenario, env)
+                    row[name].update(values)
+                    row['gcRuns'][name][scenario] = gc
             data['pairs'].append(row)
             print(f'pair {index + 1}/{args.pairs}: {order}', flush=True)
+    data['summary'] = {}
+    for name in modules:
+        data['summary'][name] = {}
+        for action in args.actions:
+            rows = [pair[name][action] for pair in data['pairs']]
+            data['summary'][name][action] = {
+                'frameMs': percentiles([value for row in rows for value in row['rawFrameMs']]),
+                'frameGcPauseMs': percentiles([value for row in rows for value in row['rawFrameGcPauseMs']]),
+                'gcCollections': sum(row['gcCollections'] for row in rows),
+            }
     args.output.write_text(json.dumps(data, indent=2) + '\n')
 
 
