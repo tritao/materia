@@ -1,5 +1,6 @@
 package machinekit.hmi;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Footprint;
@@ -84,12 +85,12 @@ class EmergencyStop extends HmiPart {
       n("blockThickness") * count("blocks") <= n("baseDepth") + 1e-9 && n("blockWidth") <= n("baseWidth"),
       "the blocks fit the base"
     );
-    addConnector("panel", Mount, Solids.axial(0, 0, 0));
+    addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
     for (i in 1...count("blocks") + 1) addConnector(
       "block" + i,
       Terminal,
-      Solids.rearward(0, blockY(i - 1), blockRear())
+      AssemblyFrames.rearward(0, blockY(i - 1), blockRear())
     );
     for (port in contactPorts()) addPort(port);
     declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));

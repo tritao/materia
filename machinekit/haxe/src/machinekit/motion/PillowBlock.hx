@@ -240,9 +240,9 @@ class PillowBlock extends MachineComponent {
     boltSpacing = spec.boltSpacing;
     mountHoleDiameter = spec.mountHoleDiameter;
     mountScrew = spec.mountScrew;
-    addConnector("axis", Axis, Solids.axial(0, shaftHeight, 0));
-    addConnector("input", Shaft, Solids.axial(0, shaftHeight, -baseWidth / 2));
-    addConnector("output", Shaft, Solids.axial(0, shaftHeight, baseWidth / 2));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, shaftHeight, 0));
+    addConnector("input", Shaft, AssemblyFrames.axial(0, shaftHeight, -baseWidth / 2));
+    addConnector("output", Shaft, AssemblyFrames.axial(0, shaftHeight, baseWidth / 2));
     addConnector("base", Mount, AssemblyFrames.alongY(0, 0, 0, 0, 1, 0));
     addConnector("bolt1", Mount, AssemblyFrames.alongY(-boltSpacing / 2, 0, 0, 0, 1, 0));
     addConnector("bolt2", Mount, AssemblyFrames.alongY(boltSpacing / 2, 0, 0, 0, 1, 0));

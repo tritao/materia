@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -20,9 +21,9 @@ class BrakeServo extends AssumedCatalogComponent {
     positive(["brakeTorque", "brakeLength", "releaseDelay", "applicationDelay"]);
     motor = new AxisServoMotor("GENERIC-HV-SERVO-" + parameterToken("power") + "W");
     require(n("brakeTorque") >= motor.rating.ratedTorque, "holding brake below motor rated torque");
-    addConnector("mountFace", Mount, Solids.axial(0, 0, 0));
-    addConnector("shaftAxis", Axis, Solids.axial(0, 0, 0));
-    addConnector("shaftEnd", Axis, Solids.axial(0, 0, motor.rating.shaftLength));
+    addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftEnd", Axis, AssemblyFrames.axial(0, 0, motor.rating.shaftLength));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.brake-servo", inputs(), v -> new BrakeServo(v))

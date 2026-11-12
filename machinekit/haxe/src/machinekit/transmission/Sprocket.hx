@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -118,9 +119,9 @@ class Sprocket extends MachineComponent {
     pitchDiameter = pitchDia;
     outsideDiameter = outsideDia;
     rootDiameter = rootDia;
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, thickness / 2));
-    addConnector("back", Face, Solids.axial(0, 0, thickness));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, thickness / 2));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, thickness));
   }
 
   override public function hasGeometry():Bool return true;

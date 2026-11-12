@@ -28,7 +28,7 @@ class PanelHolePlug extends MachineComponent {
     var v=machinekit.component.ComponentRecipeSupport.resolve(parameters(),overrides);
     v.setToken("ratingsBasis","Assumed").setToken("errorsBasis","Assumed").setToken("source","FRAME_PLAN P4: assumed panel-plug procurement envelope");
     super("HOLE-PLUG-ASSUMED-D10-P2-NBR","Push-in NBR tool-port plug, assumed D10 / panel 2","nitrile rubber NBR",false,v);
-    addFacet(new EngineeringMetadata(v));addConnector("mount",Mount,Solids.axial(0,0,0));
+    addFacet(new EngineeringMetadata(v));addConnector("mount",Mount,F.axial(0,0,0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function fastensByForm():Bool return true;

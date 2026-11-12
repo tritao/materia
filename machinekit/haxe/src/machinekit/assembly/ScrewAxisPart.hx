@@ -40,13 +40,13 @@ class ScrewAxisPart extends MachineComponent {
         addConnector("riserLeft", Mount, F.translation(-layout.halfSpacing(), 0, 100));
         addConnector("riserRight", Mount, F.translation(layout.halfSpacing(), 0, 100));
         // Reference CAD spacer end; standard 54 mm screw end remains unchanged.
-        addConnector("screwSeat", Axis, Solids.axial(0, 25, 94.5));
-        addConnector("travel", Axis, Solids.axial(0, 0, 140));
+        addConnector("screwSeat", Axis, F.axial(0, 25, 94.5));
+        addConnector("travel", Axis, F.axial(0, 0, 140));
       case "riserLeft", "riserRight":
         addConnector("rail", Mount, F.translation(0, 37, 0));
       case "nutBracket":
-        addConnector("slide", Axis, Solids.axial(0, 0, 0));
-        addConnector("nut", Mount, Solids.axial(0, 25, 10));
+        addConnector("slide", Axis, F.axial(0, 0, 0));
+        addConnector("nut", Mount, F.axial(0, 25, 10));
         addConnector("plate", Mount, F.translation(0, 65, 0));
       case "carriage":
         addConnector("guideLeft", Mount, F.translation(-layout.halfSpacing(), 0, 0));

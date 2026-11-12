@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -43,9 +44,9 @@ class AtcSpindle extends AssumedCatalogComponent {
     );
     releaseCylinder();
     require(releaseForce() > n("clampForce"), "release cylinder cannot overcome assumed clamp force");
-    addConnector("gauge", Axis, Solids.axial(0, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, n("length") / 2));
-    addConnector("release", Mount, Solids.axial(0, 0, n("length")));
+    addConnector("gauge", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, n("length") / 2));
+    addConnector("release", Mount, AssemblyFrames.axial(0, 0, n("length")));
     for (name in ["release_air", "purge_air"]) addPort({
       name: name,
       kind: Pneumatic,

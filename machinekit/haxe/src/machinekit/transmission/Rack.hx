@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
@@ -14,7 +15,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
  * radius), for meshing with a `SpurGear` of the same module and pressure angle.
@@ -85,8 +85,8 @@ class Rack extends MachineComponent {
     this.barHeight = resolvedBarHeight;
     this.backlash = backlash;
     this.length = length;
-    addConnector("axis", ConnectorRole.Axis, Solids.axial(faceWidth / 2, 0, length / 2));
-    addConnector("pitch", ConnectorRole.Pitch, Solids.axial(faceWidth / 2, 0, 0));
+    addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(faceWidth / 2, 0, length / 2));
+    addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(faceWidth / 2, 0, 0));
   }
 
   override public function hasGeometry():Bool return true;

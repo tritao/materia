@@ -22,7 +22,7 @@ class ToolFork extends AssumedCatalogComponent {
     require(n("gripDiameter") + 2 * n("clearance") < Math.min(n("width"),
       n("depth")), "fork opening leaves no support");
     addConnector("mount", Mount, F.translation(0, -n("depth") / 2, 0));
-    addConnector("pocket", Mount, Solids.axial(0, 0, n("thickness")));
+    addConnector("pocket", Mount, F.axial(0, 0, n("thickness")));
     addConnector("approach", Mount, F.translation(0, n("depth"), n("thickness")));
   }
   public static function recipeType():ComponentType {

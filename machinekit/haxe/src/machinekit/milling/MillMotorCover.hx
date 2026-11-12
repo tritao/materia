@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -25,7 +26,7 @@ class MillMotorCover extends MachineComponent {
     if (Math.min(v.number("width"),
       Math.min(v.number("depth"), v.number("height"))) <= 4) throw "Motor hood has no interior";
     super("MILL-MOTOR-HOOD", "Removable motor hood, mounting detail pending", "painted steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

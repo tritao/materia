@@ -24,7 +24,7 @@ class HzMotionAxis extends MachineAssembly {
     addMate("motor-seat", "fixed", "mount", "motor", "motor", "mountFace");
     var tip = mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     addComponent("screw", screw, F.translation(0, 25, tip));
-    addMemberConnector("mount", "screwSeat", Solids.axial(0, 25, tip));
+    addMemberConnector("mount", "screwSeat", F.axial(0, 25, tip));
     addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", {x: 0, y: 1, z: 0});
     attach("motorShaft", motor.shaft(), F.translation(0, 25, 0), "screw");
     attach("coupling", coupling, F.translation(0, 25, 16), "screw");

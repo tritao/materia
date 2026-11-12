@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -46,9 +47,9 @@ class AngularContactBearing extends MachineComponent {
     super("AC-BEARING-25-62-17", "Angular-contact precision bearing (reference envelope)", "bearing steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
     if (parameterNumber("contactAngle") <= 0 || parameterNumber("contactAngle") >= Math.PI / 2

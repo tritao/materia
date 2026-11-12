@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
@@ -107,16 +108,16 @@ class LevelingFoot extends AssumedCatalogComponent {
       case Plate(_, _, height, _):
         height;
     };
-    addConnector("floor", Mount, Solids.axial(0, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, specIsFoot() ? top : 0));
-    addConnector("frame", Mount, Solids.axial(0, 0, top));
+    addConnector("floor", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, specIsFoot() ? top : 0));
+    addConnector("frame", Mount, AssemblyFrames.axial(0, 0, top));
     var physicalTop = switch spec {
       case Foot(_, _, _, _, stemTop, _, _, _):
         stemTop;
       default:
         top;
     };
-    addConnector("top", Mount, Solids.axial(0, 0, physicalTop));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, physicalTop));
   }
 
   static function partLabel(part:LevelingFootSpec):String return switch part {

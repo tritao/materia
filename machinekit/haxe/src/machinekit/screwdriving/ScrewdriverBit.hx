@@ -1,5 +1,6 @@
 package machinekit.screwdriving;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -53,7 +54,7 @@ class ScrewdriverBit extends MachineComponent {
       case _:
         if (fitClearance != 0) throw "Bit fit clearance requires an authored hex-socket profile";
     }
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("tcp", Mount, materia.assembly.AssemblyFrames.translation(0, 0, length));
     addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: ScrewdrivingInterfaces.vacuum(), required: true});
     var pieces = [

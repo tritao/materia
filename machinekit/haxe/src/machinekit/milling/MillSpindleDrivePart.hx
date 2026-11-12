@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -83,7 +84,7 @@ class MillSpindleDrivePart extends MachineComponent {
     if (parameterNumber("guardRearLimit") > 0
       && parameterNumber("guardRearLimit") < centres() + motorPulley().pitchDiameter
       / 2 + 5) throw "Guard rear wall needs at least 5 mm clearance beyond the motor pulley pitch circle";
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   public function motor():ServoMotor return parameterToken("motor")
     == "ASSUMED-BT30-MOTOR-2200W" ? new Bt30SpindleMotor() : LeadshineServo.model(parameterToken("motor"));

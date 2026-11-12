@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -30,8 +31,8 @@ class ToolChangerMaster extends MachineComponent {
     this.airChannels = airChannels;
     this.diameter = diameter;
     this.thickness = thickness;
-    addConnector("robot", Mount, Solids.axial(0, 0, 0));
-    addConnector("tool", Mount, Solids.axial(0, 0, thickness));
+    addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tool", Mount, AssemblyFrames.axial(0, 0, thickness));
     for (i in 1...airChannels + 1) {
       addPort({name: 'airIn$i', kind: Pneumatic, role: Consumer, iface: PushIn(6), required: false});
       addPort({name: 'airOut$i', kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});

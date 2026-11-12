@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -114,8 +115,8 @@ class LinearMountSteel extends MachineComponent {
     addFacet(InsertHoles.facet(drilling, width, length, thickness));
     var compliance = LinearMountCompliance.decode(v.token("compliance"));
     if (compliance != null) addFacet(compliance);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, thickness));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
     for (hole in drilling) addConnector(
       "hole-" + hole.id,
       Mount,

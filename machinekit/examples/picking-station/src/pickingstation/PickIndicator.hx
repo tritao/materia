@@ -1,5 +1,6 @@
 package pickingstation;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -26,8 +27,8 @@ class PickIndicator extends MachineComponent {
     this.confirmationDiameter = confirmationDiameter;
     super('PICK-INDICATOR-${fmt(width)}', 'Pick indicator housing with light, quantity display, and confirm target');
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("mount", ConnectorRole.Mount, Solids.axial(0, 0, 0));
-    addConnector("confirmation", ConnectorRole.Face, Solids.axial(0, -depth / 2, height * 0.25));
+    addConnector("mount", ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("confirmation", ConnectorRole.Face, AssemblyFrames.axial(0, -depth / 2, height * 0.25));
   }
 
   override public function geometry(detail:ComponentDetail = Preview):Part {

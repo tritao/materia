@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
@@ -55,7 +56,7 @@ class FlangeTappedPlate extends MachineComponent {
     this.tapDepth = tapDepth;
     this.holeShift = holeShift;
     this.thread = nominal;
-    addConnector("mount", Mount, Solids.axial(0, 0, thickness));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, thickness));
     // Keep each tapped opening clear of the simulation hull. Circumscribed
     // square cutouts are a compact proxy that slightly enlarges each round
     // drill opening; the lower unthreaded web remains a solid box.

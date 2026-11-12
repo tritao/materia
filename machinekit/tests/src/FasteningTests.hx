@@ -29,7 +29,7 @@ class FasteningClamp extends MachineComponent {
   public function new(diameter:Float = 6.6) {
     super("TEST-CLAMP", "test clamp", "steel", true);
     this.diameter = diameter;
-    addConnector("head", Face, Solids.axial(0, 0, 0));
+    addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
@@ -276,7 +276,7 @@ class FasteningTests {
       "screw1",
       SocketHeadCapScrew.metric(shortened.screw.spec.size, shortened.housing.depth + 0.5 * shortened.screw.diameter)
     );
-    shortened.addMemberConnector("housing", "mount", Solids.axial(0, 0, 0));
+    shortened.addMemberConnector("housing", "mount", AssemblyFrames.axial(0, 0, 0));
     shortened.exposeConnector("mount", "housing", "mount");
     var shortMount = new FastenedAssembly();
     shortMount.addComponent("plate", new FlangeTappedPlate(shortened.housing, shortened.screw));

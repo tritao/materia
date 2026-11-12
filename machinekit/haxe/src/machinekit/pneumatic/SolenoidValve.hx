@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.ValveSpec;
 import machinekit.component.ComponentDetail;
@@ -34,10 +35,10 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
     this.doubleSolenoid = doubleSolenoid;
     this.normallyToA = normallyToA;
     bodyWidth = doubleSolenoid ? 100 : 80;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("portP", Face, Solids.axial(0, 0, 30));
-    addConnector("portA", Face, Solids.axial(-25, 0, 30));
-    addConnector("portB", Face, Solids.axial(25, 0, 30));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("portP", Face, AssemblyFrames.axial(0, 0, 30));
+    addConnector("portA", Face, AssemblyFrames.axial(-25, 0, 30));
+    addConnector("portB", Face, AssemblyFrames.axial(25, 0, 30));
     addPort({name: "P", kind: Pneumatic, role: Consumer, iface: PushIn(TUBE_DIAMETER), required: true, connector: "portP"});
     for (name in ["A", "B"]) {
       addPort({

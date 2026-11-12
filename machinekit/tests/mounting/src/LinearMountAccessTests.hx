@@ -83,7 +83,7 @@ class LinearMountAccessTests {
       check(cageBody.distance(coverBody) < 1e-6, "removable cover closes the nut cage");
       for (c in element.connectors) {
         var p = F.compose(railPose, c.frame), seat = F.compose(p, F.translation(0, -element.bore.counterboreDepth, 0));
-        var bolt = MountThroughBolts.select(c.name, element, seat, Solids.axial(p.x, p.y, -6), [30, 35, 40, 45, 50]);
+        var bolt = MountThroughBolts.select(c.name, element, seat, F.axial(p.x, p.y, -6), [30, 35, 40, 45, 50]);
         var washerBody = placed(own(bolt.washer.geometry()), bolt.washerPose), nutBody = placed(
           own(bolt.nut.geometry()),
           bolt.nutPose

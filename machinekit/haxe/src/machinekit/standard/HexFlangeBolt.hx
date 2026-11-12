@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
@@ -109,8 +110,8 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     this.length = length;
     this.propertyClass = propertyClass;
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
-    addConnector("head", Face, Solids.axial(0, 0, 0));
-    addConnector("tip", Face, Solids.axial(0, 0, -length));
+    addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([
       machinekit.component.CollisionHullFacet.cylinder(spec.diameter / 2, -length, 0),
       machinekit.component.CollisionHullFacet.cylinder(spec.flangeDiameter / 2, 0, spec.flangeThickness),

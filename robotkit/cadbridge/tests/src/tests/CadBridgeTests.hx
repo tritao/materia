@@ -46,7 +46,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.component.PortInterface;
@@ -2035,8 +2034,8 @@ private class BridgeCollisionBlock extends MachineComponent {
 private class BridgeEndEffectorPart extends MachineComponent {
   public function new() {
     super("BRIDGE-EOAT", "bridge end effector", "steel", true);
-    addConnector("mount", Mount, Solids.axial(10, 0, 0));
-    addConnector("contact", Face, Solids.axial(10, 0, 30));
+    addConnector("mount", Mount, AssemblyFrames.axial(10, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.axial(10, 0, 30));
     declareMass(2, new Vector(0, 0, 0), new InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }
 
@@ -2046,8 +2045,8 @@ private class BridgeEndEffectorPart extends MachineComponent {
 private class BridgeServiceSourcePart extends MachineComponent {
   public function new() {
     super("BRIDGE-SERVICE-SOURCE", "service source fixture", "steel", true);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("contact", Face, Solids.axial(0, 0, 10));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.axial(0, 0, 10));
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
     for (name in ["open", "close"]) addPort({
       name: name,
@@ -2066,8 +2065,8 @@ private class BridgeServiceSourcePart extends MachineComponent {
 private class BridgeWelderSourcePart extends MachineComponent {
   public function new() {
     super("BRIDGE-WELDER-SOURCE", "welding service source fixture", "steel", true);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("contact", Face, Solids.axial(0, 0, 10));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.axial(0, 0, 10));
     addPort({name: "power",
       kind: ElectricalPower, role: Supply, iface: WeldingInterfaces.weldCable(), required: false});
     addPort({name: "gas", kind: Gas, role: Supply, iface: WeldingInterfaces.gas(), required: false});
@@ -2100,8 +2099,8 @@ private class BridgeRuntimePart extends MachineComponent {
       true
     );
     length = gripper ? 60 : 25;
-    addConnector("mount", Mount, Solids.axial(10, 0, 0));
-    addConnector("contact", Face, Solids.axial(10, 0, length));
+    addConnector("mount", Mount, AssemblyFrames.axial(10, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.axial(10, 0, length));
     if (gripper) {
       addPort({
         name: "openSupply",

@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.ShaftCoupling;
 import machinekit.component.*;
 
@@ -14,8 +15,8 @@ class ScrewAxisCoupling extends ShaftCoupling {
     if (!Math.isFinite(motorShaftLength)
       || motorShaftLength < 20 || motorShaftLength > 27) throw "Unsupported motor shaft engagement";
     this.motorShaftLength = motorShaftLength;
-    addConnector("motorEnd", Axis, Solids.axial(0, 0, motorShaftLength - 12));
-    addConnector("screwEnd", Axis, Solids.axial(0, 0, 28.5));
+    addConnector("motorEnd", Axis, AssemblyFrames.axial(0, 0, motorShaftLength - 12));
+    addConnector("screwEnd", Axis, AssemblyFrames.axial(0, 0, 28.5));
   }
   public static function axisRecipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

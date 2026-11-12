@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.PressureSource;
 import machinekit.component.ComponentDetail;
@@ -20,7 +21,7 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
     super('HYDRAULIC-SUPPLY-$pressurePa', "Assumed regulated hydraulic service", "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pressurePa = pressurePa;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "P", kind: Hydraulic, role: Supply, iface: Thread("G1/2"), required: false});
     addPort({name: "T", kind: Hydraulic, role: Consumer, iface: Thread("G1/2"), required: false});
   }

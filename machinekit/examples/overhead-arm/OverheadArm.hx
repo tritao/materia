@@ -4,7 +4,6 @@ import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
 import machinekit.gantry.GantryParts.GantryBoredBracket;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** G18: a complete industrial arm suspended from an XYZ gantry's Z carriage.
@@ -59,7 +58,7 @@ class OverheadArm extends Gantry {
       flangeZero,
       "flange"
     );
-    addMemberConnector("armAdapter", "arm", Solids.axial(0, 0, 30));
+    addMemberConnector("armAdapter", "arm", AssemblyFrames.axial(0, 0, 30));
     include("arm", arm);
     var floor = arm.connector("floor");
     addMate("arm-mount", "fixed", "armAdapter", "arm", "arm/" + floor.instanceId, floor.connectorName);

@@ -5,7 +5,6 @@ import machinekit.welding.WeldingPowerSource;
 import machinekit.welding.GasCylinder;
 import machinekit.welding.WireFeeder;
 import materia.assembly.AssemblyFrames;
-import machinekit.component.Solids;
 import MobileBase.MobileBaseLayout;
 
 /** The same torch arm on a payload platform, with its welding services carried onboard. */
@@ -63,7 +62,7 @@ class MobileWeldingRobot extends MobileBase {
     }
     group("Electrical");
     addComponent("computerSupply", computerSupply);
-    addMemberConnector("basePlate", "computerSupply", Solids.axial(200, 160, BASE_THICKNESS));
+    addMemberConnector("basePlate", "computerSupply", AssemblyFrames.axial(200, 160, BASE_THICKNESS));
     addMate("computer-supply-mount", "fixed", "basePlate", "computerSupply", "computerSupply", "mount");
     group("Welding services");
     addComponent("feeder", feeder);

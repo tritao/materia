@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -38,8 +39,8 @@ class PlanetaryReducer extends AssumedCatalogComponent {
       "inputInertia"
     ]);
     require(n("bore") < n("diameter") && n("peakOutputTorque") >= n("ratedOutputTorque"), "bore/rating mismatch");
-    addConnector("input", Mount, Solids.axial(0, 0, 0));
-    addConnector("output", Axis, Solids.axial(0, 0, n("length")));
+    addConnector("input", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("output", Axis, AssemblyFrames.axial(0, 0, n("length")));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

@@ -95,7 +95,7 @@ class LinearMountNutCassette extends MachineComponent {
     var stock = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: height};
     for (hole in serviceThreads()) materia.casting.InsertStages.validateServiceHole(hole, stock);
     addFacet(InsertHoles.facet(serviceThreads(), width, length, height));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, F.axial(0, 0, 0));
   }
   public static function fromElement(
     element:MountedElement,

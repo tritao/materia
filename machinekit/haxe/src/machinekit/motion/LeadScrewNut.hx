@@ -126,13 +126,13 @@ class LeadScrewNut extends MachineComponent {
     this.kind = kind;
     explicitDimensions = dimensions != null;
     mountScrew = mountScrewSize;
-    addConnector("bore", Axis, Solids.axial(0, 0, bodyLength / 2));
-    addConnector("mountFace", Face, Solids.axial(0, 0, flangeOffset + flangeThickness));
+    addConnector("bore", Axis, AssemblyFrames.axial(0, 0, bodyLength / 2));
+    addConnector("mountFace", Face, AssemblyFrames.axial(0, 0, flangeOffset + flangeThickness));
     var i = 1;
     for (point in boltPattern()) addConnector(
       'mount${i++}',
       Mount,
-      Solids.axial(point.x, point.y, flangeOffset + flangeThickness)
+      AssemblyFrames.axial(point.x, point.y, flangeOffset + flangeThickness)
     );
   }
 

@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
@@ -53,8 +54,8 @@ class CobotToolLink extends MachineComponent {
     inputRadius = CobotWristMount.hubRadius(module);
     outputRadius = flange.flangeDiameter / 2;
     if (Math.min(inputRadius, outputRadius) <= WALL + 2) throw "Tool housing has no room for a structural shell";
-    addConnector("start", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
     // Clock the six M4 access holes 15 degrees from the four M6 flange
     // receivers, retaining at least 1 mm of web on the smallest module.
     var flangeScrew = flange.mountScrewPart(16);
@@ -67,7 +68,7 @@ class CobotToolLink extends MachineComponent {
     for (point in CobotWristMount.points(module, CLOCKING)) addConnector(
       'inputBolt${index++}',
       Mount,
-      Solids.axial(point.x, point.y, CobotWristLink.HUB_DEPTH)
+      AssemblyFrames.axial(point.x, point.y, CobotWristLink.HUB_DEPTH)
     );
   }
 

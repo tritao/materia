@@ -66,7 +66,7 @@ class ScrewdriverSpindle extends MachineAssembly {
     );
     addMate("bit-mount", "fixed", "carrier", "bit", "bit", "mount");
     addComponent("scale", new LinearScale(strokeMm, 100, true), AssemblyFrames.translation(28, 0, 100));
-    addMemberConnector("body", "scaleMount", machinekit.component.Solids.axial(28, 0, 100));
+    addMemberConnector("body", "scaleMount", materia.assembly.AssemblyFrames.axial(28, 0, 100));
     addMate("scale-mount", "fixed", "body", "scaleMount", "scale", "mount");
     addEncoder("stroke", "feed", "scale");
     connectPorts("slide-control", "body", "bitControl", "slide", "control");

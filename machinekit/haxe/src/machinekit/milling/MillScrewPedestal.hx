@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -27,7 +28,7 @@ class MillScrewPedestal extends MachineComponent {
     if (v.number("width") < 80
       || v.number("height") < 15 || v.number("depth") < 20) throw "Screw pedestal is too small";
     super("MILL-SCREW-PEDESTAL", "Machined bearing and motor mounting pedestal", "steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

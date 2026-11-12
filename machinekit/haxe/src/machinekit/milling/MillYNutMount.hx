@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.*;
@@ -47,7 +48,7 @@ class MillYNutMount extends MachineComponent {
       false,
       v
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (v.boolean("serviceAccess")) addFacet(makeInterfaces());
   }
   function makeInterfaces():machinekit.design.DesignInterfaces {

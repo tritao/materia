@@ -16,7 +16,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** The five cast bodies of the bench mill; origins are centred on their bottom faces. */
@@ -66,8 +65,8 @@ class MillCasting extends MachineComponent {
     height = dims[2];
     railSpacing = dims[3];
     screwHeight = height / 2;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Face, Solids.axial(0, 0, height));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Face, AssemblyFrames.axial(0, 0, height));
     addConnector("nut", Mount, AssemblyFrames.alongY(0, 0, screwHeight, 0, 1, 0));
     addConnector("motor", Mount, AssemblyFrames.alongY(0, -depth / 2, screwHeight, 0, -1, 0));
     for (side in [-1, 1]) {
@@ -77,12 +76,12 @@ class MillCasting extends MachineComponent {
         Mount,
         AssemblyFrames.alongY(side * railSpacing / 2, -depth / 2, 0, 0, -1, 0)
       );
-      else if (kind == Saddle) addConnector('rail$name', Mount, Solids.axial(0, side * railSpacing / 2, height));
-      else addConnector('rail$name', Mount, Solids.axial(side * railSpacing / 2, 0, height));
+      else if (kind == Saddle) addConnector('rail$name', Mount, AssemblyFrames.axial(0, side * railSpacing / 2, height));
+      else addConnector('rail$name', Mount, AssemblyFrames.axial(side * railSpacing / 2, 0, height));
     }
-    if (kind == Base) addConnector("column", Mount, Solids.axial(0, depth / 2 - new MillColumn().depth / 2, height));
+    if (kind == Base) addConnector("column", Mount, AssemblyFrames.axial(0, depth / 2 - new MillColumn().depth / 2, height));
     if (kind == Head) addConnector("spindle",
-      Axis, Solids.axial(0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10, 0));
+      Axis, AssemblyFrames.axial(0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10, 0));
   }
 
   static function dimensions(kind:MillCastingKind):Array<Float> return switch kind {

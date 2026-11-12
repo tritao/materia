@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -18,8 +19,8 @@ class Collet extends AssumedCatalogComponent {
     super("collet", "ER32 collet", "steel", inputs(), v);
     positive(["diameter", "length", "toolDiameter"]);
     require(n("toolDiameter") < n("diameter"), "tool bore exceeds collet body");
-    addConnector("holder", Mount, Solids.axial(0, 0, n("length")));
-    addConnector("tool", Axis, Solids.axial(0, 0, 0));
+    addConnector("holder", Mount, AssemblyFrames.axial(0, 0, n("length")));
+    addConnector("tool", Axis, AssemblyFrames.axial(0, 0, 0));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.collet", inputs(), v -> new Collet(v))

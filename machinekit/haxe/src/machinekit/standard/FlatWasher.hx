@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -68,9 +69,9 @@ class FlatWasher extends MachineComponent {
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 7089")));
     this.spec = spec;
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, spec.thickness / 2));
-    addConnector("back", Face, Solids.axial(0, 0, spec.thickness));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.thickness / 2));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.thickness));
   }
 
   override public function hasGeometry():Bool return true;

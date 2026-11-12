@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -108,8 +109,8 @@ class SpurGear extends MachineComponent {
     this.outsideDiameter = outsideDiameter;
     this.rootDiameter = rootDiameter;
     this.tipToothThickness = tipToothThickness;
-    addConnector("axis", ConnectorRole.Axis, Solids.axial(0, 0, faceWidth / 2));
-    addConnector("pitch", ConnectorRole.Pitch, Solids.axial(0, -pitchDiameter / 2, faceWidth / 2));
+    addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, faceWidth / 2));
+    addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(0, -pitchDiameter / 2, faceWidth / 2));
   }
 
   /** Conservative no-undercut full-depth limit: ceil(2 / sin(pressureAngle)^2). */

@@ -1,5 +1,4 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.Solids;
 import machinekit.welding.WorkClamp;
 import machinekit.welding.Weldment;
 import machinekit.welding.WeldingEquipment;
@@ -58,7 +57,7 @@ class MobileWelderCell extends MachineAssembly {
     addMemberConnector(
       "work/basePlate",
       "clampSeat",
-      Solids.axial(WeldingCell.CLAMP_X, WeldingCell.CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS)
+      AssemblyFrames.axial(WeldingCell.CLAMP_X, WeldingCell.CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS)
     );
     addMate("work-clamp", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
     connectPorts("work-lead", "robot", "workLead", "clamp", "lead");

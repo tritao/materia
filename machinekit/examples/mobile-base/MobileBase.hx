@@ -67,7 +67,7 @@ class MotorBracket extends MachineComponent {
     this.thickness = thickness;
     this.flangeDepth = flangeDepth;
     this.flangeThickness = flangeThickness;
-    addConnector("motorSeat", Mount, Solids.axial(0, 0, 0));
+    addConnector("motorSeat", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.translation(0, above, 0));
   }
 
@@ -133,8 +133,8 @@ class TubePost extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.profile = profile;
     this.length = length;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, length));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -173,7 +173,7 @@ class LidarPuck extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, HEIGHT)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("scan", Mount, AssemblyFrames.translation(0, 0, SCAN_HEIGHT));
     addFacet(new machinekit.sensing.PlanarScannerFacet("scan", RAYS, RANGE, RATE));
   }
@@ -343,7 +343,7 @@ class MobileBase extends MachineAssembly {
       if (driveSupply.inputVolts != battery.nominalVolts
         || driveSupply.outlets < 2) throw "Drive supply must match the pack and feed both wheel drivers";
       addComponent("driveSupply", driveSupply);
-      addMemberConnector("basePlate", "driveSupply", Solids.axial(200, -180, BASE_THICKNESS));
+      addMemberConnector("basePlate", "driveSupply", AssemblyFrames.axial(200, -180, BASE_THICKNESS));
       addMate("drive-supply-mount", "fixed", "basePlate", "driveSupply", "driveSupply", "mount");
       connectPorts("pack-drive", "battery", "power1", "driveSupply", "dc");
     }
@@ -356,7 +356,7 @@ class MobileBase extends MachineAssembly {
       addComponent('motor${side.name}', side.sign > 0 ? motor : NemaStepper.frame(23));
       addMate('motor${side.name}-mount', "fixed", 'bracket${side.name}', "motorSeat", 'motor${side.name}', "mountFace");
       // The hub stands off the shaft's root by the bracket and the gap past it.
-      addMemberConnector('motor${side.name}', "wheelSeat", Solids.axial(0, 0, BRACKET_THICKNESS + HUB_GAP));
+      addMemberConnector('motor${side.name}', "wheelSeat", AssemblyFrames.axial(0, 0, BRACKET_THICKNESS + HUB_GAP));
       var gearbox = 'gearbox${side.name}';
       addComponent(gearbox, WHEEL_GEARBOX);
       addMate('$gearbox-mount', "fixed", 'motor${side.name}', "wheelSeat", gearbox, "input");
@@ -378,7 +378,7 @@ class MobileBase extends MachineAssembly {
       addMemberConnector(
         "basePlate",
         driver,
-        Solids.axial(layout == null ? side.sign * 210 : 200, layout == null ? 0 : side.sign * 80, BASE_THICKNESS)
+        AssemblyFrames.axial(layout == null ? side.sign * 210 : 200, layout == null ? 0 : side.sign * 80, BASE_THICKNESS)
       );
       addMate('$driver-mount', "fixed", "basePlate", driver, driver, "mount");
       connectPorts(

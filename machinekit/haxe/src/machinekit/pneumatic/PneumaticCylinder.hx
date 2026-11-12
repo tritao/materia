@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.CylinderSpec;
 import machinekit.component.ComponentDetail;
@@ -48,8 +49,8 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     bodyLength = stroke + 2 * capLength;
     bodyWidth = bore + 12;
     stemLength = rod * 1.5;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("extension", Axis, Solids.axial(0, 0, bodyLength + stemLength));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
     addConnector("portA", Face, materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, capLength, 1, 0, 0));
     addConnector(
       "portB",

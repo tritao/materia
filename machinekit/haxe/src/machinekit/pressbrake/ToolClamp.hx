@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -7,7 +8,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {
@@ -33,8 +33,8 @@ class ToolClamp extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("mount", Mount, Solids.axial(0, 0, height));
-    addConnector("tool", Face, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, height));
+    addConnector("tool", Face, AssemblyFrames.axial(0, 0, 0));
     switch mode {
       case Manual:
       case Powered:

@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.PressureSource;
 import machinekit.component.ComponentDetail;
@@ -18,7 +19,7 @@ class AirSupply extends MachineComponent implements PressureSource {
     super('AIR-FRL-$pressurePa', "Reference regulated air supply", "aluminium 6061", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pressurePa = pressurePa;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});
   }
   public function outputPressure(port:String):Float {

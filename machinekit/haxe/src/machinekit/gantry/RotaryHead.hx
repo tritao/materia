@@ -71,7 +71,7 @@ class RotaryHead extends AxisBuilder {
       new GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(), flange.pilotDiameter + 0.5),
       AssemblyFrames.identity()
     );
-    addMemberConnector("mount", "mount", machinekit.component.Solids.axial(0, 0, 0));
+    addMemberConnector("mount", "mount", materia.assembly.AssemblyFrames.axial(0, 0, 0));
     exposeConnector("mount", "mount", "mount");
     for (side in [-1, 1]) attach(
       side < 0 ? "supportLeft" : "supportRight",

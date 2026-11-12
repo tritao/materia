@@ -1,4 +1,6 @@
 package machinekit.standard;
+
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.threads.ThreadSpec;
 import machinekit.component.*;
@@ -28,8 +30,8 @@ class FinePitchNut extends MachineComponent {
     this.pitch = pitch;
     this.acrossFlats = acrossFlats;
     this.height = height;
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("back", Face, Solids.axial(0, 0, height));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, height));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {

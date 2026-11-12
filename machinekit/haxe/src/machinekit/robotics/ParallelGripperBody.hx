@@ -28,7 +28,7 @@ class ParallelGripperBody extends MachineComponent {
     );
     this.spec = spec;
     var centre = spec.openJawCentre();
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector(
       "leftGuide",
       Axis,
@@ -55,7 +55,7 @@ class ParallelGripperBody extends MachineComponent {
         AssemblyFrames.translation(spec.valveSeatX(), -spec.bodyDepth / 2, spec.bodyLength * 0.25),
         AssemblyFrames.compose(
           {x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)},
-          Solids.axial(0, 0, 0)
+          AssemblyFrames.axial(0, 0, 0)
         )
       )
     );

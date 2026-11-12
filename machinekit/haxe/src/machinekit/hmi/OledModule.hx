@@ -81,7 +81,7 @@ class OledModule extends HmiPart {
   public function new(?v:ComponentValues) {
     super("hmi-oled-module", "2.42 in 128x64 OLED module (Waveshare SKU 25742)", "ABS black", inputs(), v);
     positive(["panelThickness", "massGrams"]);
-    addConnector("panel", Mount, Solids.axial(0, 0, 0));
+    addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector(
       "header",
       Terminal,

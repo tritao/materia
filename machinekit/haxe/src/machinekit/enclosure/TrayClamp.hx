@@ -1,5 +1,6 @@
 package machinekit.enclosure;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -13,8 +14,8 @@ class TrayClamp extends MachineComponent {
     if (!(height > 0) || !Math.isFinite(height)) throw "Clamp needs a finite positive seat height";
     super("TRAY-TOE-CLAMP-M6-" + height, "Stepped laminate tray toe clamp, M6 clearance", "steel");
     this.height = height;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("head", Mount, Solids.axial(0, 0, height + 4));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("head", Mount, AssemblyFrames.axial(0, 0, height + 4));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

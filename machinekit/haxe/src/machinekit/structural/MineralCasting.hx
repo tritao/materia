@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.tooling.InsertAnchorGeometry;
 import cadkit.modeling.Part;
 import machinekit.component.*;
@@ -104,8 +105,8 @@ class MineralCasting extends MachineComponent {
     }
     addFacet(collisionHullQualification);
     if (interfaces.length > 0) addFacet(new machinekit.design.DesignInterfaces([], [], [], interfaces));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, v.number("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, v.number("height")));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

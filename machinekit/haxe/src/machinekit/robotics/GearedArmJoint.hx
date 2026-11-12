@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -39,7 +40,7 @@ class GearedArmJoint extends ArmJoint {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.pocketDiameter = pocketDiameter;
     this.pocketLength = pocketLength;
-    addConnector("gearbox", Mount, Solids.axial(0, 0, 0.5));
+    addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
   }
 
   public static function recipeType():ComponentType {

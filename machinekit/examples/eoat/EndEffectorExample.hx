@@ -1,6 +1,6 @@
 package eoat;
 
-import machinekit.component.Solids;
+import materia.assembly.AssemblyFrames;
 import machinekit.pneumatic.PneumaticManifold;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
@@ -48,8 +48,8 @@ class EndEffectorExample {
     result.addComponent("cup", new SuctionCup(cupDiameter, 18));
     result.mount("changer", "master");
     result.addMate("bar-mate", "fixed", "changer", "payload", "bar", "base");
-    result.addMemberConnector("bar", "manifold-seat", Solids.axial(-20, 0, 25));
-    result.addMemberConnector("bar", "generator-seat", Solids.axial(20, 0, 40));
+    result.addMemberConnector("bar", "manifold-seat", AssemblyFrames.axial(-20, 0, 25));
+    result.addMemberConnector("bar", "generator-seat", AssemblyFrames.axial(20, 0, 40));
     result.addMate("manifold-mate", "fixed", "bar", "manifold-seat", "manifold", "mount");
     result.addMate("generator-mate", "fixed", "bar", "generator-seat", "generator", "mount");
     result.addMate("cup-mate", "fixed", "bar", "end", "cup", "mount");

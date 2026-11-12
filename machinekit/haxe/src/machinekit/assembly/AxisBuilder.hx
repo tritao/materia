@@ -637,7 +637,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         if (Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z)
           > 1e-6) throw "Preload pinion datum is not at the axial centre";
       } else {
-        var target = AssemblyFrames.compose(pose, machinekit.component.Solids.axial(0, 0, 0));
+        var target = AssemblyFrames.compose(pose, materia.assembly.AssemblyFrames.axial(0, 0, 0));
         var location = AssemblyFrames.compose(target, AssemblyFrames.inverse(preload.connector("pinion").frame));
         attach(id + "Preload", preload, location, motor);
       }

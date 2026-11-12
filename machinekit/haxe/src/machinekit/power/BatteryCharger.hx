@@ -1,11 +1,11 @@
 package machinekit.power;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A floor-mounted charging station with a rated DC output and a CAD docking marker. */
@@ -74,7 +74,7 @@ class BatteryCharger extends MachineComponent {
     this.dockPositionToleranceMm = dockPositionToleranceMm;
     this.dockHeadingToleranceRad = dockHeadingToleranceRad;
     dockApproach = {x: -dockStandoff, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)};
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("dock", Mount, dockApproach);
     addPort({name: "grid", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
     addPort({name: "charge", kind: ElectricalPower, role: Supply, iface: Unspecified, required: false});

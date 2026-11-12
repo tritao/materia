@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -66,8 +67,8 @@ class LinearMountReplication extends MachineComponent {
     addFacet(EngineeringMetadata.assumed(""));
     lockManufacturingMaterial("replication compound (assumed)");
     addFacet(new InterfaceLayer(thickness));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, thickness));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

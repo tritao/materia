@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import cadkit.modeling.Part;
@@ -31,9 +32,9 @@ class SpindleHousing extends MachineComponent {
     super(Bt30SpindleData.DESIGNATION, "RobotDigg D80 BT30 belt spindle, 6000 rpm (axial envelope assumed)", "steel", false, v);
     if (parameterNumber("outside") != Bt30SpindleData.OUTSIDE || parameterNumber("height") != Bt30SpindleData.GAUGE_Z)
       throw "BT30 spindle envelope differs from the selected purchase configuration";
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, Bt30SpindleData.GAUGE_Z));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, Bt30SpindleData.GAUGE_Z));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
   }

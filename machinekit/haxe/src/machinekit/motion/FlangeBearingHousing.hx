@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -50,9 +51,9 @@ class FlangeBearingHousing extends MachineComponent {
     this.mountScrew = mountScrew;
     this.fit = fit;
     this.allowance = BearingFit.housingAllowance(fit, bearing.outside);
-    addConnector("bore", Axis, Solids.axial(0, 0, depth / 2));
+    addConnector("bore", Axis, AssemblyFrames.axial(0, 0, depth / 2));
     var i = 1;
-    for (point in boltPattern()) addConnector('bolt${i++}', Mount, Solids.axial(point.x, point.y, 0));
+    for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
     // A single convex hull would fill the bearing bore and all four bolt
     // clearances, making seated screws collide with the housing in simulation.
     var collision = geometry(Preview);

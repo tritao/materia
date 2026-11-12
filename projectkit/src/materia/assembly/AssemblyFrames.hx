@@ -139,6 +139,12 @@ class AssemblyFrames {
     throw 'Unsupported assembly joint type "$type"';
   }
 
+  /** Frame at a point whose local Y axis (a joint's axis) points along +Z: the axis of a part drawn along Z. */
+  public static function axial(x:Float, y:Float, z:Float):AssemblyFrame return alongY(x, y, z, 0, 0, 1);
+
+  /** Frame at a point whose local Y axis points along -Z: back from a panel device's face, the way wires leave its rear terminals. */
+  public static function rearward(x:Float, y:Float, z:Float):AssemblyFrame return alongY(x, y, z, 0, 0, -1);
+
   /** Frame whose local Y axis points along the supplied vector. */
   public static function alongY(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):AssemblyFrame {
     var length = Math.sqrt(dx * dx + dy * dy + dz * dz);

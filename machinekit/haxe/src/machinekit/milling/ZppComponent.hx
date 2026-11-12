@@ -48,7 +48,7 @@ class ZppComponent extends MachineComponent {
       isLink() ? "Nominal threaded pull-stud connection envelope" : "ZPP " + model() + " supplier STEP: " + role,
       (role == "ar-body" || role.indexOf("soft-jaw") >= 0) ? "aluminium 6061" : "steel"
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, F.axial(0, 0, 0));
     if (role == "ar-body") for (i in 0...2) {
       var name = i == 0 ? "airA" : "airB";
       addConnector(name, Face, F.alongY(77.5, i == 0 ? -11 : 11, 10, 1, 0, 0));

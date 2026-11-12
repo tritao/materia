@@ -106,7 +106,7 @@ class VacuumTable extends AssumedCatalogComponent {
   public function zoneFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < zoneCount(), "zone index outside table");
     var c = index % parameterCount("columns"), r = Std.int(index / parameterCount("columns"));
-    return Solids.axial(
+    return F.axial(
       (c + 0.5) * n("width") / parameterCount("columns") - n("width") / 2,
       (r + 0.5) * n("length") / parameterCount("rows") - n("length") / 2,
       n("height")

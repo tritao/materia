@@ -1,11 +1,11 @@
 package machinekit.welding;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Magnetic work clamp: the return of the weld circuit. The arc closes through the workpiece
  * and back by the work lead, so a workpiece the clamp is not on cannot be welded.
@@ -43,7 +43,7 @@ class WorkClamp extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("contact", Mount, Solids.axial(0, 0, 0));
+    addConnector("contact", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "lead",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});
     addFacet(new WorkReturnFacet("lead", "contact"));

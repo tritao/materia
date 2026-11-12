@@ -448,7 +448,7 @@ class RouterSpindle extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.choice("collet", "ER11")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("nose", Mount, Solids.axial(0, 0, 0));
+    addConnector("nose", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
@@ -497,7 +497,7 @@ class EndMill extends MachineComponent {
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
-    addConnector("tip", Mount, Solids.axial(0, 0, 0));
+    addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   /** The cutter as the stock simulation sees it, in metres: flutes, then the relieved shank. */
@@ -542,7 +542,7 @@ class TwistDrill extends MachineComponent {
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
-    addConnector("tip", Mount, Solids.axial(0, 0, 0));
+    addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   /** Height of the conical point. */

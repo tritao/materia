@@ -10,7 +10,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -69,9 +68,9 @@ class ShaftCoupling extends MachineComponent {
     var resolvedScrews = setScrews == null ? defaultSetScrews(len) : setScrews.copy();
     validateSetScrews(resolvedScrews);
     this.setScrews = resolvedScrews;
-    addConnector("sideA", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, this.length / 2));
-    addConnector("sideB", Face, Solids.axial(0, 0, this.length));
+    addConnector("sideA", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, this.length / 2));
+    addConnector("sideB", Face, AssemblyFrames.axial(0, 0, this.length));
     var i = 1;
     for (hole in this.setScrews) {
       var x = this.outerDiameter / 2 * Math.cos(hole.angle), y = this.outerDiameter / 2 * Math.sin(hole.angle);

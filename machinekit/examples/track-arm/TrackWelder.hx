@@ -1,7 +1,6 @@
 import RobotArm.ArmTable;
 import RobotArm.ArmBlock;
 import machinekit.component.BomItem;
-import machinekit.component.Solids;
 import machinekit.welding.GasCylinder;
 import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
@@ -29,7 +28,7 @@ class TrackWelder extends machinekit.gantry.LinearTrack {
     var top = RobotArm.TABLE_TOP + mountZero.z;
     group("Workholding");
     addComponent("table", new ArmTable(3500, 500, top), AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
-    addMemberConnector("table", "workSeat", Solids.axial(0, 0, top));
+    addMemberConnector("table", "workSeat", AssemblyFrames.axial(0, 0, top));
     var work = new MachineAssembly();
     work.group("Weldment");
     work.addComponent("basePlate", new ArmBlock(3000, 180, 10, "steel", "Long base plate", true));
@@ -39,7 +38,7 @@ class TrackWelder extends machinekit.gantry.LinearTrack {
     work.addMate("metal-mate", "fixed", "basePlate", "base", "weldMetal", "base");
     include("work", work);
     addMate("work-mate", "fixed", "table", "workSeat", "work/basePlate", "base");
-    addMemberConnector("work/basePlate", "clampSeat", Solids.axial(-1400, 75, 10));
+    addMemberConnector("work/basePlate", "clampSeat", AssemblyFrames.axial(-1400, 75, 10));
     addComponent("clamp", clamp);
     addMate("clamp-mate", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
     group("Welding services");

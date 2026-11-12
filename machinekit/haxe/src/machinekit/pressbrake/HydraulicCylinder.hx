@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.CylinderSpec;
 import machinekit.fluid.CylinderControlSpec;
@@ -45,8 +46,8 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     this.capLength = capLength;
     this.stemLength = stemLength;
     if (!Math.isFinite(bodyLength + outerDiameter + stemLength)) throw "Hydraulic cylinder dimensions overflow";
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("extension", Axis, Solids.axial(0, 0, bodyLength + stemLength));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
     for (name in ["A", "B"]) addPort({
       name: name,
       kind: Hydraulic,

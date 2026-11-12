@@ -1,5 +1,6 @@
 package tests;
 
+import materia.assembly.AssemblyFrames;
 import cadbridge.EndEffectorBridge;
 import cadbridge.EndEffectorCollision;
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
@@ -10,7 +11,6 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumPressureSensor;
@@ -33,8 +33,8 @@ import robotkit.execution.ProcessEventValue;
 private class AirSource extends MachineComponent {
   public function new() {
     super("AIR-SOURCE", "simulation air source", "steel", true);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("couple", Mount, Solids.axial(0, 0, 10));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("couple", Mount, AssemblyFrames.axial(0, 0, 10));
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
     declareMass(1, new Vector(0, 0, 5), cadkit.InertiaTensor.zero());
   }
@@ -96,8 +96,8 @@ class EndEffectorContactMuJoCo {
     effector.addComponent("sensor", new VacuumPressureSensor(6));
     effector.addComponent("cup", new SuctionCup(25, 18));
     effector.mount("generator", "mount");
-    effector.addMemberConnector("generator", "sensor-seat", Solids.axial(0, 0, 40));
-    effector.addMemberConnector("generator", "cup-seat", Solids.axial(0, 0, 100));
+    effector.addMemberConnector("generator", "sensor-seat", AssemblyFrames.axial(0, 0, 40));
+    effector.addMemberConnector("generator", "cup-seat", AssemblyFrames.axial(0, 0, 100));
     effector.addMate("sensor-mate", "fixed", "generator", "sensor-seat", "sensor", "mount");
     effector.addMate("cup-mate", "fixed", "generator", "cup-seat", "cup", "mount");
     effector.connectPorts("generator-sensor", "generator", "vacuum", "sensor", "vacuumIn");

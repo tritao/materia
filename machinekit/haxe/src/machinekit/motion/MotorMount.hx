@@ -13,7 +13,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
-import machinekit.component.Solids;
 import machinekit.component.SupplierCadComponent;
 import materia.assembly.AssemblyFrames as F;
 
@@ -270,14 +269,14 @@ class MotorMount extends MachineComponent {
     var h = s.shaftHeight;
     // The base plane under the motor face: +Y (a connector's axis) up into the mount.
     addConnector("base", Mount, F.alongY(0, 0, 0, 0, 1, 0));
-    addConnector("motor", Mount, Solids.axial(0, h, 0));
-    addConnector("shaftAxis", Axis, Solids.axial(0, h, 0));
+    addConnector("motor", Mount, F.axial(0, h, 0));
+    addConnector("shaftAxis", Axis, F.axial(0, h, 0));
     // The fixed bearing pair's centre on the screw axis, where the CAD is measured.
-    if (s.bearingCentreZ != null && s.construction == "integrated") addConnector("bearingAxis", Axis, Solids.axial(0, h, s.bearingCentreZ));
+    if (s.bearingCentreZ != null && s.construction == "integrated") addConnector("bearingAxis", Axis, F.axial(0, h, s.bearingCentreZ));
     for (i in 0...s.motorBolts.length) addConnector(
       'motorBolt${i + 1}',
       Face,
-      Solids.axial(s.motorBolts[i].x, h + s.motorBolts[i].y, 0)
+      F.axial(s.motorBolts[i].x, h + s.motorBolts[i].y, 0)
     );
     for (i in 0...s.baseHoles.length) addConnector(
       'baseBolt${i + 1}',
@@ -289,7 +288,7 @@ class MotorMount extends MachineComponent {
       Face,
       F.alongY(s.auxiliaryHoles[i].x, 0, s.auxiliaryHoles[i].z, 0, 1, 0)
     );
-    if (s.shoulderZ != null) addConnector("screwShoulder", Axis, Solids.axial(0, h, s.shoulderZ));
+    if (s.shoulderZ != null) addConnector("screwShoulder", Axis, F.axial(0, h, s.shoulderZ));
     if (s.family == "A") addConnector("fixedSupport", Mount, F.alongY(0, h, s.rearEnd, 0, 0, -1));
   }
 

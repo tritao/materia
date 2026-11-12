@@ -1,9 +1,10 @@
+
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.welding.WeldMetal;
@@ -28,7 +29,7 @@ class FrameMemberComponent extends MachineComponent {
     this.frame = frame;
     this.memberName = memberName;
     this.profile = profile;
-    addConnector("origin", Mount, Solids.axial(0, 0, 0));
+    addConnector("origin", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -96,7 +97,7 @@ class WeldingWorkpiece extends MachineAssembly {
       frame.point(name + "Top", side * POST_SPACING, 0, tubeSize + POST_HEIGHT);
       frame.member(name, name + "Foot", name + "Top", tube);
     }
-    addMemberConnector("basePlate", "frameSeat", Solids.axial(FRAME_OFFSET, 0, 0));
+    addMemberConnector("basePlate", "frameSeat", AssemblyFrames.axial(FRAME_OFFSET, 0, 0));
     for (name in ["beam", "postLeft", "postRight"]) {
       addComponent(name, new FrameMemberComponent(frame, name, name == "beam" ? beamTube : tube));
       addMate(name + "-mate", "fixed", "basePlate", "frameSeat", name, "origin");

@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -202,7 +203,7 @@ class MotorDriver extends MachineComponent {
     this.current = current;
     this.microsteps = microsteps;
     this.statedVoltage = statedVoltage;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power",
       kind: ElectricalPower, role: Consumer, iface: Unspecified, required: statedVoltage == null});
     addPort({name: "motor", kind: ElectricalPower, role: Supply, iface: Unspecified, required: false});

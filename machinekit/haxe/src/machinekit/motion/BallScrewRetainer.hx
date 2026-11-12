@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
@@ -29,8 +30,8 @@ class BallScrewRetainer extends MachineComponent {
       false,
       new ComponentValues()
     );
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("bearingFace", Mount, Solids.axial(0, 0, 5));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("bearingFace", Mount, AssemblyFrames.axial(0, 0, 5));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {

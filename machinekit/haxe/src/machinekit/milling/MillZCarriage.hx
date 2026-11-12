@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Vector;
@@ -57,7 +58,7 @@ class MillZCarriage extends MachineComponent {
       false,
       v
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

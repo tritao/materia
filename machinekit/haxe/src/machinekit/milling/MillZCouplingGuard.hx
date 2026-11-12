@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -21,7 +22,7 @@ class MillZCouplingGuard extends MachineComponent {
     var v = P.resolve(parameters(), values);
     if (v.number("width") < 50 || v.number("height") < 12) throw "Coupling guard needs mounting edge clearance";
     super("MILL-Z-COUPLING-GUARD", "Removable Z coupling guard", "painted steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -37,8 +38,8 @@ class HelicalPinion extends AssumedCatalogComponent {
       n("bore") < rootDiameter() && n("backlash") < Math.PI * transverseModule() / 4,
       "bore/backlash leaves insufficient tooth material"
     );
-    addConnector("axis", Axis, Solids.axial(0, 0, n("faceWidth") / 2));
-    addConnector("pitch", Pitch, Solids.axial(0, -pitchDiameter() / 2, n("faceWidth") / 2));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, n("faceWidth") / 2));
+    addConnector("pitch", Pitch, AssemblyFrames.axial(0, -pitchDiameter() / 2, n("faceWidth") / 2));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

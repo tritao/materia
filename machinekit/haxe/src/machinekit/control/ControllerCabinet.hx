@@ -1,5 +1,6 @@
 package machinekit.control;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -27,7 +28,7 @@ class ControllerCabinet extends MachineComponent {
     this.inputs = inputs;
     this.outputs = outputs;
     this.valves = valves;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (i in 0...axes) addPort({name: 'axis${i + 1}',
       kind: Signal, role: Supply, iface: Unspecified, required: false});
     for (i in 0...inputs) addPort({

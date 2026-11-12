@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -83,7 +84,7 @@ class DowelPin extends MachineComponent {
       .setToken("source", codeOnly ? "" : "ISO 8734")));
     this.spec = spec;
     this.length = length;
-    addConnector("axis", Axis, Solids.axial(0, 0, length / 2));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, length / 2));
   }
 
   override public function hasGeometry():Bool return true;

@@ -150,8 +150,8 @@ class PickerBlock extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("base", machinekit.component.ConnectorRole.Mount, Solids.axial(0, 0, 0));
-    addConnector("top", machinekit.component.ConnectorRole.Mount, Solids.axial(0, 0, height));
+    addConnector("base", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, height));
   }
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();

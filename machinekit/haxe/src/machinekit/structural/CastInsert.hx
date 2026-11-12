@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -186,17 +187,17 @@ class CastInsert extends MachineComponent {
       var physical = InsertHoles.facet(selected, stock.width, stock.depth, stock.height);
       addFacet(physical);
     }
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (buildStage() == materia.casting.InsertStages.InsertStage.Service && serviceStock != null) addConnector(
       "top",
       Mount,
-      Solids.axial(
+      AssemblyFrames.axial(
         serviceStock.x + serviceStock.width / 2,
         serviceStock.y + serviceStock.depth / 2,
         serviceStock.z + serviceStock.height
       )
     );
-    else addConnector("top", Mount, Solids.axial(0, 0, stock.height));
+    else addConnector("top", Mount, AssemblyFrames.axial(0, 0, stock.height));
   }
 
   public static function boxValues(width:Float, depth:Float,

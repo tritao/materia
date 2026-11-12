@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed motor/gearbox or slide collar, kept as separate bodies for the real tool joints. */
 class ScrewdriverHousing extends MachineComponent {
@@ -30,8 +30,8 @@ class ScrewdriverHousing extends MachineComponent {
     this.length = length;
     this.radius = radius;
     this.powered = powered;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
     if (powered) addPort({
       name: "power",
       kind: ElectricalPower,

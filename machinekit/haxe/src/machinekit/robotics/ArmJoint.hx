@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import ComponentType;
@@ -60,9 +61,9 @@ class ArmJoint extends MachineComponent implements MotorDrive {
     this.diameter = diameter;
     this.length = length;
     this.flange = flange;
-    addConnector("stator", Mount, Solids.axial(0, 0, 0));
+    addConnector("stator", Mount, AssemblyFrames.axial(0, 0, 0));
     if (flange == null) {
-      addConnector("rotor", Mount, Solids.axial(0, 0, length));
+      addConnector("rotor", Mount, AssemblyFrames.axial(0, 0, length));
     } else {
       if (!(diameter >= flange.flangeDiameter + 2)) throw "Arm joint is too narrow for its tool flange";
       addConnector("tool", Mount, flange.pinAlignedFrame(length + flange.thickness));

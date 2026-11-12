@@ -1,4 +1,6 @@
 package machinekit.motion;
+
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -51,10 +53,10 @@ class SfuDrawingScrew extends LeadScrew {
     journalStart = ends.couplingLength + ends.threadReliefLength;
     grooveStart = length - floatEnd + ends.ringSeatLength;
     grooveDepth = ends.grooveDepth;
-    addConnector("raceStart", Mount, Solids.axial(0, 0, fixedEnd));
-    addConnector("fixedJournalStart", Axis, Solids.axial(0, 0, journalStart));
-    addConnector("floatingSeat", Axis, Solids.axial(0, 0, length - floatingEnd));
-    addConnector("outputRing", Mount, Solids.axial(0, 0, grooveStart + 1.15 / 2));
+    addConnector("raceStart", Mount, AssemblyFrames.axial(0, 0, fixedEnd));
+    addConnector("fixedJournalStart", Axis, AssemblyFrames.axial(0, 0, journalStart));
+    addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
+    addConnector("outputRing", Mount, AssemblyFrames.axial(0, 0, grooveStart + 1.15 / 2));
   }
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var d = journalDiameter, race = thread.screwDiameter / 2, l = totalLength;

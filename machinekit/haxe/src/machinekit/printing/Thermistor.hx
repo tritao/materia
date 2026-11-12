@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -62,8 +63,8 @@ class Thermistor extends MachineComponent {
     );
     if (Std.isExactType(this, Thermistor)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("sense", Face, Solids.axial(0, 0, row.length));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("sense", Face, AssemblyFrames.axial(0, 0, row.length));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: false});
   }
 

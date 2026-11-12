@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import cadkit.modeling.Part;
@@ -54,7 +55,7 @@ class FlexsplineCupBlank extends MachineComponent {
       || parameterNumber("boreCylindricity") < parameterNumber("boreRoundness")
       || parameterNumber("wallVariation") <= 0
       || parameterNumber("wallVariation") >= parameterNumber("bodyOutside") / 2 - parameterNumber("bore") / 2) throw "invalid flexspline cup dimensions";
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
   }

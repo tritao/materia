@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -10,7 +11,6 @@ import machinekit.component.Dimension;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -105,7 +105,7 @@ class VacuumGenerator extends MachineComponent {
       .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
     this.row = row;
     this.ratedVacuumKpa = ratedVacuumKpa;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({
       name: "air",
       kind: Pneumatic,

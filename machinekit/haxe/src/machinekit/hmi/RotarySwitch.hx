@@ -1,5 +1,6 @@
 package machinekit.hmi;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Footprint;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -62,8 +63,8 @@ class RotarySwitch extends HmiPart {
       "the nut is wider than the bush and narrower than the knob"
     );
     require(n("behindDepth") > n("panelThickness") + n("nutThickness"), "the body has room behind the nut");
-    addConnector("panel", Mount, Solids.axial(0, 0, 0));
-    addConnector("terminals", Terminal, Solids.rearward(0, 0, -n("behindDepth")));
+    addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
     addPort(contactsPort());
     mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
     declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));

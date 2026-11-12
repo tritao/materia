@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -85,7 +86,7 @@ class EndEffectorPlate extends MachineComponent {
     for (point in toolBoltPattern()) addConnector(
       'toolBolt${i++}',
       Mount,
-      Solids.axial(point.x, point.y, this.thickness)
+      AssemblyFrames.axial(point.x, point.y, this.thickness)
     );
   }
 

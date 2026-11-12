@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Vector;
@@ -18,7 +19,7 @@ class Rke92VisePart extends MachineComponent {
   public function new(role:String = "body", depth:Float = 39) {
     var v = P.resolve(parameters(), new ComponentValues().setToken("role", role).setNumber("depth", depth));
     super("RKE92-REFERENCE-" + role, "RKE92 drawing reference: " + role, "steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

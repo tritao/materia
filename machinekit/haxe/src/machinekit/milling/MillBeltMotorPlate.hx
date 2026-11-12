@@ -1,4 +1,6 @@
 package machinekit.milling;
+
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 
 /** X return-drive motor plate, across X, shaft along Y, bottom Z=0.
@@ -27,7 +29,7 @@ class MillBeltMotorPlate extends MachineComponent {
       false,
       new ComponentValues().setToken("motor", motor)
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

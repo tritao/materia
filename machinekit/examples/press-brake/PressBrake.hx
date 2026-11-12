@@ -61,7 +61,7 @@ class PressBlock extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
@@ -106,8 +106,8 @@ class PressSideFrame extends MachineComponent {
     this.throat = throat;
     this.bedHeight = bedHeight;
     this.openHeight = openHeight;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("throat", Face, Solids.axial(0, throat, bedHeight));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("throat", Face, AssemblyFrames.axial(0, throat, bedHeight));
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
     [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(thickness),
@@ -146,7 +146,7 @@ class PressLightCurtain extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.choice("signal", "clear")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "clear", kind: Signal, role: Supply, iface: Plug("generic", 3), required: false});
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(

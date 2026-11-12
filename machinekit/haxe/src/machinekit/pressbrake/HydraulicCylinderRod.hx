@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -27,7 +28,7 @@ class HydraulicCylinderRod extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.length = length;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
   /** The rod with its threaded tip and wrench neck. Envelope detail is the bar, which also sets the mass. */

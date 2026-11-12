@@ -1681,7 +1681,7 @@ class MachineAssemblyDescriptionTests {
 private class TestServo extends machinekit.component.MachineComponent implements machinekit.motion.MotorDrive {
   public function new() {
     super("TEST-SERVO", "test servo motor", null, true);
-    addConnector("shaft", machinekit.component.ConnectorRole.Axis, machinekit.component.Solids.axial(0, 0, 0));
+    addConnector("shaft", machinekit.component.ConnectorRole.Axis, materia.assembly.AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function motorDrive():Null<machinekit.motion.MotorDrive> return this;

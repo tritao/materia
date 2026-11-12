@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -183,8 +184,8 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     this.propertyClass = propertyClass;
     drive = HexHead(spec.acrossFlats);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
-    addConnector("head", Face, Solids.axial(0, 0, 0));
-    addConnector("tip", Face, Solids.axial(0, 0, -length));
+    addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([
       machinekit.component.CollisionHullFacet.cylinder(diameter / 2, -length, 0),
       machinekit.component.CollisionHullFacet.prism(

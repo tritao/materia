@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -16,7 +17,7 @@ class HydraulicManifold extends MachineComponent {
     super('HYDRAULIC-MANIFOLD-$outlets', 'Assumed $outlets-outlet hydraulic distribution block', "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.outlets = outlets;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "input", kind: Hydraulic, role: Consumer, iface: Thread("G1/2"), required: true});
     for (i in 1...outlets + 1) {
       addPort({name: 'out$i', kind: Hydraulic, role: Supply, iface: Thread("G1/2"), required: false});

@@ -1,12 +1,12 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -19,7 +19,7 @@ class PneumaticManifold extends MachineComponent {
     super('MANIFOLD-$outlets', 'Generic $outlets-outlet pneumatic manifold', "aluminium 6061", true);
     if (Std.isExactType(this, PneumaticManifold)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.outlets = outlets;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "input", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
     for (i in 1...outlets + 1) {
       addPort({name: 'out$i', kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});

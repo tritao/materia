@@ -1,3 +1,5 @@
+
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.ShaftCoupling;
 import machinekit.component.*;
 
@@ -8,8 +10,8 @@ class RbkAxisCoupling extends ShaftCoupling {
   static var recipe:Null<ComponentType>;
   public function new() {
     super(6.35, 10, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]);
-    addConnector("motorEnd", Axis, Solids.axial(0, 0, 8.6));
-    addConnector("screwEnd", Axis, Solids.axial(0, 0, 28.5));
+    addConnector("motorEnd", Axis, AssemblyFrames.axial(0, 0, 8.6));
+    addConnector("screwEnd", Axis, AssemblyFrames.axial(0, 0, 28.5));
   }
   public static function axisRecipeType():ComponentType {
     if (recipe == null) recipe = new ComponentType("example.rbk-axis.coupling", [], _ -> new RbkAxisCoupling(), true);

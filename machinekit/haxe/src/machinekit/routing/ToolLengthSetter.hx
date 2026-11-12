@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -18,7 +19,7 @@ class ToolLengthSetter extends AssumedCatalogComponent {
     super("tool-length-setter", "tool length setter", "steel", inputs(), v);
     positive(["diameter", "height", "stroke", "repeatability"]);
     require(n("stroke") < n("height"), "setter stroke exceeds height");
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("trigger", Axis, triggerFrame());
   }
   public static function recipeType():ComponentType {
@@ -54,7 +55,7 @@ class ToolLengthSetter extends AssumedCatalogComponent {
     Part.cylinder(n("diameter") / 2, n("height")),
     "setter"
   );
-  public function triggerFrame():materia.assembly.AssemblyRecord.AssemblyFrame return Solids.axial(
+  public function triggerFrame():materia.assembly.AssemblyRecord.AssemblyFrame return AssemblyFrames.axial(
     0,
     0,
     n("height") - n("stroke") / 2

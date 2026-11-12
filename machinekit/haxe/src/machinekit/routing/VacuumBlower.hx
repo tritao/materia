@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -20,8 +21,8 @@ class VacuumBlower extends AssumedCatalogComponent {
     super("vacuum-blower", "side-channel vacuum blower", "aluminium 6061", inputs(), v);
     positive(["power", "freeFlow", "shutoffPressure", "diameter", "length", "portDiameter"]);
     require(n("portDiameter") < n("diameter"), "port exceeds body");
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("vacuum", Mount, Solids.axial(0, 0, n("length")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("vacuum", Mount, AssemblyFrames.axial(0, 0, n("length")));
     addPort({name: "vacuum", kind: Vacuum, role: Supply, iface: Thread("G2"), required: true, connector: "vacuum"});
   }
   public static function recipeType():ComponentType {

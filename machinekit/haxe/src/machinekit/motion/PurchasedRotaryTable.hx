@@ -1,7 +1,8 @@
 package machinekit.motion;
+
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 /** Purchased DD rotary axis with the same mount/work/C contract as a built table. */
 class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxis {
   public final body:PurchasedRotaryPart;
@@ -15,7 +16,7 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
     addMemberConnector(
       "housing",
       "rotation",
-      Solids.axial(0, 0, body.axis.number("height") - body.axis.number("faceThickness"))
+      AssemblyFrames.axial(0, 0, body.axis.number("height") - body.axis.number("faceThickness"))
     );
     addMateOnAxis(
       "C",

@@ -146,7 +146,7 @@ class Pedestal extends MachineComponent {
     levelingFootHeight = actualFootDiameter > 0 ? actualFootHeight : 0;
     cablePathDiameter = actualCablePath;
     var floorZ = -levelingFootHeight;
-    addConnector("floor", Face, Solids.axial(0, 0, floorZ));
+    addConnector("floor", Face, AssemblyFrames.axial(0, 0, floorZ));
     // Match the flange's locating-pin datum while facing its boss downward.
     addConnector(
       "top",
@@ -158,12 +158,12 @@ class Pedestal extends MachineComponent {
     );
     var i = 1;
     for (point in floorBoltPattern()) {
-      var frame = Solids.axial(point.x, point.y, floorZ);
+      var frame = AssemblyFrames.axial(point.x, point.y, floorZ);
       var index = i++;
       addConnector('floorBolt$index', Mount, frame);
       addConnector('anchor$index', Mount, frame);
     }
-    if (cablePathDiameter > 0) addConnector("cablePath", Axis, Solids.axial(0, 0, height / 2));
+    if (cablePathDiameter > 0) addConnector("cablePath", Axis, AssemblyFrames.axial(0, 0, height / 2));
   }
 
   /** Floor bolt centres, counter-clockwise from angle 0. */

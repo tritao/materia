@@ -1,5 +1,6 @@
 package machinekit.control;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -21,7 +22,7 @@ class DigitalSensor extends MachineComponent {
     super('DIGITAL-SENSOR-${kind.toUpperCase()}', '$kind digital sensor', "plastic", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.kind = kind;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: true});
   }
 

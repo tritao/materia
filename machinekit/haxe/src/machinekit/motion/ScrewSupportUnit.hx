@@ -94,27 +94,27 @@ class ScrewSupportUnit extends MachineComponent {
     height = s.height;
     length = s.length;
     bearing = s.bearing;
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("shaft", Axis, Solids.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaft", Axis, AssemblyFrames.axial(0, 0, 0));
     var vallder = sourceOf("Vallder");
     if (vallder != null) for (datum in Vallder15SupportSeats.datums(model, vallder.cadSha256)) addConnector(
       datum.name,
       Axis,
-      Solids.axial(0, 0, datum.z)
+      AssemblyFrames.axial(0, 0, datum.z)
     );
     if (s.base) {
       addConnector("base", Mount, AssemblyFrames.translation(0, -s.shaftHeight, 0));
       // The face it bolts down by: +Y (a connector's axis) down out of the foot.
       addConnector("mount", Mount, AssemblyFrames.alongY(0, -s.shaftHeight, 0, 0, -1, 0));
     } else {
-      addConnector("flangeBack", Mount, Solids.axial(0, 0, 0));
-      addConnector("flangeFront", Mount, Solids.axial(0, 0, s.height));
+      addConnector("flangeBack", Mount, AssemblyFrames.axial(0, 0, 0));
+      addConnector("flangeFront", Mount, AssemblyFrames.axial(0, 0, s.height));
     }
     var index = 1;
     for (p in mountingPositions()) addConnector(
       'mount${index++}',
       Mount,
-      s.base ? AssemblyFrames.alongY(p.x, -s.shaftHeight, p.z, 0, 1, 0) : Solids.axial(p.x, p.y, s.height)
+      s.base ? AssemblyFrames.alongY(p.x, -s.shaftHeight, p.z, 0, 1, 0) : AssemblyFrames.axial(p.x, p.y, s.height)
     );
     var weighed = [for (source in s.sources) if (source.massKg != null) source];
     if (weighed.length > 0) {

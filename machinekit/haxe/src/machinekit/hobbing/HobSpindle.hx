@@ -109,10 +109,10 @@ class HobSpindle extends MachineAssembly {
     belt = TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, c, BELT_WIDTH, BELT_CORD_RIGIDITY);
     addComponent("housing", new SpindleHousing());
     addComponent("shaft", new HobSpindlePart());
-    addMemberConnector("shaft", "toolFace", Solids.axial(0, 0, 180));
+    addMemberConnector("shaft", "toolFace", F.axial(0, 0, 180));
     // Internal bearings and drawbar are included in the purchase; the journal
     // joint exposes its rotor without inventing a manufacturer bearing design.
-    addMemberConnector("housing", "gaugeLine", Solids.axial(0, 0, Bt30SpindleData.GAUGE_Z));
+    addMemberConnector("housing", "gaugeLine", F.axial(0, 0, Bt30SpindleData.GAUGE_Z));
     addMateOnAxis(
       "B",
       Continuous,
@@ -152,8 +152,8 @@ class HobSpindle extends MachineAssembly {
     // The closed belt path has a stationary envelope. Its material travels around the pulleys; fixing the whole
     // loop to a pulley would orbit its mass and collision hull about B and strike the bed during approach.
     fixed("belt", belt, F.fromRotationMatrix(0, 0, front - 1.5, [ux, uy, 0, uy, -ux, 0, 0, 0, -1]), "housing");
-    addMemberConnector("spindlePulley", "beltPlane", Solids.axial(0, 0, 1.5));
-    addMemberConnector("motorPulley", "beltPlane", Solids.axial(0, 0, 1.5));
+    addMemberConnector("spindlePulley", "beltPlane", F.axial(0, 0, 1.5));
+    addMemberConnector("motorPulley", "beltPlane", F.axial(0, 0, 1.5));
     addBeltPath({
       belt: "belt",
       wraps: [

@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -41,8 +42,8 @@ class RectTubeMember extends MachineComponent {
         {x: low[0], y: low[1], z: low[2], width: size[0], depth: size[1], height: size[2]}
       );
     }
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {

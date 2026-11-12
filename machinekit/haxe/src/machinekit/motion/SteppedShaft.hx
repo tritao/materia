@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import haxe.Json;
 import machinekit.component.ComponentValues;
 import machinekit.standard.ParallelKeySpec;
@@ -8,7 +9,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.ParallelKey;
 import machinekit.standard.BearingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
@@ -123,11 +123,11 @@ class SteppedShaft extends MachineComponent {
     totalLength = total;
     this.detail = resolvedDetail;
     validateDetail();
-    addConnector("input", Axis, Solids.axial(0, 0, 0));
-    addConnector("output", Shaft, Solids.axial(0, 0, total));
+    addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("output", Shaft, AssemblyFrames.axial(0, 0, total));
     if (resolvedFaces.length > 0) for (face in resolvedFaces) {
       if (face.z < 0 || face.z > total) throw 'Face "${face.name}" lies outside the shaft';
-      addConnector(face.name, Face, Solids.axial(0, 0, face.z));
+      addConnector(face.name, Face, AssemblyFrames.axial(0, 0, face.z));
     }
     this.keyways = resolvedKeyways;
     for (keyway in this.keyways) {
@@ -140,7 +140,7 @@ class SteppedShaft extends MachineComponent {
       addConnector(
         keyway.name,
         Face,
-        Solids.axial(0, radius - keyway.key.spec.shaftDepth, keyway.z0 + keyway.key.length / 2)
+        AssemblyFrames.axial(0, radius - keyway.key.spec.shaftDepth, keyway.z0 + keyway.key.length / 2)
       );
     }
     this.grooves = resolvedGrooves;
@@ -151,11 +151,11 @@ class SteppedShaft extends MachineComponent {
         groove.z0 + groove.width)) throw "Retaining ring groove must lie within one shaft section";
       if (!(groove.diameter > 0) || !(groove.diameter
         < diameterAt(groove.z0))) throw "Retaining ring groove diameter must be smaller than the shaft";
-      if (groove.name != null) addConnector(groove.name, Axis, Solids.axial(0, 0, groove.z0 + groove.width / 2));
+      if (groove.name != null) addConnector(groove.name, Axis, AssemblyFrames.axial(0, 0, groove.z0 + groove.width / 2));
     }
     var inputThread = resolvedDetail.inputThread, outputThread = resolvedDetail.outputThread;
-    if (inputThread != null) addConnector("inputThread", Shaft, Solids.axial(0, 0, inputThread.length / 2));
-    if (outputThread != null) addConnector("outputThread", Shaft, Solids.axial(0, 0, total - outputThread.length / 2));
+    if (inputThread != null) addConnector("inputThread", Shaft, AssemblyFrames.axial(0, 0, inputThread.length / 2));
+    if (outputThread != null) addConnector("outputThread", Shaft, AssemblyFrames.axial(0, 0, total - outputThread.length / 2));
   }
 
   /** Diameter of the section containing `z`; a boundary belongs to the following section. */

@@ -3,7 +3,6 @@ package machinekit.robotics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.structural.BlockBracket;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** A complete, assumed double-acting pneumatic parallel gripper. One cylinder moves
@@ -83,7 +82,7 @@ class ParallelGripper extends MachineAssembly {
       ]
     );
     withGroup("Actuator", () -> addComponent("cylinderBracket", bracket));
-    var bracketSeat = Solids.axial(
+    var bracketSeat = AssemblyFrames.axial(
       -spec.bodyWidth / 2 + ParallelGripperSpec.CYLINDER_BRACKET_LAP / 2,
       spec.bodyDepth / 2,
       supportZ + ParallelGripperSpec.CYLINDER_BRACKET_LAP

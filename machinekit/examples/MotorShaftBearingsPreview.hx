@@ -1,10 +1,11 @@
+
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.AssemblyPreview;
 import haxe.io.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.units.LengthUnit;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import cadkit.modeling.Part;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -99,7 +100,7 @@ class MotorShaftBearingsPreview {
     for (bearingId in ["bearingA", "bearingB"]) {
       var shieldId = bearingId + "-shields";
       model.add(shieldId);
-      model.connector(shieldId, "front", Solids.axial(0, 0, 0));
+      model.connector(shieldId, "front", AssemblyFrames.axial(0, 0, 0));
       model.mate(shieldId + "-seat", "fixed", bearingId, "front", shieldId, "front");
       definitionByOccurrence.set(shieldId, "bearingA-shields");
       if (bearingId == "bearingA") parts.push(AssemblyPreview.part(

@@ -1,4 +1,6 @@
 package machinekit.motion;
+
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import cadkit.modeling.Part;
@@ -51,9 +53,9 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
       : variant == "rotor" ? axis.number("faceThickness") : v.number("adapterHeight");
     if (height <= 0
       || axis.number("mass") <= axis.number("rotatingMass")) throw "invalid purchased rotary mass/envelope";
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, height));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, height));
     if (variant == "rotor") {
       addFacet(new IncludedInPurchase(PURCHASE_ID));
       var j = axis.number("rotorInertia") * 1e6;
@@ -73,9 +75,9 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
       addPort({name: "clampRelease", kind: Signal, role: Consumer, iface: Unspecified, required: true});
       addPort({name: "clampReleased", kind: Signal, role: Supply, iface: Unspecified, required: false});
       addPort({name: "rotaryUnion", kind: Hydraulic, role: Passive, iface: Unspecified, required: false});
-      addConnector("airService", Mount, Solids.axial(0, -axis.number("barrelDiameter") / 2, height / 3));
-      addConnector("cableService", Mount, Solids.axial(axis.number("barrelDiameter") / 2, 0, height / 3));
-      addConnector("unionAccess", Mount, Solids.axial(0, 0, 0));
+      addConnector("airService", Mount, AssemblyFrames.axial(0, -axis.number("barrelDiameter") / 2, height / 3));
+      addConnector("cableService", Mount, AssemblyFrames.axial(axis.number("barrelDiameter") / 2, 0, height / 3));
+      addConnector("unionAccess", Mount, AssemblyFrames.axial(0, 0, 0));
     }
   }
   override public function componentType():Null<ComponentType> return recipeType();

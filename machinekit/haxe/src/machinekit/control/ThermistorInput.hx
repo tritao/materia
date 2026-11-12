@@ -1,5 +1,6 @@
 package machinekit.control;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -42,7 +43,7 @@ class ThermistorInput extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (slot in 0...channels) addPort({
       name: inputName(slot),
       kind: Signal,

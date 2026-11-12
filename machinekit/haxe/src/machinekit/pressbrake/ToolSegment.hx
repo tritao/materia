@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Point2;
@@ -11,7 +12,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** One standard-length tooling part. Its CAD frame runs from x=0 to x=length along the bed. */
 class ToolSegment extends MachineComponent {
@@ -66,8 +66,8 @@ class ToolSegment extends MachineComponent {
       case Right:
         (length - horn.reliefLength) / 2;
     };
-    addConnector("mount", Mount, Solids.axial(mountX, 0, ToolProfiles.isPunch(profile) ? height : -height));
-    addConnector("contact", Face, Solids.axial(length / 2, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(mountX, 0, ToolProfiles.isPunch(profile) ? height : -height));
+    addConnector("contact", Face, AssemblyFrames.axial(length / 2, 0, 0));
   }
 
   public static function recipeType():ComponentType {

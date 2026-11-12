@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -23,7 +24,7 @@ class MillDriveHatch extends MachineComponent {
     if (v.number("lowerZ") < 10
       || v.number("upperZ") - v.number("lowerZ") < 40) throw "Drive hatch has no flange or useful opening";
     super("MILL-Y-DRIVE-HATCH", "Removable Y drive service hatch", "painted steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

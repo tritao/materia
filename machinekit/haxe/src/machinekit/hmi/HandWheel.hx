@@ -1,5 +1,6 @@
 package machinekit.hmi;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Footprint;
@@ -101,8 +102,8 @@ class HandWheel extends HmiPart {
       "the handle sits inside the dial"
     );
     require(count("studCount") >= 1 && count("studCount") <= 6, "one to six studs");
-    addConnector("panel", Mount, Solids.axial(0, 0, 0));
-    addConnector("terminals", Terminal, Solids.rearward(0, 0, -n("terminalDepth")));
+    addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("terminalDepth")));
     for (port in terminalPorts()) addPort(port);
     mount(panelCutout(), panelKeepOut(), panelHoles(), aboveFace(), behindFace(), rearBody(), n("maxPanelThickness"));
     declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));

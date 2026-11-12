@@ -63,8 +63,8 @@ class MillCrossSaddle extends MachineComponent {
       / 2 + 12)) throw "Nut boss needs the underside screw datum and separated guide service webs";
     if (v.boolean("nutServiceAccess") && !v.boolean("nutBoss")) throw "Nut service notch requires reinforced nut boss";
     super("MILL-CROSS-SADDLE", "Machined cross saddle", "cast iron", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Face, Solids.axial(0, 0, v.number("height")));
+    addConnector("mount", Mount, F.axial(0, 0, 0));
+    addConnector("top", Face, F.axial(0, 0, v.number("height")));
     if (v.boolean("nutServiceAccess")) addFacet(makeInterfaces());
   }
 

@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -52,9 +53,9 @@ class CasterWheel extends MachineComponent {
     this.height = height;
     this.trail = trail;
     this.plateSize = plateSize;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("swivel", Axis, Solids.axial(0, 0, -PLATE_THICKNESS));
-    addConnector("floor", Mount, Solids.axial(-trail, 0, -height));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("swivel", Axis, AssemblyFrames.axial(0, 0, -PLATE_THICKNESS));
+    addConnector("floor", Mount, AssemblyFrames.axial(-trail, 0, -height));
   }
 
   /** Height of the wheel axle above the floor. */

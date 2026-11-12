@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -279,11 +280,11 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     this.spec = spec;
     this.variant = variant;
     bodyLength = variant.bodyLength;
-    addConnector("mountFace", Mount, Solids.axial(0, 0, 0));
-    addConnector("shaftAxis", Axis, Solids.axial(0, 0, 0));
-    addConnector("shaftTip", Shaft, Solids.axial(0, 0, variant.shaftLength));
+    addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftTip", Shaft, AssemblyFrames.axial(0, 0, variant.shaftLength));
     var i = 1;
-    for (point in boltPattern()) addConnector('bolt${i++}', Mount, Solids.axial(point.x, point.y, 0));
+    for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
   }
 
   override public function motorDrive():Null<MotorDrive> return this;

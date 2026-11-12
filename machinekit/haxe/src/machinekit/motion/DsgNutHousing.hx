@@ -31,8 +31,8 @@ class DsgNutHousing extends MachineComponent {
     this.flangeThreadDepth = flangeThreadDepth;
     lockManufacturingMaterial("unspecified");
     addConnector("base", Mount, F.translation(0, 0, 0));
-    addConnector("shaft", Axis, Solids.axial(0, s.shaftHeight, 0));
-    addConnector("nutFace", Mount, Solids.axial(0, s.shaftHeight, 0));
+    addConnector("shaft", Axis, F.axial(0, s.shaftHeight, 0));
+    addConnector("nutFace", Mount, F.axial(0, s.shaftHeight, 0));
     var i = 1;
     for (x in [-s.holePitchX / 2, s.holePitchX / 2]) for (z in [s.firstHole, s.firstHole + s.holePitchZ]) addConnector(
       "baseBolt" + i++,
@@ -40,7 +40,7 @@ class DsgNutHousing extends MachineComponent {
       F.alongY(x, 0, z, 0, -1, 0)
     );
     i = 1;
-    for (p in flangePattern()) addConnector("nutBolt" + i++, Mount, Solids.axial(p.x, s.shaftHeight + p.y, 0));
+    for (p in flangePattern()) addConnector("nutBolt" + i++, Mount, F.axial(p.x, s.shaftHeight + p.y, 0));
   }
   public function flangePattern():Array<{x:Float, y:Float}> return [for (a in [135, 180, 225, 315, 0, 45]) {
     x:spec.flangePcd / 2 * Math.cos(a * Math.PI / 180), y:spec.flangePcd / 2 * Math.sin(a * Math.PI / 180)

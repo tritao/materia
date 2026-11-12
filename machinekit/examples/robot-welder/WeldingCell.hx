@@ -1,6 +1,5 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.BomItem;
-import machinekit.component.Solids;
 import machinekit.welding.GasCylinder;
 import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
@@ -66,10 +65,10 @@ class WeldingCell extends MachineAssembly {
     addComponent("table", new ArmTable(900, 500, TABLE_TOP), at(0, TABLE_CENTRE_Y, 0));
     // The workpiece sits at the arm's work position, and its fixtures hold the plate's long edges.
     var seatY = WORK_Y - TABLE_CENTRE_Y;
-    addMemberConnector("table", "weldmentSeat", Solids.axial(WORK_X, seatY, TABLE_TOP));
+    addMemberConnector("table", "weldmentSeat", AssemblyFrames.axial(WORK_X, seatY, TABLE_TOP));
     var stop = WeldingWorkpiece.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
-    addMemberConnector("table", "fixtureNearSeat", Solids.axial(WORK_X, seatY - stop, TABLE_TOP));
-    addMemberConnector("table", "fixtureFarSeat", Solids.axial(WORK_X, seatY + stop, TABLE_TOP));
+    addMemberConnector("table", "fixtureNearSeat", AssemblyFrames.axial(WORK_X, seatY - stop, TABLE_TOP));
+    addMemberConnector("table", "fixtureFarSeat", AssemblyFrames.axial(WORK_X, seatY + stop, TABLE_TOP));
     var fixture = new ArmBlock(WeldingWorkpiece.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
     addComponent("fixtureNear", fixture);
     addComponent("fixtureFar", fixture);
@@ -79,7 +78,7 @@ class WeldingCell extends MachineAssembly {
     include("work", work);
     addMate("work-mate", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
     // The work clamp sits on the plate's top, in a corner away from the seams; the work lead ends there.
-    addMemberConnector("work/basePlate", "clampSeat", Solids.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
+    addMemberConnector("work/basePlate", "clampSeat", AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
     addComponent("clamp", clamp);
     addMate("clamp-mate", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
 

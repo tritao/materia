@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -49,8 +50,8 @@ class Nozzle extends MachineComponent {
     super(designation, 'Nozzle, ${Std.string(row.orifice)} mm', "brass");
     if (Std.isExactType(this, Nozzle)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("tip", Face, Solids.axial(0, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, row.coneHeight + row.hexHeight));
+    addConnector("tip", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.coneHeight + row.hexHeight));
   }
 
   /** Cross-section of the orifice, mm^2. */

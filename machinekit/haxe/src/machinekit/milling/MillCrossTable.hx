@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Vector;
@@ -70,8 +71,8 @@ class MillCrossTable extends MachineComponent {
         nutSeat
       )
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Face, Solids.axial(0, 0, thickness));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Face, AssemblyFrames.axial(0, 0, thickness));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

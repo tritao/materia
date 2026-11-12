@@ -1,5 +1,6 @@
 package machinekit.enclosure;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
@@ -50,8 +51,8 @@ class EnclosurePanel extends MachineComponent {
       thickness / 2,
       height
     ]]));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Face, Solids.axial(0, 0, height));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Face, AssemblyFrames.axial(0, 0, height));
   }
 
   override public function setMaterial(spec:String):Void {

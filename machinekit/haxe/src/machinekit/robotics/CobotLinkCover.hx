@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
@@ -29,9 +30,9 @@ class CobotLinkCover extends MachineComponent {
     this.length = length;
     this.width = width;
     this.gasket = gasket;
-    addConnector("back", Mount, Solids.axial(0, 0, 0));
+    addConnector("back", Mount, AssemblyFrames.axial(0, 0, 0));
     var index = 1;
-    for (p in boltPoints(length, width)) addConnector('bolt${index++}', Mount, Solids.axial(p.x, p.y, GAP + THICKNESS));
+    for (p in boltPoints(length, width)) addConnector('bolt${index++}', Mount, AssemblyFrames.axial(p.x, p.y, GAP + THICKNESS));
   }
   public static function boltPoints(length:Float, width:Float):Array<Vector> return [for (x in [-1, 1]) for (y in [
     -1,

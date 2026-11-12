@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -44,8 +45,8 @@ class MillZMotorStand extends MachineComponent {
       false,
       v
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("motor", Mount, Solids.axial(0, 0, v.number("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("motor", Mount, AssemblyFrames.axial(0, 0, v.number("height")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

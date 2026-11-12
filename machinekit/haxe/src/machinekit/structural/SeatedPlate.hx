@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -96,10 +97,10 @@ class SeatedPlate extends MachineComponent {
   }
 
   /** Seat frame on the top face at (x, y), facing up. */
-  public static function onTop(x:Float, y:Float, thickness:Float):AssemblyFrame return Solids.axial(x, y, thickness);
+  public static function onTop(x:Float, y:Float, thickness:Float):AssemblyFrame return AssemblyFrames.axial(x, y, thickness);
 
   /** Seat frame on the underside at (x, y), facing up like the parts hung from it. */
-  public static function underneath(x:Float, y:Float):AssemblyFrame return Solids.axial(x, y, 0);
+  public static function underneath(x:Float, y:Float):AssemblyFrame return AssemblyFrames.axial(x, y, 0);
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;

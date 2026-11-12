@@ -6,7 +6,6 @@ import machinekit.milling.MillRailPlacement;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.structural.CastInsert;
 import materia.casting.InsertSpec.InsertRole;
 import materia.casting.CastingPatterns;
@@ -116,7 +115,7 @@ private class MillCastingSource extends MachineAssembly {
       liftingPoints(columnInserts)
     );
     for (side in ["Left", "Right"]) {
-      var id = 'railZ$side', top = Solids.axial(0, 0, l.insertThickness);
+      var id = 'railZ$side', top = F.axial(0, 0, l.insertThickness);
       column.addMemberConnector(
         id,
         "railSeat",
@@ -137,7 +136,7 @@ private class MillCastingSource extends MachineAssembly {
     addMemberConnector(
       "column/footLeftFront",
       "baseSeat",
-      F.compose(F.inverse(first.pose), Solids.axial(firstFixing.x, firstFixing.y, -l.columnJointGapMm))
+      F.compose(F.inverse(first.pose), F.axial(firstFixing.x, firstFixing.y, -l.columnJointGapMm))
     );
     addMate("column-on-base", "fixed", "base/columnLeftFront", "top", "column/footLeftFront", "baseSeat");
     for (sx in [-1, 1]) for (sy in [-1, 1]) {

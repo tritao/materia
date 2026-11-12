@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -23,7 +24,7 @@ class CobotWristRotor extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.module = module;
     this.clocking = clocking;
-    addConnector("face", Mount, Solids.axial(0, 0, 0));
+    addConnector("face", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null || module.bom.fingerprint == null) return null;

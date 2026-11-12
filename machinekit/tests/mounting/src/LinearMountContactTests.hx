@@ -2,7 +2,6 @@ import materia.casting.CastingInput;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.structural.MountHoleDerivation;
 import machinekit.structural.InsertMountPattern.MountHoleErrorAllocation;
 import machinekit.structural.MountedElement;
@@ -261,7 +260,7 @@ class LinearMountContactTests {
           c.name,
           railElement,
           railSeat,
-          machinekit.component.Solids.axial(railSeat.x, railSeat.y, 0),
+          materia.assembly.AssemblyFrames.axial(railSeat.x, railSeat.y, 0),
           [20, 25, 30, 35, 40]
         );
         var w = own(PosedParts.moved(own(stack.washer.geometry()), stack.washerPose));

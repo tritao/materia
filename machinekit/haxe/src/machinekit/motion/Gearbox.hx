@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -70,8 +71,8 @@ class Gearbox extends MachineComponent {
       new cadkit.modeling.Vector(0, 0, length / 2),
       new cadkit.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2)
     );
-    addConnector("input", Mount, Solids.axial(0, 0, 0));
-    addConnector("output", Mount, Solids.axial(0, 0, length));
+    addConnector("input", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("output", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   override public function reducerSpec():Null<ReducerSpec> return {

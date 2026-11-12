@@ -2,7 +2,6 @@ package machinekit.robotics;
 
 import cadkit.modeling.Vector;
 import machinekit.component.PortKind;
-import machinekit.component.Solids;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyFrames;
@@ -46,7 +45,7 @@ class GripperAirRouting {
     inBody.push(new Vector(to.x, laneY, laneZ));
     inBody.push(new Vector(to.x, to.y, laneZ));
     inBody.push(new Vector(to.x, to.y, to.z));
-    var hosePose = AssemblyFrames.compose(start, AssemblyFrames.inverse(Solids.axial(0, 0, 0)));
+    var hosePose = AssemblyFrames.compose(start, AssemblyFrames.inverse(AssemblyFrames.axial(0, 0, 0)));
     var toHose = AssemblyFrames.compose(AssemblyFrames.inverse(hosePose), bodyPose);
     var route = [for (point in inBody) {
       var p = AssemblyFrames.transformPoint(toHose, point.x, point.y, point.z);

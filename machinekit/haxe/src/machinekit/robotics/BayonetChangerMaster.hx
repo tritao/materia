@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -11,7 +12,6 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -74,8 +74,8 @@ class BayonetChangerMaster extends MachineComponent {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} robot-side bayonet', "aluminium 6061");
     this.spec = row;
-    addConnector("robot", Mount, Solids.axial(0, 0, 0));
-    addConnector("tool", Mount, Solids.axial(0, 0, row.lengthMm));
+    addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tool", Mount, AssemblyFrames.axial(0, 0, row.lengthMm));
     for (i in 1...row.channels + 1) {
       addPort({name: 'airIn$i', kind: Pneumatic, role: Consumer, iface: Thread(row.outsideThread), required: false});
       addPort({

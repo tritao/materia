@@ -1,11 +1,11 @@
 package machinekit.power;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.ElectricalSource;
 
 /** Insulated pack enclosure; electrical terminals are isolated from its mounting chassis. */
@@ -51,7 +51,7 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
     this.height = height;
     this.massKg = massKg;
     this.outlets = outlets;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     for (index in 1...outlets + 1) addPort({
       name: 'power$index',
       kind: ElectricalPower,

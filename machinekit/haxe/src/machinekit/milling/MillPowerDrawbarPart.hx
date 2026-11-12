@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Vector;
@@ -41,8 +42,8 @@ class MillPowerDrawbarPart extends MachineComponent {
       false,
       v
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    if (v.token("role") == "holder") addConnector("tool", Axis, Solids.axial(0, 0, -35));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    if (v.token("role") == "holder") addConnector("tool", Axis, AssemblyFrames.axial(0, 0, -35));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

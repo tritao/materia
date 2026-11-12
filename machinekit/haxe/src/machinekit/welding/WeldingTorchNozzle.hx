@@ -1,5 +1,6 @@
 package machinekit.welding;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -29,7 +30,7 @@ class WeldingTorchNozzle extends MachineComponent {
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bendDegrees = bendDegrees;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     declareMass(WeldingTorch.NOZZLE_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NOZZLE_LENGTH));
   }
 

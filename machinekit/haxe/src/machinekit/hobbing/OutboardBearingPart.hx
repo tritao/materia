@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 import cadkit.modeling.Part;
@@ -43,7 +44,7 @@ class OutboardBearingPart extends MachineComponent {
     super("HOB-OUTBOARD-" + role.toUpperCase(), "Outboard bearing " + role, "steel", false, v);
     addFacet(routeFor(role));
     addFacet(machinekit.component.EngineeringMetadata.assumed("Turned and ground to the stated faces; sizes from the DB7002 bearing, fits assumed"));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function machinable():Bool return values().token("role") == "cap";

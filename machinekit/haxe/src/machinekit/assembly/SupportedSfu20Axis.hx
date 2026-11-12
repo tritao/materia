@@ -39,8 +39,8 @@ class SupportedSfu20Axis extends MachineAssembly {
     attach("motorBracket", new Sfu20AxisPart("motorBracket", l), "base", F.identity());
     attach("motor", NemaStepper.model("23HS22-2804S"), "base", F.translation(0, 28, 0));
     addComponent("screw", screw);
-    addMemberConnector("base", "screwSeat", Solids.axial(0, 28, 40));
-    addMemberConnector("screw", "installation", Solids.axial(0, 0, 0));
+    addMemberConnector("base", "screwSeat", F.axial(0, 28, 40));
+    addMemberConnector("screw", "installation", F.axial(0, 0, 0));
     addMate("screwTurn", "continuous", "base", "screwSeat", "screw", "installation");
     attach(
       "coupling",
@@ -56,8 +56,8 @@ class SupportedSfu20Axis extends MachineAssembly {
       attach("rail" + side, rail, "base", F.translation(x, 37.5, 140));
     }
     addComponent("carriage", new Sfu20AxisPart("carriage", l));
-    addMemberConnector("base", "travelSeat", Solids.axial(0, 50, 200));
-    addMemberConnector("carriage", "slide", Solids.axial(0, 0, 0));
+    addMemberConnector("base", "travelSeat", F.axial(0, 50, 200));
+    addMemberConnector("carriage", "slide", F.axial(0, 0, 0));
     addMateOnAxis(
       "travel",
       "prismatic",
@@ -172,7 +172,7 @@ class SupportedSfu20Axis extends MachineAssembly {
   // Connector joint axes are +Y; fastener CAD axes are +Z.
   static function fastenerPose(seat:AssemblyFrame):AssemblyFrame return F.compose(
     seat,
-    F.inverse(Solids.axial(0, 0, 0))
+    F.inverse(F.axial(0, 0, 0))
   );
   static function pair(a:String, b:String):String return Reflect.compare(a, b) < 0 ? a + "/" + b : b + "/" + a;
   function attach(id:String, component:MachineComponent, parent:String, pose:AssemblyFrame):Void {

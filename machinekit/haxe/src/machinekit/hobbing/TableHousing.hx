@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -33,9 +34,9 @@ class TableHousing extends MachineComponent {
     super("TABLE-HOUSING-180", "Rotary table housing (reference envelope)", "cast iron", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
 

@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -10,7 +11,6 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -165,8 +165,8 @@ class SuctionCup extends MachineComponent {
     this.height = height;
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("contact", Face, Solids.axial(0, 0, height));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.axial(0, 0, height));
     addPort({
       name: "vacuum",
       kind: Vacuum,

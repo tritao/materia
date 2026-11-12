@@ -1,10 +1,10 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue;
@@ -32,8 +32,8 @@ class ProfileMember extends MachineComponent {
     if (!hasPortableRecipe(profile)) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    addConnector("start", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   override public function hasGeometry():Bool return true;

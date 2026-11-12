@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -15,7 +16,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** DIN 6885-1 Form B parallel key with square ends. Rounded Form A ends are not modelled.
  * CAD frame: width along X (centred), height along Y with the seat floor at y=0, length along Z.
@@ -94,7 +94,7 @@ class ParallelKey extends MachineComponent {
       .setToken("source", codeOnly ? "" : "DIN 6885-1")));
     this.spec = spec;
     this.length = length;
-    addConnector("seat", Face, Solids.axial(0, 0, length / 2));
+    addConnector("seat", Face, AssemblyFrames.axial(0, 0, length / 2));
   }
 
   override public function hasGeometry():Bool return true;

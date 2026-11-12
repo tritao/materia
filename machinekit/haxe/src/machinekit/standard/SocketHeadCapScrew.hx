@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -239,8 +240,8 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       propertyClass: PropertyClasses.token(propertyClass)}) : null;
     drive = HexSocket(spec.socketSize);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
-    addConnector("head", Face, Solids.axial(0, 0, 0));
-    addConnector("tip", Face, Solids.axial(0, 0, -length));
+    addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     var floor = driveFrame().z;
     var plainStart = -length + threadLength;
     // Teeth are semantic, not collision geometry. Use the standard thread-root

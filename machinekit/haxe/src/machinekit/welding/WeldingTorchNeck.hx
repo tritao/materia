@@ -1,5 +1,6 @@
 package machinekit.welding;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -31,8 +32,8 @@ class WeldingTorchNeck extends MachineComponent {
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bendDegrees = bendDegrees;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("nozzle", Mount, Solids.axial(0, 0, WeldingTorch.NECK_LENGTH));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("nozzle", Mount, AssemblyFrames.axial(0, 0, WeldingTorch.NECK_LENGTH));
     declareMass(WeldingTorch.NECK_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NECK_LENGTH));
   }
 

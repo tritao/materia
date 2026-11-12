@@ -55,8 +55,8 @@ class CobotLink extends MachineComponent {
     this.cap = cap;
     inputPadRadius = previous.diameter * 0.35;
     outputPadRadius = nextRadius * 0.7;
-    addConnector("start", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, AssemblyFrames.compose(seat, Solids.axial(0, 0, 0)));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
     var end = new Vector(
       seat.x - axis.x * (cap + radius),

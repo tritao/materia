@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -39,9 +40,9 @@ class HobArbor extends MachineComponent {
     super("HOB-ARBOR-BT30", "BT30 hob arbor (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(ManufacturingRoute.turned(2, "tight", [
       {name: "BT30 taper, AT3; gauge diameter 31.75, 7/24 (grind)", tolerance: 0.002, roughnessRa: 0.2},
@@ -56,15 +57,15 @@ class HobArbor extends MachineComponent {
       > parameterNumber("height") - parameterNumber("hobSeatLength")) throw "invalid arbor nose seat";
     if (parameterNumber("hobSeatLength") <= 0
       || parameterNumber("hobSeatLength") >= parameterNumber("height")) throw "hob seat exceeds arbor";
-    addConnector("gaugeLine", Mount, Solids.axial(0, 0, 0));
+    addConnector("gaugeLine", Mount, AssemblyFrames.axial(0, 0, 0));
     var centre = parameterNumber("hobCentreOffset")
       == 0 ? parameterNumber("height") / 2 : parameterNumber("hobCentreOffset");
     if (centre < parameterNumber("hobSeatLength") / 2 || centre + parameterNumber("hobSeatLength") / 2
       > parameterNumber("height") - parameterNumber("supportLength")) throw "hob seat exceeds usable arbor span";
-    addConnector("hobCentre", Axis, Solids.axial(0, 0, centre));
+    addConnector("hobCentre", Axis, AssemblyFrames.axial(0, 0, centre));
     if (hobStart() <= Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH
       || hobEnd() + 8 > parameterNumber("height") - parameterNumber("supportLength")) throw "BT30 arbor shoulder or retaining nut leaves no usable span";
-    addConnector("support", Axis, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("support", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height")));
   }
   public function interfaceName():String return "BT30";
   override public function fastensByForm():Bool return true;

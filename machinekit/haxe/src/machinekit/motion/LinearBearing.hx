@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -70,9 +71,9 @@ class LinearBearing extends MachineComponent {
       codeOnly
     );
     this.spec = spec;
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, spec.length / 2));
-    addConnector("back", Face, Solids.axial(0, 0, spec.length));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.length / 2));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.length));
   }
 
   override public function hasGeometry():Bool return true;

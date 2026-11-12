@@ -62,9 +62,9 @@ private class PresenterNest extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.screw = screw;
     height = screw.length + 15;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("gate", Mount, AssemblyFrames.translation(20, 0, 10));
-    addConnector("seat", Mount, Solids.axial(0, 0, screw.length + 15));
+    addConnector("seat", Mount, AssemblyFrames.axial(0, 0, screw.length + 15));
     addConnector("sense", Mount, AssemblyFrames.translation(0, 0, screw.length + 15));
     var radius = boreRadius();
     // Conservative solid supports outside the circular bore. Axis-aligned

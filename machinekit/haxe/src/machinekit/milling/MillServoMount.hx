@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -30,7 +31,7 @@ class MillServoMount extends MachineComponent {
     if (v.number("width") < 84
       || v.number("shaftHeight") < 40 || v.number("pedestalHeight") < 15) throw "Motor mount cannot fit drive";
     super("MILL-SERVO-MOUNT", "Two plate direct servo mount", "steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

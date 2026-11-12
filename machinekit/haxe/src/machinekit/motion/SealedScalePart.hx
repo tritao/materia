@@ -109,7 +109,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
         new Vector(side * (readingFace() - series.housingWidth / 2), t / 2, len / 2)
       );
       addConnector("mount", Face, AssemblyFrames.alongY(side * (readingFace() - series.housingWidth / 2), t, len / 2, 0, 1, 0));
-      addConnector("axis", Axis, Solids.axial(side * (readingFace() - series.readingDepth), t / 2, startOffset()));
+      addConnector("axis", Axis, AssemblyFrames.axial(side * (readingFace() - series.readingDepth), t / 2, startOffset()));
       if (series.holeDiameter != null) {
         addConnector("end1", Mount, AssemblyFrames.alongY(0, t, endHole(), 0, 1, 0));
         addConnector("end2", Mount, AssemblyFrames.alongY(0, t, len - endHole(), 0, 1, 0));
@@ -122,7 +122,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
     } else {
       declareMass(series.headMass, new Vector(side * headCentreX(), t / 2, -series.headFingerOffset));
       addConnector("mount", Face, AssemblyFrames.alongY(side * headCentreX(), 0, 0, 0, -1, 0));
-      addConnector("axis", Axis, Solids.axial(side * (readingFace() - series.readingDepth), t / 2, 0));
+      addConnector("axis", Axis, AssemblyFrames.axial(side * (readingFace() - series.readingDepth), t / 2, 0));
       var hx = side * (headCentreX() - series.headWidth / 2 + series.headHoleHeight);
       if (series.headHoleDiameter == null) hx = side * headCentreX();
       addConnector("hole1", Mount, AssemblyFrames.alongY(hx, 0, holeZ(-1), 0, -1, 0));

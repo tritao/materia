@@ -198,7 +198,7 @@ class ScrewdrivingEquipmentTests {
 private class DriverServiceSource extends machinekit.component.MachineComponent {
   public function new() {
     super("DRIVER-TEST-SOURCE", "Driver service test source", "steel", true);
-    addConnector("mount", Mount, machinekit.component.Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
     addPort({
       name: "power",
       kind: ElectricalPower,

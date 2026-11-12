@@ -3,7 +3,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -27,7 +26,7 @@ class RoomBlock extends MachineComponent {
     this.length = length;
     this.width = width;
     this.height = height;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -140,7 +139,7 @@ class MobileBaseCell extends MachineAssembly {
     var x = at.x + c * centre, y = at.y + s * centre;
     addComponent(id, new ArmTable(width, depth, TABLE_TOP), AssemblyFrames.translation(x, y, 0));
     var seat = seatAhead(at);
-    addMemberConnector(id, "placeSeat", Solids.axial(seat.x - x, seat.y - y, TABLE_TOP));
+    addMemberConnector(id, "placeSeat", AssemblyFrames.axial(seat.x - x, seat.y - y, TABLE_TOP));
   }
 
   /** How far ahead of the robot's centre the arm reaches, and how far inside a table's edge that is. */

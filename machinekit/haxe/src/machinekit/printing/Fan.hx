@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
@@ -60,8 +61,8 @@ class Fan extends MachineComponent {
     );
     if (Std.isExactType(this, Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    if (row.blower) addConnector("outlet", Face, Solids.axial(row.width / 2, 0, row.height / 2));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    if (row.blower) addConnector("outlet", Face, AssemblyFrames.axial(row.width / 2, 0, row.height / 2));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }
 

@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
@@ -71,11 +72,11 @@ class Carriage extends MachineComponent {
     this.railMountY = railMountY == null ? 0 : railMountY;
     this.hasRailMount = railMountY != null;
     this.nut = nut;
-    addConnector("bore", Axis, Solids.axial(0, 0, length / 2));
-    addConnector("nutMount", Face, Solids.axial(0, 0, 0));
-    addConnector("guideA", Axis, Solids.axial(-guideSpacing, 0, length / 2));
-    addConnector("guideB", Axis, Solids.axial(guideSpacing, 0, length / 2));
-    if (hasRailMount) addConnector("railMount", Mount, Solids.axial(0, this.railMountY, length / 2));
+    addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
+    addConnector("nutMount", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("guideA", Axis, AssemblyFrames.axial(-guideSpacing, 0, length / 2));
+    addConnector("guideB", Axis, AssemblyFrames.axial(guideSpacing, 0, length / 2));
+    if (hasRailMount) addConnector("railMount", Mount, AssemblyFrames.axial(0, this.railMountY, length / 2));
   }
 
   static function numberFor(bore:Float, width:Float, length:Float, guideSpacing:Float,

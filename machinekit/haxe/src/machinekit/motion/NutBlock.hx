@@ -126,7 +126,7 @@ class NutBlock extends MachineComponent {
         if (Math.sqrt(nx * nx + ny * ny) < nut.bodyDiameter / 2 + 0.2 + WEB) throw "Nut block: the screw centre height leaves no room between the barrel's bore and the base dowels";
       }
     }
-    addConnector("nut", Mount, Solids.axial(0, 0, 0));
+    addConnector("nut", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   static function findWidth(least:Float):Float {

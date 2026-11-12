@@ -98,11 +98,11 @@ class CobotArmLink extends MachineComponent {
         plane.normal.z
       ]
     );
-    addConnector("start", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, AssemblyFrames.compose(seat, Solids.axial(0, 0, 0)));
-    addConnector("service", Mount, AssemblyFrames.compose(serviceFrame, Solids.axial(0, 0, 0)));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
+    addConnector("service", Mount, AssemblyFrames.compose(serviceFrame, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
-    for (p in CobotWristMount.points(previous)) addConnector('inputBolt${index++}', Mount, Solids.axial(p.x, p.y, CAP));
+    for (p in CobotWristMount.points(previous)) addConnector('inputBolt${index++}', Mount, AssemblyFrames.axial(p.x, p.y, CAP));
     index = 1;
     for (p in CobotWristMount.points(next)) addConnector(
       'outputBolt${index++}',

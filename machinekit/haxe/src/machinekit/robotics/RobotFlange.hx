@@ -128,9 +128,9 @@ class RobotFlange extends MachineComponent {
     addConnector("face", Face, pinAlignedFrame(0));
     addFacet(new RobotFlangeFacet("face"));
     var i = 1;
-    for (point in boltPattern()) addConnector('bolt${i++}', Mount, Solids.axial(point.x, point.y, 0));
+    for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
     var pin = pinPoint();
-    addConnector("pin", Mount, Solids.axial(pin.x, pin.y, 0));
+    addConnector("pin", Mount, AssemblyFrames.axial(pin.x, pin.y, 0));
   }
 
   /** Bolt centres on the mounting face, counter-clockwise from angle 0. */
@@ -153,7 +153,7 @@ class RobotFlange extends MachineComponent {
 
   /** Connector +X points from the flange centre toward its locating pin. */
   public function pinAlignedFrame(z:Float):AssemblyFrame return AssemblyFrames.compose(
-    Solids.axial(0, 0, z),
+    AssemblyFrames.axial(0, 0, z),
     AssemblyFrames.turnY(Math.PI / boltCount)
   );
 

@@ -39,7 +39,7 @@ class ArmWristFork extends MachineComponent {
     this.wall = wall;
     this.depth = depth;
     addConnector("start", Mount, AssemblyFrames.alongY(span / 2, 0, 0, 1, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   public static function recipeType():ComponentType {

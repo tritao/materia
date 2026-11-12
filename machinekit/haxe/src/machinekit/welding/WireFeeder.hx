@@ -1,11 +1,11 @@
 package machinekit.welding;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Wire feeder for a robot torch: a closed box with the wire spool and drive rolls inside. It
  * takes weld current, shielding gas and control from the power source and passes them, with the
@@ -58,7 +58,7 @@ class WireFeeder extends MachineComponent {
     this.wireDiameterMm = wireDiameterMm;
     this.maxSpeedMPerMin = maxSpeedMPerMin;
     this.depositionEfficiency = depositionEfficiency;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});
     addPort({name: "gas", kind: Gas, role: Consumer, iface: WeldingInterfaces.gas(), required: true});

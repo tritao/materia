@@ -1,4 +1,6 @@
 package machinekit.hobbing;
+
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 /** Assumed precision needle/roller radial support. No flanges or axial locating
@@ -34,8 +36,8 @@ class FloatingRadialBearing extends MachineComponent {
     if (v.number("axialFloat") <= 0
       || v.number("radialStiffness") <= 0 || v.number("radialClearance") < 0) throw "invalid floating radial support";
     addFacet(new EngineeringMetadata(v));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

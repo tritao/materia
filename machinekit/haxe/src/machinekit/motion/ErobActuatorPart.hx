@@ -106,11 +106,11 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       var length = D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z;
       var iz = mass * (r * r + b * b) / 2, ix = mass * (3 * (r * r + b * b) + length * length) / 12;
       declareMass(mass, new Vector(0, 0, SEAT_Z - length / 2), new InertiaTensor(ix, 0, 0, ix, 0, iz));
-      addConnector("axis", Axis, Solids.axial(0, 0, 0));
-      addConnector("seat", Mount, Solids.axial(0, 0, SEAT_Z));
+      addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+      addConnector("seat", Mount, AssemblyFrames.axial(0, 0, SEAT_Z));
       for (i in 0...D.FIXED_BOLT_COUNT) {
         var point = fixedBolt(i);
-        addConnector('fixedBolt${i + 1}', Mount, Solids.axial(point.x, point.y, SEAT_Z));
+        addConnector('fixedBolt${i + 1}', Mount, AssemblyFrames.axial(point.x, point.y, SEAT_Z));
       }
       addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: true});
       addPort({name: "bus", kind: Signal, role: Consumer, iface: Unspecified, required: true});
@@ -119,11 +119,11 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       var iz = rotating * (r * r + b * b) / 2, ix = rotating * (3 * (r * r + b * b) + h * h) / 12;
       declareMass(rotating, new Vector(0, 0, -h / 2), new InertiaTensor(ix, 0, 0, ix, 0, iz));
       includedInPurchase(housingDesignation());
-      addConnector("axis", Axis, Solids.axial(0, 0, 0));
-      addConnector("face", Face, Solids.axial(0, 0, 0));
+      addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+      addConnector("face", Face, AssemblyFrames.axial(0, 0, 0));
       for (i in 0...D.OUTPUT_BOLT_COUNT) {
         var point = outputBolt(i);
-        addConnector('outputBolt${i + 1}', Mount, Solids.axial(point.x, point.y, 0));
+        addConnector('outputBolt${i + 1}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
       }
     }
   }

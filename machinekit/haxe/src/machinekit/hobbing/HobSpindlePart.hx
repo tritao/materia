@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import cadkit.modeling.Part;
 
@@ -21,7 +22,7 @@ class HobSpindlePart extends MachineComponent {
     var v = ComponentRecipeSupport.resolve(parameters(), overrides);
     super(v.token("role") == "rotor" ? "BT30-D80-INCLUDED-ROTOR" : "BT30-M12-45-PULL-STUD-ASSUMED",
       v.token("role") == "rotor" ? "BT30 cartridge rotor (included; assumed envelope)" : "BT30 M12 45-degree pull stud (head envelope assumed)", "steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
     if (v.token("role") == "rotor") addFacet(new IncludedInPurchase(Bt30SpindleData.DESIGNATION));

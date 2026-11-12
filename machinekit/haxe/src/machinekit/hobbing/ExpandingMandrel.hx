@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -84,9 +85,9 @@ class ExpandingMandrel extends MachineComponent {
     super("HYDRAULIC-MANDREL-59", "Hydraulic expanding mandrel (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(
       v,
@@ -113,7 +114,7 @@ class ExpandingMandrel extends MachineComponent {
       || parameterNumber("sleeveWall") >= parameterNumber("outside") / 2
       || parameterNumber("radialFitGap") < 0 || parameterNumber("sleevePoisson") <= 0
       || parameterNumber("sleevePoisson") >= 0.5) throw "invalid sleeve/contact design";
-    addConnector("work", Mount, Solids.axial(0, 0, parameterNumber("workSeat")));
+    addConnector("work", Mount, AssemblyFrames.axial(0, 0, parameterNumber("workSeat")));
     // Separate axial envelopes preserve real external shoulders. A single hull
     // bridges the large base to the sleeve cap and invents material at the cut.
     // Internal bores/oil cavities remain conservatively filled in collision only.

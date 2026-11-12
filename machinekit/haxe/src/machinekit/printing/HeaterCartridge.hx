@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -59,7 +60,7 @@ class HeaterCartridge extends MachineComponent {
     );
     if (Std.isExactType(this, HeaterCartridge)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }
 

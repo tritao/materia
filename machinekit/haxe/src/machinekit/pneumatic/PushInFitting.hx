@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -11,7 +12,6 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -64,7 +64,7 @@ class PushInFitting extends MachineComponent {
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", catalog().metadata(designation).source)));
     this.spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "hose", kind: Vacuum, role: Consumer, iface: PushIn(row.tubeOdMm), required: true});
     addPort({name: "thread", kind: Vacuum, role: Supply, iface: Thread(row.thread), required: false});
     addBridge("hose", "thread");

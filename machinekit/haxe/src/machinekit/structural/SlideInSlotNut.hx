@@ -1,5 +1,6 @@
 package machinekit.structural;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -42,7 +43,7 @@ class SlideInSlotNut extends MachineComponent {
     this.ridgeWidth = ridgeWidth;
     this.ridgeHeight = ridgeHeight;
     this.size = size;
-    addConnector("thread", Mount, Solids.axial(0, 0, 0));
+    addConnector("thread", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   /** Unperforated conservative envelope for interference checks. Caller owns it. */
   public function fitEnvelope():Part return Solids.building([], owned -> {var base = Part.box(

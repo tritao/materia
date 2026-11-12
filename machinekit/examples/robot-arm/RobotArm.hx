@@ -53,7 +53,7 @@ class ArmTable extends MachineComponent {
     this.depth = depth;
     this.height = height;
     this.thickness = thickness;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -95,8 +95,8 @@ class ArmBlock extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, height));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, height));
   }
 
   override function get_bom():machinekit.component.BomItem {
@@ -266,14 +266,14 @@ class RobotArm extends MachineAssembly {
       "powerSupply",
       new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(75), 6, 180, 80, 60, 2500)
     );
-    addMemberConnector("pedestal", "powerSupply", Solids.axial(-300, 0, 0));
+    addMemberConnector("pedestal", "powerSupply", AssemblyFrames.axial(-300, 0, 0));
     addMate("powerSupply-mount", "fixed", "pedestal", "powerSupply", "powerSupply", "mount");
     // Each joint's servo, through its gearbox, drives it: the limits above are what the drives deliver.
     for (index in 0...6) {
       var driver = 'driver${index + 1}';
       group("Electrical");
       addComponent(driver, new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(32)));
-      addMemberConnector("pedestal", driver, Solids.axial(300, (index - 2.5) * 70, 0));
+      addMemberConnector("pedestal", driver, AssemblyFrames.axial(300, (index - 2.5) * 70, 0));
       addMate('$driver-mount', "fixed", "pedestal", driver, driver, "mount");
       connectPorts('$driver-power', "powerSupply", 'power${index + 1}', driver, "power");
       var gearbox = 'gearbox${index + 1}';

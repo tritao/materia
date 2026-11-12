@@ -1,8 +1,8 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.Solids;
 import machinekit.pneumatic.VacuumPressureSensor;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.SuctionCup;
@@ -48,9 +48,9 @@ class ArmSuctionTool implements ArmTool {
     );
     result.mount("plate", "robot");
     result.addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
-    result.addMemberConnector("bar", "ejector-seat", Solids.axial(20, 0, 20));
+    result.addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));
     result.addMate("ejector-mate", "fixed", "bar", "ejector-seat", "ejector", "mount");
-    result.addMemberConnector("bar", "sensor-seat", Solids.axial(-25, 0, 20));
+    result.addMemberConnector("bar", "sensor-seat", AssemblyFrames.axial(-25, 0, 20));
     result.addMate("sensor-mate", "fixed", "bar", "sensor-seat", "sensor", "mount");
     result.addMate("cup-mate", "fixed", "bar", "end", "cup", "mount");
     result.addMate("fitting-mate", "fixed", "cup", "mount", "fitting", "mount");

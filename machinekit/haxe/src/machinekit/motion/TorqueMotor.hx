@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -54,9 +55,9 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     super("TORQUE-MOTOR-10NM", "Frameless direct-drive torque motor (reference envelope)", "aluminium 6061", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "coggingTorque", unit: "N m"}]));
     if (parameterNumber("continuousTorque") <= 0 || parameterNumber("peakTorque") < parameterNumber("continuousTorque")

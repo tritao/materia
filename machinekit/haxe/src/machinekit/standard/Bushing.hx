@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -38,9 +39,9 @@ class Bushing extends MachineComponent {
     this.boreDiameter = boreDiameter;
     this.outerDiameter = od;
     this.length = len;
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, this.length / 2));
-    addConnector("back", Face, Solids.axial(0, 0, this.length));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, this.length / 2));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, this.length));
   }
 
   override public function hasGeometry():Bool return true;

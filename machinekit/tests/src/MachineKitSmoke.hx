@@ -3113,14 +3113,14 @@ class MachineKitSmoke {
     function model(frameB:materia.assembly.AssemblyRecord.AssemblyFrame):materia.assembly.AssemblyDefinition {
       var model = new AssemblyModel("mm");
       model.add("a");
-      model.connector("a", "shared", Solids.axial(0, 0, 0));
-      model.connector("a", "onlyA", Solids.axial(1, 0, 0));
+      model.connector("a", "shared", AssemblyFrames.axial(0, 0, 0));
+      model.connector("a", "onlyA", AssemblyFrames.axial(1, 0, 0));
       model.add("b");
       model.connector("b", "shared", frameB);
-      model.connector("b", "onlyB", Solids.axial(2, 0, 0));
+      model.connector("b", "onlyB", AssemblyFrames.axial(2, 0, 0));
       return model.definition("sharing");
     }
-    var merged = model(Solids.axial(0, 0, 0));
+    var merged = model(AssemblyFrames.axial(0, 0, 0));
     AssemblyPreview.shareDefinitions(merged, ["b" => "a"]);
     check(merged.definitions.length == 1, "shared occurrences keep one definition");
     var names = [for (connector in merged.definitions[0].connectors) connector.name];
@@ -3128,14 +3128,14 @@ class MachineKitSmoke {
     check(names.join(",") == "onlyA,onlyB,shared", 'shared definition carries every connector, got $names');
     check([for (occurrence in merged.occurrences) occurrence.definition].join(",") == "a,a", "both occurrences use it");
     throws(
-      () -> AssemblyPreview.shareDefinitions(model(Solids.axial(0, 0, 5)), ["b" => "a"]),
+      () -> AssemblyPreview.shareDefinitions(model(AssemblyFrames.axial(0, 0, 5)), ["b" => "a"]),
       'give connector "shared" different frames'
     );
     var assembly = new MachineAssembly();
     for (id in ["a", "b", "c"]) assembly.addComponent(id, new MassTestBlock());
-    assembly.addMemberConnector("a", "seat", Solids.axial(0, 0, 10));
-    assembly.addMemberConnector("b", "seat", Solids.axial(0, 0, 20));
-    assembly.addMemberConnector("c", "seat", Solids.axial(0, 0, 20));
+    assembly.addMemberConnector("a", "seat", AssemblyFrames.axial(0, 0, 10));
+    assembly.addMemberConnector("b", "seat", AssemblyFrames.axial(0, 0, 20));
+    assembly.addMemberConnector("c", "seat", AssemblyFrames.axial(0, 0, 20));
     var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "different-seats")));
     var saved:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
     check(

@@ -1,5 +1,6 @@
 package pickingstation;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -36,8 +37,8 @@ class StorageBin extends MachineComponent {
       'Open-top storage bin ${fmt(width)} x ${fmt(depth)} x ${fmt(height)} mm'
     );
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("base", ConnectorRole.Mount, Solids.axial(0, 0, 0));
-    addConnector("pick", ConnectorRole.Face, Solids.axial(0, -depth / 2, height));
+    addConnector("base", ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("pick", ConnectorRole.Face, AssemblyFrames.axial(0, -depth / 2, height));
   }
 
   public function externalEnvelope():StorageBinEnvelope return {width: width, depth: depth, height: height};

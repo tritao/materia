@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -56,8 +57,8 @@ class HzMotionDrawingScrew extends LeadScrew {
     ]));
     fixedEnd = fixedEndFor(endProfile);
     floatingEnd = floatingEndFor(endProfile);
-    addConnector("fixedShoulder", Mount, Solids.axial(0, 0, fixedEnd));
-    addConnector("floatingSeat", Axis, Solids.axial(0, 0, length - floatingEnd));
+    addConnector("fixedShoulder", Mount, AssemblyFrames.axial(0, 0, fixedEnd));
+    addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
   }
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (endProfile == "BK15") return geometryBk15(detail);

@@ -44,13 +44,13 @@ class LinearMountCleat extends MachineComponent {
     super(numberFor(v), "C45 discrete bolted mount cleat", "steel C45", false, v);
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
-    for (y in [-18.0, 18.0]) addConnector('base-' + y, Mount, Solids.axial(BOLT_X, y, BASE - 8 + 1.6));
+    for (y in [-18.0, 18.0]) addConnector('base-' + y, Mount, F.axial(BOLT_X, y, BASE - 8 + 1.6));
     for (y in [-14.0, 14.0]) addConnector(
       'web-' + y,
       Mount,
       AxisBuilder.orient(webBoltSeat(), y, height - 10, [0.0, 1, 0], [1.0, 0, 0])
     );
-    addConnector("base", Mount, Solids.axial(BASE_WIDTH / 2, bodyShift, 0));
+    addConnector("base", Mount, F.axial(BASE_WIDTH / 2, bodyShift, 0));
     addConnector("receiver", Mount, AxisBuilder.orient(0, 0, height - 10, [0.0, 1, 0], [-1.0, 0, 0]));
   }
   static function numberFor(v:ComponentValues):String {

@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -54,7 +55,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     this.width = width;
     this.height = height;
     this.depth = depth;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (index in 1...outlets + 1) addPort({
       name: 'power$index',
       kind: ElectricalPower,

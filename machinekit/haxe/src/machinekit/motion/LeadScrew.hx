@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -13,7 +14,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Nominal cylindrical envelope of a lead screw. The thread is semantic and shared with its nut;
  * the flank profile, reliefs and machined ends are not generated.
@@ -121,8 +121,8 @@ class LeadScrew extends MachineComponent {
     this.thread = thread;
     hasCustomDesignation = designation != null;
     totalLength = length;
-    addConnector("input", Axis, Solids.axial(0, 0, 0));
-    addConnector("output", Axis, Solids.axial(0, 0, length));
+    addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("output", Axis, AssemblyFrames.axial(0, 0, length));
   }
 
   /** Young's modulus of steel, Pa. */

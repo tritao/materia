@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -36,9 +37,9 @@ class ToolHolder extends AssumedCatalogComponent {
       && n("colletBore") < n("noseDiameter") && n("colletSeatLength") < n("gaugeLength") - n("flangeThickness"),
       "invalid holder sections"
     );
-    addConnector("gauge", Axis, Solids.axial(0, 0, 0));
-    addConnector("fork", Mount, Solids.axial(0, 0, -n("flangeThickness")));
-    addConnector("collet", Mount, Solids.axial(0, 0, -n("gaugeLength") + n("colletSeatLength")));
+    addConnector("gauge", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("fork", Mount, AssemblyFrames.axial(0, 0, -n("flangeThickness")));
+    addConnector("collet", Mount, AssemblyFrames.axial(0, 0, -n("gaugeLength") + n("colletSeatLength")));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.tool-holder", inputs(), v -> new ToolHolder(v))

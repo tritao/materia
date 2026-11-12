@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -39,15 +40,15 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
     ]);
     require(n("leverArm") < n("length") && n("springArm") < n("length"), "lever arms must lie within plate");
     require(n("shaftClearance") < n("width") && n("hingeBore") < n("width"), "mount holes consume plate");
-    addConnector("hinge", Axis, Solids.axial(0, 0, 0));
+    addConnector("hinge", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector(
       "pinion",
       Axis,
-      parameterToken("layout") == "radial-fork" ? Solids.axial(
+      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(
         n("leverArm"),
         0,
         n("thickness") + n("pinionAxialOffset")
-      ) : Solids.axial(
+      ) : AssemblyFrames.axial(
         0,
         n("leverArm"),
         n("thickness")
@@ -56,7 +57,7 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
     addConnector(
       "spring",
       Mount,
-      parameterToken("layout") == "radial-fork" ? Solids.axial(-n("springArm"), 0, n("thickness")) : Solids.axial(
+      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(-n("springArm"), 0, n("thickness")) : AssemblyFrames.axial(
         0,
         n("springArm"),
         n("thickness")

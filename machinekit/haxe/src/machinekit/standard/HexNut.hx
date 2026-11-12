@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -78,9 +79,9 @@ class HexNut extends MachineComponent {
     this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : cast thread;
     if (!this.thread.internal || Math.abs(this.thread.majorDiameter - spec.diameter)
       > 1e-6) throw "Nut thread must be internal and match its nominal bore";
-    addConnector("front", Face, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, spec.height / 2));
-    addConnector("back", Face, Solids.axial(0, 0, spec.height));
+    addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.height / 2));
+    addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.height));
   }
 
   override public function hasGeometry():Bool return true;

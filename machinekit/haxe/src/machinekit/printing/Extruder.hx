@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -56,9 +57,9 @@ class Extruder extends MachineComponent {
     super(designation, 'Geared extruder, ${Std.string(row.hobDiameter)} mm hob', "aluminium 6061");
     if (Std.isExactType(this, Extruder)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("filamentGrip", Axis, Solids.axial(0, 0, 0));
-    addConnector("driveShaft", Axis, Solids.axial(row.hobDiameter / 2, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, -row.height / 2));
+    addConnector("filamentGrip", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("driveShaft", Axis, AssemblyFrames.axial(row.hobDiameter / 2, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, -row.height / 2));
   }
 
   /** Radians the hobbed gear turns for each millimetre of filament it feeds. */

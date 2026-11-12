@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import gearkit.*;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
@@ -63,9 +64,9 @@ class Hob extends MachineComponent {
     );
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("top", Mount, Solids.axial(0, 0, parameterNumber("height")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(
       v,
@@ -106,7 +107,7 @@ class Hob extends MachineComponent {
     }
     if (v.boolean("renderTeeth")
       && !v.boolean("detailed")) addFacet(new ComponentDisplayMesh(() -> HobMesh.build(this)));
-    addConnector("centre", Axis, Solids.axial(0, 0, parameterNumber("height") / 2));
+    addConnector("centre", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height") / 2));
   }
   /** Captures the supplied design and enough generating geometry for an exact recipe rebuild. */
   public static function fromDesign(

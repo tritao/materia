@@ -7,7 +7,6 @@ import machinekit.gantry.GantryParts.GantryExtrusion;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.gantry.GantryParts.GantryBoredBracket;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
 import machinekit.motion.NemaStepper;
@@ -120,7 +119,7 @@ class LinearTrack extends AxisBuilder {
       flangeZero,
       "armMount"
     );
-    addMemberConnector("armAdapter", "floor", Solids.axial(0, 0, adapterHeight));
+    addMemberConnector("armAdapter", "floor", AssemblyFrames.axial(0, 0, adapterHeight));
     exposeConnector("armMount", "armAdapter", "floor");
     mountZero = AssemblyFrames.translation(0, 0, flangeZero.z + adapterHeight);
 

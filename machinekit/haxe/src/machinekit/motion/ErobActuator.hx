@@ -1,8 +1,8 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
-import machinekit.component.Solids;
 import machinekit.motion.ErobActuatorData as D;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
@@ -29,7 +29,7 @@ class ErobActuator extends MachineAssembly {
     output = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.OUTPUT));
     addComponent("housing", housing);
     addComponent("output", output);
-    addMemberConnector("housing", "rotation", Solids.axial(0, 0, 0));
+    addMemberConnector("housing", "rotation", AssemblyFrames.axial(0, 0, 0));
     var row = housing.ratioRow;
     addMateOnAxis(
       joint,

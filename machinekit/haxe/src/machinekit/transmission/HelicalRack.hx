@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
@@ -33,8 +34,8 @@ class HelicalRack extends AssumedCatalogComponent {
       "unsupported tooth count/angles"
     );
     require(n("backlash") < Math.PI * transverseModule() / 4, "backlash leaves insufficient tooth material");
-    addConnector("pitch", Pitch, Solids.axial(n("faceWidth") / 2, 0, 0));
-    addConnector("end", Mount, Solids.axial(n("faceWidth") / 2, 0, length()));
+    addConnector("pitch", Pitch, AssemblyFrames.axial(n("faceWidth") / 2, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(n("faceWidth") / 2, 0, length()));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

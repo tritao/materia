@@ -39,7 +39,7 @@ class BallScrew extends LeadScrew {
       || inputJournalLength < JOURNAL_LENGTH) throw "Input journal must accommodate its bearing seat";
     if (!Math.isFinite(outputJournalLength) || outputJournalLength <= 0) throw "Floating journal must have a length";
     if (length <= inputJournalLength + outputJournalLength) throw "Ball screw needs a race between its journals";
-    addConnector("retainer", Mount, machinekit.component.Solids.axial(0, 0, BallScrewRetainer.STATION));
+    addConnector("retainer", Mount, materia.assembly.AssemblyFrames.axial(0, 0, BallScrewRetainer.STATION));
   }
 
   override public function axialRigidityAt(position:Float):Float {

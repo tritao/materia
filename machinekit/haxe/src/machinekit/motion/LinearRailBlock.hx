@@ -13,7 +13,6 @@ import machinekit.component.ComponentView;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import materia.assembly.AssemblyFrames;
 
@@ -70,8 +69,8 @@ class LinearRailBlock extends MachineComponent {
       .setToken("source", spec.ratings[0].source)));
     this.spec = spec;
     this.drawing = drawing;
-    addConnector("rail", Axis, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
+    addConnector("rail", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face a carriage bolts to: +Y (a connector's axis) up out of the block, +Z along the rail.
     var top = spec.blockHeight - spec.railHeight;
     addConnector("top", Mount, AssemblyFrames.translation(0, top, 0));

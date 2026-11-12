@@ -148,8 +148,8 @@ class MillSpindleHead extends MachineAssembly {
         "motor"
       );
     }
-    addMemberConnector("spindlePulley", "beltPlane", Solids.axial(0, 0, 1.5));
-    addMemberConnector("motorPulley", "beltPlane", Solids.axial(0, 0, 1.5));
+    addMemberConnector("spindlePulley", "beltPlane", F.axial(0, 0, 1.5));
+    addMemberConnector("motorPulley", "beltPlane", F.axial(0, 0, 1.5));
     addBeltPath({
       belt: "belt",
       wraps: [

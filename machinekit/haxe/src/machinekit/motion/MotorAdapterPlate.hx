@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.HzMotionCatalog;
@@ -36,11 +37,11 @@ class MotorAdapterPlate extends MachineComponent {
     pilot = s.pilot;
     pcd = s.pcd;
     thread = s.thread;
-    addConnector("motor", Mount, Solids.axial(0, 0, 0));
-    addConnector("shaftAxis", Axis, Solids.axial(0, 0, 0));
-    addConnector("body", Mount, Solids.axial(0, 0, s.length));
+    addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("body", Mount, AssemblyFrames.axial(0, 0, s.length));
     var half = pcd / (2 * Math.sqrt(2)), index = 1;
-    for (x in [-half, half]) for (y in [-half, half]) addConnector('motorBolt${index++}', Face, Solids.axial(x, y, 0));
+    for (x in [-half, half]) for (y in [-half, half]) addConnector('motorBolt${index++}', Face, AssemblyFrames.axial(x, y, 0));
   }
 
   /** Whether `flange` fits the plate's motor face nominally; empty when it does. */

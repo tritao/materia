@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -64,9 +65,9 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
     super(designation, "Assumed generic inductive proximity switch", "steel");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("face", Face, Solids.axial(0, 0, row.length));
-    addConnector("trip", Face, Solids.axial(0, 0, row.length + row.sensingDistance));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("face", Face, AssemblyFrames.axial(0, 0, row.length));
+    addConnector("trip", Face, AssemblyFrames.axial(0, 0, row.length + row.sensingDistance));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: false});
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }

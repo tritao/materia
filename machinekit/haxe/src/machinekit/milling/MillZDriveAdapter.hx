@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -24,7 +25,7 @@ class MillZDriveAdapter extends MachineComponent {
       || v.number("thickness") < 16 || v.number("stemHeight") < 114 - v.number("motorOffset")
       || v.number("motorOffset") > 76) throw "Z adapter needs rail and anchor clearance";
     super("MILL-Z-DRIVE-ADAPTER", "Flat T adapter for HZMotion M80E-BK15-C", "steel", false, v);
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

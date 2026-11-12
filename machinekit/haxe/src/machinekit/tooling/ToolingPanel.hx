@@ -48,7 +48,7 @@ class ToolingPanel extends MachineComponent {
     );
     panelPlan = p;
     addConnector("mount", Mount, F.identity());
-    addConnector("top", Mount, Solids.axial(0, 0, p.stock.measuredThickness));
+    addConnector("top", Mount, F.axial(0, 0, p.stock.measuredThickness));
     for (op in p.operations) if (op.kind != OutsideProfile) {
       var b = CastingProfileGeometry.bounds(op.contour), positive = op.side == MachiningSide.PositiveZ;
       addConnector(

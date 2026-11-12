@@ -54,7 +54,7 @@ class ToolRack extends AssumedCatalogComponent {
     );
   public function pocketFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < parameterCount("pockets"), "pocket index outside rack");
-    return Solids.axial((index - (parameterCount("pockets") - 1) / 2) * n("pitch"), 0, n("forkHeight"));
+    return F.axial((index - (parameterCount("pockets") - 1) / 2) * n("pitch"), 0, n("forkHeight"));
   }
   override public function io():MachineIo return {
     inputs: ["cover_open",

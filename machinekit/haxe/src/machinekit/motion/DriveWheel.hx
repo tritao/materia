@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import ComponentType;
@@ -47,8 +48,8 @@ class DriveWheel extends MachineComponent {
     this.boreDiameter = boreDiameter;
     this.hubDiameter = hubDiameter;
     this.hubLength = hubLength;
-    addConnector("bore", Shaft, Solids.axial(0, 0, 0));
-    addConnector("centre", Axis, Solids.axial(0, 0, hubLength + width / 2));
+    addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
+    addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
 
   function get_radius():Float return diameter / 2;

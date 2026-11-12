@@ -37,7 +37,7 @@ class HobberChipCover extends MachineComponent {
     super("HOBBER-GUARD-"+r.toUpperCase(),"Chip shield: "+r,"steel",false,v);role=r;
     addFacet(routeFor(r));
     addFacet(EngineeringMetadata.assumed("Sheet guard sized to clear the X drive; no load or deflection check"));
-    addConnector("mount",Mount,Solids.axial(0,0,0));
+    addConnector("mount",Mount,F.axial(0,0,0));
   }
   static function routeFor(role:String):ManufacturingRoute {
     var bends=StringTools.startsWith(role,"Xleft")||StringTools.startsWith(role,"Xright")?3:role=="Xfront"?1:role=="Xskirt"?16:3;

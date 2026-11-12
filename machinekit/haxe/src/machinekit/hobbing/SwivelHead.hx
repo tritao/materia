@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
 import machinekit.motion.TorqueMotor;
@@ -37,7 +38,7 @@ class SwivelHead extends MachineAssembly {
       "head",
       new TablePlaten(new ComponentValues().setNumber("outside", 200).setNumber("bore", 100).setNumber("height", 10))
     );
-    addMemberConnector("housing", "swivel", Solids.axial(0, 0, 25));
+    addMemberConnector("housing", "swivel", AssemblyFrames.axial(0, 0, 25));
     addMateOnAxis(
       "A",
       Revolute,
@@ -67,7 +68,7 @@ class SwivelHead extends MachineAssembly {
   }
   function attach(id:String, part:MachineComponent, z:Float):Void {
     addComponent(id, part);
-    addMemberConnector("housing", id + "Seat", Solids.axial(0, 0, z));
+    addMemberConnector("housing", id + "Seat", AssemblyFrames.axial(0, 0, z));
     addMate(id + "-mount", Fixed, "housing", id + "Seat", id, "mount");
   }
 }

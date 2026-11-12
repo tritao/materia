@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -126,10 +127,10 @@ class RoutedHose extends MachineComponent {
     this.lengthMm = length;
     this.massPerMetreKg = massPerMetreKg;
     this.serviceKind = serviceKind;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("start", Mount, Solids.axial(copied[0].x, copied[0].y, copied[0].z));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("start", Mount, AssemblyFrames.axial(copied[0].x, copied[0].y, copied[0].z));
     var end = copied[copied.length - 1];
-    addConnector("end", Mount, Solids.axial(end.x, end.y, end.z));
+    addConnector("end", Mount, AssemblyFrames.axial(end.x, end.y, end.z));
     addPort({
       name: "input",
       kind: serviceKind,

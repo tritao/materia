@@ -1,5 +1,6 @@
 package machinekit.welding;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -35,7 +36,7 @@ class GasCylinder extends MachineComponent {
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.mixture = mixture;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "gas", kind: Gas, role: Supply, iface: WeldingInterfaces.gas(), required: false});
     declareMass(75, new Vector(0, 0, 0.4 * HEIGHT));
   }

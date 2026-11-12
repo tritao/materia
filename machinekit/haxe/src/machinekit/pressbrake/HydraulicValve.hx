@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.fluid.ValveSpec;
 import machinekit.fluid.ValveControlSpec;
@@ -17,7 +18,7 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   public function new() {
     super("HYDRAULIC-VALVE-CLOSED-CENTRE", "Assumed closed-centre hydraulic valve block", "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "P", kind: Hydraulic, role: Consumer, iface: Thread("G1/2"), required: true});
     addPort({name: "T", kind: Hydraulic, role: Supply, iface: Thread("G1/2"), required: false});
     for (name in ["A", "B"]) {

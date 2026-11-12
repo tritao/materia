@@ -1,5 +1,6 @@
 package machinekit.standard;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -14,7 +15,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** DIN 471 external retaining ring, sized by the shaft diameter it fits. The installed ring
  * spans `grooveDiameter`..`outerDiameter`; use `grooveSpec()` (diameter d2 and width m) to build the
@@ -82,7 +82,7 @@ class RetainingRing extends MachineComponent {
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 471")));
     this.spec = spec;
-    addConnector("seat", Axis, Solids.axial(0, 0, spec.thickness / 2));
+    addConnector("seat", Axis, AssemblyFrames.axial(0, 0, spec.thickness / 2));
   }
 
   override public function hasGeometry():Bool return true;

@@ -1,12 +1,12 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Rectangular fabricated panel or block, centred in X/Y with its bottom at Z zero. */
 class MillPanel extends MachineComponent {
@@ -33,8 +33,8 @@ class MillPanel extends MachineComponent {
       depth / 2,
       height
     ]]));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("top", Face, Solids.axial(0, 0, height));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("top", Face, AssemblyFrames.axial(0, 0, height));
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {

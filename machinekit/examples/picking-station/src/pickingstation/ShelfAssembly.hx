@@ -1,5 +1,6 @@
 package pickingstation;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Align;
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
@@ -33,7 +34,7 @@ class ShelfAssembly extends MachineComponent {
     super('SHELF-${fmt(width)}x${fmt(depth)}', 'Sheet shelf with supports and retaining lip', "birch plywood");
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    addConnector("support", ConnectorRole.Mount, Solids.axial(0, 0, 0));
+    addConnector("support", ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function geometry(detail:ComponentDetail = Preview):Part {

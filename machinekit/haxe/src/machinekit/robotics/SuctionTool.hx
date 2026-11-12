@@ -1,7 +1,7 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 import machinekit.pneumatic.VacuumPressureSensor;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.SuctionCup;
@@ -33,9 +33,9 @@ class SuctionTool extends EndEffector {
     );
     mount("plate", "robot");
     addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
-    addMemberConnector("bar", "ejector-seat", Solids.axial(20, 0, 20));
+    addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));
     addMate("ejector-mate", "fixed", "bar", "ejector-seat", "ejector", "mount");
-    addMemberConnector("bar", "sensor-seat", Solids.axial(-25, 0, 20));
+    addMemberConnector("bar", "sensor-seat", AssemblyFrames.axial(-25, 0, 20));
     addMate("sensor-mate", "fixed", "bar", "sensor-seat", "sensor", "mount");
     addMate("cup-mate", "fixed", "bar", "end", "cup", "mount");
     addMate("fitting-mate", "fixed", "cup", "mount", "fitting", "mount");

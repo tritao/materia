@@ -73,7 +73,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
     this.inputPilotDepth = inputPilotDepth;
     this.wristStator = wristStator;
     this.wristRotor = wristRotor;
-    addConnector("gearheadSeat", Mount, machinekit.component.Solids.axial(0, 0, 0.5 + inputPilotDepth));
+    addConnector("gearheadSeat", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0.5 + inputPilotDepth));
     outputRatedTorque = torques[size];
     outputPeakTorque = 2 * outputRatedTorque;
     gearbox = new Gearbox(RATIO, EFFICIENCY, pocketDiameter - 1, pocketLength - 1 - inputPilotDepth, 8, true);

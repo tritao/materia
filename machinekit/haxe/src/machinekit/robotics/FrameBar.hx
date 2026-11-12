@@ -1,10 +1,10 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -28,8 +28,8 @@ class FrameBar extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.length = length;
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, Solids.axial(0, 0, length));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

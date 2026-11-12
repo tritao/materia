@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -33,8 +34,8 @@ class GaugeFinger extends MachineComponent {
   public function new() {
     super("PRESS-GAUGE-FINGER", "Assumed gravity-return backgauge contact finger", "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("mount", Mount, Solids.axial(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM));
-    addConnector("contact", Face, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM));
+    addConnector("contact", Face, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "contact", kind: Signal, role: Supply, iface: Plug("generic", 3), required: false});
   }
 

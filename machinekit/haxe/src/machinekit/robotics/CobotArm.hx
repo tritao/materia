@@ -1,7 +1,6 @@
 package machinekit.robotics;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.Solids;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.motion.MotorDriver;
@@ -47,8 +46,8 @@ class CobotArm extends MachineAssembly {
     ));
     toolFlange = new RobotFlange(50);
     addComponent("baseFlange", baseFlange, AssemblyFrames.translation(0, 0, baseFlange.thickness));
-    addMemberConnector("baseFlange", "moduleSeat", Solids.axial(0, 0, 0));
-    addMemberConnector("baseFlange", "floor", Solids.axial(0, 0, -baseFlange.thickness));
+    addMemberConnector("baseFlange", "moduleSeat", AssemblyFrames.axial(0, 0, 0));
+    addMemberConnector("baseFlange", "floor", AssemblyFrames.axial(0, 0, -baseFlange.thickness));
     addComponent("joint1", modules[0]);
     addMate("base-joint1", "fixed", "baseFlange", "moduleSeat", "joint1", "stator");
     for (i in 0...6) {
@@ -92,7 +91,7 @@ class CobotArm extends MachineAssembly {
         addMate('$linkId-next', "fixed", linkId, "end", 'joint${i + 2}', "stator");
       } else {
         addComponent("toolFlange", toolFlange);
-        addMemberConnector("toolFlange", "back", Solids.axial(0, 0, -toolFlange.thickness));
+        addMemberConnector("toolFlange", "back", AssemblyFrames.axial(0, 0, -toolFlange.thickness));
         addMate("tool-flange", "fixed", linkId, "end", "toolFlange", "back");
       }
       {

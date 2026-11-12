@@ -1,4 +1,6 @@
 package machinekit.milling;
+
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.*;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -17,7 +19,7 @@ class MillFixtureAdapter extends MachineComponent {
       "Tapped workholding table adapter",
       "steel"
     );
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {

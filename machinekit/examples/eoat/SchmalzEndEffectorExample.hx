@@ -1,7 +1,7 @@
 package eoat;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
@@ -37,7 +37,7 @@ class SchmalzEndEffectorExample {
     );
     result.mount("plate", "robot");
     result.addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
-    result.addMemberConnector("bar", "ejector-seat", Solids.axial(20, 0, 20));
+    result.addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));
     result.addMate("ejector-mate", "fixed", "bar", "ejector-seat", "ejector", "mount");
     result.addMate("cup-mate", "fixed", "bar", "end", "cup", "mount");
     result.addMate("fitting-mate", "fixed", "cup", "mount", "fitting", "mount");

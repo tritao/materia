@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
@@ -66,14 +67,14 @@ class MotorPlate extends MachineComponent {
       holeDiameter : profileMount.holeDiameter
     };
     size = plateSize;
-    addConnector("motor", Mount, Solids.axial(0, 0, 0));
+    addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     var i = 1;
-    for (point in flange.holes) addConnector('bolt${i++}', Face, Solids.axial(point.x, point.y, thickness));
+    for (point in flange.holes) addConnector('bolt${i++}', Face, AssemblyFrames.axial(point.x, point.y, thickness));
     i = 1;
     for (point in profileHolePositions()) addConnector(
       'profileBolt${i++}',
       Face,
-      Solids.axial(point.x, point.y, thickness)
+      AssemblyFrames.axial(point.x, point.y, thickness)
     );
   }
 

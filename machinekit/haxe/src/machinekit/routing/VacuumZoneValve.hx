@@ -1,5 +1,6 @@
 package machinekit.routing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -19,8 +20,8 @@ class VacuumZoneValve extends AssumedCatalogComponent {
     super("vacuum-zone-valve", "vacuum zone isolation valve", "aluminium 6061", inputs(), v);
     positive(["bore", "length", "diameter", "ratedVacuum", "flow"]);
     require(n("bore") < n("diameter"), "bore consumes valve body");
-    addConnector("inlet", Mount, Solids.axial(0, 0, 0));
-    addConnector("outlet", Mount, Solids.axial(0, 0, n("length")));
+    addConnector("inlet", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("outlet", Mount, AssemblyFrames.axial(0, 0, n("length")));
     addPort({name: "inlet", kind: Vacuum, role: Consumer, iface: Thread("G2"), required: true, connector: "inlet"});
     addPort({name: "outlet", kind: Vacuum, role: Supply, iface: Thread("G2"), required: true, connector: "outlet"});
     addPort({name: "actuator", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});

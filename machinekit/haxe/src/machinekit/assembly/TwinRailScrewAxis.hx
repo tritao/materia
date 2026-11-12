@@ -196,7 +196,7 @@ class TwinRailScrewAxis extends MachineAssembly {
   function attach(id:String, part:MachineComponent, parent:String, pose:AssemblyFrame):Void {
     addComponent(id, part);
     addMemberConnector(parent, id + "-seat", pose);
-    addMemberConnector(id, "installation", Solids.axial(0, 0, 0));
+    addMemberConnector(id, "installation", F.axial(0, 0, 0));
     addMate(id + "-fixed", "fixed", parent, id + "-seat", id, "installation");
   }
   function bolt(

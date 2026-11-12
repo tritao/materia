@@ -34,7 +34,7 @@ class ParallelGripperJaw extends MachineComponent {
       Mount,
       AssemblyFrames.compose(
         AssemblyFrames.translation(-spec.jawWidth / 2, 0, spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight)),
-        AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), Solids.axial(0, 0, 0))
+        AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), AssemblyFrames.axial(0, 0, 0))
       )
     );
     var foot = footSpan();
@@ -43,7 +43,7 @@ class ParallelGripperJaw extends MachineComponent {
       [foot.min, -spec.bodyDepth / 2, -ParallelGripperSpec.GUIDE_TONGUE_HEIGHT, foot.max, spec.bodyDepth / 2, 0]
     ]));
     addConnector("fingerSeat",
-      Mount, Solids.axial(-side * (spec.jawWidth - spec.fingerWidth) / 2.0, 0, spec.jawHeight));
+      Mount, AssemblyFrames.axial(-side * (spec.jawWidth - spec.fingerWidth) / 2.0, 0, spec.jawHeight));
   }
 
   public static function recipeType():ComponentType {

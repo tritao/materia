@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
@@ -264,9 +265,9 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     }
     if (Std.isExactType(this, ServoMotor)) addFacet(new machinekit.component.ProcurementIntent(
       Buy(null, null, null), requirementsForRating(rating)));
-    addConnector("mountFace", Mount, Solids.axial(0, 0, 0));
-    addConnector("shaftAxis", Axis, Solids.axial(0, 0, 0));
-    addConnector("shaftEnd", Axis, Solids.axial(0, 0, rating.shaftLength));
+    addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaftEnd", Axis, AssemblyFrames.axial(0, 0, rating.shaftLength));
   }
 
   override public function motorDrive():Null<MotorDrive> return this;

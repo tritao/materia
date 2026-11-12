@@ -56,13 +56,13 @@ class CobotWristLink extends MachineComponent {
     // The constructor accepts only quarter turns. Use exact CAD axes rather
     // than a residual cos(pi/2) at coincident mounting planes.
     axis = new Vector(0, alpha > 0 ? -1 : 1, 0);
-    addConnector("start", Mount, Solids.axial(0, 0, 0));
-    addConnector("end", Mount, AssemblyFrames.compose(seat, Solids.axial(0, 0, 0)));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
     for (point in CobotWristMount.points(input)) addConnector(
       'inputBolt${index++}',
       Mount,
-      Solids.axial(point.x, point.y, HUB_DEPTH)
+      AssemblyFrames.axial(point.x, point.y, HUB_DEPTH)
     );
     index = 1;
     for (point in CobotWristMount.points(output)) addConnector(

@@ -1,11 +1,11 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** ER20 cartridge, origin at its gauge line and body along +Z. Bearing and nose envelopes are
  * assumed reference dimensions; the gauge line is the controlled point for G43.
@@ -18,10 +18,10 @@ class SpindleCartridge extends MachineComponent {
   public function new() {
     super("SPINDLE-ER20-D70", "ER20 spindle cartridge (assumed envelope)", "steel");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("gaugeLine", Axis, Solids.axial(0, 0, 0));
-    addConnector("nose", Mount, Solids.axial(0, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, 30));
-    addConnector("pulley", Axis, Solids.axial(0, 0, LENGTH));
+    addConnector("gaugeLine", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("nose", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 30));
+    addConnector("pulley", Axis, AssemblyFrames.axial(0, 0, LENGTH));
   }
 
   override public function hasGeometry():Bool return true;
@@ -61,8 +61,8 @@ class Er20Holder extends MachineComponent {
   public function new() {
     super("HOLDER-ER20-D6", "ER20 holder, 6 mm collet (assumed envelope)", "steel");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("gaugeLine", Mount, Solids.axial(0, 0, 0));
-    addConnector("tool", Axis, Solids.axial(0, 0, 0));
+    addConnector("gaugeLine", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("tool", Axis, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
   /** The collet nut with its four wrench notches, and the holder body above it. Envelope detail is the cylinder, which also sets the mass. */

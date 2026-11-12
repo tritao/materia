@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
@@ -60,8 +61,8 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
     super(designation, "Assumed generic roller micro-switch", "plastic");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("trip", Face, Solids.axial(row.width * 0.4, 0, row.depth + row.rollerDiameter - row.pretravel));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("trip", Face, AssemblyFrames.axial(row.width * 0.4, 0, row.depth + row.rollerDiameter - row.pretravel));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: false});
   }
 

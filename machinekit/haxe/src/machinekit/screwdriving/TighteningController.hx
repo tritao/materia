@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed controller cabinet; program slots carry no invented tightening recipes. */
 class TighteningController extends MachineComponent {
@@ -15,7 +15,7 @@ class TighteningController extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1", programs == null ? 4 : programs.length)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("base", Mount, Solids.axial(0, 0, 0));
+    addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({
       name: "mains",
       kind: ElectricalPower,

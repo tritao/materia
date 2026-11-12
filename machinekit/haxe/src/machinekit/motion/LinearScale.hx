@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -41,8 +42,8 @@ class LinearScale extends MachineComponent implements EncoderPart {
     this.countsPerMillimetre = countsPerMillimetre;
     this.absolute = absolute;
     this.hasIndex = hasIndex;
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

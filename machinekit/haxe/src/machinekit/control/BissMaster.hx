@@ -1,5 +1,6 @@
 package machinekit.control;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -33,7 +34,7 @@ class BissMaster extends MachineComponent {
     this.width = width;
     this.height = height;
     this.depth = depth;
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (slot in 0...channels) addPort({name: channelName(slot), kind: Signal, role: Consumer, iface: Unspecified, required: false});
   }
 

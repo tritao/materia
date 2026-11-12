@@ -10,7 +10,6 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 import machinekit.component.ComponentDetail;
 import machinekit.pneumatic.VacuumGenerator;
 import RobotArm.ArmTable;
@@ -71,9 +70,9 @@ class ScrewdrivingCell extends MachineAssembly {
     group("Workholding");
     include("work", work);
     // The table constrains the tapped plate, not any screw or housing inferred from radius.
-    addMemberConnector("table", "workSeat", Solids.axial(workX, 20, RobotArm.TABLE_TOP));
+    addMemberConnector("table", "workSeat", AssemblyFrames.axial(workX, 20, RobotArm.TABLE_TOP));
     // Included members are snapshots, so add the cell's base connector explicitly.
-    addMemberConnector("work/plate", "base", Solids.axial(0, 0, 0));
+    addMemberConnector("work/plate", "base", AssemblyFrames.axial(0, 0, 0));
     addMate("work-mount", "fixed", "table", "workSeat", "work/plate", "base");
     if (!Math.isFinite(fixtureHeight)
       || fixtureHeight <= 0) throw "Screwdriving fixture stops need a positive finite height";
@@ -96,7 +95,7 @@ class ScrewdrivingCell extends MachineAssembly {
         "Fixture", true
       );
       addComponent(name, fixture);
-      addMemberConnector("table", name, Solids.axial(workX + side * stop, 20, RobotArm.TABLE_TOP));
+      addMemberConnector("table", name, AssemblyFrames.axial(workX + side * stop, 20, RobotArm.TABLE_TOP));
       addMate(name + "-mount", "fixed", "table", name, name, "base");
     }
     group("Screw supply");

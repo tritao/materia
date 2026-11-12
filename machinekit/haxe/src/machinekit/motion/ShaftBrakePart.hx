@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -47,9 +48,9 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
     discRadius = bore / 2 + 8;
     bodyRadius = bore / 2 + 16;
     var section = sectionGeometry();
-    addConnector("mount", Mount, Solids.axial(0, 0, section.start));
-    addConnector("axis", Axis, Solids.axial(0, 0, (section.start + section.end) / 2));
-    addConnector("end", Face, Solids.axial(0, 0, section.end));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, section.start));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, (section.start + section.end) / 2));
+    addConnector("end", Face, AssemblyFrames.axial(0, 0, section.end));
   }
 
   /** Fewest sectors whose convex inner chord clears the actual rotating radius. */

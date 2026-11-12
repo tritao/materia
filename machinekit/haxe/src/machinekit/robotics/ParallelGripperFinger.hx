@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
@@ -27,7 +28,7 @@ class ParallelGripperFinger extends MachineComponent {
     this.side = side;
     // Part.box starts at local z=0, so the mount is the wrist-side end and
     // +Z reaches the finger tip at the gripper TCP plane.
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (spec.supportStep) {
       var halfWidth = spec.fingerWidth / 2.0;
       var overlap = ParallelGripperSpec.FINGER_SUPPORT_STEP_ROOT_OVERLAP;

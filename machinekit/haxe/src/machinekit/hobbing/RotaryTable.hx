@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
 import machinekit.motion.*;
@@ -56,7 +57,7 @@ class RotaryTable extends MachineAssembly implements machinekit.motion.Precision
         120
       ))
     );
-    addMemberConnector("housing", "platenSeat", Solids.axial(0, 0, 98));
+    addMemberConnector("housing", "platenSeat", AssemblyFrames.axial(0, 0, 98));
     addMateOnAxis(
       "C",
       Continuous,
@@ -87,7 +88,7 @@ class RotaryTable extends MachineAssembly implements machinekit.motion.Precision
   }
   function attach(id:String, part:MachineComponent, z:Float):Void {
     addComponent(id, part);
-    addMemberConnector("housing", id + "Seat", Solids.axial(0, 0, z));
+    addMemberConnector("housing", id + "Seat", AssemblyFrames.axial(0, 0, z));
     addMate(id + "-mount", Fixed, "housing", id + "Seat", id, "mount");
   }
   public function assembly():MachineAssembly return this;

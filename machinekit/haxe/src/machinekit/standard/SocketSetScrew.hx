@@ -97,8 +97,8 @@ class SocketSetScrew extends MachineComponent {
     );
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4026")));
-    addConnector("drive", Face, Solids.axial(0, 0, 0));
-    addConnector("tip", Face, Solids.axial(0, 0, -length));
+    addConnector("drive", Face, F.axial(0, 0, 0));
+    addConnector("tip", Face, F.axial(0, 0, -length));
   }
 
   /**

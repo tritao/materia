@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -31,9 +32,9 @@ class SpindleBearing extends MachineComponent {
     row = SpindleBearingData.catalog().get(v.token("model"));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, row.width / 2));
-    addConnector("rear", Mount, Solids.axial(0, 0, row.width));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, row.width / 2));
+    addConnector("rear", Mount, AssemblyFrames.axial(0, 0, row.width));
     var r2 = (row.outside * row.outside + row.bore * row.bore) / 4;
     var transverse = row.mass * (3 * r2 + row.width * row.width) / 12;
     declareMass(row.mass, new Vector(0, 0, row.width / 2),

@@ -1,5 +1,6 @@
 package machinekit.milling;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Plane;
@@ -28,7 +29,7 @@ class FlatEndMill extends MachineComponent {
     if (v.number("diameter") <= 0 || v.number("fluteLength") <= 0 || v.number("stickout")
       < v.number("fluteLength")) throw "Cutter needs positive dimensions and flutes within stickout";
     super("FLAT-END-MILL", "Flat end mill — nominal visible envelope", "steel", false, v);
-    addConnector("tip", Mount, Solids.axial(0, 0, 0));
+    addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

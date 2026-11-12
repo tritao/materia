@@ -58,8 +58,8 @@ class GearRack extends MachineComponent {
     );
     addConnector("back", Mount, F.translation(0, -spec.pitchHeightMm, 0));
     addConnector("referenceSide", Mount, AxisBuilder.orient(spec.faceWidthMm, 0, 0, [-1.0, 0, 0], [0.0, 0, 1]));
-    addConnector("pitch", Pitch, Solids.axial(spec.faceWidthMm / 2, 0, 0));
-    addConnector("end", Mount, Solids.axial(spec.faceWidthMm / 2, 0, spec.lengthMm));
+    addConnector("pitch", Pitch, F.axial(spec.faceWidthMm / 2, 0, 0));
+    addConnector("end", Mount, F.axial(spec.faceWidthMm / 2, 0, spec.lengthMm));
     // Datasheet mass; envelope inertia is an explicit nominal approximation.
     var m = spec.massKg, b = spec.faceWidthMm, h = spec.overallHeightMm, l = spec.lengthMm;
     declareMass(

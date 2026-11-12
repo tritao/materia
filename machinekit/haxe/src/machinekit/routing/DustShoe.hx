@@ -36,18 +36,18 @@ class DustShoe extends AssumedCatalogComponent {
     ]);
     require(n("hoseDiameter") > 6, "hose wall consumes bore");
     require(n("spindleClearance") < n("diameter"), "spindle opening exceeds shoe");
-    addConnector("mount", Mount, Solids.axial(0, 0, n("height")));
+    addConnector("mount", Mount, F.axial(0, 0, n("height")));
     require(Math.isFinite(n("hoseAngle")), "hose angle must be finite");
     addConnector(
       "hose",
       Mount,
-      Solids.axial(
+      F.axial(
         n("hoseOffset") * Math.cos(n("hoseAngle")),
         n("hoseOffset") * Math.sin(n("hoseAngle")),
         n("height") + n("hoseRise")
       )
     );
-    addConnector("lift", Axis, Solids.axial(0, 0, n("height")));
+    addConnector("lift", Axis, F.axial(0, 0, n("height")));
     require(
       n("hoseOffset") - n("hoseDiameter") / 2 >= n("spindleClearance") / 2 + 3
       && n("hoseOffset") < n("diameter") / 2 + n("hoseDiameter") / 2,

@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
@@ -144,8 +145,8 @@ class LeadshineServo extends ServoMotor {
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", spec.designation == "ELM2L-1500LA100FT-H MS1AE" ? MS1AE_SOURCE : SOURCE)));
     var i = 1;
-    for (p in boltPattern()) addConnector('bolt${i++}', Mount, Solids.axial(p.x, p.y, 0));
-    addConnector("pilot", Mount, Solids.axial(0, 0, spec.pilotHeight));
+    for (p in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(p.x, p.y, 0));
+    addConnector("pilot", Mount, AssemblyFrames.axial(0, 0, spec.pilotHeight));
   }
 
   /** Split published total mass between housing and exposed shaft, avoiding double counting.

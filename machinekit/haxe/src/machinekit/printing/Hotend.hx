@@ -1,5 +1,6 @@
 package machinekit.printing;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -74,12 +75,12 @@ class Hotend extends MachineComponent {
     super(designation, "Hotend heatsink and heater block", "aluminium 6061");
     if (Std.isExactType(this, Hotend)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
-    addConnector("nozzleSeat", Mount, Solids.axial(0, 0, 0));
-    addConnector("filamentEntry", Axis, Solids.axial(0, 0, row.blockHeight + row.heatsinkLength));
-    addConnector("mount", Mount, Solids.axial(0, 0, row.blockHeight + row.heatsinkLength - 6));
+    addConnector("nozzleSeat", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("filamentEntry", Axis, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength - 6));
     // The cartridge lies along y through the block's middle, the thermistor along x behind it.
-    addConnector("cartridgeSeat", Axis, Solids.axial(0, -row.blockDepth / 2, row.blockHeight / 2));
-    addConnector("thermistorSeat", Axis, Solids.axial(-row.blockWidth / 2, 0, row.blockHeight / 2 + 3));
+    addConnector("cartridgeSeat", Axis, AssemblyFrames.axial(0, -row.blockDepth / 2, row.blockHeight / 2));
+    addConnector("thermistorSeat", Axis, AssemblyFrames.axial(-row.blockWidth / 2, 0, row.blockHeight / 2 + 3));
     addPort({name: "heater", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }
 

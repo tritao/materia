@@ -1,8 +1,8 @@
 package machinekit.screwdriving;
 
+import materia.assembly.AssemblyFrames;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.FlangeTappedPlate;
-import machinekit.component.Solids;
 import machinekit.standard.DeepGrooveBearing;
 
 /** Existing flange bearing block seated on a tapped aluminium fixture plate. */
@@ -14,7 +14,7 @@ class FlangeBearingMount extends FastenedAssembly {
     super();
     flange = new FlangeBearingAssembly(bearing, bearingFitted);
     plate = new FlangeTappedPlate(flange.housing, flange.screw, 20, 16, 0, null, plateEdgeMargin);
-    flange.addMemberConnector("housing", "mount", Solids.axial(0, 0, 0));
+    flange.addMemberConnector("housing", "mount", AssemblyFrames.axial(0, 0, 0));
     flange.exposeConnector("mount", "housing", "mount");
     addComponent("plate", plate);
     include("flange", flange);

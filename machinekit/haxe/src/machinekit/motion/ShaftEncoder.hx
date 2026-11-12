@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
@@ -54,8 +55,8 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
     this.bodyLength = bodyLength;
     this.boreDiameter = bore;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addConnector("mount", Mount, Solids.axial(0, 0, 0));
-    addConnector("axis", Axis, Solids.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
   }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

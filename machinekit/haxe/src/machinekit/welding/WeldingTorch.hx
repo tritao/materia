@@ -63,7 +63,7 @@ class WeldingTorch extends MachineComponent {
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bendDegrees = bendDegrees;
-    addConnector("robot", Mount, Solids.axial(0, 0, 0));
+    addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
     var bend = bendRadians(), reach = tipEnd() + STICKOUT;
     // The neck's mount: at the bend, with the joint axis (+Y) along the nozzle, as a part's axial connector has it.
     addConnector("neck", Mount, AssemblyFrames.alongY(0, 0, BEND_Z, Math.sin(bend), 0, Math.cos(bend)));
