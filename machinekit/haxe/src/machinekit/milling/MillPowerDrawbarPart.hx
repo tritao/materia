@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Vector;

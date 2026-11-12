@@ -4,8 +4,6 @@ import machinekit.hobbing.*;
 
 import cadkit.modeling.Part;
 import machinekit.motion.ErobActuatorPart;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
 import machinekit.assembly.PosedParts;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.PinnedFace;

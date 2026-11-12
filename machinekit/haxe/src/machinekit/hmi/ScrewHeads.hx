@@ -1,6 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
