@@ -204,16 +204,8 @@ class HandWheel extends HmiPart {
 
   /** The wheel's silhouette: the cone, the grip at its tip radius, the recessed dial and the spinner, without knurling or scale. */
   function plainWheel(b:DocumentBuilder):Feature {
-    var top = bodyHeight(), flange = n("flangeThickness");
-    var wheel = HmiPart.turned(b, [
-      {r: 0.0, z: flange},
-      {r: n("outerDiameter") / 2, z: flange},
-      {r: n("ringDiameter") / 2, z: flange + n("coneHeight")},
-      {r: n("ringDiameter") / 2, z: top},
-      {r: n("dialDiameter") / 2, z: top},
-      {r: n("dialDiameter") / 2, z: top - n("dialRecess")},
-      {r: 0.0, z: top - n("dialRecess")}
-    ]);
+    var top = bodyHeight();
+    var wheel = wheelSection(n("ringDiameter") / 2).turned(b);
     if (!flag("handle")) return b.label(wheel, "Wheel");
     var handle = HmiPart.post(b, n("handleDiameter") / 2, top - n("dialRecess"), top + n("handleProtrusion"), 0.0, -n("handleRadius"));
     return b.label(b.unionAll([wheel, handle]), "Wheel");
@@ -284,29 +276,27 @@ class HandWheel extends HmiPart {
   /** Whether the knurling and scale are textures on a plain wheel (the default) or modelled as geometry. */
   function textured():Bool return values().token("surfaceDetail") == "textured";
 
-  /** The segments of the wheel's revolved profile below whose faces carry details. */
-  static inline var CONE_SEGMENT:Int = 1;
-  static inline var GRIP_SEGMENT:Int = 2;
+  /**
+   * The wheel's half-section with its grip at radius `grip`: the `back` behind the flange, the `cone`, the `grip`, the `rim`
+   * round the dial, the `dial-wall` and the recessed `dial`.
+   */
+  function wheelSection(grip:Float):cadkit.parametric.recording.Outline {
+    var top = bodyHeight(), flange = n("flangeThickness"), dial = n("dialDiameter") / 2, floor = top - n("dialRecess");
+    return new cadkit.parametric.recording.Outline(0, flange).to("back", n("outerDiameter") / 2, flange).to("cone", grip, flange + n("coneHeight"))
+      .to("grip", grip, top).to("rim", dial, top).to("dial-wall", dial, floor).to("dial", 0, floor).close("axis");
+  }
 
   function wheel(b:DocumentBuilder):Feature {
     var top = bodyHeight(), flange = n("flangeThickness");
     // Textured, the grip is a plain cylinder at its tip radius; modelled, its root, with the teeth added to it.
     var root = textured() ? n("ringDiameter") / 2 : n("ringDiameter") / 2 - n("knurlDepth");
-    var body:Feature = b.label(HmiPart.turned(b, [
-      {r: 0.0, z: flange},
-      {r: n("outerDiameter") / 2, z: flange},
-      {r: root, z: flange + n("coneHeight")},
-      {r: root, z: top},
-      {r: n("dialDiameter") / 2, z: top},
-      {r: n("dialDiameter") / 2, z: top - n("dialRecess")},
-      {r: 0.0, z: top - n("dialRecess")}
-    ]), "Wheel body");
+    var body:Feature = b.label(wheelSection(root).turned(b), "Wheel body");
     var parts:Array<Feature> = [];
     if (textured()) {
       // The knurling on the grip and the scale on the skirt are cosmetic details of those two faces.
-      var knurled = b.label(b.surfaceDetail(body, HmiPart.sweptFace(body, GRIP_SEGMENT), Knurl(count("knurlTeeth"), n("knurlDepth"))), "Knurling");
+      var knurled = b.label(b.surfaceDetail(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "grip"), Knurl(count("knurlTeeth"), n("knurlDepth"))), "Knurling");
       var rise = n("coneHeight"), reach = n("ringDiameter") / 2 - n("outerDiameter") / 2;
-      parts.push(count("scaleDivisions") > 0 ? b.label(b.surfaceDetail(knurled, HmiPart.sweptFace(body, CONE_SEGMENT),
+      parts.push(count("scaleDivisions") > 0 ? b.label(b.surfaceDetail(knurled, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "cone"),
         Graduation(count("scaleDivisions"), 10, Math.sqrt(rise * rise + reach * reach), n("ringDiameter") / 2)), "Scale") : knurled);
     } else {
       parts.push(body);
@@ -351,18 +341,18 @@ class HandWheel extends HmiPart {
     // The cone at fraction t from its foot (plan radius and height).
     function radius(t:Float):Float return outerR + dr * t;
     function height(t:Float):Float return flange + rise * t;
-    function band(from:Float, to:Float):Array<{r:Float, z:Float}> return [
-      {r: radius(from) - nx * 0.1, z: height(from) - nz * 0.1},
-      {r: radius(to) - nx * 0.1, z: height(to) - nz * 0.1},
-      {r: radius(to) + nx * 0.12, z: height(to) + nz * 0.12},
-      {r: radius(from) + nx * 0.12, z: height(from) + nz * 0.12}
-    ];
+    function band(from:Float, to:Float):cadkit.parametric.recording.Outline
+      return new cadkit.parametric.recording.Outline(radius(from) - nx * 0.1, height(from) - nz * 0.1)
+        .to("inner", radius(to) - nx * 0.1, height(to) - nz * 0.1)
+        .to("upper", radius(to) + nx * 0.12, height(to) + nz * 0.12)
+        .to("outer", radius(from) + nx * 0.12, height(from) + nz * 0.12)
+        .close("lower");
     var divisions = count("scaleDivisions");
     var pieces:Array<Feature> = [];
     // One sliver of each length, then a copy turned to each division.
     var width = 0.22, turn = width / radius(0.2);
     for (reach in [0.36, 0.28, 0.2]) {
-      var sliver = HmiPart.turned(b, band(0.06, reach), turn);
+      var sliver = band(0.06, reach).turned(b, null, turn);
       for (k in 0...divisions) {
         var long = k % 10 == 0, medium = !long && k % 5 == 0;
         if ((reach == 0.36) != long || (reach == 0.28) != medium) continue;
@@ -373,7 +363,7 @@ class HandWheel extends HmiPart {
     // The tens, upright from outside: the baseline on the outer side, the top toward the centre.
     var tens = divisions >= 10 ? Std.int(divisions / 10) : 0;
     if (tens > 0) {
-      var skin = HmiPart.turned(b, band(0.40, 0.96));
+      var skin = band(0.40, 0.96).turned(b);
       var z0 = flange - 1.0, z1 = flange + rise + 1.0;
       var numerals:Array<Feature> = [for (k in 0...tens) {
         var a = Math.PI + 2 * Math.PI * (k * 10) / divisions, baseline = radius(0.46);

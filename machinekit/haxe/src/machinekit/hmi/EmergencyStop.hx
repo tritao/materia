@@ -181,19 +181,10 @@ class EmergencyStop extends HmiPart {
         // hollow underneath and slides over the operator's post, on its wall, at both ends of the travel.
         var above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
         var post = postRadius();
-        b.label(HmiPart.turned(b, [
-          {r: post, z: travel},
-          {r: n("collarDiameter") / 2, z: travel},
-          {r: n("collarDiameter") / 2, z: c},
-          {r: h - 1.5, z: c + 1.5},
-          {r: h, z: c + 4.0},
-          {r: h, z: above - 3.0},
-          {r: h - 3.0, z: above - 0.6},
-          {r: h - 8.0, z: above},
-          {r: 0.0, z: above},
-          {r: 0.0, z: postTop() + travel + 1.0},
-          {r: post, z: postTop() + travel + 1.0}
-        ]), "Mushroom head");
+        var socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
+        b.label(new cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar", collar, c).to("underside", h - 1.5, c + 1.5)
+          .to("lower-edge", h, c + 4.0).to("side", h, above - 3.0).to("shoulder", h - 3.0, above - 0.6).to("crown", h - 8.0, above)
+          .to("top", 0.0, above).to("axis", 0.0, socket).to("socket-floor", post, socket).close("socket-wall").turned(b), "Mushroom head");
       })];
   }
 

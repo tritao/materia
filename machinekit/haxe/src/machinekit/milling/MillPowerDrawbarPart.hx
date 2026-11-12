@@ -60,9 +60,9 @@ class MillPowerDrawbarPart extends MachineComponent {
   static function plate(b:DocumentBuilder, w:Float, d:Float, lo:Float, hi:Float):Feature
     return b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, lo, hi);
 
-  /** A solid of revolution about Z through the (radius, z) section `points`. */
-  static function turned(b:DocumentBuilder, points:Array<Array<Float>>, name:String):Feature
-    return b.label(b.revolve(b.polygon([for (p in points) new Vector(p[0], p[1], 0)], Plane.XZ()), new Vector(0, 0, 0), Vector.Z(), Math.PI * 2), name);
+  /** A cone about Z from radius `r0` at z0 to `r1` at z1: its `small-end`, `taper` and `large-end`. */
+  static function cone(b:DocumentBuilder, r0:Float, z0:Float, r1:Float, z1:Float, name:String):Feature
+    return b.label(new cadkit.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1, z1).to("small-end", 0, z1).close("axis").turned(b), name);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     PartRecordings.recipeInputs(this, b);
@@ -85,7 +85,7 @@ class MillPowerDrawbarPart extends MachineComponent {
         b.label(b.unionAll([b.label(post(b, 4, 40, 51), "Shank"), b.label(post(b, 5.4, 51, 55), "Knob")]), "Pull stud");
       case "holder":
         var body = b.label(b.unionAll([
-          turned(b, [[0, 0], [15.875, 0], [10.042, 40], [0, 40]], "Taper"),
+          cone(b, 15.875, 0, 10.042, 40, "Taper"),
           b.label(post(b, 23, -10, 0), "Flange"),
           b.label(post(b, 17, -35, -10), "Nose")
         ]), "Holder blank");
@@ -135,7 +135,7 @@ class MillPowerDrawbarPart extends MachineComponent {
       case "rotor":
         var blank = b.label(b.unionAll([b.label(post(b, 30, 0, 39), "Nose"), b.label(post(b, 25, 38, 242), "Shaft")]), "Rotor blank");
         var tube = b.label(b.cutAll(blank, [
-          turned(b, [[0, -1], [16.041, -1], [9.479, 44], [0, 44]], "Taper socket"),
+          cone(b, 16.041, -1, 9.479, 44, "Taper socket"),
           post(b, 13, 43, 243)
         ], ["taper socket", "drawbar bore"]), "Taper socket and drawbar bore");
         b.label(b.unionAll([

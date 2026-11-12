@@ -150,15 +150,16 @@ class PushButton extends HmiPart {
         "Rear body"), terminalPorts()),
       new DeviceBodySpec("bezel", "push button bezel", materialSpec(), b -> {
         var r = n("bezelDiameter") / 2, hole = n("capDiameter") / 2, bh = n("bezelHeight");
-        b.label(HmiPart.turned(b, [{r: hole, z: 0.0}, {r: r, z: 0.0}, {r: r, z: bh}, {r: hole, z: bh}]), "Bezel");
+        b.label(new cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole, bh).close("bore").turned(b), "Bezel");
       }),
       new DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
         // The cap stands clear of the barrel by its travel (no more than the bezel is deep, so it stays in the bezel), and sinks as it
-        // is pressed. Lit, its top (the face the last profile segment sweeps) carries the light.
+        // is pressed. Lit, its top carries the light.
         var c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
-        var cap = b.label(HmiPart.turned(b, [{r: 0.0, z: rest}, {r: c, z: rest}, {r: c, z: top - 1.2}, {r: c - 1.2, z: top}, {r: 0.0, z: top}]), "Cap");
+        var cap = b.label(new cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c, top - 1.2).to("chamfer", c - 1.2, top).to("top", 0.0, top)
+          .close("axis").turned(b), "Cap");
         var spec = light;
-        spec == null ? cap : b.label(b.surfaceDetail(cap, HmiPart.sweptFace(cap, 3), Display(spec)), "Light");
+        spec == null ? cap : b.label(b.surfaceDetail(cap, cadkit.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
       })];
   }
 

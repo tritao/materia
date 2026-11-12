@@ -180,9 +180,14 @@ class Outline {
     return b.constrainedSketch(sketch, new Map());
   }
 
-  /** The outline's half-section in (radius, z) revolved a full turn about the Z axis; its faces are named by `sweptFace`. */
-  public function turned(b:DocumentBuilder):Feature
-    return b.revolve(sketch(b, Plane.XZ()), new Vector(0, 0, 0), Vector.Z(), 2 * Math.PI);
+  /**
+   * The outline's half-section in (radius, z) revolved about the vertical axis through `axis` (the Z axis when omitted), a full
+   * turn or `angle` from the +X side; its faces are named by `sweptFace`.
+   */
+  public function turned(b:DocumentBuilder, ?axis:Vector, angle:Float = 2 * Math.PI):Feature {
+    var at = axis == null ? new Vector(0, 0, 0) : axis;
+    return b.revolve(sketch(b, new Plane(at, Vector.X(), Vector.Y().scale(-1))), at, Vector.Z(), angle);
+  }
 
   /** The outline in `plane` extruded `depth` along its normal (or `direction`). */
   public function extruded(b:DocumentBuilder, plane:Plane, depth:Float, ?direction:Vector):Feature

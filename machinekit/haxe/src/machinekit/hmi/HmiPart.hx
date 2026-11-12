@@ -107,22 +107,6 @@ class HmiPart extends MachineComponent {
   public static function tube(b:cadkit.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float, z1:Float):cadkit.parametric.Feature
     return b.cutAll(post(b, r, z0, z1), [post(b, bore, z0 - 1, z1 + 1)], ["bore"]);
 
-  /** The solid of revolution about Z through the (r, z) section `points`; `sweptFace` names the face each segment sweeps. */
-  public static function turned(b:cadkit.parametric.recording.DocumentBuilder, points:Array<{r:Float, z:Float}>,
-      ?angle:Float):cadkit.parametric.Feature
-    return b.revolve(b.polygon([for (p in points) new Vector(p.r, p.z, 0)], cadkit.modeling.Plane.XZ()), new Vector(0, 0, 0), Vector.Z(),
-      angle == null ? 2 * Math.PI : angle);
-
-  /**
-   * The name, within `revolved` (a `turned` solid), of the face that the profile's segment from point k to point k + 1 sweeps:
-   * the face a detail on it names.
-   */
-  public static function sweptFace(revolved:cadkit.parametric.Feature, k:Int):String {
-    var revolve = Std.downcast(revolved, cadkit.parametric.features.RevolveFeature);
-    if (revolve == null) throw "A swept face belongs to a revolved profile";
-    return 'side(f${revolve.source.id.toInt()}:seg.$k)';
-  }
-
   /** A box `w` x `h` x `d` centred on (x, y), from z0. */
   public static function block(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, d:Float, x:Float, y:Float,
       z0:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z0, z0 + d);

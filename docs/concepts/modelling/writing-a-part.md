@@ -89,9 +89,9 @@ var shaft = new Outline(0, 0).to("input-end", 4, 0).to("journal", 4, 10).round("
 ```
 
 A face detail names its face as the feature that made it names it: a
-cylinder's side is `cyl.side`, a box's top `box.+z`, an outline edge's face
-`sweptFace(sweep, edge)`, and the face a `polygon` profile's segment k sweeps
-`side(f<profile>:seg.k)` (`HmiPart.sweptFace`). Details follow the face through later steps, so record
+cylinder's side is `cyl.side`, a box's top `box.+z`, and an outline edge's
+face `sweptFace(sweep, edge)`. Draw any profile that carries a detail as an
+`Outline`: a `polygon` profile's faces are only numbered (`seg.k`). Details follow the face through later steps, so record
 them on the feature that made the face, before it is cut or fused; details
 can be chained.
 

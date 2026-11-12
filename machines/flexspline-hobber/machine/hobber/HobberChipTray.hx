@@ -49,9 +49,8 @@ class HobberChipTray extends HobberMadePart {
     // Heights from the seat (this frame's z 0).
     var lip = faceD / 2 + 5, skirt = Math.max(housingD / 2 + 15, lip + 5);
     var top = faceH - 3 - seatH, bottom = 0.0, shoulder = Math.max(bottom + 5, top - 61);
-    var section = [new Vector(lip + 2, top, 0), new Vector(skirt + 2, shoulder, 0), new Vector(skirt + 2, bottom, 0), new Vector(skirt, bottom, 0),
-      new Vector(skirt, shoulder, 0), new Vector(lip, top - 2, 0)];
-    var ring = b.label(b.revolve(b.polygon(section, Plane.XZ()), new Vector(0, 0, 0), Vector.Z(), Math.PI * 2), "Skirt");
+    var ring = b.label(new cadkit.parametric.recording.Outline(lip + 2, top).to("outer-cone", skirt + 2, shoulder).to("outer-wall", skirt + 2, bottom)
+      .to("foot", skirt, bottom).to("inner-wall", skirt, shoulder).to("inner-cone", lip, top - 2).close("lip").turned(b), "Skirt");
     var front = MineralCastBed.WORK_WELL_CENTRE_X - MineralCastBed.WORK_WELL_WIDTH / 2 + MineralCastBed.CHIP_TRAY_WELL_CLEARANCE_MM;
     var z = (native:Float) -> native - seatH;
     var floor = b.boxBetween(front, 90, -170, 170, z(135), z(139));

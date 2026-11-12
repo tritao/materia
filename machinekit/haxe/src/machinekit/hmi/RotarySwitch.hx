@@ -102,9 +102,8 @@ class RotarySwitch extends HmiPart {
         "Body"), [contactsPort()]),
       new DeviceBodySpec("knob", "rotary switch knob", materialSpec(), b -> {
         var r = n("knobDiameter") / 2, k = n("knobHeight");
-        var knob = b.label(HmiPart.turned(b, [
-          {r: 0.0, z: 0.0}, {r: r - 1.0, z: 0.0}, {r: r, z: 1.0}, {r: r, z: k - 2.0}, {r: r - 2.0, z: k}, {r: 0.0, z: k}
-        ]), "Knob blank");
+        var knob = b.label(new cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer", r, 1.0).to("side", r, k - 2.0)
+          .to("top-chamfer", r - 2.0, k).to("top", 0.0, k).close("axis").turned(b), "Knob blank");
         // The pointer's groove, filled flush by the white pointer body.
         b.label(b.cutAll(knob, [pointerGroove(b)], ["pointer groove"]), "Pointer groove");
       }),
