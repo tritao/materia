@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -52,50 +51,29 @@ class MillZBearingPlate extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var t = parameterNumber("thickness"), tools:Array<Part> = [];
-    var bearing = 0;
-    for (x in [-parameterNumber("bearingPitch") / 2,
-      parameterNumber("bearingPitch") / 2]) tools.push(Solids.named(Part.cylinderAlongY(
-        parameterNumber("bearingHole") / 2,
-        parameterNumber("bearingTapDepth") > 0 ? t / 2 - parameterNumber("bearingTapDepth") : -t / 2 - 1,
-        t / 2 + 1,
-        x,
-        parameterNumber("bearingZ")
-      ), "bearing" + (++bearing)));
-    var anchor = 0;
-    for (side in [-1, 1]) tools.push(Solids.named(Part.cylinderAlongY(
-      3.3,
-      -t / 2 - 1,
-      t / 2 + 1,
-      side * parameterNumber("anchorSpacing") / 2,
-      parameterNumber("anchorZ")
-    ), "anchor" + (++anchor)));
-    if (parameterNumber("crossShaftZ") > 0) tools.push(Solids.named(Part.cylinderAlongY(
-      12,
-      -t / 2 - 1,
-      t / 2 + 1,
-      0,
-      parameterNumber("crossShaftZ")
-    ), "cross-shaft"));
-    var guide = 0;
-    if (values().boolean("guideRelief")) for (side in [-1, 1]) tools.push(Solids.named(Part.box(
-      parameterNumber("guideWidth") + 6,
-      7,
-      19
-    ).translated(new cadkit.modeling.Vector(
-      side * parameterNumber("guideSpacing") / 2,
-      -t / 2 + 2.5,
-      -1
-    )), "guide-relief" + (++guide)));
-    var topAnchor = 0;
-    if (values().boolean("topAnchors")) for (x in [-70.0, 70.0]) tools.push(Solids.named(Part.cylinderSpan(
-      2.5,
-      parameterNumber("height") - 14,
-      parameterNumber("height") + 1,
-      x,
-      0
-    ), "top-anchor" + (++topAnchor)));
-    return Solids.cut(Part.box(parameterNumber("width"), t, parameterNumber("height")), tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var t = parameterNumber("thickness"), w = parameterNumber("width"), h = parameterNumber("height");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    function across(r:Float, from:Float, x:Float, z:Float, label:String):Void {
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, from, t / 2 + 1));
+      labels.push(label);
+    }
+    var tap = parameterNumber("bearingTapDepth"), pitch = parameterNumber("bearingPitch") / 2;
+    for (k => x in [-pitch, pitch])
+      across(parameterNumber("bearingHole") / 2, tap > 0 ? t / 2 - tap : -t / 2 - 1, x, parameterNumber("bearingZ"), 'bearing ${k + 1}');
+    for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("anchorSpacing") / 2, parameterNumber("anchorZ"), 'anchor ${k + 1}');
+    if (parameterNumber("crossShaftZ") > 0) across(12, -t / 2 - 1, 0, parameterNumber("crossShaftZ"), "cross shaft");
+    if (values().boolean("guideRelief")) for (k => side in [-1, 1]) {
+      var x = side * parameterNumber("guideSpacing") / 2, half = (parameterNumber("guideWidth") + 6) / 2;
+      tools.push(b.boxBetween(x - half, x + half, -t / 2 - 1, -t / 2 + 6, -1, 18));
+      labels.push('guide relief ${k + 1}');
+    }
+    if (values().boolean("topAnchors")) for (k => x in [-70.0, 70.0]) {
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14, h + 1));
+      labels.push('top anchor ${k + 1}');
+    }
+    var plate = b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, h), "Plate");
+    return b.label(b.cutAll(plate, tools, labels), "Bores and reliefs");
   }
 }

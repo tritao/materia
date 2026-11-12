@@ -879,9 +879,10 @@ class DocumentBuilder {
     return document.add(new HolesFeature(target, specs));
   }
 
-  /** Several solids fused into one, in one step. */
-  public function unionAll(parts:Array<Feature>):UnionAllFeature {
+  /** Several solids fused into one, in one step; a single solid is itself, with no step. */
+  public function unionAll(parts:Array<Feature>):Feature {
     check();
+    if (parts.length == 1) return parts[0];
     return document.add(new UnionAllFeature(parts));
   }
 

@@ -116,17 +116,13 @@ class HmiPart extends MachineComponent {
       y:Float = 0):cadkit.parametric.Feature
     return b.extrude(b.roundedRectangle(w, h, radius, new cadkit.modeling.Plane(new Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
 
-  /** `parts` fused into one step, or the one part itself. */
-  public static function fuse(b:cadkit.parametric.recording.DocumentBuilder, parts:Array<cadkit.parametric.Feature>):cadkit.parametric.Feature
-    return parts.length == 1 ? parts[0] : b.unionAll(parts);
-
   /** A device with bodies records them fused, one labelled step each. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var specs = bodies();
     if (specs == null) return null;
     machinekit.component.PartRecordings.recipeInputs(this, b);
     var parts = [for (spec in specs) b.label(spec.record(b), spec.label)];
-    return b.label(fuse(b, parts), "Device");
+    return b.label(b.unionAll(parts), "Device");
   }
 
   /**

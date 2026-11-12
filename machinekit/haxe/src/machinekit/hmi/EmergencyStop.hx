@@ -163,18 +163,18 @@ class EmergencyStop extends HmiPart {
           labels.push('$which terminal numbers');
           blocks.push(b.label(b.cutAll(body, tools, labels), 'Contact block ${i + 1}'));
         }
-        b.label(HmiPart.fuse(b, blocks), "Contact blocks");
+        b.label(b.unionAll(blocks), "Contact blocks");
       }, contactPorts()),
       new DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
         var heads:Array<Feature> = [];
         for (i in 0...count("blocks")) for (spot in terminalSpots())
           heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
-        b.label(HmiPart.fuse(b, heads), "Terminal screws");
+        b.label(b.unionAll(heads), "Terminal screws");
       }),
       new DeviceBodySpec("legend", "emergency stop terminal numbers", "ABS white", b -> {
         // The terminal numbers are an inlay, flush with the rear face: the same shape is cut from the block.
         var pieces:Array<Feature> = [for (i in 0...count("blocks")) legend(b, blockY(i), blockRear())];
-        b.label(HmiPart.fuse(b, pieces), "Terminal numbers");
+        b.label(b.unionAll(pieces), "Terminal numbers");
       }),
       new DeviceBodySpec("head", "emergency stop mushroom head", materialSpec(), b -> {
         // Drawn released: the collar's foot stands `pressTravel` above the panel and reaches it when the head is pushed in. The head is

@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -30,14 +29,26 @@ class MillBallNutBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var pieces = [Solids.named(Part.box(84, 60, 10), "plate")];
-    if (values().boolean("tableFoot")) pieces.push(Solids.named(Part.box(84, 18, 40).translated(new Vector(0, 39, 0)), "foot"));
-    var body = Solids.union(pieces), tools = [Solids.named(Part.cylinderSpan(9, -1, 11), "shaft-clearance")];
-    for (k => p in new BallNut().boltPattern()) tools.push(Solids.named(Part.cylinderSpan(2.75, -1, 11, p.x, p.y), "flange-bolt" + (k + 1)));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var foot = values().boolean("tableFoot"), up = Vector.Z();
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
+    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-42, 42, -30, 30, 0, 10), "Plate")];
+    if (foot) pieces.push(b.label(b.boxBetween(-42, 42, 30, 48, 0, 40), "Foot"));
+    var tools:Array<cadkit.parametric.Feature> = [post(9, -1, 11)], labels = ["shaft clearance"];
+    for (k => p in new BallNut().boltPattern()) {
+      tools.push(post(2.75, -1, 11, p.x, p.y));
+      labels.push('flange bolt ${k + 1}');
+    }
     var anchor = 0;
-    if (values().boolean("tableFoot")) for (x in [-25.0, 25.0]) tools.push(Solids.named(Part.cylinderAlongY(2.5, 29, 49, x, 20), "foot-bolt" + (++anchor)));
-    else for (x in [-35.0, 35.0]) for (y in [-20.0, 20.0]) tools.push(Solids.named(Part.cylinderSpan(3.3, -1, 11, x, y), "anchor" + (++anchor)));
-    return Solids.cut(body, tools);
+    if (foot) for (x in [-25.0, 25.0]) {
+      tools.push(b.cylinderAlong(new Vector(x, 0, 20), Vector.Y(), 2.5, 29, 49));
+      labels.push('foot bolt ${++anchor}');
+    } else for (x in [-35.0, 35.0]) for (y in [-20.0, 20.0]) {
+      tools.push(post(3.3, -1, 11, x, y));
+      labels.push('anchor ${++anchor}');
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Bracket"), tools, labels), "Bores and bolts");
   }
 }

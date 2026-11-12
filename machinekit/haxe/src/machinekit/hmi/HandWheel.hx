@@ -199,7 +199,7 @@ class HandWheel extends HmiPart {
       case "wheel" if (detail == Envelope || textured()): plainWheel(b);
       case _: b.label(spec.record(b), spec.label);
     });
-    return b.label(HmiPart.fuse(b, parts), "Device");
+    return b.label(b.unionAll(parts), "Device");
   }
 
   /** The wheel's silhouette: the cone, the grip at its tip radius, the recessed dial and the spinner, without knurling or scale. */
@@ -311,7 +311,7 @@ class HandWheel extends HmiPart {
         Vector.Z())), 1.6);
       parts.push(b.label(b.cutAll(pin, [socket], ["hex socket"]), "Spinner handle"));
     }
-    return b.label(HmiPart.fuse(b, parts), "Wheel");
+    return b.label(b.unionAll(parts), "Wheel");
   }
 
   /** Fine straight knurling round the grip: a triangular tooth profile, one extrusion from root radius to tip radius. */
@@ -369,7 +369,7 @@ class HandWheel extends HmiPart {
         var a = Math.PI + 2 * Math.PI * (k * 10) / divisions, baseline = radius(0.46);
         b.strokeText(Std.string(k * 10), 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a), a + Math.PI / 2);
       }];
-      pieces.push(b.label(b.intersect(skin, numerals.length == 1 ? numerals[0] : b.unionAll(numerals)), "Numerals"));
+      pieces.push(b.label(b.intersect(skin, b.unionAll(numerals)), "Numerals"));
     }
     return b.label(b.unionAll(pieces), "Scale");
   }
