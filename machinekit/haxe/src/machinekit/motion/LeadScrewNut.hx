@@ -275,26 +275,31 @@ class LeadScrewNut extends MachineComponent {
   /** The barrel and its flange about the screw axis, with the threaded bore; the preview adds the flange's bolt holes. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     machinekit.component.PartRecordings.recipeInputs(this, b);
-    var axis = new Vector(0, 0, 0), up = Vector.Z();
-    var body = b.label(b.cylinderAlong(axis, up, bodyDiameter / 2, 0, bodyLength), "Barrel");
-    if (!flanged) return b.label(b.cutAll(body, [threadedBore(b, bodyLength)], ["threaded bore"]), "Threaded bore");
-    var nut = b.label(b.unionAll([body, b.label(b.cylinderAlong(axis, up, flangeDiameter / 2, flangeOffset, flangeOffset + flangeThickness), "Flange")]),
-      "Barrel and flange");
-    var tools = [threadedBore(b, overallLength)], labels = ["threaded bore"];
-    if (detail != Envelope) {
-      var radius = mountScrewPart(10).clearanceDiameter(Medium) / 2;
-      for (k => point in boltPattern()) {
-        tools.push(b.cylinderAlong(new Vector(point.x, point.y, 0), up, radius, flangeOffset - 0.1, flangeOffset + flangeThickness + 0.1));
-        labels.push('bolt ${k + 1}');
-      }
-    }
-    return b.label(b.cutAll(nut, tools, labels), detail == Envelope ? "Threaded bore" : "Threaded bore and bolt holes");
+    var turned = halfSection().turned(b);
+    var nut = b.label(b.thread(b.label(turned, flanged ? "Barrel and flange" : "Barrel"),
+      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum), "Threaded bore");
+    if (!flanged || detail == Envelope) return nut;
+    var radius = mountScrewPart(10).clearanceDiameter(Medium) / 2, up = Vector.Z();
+    var holes:Array<cadkit.parametric.Feature> = [for (point in boltPattern())
+      b.cylinderAlong(new Vector(point.x, point.y, 0), up, radius, flangeOffset - 0.1, flangeOffset + flangeThickness + 0.1)];
+    return b.label(b.cutAll(nut, holes, [for (k in 0...holes.length) 'bolt ${k + 1}']), "Bolt holes");
   }
 
-  /** The bore along the axis over `length`, carrying the nut's internal thread. */
-  function threadedBore(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature
-    return b.thread(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), screwDiameter / 2, -0.1, length + 0.1), "cyl.side", thread.threadSpec(true),
-      AxisMinimum);
+  /**
+   * The nut's half-section in (radius, z) from the bore out: the `base` end at z = 0, the `barrel`, the `flange` with its
+   * `flange.start` and `flange.end` faces wherever it sits along the barrel, the `top` end, and the threaded `bore`.
+   */
+  function halfSection():cadkit.parametric.recording.Outline {
+    var bore = screwDiameter / 2, barrel = bodyDiameter / 2, top = overallLength;
+    var outline = new cadkit.parametric.recording.Outline(bore, 0);
+    if (!flanged) return outline.to("base", barrel, 0).to("barrel", barrel, top).to("top", bore, top).close("bore");
+    var rim = flangeDiameter / 2, start = flangeOffset, end = flangeOffset + flangeThickness;
+    outline.to("base", start > 1e-9 ? barrel : rim, 0);
+    if (start > 1e-9) outline.to("barrel", barrel, start).to("flange.start", rim, start);
+    outline.to("flange", rim, end);
+    if (bodyLength > end + 1e-9) outline.to("flange.end", barrel, end).to(start > 1e-9 ? "barrel.2" : "barrel", barrel, bodyLength);
+    return outline.to("top", bore, top).close("bore");
+  }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
