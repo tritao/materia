@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -28,24 +27,14 @@ class MillDriveHatch extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var holes:Array<Part> = [];
-    var bolt = 0;
-    for (x in [-75.0,
-      75.0]) for (z in [parameterNumber("lowerZ"), parameterNumber("upperZ")]) holes.push(Solids.named(Part.cylinderAlongY(
-        2.25,
-        -1,
-        3,
-        x,
-        z
-      ), "bolt" + (++bolt)));
-    return Solids.cut(
-      Part.box(180, 2, parameterNumber("upperZ") - parameterNumber("lowerZ") + 20).translated(new Vector(
-        0,
-        1,
-        parameterNumber("lowerZ") - 10
-      )),
-      holes
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var lower = parameterNumber("lowerZ"), upper = parameterNumber("upperZ"), bolt = 0;
+    var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (x in [-75.0, 75.0]) for (z in [lower, upper]) {
+      holes.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), 2.25, -1, 3));
+      labels.push('bolt ${++bolt}');
+    }
+    return b.label(b.cutAll(b.label(b.boxBetween(-90, 90, 0, 2, lower - 10, upper + 10), "Hatch"), holes, labels), "Bolt holes");
   }
 }

@@ -1,6 +1,5 @@
 package machinekit.milling;
 import cadkit.modeling.*;
-import cadkit.threads.Threads;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.standard.SocketHeadCapScrew;
@@ -21,24 +20,22 @@ class MillFixtureAdapter extends MachineComponent {
     addConnector("mount", Mount, Solids.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.box(pneumatic ? 200 : 180, 190, height), cuts : Array<Part> = [];
-    var hole = 0;
-    for (x in pneumatic ? [-85, 85] : [-70, 70]) for (y in [-80, 80]) cuts.push(Solids.named(Part.cylinderSpan(
-      3.3,
-      -1,
-      height + 1,
-      x,
-      y
-    ), "bolt" + (++hole)));
-    var bolt = SocketHeadCapScrew.metric("M10", 25);
-    for (x in pneumatic ? [-64, 64] : [-41, 41]) for (y in pneumatic ? [-64, 64] : [-41, 41]) {
-      var tap = Threads.tappedBore(bolt.thread.mating(), bolt.spec.tapDrill, 16);
-      var placed = tap.translated(new Vector(x, y, height));
-      tap.close();
-      cuts.push(Solids.named(placed, "tap" + x + "-" + y));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var w = pneumatic ? 200 : 180, up = Vector.Z(), hole = 0;
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (x in pneumatic ? [-85, 85] : [-70, 70]) for (y in [-80, 80]) {
+      tools.push(b.cylinderAlong(new Vector(x, y, 0), up, 3.3, -1, height + 1));
+      labels.push('bolt ${++hole}');
     }
-    return Solids.cut(body, cuts);
+    // M10 tapped holes 16 deep from the top, marked with their thread.
+    var bolt = SocketHeadCapScrew.metric("M10", 25), tap = 0;
+    for (x in pneumatic ? [-64, 64] : [-41, 41]) for (y in pneumatic ? [-64, 64] : [-41, 41]) {
+      tools.push(b.thread(b.cylinderAlong(new Vector(x, y, 0), up, bolt.spec.tapDrill / 2, height - 16, height + 0.1), "cyl.side", bolt.thread.mating(),
+        AxisMaximum, 16, 0.1));
+      labels.push('tap ${++tap}');
+    }
+    return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -95, 95, 0, height), "Plate"), tools, labels), "Bolts and taps");
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

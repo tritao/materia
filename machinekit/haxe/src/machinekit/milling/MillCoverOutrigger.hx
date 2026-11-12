@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.ThreadMaterial;
@@ -64,8 +63,11 @@ class MillCoverOutrigger extends MachineComponent {
   ];
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return machined(Solids.union([
-    Solids.named(Part.box(195, 24, 16).translated(new Vector(side * 97.5, 0, 64)), "arm"),
-    Solids.named(Part.box(14, 24, 40).translated(new Vector(side * 7, 0, 40)), "post")
-  ]));
+  /** The arm along X from the post, toward `side`; derived holes are added to the recording. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var reach = side * 195.0, post = side * 14.0;
+    return b.label(b.unionAll([b.label(b.boxBetween(Math.min(0, reach), Math.max(0, reach), -12, 12, 64, 80), "Arm"),
+      b.label(b.boxBetween(Math.min(0, post), Math.max(0, post), -12, 12, 40, 80), "Post")]), "Outrigger");
+  }
 }

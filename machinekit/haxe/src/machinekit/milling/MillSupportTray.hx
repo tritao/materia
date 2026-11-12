@@ -1,7 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -40,16 +38,12 @@ class MillSupportTray extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var h = parameterNumber("height"), tools:Array<Part> = [];
-    for (side in [-1, 1]) tools.push(Solids.named(
-      Part.box(27, 552, h + 2).translated(new Vector(
-        parameterNumber("millX") + side * 247.5,
-        parameterNumber("millY"),
-        -1
-      )),
-      'seat-slot-$side'
-    ));
-    return Solids.cut(Solids.named(Part.box(parameterNumber("width"), parameterNumber("depth"), h), "tray"), tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var h = parameterNumber("height"), w = parameterNumber("width"), d = parameterNumber("depth");
+    var x = parameterNumber("millX"), y = parameterNumber("millY");
+    var slots:Array<cadkit.parametric.Feature> = [for (side in [-1, 1]) b.boxBetween(x + side * 247.5 - 13.5, x + side * 247.5 + 13.5, y - 276, y + 276, -1, h + 1)];
+    return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Tray"), slots, ["seat slot 1", "seat slot 2"]),
+      "Seat slots");
   }
 }
