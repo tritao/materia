@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -8,7 +7,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
-import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.structural.GroundStock;
 import machinekit.structural.GroundStock.GroundStockRow;
@@ -255,28 +253,20 @@ class NutBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {
-      var bar = Part.box(width, length, thickness);
-      owned.push(bar);
-      var placed = bar.translated(new cadkit.modeling.Vector(0, length / 2 - centreHeight, 0));
-      owned.push(placed);
-      var body = Solids.named(placed, "nut-block");
-      if (detail == Envelope) return body;
-      var cutout = nut.mountingCutout(thickness);
-      owned.push(cutout);
-      var tools = [cutout];
-      var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
-      if (base == null) throw 'No ${BASE_THREAD} screw row';
-      var baseHole = 0;
-      for (x in baseHoleXs()) {
-        // Along +Y from the base end, in the middle of the thickness.
-        tools.push(Solids.named(
-          Part.cylinderAlongY(base.tapDrill / 2, -centreHeight - 1, -centreHeight + baseDepth, x, thickness / 2),
-          "base-tap" + (++baseHole)
-        ));
-      }
-      return machined(Solids.cut(body, tools));
-    });
+  /**
+   * The ground bar with the nut's seat (its bore and flange taps, `LeadScrewNut.blockHoles`) and the base taps along +Y from the
+   * base end, all as one hole step; derived holes are added to the recording.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var body = b.label(b.boxBetween(-width / 2, width / 2, -centreHeight, length - centreHeight, 0, thickness), "Block");
+    if (detail == Envelope) return body;
+    var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
+    if (base == null) throw 'No ${BASE_THREAD} screw row';
+    // Mouths on the base end, in the middle of the thickness, drilled along +Y.
+    var end = AssemblyFrames.fromRotationMatrix(0, -centreHeight, thickness / 2, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+    var taps:Array<cadkit.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {frame: end, x: x, y: 0, diameter: base.tapDrill, depth: baseDepth,
+      kind: "tapped", thread: BASE_THREAD, name: 'base-tap${k + 1}'}];
+    return b.label(b.holes(body, nut.blockHoles(thickness).concat(taps)), "Nut seat and base taps");
   }
 }

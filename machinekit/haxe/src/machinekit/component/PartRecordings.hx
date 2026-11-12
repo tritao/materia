@@ -80,22 +80,29 @@ class PartRecordings {
    */
   public static function recipeInputs(component:MachineComponent, builder:DocumentBuilder):Map<String, cadkit.parametric.NamedParameter> {
     var out = new Map<String, cadkit.parametric.NamedParameter>(), recipe = component.componentType();
-    if (recipe != null) for (parameter in recipe.parameters()) switch parameter.type {
-      case Scalar | Length | Angle: out.set(parameter.name, builder.length(parameter.name, component.values().number(parameter.name)));
-      case Count: out.set(parameter.name, builder.count(parameter.name, component.values().integer(parameter.name)));
+    if (recipe == null) return out;
+    var values = resolved(component, recipe);
+    for (parameter in recipe.parameters()) switch parameter.type {
+      case Scalar | Length | Angle: out.set(parameter.name, builder.length(parameter.name, values.number(parameter.name)));
+      case Count: out.set(parameter.name, builder.count(parameter.name, values.integer(parameter.name)));
       case _:
     }
     return out;
   }
 
+  /** The part's values with the recipe's defaults for those it leaves out (a part saves a default by omitting it). */
+  static function resolved(component:MachineComponent, recipe:ComponentType):ComponentValues
+    return ComponentRecipeSupport.resolve(recipe.parameters(), component.values());
+
   static function checkParameters(component:MachineComponent, document:Document):Void {
     var recipe = component.componentType(), designation = component.designation;
     var inputs = new Map<String, Float>();
-    if (recipe != null) for (parameter in recipe.parameters()) switch parameter.type {
+    var values = recipe == null ? null : resolved(component, recipe);
+    if (recipe != null && values != null) for (parameter in recipe.parameters()) switch parameter.type {
       case Scalar | Length | Angle:
-        inputs.set(parameter.name, component.values().number(parameter.name));
+        inputs.set(parameter.name, values.number(parameter.name));
       case Count:
-        inputs.set(parameter.name, component.values().integer(parameter.name));
+        inputs.set(parameter.name, values.integer(parameter.name));
       case _:
     }
     for (name => value in inputs) {
