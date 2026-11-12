@@ -132,8 +132,8 @@ import haxeon.ui.widgets.text.TextField;
           viewport.fitAll();
         }
         app.invalidateView();
-        }, "cup-view-" + name);
-        button.enabled = safe && (name != "finished" || cup.cutCompleted);
+        }, "cup-view-" + name, safe && (name != "finished" || cup.cutCompleted)
+        );
         views.push(new KeyedView(name, button));
       }
       rows.push(new KeyedView("cup-views", new Row("cup-views", views, ReferenceEditorApp.actionRowStyle())));
@@ -144,14 +144,14 @@ import haxeon.ui.widgets.text.TextField;
       }
       app.simulation.start();
       app.invalidateView();
-      }, "cup-continue");
-      resume.enabled = !cup.completed && cup.scenario == null;
+      }, "cup-continue", !cup.completed && cup.scenario == null
+      );
       var section = new Button("Clamped section", null, () -> {app.simulation.stop();
       cup.inspectCup("clamped");
       if (viewport != null) viewport.inspectObject("project:" + cupId);
       app.invalidateView();
-      }, "cup-section");
-      section.enabled = safe;
+      }, "cup-section", safe
+      );
       rows.push(new KeyedView(
         "cup-actions",
         new Row(
@@ -394,8 +394,8 @@ import haxeon.ui.widgets.text.TextField;
         if (!rotary) controls.push(new KeyedView("value", field));
         var buttons:Array<KeyedView> = [];
         function button(key:String, label:String, value:Float):Void {
-          var b = new Button(label, null, () -> set(value), "machine-axis:" + id + ":" + key);
-          b.enabled = editable;
+          var b = new Button(label, null, () -> set(value), "machine-axis:" + id + ":" + key, editable
+          );
           buttons.push(new KeyedView(key, b));
         }
         var applyPosition = function() {
@@ -411,8 +411,8 @@ import haxeon.ui.widgets.text.TextField;
           }
         };
         field.onSubmit = _ -> applyPosition();
-        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, "machine-axis:" + id + ":set");
-        apply.enabled = editable;
+        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, "machine-axis:" + id + ":set", editable
+        );
         if (rotary) {
           var unitStyle = new LayoutStyle();
           unitStyle.padding = new Insets(0, 8, 0, 0);
@@ -442,8 +442,8 @@ import haxeon.ui.widgets.text.TextField;
             error = Std.string(failure);
             app.invalidateView();
           }
-          }, "machine-axis:" + id + ":inspect");
-          inspect.accessibilityLabel = "Inspect " + id;
+          }, "machine-axis:" + id + ":inspect", null, null, null, null, null, null, null, null, null, null, null, "Inspect " + id
+          );
           buttons.push(new KeyedView("inspect", inspect));
         }
         if (minimum != null) button("min", "Min", minimum);

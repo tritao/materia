@@ -253,10 +253,10 @@ class HobbingGearReport implements View {
         sampleRow('sample-$i', [n(t.x[i]), n(t.raw[i]), n(t.filtered[i])], tokens.textPrimary)
       ));
     }
-    var previous = new Button("Previous", null, () -> page.update(current - 1), "samples-previous");
-    previous.enabled = current > 0;
-    var next = new Button("Next", null, () -> page.update(current + 1), "samples-next");
-    next.enabled = current < pages - 1;
+    var previous = new Button("Previous", null, () -> page.update(current - 1), "samples-previous", current > 0
+    );
+    var next = new Button("Next", null, () -> page.update(current + 1), "samples-next", current < pages - 1
+    );
     children.push(new KeyedView(
       "pagination",
       new Row("sample-pages", [new KeyedView("previous", previous), new KeyedView("next", next)], flow())
@@ -372,17 +372,13 @@ private class ReportPlot implements View {
 /** Native accessibility announces disclosure state along with its action. */
 private class ReportDisclosure implements View {
   final button:Button;
-  final expanded:Bool;
   public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void -> Void, key:String) {
-    button = new Button(label, style, onClick, key);
-    button.leadingIcon = expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight;
-    this.expanded = expanded;
-    button.accessibilityLabel = (expanded ? "Collapse " : "Expand ") + label;
+    var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.AccessibilityRole.Button,
+      (expanded ? "Collapse " : "Expand ") + label);
+    semantics.actions = haxeon.ui.semantics.AccessibilityAction.Activate;
+    if (expanded) semantics.states |= haxeon.ui.semantics.AccessibilityState.Expanded;
+    button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
+    );
   }
-  public function build(context:BuildContext):RenderNode {
-    var node = button.build(context);
-    var semantics = node.semantics;
-    if (expanded && semantics != null) semantics.states |= haxeon.ui.semantics.AccessibilityState.Expanded;
-    return node;
-  }
+  public function build(context:BuildContext):RenderNode return button.build(context);
 }

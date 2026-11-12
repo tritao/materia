@@ -497,8 +497,8 @@ import sys.io.AtomicFile;
         action();
 
       } catch (error:Dynamic) app.log("Sheet workflow: " + Std.string(error));
-    }, key);
-    result.enabled = enabled;
+    }, key, enabled
+    );
     return result;
   }
 

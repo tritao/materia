@@ -48,11 +48,10 @@ class PresentationControls {
       rows.push(new KeyedView("views", select));
       select.enabled = viewport.presentationControlsEnabled();
       var expanded = viewport.presentationControlsExpanded || viewport.presentationOffsetEditing();
-      var disclosure = new Button(expanded ? "Hide controls" : "Explode & procedures",
-        null, () -> {viewport.presentationControlsExpanded = !expanded;
+      var disclosure = new Button(expanded ? "Hide controls" : "Explode & procedures", null, () -> {viewport.presentationControlsExpanded = !expanded;
       changed();
-      }, key + "-disclosure");
-      disclosure.enabled = !viewport.presentationOffsetEditing();
+      }, key + "-disclosure", !viewport.presentationOffsetEditing()
+      );
       rows.push(new KeyedView("disclosure", disclosure));
       if (!expanded) {
         var compactStyle = new LayoutStyle();
@@ -94,8 +93,8 @@ class PresentationControls {
         function action(id:String, label:String, enabled:Bool, run:Void -> Void):Void {
           var button = new Button(label, null, () -> {run();
           changed();
-          }, key + "-" + id);
-          button.enabled = viewport.presentationControlsEnabled() && enabled;
+          }, key + "-" + id, viewport.presentationControlsEnabled() && enabled
+          );
           transport.push(new KeyedView(id, button));
         }
         action(
@@ -142,13 +141,9 @@ class PresentationControls {
       }
     }
     if (editOffset != null) {
-      var button = new Button(
-        viewport.presentationOffsetEditing() ? "Cancel offset edit" : "Edit explode offset",
-        null,
-        editOffset,
-        key + "-edit-offset"
+      var button = new Button(viewport.presentationOffsetEditing() ? "Cancel offset edit" : "Edit explode offset", null, editOffset, key + "-edit-offset"
+      , viewport.presentationControlsEnabled()
       );
-      button.enabled = viewport.presentationControlsEnabled();
       rows.push(new KeyedView("edit-offset", button));
       if (viewport.presentationOffsetEditing()) rows.push(new KeyedView(
         "offset-instruction",
@@ -156,18 +151,18 @@ class PresentationControls {
       ));
     }
     if (addStep != null) {
-      var button = new Button("Add step", null, addStep, key + "-add-step");
-      button.enabled = viewport.presentationControlsEnabled();
+      var button = new Button("Add step", null, addStep, key + "-add-step", viewport.presentationControlsEnabled()
+      );
       rows.push(new KeyedView("add-step", button));
     }
     var reset = new Button("Reset view", null, () -> {viewport.resetPresentation();
     changed();
-    }, key + "-reset");
-    reset.enabled = viewport.presentationControlsEnabled();
+    }, key + "-reset", viewport.presentationControlsEnabled()
+    );
     cells.push(new KeyedView("reset", reset));
     if (save != null) {
-      var button = new Button("Save current view", null, save, key + "-save");
-      button.enabled = viewport.presentationControlsEnabled();
+      var button = new Button("Save current view", null, save, key + "-save", viewport.presentationControlsEnabled()
+      );
       cells.push(new KeyedView("save", button));
     }
     var style = new LayoutStyle();

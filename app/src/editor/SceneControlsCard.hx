@@ -371,12 +371,9 @@ private class SceneCardLayer implements View {
       new KeyedView("grip", grip),
       new KeyedView("summary", label)
     ], textRow));
-    var chevron = new Button("", null, owner.toggle, "scene-card-toggle");
-    chevron.variant = ButtonVariant.Navigation;
-    chevron.leadingIcon = collapsed ? IconName.ChevronRight : IconName.ChevronDown;
-    chevron.iconSize = 14.0;
     var hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
-    chevron.accessibilityLabel = hint;
+    var chevron = new Button("", null, owner.toggle, "scene-card-toggle", null, ButtonVariant.Navigation, null, null, collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint
+    );
     var tip = new Tooltip("scene-card-toggle-tip", chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
     var style = new LayoutStyle();
     style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();

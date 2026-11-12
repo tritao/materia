@@ -1876,11 +1876,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var more = new Button(compact ? "" : "More", null, function() {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
-    }, "toolbar-more");
-    more.variant = ButtonVariant.Secondary;
-    more.leadingIcon = IconName.ChevronDown;
-    more.accessibilityLabel = "More editor actions";
-    more.selected = toolbarMenuVisible;
+    }, "toolbar-more", null, ButtonVariant.Secondary, toolbarMenuVisible
+    , null, IconName.ChevronDown, null, null, null, null, null, null, "More editor actions");
     items.push(new KeyedView("more", more));
     return new Row("editor-file-bar", items, toolbarRowStyle(FILE_BAR_HEIGHT, appearance.toolbar));
   }
@@ -1912,14 +1909,9 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
         )
       ));
       items.push(new KeyedView("space", new Spacer("project-loading-space", LayoutAxis.grow(), LayoutAxis.fixed(1))));
-      var action = new Button(
-        loading == null ? "Dismiss" : loading.cancelling ? "Cancelling…" : "Cancel",
-        null,
-        loading == null ? dismissProjectLoadingFailure : cancelProjectLoading,
-        loading == null ? "project-loading-dismiss" : "project-loading-cancel"
+      var action = new Button(loading == null ? "Dismiss" : loading.cancelling ? "Cancelling…" : "Cancel", null, loading == null ? dismissProjectLoadingFailure : cancelProjectLoading, loading == null ? "project-loading-dismiss" : "project-loading-cancel"
+      , loading == null || !loading.cancelling, ButtonVariant.Secondary
       );
-      action.enabled = loading == null || !loading.cancelling;
-      action.variant = ButtonVariant.Secondary;
       items.push(new KeyedView("action", action));
       return new Row("editor-project-loading", items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
     }
@@ -1979,8 +1971,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     );
     var pending = simulationBuild;
     if (pending != null) {
-      var cancel = new Button("Cancel", null, cancelSimulationBuild, "simulation-build-cancel");
-      cancel.variant = ButtonVariant.Secondary;
+      var cancel = new Button("Cancel", null, cancelSimulationBuild, "simulation-build-cancel", null, ButtonVariant.Secondary
+      );
       return new Row(
         "editor-transport",
         [
@@ -2150,10 +2142,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
         ui.clipboard.writeText(text);
         statusCopiedAt = Sys.time();
         invalidateView();
-      }, "selection-copy");
-      copy.variant = ButtonVariant.Navigation;
-      copy.labelView = selectionText;
-      copy.accessibilityLabel = "Copy reference to the selection: " + left;
+      }, "selection-copy", null, ButtonVariant.Navigation, null, null, null, null, null, null, selectionText, null, null, "Copy reference to the selection: " + left
+      );
       selectionView = copy;
     }
     var selectionTip = new Tooltip("status-selection-tooltip", selectionView, new Text(message));
@@ -2461,8 +2451,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     field.style.width = LayoutAxis.stretch();
     field.label = "Object name";
     field.onSubmit = function(_) finishRename();
-    var confirm = new Button("Rename", null, finishRename, "rename-confirm");
-    confirm.variant = ButtonVariant.Primary;
+    var confirm = new Button("Rename", null, finishRename, "rename-confirm", null, ButtonVariant.Primary
+    );
     var content = new Column(
       "rename-content",
       [
@@ -2556,14 +2546,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     toolStyle.padding = new Insets(padding, 5.0, padding, 5.0);
     toolStyle.childGap = buttonGap;
 
-    var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, "viewport-options");
-    options.variant = ButtonVariant.Navigation;
-    options.classes = ["viewport-tool"];
-    options.accessibilityLabel = "Grid spacing: " + spacing + " m";
-    options.trailingIcon = IconName.ChevronDown;
-    options.iconSize = 12.0;
-    options.selected = viewportOptionsVisible;
-    options.onClickEvent = function(event) {
+    var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, "viewport-options", null, ButtonVariant.Navigation, viewportOptionsVisible, ["viewport-tool"], null, IconName.ChevronDown, null, null, null, null, 12.0, "Grid spacing: " + spacing + " m", function(event) {
       if (viewportOptionsVisible) {
         viewportOptionsVisible = false;
         invalidateView();
@@ -2574,7 +2557,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       viewportOptionsY = Math.max(8.0, Math.min(viewportHeight - 245.0, bounds.y + bounds.height));
       viewportOptionsVisible = true;
       invalidateView();
-    };
+    }
+    );
     var controls:Array<KeyedView> = [];
     for (tool in navigation) {
       if (tiny && tool.key == "reset") continue;
@@ -2582,11 +2566,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
         viewportToolbarAction("viewport-" + tool.key, tool.command, tool.label, tool.icon, compact, toolStyle)));
     }
     if (simulate) {
-      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, "viewport-inspection-camera");
-      cameraButton.leadingIcon = IconName.Inspect;
-      cameraButton.variant = ButtonVariant.Navigation;
-      cameraButton.classes = ["viewport-tool"];
-      cameraButton.accessibilityLabel = "Open inspection camera";
+      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, "viewport-inspection-camera", null, ButtonVariant.Navigation, null, ["viewport-tool"], IconName.Inspect, null, null, null, null, null, null, "Open inspection camera"
+      );
       controls.push(new KeyedView("inspection-camera", compact
         ? new Tooltip("viewport-inspection-camera-tooltip", cameraButton, new Text("Inspection camera"), 0.0, 34.0)
         : cameraButton));
@@ -2600,36 +2581,24 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var visibilityLabel = compact ? "" : "Visibility";
     var visibilityStyle = toolStyle.copy();
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
-    var visibility = new Button(visibilityLabel, visibilityStyle, null, "viewport-visibility");
-    visibility.variant = ButtonVariant.Navigation;
-    visibility.leadingIcon = IconName.Inspect;
-    visibility.trailingIcon = IconName.ChevronDown;
-    visibility.iconSize = 12.0;
-    visibility.classes = ["viewport-tool"];
-    visibility.accessibilityLabel = "Component visibility";
-    visibility.selected = visibilityPopupVisible;
-    visibility.onClickEvent = event -> {var bounds = menuTriggerBounds(event);
+    var visibility = new Button(visibilityLabel, visibilityStyle, null, "viewport-visibility", null, ButtonVariant.Navigation, visibilityPopupVisible, ["viewport-tool"], IconName.Inspect, IconName.ChevronDown, null, null, null, null, 12.0, "Component visibility", event -> {var bounds = menuTriggerBounds(event);
     visibilityPopupX = bounds.x;
     visibilityPopupY = bounds.y + bounds.height;
     viewportOptionsVisible = false;
     viewAngleMenuVisible = false;
     visibilityPopupVisible = !visibilityPopupVisible;
     invalidateView();
-    };
+    }
+    );
     var visibilityTip = new Tooltip("viewport-visibility-tooltip", visibility, new Text("Component visibility"));
     visibilityTip.placement = haxeon.ui.widgets.overlays.TooltipPlacement.Below;
     visibilityTip.showWhen = () -> compact;
     controls.push(new KeyedView("visibility", visibilityTip));
-    var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle,
-      () -> {scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
+    var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
     invalidateView();
-    }, "viewport-cad-edge-mode");
-    edgeMode.leadingIcon = IconName.Cube;
-    edgeMode.variant = ButtonVariant.Navigation;
-    edgeMode.classes = ["viewport-tool"];
-    edgeMode.iconSize = 12.0;
-    edgeMode.accessibilityLabel = "CAD display: "
-      + edgeLabel + ". Cycle Feature edges, All edges, Shaded.";
+    }, "viewport-cad-edge-mode", null, ButtonVariant.Navigation, null, ["viewport-tool"], IconName.Cube, null, null, null, null, null, 12.0, "CAD display: "
+      + edgeLabel + ". Cycle Feature edges, All edges, Shaded."
+    );
     controls.push(new KeyedView("cad-edge-mode", edgeMode));
 
     // While a jointed part is dragged, say whether it follows the cursor and why.
@@ -2658,17 +2627,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var divider = new Spacer("viewport-toolbar-bottom-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0));
     divider.style.background = appearance.theme.tokens.border;
     var panelStyle = fillStyle();
-    var viewAngle = new Button(
-      perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(),
-      null,
-      null,
-      "view-angle-button"
-    );
-    viewAngle.variant = ButtonVariant.Navigation;
-    viewAngle.trailingIcon = IconName.ChevronDown;
-    viewAngle.accessibilityLabel = "Choose perspective view angle";
-    viewAngle.selected = viewAngleMenuVisible;
-    viewAngle.onClickEvent = function(event) {
+    var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null, null, "view-angle-button"
+    , null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null, null, null, "Choose perspective view angle", function(event) {
       if (viewAngleMenuVisible) {
         viewAngleMenuVisible = false;
       } else {
@@ -2678,7 +2638,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
         viewAngleMenuVisible = true;
       }
       invalidateView();
-    };
+    }
+    );
     var layers = [
       new StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
       new StackChild("view-angle", viewAngle, 10.0, 10.0, 1)
@@ -3182,8 +3143,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       title = "Run project code?";
       message = "Opening this file runs registered code: " + documents.trustReference;
       dismiss = function() documents.resolveTrust(false);
-      var run = new Button("Run code and open", null, function() documents.resolveTrust(true), "document-trust-run");
-      run.variant = ButtonVariant.Primary;
+      var run = new Button("Run code and open", null, function() documents.resolveTrust(true), "document-trust-run", null, ButtonVariant.Primary
+      );
       buttons.push(new KeyedView("run", run));
       buttons.push(new KeyedView("cancel", new Button("Cancel", null, dismiss, "document-trust-cancel")));
     } else if (documents.error != null) {
@@ -3192,8 +3153,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       dismiss = documents.dismissError;
       buttons.push(new KeyedView("close", new Button("Close", null, documents.dismissError, "document-error-close")));
     } else {
-      var save = new Button("Save", null, function() documents.resolve("save"), "document-confirm-save");
-      save.variant = ButtonVariant.Primary;
+      var save = new Button("Save", null, function() documents.resolve("save"), "document-confirm-save", null, ButtonVariant.Primary
+      );
       buttons.push(new KeyedView("save", save));
       buttons.push(new KeyedView(
         "discard",

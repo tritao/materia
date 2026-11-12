@@ -115,9 +115,8 @@ import haxeon.ui.widgets.text.Text;
       var button = new Button(category, null, function() {
         browser.selectCategory(chosenCategory);
         app.invalidateView();
-      }, "start-category:" + category);
-      button.variant = browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary;
-      button.selected = browser.category == category;
+      }, "start-category:" + category, null, browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary, browser.category == category
+      );
       filters.push(new KeyedView(category, button));
     }
     rows.push(new KeyedView("categories", cardRow("start-categories", filters)));
@@ -266,18 +265,15 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fit();
     style.padding = new Insets(0, 0, 0, 0);
-    var button = new Button(title, style, function() app.requestExample(entry), "start-open-example:" + entry.id);
-    button.variant = ButtonVariant.Secondary;
-    button.accessibilityLabel = "Open " + entry.title;
-    button.enabled = enabled;
-    button.labelView = new Column(
+    var button = new Button(title, style, function() app.requestExample(entry), "start-open-example:" + entry.id, enabled, ButtonVariant.Secondary, null, null, null, null, null, null, new Column(
       "example-content:" + entry.id,
       [
         new KeyedView("preview", StartExamplePreview.build(family, tokens.accent, Math.max(1.0, width - 24.0))),
         new KeyedView("details", new Column("example-details:" + entry.id, details, detailsStyle))
       ],
       labelStyle
-    );
+    )
+    , null, null, "Open " + entry.title);
     return button;
   }
 
@@ -317,9 +313,8 @@ import haxeon.ui.widgets.text.Text;
       new KeyedView("text", new Text(text, null, tokens.accent, TextStyleOverride.text(13.0)))
     ];
     if (status != null) {
-      var cancel = new Button("Cancel", null, function() app.cancelExampleLoad(), "start-cancel-load");
-      cancel.enabled = !status.cancelling;
-      cancel.variant = ButtonVariant.Secondary;
+      var cancel = new Button("Cancel", null, function() app.cancelExampleLoad(), "start-cancel-load", !status.cancelling, ButtonVariant.Secondary
+      );
       items.push(new KeyedView("cancel", cancel));
     }
     return new Row("start-loading", items, rowStyle);
@@ -379,10 +374,8 @@ import haxeon.ui.widgets.text.Text;
     enabled:Bool,
     onClick:Void -> Void
   ):View {
-    var button = new Button(shorten(title, 28), null, onClick, "card-button:" + title);
-    button.leadingIcon = icon;
-    button.variant = ButtonVariant.Secondary;
-    button.enabled = enabled;
+    var button = new Button(shorten(title, 28), null, onClick, "card-button:" + title, enabled
+    , ButtonVariant.Secondary, null, null, icon);
     var rows = [new KeyedView("action", button)].concat(description(app, title, lines, tag));
     return new Column("card:" + title, rows, cardStyle(app));
   }

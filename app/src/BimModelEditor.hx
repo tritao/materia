@@ -1,6 +1,8 @@
 package app;
 
 import Observable;
+import Equatable;
+import haxeon.ui.component.EqualChild;
 
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.controls.Select;
@@ -37,6 +39,8 @@ class BimModelEditor implements Observable {
   public final model:BimDocument;
   final projectDocument:Null<EditorDocument>;
   final applyEdit:Null<BimProjectEdit>;
+  final undoButton:View;
+  final redoButton:View;
   public final spatialTree:BimSpatialTree;
   public final typeTree:BimTypeTree;
   public var showingTypes(default, null):Bool;
@@ -50,6 +54,8 @@ class BimModelEditor implements Observable {
     this.model = model;
     this.projectDocument = projectDocument;
     this.applyEdit = applyEdit;
+    undoButton = new EqualChild("bim-undo", new BimHistoryInput(this, false), historyButton);
+    redoButton = new EqualChild("bim-redo", new BimHistoryInput(this, true), historyButton);
     spatialTree = new BimSpatialTree(model);
     typeTree = new BimTypeTree(model);
     showingTypes = false;
@@ -67,6 +73,19 @@ class BimModelEditor implements Observable {
     selectedElementId = null;
   }
 
+  static function historyButton(input:BimHistoryInput, context:BuildContext):View {
+    var editor = input.editor;
+    var redo = input.redo;
+    return new IconButton(editor.key + (redo ? ":redo" : ":undo"),
+      redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", function() {
+        if (editor.projectDocument == null) {
+          if (redo) editor.model.redo(); else editor.model.undo();
+        } else {
+          if (redo) editor.projectDocument.redo(); else editor.projectDocument.undo();
+        }
+      });
+  }
+
   /** The editor laid out for `width`, its dock pane's width: narrow panes stack the tree above the inspector. */
   public function atWidth(width:Float):View return new BimEditorWidthView(this, width);
 
@@ -80,17 +99,7 @@ class BimModelEditor implements Observable {
       [new KeyedView("spatial", modeButton("Spatial", false, context)), new KeyedView(
         "types",
         modeButton("Types", true, context)
-      ), new KeyedView("undo", new IconButton(key + ":undo", IconName.Undo, "Undo BIM", function() {
-      if (projectDocument == null) model.undo();
-      else projectDocument.undo();
-
-    }
-    )), new KeyedView("redo", new IconButton(key + ":redo", IconName.Redo, "Redo BIM", function() {
-      if (projectDocument == null) model.redo();
-      else projectDocument.redo();
-
-    }
-    ))], toolbarStyle);
+      ), new KeyedView("undo", undoButton), new KeyedView("redo", redoButton)], toolbarStyle);
     var treeStyle = new LayoutStyle();
     treeStyle.width = compact ? LayoutAxis.grow() : LayoutAxis.fixed(280.0);
     treeStyle.height = LayoutAxis.grow();
@@ -146,9 +155,8 @@ class BimModelEditor implements Observable {
       if (types) showTypeTree();
       else showSpatialTree();
 
-    }, key + ":mode:" + label.toLowerCase());
-    result.selected = showingTypes == types;
-    result.variant = ButtonVariant.Secondary;
+    }, key + ":mode:" + label.toLowerCase(), null, ButtonVariant.Secondary
+    , showingTypes == types);
     return result;
   }
 
@@ -208,4 +216,16 @@ private class BimEditorWidthView implements View {
     this.width = width;
   }
   public function build(context:BuildContext):RenderNode return editor.build(context, width);
+}
+
+/** An editor replacement must replace its history callbacks even when its visible key is unchanged. */
+private struct BimHistoryInput implements Equatable {
+  public final editor:BimModelEditor;
+  public final redo:Bool;
+  public function new(editor:BimModelEditor, redo:Bool) {
+    this.editor = editor;
+    this.redo = redo;
+  }
+  public function equals(other:BimHistoryInput):Bool
+    return editor == other.editor && redo == other.redo;
 }

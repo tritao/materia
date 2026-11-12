@@ -55,16 +55,12 @@ import haxeon.ui.widgets.text.TextField;
       var editable = !app.documents.blocked();
       var noun = group.kind.toLowerCase();
       var shown = app.treeModel.visibilityState(groupKey).own;
-      var visibility = new Button(shown ? "Hide " + noun : "Show " + noun,
-        null, function() {
+      var visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, function() {
         if (!app.documents.blocked()) app.treeModel.toggleVisibility(groupKey);
-      }
-      );
+      }, null, editable);
       var isolate = new Button("Isolate " + noun, null, function() {
         if (!app.documents.blocked()) app.treeModel.isolateSelected();
-      }
-      );
-      visibility.enabled = isolate.enabled = editable;
+      }, null, editable);
       var rows:Array<KeyedView> = [
         new KeyedView("heading", sectionHeading(group.label)),
         new KeyedView(

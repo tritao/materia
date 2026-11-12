@@ -164,15 +164,14 @@ class CncPanel implements Observable {
       : "") : (presentation.finished ? "Completed" : !presentation.started ? "Ready" : !presentation.running
       ? "Paused" : held ? "Held" : "Running") + (presentation.line > 0 ? ' · line ${presentation.line}'
       : "") + presentation.detail + ' · speed ${Math.round(presentation.speed * 100)}%';
-    var hold = new Button("Hold", null, () -> simulation.control(() -> player.hold()), "cnc-hold");
-    hold.enabled = !held && failure == null;
-    var resume = new Button("Resume", null, () -> simulation.control(() -> player.resume()), "cnc-resume");
-    resume.enabled = held && failure == null;
-    var restart = new Button(selectedLine > 0 ? 'Restart at line $selectedLine' : "Restart at line",
-      null, () -> {var line = selectedLine;
+    var hold = new Button("Hold", null, () -> simulation.control(() -> player.hold()), "cnc-hold", !held && failure == null
+    );
+    var resume = new Button("Resume", null, () -> simulation.control(() -> player.resume()), "cnc-resume", held && failure == null
+    );
+    var restart = new Button(selectedLine > 0 ? 'Restart at line $selectedLine' : "Restart at line", null, () -> {var line = selectedLine;
     if (line > 0) simulation.control(() -> player.restartFromLine(line));
-    }, "cnc-restart");
-    restart.enabled = selectedLine > 0 && presentation.restart;
+    }, "cnc-restart", selectedLine > 0 && presentation.restart
+    );
     var buttonsStyle = new LayoutStyle();
     buttonsStyle.width = LayoutAxis.grow();
     buttonsStyle.childGap = 6.0;

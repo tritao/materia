@@ -24,10 +24,8 @@ class EnclosureGuardPanel {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
-    var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), "guard-preview-open");
-    var close = new Button("Close door", null, () -> set(config.doorJoint, 0), "guard-preview-close");
-    open.enabled = editable && !opened;
-    close.enabled = editable && !closed;
+    var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), "guard-preview-open", editable && !opened);
+    var close = new Button("Close door", null, () -> set(config.doorJoint, 0), "guard-preview-close", editable && !closed);
     return new Column(
       "enclosure-preview",
       [
@@ -55,8 +53,8 @@ class EnclosureGuardPanel {
     style.childGap = 6;
     var controls:Array<KeyedView> = [];
     function action(label:String, key:String, enabled:Bool, run:Void -> Void):Void {
-      var button = new Button(label, null, () -> simulation.control(run), key);
-      button.enabled = enabled;
+      var button = new Button(label, null, () -> simulation.control(run), key, enabled
+      );
       controls.push(new KeyedView(key, button));
     }
     action("Open door", "guard-open", s.canOpen, guard.requestOpen);

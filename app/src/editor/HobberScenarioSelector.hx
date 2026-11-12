@@ -62,14 +62,9 @@ class HobberScenarioSelector {
         if (selected == id) buttonStyle.background = tokens.selection;
         buttonStyle.radiusTopLeft = buttonStyle.radiusTopRight = 4;
         buttonStyle.radiusBottomLeft = buttonStyle.radiusBottomRight = 4;
-        var button = new Button(choice.label, buttonStyle, () -> change(id), "hobber-scenario-" + id);
-        button.variant = ButtonVariant.Navigation;
-        button.classes = ["viewport-tool"];
-        button.selected = selected == id;
-        button.enabled = enabled;
-        button.accessibilityLabel = "Scenario: " + choice.label;
-        button.labelView = new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
-          TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None)));
+        var button = new Button(choice.label, buttonStyle, () -> change(id), "hobber-scenario-" + id, enabled, ButtonVariant.Navigation, selected == id, ["viewport-tool"], null, null, null, null, new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
+          TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None)))
+        , null, null, "Scenario: " + choice.label);
         segments.push(new KeyedView(id, help("scenario-help-" + id, button, explanation)));
       }
       var groupStyle = new LayoutStyle();

@@ -110,13 +110,9 @@ class ProjectUiExtension {
     var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
     if (declarations != null) for (entry in declarations) {
       var id:String = Reflect.field(entry, "id");
-      var button = new Button(
-        Std.string(Reflect.field(entry, "label")),
-        null,
-        function() onAction(id),
-        "project-ui-" + id
+      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id), "project-ui-" + id
+      , Reflect.field(entry, "enabled") == true
       );
-      button.enabled = Reflect.field(entry, "enabled") == true;
       buttons.push(new KeyedView(id, button));
     }
     var lines:Array<Dynamic> = Reflect.field(panel, "rows");

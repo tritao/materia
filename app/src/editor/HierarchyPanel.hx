@@ -30,17 +30,14 @@ import haxeon.ui.widgets.text.Text;
     var addButton = new Button("Add", addStyle, function() {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, "hierarchy-add");
-    addButton.variant = ButtonVariant.Secondary;
-    addButton.leadingIcon = IconName.Plus;
-    addButton.trailingIcon = IconName.ChevronDown;
-    addButton.onClickEvent = function(event) {
+    }, "hierarchy-add", null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null, null, function(event) {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
       app.hierarchyAddY = bounds.y + bounds.height + 4.0;
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    };
+    }
+    );
     var treeStyle = ReferenceEditorApp.fillStyle();
     treeStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     treeStyle.background = app.appearance.theme.tokens.surface;

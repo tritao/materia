@@ -79,9 +79,8 @@ import haxeon.ui.widgets.text.Text;
       var robotButton = new Button(id, null, function() {
         sensors.selectRobot(id);
         app.invalidateView();
-      }, "sensor-robot:" + id);
-      robotButton.selected = id == sensors.robotId;
-      robotButton.enabled = simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0;
+      }, "sensor-robot:" + id, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0
+      , null, id == sensors.robotId);
       robotRows.push(new KeyedView("robot:" + id, robotButton));
     }
     if (robotRows.length == 0) robotRows.push(new KeyedView("robot-id", new Text("Robot: " + sensors.robotId)));
@@ -91,34 +90,26 @@ import haxeon.ui.widgets.text.Text;
       var button = new Button(sensor.name + " · " + sensor.kind, null, function() {
         sensors.select(index);
         app.invalidateView();
-      }, "sensor:" + sensor.id);
-      button.selected = index == sensors.selectedIndex;
+      }, "sensor:" + sensor.id, null, null, index == sensors.selectedIndex
+      );
       rows.push(new KeyedView("sensor:" + sensor.id, button));
     }
     var addLidar = new Button("LiDAR", null, function() {
       sensors.add("lidar");
 
-    }, "sensor-add-lidar");
+    }, "sensor-add-lidar", ownership == null, null, null, null, IconName.Plus);
     var addImu = new Button("IMU", null, function() {
       sensors.add("imu");
 
-    }, "sensor-add-imu");
+    }, "sensor-add-imu", ownership == null, null, null, null, IconName.Plus);
     var addCamera = new Button("Camera", null, function() {
       sensors.add("camera");
 
-    }, "sensor-add-camera");
+    }, "sensor-add-camera", ownership == null, null, null, null, IconName.Plus);
     var removeSensor = new Button("Remove", null, function() {
       sensors.removeSelected();
 
-    }, "sensor-remove");
-    addLidar.leadingIcon = IconName.Plus;
-    addImu.leadingIcon = IconName.Plus;
-    addCamera.leadingIcon = IconName.Plus;
-    removeSensor.leadingIcon = IconName.Trash;
-    addLidar.enabled = ownership == null;
-    addImu.enabled = ownership == null;
-    addCamera.enabled = ownership == null;
-    removeSensor.enabled = ownership == null;
+    }, "sensor-remove", ownership == null, null, null, null, IconName.Trash);
     var actions = new Row(
       "sensor-actions",
       [
@@ -129,13 +120,9 @@ import haxeon.ui.widgets.text.Text;
       ],
       actionRowStyle()
     );
-    var applySimulation = new Button(
-      simulation.appliedRevision == 0 ? "Apply" : "Rebuild",
-      null,
-      function() commands.execute("sim.rebuild"),
-      "sensor-apply"
+    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null, function() commands.execute("sim.rebuild"), "sensor-apply"
+    , null, ButtonVariant.Primary
     );
-    applySimulation.variant = ButtonVariant.Primary;
     var runtimeActions = new Column("sensor-runtime-actions", [new KeyedView("configuration",
       new Row("sensor-configuration-actions", [new KeyedView("undo", new Button("Undo", null, function() {
       commands.execute("editor.undo");
@@ -289,20 +276,17 @@ import haxeon.ui.widgets.text.Text;
             ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
-        }, "script-rate-decrease");
+        }, "script-rate-decrease", ownership.overridesEnabled);
         var increaseRate = new Button("Rate +1 Hz", null, function() {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
-        }, "script-rate-increase");
+        }, "script-rate-increase", ownership.overridesEnabled);
         var revertRate = new Button("Revert rate", null, function() {
           if (ownership.revertSensorRate(sensors.robotId,
             selected.id)) refreshScriptMaterialization("Sensor rate reverted to script value");
-        }, "script-rate-revert");
-        decreaseRate.enabled = ownership.overridesEnabled;
-        increaseRate.enabled = ownership.overridesEnabled;
-        revertRate.enabled = ownership.overridesEnabled;
+        }, "script-rate-revert", ownership.overridesEnabled);
         var rateActions = new Row(
           "script-rate-actions",
           [
@@ -314,8 +298,8 @@ import haxeon.ui.widgets.text.Text;
         content.push(new KeyedView("rate-actions", rateActions));
         var revertSensor = new Button("Revert selected sensor", null, function() {
           if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
-        }, "script-sensor-revert-all");
-        revertSensor.enabled = ownership.overridesEnabled;
+        }, "script-sensor-revert-all", ownership.overridesEnabled
+        );
         content.push(new KeyedView("sensor-revert", revertSensor));
       }
       var editable = ownership == null && editableSensors;
