@@ -502,7 +502,8 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
         Adjacency edgeFaces;
         ShapeIndex faceIndex;
         bool adjacencyBuilt = false;
-        auto neighbours = [&](std::size_t piece) {
+        // The names of the faces that share an edge with `piece`, as `names` gives them.
+        auto neighbours = [&](std::size_t piece, const std::vector<std::string>& names) {
                 if (!adjacencyBuilt) {
                     adjacencyBuilt = true;
                     if (kind == ElementKind::Face) {
@@ -518,8 +519,8 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
                     if (!touches) continue;
                     for (const auto& face : faces) {
                         const int other = faceIndex.FindIndex(face);
-                        if (other > 0 && other != static_cast<int>(piece + 1) && !assigned[static_cast<std::size_t>(other - 1)].empty())
-                            result.insert(assigned[static_cast<std::size_t>(other - 1)]);
+                        if (other > 0 && other != static_cast<int>(piece + 1) && !names[static_cast<std::size_t>(other - 1)].empty())
+                            result.insert(names[static_cast<std::size_t>(other - 1)]);
                     }
                 }
                 return result;
@@ -528,7 +529,7 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
             std::vector<std::string> named(count);
             for (const auto& split : splits) {
                 std::vector<std::set<std::string>> around;
-                for (auto piece : split.pieces) around.push_back(kind == ElementKind::Face ? neighbours(piece) : std::set<std::string>{});
+                for (auto piece : split.pieces) around.push_back(kind == ElementKind::Face ? neighbours(piece, assigned) : std::set<std::string>{});
                 std::set<std::string> common = around.front();
                 for (const auto& set : around) {
                     std::set<std::string> kept;
@@ -584,12 +585,15 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
                         duplicates[pieces[k]].clear();
                     }
                 }
-                // Pieces still alike: told apart again by the faces that bound only them, now that those are named.
+                // Pieces still alike: told apart again by the faces that bound only them, now that those are named. Every group reads
+                // the names as they stood before this pass: a name given here never enters another, so a run of alike pieces each
+                // bounded by the next (a hob's teeth) cannot nest names along the run.
+                const std::vector<std::string> before = assigned;
                 groups.clear();
                 for (std::size_t i = 0; i < count; ++i) if (!duplicates[i].empty()) groups[duplicates[i]].push_back(i);
                 for (const auto& [name, pieces] : groups) {
                     std::vector<std::set<std::string>> around;
-                    for (auto piece : pieces) around.push_back(neighbours(piece));
+                    for (auto piece : pieces) around.push_back(neighbours(piece, before));
                     std::set<std::string> common = around.front();
                     for (const auto& set : around) {
                         std::set<std::string> kept;

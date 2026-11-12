@@ -1,3 +1,4 @@
+import CadKit;
 import gearkit.*;
 import machinekit.hobbing.*;
 import machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData;
@@ -119,6 +120,19 @@ class HobMeshTests {
         throw error;
       }
       shape.close();
+    }
+    if (!reference) {
+      // A fine hob's teeth are a run of alike faces, each bounded by the next; naming tells them apart without folding one
+      // tooth's name into the next, so the names stay short however many teeth there are.
+      var fine = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180));
+      var fineTool = Hob.fromDesign(new HobDesign(ConjugateRack.of(fine.profile()), 1, 32, 12), fine, 2, 16, false, false);
+      Sys.println("Hob naming: fine hob, 12 gashes");
+      Sys.stdout().flush();
+      var fineSolid = HobSolid.build(new Hob(fineTool.values()));
+      var longest = 0;
+      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.length > longest) longest = name.length;
+      fineSolid.close();
+      check(longest < 4000, 'fine hob face names grew to $longest characters');
     }
     Sys.println('Hob mesh: $checks checks passed');
   }
