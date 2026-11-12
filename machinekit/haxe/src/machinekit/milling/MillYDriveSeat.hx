@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -32,19 +31,21 @@ class MillYDriveSeat extends MachineComponent {
   override public function values():ComponentValues return new ComponentValues().setBoolean("floating", floating)
     .setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var depth = floating ? 20.0 : 83.0;
-    var body = Part.box(100, depth, 15), tools:Array<Part> = [];
-    if (!floating) tools.push(Solids.named(Part.box(101, 14.01, 16).translated(new Vector(0, depth / 2 - 7, 0)), "pocket"));
-    if (floating) for (k => x in [-23.0, 23]) tools.push(Solids.named(Part.cylinderSpan(2.5, 0, 16, x, 0), "support-tap" + (k + 1)));
-    else for (k => hole in machinekit.assembly.HzMotionCatalog.get("M60D-BK12-C").baseHoles) tools.push(Solids.named(Part.cylinderSpan(
-      2.5,
-      0,
-      16,
-      hole.x,
-      41.5 - hole.z
-    ), "support-tap" + (k + 1)));
-    for (k => x in [-42.0, 42]) tools.push(Solids.named(Part.cylinderSpan(3.3, -1, 16, x, floating ? 0 : -10), "anchor" + (k + 1)));
-    return Solids.cut(body, tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var depth = floating ? 20.0 : 83.0, up = Vector.Z();
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    function post(r:Float, z0:Float, z1:Float, x:Float, y:Float, label:String):Void {
+      tools.push(b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1));
+      labels.push(label);
+    }
+    if (!floating) {
+      tools.push(b.boxBetween(-50.5, 50.5, depth / 2 - 14.005, depth / 2 + 0.005, 0, 16));
+      labels.push("pocket");
+    }
+    if (floating) for (k => x in [-23.0, 23]) post(2.5, 0, 16, x, 0, 'support tap ${k + 1}');
+    else for (k => hole in machinekit.assembly.HzMotionCatalog.get("M60D-BK12-C").baseHoles) post(2.5, 0, 16, hole.x, 41.5 - hole.z, 'support tap ${k + 1}');
+    for (k => x in [-42.0, 42]) post(3.3, -1, 16, x, floating ? 0 : -10, 'anchor ${k + 1}');
+    return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -depth / 2, depth / 2, 0, 15), "Seat"), tools, labels), "Pocket and taps");
   }
 }

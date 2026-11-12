@@ -1,7 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -31,13 +29,11 @@ class MillMotorCover extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  /** A sheet cover 2 thick, open at the back and the bottom: the block it covers less its inside. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
-    return Solids.union([
-      Solids.named(Part.box(w, d, 2).translated(new Vector(0, 0, h - 2)), "top"),
-      Solids.named(Part.box(w, 2, h).translated(new Vector(0, -d / 2 + 1, 0)), "front"),
-      Solids.named(Part.box(2, d, h).translated(new Vector(-w / 2 + 1, 0, 0)), "left"),
-      Solids.named(Part.box(2, d, h).translated(new Vector(w / 2 - 1, 0, 0)), "right")
-    ]);
+    return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Block"),
+      [b.boxBetween(-w / 2 + 2, w / 2 - 2, -d / 2 + 2, d / 2 + 1, -1, h - 2)], ["inside"]), "Cover");
   }
 }

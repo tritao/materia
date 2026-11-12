@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -36,32 +35,20 @@ class MillZDriveAdapter extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var t = parameterNumber("thickness"), body = Solids.union([
-      Solids.named(Part.box(parameterNumber("width"), t, 40), "plate"),
-      Solids.named(Part.box(parameterNumber("stemWidth"), t, parameterNumber("stemHeight")).translated(new Vector(
-        0,
-        0,
-        -parameterNumber("stemHeight")
-      )), "stem")
-    ]);
-    var tools:Array<Part> = [];
-    for (k => side in [-1, 1]) tools.push(Solids.named(Part.cylinderAlongY(
-      3.3,
-      -t / 2 - 1,
-      t / 2 + 1,
-      side * parameterNumber("spacing") / 2,
-      10
-    ), "anchor" + (k + 1)));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var t = parameterNumber("thickness"), w = parameterNumber("width"), stem = parameterNumber("stemWidth"), drop = parameterNumber("stemHeight");
+    var body = b.label(b.unionAll([b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, 40), "Plate"),
+      b.label(b.boxBetween(-stem / 2, stem / 2, -t / 2, t / 2, -drop, 0), "Stem")]), "Plate and stem");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    function across(r:Float, y0:Float, x:Float, z:Float, label:String):Void {
+      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), r, y0, t / 2 + 1));
+      labels.push(label);
+    }
+    for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("spacing") / 2, 10, 'anchor ${k + 1}');
     var asset = machinekit.assembly.HzMotionCatalog.cadAsset("M80E-BK15-C");
     if (asset.interfaces == null) throw "Z adapter requires measured STEP holes";
-    for (k => h in asset.interfaces.baseHoles) tools.push(Solids.named(Part.cylinderAlongY(
-      2.5,
-      t / 2 - 15,
-      t / 2 + 1,
-      -h.x,
-      parameterNumber("motorOffset") - h.z
-    ), "motor-tap" + (k + 1)));
-    return Solids.cut(body, tools);
+    for (k => h in asset.interfaces.baseHoles) across(2.5, t / 2 - 15, -h.x, parameterNumber("motorOffset") - h.z, 'motor tap ${k + 1}');
+    return b.label(b.cutAll(body, tools, labels), "Anchors and taps");
   }
 }

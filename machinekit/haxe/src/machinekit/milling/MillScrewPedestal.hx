@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -35,15 +34,20 @@ class MillScrewPedestal extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
-    var tools = [];
-    for (k => x in [-23.0, 23.0]) tools.push(Solids.named(Part.cylinderSpan(2.5, Math.max(-1, h - 16), h + 1, x, 0), "support-tap" + (k + 1)));
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    function drill(r:Float, axis:cadkit.modeling.Vector, from:Float, to:Float, x:Float, y:Float, z:Float, label:String):Void {
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, y, z), axis, r, from, to));
+      labels.push(label);
+    }
+    for (k => x in [-23.0, 23.0]) drill(2.5, cadkit.modeling.Vector.Z(), Math.max(-1, h - 16), h + 1, x, 0, 0, 'support tap ${k + 1}');
     for (k => s in [-1, 1]) {
       var x = s * (w / 2 - 8);
-      tools.push(Solids.named(Part.cylinderSpan(3.3, -1, h + 1, x, -d / 2 + 6), "anchor" + (k + 1)));
-      if (values().boolean("motorAnchors")) tools.push(Solids.named(Part.cylinderAlongY(2.5, d / 2 - 12, d / 2 + 1, x, h / 2), "motor-anchor" + (k + 1)));
+      drill(3.3, cadkit.modeling.Vector.Z(), -1, h + 1, x, -d / 2 + 6, 0, 'anchor ${k + 1}');
+      if (values().boolean("motorAnchors")) drill(2.5, cadkit.modeling.Vector.Y(), d / 2 - 12, d / 2 + 1, x, 0, h / 2, 'motor anchor ${k + 1}');
     }
-    return Solids.cut(Part.box(w, d, h), tools);
+    return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Pedestal"), tools, labels), "Taps and anchors");
   }
 }
