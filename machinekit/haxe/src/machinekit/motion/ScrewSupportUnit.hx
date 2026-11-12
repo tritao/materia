@@ -136,7 +136,11 @@ class ScrewSupportUnit extends MachineComponent {
   }
 
   /** No maker publishes a weight: its nominal drawing in steel stands in. */
-  override public function massGeometry():Null<Part> return spec.base ? footDrawing() : flangeDrawing();
+  override public function massGeometry():Null<Part> {
+    if (drawing == NOMINAL) return null;
+    return machinekit.component.PartRecordings.solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(spec.base ? footDrawing(b)
+      : flangeDrawing(b))));
+  }
 
   public function sourceOf(maker:String):Null<ScrewSupportSource> {
     for (source in spec.sources) if (source.maker == maker) return source;
@@ -262,17 +266,23 @@ class ScrewSupportUnit extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
+  /** The drawn maker's pinned CAD when one is chosen; otherwise the recorded nominal drawing. */
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (drawing != NOMINAL) {
-      var exterior = supplierCad();
-      if (detail != Envelope) return exterior;
-      var b = exterior.shape.bounds(), lo = b.get_min(), hi = b.get_max();
-      exterior.close();
-      return box(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z());
-    }
+    if (drawing == NOMINAL) return super.geometry(detail);
+    var exterior = supplierCad();
+    if (detail != Envelope) return exterior;
+    var b = exterior.shape.bounds(), lo = b.get_min(), hi = b.get_max();
+    exterior.close();
+    return box(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z());
+  }
+
+  /** The nominal drawing: a foot support or a flange support; the envelope is the table's box. A maker's CAD does not record. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    if (drawing != NOMINAL) return null;
+    machinekit.component.PartRecordings.recipeInputs(this, b);
     var e = envelopeBox();
-    if (detail == Envelope) return box(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z);
-    return spec.base ? footDrawing() : flangeDrawing();
+    if (detail == Envelope) return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
+    return spec.base ? footDrawing(b) : flangeDrawing(b);
   }
 
   /** The table's envelope: the foot block, or the square flange and the boss behind it. */
@@ -288,94 +298,45 @@ class ScrewSupportUnit extends MachineComponent {
     : {min: new Vector(-s.width / 2, -s.width / 2, 0), max: new Vector(s.width / 2, s.width / 2, s.length)};
   }
 
-  /** A foot support: a full-width foot up to the shaft, a narrower chamfered housing above, the bore, counterbored bolts. */
-  function footDrawing():Part {
-    var s = spec, foot = s.shaftHeight * 0.55, upper = s.width * 0.58, top = s.height - s.shaftHeight, c = upper * 0.12;
-    return Solids.building([], owned -> {function keep(part: Part, tag: String): Part {
-      var named = Solids.named(part, tag);
-      owned.push(named);
-      return named;
+  /**
+   * A foot support: one section along the screw, a full-width foot up to the shaft and a narrower chamfered housing above it;
+   * the bore, and counterbored bolts down through the foot.
+   */
+  function footDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+    var s = spec, foot = -s.shaftHeight + s.shaftHeight * 0.55, upper = s.width * 0.58 / 2, top = s.height - s.shaftHeight, c = upper * 0.24;
+    var half = s.width / 2;
+    var body = b.label(new cadkit.parametric.recording.Outline(-half, -s.shaftHeight).to("base", half, -s.shaftHeight)
+      .to("foot-right", half, foot).to("ledge-right", upper, foot).to("housing-right", upper, top - c).to("chamfer-right", upper - c, top)
+      .to("top", -upper + c, top).to("chamfer-left", -upper, top - c).to("housing-left", -upper, foot).to("ledge-left", -half, foot)
+      .close("foot-left").extruded(b, new cadkit.modeling.Plane(new Vector(0, 0, -s.length / 2), Vector.X(), Vector.Z()), s.length), "Foot and housing");
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), s.bore / 2, -s.length / 2 - 0.1, s.length / 2 + 0.1)];
+    var labels = ["bore"];
+    for (k => p in mountingPositions()) {
+      var at = new Vector(p.x, 0, p.z);
+      tools.push(b.cylinderAlong(at, Vector.Y(), s.sources[0].holeDiameter / 2, -s.shaftHeight - 0.1, foot + 0.1));
+      labels.push('bolt ${k + 1}');
+      tools.push(b.cylinderAlong(at, Vector.Y(), Math.min(s.counterbore, s.length * 0.45) / 2, -s.shaftHeight + s.shaftHeight * 0.55 * 0.55, foot + 0.1));
+      labels.push('counterbore ${k + 1}');
     }
-    var body = Solids.union([
-      keep(box(-s.width / 2, s.width / 2, -s.shaftHeight, -s.shaftHeight + foot, -s.length / 2, s.length / 2), "foot"),
-      keep(
-        Part.prism(
-          [
-            new Vector(-upper / 2, -s.shaftHeight + foot - 0.01),
-            new Vector(upper / 2, -s.shaftHeight + foot - 0.01),
-            new Vector(upper / 2, top - c),
-            new Vector(upper / 2 - c, top),
-            new Vector(-upper / 2 + c, top),
-            new Vector(-upper / 2, top - c)
-          ],
-          -s.length / 2,
-          s.length / 2
-        ),
-        "housing"
-      )
-    ]);
-    var tools = [keep(Part.cylinderSpan(s.bore / 2, -s.length / 2 - 0.1, s.length / 2 + 0.1), "bore")];
-    var bolt = 0;
-    for (p in mountingPositions()) {
-      bolt++;
-      tools.push(keep(
-        Part.cylinderAlongY(s.sources[0].holeDiameter / 2, -s.shaftHeight - 0.1, -s.shaftHeight + foot + 0.1, p.x, p.z),
-        "bolt" + bolt
-      ));
-      tools.push(keep(
-        Part.cylinderAlongY(
-          Math.min(s.counterbore, s.length * 0.45) / 2,
-          -s.shaftHeight + foot * 0.55,
-          -s.shaftHeight + foot + 0.1,
-          p.x,
-          p.z
-        ),
-        "counterbore" + bolt
-      ));
-    }
-    return Solids.cut(body, tools);
-    });
+    return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
   /** A flange support: the square flange with chamfered corners and its bolt holes, a round boss behind, the bore. */
-  function flangeDrawing():Part {
-    var s = spec, half = s.width / 2, c = half * 0.25, boss = Math.min(
-      s.width * 0.8,
-      s.pitch - s.sources[0].holeDiameter
-    ) / 2;
-    return Solids.building([], owned -> {function keep(part: Part, tag: String): Part {
-      var named = Solids.named(part, tag);
-      owned.push(named);
-      return named;
+  function flangeDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+    var s = spec, half = s.width / 2, c = half * 0.25, boss = Math.min(s.width * 0.8, s.pitch - s.sources[0].holeDiameter) / 2;
+    var flange = b.label(new cadkit.parametric.recording.Outline(-half + c, -half).to("south", half - c, -half).to("south-east", half, -half + c)
+      .to("east", half, half - c).to("north-east", half - c, half).to("north", -half + c, half).to("north-west", -half, half - c)
+      .to("west", -half, -half + c).close("south-west").extruded(b, new cadkit.modeling.Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), s.height),
+      "Flange");
+    var up = Vector.Z(), axis = new Vector(0, 0, 0);
+    var body = b.label(b.unionAll([flange, b.label(b.cylinderAlong(axis, up, boss, 0, s.length), "Boss")]), "Flange and boss");
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(axis, up, s.bore / 2, -0.1, s.length + 0.1)];
+    var labels = ["bore"];
+    for (k => p in mountingPositions()) {
+      tools.push(b.cylinderAlong(new Vector(p.x, p.y, 0), up, s.sources[0].holeDiameter / 2, -0.1, s.height + 0.1));
+      labels.push('bolt ${k + 1}');
     }
-    var body = Solids.union([
-      keep(
-        Part.prism(
-          [
-            new Vector(-half + c, -half),
-            new Vector(half - c, -half),
-            new Vector(half, -half + c),
-            new Vector(half, half - c),
-            new Vector(half - c, half),
-            new Vector(-half + c, half),
-            new Vector(-half, half - c),
-            new Vector(-half, -half + c)
-          ],
-          0,
-          s.height
-        ),
-        "flange"
-      ),
-      keep(Part.cylinderSpan(boss, s.height - 0.01, s.length), "boss")
-    ]);
-    var tools = [keep(Part.cylinderSpan(s.bore / 2, -0.1, s.length + 0.1), "bore")];
-    var bolt = 0;
-    for (p in mountingPositions()) tools.push(keep(
-      Part.cylinderSpan(s.sources[0].holeDiameter / 2, -0.1, s.height + 0.1, p.x, p.y),
-      "bolt" + (++bolt)
-    ));
-    return Solids.cut(body, tools);
-    });
+    return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
   /** The drawn maker's pinned CAD, checked against its digest and placed in the support frame. The caller owns it. */
