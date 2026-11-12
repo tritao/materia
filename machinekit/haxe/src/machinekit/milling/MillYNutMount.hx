@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.*;
@@ -99,54 +98,53 @@ class MillYNutMount extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (values().boolean("reinforced")) {
-      var nut = new BallNut(), pieces = [Solids.named(Part.box(100, 92, THICKNESS).translated(new Vector(0, 18, 0)), "plate")];
-      // Shallow rear lip locates the nut flange without moving its axial seat.
-      pieces.push(Solids.cut(
-        Solids.named(Part.cylinderSpan(nut.flangeDiameter / 2 + 3.5, -1.5, 1), "flange-register"),
-        [
-          Solids.named(Part.cylinderSpan(nut.flangeDiameter / 2 + 0.05, -2, 2), "register-bore"),
-          Solids.named(Part.box(values().boolean("serviceAccess") ? SERVICE_WIDTH : 10, 12, 3).translated(new Vector(0, 28, -2)), "register-gap")
-        ]
-      ));
-      for (k => p in pilots()) pieces.push(Solids.named(Part.cylinderSpan(3, -8, 1, p.x, p.y), "pilot" + (k + 1)));
-      var cuts = [Solids.named(Part.cylinderSpan((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1), "shaft-clearance")];
-      if (!values().boolean("serviceAccess")) for (k => p in nut.boltPattern()) cuts.push(Solids.named(Part.cylinderSpan(
-        2.1,
-        -1,
-        10,
-        p.x,
-        p.y
-      ), "flange-tap" + (k + 1)));
-      if (values().boolean("serviceAccess")) {
-        // Open, end-milled service slot, not a drilled hole tangent to an edge.
-        cuts.push(Solids.named(Part.cylinderSpan(SERVICE_WIDTH / 2, -2, THICKNESS + 1, 0, SERVICE_BOTTOM + SERVICE_WIDTH / 2), "service-slot-root"));
-        cuts.push(Solids.named(Part.box(SERVICE_WIDTH, 40, THICKNESS + 3).translated(new Vector(
-          0,
-          SERVICE_BOTTOM + SERVICE_WIDTH / 2 + 20,
-          -2
-        )), "service-slot"));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var up = Vector.Z();
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
+    var nut = new BallNut(), service = values().boolean("serviceAccess");
+    if (!values().boolean("reinforced")) {
+      var tools:Array<cadkit.parametric.Feature> = [post(9, -1, 13)], labels = ["shaft clearance"];
+      for (k => p in nut.boltPattern()) {
+        tools.push(post(2.75, -1, 13, p.x, p.y));
+        labels.push('flange bolt ${k + 1}');
       }
-      if (values().boolean("serviceAccess")) for (tool in machinekit
-        .design.DesignInterfaces.of(this).drillingTools()) cuts.push(tool);
-      else for (k => p in anchors()) {
-        cuts.push(Solids.named(Part.cylinderSpan(3.3, -1, THICKNESS + 1, p.x, p.y), "anchor" + (k + 1)));
-        cuts.push(Solids.named(Part.cylinderSpan(5.5, ANCHOR_SEAT, THICKNESS + 1, p.x, p.y), "anchor-seat" + (k + 1)));
+      for (k => x in [-32.0, 32.0]) {
+        tools.push(post(3.3, -1, 13, x, 12));
+        labels.push('anchor ${k + 1}');
       }
-      var raw = Solids.cut(Solids.union(pieces), cuts);
-      try {
-        var result = raw.refined();
-        raw.close();
-        return result;
-      } catch (e:Dynamic) {
-        raw.close();
-        throw e;
+      return b.label(b.cutAll(b.label(b.boxBetween(-42, 42, -27, 27, 0, 12), "Plate"), tools, labels), "Bored plate");
+    }
+    // Shallow rear lip locates the nut flange without moving its axial seat.
+    var gap = service ? SERVICE_WIDTH : 10;
+    var register = b.label(b.cutAll(post(nut.flangeDiameter / 2 + 3.5, -1.5, 1), [post(nut.flangeDiameter / 2 + 0.05, -2, 2),
+      b.boxBetween(-gap / 2, gap / 2, 22, 34, -2, 1)], ["register bore", "register gap"]), "Flange register");
+    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-50, 50, -28, 64, 0, THICKNESS), "Plate"), register];
+    for (k => p in pilots()) pieces.push(b.label(post(3, -8, 1, p.x, p.y), 'Pilot ${k + 1}'));
+    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)], labels = ["shaft clearance"];
+    if (service) {
+      // Open, end-milled service slot, not a drilled hole tangent to an edge.
+      var root = SERVICE_BOTTOM + SERVICE_WIDTH / 2;
+      tools.push(post(SERVICE_WIDTH / 2, -2, THICKNESS + 1, 0, root));
+      labels.push("service slot root");
+      tools.push(b.boxBetween(-SERVICE_WIDTH / 2, SERVICE_WIDTH / 2, root, root + 40, -2, THICKNESS + 1));
+      labels.push("service slot");
+      var drilling = machinekit.design.DesignInterfaces.of(this).recordDrilling(b);
+      tools = tools.concat(drilling.tools);
+      labels = labels.concat(drilling.labels);
+    } else {
+      for (k => p in nut.boltPattern()) {
+        tools.push(post(2.1, -1, 10, p.x, p.y));
+        labels.push('flange tap ${k + 1}');
+      }
+      for (k => p in anchors()) {
+        tools.push(post(3.3, -1, THICKNESS + 1, p.x, p.y));
+        labels.push('anchor ${k + 1}');
+        tools.push(post(5.5, ANCHOR_SEAT, THICKNESS + 1, p.x, p.y));
+        labels.push('anchor seat ${k + 1}');
       }
     }
-    var tools = [Solids.named(Part.cylinderSpan(9, -1, 13), "shaft-clearance")];
-    for (k => p in new BallNut().boltPattern()) tools.push(Solids.named(Part.cylinderSpan(2.75, -1, 13, p.x, p.y), "flange-bolt" + (k + 1)));
-    for (k => x in [-32.0, 32.0]) tools.push(Solids.named(Part.cylinderSpan(3.3, -1, 13, x, 12), "anchor" + (k + 1)));
-    return Solids.cut(Solids.named(Part.box(84, 54, 12), "plate"), tools);
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Plate, register and pilots"), tools, labels), "Bores, slot and anchors");
   }
 }
