@@ -2,7 +2,7 @@
   "version": 1,
   "package": { "name": "editor-performance" },
   "entry": "tests.HeadlessEditorProfile",
-  "sourceRoots": ["src"],
+  "sourceRoots": ["src", "../src"],
   "scopeSourceRoots": false,
   "dependencies": { "app": { "path": "../.." } },
   "target": "host",

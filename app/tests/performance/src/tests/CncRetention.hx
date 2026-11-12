@@ -79,14 +79,17 @@ import haxeon.ui.semantics.AccessibilityRole;
         editor.workspace.setRoot(DockNode.Panel("cnc"));
         step("cnc-preview", cycle);
         var before = text("CNC PROGRAM");
+        HeadlessEditorProfile.beginActionCensus("cnc-unchanged");
         step("cnc-unchanged", cycle);
         if (before == null || editor.ui.verifyRetentionEvery == 0 && text("CNC PROGRAM") != before)
           throw "Unchanged CNC preview rebuilt";
+        HeadlessEditorProfile.beginActionCensus("cnc-select");
         select(2);
         step("cnc-select", cycle);
         if (editor.cncPanel.selectedLine != 3) throw "CNC preview selection did not change";
         var job = editor.session.cncJob;
         if (job == null) throw "Missing CNC fixture job";
+        HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
         step("cnc-source", cycle);
         if (editor.cncPanel.selectedLine != 0 || text("    1  ; replacement") == null)
@@ -99,11 +102,15 @@ import haxeon.ui.semantics.AccessibilityRole;
         if (text("Ready · Play to start") != null) throw "Live CNC kept preview controls";
         var ticks = 0;
         while (player.currentLine < 22 && !player.finished() && player.failure == null && ticks++ < 1500) {
+          var priorLine = player.currentLine;
+          HeadlessEditorProfile.beginCncProgressCensus();
           editor.simulation.step();
-          step("cnc-progress", cycle);
+          HeadlessEditorProfile.qualifyCncProgressCensus(player.currentLine != priorLine);
+          step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }
         if (player.failure != null || player.currentLine < 22) throw "CNC fixture did not advance: " + player.failure;
         if (editor.cncPanel.scroll.offsetY <= 0) throw "CNC did not follow its executing line";
+        HeadlessEditorProfile.beginActionCensus("cnc-hold");
         HeadlessEditorProfile.click(editor, "cnc-hold", false);
         step("cnc-hold", cycle);
         var stopping = 0;
@@ -112,6 +119,7 @@ import haxeon.ui.semantics.AccessibilityRole;
           step("cnc-stopping", cycle);
         }
         if (!player.held() || player.failure != null) throw "CNC feed hold did not settle: " + player.failure;
+        HeadlessEditorProfile.beginActionCensus("cnc-resume");
         HeadlessEditorProfile.click(editor, "cnc-resume", false);
         step("cnc-resume", cycle);
         if (player.held()) throw "CNC did not resume";
@@ -128,8 +136,9 @@ import haxeon.ui.semantics.AccessibilityRole;
         step("cnc-returned", cycle);
         if (text("CNC PROGRAM") == null) throw "CNC failed to remount";
         while (!player.finished() && player.failure == null && ticks++ < 3000) {
+          var priorLine = player.currentLine;
           editor.simulation.step();
-          step("cnc-progress", cycle);
+          step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }
         if (!player.finished() || player.failure != null || !HeadlessEditorProfile.showsText(editor, "Completed"))
           throw "CNC completion is stale: " + player.failure;

@@ -26,6 +26,11 @@ import robotkit.model.CollisionApproximation;
 import sys.FileSystem;
 import sys.io.File;
 
+private class ActionCensusCalibrationMarker {
+  public var stamp:Int;
+  public function new() { stamp = 314159; }
+}
+
 private typedef ClickPhases = {
   final lookupSeconds:Float;
   final boundsSeconds:Float;
@@ -62,6 +67,58 @@ private typedef InputProbe = {
 @:access(app.editor.InspectionCameraPanel)
 @:access(app.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
+  // Measurement-only: exact second occurrence, stopped before timeline serialization.
+  static var actionCensusFilter = Sys.getEnv("MATERIA_ACTION_CENSUS");
+  static var actionCensusOutput = Sys.getEnv("MATERIA_ACTION_CENSUS_OUT");
+  static var actionCensusMarker:ActionCensusCalibrationMarker;
+  static var actionCensusSeen:Int = 0;
+  static var actionCensusRecording:Bool = false;
+  static var actionCensusCaptured:Bool = false;
+  static function beginActionCensus(name:String):Void {
+    if (name != actionCensusFilter) return;
+    if (actionCensusOutput == null || actionCensusOutput.length == 0)
+      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    actionCensusSeen++;
+    if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
+    if (actionCensusSeen == 2) {
+      hl.Gc.censusReset();
+      hl.Gc.censusStart(1);
+      actionCensusMarker = new ActionCensusCalibrationMarker();
+      actionCensusRecording = true;
+    }
+  }
+  static function endActionCensus(name:String):Void {
+    if (name == actionCensusFilter && actionCensusRecording) {
+      hl.Gc.censusStop();
+      actionCensusRecording = false;
+      hl.Gc.censusDump(actionCensusOutput);
+      actionCensusCaptured = true;
+    }
+  }
+
+  // CNC can take several simulation ticks before the executing line changes.
+  // Start a tentative window after one changed line warmed the path, then
+  // discard it immediately if this tick did not change the line.
+  static function beginCncProgressCensus():Void {
+    if (actionCensusFilter != "cnc-progress" || actionCensusCaptured || actionCensusSeen == 0) return;
+    if (actionCensusOutput == null || actionCensusOutput.length == 0)
+      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    hl.Gc.censusReset();
+    hl.Gc.censusStart(1);
+    actionCensusMarker = new ActionCensusCalibrationMarker();
+    actionCensusRecording = true;
+  }
+  static function qualifyCncProgressCensus(changed:Bool):Void {
+    if (actionCensusFilter != "cnc-progress" || actionCensusCaptured) return;
+    if (changed) {
+      actionCensusSeen++;
+      if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
+    } else if (actionCensusRecording) {
+      hl.Gc.censusStop();
+      actionCensusRecording = false;
+    }
+  }
+
   static var profileSpans = false;
   static var frameGc = FrameGcScheduler.fromEnvironment();
   static var idleSeconds = 0.0;
@@ -78,7 +135,7 @@ private typedef InputProbe = {
         || Sys.args()[2] == "inspector-edits" || Sys.args()[2] == "selection-stress" || Sys.args()[2] == "tab-matrix"
         || Sys.args()[2] == "architecture" || Sys.args()[2] == "primitives" || Sys.args()[2] == "noop"
         || Sys.args()[2] == "interaction" || Sys.args()[2] == "dock-drag" || Sys.args()[2] == "inspector-flows"
-        || Sys.args()[2] == "panel-flows")
+        || Sys.args()[2] == "panel-flows" || Sys.args()[2] == "component-panels")
         ? Sys.args()[2] : "tab-inspector";
       if (Sys.args().length == 4 && scenario == "tab-inspector"
         && Sys.args()[2] != "tab-inspector") throw "Unknown headless scenario: " + Sys.args()[2];
@@ -95,7 +152,7 @@ private typedef InputProbe = {
 
   static function run(output:String, cycles:Int, scenario:String, heapDumpPath:Null<String>):Void {
     profileSpans = Sys.getEnv("HAXEON_PROFILE_SPANS") == "1";
-    var fontPath = "../haxeon/packages/ui/vendor/skribidi/example/data/IBMPlexSans-Regular.ttf";
+    var fontPath = TestPaths.font();
     if (!FileSystem.exists(fontPath)) throw "Benchmark font is unavailable: " + fontPath;
     var fonts = FontCollection.create();
     fonts.add(fontPath);
@@ -123,6 +180,9 @@ private typedef InputProbe = {
         runInspectorFlowsScenario(editor, frame, cycles, frames, actions);
       } else if (scenario == "panel-flows") {
         runPanelFlowsScenario(editor, frame, output, cycles, frames, actions);
+      } else if (scenario == "component-panels") {
+        CncRetention.run(fonts, output, cycles, frames);
+        runTelemetryFlow(editor, frame, cycles, frames);
       } else if (scenario == "interaction") {
         runInteractionScenario(editor, frame, output, cycles, frames, actions);
       } else if (scenario == "noop") {
@@ -182,6 +242,8 @@ private typedef InputProbe = {
         var box = editor.scene.object("box");
         if (box == null || box.label != "Profile box") throw "Inspector rename did not commit";
       }
+      if (actionCensusFilter != null && !actionCensusCaptured)
+        throw "Requested action census did not capture its second occurrence: " + actionCensusFilter;
       File.saveContent(output + "/frame-timeline.jsonl", frames.join("\n") + "\n");
       File.saveContent(output + "/actions.jsonl", actions.join("\n") + "\n");
       File.saveContent(output + "/retained.jsonl", retained.join("\n") + "\n");
@@ -599,27 +661,7 @@ private typedef InputProbe = {
       submit(editor, frame, frames, "start-unchanged", cycle);
       action(actions, "panel-flows", cycle);
     }
-    // Telemetry follows the physics and the human workers of a running cell.
-    var gallery = app.editor.ExampleCatalog.find("worker-gallery");
-    if (gallery == null) throw "The worker gallery example is missing";
-    app.editor.ExampleCatalog.open(editor, gallery);
-    // The example plays in real time; the scenario steps it by hand.
-    editor.simulation.stop();
-    showPanel(editor, frame, frames, "bim");
-    if (!showsText(editor, "Select a BIM object or type.") || showsText(editor, "Retention BIM"))
-      throw "BIM dock retained a replaced document";
-    showPanel(editor, frame, frames, "telemetry");
-    if (textStarting(editor, "Physics step") == null) throw "Telemetry does not show the physics step";
-    var seen:Map<String, Bool> = new Map();
-    for (cycle in 0...cycles * 3) {
-      editor.simulation.step();
-      editor.invalidateView();
-      submit(editor, frame, frames, "telemetry-step", cycle);
-      seen.set(textStarting(editor, "Physics step"), true);
-      if (textStarting(editor, "Zones:") == null) throw "Telemetry does not show the human workers";
-    }
-    var distinct = [for (key in seen.keys()) key].length;
-    if (distinct < cycles) throw "Telemetry did not follow the physics step: " + distinct + " distinct values";
+    runTelemetryFlow(editor, frame, cycles, frames);
     // The Project panel follows the variant controller: here a failure it reports, which only the panel shows.
     showPanel(editor, frame, frames, "project");
     if (!showsText(editor, "no source project variants")) throw "The Project panel does not say the scene has no variants";
@@ -632,6 +674,31 @@ private typedef InputProbe = {
     submit(editor, frame, frames, "project-no-failure");
     if (showsText(editor, "demonstration")) throw "The Project panel still shows a dismissed failure";
     Sys.setCwd(started);
+  }
+
+  /** Telemetry follows the physics and the human workers of a running cell. */
+  static function runTelemetryFlow(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int, frames:Array<String>):Void {
+    var gallery = app.editor.ExampleCatalog.find("worker-gallery");
+    if (gallery == null) throw "The worker gallery example is missing";
+    TestPaths.fromRepository(() -> app.editor.ExampleCatalog.open(editor, gallery));
+    // The example plays in real time; the scenario steps it by hand.
+    editor.simulation.stop();
+    showPanel(editor, frame, frames, "bim");
+    if (!showsText(editor, "Select a BIM object or type.") || showsText(editor, "Retention BIM"))
+      throw "BIM dock retained a replaced document";
+    showPanel(editor, frame, frames, "telemetry");
+    if (textStarting(editor, "Physics step") == null) throw "Telemetry does not show the physics step";
+    var seen:Map<String, Bool> = new Map();
+    for (cycle in 0...cycles * 3) {
+      beginActionCensus("telemetry-step");
+      editor.simulation.step();
+      editor.invalidateView();
+      submit(editor, frame, frames, "telemetry-step", cycle);
+      seen.set(textStarting(editor, "Physics step"), true);
+      if (textStarting(editor, "Zones:") == null) throw "Telemetry does not show the human workers";
+    }
+    var distinct = [for (key in seen.keys()) key].length;
+    if (distinct < cycles) throw "Telemetry did not follow the physics step: " + distinct + " distinct values";
   }
 
   static function runInspectorEditScenario(
@@ -714,6 +781,7 @@ private typedef InputProbe = {
     var only = Sys.getEnv("MATERIA_INTERACTION_ONLY");
     var measure = function(name:String, input:Void -> Void) {
       if (only != null && only.length > 0 && only.split(",").indexOf(name) < 0) return;
+      beginActionCensus(name);
       var before = hl.Gc.totalAllocated();
       input();
       var dirty = editor.ui.isDirty();
@@ -863,6 +931,7 @@ private typedef InputProbe = {
     click(editor, "inspector");
     submit(editor, frame, frames, "setup:inspector");
     for (cycle in 0...cycles) {
+      beginActionCensus("selection");
       editor.scene.select(cycle % 2 == 0 ? "tower" : "box");
 
       submit(editor, frame, frames, "selection", cycle);
@@ -1245,6 +1314,7 @@ private typedef InputProbe = {
     if (renderHost != null) renderHost.render(editor.ui, frame);
     frameGc.endFrame();
     lastFrameAllocatedAt = hl.Gc.totalAllocated();
+    endActionCensus(actionName);
     editor.ui.buildContext.buildProbe = null;
     var elapsed = Sys.time() - started;
     if (profileSpans && input != null) haxeon.ProfileSpan.end("tab/" + actionName + "/frame");
@@ -1323,6 +1393,7 @@ private typedef InputProbe = {
   }
 
   static function measuredClick(editor:ReferenceEditorApp, key:String, actionName:String):InputProbe {
+    beginActionCensus(actionName);
     var allocatedBefore = hl.Gc.totalAllocated();
     var collectionsBefore = hl.Gc.collections();
     var markBefore = hl.Gc.markMicros();

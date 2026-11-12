@@ -1,13 +1,17 @@
 package app.editor;
 
+import Equatable;
 import app.ApplicationPresentationSnapshot;
 import app.ApplicationSimulation;
+import humankit.sim.HumanWorkerSignals;
 import haxeon.ui.Color;
-import haxeon.ui.core.BuildContext;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
+import haxeon.ui.component.TrackedScope;
+import haxeon.ui.component.EqualChild;
+import haxeon.ui.component.BoundText;
 import haxeon.ui.plotting.PlotModel;
 import haxeon.ui.plotting.PlotPoint;
 import haxeon.ui.plotting.PlotSeries;
@@ -37,7 +41,6 @@ class TelemetryPanel {
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
   public function build(
-    context:BuildContext,
     frame:Void->Null<ApplicationPresentationSnapshot>,
     surface:Color,
     textSecondary:Color,
@@ -49,31 +52,61 @@ class TelemetryPanel {
     var plotStyle = fillStyle();
     plotStyle.height = LayoutAxis.grow();
     var plot = new PlotView("frame-telemetry", model, plotStyle, "Frame telemetry");
-    var snapshot = frame();
-    var physicsStatus = snapshot == null ? "Physics snapshot unavailable"
-      : "Physics step " + snapshot.revision + " · time " + Std.string(snapshot.simulationTime) + " s";
-    var rows:Array<KeyedView> = [
-      new KeyedView("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8))),
-      new KeyedView("plot", plot),
-      new KeyedView(
-        "caption",
-        new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active")
-      ),
-      new KeyedView("physics-revision", new Text(physicsStatus))
-    ];
-    if (simulation != null) {
-      for (workerId in simulation.humanWorkerIds()) {
+    var header = new KeyedView("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8)));
+    var caption = new KeyedView("caption", new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
+    var physics = new KeyedView("physics-revision", new BoundText("physics", () -> {
+      var snapshot = frame();
+      return snapshot == null ? "Physics snapshot unavailable"
+        : "Physics step " + snapshot.revision + " · time " + Std.string(snapshot.simulationTime) + " s";
+    }));
+    var workers = new KeyedView("workers", new TrackedScope("worker-structure", () -> {
+      var groups:Array<KeyedView> = [];
+      if (simulation != null) for (workerId in simulation.humanWorkerIds()) {
         var id = workerId;
-        rows.push(new KeyedView("worker-" + id, new Text(workerLine(simulation, id))));
-        rows.push(new KeyedView("worker-zones-" + id, new Text(zonesLine(simulation, id))));
-        var separations = separationLines(simulation, id);
-        if (separations.length > 0) for (line in separations) {
-          var robotId = line.substr(0, line.indexOf("\t"));
-          rows.push(new KeyedView("worker-separation-" + id + "-" + robotId, new Text(line.substr(line.indexOf("\t") + 1))));
+        var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
+        var cachedSignals:Null<HumanWorkerSignals> = null;
+        var signalsReady = false;
+        function workerSignals():Null<HumanWorkerSignals> {
+          var next = frame();
+          if (!signalsReady || cachedFrame != next) {
+            cachedFrame = next;
+            cachedSignals = simulation.humanSignals(id);
+            signalsReady = true;
+          }
+          return cachedSignals;
         }
+        groups.push(new KeyedView("worker-" + id, new TrackedScope("worker-lines", () -> {
+          var signals = workerSignals();
+          var robots:Array<String> = [];
+          if (signals != null) for (robotId in simulation.simulatedRobotIds())
+            if (signals.separation.get(robotId) != null) robots.push(robotId);
+          var key = [for (robot in robots) robot.length + ":" + robot].join("");
+          return new EqualChild<TelemetryStructure>("rows", new TelemetryStructure(key), (_, _) -> {
+            var rows:Array<KeyedView> = [
+              new KeyedView("step", new BoundText("step", () -> { frame(); return workerLine(simulation, id); })),
+              new KeyedView("zones", new BoundText("zones", () -> {
+                var value = workerSignals();
+                return "Zones: " + (value == null ? "—" : value.zones.join(", "));
+              }))
+            ];
+            for (robotId in robots) {
+              var robot = robotId;
+              rows.push(new KeyedView("robot-" + robot, new BoundText("separation", () -> {
+                var current = workerSignals();
+                var distance = current == null ? null : current.separation.get(robot);
+                return robot + " separation: " + Std.string(distance) + " m";
+              })));
+            }
+            var groupStyle = new LayoutStyle();
+            groupStyle.childGap = 8.0;
+            return new Column("worker-lines", rows, groupStyle);
+          });
+        })));
+
       }
-    }
-    return new Column("telemetry-panel", rows, style);
+      return new Column("workers", groups);
+    }));
+    return new Column("telemetry-panel", [header, new KeyedView("plot", plot), caption, physics, workers], style);
   }
 
   static function workerLine(simulation:ApplicationSimulation, id:String):String {
@@ -85,25 +118,15 @@ class TelemetryPanel {
     == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
   }
 
-  static function zonesLine(simulation:ApplicationSimulation, id:String):String {
-    var signals = simulation.humanSignals(id);
-    return "Zones: " + (signals == null ? "—" : signals.zones.join(", "));
-  }
-
-  /** One line per simulated robot with a distance: its id, a tab, and the text shown. */
-  static function separationLines(simulation:ApplicationSimulation, id:String):Array<String> {
-    var signals = simulation.humanSignals(id), lines:Array<String> = [];
-    if (signals != null) for (robotId in simulation.simulatedRobotIds()) {
-      var distance = signals.separation.get(robotId);
-      if (distance != null) lines.push(robotId + "\t" + robotId + " separation: " + Std.string(distance) + " m");
-    }
-    return lines;
-  }
-
   static function fillStyle():LayoutStyle {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
     return style;
   }
+}
+
+private struct TelemetryStructure implements Equatable {
+  public var key:String;
+  public function new(key:String) this.key = key;
 }

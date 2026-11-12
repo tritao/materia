@@ -13,6 +13,9 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.component.EqualChild;
+import haxeon.ui.component.TrackedScope;
+import haxeon.ui.component.BoundText;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.WidgetId;
@@ -45,8 +48,14 @@ class CncPanel implements Observable {
   var errorDetails = false;
   var lastFailure:Null<String>;
 
-  var presentation = new CncPresentation();
+  @:unobservable var presentation = new CncPresentation();
   @:unobservable var nextPresentation = new CncPresentation();
+  var headingState = new CncHeading(false, false, null);
+  var statusState = new CncStatus();
+  var controlState = new CncControls();
+  var liveLine = 0;
+  var liveSpeed = 1.0;
+  var displayedFailure:Null<String>;
   final report = new HobbingReportData();
   final nextReport = new HobbingReportData();
   var player:Null<app.ToolpathPlayer>;
@@ -96,27 +105,35 @@ class CncPanel implements Observable {
     nextPresentation.speed = nextPlayer == null ? 1 : nextPlayer.speedOverride;
     nextPresentation.title = nextPlayer == null ? null : nextPlayer.title();
     nextPresentation.detail = nextPlayer == null ? null : nextPlayer.statusDetail();
-    var changed = player != nextPlayer || hobbing != nextHobbing;
+    var reportChanged = false;
     var mask = haxeon.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
       presentation = nextPresentation;
-      changed = true;
+      var nextStatus = CncStatus.fromPresentation(nextPresentation);
+      if (statusState != nextStatus) statusState = nextStatus;
+      var nextControls = CncControls.fromPresentation(nextPresentation);
+      if (controlState != nextControls) controlState = nextControls;
+      if (liveLine != nextPresentation.line) liveLine = nextPresentation.line;
+      if (liveSpeed != nextPresentation.speed) liveSpeed = nextPresentation.speed;
+      if (displayedFailure != nextPresentation.failure) displayedFailure = nextPresentation.failure;
     }
+    var nextHeading = new CncHeading(nextPlayer != null, nextPresentation.print, nextPresentation.title);
+    if (headingState != nextHeading) headingState = nextHeading;
     if (nextHobbing != null) {
       reportData(nextHobbing, nextReport);
       var reportMask = haxeon.Diff.mask(report.telemetry, nextReport.telemetry);
       if (report.measurement != nextReport.measurement) {
         report.measurement = nextReport.measurement;
-        changed = true;
+        reportChanged = true;
       }
       if (reportMask != 0) {
         report.telemetry = nextReport.telemetry;
-        changed = true;
+        reportChanged = true;
       }
     }
     player = nextPlayer;
     hobbing = nextHobbing;
-    if (changed) requestPatch();
+    if (reportChanged) requestPatch();
   }
 
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
@@ -135,15 +152,12 @@ class CncPanel implements Observable {
     style.background = tokens.surface;
     if (hobbing != null) return new HobbingGearReport(report);
     var player = this.player, text = source;
-    var heading = new KeyedView(
-      "heading",
-      new Text(
-        player == null ? (presentation.print ? "PRINT PROGRAM" : "CNC PROGRAM") : presentation.title,
-        null,
-        tokens.textSecondary,
-        TextStyleOverride.text(11.0, 0.8)
-      )
-    );
+    var heading = new KeyedView("heading", new TrackedScope("heading", () -> {
+      var props = headingState;
+      return new EqualChild<CncHeading>("label", props, (value, _) -> new Text(
+        value.live ? value.title : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
+        null, tokens.textSecondary, TextStyleOverride.text(11.0, 0.8)));
+    }));
     var link = new KeyedView("printer", new Text(printer == null ? "" : "Printer: " + printer));
     var linked = printer != null;
     if (player == null) {
@@ -151,53 +165,37 @@ class CncPanel implements Observable {
       if (linked) items.push(link);
       if (text == null) items.push(new KeyedView("empty", new Text("This project has no machining or print program.")));
       else {
-        model.show(text, 0, tokens.selectionField);
         items.push(new KeyedView("status", new Text("Ready · Play to start")));
-        items.push(new KeyedView("gcode", programList()));
+        items.push(new KeyedView("gcode", new TrackedScope("preview-list", () -> {
+          model.show(text, 0, tokens.selectionField);
+          return programList();
+        }, fill())));
       }
       return new Column("cnc-panel", items, style);
     }
-    model.show(text ?? "", presentation.line, tokens.selectionField);
-    var held = presentation.held, failure = presentation.failure;
+    var failure = displayedFailure;
     var problem = failure == null ? null : ProgramErrorMessage.fromFailure(failure);
-    var status = problem != null ? problem.title + (presentation.line > 0 ? ' · line ${presentation.line}'
-      : "") : (presentation.finished ? "Completed" : !presentation.started ? "Ready" : !presentation.running
-      ? "Paused" : held ? "Held" : "Running") + (presentation.line > 0 ? ' · line ${presentation.line}'
-      : "") + presentation.detail + ' · speed ${Math.round(presentation.speed * 100)}%';
-    var hold = new Button("Hold", null, () -> simulation.control(() -> player.hold()), "cnc-hold", !held && failure == null
-    );
-    var resume = new Button("Resume", null, () -> simulation.control(() -> player.resume()), "cnc-resume", held && failure == null
-    );
-    var restart = new Button(selectedLine > 0 ? 'Restart at line $selectedLine' : "Restart at line", null, () -> {var line = selectedLine;
-    if (line > 0) simulation.control(() -> player.restartFromLine(line));
-    }, "cnc-restart", selectedLine > 0 && presentation.restart
-    );
     var buttonsStyle = new LayoutStyle();
     buttonsStyle.width = LayoutAxis.grow();
     buttonsStyle.childGap = 6.0;
-    var speed = new Slider(
-      "cnc-speed",
-      "Speed override",
-      presentation.speed,
-      0.05,
-      2.0,
-      0.05,
-      value -> simulation.control(() -> player.setSpeedOverride(value))
-    );
-    var list = programList();
-    var buttons = new KeyedView(
-      "buttons",
-      new Row(
-        "cnc-buttons",
-        [new KeyedView("hold", hold), new KeyedView("resume", resume), new KeyedView("restart", restart)],
-        buttonsStyle
-      )
-    );
-    var state = new KeyedView("status",
-      new Text(status)), speedRow = new KeyedView("speed", speed), gcode = new KeyedView(
-        "gcode",
-        list
-      );
+    var buttons = new KeyedView("buttons", new TrackedScope("controls", () -> {
+      var controls = controlState, line = selectedLine;
+      var hold = new Button("Hold", null, () -> simulation.control(() -> player.hold()), "cnc-hold", !controls.held && !controls.failed);
+      var resume = new Button("Resume", null, () -> simulation.control(() -> player.resume()), "cnc-resume", controls.held && !controls.failed);
+      var restart = new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null, () -> {
+        var selected = selectedLine;
+        if (selected > 0) simulation.control(() -> player.restartFromLine(selected));
+      }, "cnc-restart", line > 0 && controls.restart);
+      return new Row("cnc-buttons",
+        [new KeyedView("hold", hold), new KeyedView("resume", resume), new KeyedView("restart", restart)], buttonsStyle);
+    }, wide()));
+    var state = new KeyedView("status", new BoundText("status", () -> statusText(statusState)));
+    var speedRow = new KeyedView("speed", new TrackedScope("speed", () -> new Slider("cnc-speed", "Speed override",
+      liveSpeed, 0.05, 2.0, 0.05, value -> simulation.control(() -> player.setSpeedOverride(value))), wide()));
+    var gcode = new KeyedView("gcode", new TrackedScope("live-list", () -> {
+      model.show(text ?? "", liveLine, tokens.selectionField);
+      return programList();
+    }, fill()));
     var items:Array<KeyedView> = [heading, state];
     if (problem != null) {
       items.push(new KeyedView("recovery", new Text(problem.recovery)));
@@ -206,7 +204,7 @@ class CncPanel implements Observable {
       var details = new Button(
         errorDetails ? "Hide technical details" : "Technical details",
         null,
-        () -> {errorDetails = !errorDetails; requestPatch();},
+        () -> {errorDetails = !errorDetails;},
         "cnc-error-details"
       );
       items.push(new KeyedView(
@@ -222,12 +220,19 @@ class CncPanel implements Observable {
     return new Column("cnc-panel", items, style);
   }
 
+  static function statusText(value:CncStatus):String {
+    var problem = value.failure == null ? null : ProgramErrorMessage.fromFailure(value.failure);
+    return problem != null ? problem.title + (value.line > 0 ? ' · line ${value.line}' : "")
+      : (value.finished ? "Completed" : !value.started ? "Ready" : !value.running ? "Paused"
+        : value.held ? "Held" : "Running") + (value.line > 0 ? ' · line ${value.line}' : "")
+        + value.detail + ' · speed ${Math.round(value.speed * 100)}%';
+  }
+
   function programList():View {
     var style = fill();
     style.clipVertical = true;
     var list = new ListView("cnc-gcode", model, style, scroll, 300.0, selectedLine - 1, index -> {
       selectedLine = index + 1;
-      requestPatch();
     });
     list.selectionProvider = () -> selectedLine - 1;
     return list;
@@ -262,6 +267,12 @@ class CncPanel implements Observable {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
+    return style;
+  }
+
+  static function wide():LayoutStyle {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
     return style;
   }
 }
@@ -336,6 +347,49 @@ private struct CncPresentation implements Equatable implements Diffable {
     speed = 1.0;
     title = null;
     detail = null;
+  }
+}
+
+private struct CncHeading implements Equatable {
+  public var live:Bool;
+  public var printing:Bool;
+  public var title:Null<String>;
+  public function new(live:Bool, printing:Bool, title:Null<String>) {
+    this.live = live; this.printing = printing; this.title = title;
+  }
+}
+
+private struct CncStatus implements Equatable {
+  public var line:Int;
+  public var failure:Null<String>;
+  public var finished:Bool;
+  public var started:Bool;
+  public var running:Bool;
+  public var held:Bool;
+  public var detail:Null<String>;
+  public var speed:Float;
+  public function new() {
+    line = 0; failure = null; finished = false; started = false; running = false; held = false;
+    detail = null; speed = 1.0;
+  }
+  public static function fromPresentation(value:CncPresentation):CncStatus {
+    var result = new CncStatus();
+    result.line = value.line; result.failure = value.failure; result.finished = value.finished;
+    result.started = value.started; result.running = value.running; result.held = value.held;
+    result.detail = value.detail; result.speed = value.speed;
+    return result;
+  }
+}
+
+private struct CncControls implements Equatable {
+  public var held:Bool;
+  public var failed:Bool;
+  public var restart:Bool;
+  public function new() { held = false; failed = false; restart = false; }
+  public static function fromPresentation(value:CncPresentation):CncControls {
+    var result = new CncControls();
+    result.held = value.held; result.failed = value.failure != null; result.restart = value.restart;
+    return result;
   }
 }
 

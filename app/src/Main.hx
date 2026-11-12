@@ -2276,8 +2276,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       DockPanelContent.observing("sensors", function(context) return SensorPanel.build(this, context)),
       DockPanelContent.observing("console", function(context) return consolePanel(context)), DockPanelContent.observing(
       "telemetry",
-      function(context) return telemetry.build(
-        context,
+      function(_) return telemetry.build(
         currentFramePresentation,
         appearance.theme.tokens.surface,
         appearance.theme.tokens.textSecondary,
