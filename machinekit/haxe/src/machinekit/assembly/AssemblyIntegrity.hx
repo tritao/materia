@@ -708,7 +708,8 @@ class AssemblyIntegrity {
       var hostPart = need(parts, host), hostBox = need(boxes, host);
       var cut = PosedParts.commonVolume(hostPart, hostBox, tool, PosedParts.boxOf(tool));
       var under = PosedParts.commonVolume(hostPart, hostBox, seat, PosedParts.boxOf(seat));
-      var available = slab.volume() - localTool.volume();
+      // The tools start ahead of the flange face; only their part inside the probed layer takes host material away.
+      var available = slab.volume() - PosedParts.commonVolume(slab, PosedParts.boxOf(slab), localTool, PosedParts.boxOf(localTool));
       // A host with no material at the flange at all is some other mate of this part (a motor on a mount, a ring on a support).
       if (cut <= overlapLimit && under <= overlapLimit) {
         closeList(owned);

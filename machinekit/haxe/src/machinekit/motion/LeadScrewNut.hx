@@ -199,7 +199,7 @@ class LeadScrewNut extends MachineComponent {
     return new MountingFace(
       flangeDiameter,
       flangeDiameter,
-      depth -> mountingCutout(depth),
+      depth -> blockHoles(depth),
       AssemblyFrames.fromRotationMatrix(0, 0, flangeOffset, [1, 0, 0, 0, -1, 0, 0, 0, -1])
     );
   }
@@ -235,19 +235,17 @@ class LeadScrewNut extends MachineComponent {
   public function mountingHoles():Array<{x:Float, y:Float}> return [for (point in boltPattern()) {x: point.x, y: -point.y}];
 
   /**
-	 * Tool for a block ahead of the flange face (face frame z = 0..`depth`): the barrel's bore, with `clearance` on its
-	 * radius, and the tap-drill holes for the flange bolts. The block is cut with it before the nut is bolted on.
+	 * The holes of a block ahead of the flange face (face frame z = 0..`depth`): the barrel's bore, with `clearance` on its
+	 * radius, and the tap-drill holes for the flange bolts. The block is cut with them before the nut is bolted on.
 	 */
-  public function mountingCutout(depth:Float, clearance:Float = 0.2):Part {
+  public function blockHoles(depth:Float, clearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
     if (!flanged || !(depth > 0) || !(clearance >= 0)) throw "A nut cut-out needs a flanged nut, a positive depth and a non-negative clearance";
-    var tools = [Solids.named(Part.cylinderSpan(bodyDiameter / 2 + clearance, 0, depth), "bore")];
-    var index = 1;
-    for (point in mountingHoles()) tools.push(Solids.named(
-      Part.cylinderSpan(mountingTapDrill() / 2, 0, depth, point.x, point.y),
-      "bolt" + index++
-    ));
-    return Solids.union(tools);
+    return [machinekit.component.MountingHoles.bore("bore", bodyDiameter + 2 * clearance, depth)].concat(machinekit.component.MountingHoles.tapped(mountingHoles(), mountingTapDrill(), depth,
+      mountScrew));
   }
+
+  /** The block holes' tools as one owned solid in the face frame; the caller closes it. */
+  public function mountingCutout(depth:Float, clearance:Float = 0.2):Part return machinekit.component.MountingHoles.tool(blockHoles(depth, clearance));
 
   /** Mount bolt centres on the flange face, counter-clockwise from angle 0. */
   public function boltPattern():Array<{x:Float, y:Float}> {

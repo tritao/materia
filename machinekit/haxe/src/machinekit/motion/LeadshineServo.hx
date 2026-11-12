@@ -322,22 +322,12 @@ class LeadshineServo extends ServoMotor {
     return b.label(b.unionAll(parts), "Servo motor");
   }
 
-  /** Tool for a plate ahead of z=0. Hole diameters follow the motor drawing. */
-  override public function mountingCutout(thickness:Float, pilotClearance:Float = 0.2):Part {
+  /** The holes of a plate ahead of z = 0, `thickness` thick. Hole diameters follow the motor drawing. */
+  override public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
     if (!Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(pilotClearance)
       || pilotClearance < 0) throw "Servo mounting cutout needs positive thickness and nonnegative pilot clearance";
-    var owned:Array<Part> = [];
-    return Solids.building(owned, tracked -> {tracked.push(Solids.named(
-      Part.cylinderSpan((spec.pilotDiameter + pilotClearance) / 2, 0, thickness),
-      "pilot"
-    ));
-    var i = 1;
-    for (p in boltPattern()) tracked.push(Solids.named(
-      Part.cylinderSpan(spec.holeDiameter / 2, 0, thickness, p.x, p.y),
-      'bolt${i++}'
-    ));
-    return Solids.union(tracked.copy());
-    });
+    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance, thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(), spec.holeDiameter,
+      thickness));
   }
 
   override public function toolSpecs():Array<machinekit.component.ToolSpec> return [new machinekit.component.ToolSpec(

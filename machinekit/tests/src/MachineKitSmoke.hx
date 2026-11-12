@@ -1070,9 +1070,10 @@ class MachineKitSmoke {
     near(motor.connector("bolt3").frame.y, -15.5, "bolt connector y");
     near(motor.connector("shaftTip").frame.z, 24, "shaft tip connector");
     check(motor.mountScrew(8).spec.size == "M3", "NEMA 17 uses M3");
-    var cutout = motor.mountingCutout(5);
-    near(cutout.volume(), Math.PI * (11.1 * 11.1 + 4 * 1.7 * 1.7) * 5, "motor cutout volume");
-    cutout.close();
+    var holes = motor.mountingHoles(5);
+    check(holes.length == 5 && holes[0].name == "pilot", "motor plate holes are the pilot and four bolts");
+    near(holes[0].diameter, 22.2, "motor pilot hole");
+    for (hole in holes.slice(1)) near(hole.diameter, 3.4, "motor bolt clearance");
   }
 
   static function fasteners():Void {

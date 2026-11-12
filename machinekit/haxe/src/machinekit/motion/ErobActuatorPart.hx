@@ -10,6 +10,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
+import machinekit.component.MountingHoles;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
 import machinekit.component.Solids;
@@ -378,14 +379,11 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   override public function mountingFace():Null<MountingFace> {
     if (variant == HOUSING) return new MountingFace(D.BODY_DIAMETER, D.BODY_DIAMETER, depth -> {
       var screw = SocketHeadCapScrew.metric("M4", 10);
-      var tools = [Solids.named(Part.cylinderSpan((D.OUTPUT_PILOT_DIAMETER + PILOT_BORE_CLEARANCE) / 2, -0.1, depth + 0.1), "outputBore")];
-      for (i in 0...D.FIXED_BOLT_COUNT) {
-        var p = fixedBolt(i);
-        tools.push(Solids.named(Part.cylinderSpan(screw.clearanceDiameter(Medium) / 2, -0.1, depth + 0.1, p.x, p.y), 'fixedBolt${i + 1}'));
-      }
-      return Solids.union(tools);
+      [MountingHoles.bore("outputBore", D.OUTPUT_PILOT_DIAMETER + PILOT_BORE_CLEARANCE, depth)].concat(MountingHoles.clearance([for (i in 0...D.FIXED_BOLT_COUNT)
+        fixedBolt(i)], screw.clearanceDiameter(Medium), depth, "fixedBolt"));
     }, AssemblyFrames.translation(0, 0, SEAT_Z));
-    return new MountingFace(D.OUTPUT_PITCH_CIRCLE, D.OUTPUT_PITCH_CIRCLE, depth -> mountingCutout(D.POCKET_DEPTH_MIN, 1, 0.4, depth));
+    return new MountingFace(D.OUTPUT_PITCH_CIRCLE, D.OUTPUT_PITCH_CIRCLE, depth -> MountingHoles.clearance([for (i in 0...D.OUTPUT_BOLT_COUNT) outputBolt(i)],
+      D.OUTPUT_CLEARANCE_HOLE, depth, "outputBolt").concat([MountingHoles.bore("bore", D.BORE_DIAMETER + 0.4, depth)]));
   }
 
   override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("mountingCutout", variant == HOUSING ? [

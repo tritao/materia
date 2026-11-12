@@ -1,14 +1,16 @@
 package machinekit.component;
 
 import cadkit.modeling.Part;
+import cadkit.parametric.HoleSpec;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**
  * The flange a part bolts to its host with, as the host must be cut for it: a footprint on the flange face, centred on the
- * face frame's origin, and the tool that cuts a plate lying ahead of the flange (face frame z from 0 to the depth) for the
- * part's pilot and bolts. The tool is in the face frame, which is the part's own frame unless `pose` says otherwise. `AssemblyIntegrity` checks that the host a flanged part is fixed to carries this cut-out.
+ * face frame's origin, and the holes (`MountingHoles`) a plate lying ahead of the flange (face frame z from 0 to the depth)
+ * is cut with for the part's pilot and bolts. The holes are in the face frame, which is the part's own frame unless `pose`
+ * says otherwise. `AssemblyIntegrity` checks that the host a flanged part is fixed to carries them.
  */
 class MountingFace {
   /** The flange's footprint along the part's x and y, mm. */
@@ -16,34 +18,40 @@ class MountingFace {
   public final height:Float;
   /** The face frame in the part's frame: origin on the flange face, +Z into the host. */
   public final pose:AssemblyFrame;
-  final cutout:Float -> Part;
-  /** The cut-out for a host that threads the flange's bolts (pilot and tap-drill holes), where the flange takes that. */
-  final tapped:Null<Float -> Part>;
+  final clearance:Float -> Array<HoleSpec>;
+  /** The holes for a host that threads the flange's bolts (pilot and tap-drill holes), where the flange takes that. */
+  final tapped:Null<Float -> Array<HoleSpec>>;
 
-  public function new(width:Float, height:Float, cutout:Float -> Part, ?pose:AssemblyFrame, ?tapped:Float -> Part) {
+  public function new(width:Float, height:Float, clearance:Float -> Array<HoleSpec>, ?pose:AssemblyFrame, ?tapped:Float -> Array<HoleSpec>) {
     this.tapped = tapped;
     if (!(width > 0) || !(height > 0) || !Math.isFinite(width) || !Math.isFinite(height)) throw "A mounting face needs a positive finite footprint";
     this.width = width;
     this.height = height;
-    this.cutout = cutout;
+    this.clearance = clearance;
     this.pose = pose ?? AssemblyFrames.identity();
   }
 
-  /** A new owned tool in the face frame, with clearance holes for through bolts; the caller closes it. */
-  public function tool(depth:Float):Part return cutout(depth);
+  /** The holes in the face frame for a host `depth` deep, with clearance holes for through bolts. */
+  public function holes(depth:Float):Array<HoleSpec> return clearance(depth);
+
+  /** The holes' tools as one owned solid in the face frame; the caller closes it. */
+  public function tool(depth:Float):Part return MountingHoles.tool(holes(depth));
 
   /** Whether the flange has clearance holes only and bolts into a tapped host (a servo on its mount). */
   public function acceptsTapped():Bool return tapped != null;
 
   /**
-	 * The tool the host must be cut with: the tapped host's tap-drill holes when the flange takes them (clearance holes in the
+	 * The holes the host must be cut with: the tapped host's tap-drill holes when the flange takes them (clearance holes in the
 	 * flange, bolts threading into the host), otherwise the clearance holes. A host cut for through bolts has holes at least
 	 * the tap drill wide, so it passes too.
 	 */
-  public function hostTool(depth:Float):Part {
+  public function hostHoles(depth:Float):Array<HoleSpec> {
     var make = tapped;
-    return make == null ? cutout(depth) : make(depth);
+    return make == null ? clearance(depth) : make(depth);
   }
+
+  /** The host holes' tools as one owned solid in the face frame; the caller closes it. */
+  public function hostTool(depth:Float):Part return MountingHoles.tool(hostHoles(depth));
 
   /** The bolt a catalogue clearance hole of this diameter belongs to: thread name, nominal diameter and tap-drill, mm. */
   public static function boltFor(holeDiameter:Float):{name:String, diameter:Float, tapDrill:Float} {
@@ -79,14 +87,15 @@ class MountingFace {
       widest = Math.max(widest, hole.diameter);
     }
     var cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, margin = 2 * widest;
-    var local = [for (hole in holes) {x: hole.x - cx, y: hole.z - cz, drill: boltFor(hole.diameter).tapDrill}];
+    var local = [for (hole in holes) {x: hole.x - cx, y: hole.z - cz, bolt: boltFor(hole.diameter)}];
     return new MountingFace(
       Math.max(maxX - minX, widest) + 2 * margin,
       Math.max(maxZ - minZ, widest) + 2 * margin,
-      depth -> {
-        if (!(depth > 0)) throw "A seat cut-out needs a positive depth";
-        return Solids.union([for (hole in local) Part.cylinderSpan(hole.drill / 2, 0, depth, hole.x, hole.y)]);
-      },
+      depth -> [for (k => hole in local) {
+        var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.tapDrill, depth, hole.bolt.name)[0];
+        spec.name = 'bolt${k + 1}';
+        spec;
+      }],
       AssemblyFrames.fromRotationMatrix(cx, planeY, cz, [1, 0, 0, 0, 0, -1, 0, 1, 0])
     );
   }

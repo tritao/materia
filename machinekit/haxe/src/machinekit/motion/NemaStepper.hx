@@ -464,22 +464,19 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     flange(),
     variant.shaftDiameter,
     variant.shaftLength,
-    depth -> mountingCutout(depth)
+    depth -> mountingHoles(depth)
   );
 
-  /** Cutting tool for a plate in front of the face (z=0..thickness): pilot and bolt clearances. */
-  public function mountingCutout(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part {
+  /** The holes of a plate in front of the face (z = 0..thickness): the pilot and the bolt clearances. */
+  public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
     if (!(thickness > 0)) throw "Motor mounting plate needs a positive thickness";
-    var radius = mountScrew(10).clearanceDiameter(fit) / 2;
-    // Named like the motor's own bodies, so the faces a cutout leaves in a mating plate stay distinguishable.
-    var tools = [Solids.named(Part.cylinderSpan((spec.pilotDiameter + pilotClearance) / 2, 0, thickness), "pilot")];
-    var bolt = 1;
-    for (point in boltPattern()) tools.push(Solids.named(
-      Part.cylinderSpan(radius, 0, thickness, point.x, point.y),
-      "bolt" + bolt++
-    ));
-    return Solids.union(tools);
+    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance, thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(),
+      mountScrew(10).clearanceDiameter(fit), thickness));
   }
+
+  /** The mounting holes' tools as one owned solid; the caller closes it. */
+  public function mountingCutout(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part
+    return machinekit.component.MountingHoles.tool(mountingHoles(thickness, pilotClearance, fit));
 
   override public function toolSpecs():Array<ToolSpec> return [new ToolSpec(
     "mountingCutout",

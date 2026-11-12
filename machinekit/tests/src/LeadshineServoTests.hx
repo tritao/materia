@@ -38,17 +38,16 @@ class LeadshineServoTests {
       var rebuiltPart = rebuilt.geometry();
       near(rebuiltPart.volume(), preview.volume(), "Reconstructed geometry");
       if (rebuilt.designation != name || ServoMotor.model(name).designation != name) throw "Lost catalog designation";
-      var cutout = motor.mountingCutout(10);
-      var expected = Math.PI * 10 * (Math.pow((spec.pilotDiameter + 0.2) / 2, 2) + 4 * Math.pow(
-        spec.holeDiameter / 2,
-        2
-      ));
-      near(cutout.volume(), expected, "Mounting plate cutout volume");
+      // A 10 mm plate takes the pilot with 0.2 mm clearance and the four bolts at the drawing's hole size, all through.
+      var holes = motor.mountingHoles(10);
+      if (holes.length != 5 || holes[0].name != "pilot") throw "Mounting plate holes are the pilot and four bolts";
+      near(holes[0].diameter, spec.pilotDiameter + 0.2, "Pilot hole diameter");
+      for (hole in holes.slice(1)) near(hole.diameter, spec.holeDiameter, "Bolt hole diameter");
+      for (hole in holes) if (hole.depth != 10 || hole.through != true) throw "Mounting plate holes go through the plate";
       preview.close();
       envelope.close();
       shaft.close();
       rebuiltPart.close();
-      cutout.close();
     }
     var motor = LeadshineServo.model("ELM1H-0400MA60F");
     near(motor.spec.bodyLength, 88.8, "400 W unbraked length");

@@ -30,9 +30,9 @@ class MachineComponent {
     return motor == null ? null : new MountingFace(
       motor.flange.face,
       motor.flange.face,
-      depth -> motor.mountingCutout(depth),
+      depth -> motor.mountingHoles(depth),
       null,
-      motor.hostCutout()
+      motor.tappedHostHoles()
     );
   }
   /**

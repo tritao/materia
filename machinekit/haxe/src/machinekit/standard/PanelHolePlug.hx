@@ -32,8 +32,7 @@ class PanelHolePlug extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function fastensByForm():Bool return true;
-  public static function holeTool(depth:Float):Part return Part.cylinderSpan(HOLE/2,-0.1,depth+0.1);
-  override public function mountingFace():Null<MountingFace> return new MountingFace(FLANGE,FLANGE,holeTool,
+  override public function mountingFace():Null<MountingFace> return new MountingFace(FLANGE,FLANGE,depth -> [MountingHoles.bore("hole", HOLE, depth)],
     F.fromRotationMatrix(0,0,0,[1.0,0,0,0,-1,0,0,0,-1]));
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail=Preview):Part return Solids.union([

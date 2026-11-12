@@ -309,8 +309,8 @@ class ServoMotor extends MachineComponent implements MotorDrive {
       face,
       rating.shaftDiameter,
       rating.shaftLength,
-      depth -> mountingCutout(depth),
-      face.holeDiameter > 0 ? depth -> mountingTappedCutout(depth) : null
+      depth -> mountingHoles(depth),
+      face.holeDiameter > 0 ? depth -> mountingTappedHoles(depth) : null
     );
   }
 
@@ -318,32 +318,23 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 	 * The pilot and the tap-drill holes of the flange's bolts: what a tapped host (a motor mount) is cut with. The host's bore is
 	 * the pilot's nominal diameter, so the tool is 0.1 mm smaller: it asks for the hole, not for a clearance on top of it.
 	 */
-  public function mountingTappedCutout(depth:Float, pilotClearance:Float = -0.1):Part {
+  public function mountingTappedHoles(depth:Float, pilotClearance:Float = -0.1):Array<cadkit.parametric.HoleSpec> {
     var face = mounting();
     if (face == null || !Math.isFinite(depth) || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
-    var drill = machinekit.component.MountingFace.boltFor(face.holeDiameter).tapDrill;
-    var tools = [Solids.named(Part.cylinderSpan((face.pilotDiameter + pilotClearance) / 2, 0, depth), "pilot")];
-    return Solids.building(tools, parts -> {
-      var i = 0;
-      for (hole in face.holes) parts.push(Solids.named(Part.cylinderSpan(drill / 2, 0, depth, hole.x, hole.y), "bolt" + (++i)));
-      return Solids.union(parts);
-    });
+    var bolt = machinekit.component.MountingFace.boltFor(face.holeDiameter);
+    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.tapDrill, depth, bolt.name));
   }
 
-  /** Pilot and fastener clearances from the declared interface, in the mounting face. */
-  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2):Part {
+  /** Pilot and fastener clearances from the declared interface, in the mounting face, for a plate `depth` thick. */
+  public function mountingHoles(depth:Float, pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
     var face = mounting();
     if (face == null
       || !Math.isFinite(depth) || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
-    var tools = [Solids.named(Part.cylinderSpan((face.pilotDiameter + pilotClearance) / 2, 0, depth), "pilot")];
-    return Solids.building(tools, parts -> {var i = 0;
-    for (hole in face.holes) parts.push(Solids.named(
-      Part.cylinderSpan(face.holeDiameter / 2, 0, depth, hole.x, hole.y),
-      "bolt" + (++ i)
-    ));
-    return Solids.union(parts);
-    });
+    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.clearance(face.holes, face.holeDiameter, depth));
   }
+
+  /** The mounting holes' tools as one owned solid in the mounting face; the caller closes it. */
+  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2):Part return machinekit.component.MountingHoles.tool(mountingHoles(depth, pilotClearance));
 
   /**
 	 * The flange face of a drilled flange: clearance holes in the flange, screws entering from the flange's back face into a
