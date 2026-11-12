@@ -25,11 +25,14 @@ class SpindleCartridge extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.union([
-    Solids.named(Part.cylinderSpan(Er20Holder.DIAMETER / 2, Er20Holder.LENGTH, 30), "nose"),
-    Solids.named(Part.cylinderSpan(DIAMETER / 2, 30, LENGTH), "body"),
-    Solids.named(Part.cylinderSpan(10, LENGTH, LENGTH + 30), "drive-shaft")
-  ]);
+  /** One turned section: the nose behind the holder, the body and the drive shaft. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var nose = Er20Holder.DIAMETER / 2, body = DIAMETER / 2;
+    return b.label(new cadkit.parametric.recording.Outline(0, Er20Holder.LENGTH).to("nose-end", nose, Er20Holder.LENGTH).to("nose", nose, 30).to("shoulder", body, 30)
+      .to("body", body, LENGTH).to("rear", 10, LENGTH).to("drive-shaft", 10, LENGTH + 30).to("shaft-end", 0, LENGTH + 30).close("axis").turned(b),
+      "Cartridge");
+  }
 
   static final spindleRecipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
@@ -63,52 +66,24 @@ class Er20Holder extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The collet nut with its four wrench notches, and the holder body above it. Envelope detail is the cylinder, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
-    var r = DIAMETER / 2, bore = BORE_DIAMETER / 2, nut = 10.0;
-    var body = Solids.named(
-      Part.revolve([
-        {r: bore, z: 0.0},
-        {r: r - 1, z: 0.0},
-        {r: r, z: 1.0},
-        {r: r, z: nut},
-        {r: 0.85 * r, z: nut + 1},
-        {r: 0.85 * r, z: LENGTH},
-        {r: bore, z: LENGTH}
-      ]),
-      "collet-nut"
-    );
-    return Solids.building([], owned -> {owned.push(body);
-    var notches:Array<Part> = [];
-    for (i in 0...4) {
-      var angle = Math.PI * i / 2, depth = r - 2.5;
-      var raw = Part.box(
-        6,
-        3.5,
-        nut + 0.2,
-        cadkit.modeling.Align.Center,
-        cadkit.modeling.Align.Min,
-        cadkit.modeling.Align.Min
-      );
-      var notch = raw.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(
-        new cadkit.modeling.Vector(-Math.sin(angle) * depth, Math.cos(angle) * depth, -0.1),
-        new cadkit.modeling.Vector(Math.cos(angle), Math.sin(angle), 0),
-        cadkit.modeling.Vector.Z()
-      )));
-      raw.close();
-      owned.push(notch);
-      notches.push(Solids.named(notch, "wrench-notch" + (i + 1)));
-    }
-    return Solids.cut(body, notches);
-    });
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (detail == Envelope) return envelope(b);
+    var r = DIAMETER / 2, bore = BORE_DIAMETER / 2, nut = 10.0, depth = r - 2.5;
+    var body = b.label(new cadkit.parametric.recording.Outline(bore, 0).to("nut-face", r - 1, 0).to("nut-chamfer", r, 1).to("nut", r, nut).to("nut-shoulder", 0.85 * r, nut + 1)
+      .to("holder", 0.85 * r, LENGTH).to("top", bore, LENGTH).close("bore").turned(b), "Collet nut and holder");
+    // A wrench notch across the nut's rim, 6 wide and 3.5 deep, turned to each quarter.
+    var notches:Array<cadkit.parametric.Feature> = [for (i in 0...4)
+      b.rotate(b.boxBetween(-3, 3, depth, depth + 3.5, -0.1, nut + 0.1), new cadkit.modeling.Vector(0, 0, 0), cadkit.modeling.Vector.Z(), Math.PI * i / 2)];
+    return b.label(b.cutAll(body, notches, [for (i in 0...4) 'wrench notch ${i + 1}']), "Wrench notches");
   }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part>
+    return machinekit.component.PartRecordings.solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(envelope(b))));
 
-  function envelope():Part return Solids.cut(
-    Solids.named(Part.cylinderSpan(DIAMETER / 2, 0, LENGTH), "collet-nut"),
-    [Solids.named(Part.cylinderSpan(BORE_DIAMETER / 2, -0.1, LENGTH + 0.1), "tool-bore")]
-  );
+  function envelope(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature
+    return b.label(new cadkit.parametric.recording.Outline(BORE_DIAMETER / 2, 0).to("nut-face", DIAMETER / 2, 0).to("side", DIAMETER / 2, LENGTH).to("top", BORE_DIAMETER / 2, LENGTH)
+      .close("bore").turned(b), "Envelope");
   static final holderRecipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return holderRecipe.get(() -> new ComponentType(
