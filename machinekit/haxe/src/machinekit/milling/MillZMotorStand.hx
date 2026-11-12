@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -50,37 +49,38 @@ class MillZMotorStand extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var w = parameterNumber("width"),
-      d = parameterNumber("depth"), h = parameterNumber("height"), t = parameterNumber("plate");
-    var leg = parameterNumber("leg"), pieces = [Solids.named(Part.box(w, d, t).translated(new Vector(0, 0, h - t)), "plate")];
-    for (k => side in [-1, 1]) pieces.push(Solids.named(Part.box(leg, d, h - t).translated(new Vector(side * (w - leg) / 2, 0, 0)), "leg" + (k + 1)));
-    if (values().boolean("anchored")) pieces.push(Solids.named(Part.box(160, 20, 8).translated(new Vector(0, -35, 0)), "foot"));
-    var tools = [Solids.named(Part.cylinderSpan(parameterNumber("shaftBore") / 2, h - t - 1, h + 1), "shaft-bore")];
-    var bolt = 0;
-    for (x in [-parameterNumber("boltPitch") / 2, parameterNumber("boltPitch") / 2]) for (y in [
-      -parameterNumber("boltPitch") / 2,
-      parameterNumber("boltPitch") / 2
-    ]) tools.push(Solids.named(Part.cylinderSpan(
-      3.3,
-      h - t - 1,
-      h + 1,
-      x,
-      y
-    ), "bolt" + (++bolt)));
-    if (values().boolean("anchored")) for (k => side in [-1, 1]) tools.push(Solids.named(Part.cylinderAlongY(
-      1.65,
-      -d / 2 - 1,
-      -d / 2 + 10,
-      side * (w - leg) / 2,
-      16
-    ), "leg-tap" + (k + 1)));
-    if (values().boolean("anchored")) for (k => x in [-70.0, 70.0]) tools.push(Solids.named(Part.cylinderSpan(3.3, -1, 9, x, -35), "anchor" + (k + 1)));
-    if (parameterNumber("registerDiameter") > 0) tools.push(Solids.named(Part.cylinderSpan(
-      parameterNumber("registerDiameter") / 2,
-      h - parameterNumber("registerDepth"),
-      h + 1
-    ), "register"));
-    return Solids.cut(Solids.union(pieces), tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height"), t = parameterNumber("plate");
+    var leg = parameterNumber("leg"), anchored = values().boolean("anchored"), up = Vector.Z();
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
+    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h), "Plate")];
+    for (k => side in [-1, 1]) {
+      var x = side * (w - leg) / 2;
+      pieces.push(b.label(b.boxBetween(x - leg / 2, x + leg / 2, -d / 2, d / 2, 0, h - t), 'Leg ${k + 1}'));
+    }
+    if (anchored) pieces.push(b.label(b.boxBetween(-80, 80, -45, -25, 0, 8), "Foot"));
+    var tools = [post(parameterNumber("shaftBore") / 2, h - t - 1, h + 1)], labels = ["shaft bore"];
+    var pitch = parameterNumber("boltPitch") / 2, bolt = 0;
+    for (x in [-pitch, pitch]) for (y in [-pitch, pitch]) {
+      tools.push(post(3.3, h - t - 1, h + 1, x, y));
+      labels.push('bolt ${++bolt}');
+    }
+    if (anchored) {
+      for (k => side in [-1, 1]) {
+        tools.push(b.cylinderAlong(new Vector(side * (w - leg) / 2, 0, 16), Vector.Y(), 1.65, -d / 2 - 1, -d / 2 + 10));
+        labels.push('leg tap ${k + 1}');
+      }
+      for (k => x in [-70.0, 70.0]) {
+        tools.push(post(3.3, -1, 9, x, -35));
+        labels.push('anchor ${k + 1}');
+      }
+    }
+    if (parameterNumber("registerDiameter") > 0) {
+      tools.push(post(parameterNumber("registerDiameter") / 2, h - parameterNumber("registerDepth"), h + 1));
+      labels.push("register");
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Plate and legs"), tools, labels), "Bores and taps");
   }
 }
