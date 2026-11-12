@@ -1,7 +1,5 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -61,42 +59,56 @@ class VacuumTable extends AssumedCatalogComponent {
       inputs(), v -> new VacuumTable(v)).numbered(_ -> "ROUTER-VACUUM-TABLE").procured(_ -> Buy(null, null, null)).requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var tools:Array<Part> = [];
-    return Solids.building(tools, owned -> {var base = Solids.named(
-      Part.box(n("width"), n("length"), n("height")),
-      "table"
-    );
-    owned.push(base);
-    // Sealed plenums below a grooved top; each zone remains isolated.
-    var w = n("width") / parameterCount("columns"), l = n("length") / parameterCount("rows");
+  /**
+   * A block with a sealed plenum under each zone, a through-port from each plenum, and (in the preview) each zone's grid of
+   * grooves in the top: one pocket over the grooved area less the islands between the grooves, so the grid's floor is one
+   * connected face.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var width = n("width"), length = n("length"), height = n("height"), wall = n("wall");
+    var w = width / parameterCount("columns"), l = length / parameterCount("rows");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (i in 0...zoneCount()) {
-      var frame = zoneFrame(i), blank = Part.box(w - 2 * n("wall"), l - 2 * n("wall"), n("height") - 2 * n("wall"));
-      var cut = Solids.named(blank.translated(new Vector(frame.x, frame.y, n("wall"))), "plenum" + (i + 1));
-      blank.close();
-      owned.push(cut);
+      var f = zoneFrame(i);
+      tools.push(b.boxBetween(f.x - w / 2 + wall, f.x + w / 2 - wall, f.y - l / 2 + wall, f.y + l / 2 - wall, wall, height - wall));
+      labels.push('plenum ${i + 1}');
     }
     if (detail == Preview) for (i in 0...zoneCount()) {
-      var f = zoneFrame(i), margin = n("wall"), gw = n("grooveWidth"), z = n("height") - n("grooveDepth");
-      var nx = Std.int((w - 2 * margin) / n("gridPitch")), ny = Std.int((l - 2 * margin) / n("gridPitch"));
-      for (ix in 0...nx) {
-        var blank = Part.box(gw, l - 2 * margin, n("grooveDepth") + 1);
-        var cut = Solids.named(blank.translated(new Vector(f.x + (ix - (nx - 1) / 2) * n("gridPitch"), f.y, z)), 'groove${i + 1}x${ix + 1}');
-        blank.close();
-        owned.push(cut);
-      }
-      for (iy in 0...ny) {
-        var blank = Part.box(w - 2 * margin, gw, n("grooveDepth") + 1);
-        var cut = Solids.named(blank.translated(new Vector(f.x, f.y + (iy - (ny - 1) / 2) * n("gridPitch"), z)), 'groove${i + 1}y${iy + 1}');
-        blank.close();
-        owned.push(cut);
+      var f = zoneFrame(i), gw = n("grooveWidth"), pitch = n("gridPitch"), floor = height - n("grooveDepth");
+      var hx = w / 2 - wall, hy = l / 2 - wall;
+      var nx = Std.int((w - 2 * wall) / pitch), ny = Std.int((l - 2 * wall) / pitch);
+      if (nx + ny > 0) {
+        var islands:Array<cadkit.parametric.Feature> = [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
+          for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw)) b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
+            height + 2)];
+        var pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
+        tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands, [for (k in 0...islands.length) 'island ${k + 1}']),
+          'Groove grid ${i + 1}'));
+        labels.push('groove grid ${i + 1}');
       }
       // A nominal through-port ties each zone's top grid to its plenum.
-      owned.push(Solids.named(Part.cylinderSpan(n("zonePortDiameter") / 2, -1, n("height") + 1, f.x, f.y), "port" + (i + 1)));
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(), n("zonePortDiameter") / 2, -1, height + 1));
+      labels.push('port ${i + 1}');
     }
-    return Solids.cut(base, owned.slice(1));
-    });
+    var table = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Table");
+    return b.label(b.cutAll(table, tools, labels), "Plenums, grooves and ports");
   }
+
+  /**
+   * The intervals of `from`..`to` left between grooves `width` wide centred at `centres`: the islands' extent along one axis.
+   * An island at either end reaches 1 mm past the pocket, so no face of it lies on the pocket's.
+   */
+  static function between(from:Float, to:Float, centres:Array<Float>, width:Float):Array<{from:Float, to:Float}> {
+    var result:Array<{from:Float, to:Float}> = [], start = from - 1;
+    for (c in centres) {
+      if (c - width / 2 > start + 1e-6) result.push({from: start, to: c - width / 2});
+      start = c + width / 2;
+    }
+    if (to + 1 > start + 1e-6) result.push({from: start, to: to + 1});
+    return result;
+  }
+
   /** Separate catalogue parts so the machine's BOM includes every valve. */
   public function zoneValve(index:Int):VacuumZoneValve {
     zoneFrame(index);
