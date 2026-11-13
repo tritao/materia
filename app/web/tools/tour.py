@@ -130,8 +130,8 @@ def tour(editor):
     print("add rectangles")
     for count in (1, 2):
         editor.click(role="button", label="Add")
-        check(any(w.get("label") == "Add rectangle" for w in editor.report()["widgets"]), "the Add menu lists rectangles")
-        editor.click(role="menuitem", label="Add rectangle")
+        check(any(w.get("label") == "Rectangle" for w in editor.report()["widgets"]), "the Add menu lists rectangles")
+        editor.click(role="menuitem", label="Rectangle")
         added = editor.report()
         check(len(added["objects"]) == count, f"the scene has {count} object(s)")
         check(added["selected"] == added["objects"][-1]["id"], "the new rectangle is selected")
@@ -195,7 +195,7 @@ def tour(editor):
     # A new rectangle lands where the scene's first one stands, so the two overlap. CollisionKit runs in the page
     # (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
     editor.click(role="button", label="Add")
-    editor.click(role="menuitem", label="Add rectangle")
+    editor.click(role="menuitem", label="Rectangle")
     editor.settle()
     found = editor.report()["collisions"]
     check(found is not None and not found.startswith("Collisions unavailable"), f"the browser checks collisions: {found}")
