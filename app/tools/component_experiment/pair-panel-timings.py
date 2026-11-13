@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -61,6 +62,19 @@ def measure(module, actions, scenario, env):
         return values, json.loads((capture / 'frame-gc.json').read_text())
 
 
+def acquire_measurement_locks(heavy, measurement):
+    while True:
+        fcntl.flock(heavy, fcntl.LOCK_EX)
+        fcntl.flock(measurement, fcntl.LOCK_EX)
+        root = os.statvfs('/')
+        temporary = os.statvfs(os.environ.get('TMPDIR', tempfile.gettempdir()))
+        if root.f_bavail * root.f_frsize >= 5 * 1024**3 and temporary.f_bavail * temporary.f_frsize >= 6 * 1024**3:
+            return
+        fcntl.flock(measurement, fcntl.LOCK_UN)
+        fcntl.flock(heavy, fcntl.LOCK_UN)
+        time.sleep(10)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('control', type=Path)
@@ -90,18 +104,21 @@ def main():
     for action in args.actions:
         groups.setdefault(scenario_for(action), []).append(action)
     with (args.lock_dir / 'haxeon-heavy.lock').open('w') as heavy, (args.lock_dir / 'haxeon-measure.lock').open('w') as measurement:
-        fcntl.flock(heavy, fcntl.LOCK_EX)
-        fcntl.flock(measurement, fcntl.LOCK_EX)
         for index in range(args.pairs):
-            order = ['control', 'candidate'] if index % 2 == 0 else ['candidate', 'control']
-            row = {'order': order, 'control': {}, 'candidate': {}, 'gcRuns': {}}
-            for name in order:
-                row['gcRuns'][name] = {}
-                for scenario, actions in groups.items():
-                    values, gc = measure(modules[name], actions, scenario, env)
-                    row[name].update(values)
-                    row['gcRuns'][name][scenario] = gc
-            data['pairs'].append(row)
+            acquire_measurement_locks(heavy, measurement)
+            try:
+                order = ['control', 'candidate'] if index % 2 == 0 else ['candidate', 'control']
+                row = {'order': order, 'control': {}, 'candidate': {}, 'gcRuns': {}}
+                for name in order:
+                    row['gcRuns'][name] = {}
+                    for scenario, actions in groups.items():
+                        values, gc = measure(modules[name], actions, scenario, env)
+                        row[name].update(values)
+                        row['gcRuns'][name][scenario] = gc
+                data['pairs'].append(row)
+            finally:
+                fcntl.flock(measurement, fcntl.LOCK_UN)
+                fcntl.flock(heavy, fcntl.LOCK_UN)
             print(f'pair {index + 1}/{args.pairs}: {order}', flush=True)
     data['summary'] = {}
     for name in modules:
