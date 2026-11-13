@@ -1,3 +1,4 @@
+#include <functional>
 #include "nativekit.h"
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
@@ -631,13 +632,35 @@ void contact_edge_regression(nkgpu_renderer renderer) {
 
 }
 
-// The faces the stroke-visibility regressions give their edges: none (-1, visibility by depth) or face 0, which every
-// triangle of these test meshes carries (visibility by face identity). Each regression runs under both.
-static std::array<std::int32_t, 2> test_stroke_faces{-1, -1};
+// Whether the stroke-visibility regressions give their edges the faces they bound (visibility by face identity) or none
+// (visibility by depth). Each regression runs under both.
+static bool test_stroke_faces = false;
 
-static std::vector<nkscene::GeometryPayload::StrokeSegment> with_test_faces(std::vector<nkscene::GeometryPayload::StrokeSegment> segments) {
-    for (auto &segment : segments) segment.faces = test_stroke_faces;
+using FacesOf = std::function<std::array<std::int32_t, 2>(const nkscene::GeometryPayload::StrokeSegment &)>;
+
+static std::vector<nkscene::GeometryPayload::StrokeSegment> with_test_faces(std::vector<nkscene::GeometryPayload::StrokeSegment> segments,
+    const FacesOf &faces) {
+    for (auto &segment : segments) segment.faces = test_stroke_faces ? faces(segment) : std::array<std::int32_t, 2>{-1, -1};
     return segments;
+}
+
+// A box made by these tests has its triangles in this order, two per side: -z, +z, -y, +y, -x, +x, one subelement each.
+static void add_box_faces(nkscene::GeometryResource &resource) {
+    for (std::uint32_t side = 0; side < 6; ++side) resource.edit_subelements().ranges.push_back({side * 2, 2, side});
+}
+
+// The two sides of a box (as add_box_faces numbers them) an edge of it lies on.
+static FacesOf box_edge_faces(std::array<float, 3> lo, std::array<float, 3> hi) {
+    return [lo, hi](const nkscene::GeometryPayload::StrokeSegment &segment) {
+        std::array<std::int32_t, 2> faces{-1, -1};
+        int found = 0;
+        for (int axis : {2, 1, 0}) for (int high = 0; high < 2; ++high) {
+            const float plane = high ? hi[axis] : lo[axis];
+            if (found < 2 && std::abs(segment.start[axis] - plane) < 1e-6f && std::abs(segment.end[axis] - plane) < 1e-6f)
+                faces[found++] = (2 - axis) * 2 + high;
+        }
+        return faces;
+    };
 }
 
 // Stroke visibility from the visible-surface buffer (app/plans/STROKE_VISIBILITY.md) at the editor's projection
@@ -680,6 +703,7 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
         auto &payload=scene->geometry_store().create(id).edit_payload();
         for(int i=0;i<8;++i)payload.vertices.push_back({{i&1?hi[0]:lo[0],i&2?hi[1]:lo[1],i&4?hi[2]:lo[2]}});
         payload.indices={0,2,1, 1,2,3, 4,5,6, 5,7,6, 0,1,4, 1,5,4, 2,6,3, 3,6,7, 0,4,2, 2,4,6, 1,3,5, 3,7,5};
+        add_box_faces(*scene->geometry_store().find(id));
         const auto node=scene->reserve_node_id();
         Transaction create(scene);
         create.add_create(node);create.add_geometry(node,id);create.add_material(node,material);
@@ -710,10 +734,11 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
         {   // A collar's corner edge 0.2 mm under another part's oblique wall (the hobber's bellows skins).
             auto scene=std::make_shared<Scene>();const auto white=material_in(scene);const float wall=0.0002f;
             add_box(scene,white,{-0.05f,-0.05f,-wall},{0.05f,0.05f,0});
-            const auto collar=add_box(scene,white,{-0.04f,-0.05f,-wall-0.002f},{0.04f,0.0f,-wall});
+            const Point collar_lo{-0.04f,-0.05f,-wall-0.002f},collar_hi{0.04f,0.0f,-wall};
+            const auto collar=add_box(scene,white,collar_lo,collar_hi);
             // edit_payload() marks the geometry changed; each edit goes through it.
             auto set_segments=[&](std::vector<nkscene::GeometryPayload::StrokeSegment> next){
-                scene->geometry_store().find(collar)->edit_payload().stroke_segments=with_test_faces(std::move(next));};
+                scene->geometry_store().find(collar)->edit_payload().stroke_segments=with_test_faces(std::move(next),box_edge_faces(collar_lo,collar_hi));};
             // With studio ambient occlusion and without: either way strokes are decided by the visible-surface
             // buffer (the depth test alone leaked 91 / 132 pixels here at 1x / 4x).
             for(const bool ambient_occlusion:{false,true}){
@@ -776,6 +801,7 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
                 for(const float u:{-0.3f,0.3f})for(const float v:{-0.3f,0.3f})
                     payload.vertices.push_back({{behind[0]+u*side[0]+v*up[0],behind[1]+u*side[1]+v*up[1],behind[2]+u*side[2]+v*up[2]}});
                 payload.indices={0,1,2, 2,1,3, 0,2,1, 2,3,1};
+                scene->geometry_store().find(far)->edit_subelements().ranges.push_back({0, 4, 0});
                 const auto node=scene->reserve_node_id();
                 Transaction create(scene);
                 create.add_create(node);create.add_geometry(node,far);create.add_material(node,white);
@@ -803,7 +829,8 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
                     const float h=row*0.002f;
                     const Point a{behind[0]-0.15f*side[0]+h*up[0],behind[1]-0.15f*side[1]+h*up[1],behind[2]-0.15f*side[2]+h*up[2]};
                     const Point b{behind[0]+0.15f*side[0]+h*up[0],behind[1]+0.15f*side[1]+h*up[1],behind[2]+0.15f*side[2]+h*up[2]};
-                    scene->geometry_store().find(far)->edit_payload().stroke_segments=with_test_faces({{a,b,1}});
+                    scene->geometry_store().find(far)->edit_payload().stroke_segments=with_test_faces({{a,b,1}},
+                        [](const auto &){return std::array<std::int32_t,2>{0,-1};});
                     const auto edged=capture(executor,scene);
                     scene->geometry_store().find(far)->edit_payload().stroke_segments.clear();
                     const auto plain=capture(executor,scene);
@@ -818,9 +845,10 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
             view.studio_lighting.surface_detail=with_prepass;
             auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
             add_box(scene,white,{-0.05f,-0.05f,-0.01f},{0.05f,0.05f,0});
-            const auto block=add_box(scene,white,{-0.01f,-0.01f,0},{0.01f,0.01f,0.02f});
+            const Point block_lo{-0.01f,-0.01f,0},block_hi{0.01f,0.01f,0.02f};
+            const auto block=add_box(scene,white,block_lo,block_hi);
             auto set_segments=[&](std::vector<nkscene::GeometryPayload::StrokeSegment> next){
-                scene->geometry_store().find(block)->edit_payload().stroke_segments=with_test_faces(std::move(next));};
+                scene->geometry_store().find(block)->edit_payload().stroke_segments=with_test_faces(std::move(next),box_edge_faces(block_lo,block_hi));};
             nkscene::NativeKitGpuExecutor executor(renderer);
             const std::vector<nkscene::GeometryPayload::StrokeSegment> edges{
                 {{-0.01f,0.01f,0},{0.01f,0.01f,0},1},         // contact with the plate, facing the camera
@@ -858,13 +886,17 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
         {   auto &payload=scene->geometry_store().create(id).edit_payload();
             for(int i=0;i<8;++i)payload.vertices.push_back({corner(i&1?1.f:-1.f,i&2?1.f:-1.f,i&4?1.f:-1.f)});
             payload.indices={0,2,1, 1,2,3, 4,5,6, 5,7,6, 0,1,4, 1,5,4, 2,6,3, 3,6,7, 0,4,2, 2,4,6, 1,3,5, 3,7,5};
+            add_box_faces(*scene->geometry_store().find(id));
             const auto node=scene->reserve_node_id();
             Transaction create(scene);create.add_create(node);create.add_geometry(node,id);create.add_material(node,white);
             ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
         }
-        auto set_segments=[&](std::vector<nkscene::GeometryPayload::StrokeSegment> next){
-            scene->geometry_store().find(id)->edit_payload().stroke_segments=with_test_faces(std::move(next));};
         const Point fold_low=corner(1,1,-1),fold_high=corner(1,1,1),outline_low=corner(1,-1,-1),outline_high=corner(1,-1,1);
+        // In the box's face order the slab's +e1 side is "+x" (5), its +e2 side "+y" (3) and its -e2 side "-y" (2).
+        const FacesOf slab_faces=[&](const nkscene::GeometryPayload::StrokeSegment &segment){
+            return segment.start==fold_low ? std::array<std::int32_t,2>{5,3} : std::array<std::int32_t,2>{5,2};};
+        auto set_segments=[&](std::vector<nkscene::GeometryPayload::StrokeSegment> next){
+            scene->geometry_store().find(id)->edit_payload().stroke_segments=with_test_faces(std::move(next),slab_faces);};
         // Per row around a line's middle, its coverage summed across it (relative darkening, so a line over white
         // background and one over a grey face compare).
         auto line_rows=[&](const std::vector<std::uint8_t> &edged,const std::vector<std::uint8_t> &plain,Point low,Point high){
@@ -1070,12 +1102,12 @@ int main() {
     equivalent_material_batch_regression(renderer);
     sidedness_regression(renderer);
     contact_edge_regression(renderer);
-    for (const auto faces : {std::array<std::int32_t, 2>{-1, -1}, std::array<std::int32_t, 2>{0, 0}}) {
+    for (const bool faces : {false, true}) {
         test_stroke_faces = faces;
         stroke_visibility_regression(renderer);
         stroke_outline_regression(renderer);
     }
-    test_stroke_faces = {-1, -1};
+    test_stroke_faces = false;
     geometry_replacement_regression(renderer);
 
     {

@@ -36,8 +36,8 @@ struct PickVertex {
     std::array<float, 3> position{};
     /** The triangle's id (index + 1): what picking reads back and maps to a subelement. */
     float face_id = 0.0f;
-    /** The triangle's subelement (a CAD triangle's B-rep face), 0 outside every range: what the visible-surface buffer
-        holds, so strokes can ask which face a pixel shows. */
+    /** The triangle's subelement plus one (a CAD triangle's B-rep face), 0 outside every range and for caps: what the
+        visible-surface buffer holds, so strokes can ask which face a pixel shows. */
     float subelement = 0.0f;
 };
 
@@ -50,6 +50,10 @@ struct StrokeVertex {
     /** The two faces the edge bounds (subelement ids), -1 where unknown: visibility by face identity. */
     std::array<float, 2> faces{-1.0f, -1.0f};
 };
+
+/* A face as the visible-surface buffer holds it: its subelement plus one in 24 bits, so 0 stays free for caps and for
+   triangles outside every range. */
+constexpr std::uint32_t face_key(std::uint32_t subelement) { return ((subelement & 0x00ffffffu) + 1u) & 0x00ffffffu; }
 
 constexpr std::uint32_t vertex_stride = sizeof(SceneVertex);
 constexpr std::uint32_t pick_vertex_stride = sizeof(PickVertex);
@@ -953,13 +957,14 @@ bool ensure_pipeline(StateT &state, GpuExecutionStats &stats, bool indexed, bool
     return true;
 }
 
-/* Binds this frame's visible-surface buffer, from which strokes and contours take their visibility. */
+/* Binds this frame's visible-surface buffer, from which strokes and contours take their visibility. `by_depth` is set for
+   the strokes of a part the buffer leaves out (a blended or masked material): they cannot match their own faces there. */
 template <class StateT>
-nkgpu_result apply_stroke_surfaces(StateT &state, const RenderPlan &plan) {
+nkgpu_result apply_stroke_surfaces(StateT &state, const RenderPlan &plan, bool by_depth = false) {
     StrokeSurfaceUniformData data;
     data.view_projection = plan.view_projection();
     data.viewport = {static_cast<float>(std::max(state.viewport_width, 1u)),
-                     static_cast<float>(std::max(state.viewport_height, 1u)), 0.0f, 1.0e-6f};
+                     static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 1, state.surface_positions)) != NKGPU_OK ||
@@ -1110,6 +1115,12 @@ bool material_is_invisible(const MaterialState &state) {
     return material_is_blended(state) && state.base_color[3] * state.opacity <= 0.0f;
 }
 
+/* Whether the visible-surface buffer holds this material's surfaces: blended and alpha-masked ones are left out, so
+   their own edges cannot find their faces there and take their visibility from depth instead. */
+bool material_in_surface_buffer(const MaterialState &state) {
+    return !material_is_invisible(state) && !material_is_blended(state) && state.alpha_mode != AlphaMode::Mask;
+}
+
 std::array<float,4> stroke_color_for(const RenderPlan &plan,const MaterialResource *material) {
     const auto &studio=plan.studio_lighting();
     const auto &light = studio.edges_on_light, &dark = studio.edges_on_dark;
@@ -1181,7 +1192,7 @@ bool draw_stroke_batches(StateT &state, const RenderPlan &plan, const SceneSnaps
             result = nkgpu_apply_uniform_data(state.renderer, 3,
                 reinterpret_cast<const std::uint8_t *>(&viewport), sizeof(viewport));
         if (result == NKGPU_OK)
-            result = apply_stroke_surfaces(state, plan);
+            result = apply_stroke_surfaces(state, plan, material && !material_in_surface_buffer(*material->state));
         if (result == NKGPU_OK)
             result = nkgpu_apply_uniform_data(state.renderer, 0,
                 reinterpret_cast<const std::uint8_t *>(color.data()), sizeof(color));
@@ -1963,7 +1974,8 @@ bool ensure_geometry(StateT &state, const GeometryResource &resource, GpuExecuti
     for (const auto &segment : resource.payload->stroke_segments)
         for (const auto &corner : stroke_corners)
             stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
-                                       {static_cast<float>(segment.faces[0]), static_cast<float>(segment.faces[1])}});
+                                       {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
+                                        segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
     const auto stroke_byte_size = stroke_vertices.size() * sizeof(StrokeVertex);
 
     if (cached.buffer.id) {
@@ -2103,7 +2115,7 @@ bool ensure_pick_geometry(StateT &state, const GeometryResource &resource,
     for (const auto &range : resource.subelements->ranges)
         for (std::size_t t = range.first_primitive;
              t < std::size_t(range.first_primitive) + range.primitive_count && t < triangle_subelements.size(); ++t)
-            triangle_subelements[t] = static_cast<float>(range.subelement & 0x00ffffffu);
+            triangle_subelements[t] = static_cast<float>(face_key(range.subelement));
     std::vector<PickVertex> pick_vertices;
     pick_vertices.reserve(pick_vertex_count);
     for (std::size_t index = 0; index < pick_vertex_count; ++index) {
@@ -2738,8 +2750,7 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
         return state.last_result;
     for (const auto &batch : state.batches) {
         const auto *material = snapshot.find_material(batch.key.material);
-        if (visible_surfaces && material && (material_is_invisible(*material->state) ||
-            material_is_blended(*material->state) || material->state->alpha_mode == AlphaMode::Mask)) continue;
+        if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
         const auto *resource = snapshot.find_geometry(batch.key.geometry);
         if (resource && state.geometry_resources.contains(resource->id) &&
             !ensure_pick_geometry(state, *resource, stats)) return state.last_result;
@@ -2802,8 +2813,7 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
         const auto *material = snapshot.find_material(batch.key.material);
         const std::array<float, 4> pick_output{visible_surfaces ? 1.0f : 0.0f,
             material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0};
-        if (visible_surfaces && material && (material_is_invisible(*material->state) ||
-            material_is_blended(*material->state) || material->state->alpha_mode == AlphaMode::Mask)) continue;
+        if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
         if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
             continue;

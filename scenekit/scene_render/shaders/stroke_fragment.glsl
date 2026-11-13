@@ -19,7 +19,8 @@ uniform sampler2D pick_ids_texture;
 uniform sampler2D surface_position_texture;
 uniform sampler2D pick_faces_texture;
 uniform mat4 surface_view_projection;
-// xy: buffer size in pixels; w: tolerance in world units.
+// xy: buffer size in pixels; z: 1 for a part the buffer leaves out (blended or masked), whose edges take their
+// visibility from depth; w: tolerance in world units.
 uniform vec4 surface_viewport;
 
 vec4 surface_at(ivec2 p) {
@@ -64,14 +65,16 @@ bool shown_on_own_face(vec3 point) {
         if (part_at(q) != stroke_instance) continue;
         float face = face_at(q);
         if (face != edge_faces.x && face != edge_faces.y) continue;
-        float here = view_distance(shown.xyz), reach = 0.0;
+        float here = view_distance(shown.xyz), reach = -1.0;
         for (int axis = 0; axis < 4; ++axis) {
             ivec2 n = q + (axis == 0 ? ivec2(1, 0) : axis == 1 ? ivec2(-1, 0) : axis == 2 ? ivec2(0, 1) : ivec2(0, -1));
             vec4 near = surface_at(n);
             if (near.w > 0.5 && part_at(n) == stroke_instance && face_at(n) == face)
                 reach = max(reach, abs(view_distance(near.xyz) - here));
         }
-        if (clip.w <= here + reach + 1.0e-4 * here) return true;
+        // A face one pixel wide has no neighbour to measure its change by: the match alone decides. Otherwise the point
+        // lies within that change (plus float noise) of the face shown.
+        if (reach < 0.0 || clip.w <= here + reach + 1.0e-6 * here) return true;
     }
     return false;
 }
@@ -165,7 +168,8 @@ bool hidden_by_surface(vec3 point) {
 }
 
 void main() {
-    if (edge_faces.x >= 0.0 ? !shown_on_own_face(world_position) : hidden_by_surface(world_position)) discard;
+    bool by_faces = edge_faces.x >= 0.0 && surface_viewport.z < 0.5;
+    if (by_faces ? !shown_on_own_face(world_position) : hidden_by_surface(world_position)) discard;
     vec2 line_coordinate = line_coordinate_homogeneous.xy / line_coordinate_homogeneous.z;
     vec2 nearest = vec2(clamp(line_coordinate.x, 0.0, line_length), 0.0);
     float signed_distance = length(line_coordinate - nearest) - line_half_width;
