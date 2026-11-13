@@ -6,7 +6,7 @@ import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingToolingInput;
 
-enum abstract HobberMoldCasting(String) {
+enum abstract HobberMoldCasting(String) implements RawRepresentable {
   var Plinth = "plinth";
   var Column = "column";
 }

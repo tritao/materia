@@ -32,7 +32,9 @@ class Sfu20SeatAudit {
           || Math.abs(b.get_max().get_z() - e.hi) > 1e-6) throw "Support seating changed: " + model;
         solid.close();
       }
-      rows.push({model: model, sha256: component.sourceOf("Vallder").cadSha256, solids: solids});
+      var source = component.sourceOf("Vallder");
+      if (source == null) throw "No Vallder source for " + model;
+      rows.push({model: model, sha256: source.cadSha256, solids: solids});
       part.close();
     }
     sys.io.File.saveContent(

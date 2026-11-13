@@ -323,8 +323,9 @@ class HobberSocketFixture {
       presentation.procedures[0].steps.map(step -> step.id).join("|") == steps.map(step -> step.id).join("|"),
       "Demoulding procedure exactly follows demolding-steps.json"
     );
-    var procedureCursor = materia.presentation.PresentationEvaluator.reset(presentation);
-    procedureCursor.procedure = "screws-left-fitted";
+    var reset = materia.presentation.PresentationEvaluator.reset(presentation);
+    var procedureCursor = new materia.presentation.PresentationEvaluator.PresentationCursor(reset.view, reset.explode,
+      "screws-left-fitted", reset.step, reset.progress);
     var fingerprint = materia.presentation.PresentationGeometry.fingerprint(scene);
     var failed = materia.presentation.PresentationEvaluator.evaluate(
       scene.assemblyDefinition,

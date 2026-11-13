@@ -25,6 +25,7 @@
     "machinekit": {
       "path": "../machinekit"
     },
+    "machinekit-pendant-native": {"path": "../machinekit/pendant_virtual"},
     "bimkit": {
       "path": "../bimkit"
     },

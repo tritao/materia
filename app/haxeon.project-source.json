@@ -8,6 +8,7 @@
     "src",
     "tests/src",
     "../machinekit/examples/bench-mill",
+    "../machines/casting-shop",
     "../machinekit/examples/cnc-router",
     "../machinekit/examples/machine-tending",
     "../machinekit/examples/robot-arm",
@@ -17,6 +18,7 @@
   ],
   "unscopedSourceRoots": [
     "../machinekit/examples/bench-mill",
+    "../machines/casting-shop",
     "../machinekit/examples/cnc-router",
     "../machinekit/examples/machine-tending",
     "../machinekit/examples/robot-arm",
@@ -42,6 +44,7 @@
     "machinekit": {
       "path": "../machinekit"
     },
+    "machinekit-pendant-native": {"path": "../machinekit/pendant_virtual"},
     "bimkit": {
       "path": "../bimkit"
     },
