@@ -4,6 +4,8 @@ import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /** Assumed catalogue-class AC servo with spring-applied holding brake. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
@@ -38,23 +40,21 @@ class BrakeServo extends AssumedCatalogComponent {
       }));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part return withBrake(motor.geometry(detail));
+  /** The motor with the brake behind its body. */
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var body = motor.record(b, detail);
+    if (body == null) throw "Brake servo lost its motor";
+    return withBrake(b, body);
+  }
 
-  /** Mass of the motor's body with the brake, as before the body was drawn in detail. */
-  override public function massGeometry():Null<Part> return withBrake(motor.massGeometry());
+  /** Mass of the motor's mass body with the brake, as before the body was drawn in detail. */
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> withBrake(b, motor.massBody(b)));
 
-  function withBrake(base:Part):Part {
-    return Solids.union([
-      Solids.named(base, "motor"),
-      Solids.named(
-        Part.cylinderSpan(
-          motor.rating.bodyDiameter / 2,
-          -motor.rating.bodyLength - n("brakeLength"),
-          -motor.rating.bodyLength
-        ),
-        "brake"
-      )
-    ]);
+  function withBrake(b:DocumentBuilder, body:Feature):Feature {
+    var back = -motor.rating.bodyLength;
+    return b.label(b.unionAll([body, b.label(b.cylinderZ(motor.rating.bodyDiameter / 2, back - n("brakeLength"), back), "Brake")]),
+      "Motor and brake");
   }
   public final motor:ServoMotor;
   override public function axisMotor():Null<AxisMotor> {

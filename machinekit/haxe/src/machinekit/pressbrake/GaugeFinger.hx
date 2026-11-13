@@ -1,13 +1,10 @@
 package machinekit.pressbrake;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.project.SceneContactSurface;
 import materia.project.SceneContactFilter;
 
@@ -40,10 +37,10 @@ class GaugeFinger extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(
-    Part.box(WIDTH_MM, DEPTH_MM, HEIGHT_MM).translated(new Vector(0, DEPTH_MM / 2, -DATUM_HEIGHT_MM)),
-    "finger"
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM), "Finger");
+  }
 
   override public function simulationContact():Null<SceneContactSurface>
   // Zero selects backend defaults; one explicitly disables tangential friction.

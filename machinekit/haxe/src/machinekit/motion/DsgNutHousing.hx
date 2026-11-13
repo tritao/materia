@@ -3,7 +3,6 @@ import cadkit.modeling.*;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.motion.SfuFamilyData.DsgHousingReference;
-import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 
 /** DSG housing: base Y=0, shaft +Z at Y=h, nut flange seats on Z=0.
@@ -47,53 +46,23 @@ class DsgNutHousing extends MachineComponent {
   }
   ];
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  /** The chamfered block bored for the nut, tapped from its base for the mounting bolts and from its face for the nut flange. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
     var s = spec, w = s.width / 2, h = s.height, e = s.chamfer;
-    var body = Part.prism(
-      [
-        new Vector(-w, 0),
-        new Vector(w, 0),
-        new Vector(w, h - e),
-        new Vector(w - e, h),
-        new Vector(-w + e, h),
-        new Vector(-w, h - e)
-      ],
-      0,
-      s.length
-    );
-    return Solids.building([body], owned -> {var bore = Part.cylinderSpan(
-      s.bore / 2,
-      -0.1,
-      s.length + 0.1,
-      0,
-      s.shaftHeight
-    );
-    owned.push(bore);
-    var tools = [bore];
+    var body = b.label(new cadkit.parametric.recording.Outline(-w, 0).line(w, 0).line(w, h - e).line(w - e, h).line(-w + e, h).line(-w, h - e).close()
+      .extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), s.length), "Block");
+    // The nut face is z = 0, drilled along +Z.
+    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: F.identity(), x: 0.0, y: s.shaftHeight, diameter: s.bore, depth: s.length, through: true, kind: "bore", name: "bore"}];
     if (detail != Envelope) {
-      for (x in [-s.holePitchX / 2, s.holePitchX / 2]) for (z in [s.firstHole, s.firstHole + s.holePitchZ]) {
-        var tap = SocketHeadCapScrew.metric(s.baseThread, baseThreadDepth).tapHole(baseThreadDepth);
-        var posed = tap.placed(new Location(new Plane(new Vector(x, 0, z), Vector.X(), Vector.Y().scale(-1))));
-        tap.close();
-        var named = Solids.named(posed, "tap-" + tools.length);
-        owned.push(named);
-        tools.push(named);
-      }
-      for (p in flangePattern()) {
-        var tap = SocketHeadCapScrew.metric(s.flangeThread, flangeThreadDepth).tapHole(flangeThreadDepth);
-        var posed = tap.placed(new Location(new Plane(
-          new Vector(p.x, s.shaftHeight + p.y, 0),
-          Vector.X(),
-          Vector.Z().scale(-1)
-        )));
-        tap.close();
-        var named = Solids.named(posed, "tap-" + tools.length);
-        owned.push(named);
-        tools.push(named);
-      }
+      // The base (y = 0), drilled up (+Y): the face's x is the block's, its y runs along -Z.
+      var base = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+      holes = holes.concat(MountingHoles.placed(MountingHoles.tapped([for (x in [-s.holePitchX / 2, s.holePitchX / 2]) for (z in [s.firstHole,
+        s.firstHole + s.holePitchZ]) {x: x, y: -z}], s.baseThread, baseThreadDepth, false, "baseBolt"), base));
+      holes = holes.concat(MountingHoles.tapped([for (p in flangePattern()) {x: p.x, y: s.shaftHeight + p.y}], s.flangeThread, flangeThreadDepth,
+        false, "nutBolt"));
     }
-    return Solids.cut(body, tools);
-    });
+    return b.label(b.holes(body, holes), "Bore and tapped holes");
   }
   public static function familyRecipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

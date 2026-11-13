@@ -21,14 +21,9 @@ class TendingEndEffectorPreview {
     assembly.addComponent("air", new AirSupply(), AssemblyFrames.translation(0, 0, -1000));
     assembly.connectPorts("air", "air", "air", "tool", "compressedAir");
     var scene = AssemblyPreview.scene(assembly, "tending-end-effector");
+    materia.project.SceneOccurrences.remove(scene, ["air"]);
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "End-effector preview lost its assembly";
-    var airDefinitions = [for (item in definition.occurrences) if (item.id == "air") item.definition];
-    definition.occurrences = [for (item in definition.occurrences) if (item.id != "air") item];
-    definition.definitions = [for (item in definition.definitions) if (airDefinitions.indexOf(item.id) < 0) item];
-    if (scene.assemblyState != null) scene.assemblyState.rootPoses =
-      [for (root in scene.assemblyState.rootPoses) if (root.occurrence != "air") root];
-    scene.parts = [for (part in scene.parts) if (airDefinitions.indexOf(part.id) < 0) part];
     var presentation = materia.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");
     presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView(
       "tool-services",

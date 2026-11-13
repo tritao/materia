@@ -513,6 +513,15 @@ the flange bearing housing record. Hole records put a counterbore at the
 exit side: the frame is the face that mates, so a rail's holes are in its
 base.
 
+2026-11-13, later: motors and drives (axis, brake and Leadshine servos, the screw linear module, the cable chain,
+the DSG nut housing), the power devices on one builder-based `DeviceHousing` (breakers, contactors, chargers,
+inverters, batteries, brake resistors, VFDs, drivers, supplies), control devices and cabinets, all pneumatics
+(`PneumaticBodies`, `CylinderBores`), the press brake's hydraulics and tooling clamps, and the socket-head cap screw
+record. Tapped hole records carry their thread (designation, major diameter, pitch) and the holes feature marks each
+tapped bore with it; a bore split by a cavity or cross hole takes the thread on each surviving piece over one interval
+from the mouth (the bench mill saddle's rail taps break into a cavity under its top skin). Removing occurrences from a scene is
+one operation (`SceneOccurrences.remove`), so part histories and source steps go with them. Freeze baseline 2018 -> 1813.
+
 Projects found broken while compiling every project the frame move touched
 (not caused here): `machinekit/tests/haxeon-focused.json` (missing
 `processkit.feeding.BlowFeedModel`), `machinekit/tests/haxeon.sheet-router-fem.json`
@@ -535,66 +544,80 @@ feature evaluators call. Update the CadKit docs and examples.
 
 ## Finishing the plan
 
-Agreed 2026-11-13: foundations first, so the remaining migration is mechanical and repeats no workaround; then the
-library by package; then FP6, FP7 and FP9.
+Agreed 2026-11-13, revised the same day after two design reviews: the end design is smaller than FP1–FP9 first
+described, and it delivers the same four goals from the hobber review (intent, own frames, no hidden globals, a feature
+tree in the editor).
+
+### End design
+
+- **Made parts** (plates, castings, sheet metal, shafts, brackets, anything we machine or fabricate) record in their own
+  frame, with author-named steps and faces, recipe inputs declared by the recording itself, and their solid cached by
+  the hash of the encoded document.
+- **Bought parts** (catalogue devices, motors, drives, valves, fasteners) record only their envelope, their named mating
+  faces and holes, and the maker's pinned asset where one exists. A preview body only needs to be recognisable: flat
+  steps are fine, and nothing in it is derived or editable. Bought parts already converted with more detail keep it;
+  none gets more.
+- **Overrides go through code.** A value is editable if and only if it is a recipe input or a skeleton input; editing
+  it re-runs the code, so datums, connectors, bolted faces, mass and BOM never go stale. A recorded dimension is either
+  an input or derived (shown with its rule); there is no separate "fixed" role.
+- **No solver in the recording path.** `Outline` records a profile whose points code computed, with named edges and
+  dimension annotations for display; the constraint solver stays in the sketcher, for one-off parts edited in the
+  document. Any corner can be rounded, because code computes the arc.
+- **Done means made parts record**, enforced by a check scoped to made-part classes. The kernel API on `Part` stays for
+  checks, simulation, manufacturing and tests. Bought-part bodies and tests move to recordings only when touched.
+- The immediate-call count stops being the progress measure; the measure is made parts that do not record.
 
 ### F1 — Foundations
 
-- **F1a Pinned supplier assets.** A recorded CadKit step that names a supplier asset by its SHA-256 (library and digest),
-  resolves and verifies it from the supplier library at evaluation and caches the result; never the STEP text in the
-  document. Supplier drawings (motors, mounts, supports, eRob, ZPP, Yuheng) then record like everything else.
-- **F1b Sketch arcs that follow their edges.** Port the `sketching` branch's arc model (an arc's ends are points) and
-  tangency, so `Outline` rounds any corner, not only one between a horizontal and a vertical edge; port the walking
-  dimension solve (far edits without flips) that FP7 relies on. Scheduled 2026-11-13 as the start of FP7, not before
-  the migration: it changes how arcs are saved (document v19), so every committed document with arcs is regenerated
-  in one coordinated step, and no outline needs a slanted round yet.
-- **F1c Builder vocabulary for what parts keep re-deriving:** a pocket from a 2D region with one connected floor, hole
-  patterns (polar and rectangular arrays of hole records), and centred block and post shortcuts, so converted parts stop
-  carrying local `block`/`post` helpers.
-- **F1d Every host contract as data.** What one part tells another to cut (robot flange cut-outs, pedestal and
-  end-effector seats, component tools) becomes hole records or outlines, as mounting faces already are; no immediate
-  solid passes between parts.
-- **F1f Tapped hole records carry their thread.** A `tapped` hole record names its thread, but the holes feature
-  cuts only the drill: parts whose tapped holes are marked with cosmetic threads (the DSG nut housing, catalogue
-  taps from `SocketHeadCapScrew.tapHole`) keep immediate geometry until the holes feature marks each tapped bore with
-  its thread, as a turned bore's thread is marked on its face.
-- **F1g Toothed profiles as recorded steps.** Spur and helical gears, pinions, racks, sprockets, pulleys and belts
-  build involute or catalogue tooth outlines (helical ones lofted through twisted sections); each becomes one registered
-  recorded step with its parameters (module, teeth, helix, face width), as castings did, rather than sketches of sampled
-  curves.
-- **F1e Fast, safe verification.** A test-selection script maps changed files to the groups that reach them; each step
-  runs those and the naming audit, and a batch runs the full suite on the snapshot worktree. Shard peak memory measured
-  so the suite never overlaps local runs (an overlap got a shard killed).
+- **F1a Pinned supplier assets.** Done.
+- **F1c Builder vocabulary** (pockets from regions, hole patterns, centred blocks and posts). Done.
+- **F1d Every host contract as data.** Done: hosts get hole records or outlines, no immediate solid passes between parts.
+- **F1e Fast, safe verification.** Done: `check-affected.sh` per step, the snapshot suite per batch.
+- **F1f Tapped holes carry their thread.** A tapped hole record carries one thread value (designation, major diameter,
+  pitch, hand, starts); the hole kind is an enum, and a tapped hole without a complete thread is an error. The thread
+  goes on whatever survives of the bore; a tap that breaks into a cross bore is fine, and the check fails only when the
+  remaining engagement is below what the screw needs. Joint fasteners report the same rule as a finding before any
+  geometry is built.
+- **F1g Toothed profiles as recorded steps.** Gears, pinions, racks, sprockets, pulleys and belts: one registered step
+  each, with its parameters.
+- **F1h Inputs declared by the recording.** `PartRecordings.document` declares the recipe inputs before calling
+  `record`; parts no longer call `recipeInputs` themselves.
+- **F1i Cache by document.** Record every time, hash the encoded document, cache the evaluation under the hash;
+  `recordingContext` and the repeated `record` runs go. Measure recording cost first (parts that evaluate a drawing in
+  their constructor run the kernel).
+- **F1j Names from author-given step paths.** Face names key on the step's group and label path, unique within the
+  document, falling back to the feature counter only for steps nothing refers to; outline dimensions are named by the
+  author, and equal values are tied only when the author says so. Every committed document regenerates once.
+- **F1k Outline without the solver.** Outlines record a fixed profile with annotations instead of a constrained
+  sketch; this replaces the planned arc and walking-solve port (the old F1b), which is dropped.
+
+F1f goes in with motion batch 2; F1h, F1i, F1j and F1k come before the next package, F1j and F1k together because both
+regenerate every document.
 
 ### F2 — Migration (FP8)
 
-The library by package, base classes first so subclasses follow: motion, transmission, structural, standard, then
-robotics, hobbing, tooling, routing, printing, pneumatic, power and the rest. Then machines (CNC router, sheet router,
-gantries, mobile base, printer, press brake, tending, welders). Then tests and examples: a check that needs a solid
-takes it from recorded parts or builds it from hole records (`HolesFeature.tools`). Main moves after each batch's full
-run.
+Made parts by package, base classes first: transmission, structural, robotics, hobbing, tooling, routing, printing,
+and the remaining standard and motion parts; then the machines. Bought parts in those packages get envelope, faces and
+asset, nothing more.
 
 ### F3 — Close-out
 
-FP6's hobber native frame (skeleton frames, then delete `HobberFrame.partAt`, `sourcePose`, `PART_DATUM_Z`; gated by
-the equivalence check); FP7 (sketch and feature dimensions editable, derived or fixed; instance overrides in the project
-file with undo/redo; a failed recompute shows its error and keeps the last geometry; skeleton inputs the same); FP9
-as settled 2026-11-13: the rule is that a part's geometry comes only from its recording, enforced by a check scoped to
-part classes; MachineKit's authoring layer goes (`Solids`, solids built and fused in `geometry()`, `PosedParts.moved`
-to make part geometry); a small kernel API on `Part` (primitives, booleans, sweeps, volume queries) stays, documented as
-for checks, simulation and manufacturing (integrity probes, swept and service volumes, stock simulation, CAM bodies,
-meshes, expected solids in tests), never for defining a part; update the CadKit docs). Fix or remove the projects listed broken in FP8's log.
+FP5's "no hidden globals" gate is reopened: the hobber's `HobberSkeleton.reference()` calls (182 in 51 files on
+2026-11-13) go first, starting with `HobberXCarriage.xCarriageHalfWidth`, which mixes the reference skeleton into any
+other. Then FP6's native frame (`HobberFrame.partAt`, `sourcePose`, `PART_DATUM_Z`; gated by the equivalence check);
+FP7 (inputs editable in the editor as instance overrides in the project file, undo/redo, a failed recompute shows its
+error and keeps the last geometry, skeleton inputs the same); FP9 as the made-part check above, the authoring layer in
+MachineKit (`Solids`, `PosedParts.moved` for part geometry) removed where made parts used it, and the CadKit docs
+updated. Fix or remove the projects listed broken in FP8's log.
 
 ## Open decisions
 
-- **D1. Overrides at all?** Settled 2026-11-12: yes. The editor edits
-  recorded dimensions (sketch dimensions of dimensioned outlines included) as
-  instance overrides; code stays the source of the part's structure.
-- **D2. Where skeleton inputs live:** Haxe constants (recommended; derivation
-  next to them) or a data file the editor writes.
-- **D3. Castings:** settled by FP0: castings already have a named feature
-  model (`materia.casting.CastingFeature`); each becomes one registered
-  recorded step (FP1a), not re-expressed as boxes. In scope for FP5.
+- **D1. Overrides.** Settled 2026-11-12, revised 2026-11-13: yes, but only of recipe and skeleton inputs, through a
+  code re-run. A sketch dimension worth editing becomes a recipe input the code reads.
+- **D2. Where skeleton inputs live:** Haxe constants (recommended; derivation next to them) or a data file the editor
+  writes.
+- **D3. Castings:** settled by FP0: one registered recorded step each.
+- **D4. Made and bought parts.** Settled 2026-11-13: two tiers, as in the end design above.
 
 ## Status
 
@@ -613,3 +636,6 @@ meshes, expected solids in tests), never for defining a part; update the CadKit 
   main, not caused here: CadKit AssemblyNestingSmoke and
   AssemblyDocumentsSmoke; MachineKitSmoke stops in BomExampleTests on
   HOBBER-X-RIB-LEFTOUTER (HobberCarriageRib has no engineering maturity).
+- 2026-11-13: two design reviews; end design reduced (made/bought tiers, overrides only through code, no solver in
+  the recording path, FP9 scoped to made parts); F1h–F1k added, the arc port dropped, FP5's hidden-globals gate
+  reopened.

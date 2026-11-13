@@ -5,8 +5,9 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.BoltHole;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.structural.GroundStock;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.HoleSpec;
+import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -47,7 +48,6 @@ class ScrewLinearModulePart extends MachineComponent {
     return ManufacturingRoute.groundStock(stock,[{name:spacer?"finish scale-housing packing to 7 mm from 8 mm ground stock; ASSUMED supplier capability":pad?"finish matched support packing to 2 mm from 3 mm ground stock; ASSUMED supplier capability":"joint interfaces; inspect stock before assembly, supplier-finish failing small faces",tolerance:0.01,roughnessRa:0.8}]);
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function machinable():Bool return true;
   public static function plane(x:Float,y:Float,z:Float,into:Float):AssemblyFrame return BoltedFace.frameOf({x:x,y:y,z:z},{x:0.0,y:0,z:into},{x:1.0,y:0,z:0});
   function isScaleSpacer():Bool return role=="scaleSpacer";
   function isPad():Bool return role=="fixedPad"||role=="floatingPad";
@@ -119,9 +119,6 @@ class ScrewLinearModulePart extends MachineComponent {
     else if(role=="carriage"||role=="nutCarrier")faces.push(new PinnedFace("carrier",plane(s.centre,0,s.carriageBottom(),role=="carriage"?1:-1),carrierPins(),6,8));
     return faces;
   }
-  static function box(x0:Float,x1:Float,y0:Float,y1:Float,z0:Float,z1:Float):Part {
-    var raw=Part.box(x1-x0,y1-y0,z1-z0),out=raw.translated(new Vector((x0+x1)/2,(y0+y1)/2,z0));raw.close();return out;
-  }
   public static function padBounds(s:ScrewLinearModuleSpec,support:String):{minX:Float,maxX:Float,minY:Float,maxY:Float} {
     var lo=1e9,hi=-1e9;
     var width=support=="fixed"?s.drive.fixed.spec.width:s.drive.floating.width;
@@ -140,30 +137,41 @@ class ScrewLinearModulePart extends MachineComponent {
   }
   public static function headCarrierBottom(s:ScrewLinearModuleSpec):Float return s.scaleHeadTop()-s.scaleHead.series.headWidth-s.scaleHousing.gap()+ScrewLinearModuleSpec.GAP+0.2;
   public static function headCarrierBridgeBottom(s:ScrewLinearModuleSpec):Float return s.baseThickness+s.wallHeight+s.guide.railHeight+ScrewLinearModuleSpec.GAP+0.2;
-  override public function geometry(detail:ComponentDetail=Preview):Part {
-    var s=spec,body:Part;
-    if(role=="base") {
-      body=box(s.baseMin,s.baseMax,-s.baseWidth/2,s.baseWidth/2,0,s.baseThickness);
+  override public function hasGeometry():Bool return true;
 
-    } else if(isScaleSpacer()) {
-      body=Solids.cut(box(-20,20,-15,15,0,ScrewLinearModuleSpec.SCALE_PACKING),[Part.cylinderSpan(4.2,-1,ScrewLinearModuleSpec.SCALE_PACKING+1)]);
-    } else if(isPad()) {
-      var support=role=="fixedPad"?"fixed":"floating",b=padBounds(s,support);
-      var holes:Array<Part>=[];
-      for(h in s.drive.seatHoles(s.axis(),s.screwLength))if(h.support==support) {
-        var diameter=h.kind=="dowel"?h.diameter:machinekit.standard.SocketHeadCapScrew.catalog().get(h.thread).clearanceMedium;
-        holes.push(Part.cylinderSpan(diameter/2,s.baseThickness-1,s.baseThickness+s.supportLift+1,h.position.x,h.position.y));
-      }
-      body=Solids.cut(box(b.minX,b.maxX,b.minY,b.maxY,s.baseThickness,s.baseThickness+s.supportLift),holes);
-    } else if(StringTools.startsWith(role,"wall"))body=box(s.baseMin,s.baseMax,s.wallY(side())-s.wallWidth/2,s.wallY(side())+s.wallWidth/2,s.baseThickness,s.baseThickness+s.wallHeight);
-    else if(role=="carriage")body=box(s.carriageCentre-s.carriageLength/2,s.carriageCentre+s.carriageLength/2,s.carriageMaxY()-s.carriageWidth,s.carriageMaxY(),s.carriageBottom(),s.carriageBottom()+s.carriageThickness);
-    else if(role=="nutCarrier")body=Solids.cut(box(s.centre-s.carrierThickness/2,s.centre+s.carrierThickness/2,-s.carrierWidth/2,s.carrierWidth/2,s.axisHeight()-s.carrierReach(),s.carriageBottom()),
-      [Part.cylinderAlong(new BallNut().screwDiameter/2+ScrewLinearModuleSpec.GAP+0.2,new Vector(s.centre-s.carrierThickness/2-1,0,s.axisHeight()),Vector.X(),s.carrierThickness+2)]);
-    else if(role=="scaleHeadCarrier")body=Solids.union([
-      box(Math.min(s.scaleCentre-60,s.scaleMountX()-8),s.scaleCentre+50,s.scaleCarrierY()-6,s.scaleCarrierY()+6,headCarrierBottom(s),s.carriageBottom()),
-      box(s.scaleMountX()-8,s.scaleMountX()+8,s.scaleFootMaxY()-44,s.scaleFootMaxY(),headCarrierBridgeBottom(s),s.carriageBottom())]);
-    else {var p=stopCentre();body=box(p.x-20,p.x+20,p.y-10,p.y+10,s.baseThickness,s.baseThickness+20);}
-
-    return machined(body);
+  /** The role's plain stock shape; the bores its joints call for are machined into it afterwards (`machine`). */
+  override public function record(b:DocumentBuilder,detail:ComponentDetail):Null<Feature> {
+    PartRecordings.recipeInputs(this,b);
+    var s=spec;
+    if(role=="base")return b.label(b.boxBetween(s.baseMin,s.baseMax,-s.baseWidth/2,s.baseWidth/2,0,s.baseThickness),"Base");
+    if(isScaleSpacer()) {
+      var top=ScrewLinearModuleSpec.SCALE_PACKING;
+      return b.label(b.holes(b.boxBetween(-20,20,-15,15,0,top),[{frame:F.identity(),x:0,y:0,diameter:8.4,depth:top,through:true,kind:"clearance",name:"bolt"}]),
+        "Scale spacer");
+    }
+    if(isPad()) {
+      var support=role=="fixedPad"?"fixed":"floating",p=padBounds(s,support),catalog=machinekit.standard.SocketHeadCapScrew.catalog();
+      // Drilled from the base it sits on, up through the packing.
+      var holes:Array<HoleSpec>=[for(k=>h in [for(h in s.drive.seatHoles(s.axis(),s.screwLength))if(h.support==support)h])
+        {frame:F.translation(0,0,s.baseThickness),x:h.position.x,y:h.position.y,diameter:h.kind=="dowel"?h.diameter:catalog.get(h.thread).clearanceMedium,
+          depth:s.supportLift,through:true,kind:h.kind=="dowel"?"dowel":"clearance",name:(h.kind=="dowel"?"dowel":"bolt")+(k+1)}];
+      return b.label(b.holes(b.boxBetween(p.minX,p.maxX,p.minY,p.maxY,s.baseThickness,s.baseThickness+s.supportLift),holes),"Support pad");
+    }
+    if(StringTools.startsWith(role,"wall"))return b.label(b.boxBetween(s.baseMin,s.baseMax,s.wallY(side())-s.wallWidth/2,s.wallY(side())+s.wallWidth/2,
+      s.baseThickness,s.baseThickness+s.wallHeight),"Wall");
+    if(role=="carriage")return b.label(b.boxBetween(s.carriageCentre-s.carriageLength/2,s.carriageCentre+s.carriageLength/2,s.carriageMaxY()-s.carriageWidth,
+      s.carriageMaxY(),s.carriageBottom(),s.carriageBottom()+s.carriageThickness),"Carriage");
+    if(role=="nutCarrier") {
+      // The screw passes through along +X.
+      var face=F.fromRotationMatrix(s.centre-s.carrierThickness/2,0,s.axisHeight(),[0,0,1,1,0,0,0,1,0]);
+      return b.label(b.holes(b.boxBetween(s.centre-s.carrierThickness/2,s.centre+s.carrierThickness/2,-s.carrierWidth/2,s.carrierWidth/2,
+        s.axisHeight()-s.carrierReach(),s.carriageBottom()),[{frame:face,x:0,y:0,diameter:new BallNut().screwDiameter+2*(ScrewLinearModuleSpec.GAP+0.2),
+        depth:s.carrierThickness,through:true,kind:"clearance",name:"screw"}]),"Nut carrier");
+    }
+    if(role=="scaleHeadCarrier")return b.label(b.unionAll([
+      b.boxBetween(Math.min(s.scaleCentre-60,s.scaleMountX()-8),s.scaleCentre+50,s.scaleCarrierY()-6,s.scaleCarrierY()+6,headCarrierBottom(s),s.carriageBottom()),
+      b.boxBetween(s.scaleMountX()-8,s.scaleMountX()+8,s.scaleFootMaxY()-44,s.scaleFootMaxY(),headCarrierBridgeBottom(s),s.carriageBottom())]),"Head carrier");
+    var p=stopCentre();
+    return b.label(b.boxBetween(p.x-20,p.x+20,p.y-10,p.y+10,s.baseThickness,s.baseThickness+20),"Stop");
   }
 }

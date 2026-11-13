@@ -249,15 +249,10 @@ class SuctionCup extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Stem at the mount, flaring to the sealing lip at the contact face (`PneumaticBodies.suctionCup`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? Part.cylinderSpan(
-      outside() / 2,
-      0,
-      height
-    ) : PneumaticBodies.suctionCup(
-      outside(),
-      height
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? b.label(b.cylinderZ(outside() / 2, 0, height), "Envelope") : machinekit.pneumatic.PneumaticBodies.suctionCup(b, outside(), height);
+  }
 
-  override public function massGeometry():Null<Part> return Part.cylinderSpan(outside() / 2, 0, height);
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 }

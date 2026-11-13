@@ -23,18 +23,23 @@ class MountingHoles {
       kind: "clearance", name: prefix + (k + 1)}];
   }
 
-  /** Tap-drill holes for `thread` at `points`, `depth` deep (through when `through`), named `<prefix><k>` from 1. */
-  public static function tapped(points:Array<{x:Float, y:Float}>, drill:Float, depth:Float, thread:String, through:Bool = true,
+  /**
+   * Holes tapped for the metric `thread` (`M6`) at `points`, `depth` deep (through when `through`), named `<prefix><k>` from
+   * 1: drilled at the thread's tap drill and carrying the thread, all from the screw catalogue.
+   */
+  public static function tapped(points:Array<{x:Float, y:Float}>, thread:String, depth:Float, through:Bool = true,
       prefix:String = "bolt"):Array<HoleSpec> {
-    if (!(drill > 0) || !(depth > 0)) throw "Mounting tapped holes need a positive drill and depth";
-    return [for (k => p in points) {frame: AssemblyFrames.identity(), x: p.x, y: p.y, diameter: drill, depth: depth, through: through,
-      kind: "tapped", thread: thread, name: prefix + (k + 1)}];
+    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+    if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
+    if (!(depth > 0)) throw "Mounting tapped holes need a positive depth";
+    return [for (k => p in points) {frame: AssemblyFrames.identity(), x: p.x, y: p.y, diameter: screw.tapDrill, depth: depth, through: through,
+      kind: "tapped", thread: thread, nominal: screw.diameter, pitch: screw.pitch, name: prefix + (k + 1)}];
   }
 
   /** `holes` in the frame of a host that holds their face at `at`. */
   public static function placed(holes:Array<HoleSpec>, at:materia.assembly.AssemblyRecord.AssemblyFrame):Array<HoleSpec>
     return [for (h in holes) {frame: AssemblyFrames.compose(at, h.frame), x: h.x, y: h.y, diameter: h.diameter, depth: h.depth, through: h.through,
-      kind: h.kind, thread: h.thread, fit: h.fit, name: h.name, nominal: h.nominal, recess: h.recess}];
+      kind: h.kind, thread: h.thread, fit: h.fit, name: h.name, nominal: h.nominal, recess: h.recess, pitch: h.pitch}];
 
   /** The holes' cutting tools fused into one solid in the face frame (each from 1 mm outside the face); the caller closes it. */
   public static function tool(holes:Array<HoleSpec>):Part {

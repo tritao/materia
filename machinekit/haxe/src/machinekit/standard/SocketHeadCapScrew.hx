@@ -253,7 +253,8 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     )];
     if (plainStart < 0) pieces.push(machinekit.component.CollisionHullFacet.cylinder(diameter / 2, plainStart, 0));
     pieces = pieces.concat([machinekit.component.CollisionHullFacet.cylinder(spec.headDiameter / 2, 0, floor)]);
-    var part = geometry(Preview);
+    // The head ring round the socket, drawn on its own: the part's recording asks for its recipe, which builds a sample screw.
+    var part = machinekit.component.PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));
     try pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(part,
       floor, spec.headHeight).hulls) catch (error:Dynamic) {
       part.close();
@@ -302,26 +303,19 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   override public function geometryFidelity():machinekit
     .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var head = Solids.named(Part.cylinderSpan(spec.headDiameter / 2, 0, spec.headHeight), "head");
-    var shank = Solids.named(Part.cylinderSpan(diameter / 2, -length, 0), "shank");
-    var threaded = new Part(Threads.attach(
-      shank.shape,
-      "shank:cyl.side",
-      thread,
-      AxisMaximum,
-      threadLength,
-      length - threadLength
-    ));
-    shank.close();
-    var body = Solids.union([head, threaded]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var shank = b.thread(b.cylinderZ(diameter / 2, -length, 0), "cyl.side", thread, AxisMaximum, threadLength, length - threadLength);
+    var body = b.unionAll([b.label(shank, "Threaded shank"), b.label(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), "Head")]);
     if (detail == Envelope) return body;
-    var top = spec.headHeight;
-    var socket = Solids.named(
-      Part.prism(cadkit.modeling.Polygon.regular(6, spec.socketSize), driveFrame().z, top + 0.1),
-      "socket"
-    );
-    return Solids.cut(body, [socket]);
+    return b.label(b.cutAll(body, [socket(b)]), "Hex socket");
+  }
+
+  /** The hex socket, from the drive floor up through the head's top. */
+  function socket(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+    var floor = driveFrame().z;
+    return b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, spec.socketSize), new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0,
+      floor), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z())), spec.headHeight + 0.1 - floor);
   }
 
   public function clearanceDiameter(fit:ClearanceFit = Medium):Float {

@@ -1,7 +1,11 @@
 package machinekit.motion;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -35,77 +39,42 @@ class CableChain extends AssumedCatalogComponent {
     return 'CHAIN-ASSUMED-${Dimension.format(v.number("innerWidth"))}x${Dimension.format(v.number("innerHeight"))}-'
       + 'R${Dimension.format(v.number("bendRadius"))}-L${Dimension.format(v.number("travel") / 2 + Math.PI * v.number("bendRadius"))}';
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part return geometryAt(n("travel") / 2, detail);
+  override public function hasGeometry():Bool return true;
 
-  /** The ruled solid through `sections`, built link by link, each interval named `<prefix><k>` (from 1), fused. */
-  static function links(sections:Array<cadkit.modeling.Curve>, prefix:String):Part {
-    var pieces:Array<Part> = [];
-    try {
-      for (i in 0...sections.length - 1) pieces.push(Solids.named(Part.loft([sections[i], sections[i + 1]], true), prefix + (i + 1)));
-      return Solids.union(pieces);
-    } catch (error:Dynamic) {
-      for (piece in pieces) if (!piece.shape.isClosed()) piece.close();
-      throw error;
-    }
+  /** The chain at mid-travel, its fixed end at the origin. */
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    PartRecordings.recipeInputs(this, b);
+    return drawingAt(b, n("travel") / 2, detail);
   }
 
-  /** Hollow continuous link envelope at a travel position; links and pins are nominal. */
-  public function geometryAt(position:Float, detail:ComponentDetail = Preview):Part {
+  /** The chain with its moving end at `position` along the travel. */
+  public function geometryAt(position:Float, detail:ComponentDetail = Preview):Part
+    return PartRecordings.evaluate(b -> drawingAt(b, position, detail));
+
+  /**
+   * The hollow link section run along the centreline (`path`): the lower run from the fixed end, the bend about the X axis
+   * and the upper run back to the moving end; links and pins are nominal. The envelope is the box the chain sweeps over
+   * its whole travel.
+   */
+  function drawingAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
     movingFrame(position);
     var h = n("innerHeight") + 2 * n("wall"), w = n("innerWidth") + 2 * n("wall"), r = n("bendRadius");
-    if (detail == Envelope) {
-      var outer = r + h / 2, blank = Part.box(w, n("travel") + outer, 2 * r + h);
-      var result = blank.translated(new Vector(0, outer / 2, -h / 2));
-      blank.close();
-      return Solids.named(result, "chain-travel-envelope");
+    if (detail == Envelope) return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2, -h / 2, 2 * r + h / 2),
+      "Travel envelope");
+    var delta = position - n("travel") / 2, lower = position / 2;
+    function run(width:Float, height:Float):Feature {
+      var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2, height / 2).line(-width / 2, height / 2)
+        .close();
+      var pieces:Array<Feature> = [b.revolve(section.sketch(b, new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
+        Math.PI)];
+      if (lower > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
+      if (lower - delta > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
+        lower - delta));
+      return b.unionAll(pieces);
     }
-    var delta = position - n("travel") / 2, lower = (n("travel") / 2 + delta) / 2;
-    var outer:Array<cadkit.modeling.Curve> = [], inner:Array<cadkit.modeling.Curve> = [];
-    function section(y:Float, z:Float, a:Float):Void {
-      // Each edge of each section is named by the section's place along the chain and its side, so the faces the loft
-      // sweeps between sections are told apart (`s3.e1` is the second side of the fourth section).
-      function rectangle(width:Float, height:Float, section:Int):cadkit.modeling.Curve {
-        var corners = [for (corner in [{x: -1, y: -1}, {x: 1, y: -1}, {x: 1, y: 1}, {x: -1, y: 1}]) new Vector(
-          corner.x * width / 2,
-          y - corner.y * height / 2 * Math.sin(a),
-          z + corner.y * height / 2 * Math.cos(a)
-        )];
-        return cadkit.modeling.Curve.wire([for (k in 0...4) cadkit.modeling.Curve.named(
-          cadkit.modeling.Curve.line(corners[k], corners[(k + 1) % 4]),
-          's$section.e$k'
-        )]);
-      }
-      outer.push(rectangle(w, h, outer.length));
-      inner.push(rectangle(n("innerWidth"), n("innerHeight"), inner.length));
-    }
-    try {
-      section(0, 0, 0);
-      if (lower > 1e-9) section(lower, 0, 0);
-      for (i in 1...33) {
-        var a = Math.PI * i / 32;
-        section(lower + r * Math.sin(a), r * (1 - Math.cos(a)), a);
-      }
-      if (lower - delta > 1e-9) section(delta, 2 * r, Math.PI);
-      // One ruled loft per interval between sections, each named by its link: a single loft through every section would
-      // name all the faces of an edge alike (the first section's), and the chain's faces could not be told apart.
-      var body = links(outer, "link"), bore:Part = null;
-      try {
-        bore = links(inner, "space");
-      } catch (error:Dynamic) {
-        body.close();
-        throw error;
-      }
-      for (c in outer) c.close();
-      outer = [];
-      for (c in inner) c.close();
-      inner = [];
-      return Solids.cut(body, [bore]);
-    } catch (error:Dynamic) {
-      for (c in outer) c.close();
-      for (c in inner) c.close();
-      throw error;
-    }
+    return b.label(b.cutAll(b.label(run(w, h), "Links"), [run(n("innerWidth"), n("innerHeight"))]), "Chain");
   }
+
   /** Fixed end at mid-travel; both tangents remain nonnegative at travel limits. */
   public function developedLength():Float return n("travel") / 2 + Math.PI * n("bendRadius");
   public function movingFrame(position:Float):materia.assembly.AssemblyRecord.AssemblyFrame {

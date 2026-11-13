@@ -240,8 +240,7 @@ class LeadScrewNut extends MachineComponent {
 	 */
   public function blockHoles(depth:Float, clearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
     if (!flanged || !(depth > 0) || !(clearance >= 0)) throw "A nut cut-out needs a flanged nut, a positive depth and a non-negative clearance";
-    return [machinekit.component.MountingHoles.bore("bore", bodyDiameter + 2 * clearance, depth)].concat(machinekit.component.MountingHoles.tapped(mountingHoles(), mountingTapDrill(), depth,
-      mountScrew));
+    return [machinekit.component.MountingHoles.bore("bore", bodyDiameter + 2 * clearance, depth)].concat(machinekit.component.MountingHoles.tapped(mountingHoles(), mountScrew, depth));
   }
 
   /** The block holes' tools as one owned solid in the face frame; the caller closes it. */

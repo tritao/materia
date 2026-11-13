@@ -76,7 +76,7 @@ class ProfileRailShapes {
     // Down from the top: the face's x is the block's, its y runs along the rail (+Z).
     var face = AssemblyFrames.fromRotationMatrix(0, top, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
     var points = [for (x in [-1.0, 1.0]) for (z in [-1.0, 1.0]) {x: x * spec.blockHoleSpacingAcross / 2, y: z * spec.blockHoleSpacingAlong / 2}];
-    return b.label(b.holes(body, MountingHoles.placed(MountingHoles.tapped(points, screw.tapDrill, depth, spec.blockMountThread, false, "mount"),
+    return b.label(b.holes(body, MountingHoles.placed(MountingHoles.tapped(points, spec.blockMountThread, depth, false, "mount"),
       face)), "Mounting holes");
   }
 }

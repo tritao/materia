@@ -8,7 +8,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /**
  * The controller's BiSS-C master: a rail module with `channels` encoder inputs, one `ch<n>` port each, for the absolute scales and
@@ -70,12 +69,13 @@ class BissMaster extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A rail module with the encoder connectors along its front (`DeviceHousing.panelModule`). */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? envelope()
-    : machinekit.power.DeviceHousing.panelModule(width, height, depth, {vents : true, terminals : Std.int(Math.min(16, channels))});
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(16, channels))});
+  }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 
-  function envelope():Part return Solids.named(Part.box(width, height, depth), "biss-master");
 
   override public function presentationView():Null<machinekit.component.ComponentView
     > return machinekit.power.DeviceHousing.panelView();

@@ -85,15 +85,11 @@ class ScrewdrivingExecution {
       else if (bodies.length == 1) bodies[0].initialPose = pose;
       else throw 'Supply "${supply.body}" has ambiguous body identity';
     }
-    flat.joints = [for (joint in flat.joints) if (removed.indexOf(joint.parent) < 0
-      && removed.indexOf(joint.child) < 0 && freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
-    flat.occurrences = [for (item in flat.occurrences) if (removed.indexOf(item.id) < 0) item];
+    scene.assemblyDefinition = flat;
+    materia.project.SceneOccurrences.remove(scene, removed);
+    flat.joints = [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
     var mates = flat.mates;
-    if (mates != null) flat.mates = [for (mate in mates) if (removed.indexOf(mate.first) < 0
-      && removed.indexOf(mate.second) < 0 && freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
-    var exposed = flat.exposedConnectors;
-    if (exposed
-      != null) flat.exposedConnectors = [for (item in exposed) if (removed.indexOf(item.occurrence) < 0) item];
+    if (mates != null) flat.mates = [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
     var previous = scene.assemblyState;
     if (previous == null) throw "Screw execution lost its initial state";
     // Restore a configuration through the record boundary, including coupled follower coordinates.
@@ -106,11 +102,9 @@ class ScrewdrivingExecution {
         definition: flat.id,
         jointCoordinates: [for (coordinate in previous.jointCoordinates) if (joints.indexOf(coordinate.joint)
       >= 0) coordinate],
-      rootPoses: [for (root in previous.rootPoses) if (removed.indexOf(root.occurrence) < 0
-      && freed.indexOf(root.occurrence) < 0) root]
+      rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
     }
     );
-    scene.assemblyDefinition = flat;
     scene.assemblyState = execution.record();
   }
 }

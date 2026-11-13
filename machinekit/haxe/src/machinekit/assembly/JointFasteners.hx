@@ -919,7 +919,9 @@ class JointFasteners {
         depth: through ? thickness : drillDepth,
         through: through,
         kind: "tapped",
-        thread: size
+        thread: size,
+        nominal: spec.diameter,
+        pitch: spec.pitch
       });
     }
     if (nutted && !b.face.drawn) {

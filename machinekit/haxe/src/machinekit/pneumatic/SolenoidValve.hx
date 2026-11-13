@@ -8,7 +8,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.
  * A single coil reverses the spring-return state. Double coils select and latch A/B.
@@ -67,23 +66,12 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   override public function valveSpec():Null<ValveSpec> return this;
   override public function hasGeometry():Bool return true;
   /** Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Solids.named(
-    Part.box(bodyWidth, bodyDepth, bodyHeight),
-    "valve"
-  ) : PneumaticBodies.valve(
-    bodyWidth,
-    bodyDepth,
-    bodyHeight,
-    60,
-    bodyWidth > 80 ? 2 : 1,
-    [-25.0, 0.0, 25.0],
-    TUBE_DIAMETER
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight) : machinekit.pneumatic.PneumaticBodies.valve(b, bodyWidth, bodyDepth, bodyHeight, 60, bodyWidth > 80 ? 2 : 1, [-25.0, 0.0, 25.0], TUBE_DIAMETER);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(
-    Part.box(bodyWidth, bodyDepth, bodyHeight),
-    "valve"
-  );
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pneumatic.solenoid-valve",

@@ -1,7 +1,6 @@
 package machinekit.pneumatic;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.fluid.CylinderSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -9,7 +8,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.
  * Catalogue bore/rod pairs are reference sizes; envelopes and flow-limited speeds are assumed.
@@ -78,16 +76,13 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     return new PneumaticCylinderRod(rod, stroke + stemLength, bom.partNumber);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(Solids.building([],
-    parts -> {parts.push(Solids.named(
-      family == "ISO15552" ? Part.box(bodyWidth,
-    bodyWidth, bodyLength) : Part.cylinderSpan(bodyWidth / 2, 0, bodyLength),
-    "barrel"
-  ));
-  parts.push(Solids.named(Part.cylinderSpan(bore / 2, capLength, bodyLength - capLength), "pistonBore"));
-  parts.push(Solids.named(Part.cylinderSpan(rod / 2 + 0.1, bodyLength - capLength, bodyLength + 0.1), "rodBearing"));
-  return Solids.cut(parts[0], [parts[1], parts[2]]);
-  }), "body");
+  /** The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2, -bodyWidth / 2, bodyWidth / 2, 0, bodyLength)
+      : b.cylinderZ(bodyWidth / 2, 0, bodyLength);
+    return b.label(b.cutAll(b.label(barrel, "Barrel"), [CylinderBores.record(b, bore, rod + 0.2, capLength, bodyLength, 0.1)]), "Bores");
+  }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pneumatic.cylinder",

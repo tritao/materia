@@ -92,7 +92,7 @@ class MountingFace {
       Math.max(maxX - minX, widest) + 2 * margin,
       Math.max(maxZ - minZ, widest) + 2 * margin,
       depth -> [for (k => hole in local) {
-        var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.tapDrill, depth, hole.bolt.name)[0];
+        var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.name, depth)[0];
         spec.name = 'bolt${k + 1}';
         spec;
       }],

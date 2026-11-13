@@ -1,7 +1,6 @@
 package machinekit.pressbrake;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -53,7 +52,10 @@ class ToolClamp extends MachineComponent {
   };
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Clamp");
+  }
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.pressbrake.tool-clamp", [

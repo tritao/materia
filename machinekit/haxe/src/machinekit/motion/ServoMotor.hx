@@ -1,13 +1,11 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 
 /** What a servo motor can deliver, in SI units: torques in N m, speeds in rad/s, inertia in kg m². */
@@ -322,7 +320,7 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     var face = mounting();
     if (face == null || !Math.isFinite(depth) || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
     var bolt = machinekit.component.MountingFace.boltFor(face.holeDiameter);
-    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.tapDrill, depth, bolt.name));
+    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.name, depth));
   }
 
   /** Pilot and fastener clearances from the declared interface, in the mounting face, for a plate `depth` thick. */
@@ -402,24 +400,11 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     if (!Math.isFinite(minOffset)
       || !Math.isFinite(maxOffset) || minOffset > maxOffset) throw "Invalid motor axial envelope";
     var envelope = geometry(Envelope);
-    try {
-      var bounds = envelope.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-      var top = includeShaft ? Math.max(high.get_z(), rating.shaftLength) : high.get_z();
-      var result = Part.box(
-        high.get_x() - low.get_x(),
-        high.get_y() - low.get_y(),
-        top - low.get_z() + maxOffset - minOffset
-      ).translated(new cadkit.modeling.Vector(
-        (low.get_x() + high.get_x()) / 2,
-        (low.get_y() + high.get_y()) / 2,
-        low.get_z() + minOffset
-      ));
-      envelope.close();
-      return result;
-    } catch (e:Dynamic) {
-      envelope.close();
-      throw e;
-    }
+    var bounds = envelope.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    envelope.close();
+    var top = includeShaft ? Math.max(high.get_z(), rating.shaftLength) : high.get_z();
+    return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x(), high.get_x(), low.get_y(), high.get_y(),
+      low.get_z() + minOffset, top + maxOffset));
   }
 
   /** The exposed rotating shaft is a separate part attached to the driven joint. */
@@ -465,11 +450,11 @@ class ServoMotor extends MachineComponent implements MotorDrive {
   }
 
   /** The motor's mass is that of its body as a solid cylinder of the flange's width (the drawn body does not set it). */
-  override public function massGeometry():Null<Part> return Part.cylinderSpan(
-    rating.bodyDiameter / 2,
-    -rating.bodyLength,
-    0
-  );
+  override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(massBody);
+
+  /** The body the mass is computed from: a cylinder of the body diameter behind the mounting face. */
+  public function massBody(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature
+    return b.cylinderZ(rating.bodyDiameter / 2, -rating.bodyLength, 0);
 }
 
 /** A catalogue servo keeps its source designation in saved assemblies. Explicit rating objects

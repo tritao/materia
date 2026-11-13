@@ -88,7 +88,21 @@ class Threads {
     return {minimum: minimum, maximum: maximum};
   }
 
-  /** Bind once at creation. Cuts later clip this interval without moving its start. */
+  /**
+   * The faces a thread bound to `name` covers: the face of that name, or, when a cut split it (a tapped bore breaking into a
+   * cross hole or a cavity), the pieces it was split into. Empty when neither survives.
+   */
+  public static function boundFaces(shape:Shape, name:String):Array<Int> {
+    var exact = namedIndices(shape, name);
+    if (exact.length > 0) return exact;
+    var names = shape.elementNames(CadKit.ShapeKind.Face), matches = ElementNames.match(name, names);
+    return [for (index in 0...names.length) if (matches[index].grade == ElementNames.RELATIVE) index];
+  }
+
+  /**
+   * Bind once at creation. Cuts later clip this interval without moving its start. A face that was split takes the thread on
+   * each piece, over the one interval from the end of the whole face, so the pieces read as one thread with gaps.
+   */
   public static function attach(
     shape:Shape,
     name:String,
@@ -98,19 +112,47 @@ class Threads {
     offset:Float = 0
   ):Shape {
     if (!Math.isFinite(offset) || offset < 0) throw 'Invalid thread offset on $name';
-    var face = shape.subshape(CadKit.ShapeKind.Face, namedIndex(shape, name));
-    var span: {minimum: Float, maximum: Float};
-    try {
-      span = extent(face);
-      face.close();
-    } catch (error:Dynamic) {
-      face.close();
-      throw error;
+    var indices = boundFaces(shape, name);
+    if (indices.length == 0) throw 'Thread face $name is missing';
+    if (indices.length > 1 && namedIndices(shape, name).length > 1) throw 'Thread face $name is ambiguous';
+    var pieces:Array<{name:String, origin:Vector, direction:Vector, minimum:Float, maximum:Float}> = [];
+    for (index in indices) {
+      var face = shape.subshape(CadKit.ShapeKind.Face, index);
+      try {
+        var axis = face.faceAxis(), span = extent(face);
+        pieces.push({
+          name: indices.length == 1 ? name : shape.elementName(CadKit.ShapeKind.Face, index),
+          origin: Vector.fromNative(axis.get_origin()),
+          direction: Vector.fromNative(axis.get_direction()),
+          minimum: span.minimum,
+          maximum: span.maximum
+        });
+        face.close();
+      } catch (error:Dynamic) {
+        face.close();
+        throw error;
+      }
+    }
+    // The whole face's span along the first piece's axis; every piece must lie on that axis.
+    var axis = pieces[0], low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    for (piece in pieces) {
+      var along = piece.direction.dot(axis.direction), shift = piece.origin.subtract(axis.origin);
+      var across = shift.subtract(axis.direction.scale(shift.dot(axis.direction)));
+      if (Math.abs(Math.abs(along) - 1) > 1e-9 || across.length() > 1e-6) throw 'Thread face $name was split into pieces that are not coaxial';
+      for (end in [piece.minimum, piece.maximum]) {
+        var at = shift.dot(axis.direction) + along * end;
+        low = Math.min(low, at);
+        high = Math.max(high, at);
+      }
     }
     var direction = start == AxisMinimum ? 1 : -1;
-    var parameter = (direction == 1 ? span.minimum : span.maximum) + direction * offset;
+    var mouth = axis.origin.add(axis.direction.scale((direction == 1 ? low : high) + direction * offset));
     var attributes = shape.faceAttributes();
-    attributes.push(new ThreadedFace(name, spec, parameter, direction, length));
+    for (piece in pieces) {
+      // The interval in the piece's own axial parameter: the same start point and the same sense along the bore.
+      var sense = piece.direction.dot(axis.direction) > 0 ? 1 : -1;
+      attributes.push(new ThreadedFace(piece.name, spec, mouth.subtract(piece.origin).dot(piece.direction), direction * sense, length));
+    }
     var copy = shape.cloneShape();
     copy.setThreadedFaces(attributes);
     return copy;

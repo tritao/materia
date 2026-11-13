@@ -51,19 +51,10 @@ class VacuumControlValve extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Part.box(
-    18,
-    16,
-    26
-  ) : PneumaticBodies.valve(
-    18,
-    16,
-    26,
-    11,
-    1,
-    [],
-    0
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16, 26) : machinekit.pneumatic.PneumaticBodies.valve(b, 18, 16, 26, 11, 1, [], 0);
+  }
 
-  override public function massGeometry():Null<Part> return Part.box(18, 16, 26);
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 }

@@ -2,7 +2,6 @@ package machinekit.pneumatic;
 
 import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
@@ -10,7 +9,6 @@ import machinekit.component.Dimension;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -290,24 +288,15 @@ class RoutedHose extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var pieces:Array<Part> = [];
-    return Solids.building(pieces, tracked -> {var radius = outerDiameterMm / 2;
-    for (i in 0...route.length - 1) {
-      var delta = route[i + 1].subtract(route[i]);
-      var direction = delta.normalized();
-      // Overlap segments at bends, but stop flush at the authored ports.
-      // Extending the first/last end buries the hose in its connected component.
-      var before = i == 0 ? 0.0 : radius;
-      var after = i == route.length - 2 ? 0.0 : radius;
-      tracked.push(Part.cylinderAlong(
-        radius,
-        route[i].subtract(direction.scale(before)),
-        direction,
-        delta.length() + before + after
-      ));
-    }
-    return Solids.union(tracked);
-    });
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var radius = outerDiameterMm / 2;
+    // Segments overlap at bends but stop flush at the authored ports: extending the first or last end would bury the hose
+    // in the part it connects to.
+    return b.label(b.unionAll([for (i in 0...route.length - 1) {
+      var delta = route[i + 1].subtract(route[i]), direction = delta.normalized();
+      var before = i == 0 ? 0.0 : radius, after = i == route.length - 2 ? 0.0 : radius;
+      b.cylinderAlong(route[i], direction, radius, -before, delta.length() + after);
+    }]), "Hose");
   }
 }

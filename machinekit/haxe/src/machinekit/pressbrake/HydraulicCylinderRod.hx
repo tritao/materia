@@ -8,7 +8,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Moving hydraulic rod, mounted at its tip and extending back along local -Z. */
 class HydraulicCylinderRod extends MachineComponent {
@@ -32,16 +31,12 @@ class HydraulicCylinderRod extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The rod with its threaded tip and wrench neck. Envelope detail is the bar, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? massGeometry() : machinekit.pneumatic.PneumaticBodies.rod(
-      diameter,
-      length
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0), "Envelope") : machinekit.pneumatic.PneumaticBodies.rod(b, diameter, length);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(
-    Part.cylinderSpan(diameter / 2, -length, 0),
-    "rod"
-  );
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pressbrake.hydraulic-cylinder-rod",

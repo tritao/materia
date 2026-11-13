@@ -8,7 +8,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed 4/3 hydraulic valve block: agreeing coils close every work port.
  * P is the regulated feed, T the tank return, and A/B the cylinder work outlets.
@@ -37,19 +36,12 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   override public function valveSpec():Null<ValveSpec> return this;
   override public function hasGeometry():Bool return true;
   /** A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? massGeometry() : machinekit.pneumatic.PneumaticBodies.valve(
-      120,
-      60,
-      60,
-      70,
-      2,
-      [-22, 0, 22],
-      7
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60, 60) : machinekit.pneumatic.PneumaticBodies.valve(b, 120, 60, 60, 70, 2, [-22, 0, 22], 7);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(Part.box(120,
-    60, 60), "hydraulic-valve-block");
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pressbrake.hydraulic-valve",

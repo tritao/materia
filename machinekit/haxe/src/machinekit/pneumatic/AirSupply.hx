@@ -8,7 +8,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Regulated air service. Pressure is gauge pressure in Pa; the FRL envelope is assumed. */
 class AirSupply extends MachineComponent implements PressureSource {
@@ -29,16 +28,12 @@ class AirSupply extends MachineComponent implements PressureSource {
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Solids.named(
-    Part.box(60, 40, 100),
-    "frl"
-  ) : PneumaticBodies.frl(
-    60,
-    40,
-    100
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 60, 40, 100) : machinekit.pneumatic.PneumaticBodies.frl(b, 60, 40, 100);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(Part.box(60, 40, 100), "frl");
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pneumatic.air-supply",

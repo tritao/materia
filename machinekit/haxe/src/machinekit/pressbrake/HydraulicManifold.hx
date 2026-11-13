@@ -6,7 +6,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed hydraulic distribution block with one inlet and distinct G1/2 outlets. */
 class HydraulicManifold extends MachineComponent {
@@ -26,18 +25,12 @@ class HydraulicManifold extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? massGeometry() : machinekit.pneumatic.PneumaticBodies.manifold(
-      24,
-      24,
-      16 + 12 * outlets,
-      outlets
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 24, 24, 16 + 12 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 24, 24, 16 + 12 * outlets, outlets);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(
-    Part.box(24, 24, 16 + 12 * outlets),
-    "hydraulic-manifold"
-  );
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pressbrake.hydraulic-manifold",

@@ -1,6 +1,5 @@
 package machinekit.power;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -44,9 +43,9 @@ class Contactor extends AssumedCatalogComponent {
 
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return Solids.named(Part.box(n("width"), n("depth"), n("height")), "contactor-envelope");
-    return Solids.named(DinRailDevice.part(n("width"), n("depth"), n("height")), "contactor");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }
   override public function io():MachineIo return {inputs: ["feedback"], outputs: ["coil"], analogOutputs: []};
 

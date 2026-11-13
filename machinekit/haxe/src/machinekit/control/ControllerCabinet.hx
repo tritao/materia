@@ -1,10 +1,8 @@
 package machinekit.control;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A physical cabinet with individually wired drive and digital I/O terminals. */
 class ControllerCabinet extends MachineComponent {
@@ -59,13 +57,8 @@ class ControllerCabinet extends MachineComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.ControlCabinet;
 
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Solids.named(
-    Part.box(180, 180, 280),
-    "controller-module"
-  ) : machinekit.power.DeviceHousing.enclosure(
-    180,
-    180,
-    280,
-    {door : true, louvres : true}
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 180, 180, 280) : machinekit.power.DeviceHousing.enclosure(b, 180, 180, 280, {door: true, louvres: true});
+  }
 }

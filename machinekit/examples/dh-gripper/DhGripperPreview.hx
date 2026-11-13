@@ -436,9 +436,7 @@ class DhGripperPreview {
       var definition = scene.assemblyDefinition;
       if (definition == null) throw "Preview lost assembly definition";
       if (custom && opening < 60) {
-        scene.parts = [for (part in scene.parts) if (part.id != "blank-60") part];
-        definition.definitions = [for (d in definition.definitions) if (d.id != "blank-60") d];
-        definition.occurrences = [for (o in definition.occurrences) if (o.id != "blank-60") o];
+        materia.project.SceneOccurrences.remove(scene, ["blank-60"]);
       }
       var state = new cadkit.modeling.AssemblyState(definition);
       state.setJoint(DhGripperJaws.MASTER, (opening - (custom ? 26 : 0)) / 2);

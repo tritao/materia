@@ -8,7 +8,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed pressure-regulated hydraulic service, including its tank return.
  * Pressure is gauge Pa. The envelope declares no pump flow or power rating.
@@ -32,27 +31,18 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return massGeometry();
-    return Solids.union([
-      Solids.named(Part.box(100, 100, 110), "tank"),
-      Solids.named(Part.cylinderSpan(12, 109.99, 112, 30, 30), "filler-cap"),
-      Solids.named(
-        Part.revolve([
-          {r: 0.0, z: 109.99},
-          {r: 28.0, z: 109.99},
-          {r: 28.0, z: 128.0},
-          {r: 46.0, z: 128.0},
-          {r: 46.0, z: 192.0},
-          {r: 40.0, z: 200.0},
-          {r: 0.0, z: 200.0}
-        ]),
-        "motor"
-      )
-    ]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (detail == Envelope) return machinekit.power.DeviceHousing.envelope(b, 100, 100, 200);
+    return b.label(b.unionAll([
+      b.label(b.boxBetween(-50, 50, -50, 50, 0, 110), "Tank"),
+      b.label(b.cylinderAlong(new cadkit.modeling.Vector(30, 30, 0), cadkit.modeling.Vector.Z(), 12, 109.99, 112), "Filler cap"),
+      b.label(new cadkit.parametric.recording.Outline(0, 109.99).line(28, 109.99).line(28, 128).line(46, 128).line(46, 192).line(40, 200)
+        .line(0, 200).close().turned(b), "Pump bell and motor")
+    ]), "Power pack");
   }
 
-  override public function massGeometry():Null<Part> return Solids.named(Part.box(100, 100, 200), "hydraulic-service");
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pressbrake.hydraulic-supply",

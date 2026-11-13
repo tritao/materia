@@ -1,8 +1,11 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
+import materia.assembly.AssemblyFrames;
 
 /** Servo housing with its declared mounting flange and pilot. Existing generic
  * servo envelopes stay unchanged; this part is selected by the linear-axis builder.
@@ -29,46 +32,33 @@ class AxisServoMotor extends ServoMotor {
     return item;
   }
   /** The selected motor's body with this flange and pilot added in front of its face. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     machinekit.component.PartRecordings.recipeInputs(this, b);
-    var motor = source.record(b, detail), face = source.mounting();
-    if (motor == null || face == null) throw 'Axis servo lost its mounting interface';
-    var flange = b.label(b.boxBetween(-face.face / 2, face.face / 2, -face.face / 2, face.face / 2, -face.flangeThickness, 0), "Mounting flange");
-    var holes:Array<cadkit.parametric.Feature> = [for (hole in face.holes)
-      b.cylinderAlong(new cadkit.modeling.Vector(hole.x, hole.y, 0), cadkit.modeling.Vector.Z(), face.holeDiameter / 2, -face.flangeThickness - 1, 1)];
-    var axis = new cadkit.modeling.Vector(0, 0, 0), up = cadkit.modeling.Vector.Z();
-    var pilot = b.label(b.cutAll(b.cylinderAlong(axis, up, face.pilotDiameter / 2, 0, face.pilotHeight),
-      [b.cylinderAlong(axis, up, (rating.shaftDiameter + 0.2) / 2, -1, face.pilotHeight + 1)], ["shaft clearance"]), "Pilot");
-    return b.label(b.unionAll([motor, b.label(b.cutAll(flange, holes, [for (k in 0...holes.length) 'mount bolt ${k + 1}']), "Mounting flange holes"),
-      pilot]), "Motor with mounting interface");
+    var motor = source.record(b, detail);
+    if (motor == null) throw 'Axis servo lost its mounting interface';
+    return withInterface(b, motor);
   }
 
-  /** Mass of the base motor's body with this flange and pilot, as before the body was drawn in detail. */
-  override public function massGeometry():Null<Part> return withInterface(source.massGeometry());
+  /** The base motor's mass body with this flange and pilot, as before the body was drawn in detail. */
+  override public function massBody(b:DocumentBuilder):Feature return withInterface(b, source.massBody(b));
 
-  function withInterface(base:Part):Part {
+  /**
+   * `body` with the flange in front of the motor face, its bolt holes drilled from the face that mates (z = 0, into the
+   * flange along -Z), and the pilot turned round the shaft clearance.
+   */
+  function withInterface(b:DocumentBuilder, body:Feature):Feature {
     var face = source.mounting();
-    if (face == null) {
-      base.close();
-      throw 'Axis servo lost its mounting interface';
-    }
-    return Solids.building([], parts -> {parts.push(base);
-    var blank = Part.box(face.face, face.face, face.flangeThickness);
-    var flange = blank.translated(new cadkit.modeling.Vector(0, 0, -face.flangeThickness));
-    blank.close();
-    var holes = [for (k => hole in face.holes) Solids.named(
-      Part.cylinderSpan(face.holeDiameter / 2, -face.flangeThickness - 1, 1, hole.x, hole.y),
-      "mount-bolt" + (k + 1)
-    )];
-    parts.push(Solids.cut(Solids.named(flange, "mounting-flange"), holes));
-    var pilot = Solids.named(Part.cylinder(face.pilotDiameter / 2, face.pilotHeight), "pilot");
-    parts.push(Solids.cut(
-      pilot,
-      [Solids.named(Part.cylinderSpan((rating.shaftDiameter + 0.2) / 2, -1, face.pilotHeight + 1), "shaft-clearance")]
-    ));
-    return Solids.union(parts);
-    });
+    if (face == null) throw 'Axis servo lost its mounting interface';
+    var t = face.flangeThickness, w = face.face / 2;
+    var front = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    var flange = b.label(b.holes(b.label(b.boxBetween(-w, w, -w, w, -t, 0), "Mounting flange"),
+      MountingHoles.placed(MountingHoles.clearance([for (hole in face.holes) {x: hole.x, y: -hole.y}], face.holeDiameter, t, "mount"), front)),
+      "Mounting flange holes");
+    var pilot = b.label(new Outline((rating.shaftDiameter + 0.2) / 2, 0).line(face.pilotDiameter / 2, 0)
+      .line(face.pilotDiameter / 2, face.pilotHeight).line((rating.shaftDiameter + 0.2) / 2, face.pilotHeight).close().turned(b), "Pilot");
+    return b.label(b.unionAll([body, flange, pilot]), "Motor with mounting interface");
   }
+
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.motion.axis-servo-motor",

@@ -11,7 +11,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 enum MotorDriverFamily {
   Stepper;
@@ -281,18 +280,14 @@ class MotorDriver extends MachineComponent {
   );
   override public function hasGeometry():Bool return true;
   /** A finned heat-sink body with its screw terminals along the top (`DeviceHousing.panelModule`); the envelope box sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? envelope() : machinekit.power.DeviceHousing.panelModule(
-      rating.width,
-      rating.height,
-      rating.depth,
-      {fins : 7, terminals : 6}
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, rating.width, rating.height, rating.depth) : machinekit.power.DeviceHousing.panelModule(b, rating.width, rating.height, rating.depth, {fins: 7, terminals: 6});
+  }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 
   override public function presentationView():Null<machinekit.component.ComponentView
     > return machinekit.power.DeviceHousing.panelView();
 
-  function envelope():Part return Solids.named(Part.box(rating.width, rating.height, rating.depth), "body");
 }

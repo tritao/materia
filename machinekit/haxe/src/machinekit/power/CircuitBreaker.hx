@@ -1,6 +1,5 @@
 package machinekit.power;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -46,10 +45,10 @@ class CircuitBreaker extends AssumedCatalogComponent {
 
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
     var width = n("poleWidth") * parameterCount("poles");
-    if (detail == Envelope) return Solids.named(Part.box(width, n("depth"), n("height")), "breaker-envelope");
-    return Solids.named(DinRailDevice.part(width, n("depth"), n("height")), "breaker");
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, width, n("depth"), n("height"));
   }
 
 }

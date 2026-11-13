@@ -8,7 +8,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 
 /** 50–7500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.
@@ -246,45 +245,21 @@ class LeadshineServo extends ServoMotor {
     ];
   }
 
-  static function box(w:Float, d:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):Part return Part.prism(
-    [
-      new Vector(x - w / 2, y - d / 2),
-      new Vector(x + w / 2, y - d / 2),
-      new Vector(x + w / 2, y + d / 2),
-      new Vector(x - w / 2, y + d / 2)
-    ],
-    z0,
-    z1
-  );
-
   /** Continuous local-Z sweep of the envelope, retaining the narrow pilot/shaft
 	 * and each connector's axial region rather than filling a single large box.
 	 */
   override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
     if (!Math.isFinite(minOffset)
       || !Math.isFinite(maxOffset) || minOffset > maxOffset) throw "Invalid servo axial sweep";
-    var owned:Array<Part> = [];
-    return Solids.building(owned, tracked -> {var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness;
-    tracked.push(box(f, f, -l + minOffset, maxOffset));
-    tracked.push(Part.cylinderSpan(spec.pilotDiameter / 2, minOffset, spec.pilotHeight + maxOffset));
-    tracked.push(box(
-      0.28 * f,
-      2 * (spec.connectorHeight - f / 2),
-      -t - 0.30 * f + minOffset,
-      -t - 0.08 * f + maxOffset,
-      0,
-      f / 2
-    ));
-    tracked.push(box(
-      0.24 * f,
-      2 * (spec.connectorHeight - f / 2),
-      -l + 0.08 * f + minOffset,
-      -l + 0.27 * f + maxOffset,
-      0,
-      f / 2
-    ));
-    if (includeShaft) tracked.push(Part.cylinderSpan(spec.shaftDiameter / 2, minOffset, spec.shaftLength + maxOffset));
-    return Solids.union(tracked.copy());
+    var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness, reach = 2 * (spec.connectorHeight - f / 2);
+    return machinekit.component.PartRecordings.evaluate(b -> {
+      var origin = new Vector(0, 0, 0), up = Vector.Z();
+      var pieces:Array<cadkit.parametric.Feature> = [b.boxBetween(-f / 2, f / 2, -f / 2, f / 2, -l + minOffset, maxOffset),
+        b.cylinderAlong(origin, up, spec.pilotDiameter / 2, minOffset, spec.pilotHeight + maxOffset),
+        b.boxBetween(-0.14 * f, 0.14 * f, f / 2 - reach / 2, f / 2 + reach / 2, -t - 0.30 * f + minOffset, -t - 0.08 * f + maxOffset),
+        b.boxBetween(-0.12 * f, 0.12 * f, f / 2 - reach / 2, f / 2 + reach / 2, -l + 0.08 * f + minOffset, -l + 0.27 * f + maxOffset)];
+      if (includeShaft) pieces.push(b.cylinderAlong(origin, up, spec.shaftDiameter / 2, minOffset, spec.shaftLength + maxOffset));
+      b.unionAll(pieces);
     });
   }
 

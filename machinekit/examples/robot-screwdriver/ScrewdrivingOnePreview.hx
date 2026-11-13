@@ -53,23 +53,17 @@ class ScrewdrivingOnePreview {
     var pickupBody = state.worldPose("presenter/screw");
     // Derive the job from the seated CAD first; the execution scene then frees
     // that same occurrence and removes the presenter's fixed display copy.
-    flat.joints = [for (edge in flat.joints) if (edge.parent != job.screw
-      && edge.child != job.screw && edge.parent != "presenter/screw" && edge.child != "presenter/screw") edge];
-    flat.occurrences = [for (item in flat.occurrences) if (item.id != "presenter/screw") item];
+    scene.assemblyDefinition = flat;
+    materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
+    flat.joints = [for (edge in flat.joints) if (edge.parent != job.screw && edge.child != job.screw) edge];
     for (item in flat.occurrences) if (item.id == job.screw) item.initialPose = pickupBody;
     var mates = flat.mates;
-    if (mates != null) flat.mates = [for (mate in mates) if (mate.first != job.screw
-      && mate.second != job.screw && mate.first != "presenter/screw" && mate.second != "presenter/screw") mate];
-    var exports = flat.exposedConnectors;
-    if (exports
-      != null) flat.exposedConnectors = [for (item in exports) if (item.occurrence != "presenter/screw") item];
-    scene.assemblyDefinition = flat;
+    if (mates != null) flat.mates = [for (mate in mates) if (mate.first != job.screw && mate.second != job.screw) mate];
     var previous = scene.assemblyState;
     if (previous == null) throw "Drive-one scene lost its starting state";
     var execution = new AssemblyState(flat);
     for (coordinate in previous.jointCoordinates) execution.setJoint(coordinate.joint, coordinate.value);
-    for (root in previous.rootPoses) if (root.occurrence != "presenter/screw"
-      && root.occurrence != job.screw) execution.setRootPose(
+    for (root in previous.rootPoses) if (root.occurrence != job.screw) execution.setRootPose(
         root.occurrence,
         root.pose
       );

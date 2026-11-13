@@ -1,7 +1,5 @@
 package machinekit.control;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -49,21 +47,19 @@ class ControlCabinet extends AssumedCatalogComponent {
       + '${Dimension.format(v.number("height"))}-${v.integer("dinRows")}R').procured(_ -> Buy(null, null, null)).requiringInputs(["width", "depth", "height"], ["dinRows"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var outer = Solids.named(Part.box(n("width"), n("depth"), n("height")), "cabinet");
-    var blank = Part.box(n("width") - 2 * n("wall"), n("depth"), n("height") - 2 * n("wall"));
-    var tool = blank.translated(new Vector(0, n("wall"), n("wall")));
-    blank.close();
-    var shell = Solids.cut(outer, [Solids.named(tool, "interior")]);
-    return Solids.building([shell], parts -> {for (i in 0...parameterCount("dinRows")) {
-      var blank = Part.box(n("width") - 4 * n("wall"), 7.5, 35);
-      var z = (i + 1) * n("height") / (parameterCount("dinRows") + 1) - 17.5;
-      var rail = blank.translated(new Vector(0, -n("depth") / 2 + n("wall") + 3.75, z));
-      blank.close();
-      parts.push(Solids.named(rail, "din-row" + (i + 1)));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var w = n("width"), d = n("depth"), h = n("height"), wall = n("wall"), rows = parameterCount("dinRows");
+    // Open at the front (+y): the interior runs out through it.
+    var shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,
+      wall, h - wall)]), "Shell");
+    var back = -d / 2 + wall;
+    var pieces:Array<cadkit.parametric.Feature> = [shell];
+    for (i in 0...rows) {
+      var z = (i + 1) * h / (rows + 1) - 17.5;
+      pieces.push(b.boxBetween(-w / 2 + 2 * wall, w / 2 - 2 * wall, back, back + 7.5, z, z + 35));
     }
-    return Solids.union(parts);
-    });
+    return b.label(b.unionAll(pieces), "DIN rails");
   }
   /** Build-time count from actual components; channels remain named for SR17 wiring. */
   public static function forParts(parts:Array<{id:String,

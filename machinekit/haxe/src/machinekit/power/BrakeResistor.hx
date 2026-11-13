@@ -1,6 +1,5 @@
 package machinekit.power;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -36,13 +35,9 @@ class BrakeResistor extends AssumedCatalogComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.BrakeResistor;
 
   /** A finned aluminium extrusion on slotted mounting tabs (`DeviceHousing.finnedResistor`). */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return detail == Envelope ? Solids.named(Part.box(n("width"),
-      n("length"), n("height")), "resistor-envelope") : DeviceHousing.finnedResistor(
-        n("width"),
-        n("length"),
-        n("height")
-      );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("length"), n("height")) : machinekit.power.DeviceHousing.finnedResistor(b, n("width"), n("length"), n("height"));
   }
 
 }

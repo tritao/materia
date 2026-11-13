@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
@@ -11,7 +10,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A DC supply with stated output ratings and an assumed rectangular envelope.
  * Current is a DC output rating shared by all outlets. A regenerative rating
@@ -143,15 +141,10 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.PowerSupply;
 
   /** A vented cover with the screw-terminal strip along its top (`DeviceHousing.panelModule`). */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Solids.named(
-    Part.box(width, height, depth),
-    "body"
-  ) : machinekit.power.DeviceHousing.panelModule(
-    width,
-    height,
-    depth,
-    {vents : true, terminals : Std.int(Math.min(12, 3 + 2 * outlets))}
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(12, 3 + 2 * outlets))});
+  }
 
   override public function presentationView():Null<machinekit.component.ComponentView
     > return machinekit.power.DeviceHousing.panelView();

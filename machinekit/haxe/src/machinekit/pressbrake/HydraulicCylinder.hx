@@ -10,7 +10,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.
  * Dimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.
@@ -79,35 +78,15 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   }
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return body(false);
-    return body(true);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var r = outerDiameter / 2, neck = r - wall / 2, cap = capLength, top = bodyLength;
+    var barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0, top) : new cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
+      .line(neck, cap).line(neck, top - cap).line(r, top - cap).line(r, top).line(0, top).close().turned(b);
+    return b.label(b.cutAll(b.label(barrel, "Barrel"), [machinekit.pneumatic.CylinderBores.record(b, bore, rod, cap, top, 1)]), "Bores");
   }
 
-  override public function massGeometry():Null<Part> return body(false);
-
-  function body(caps:Bool):Part return Solids.building([], parts -> {var r = outerDiameter / 2;
-  parts.push(Solids.named(
-    caps ? Part.revolve([
-      {r : 0.0, z : 0.0},
-      {r : r, z : 0.0},
-      {r : r, z : capLength},
-      {r : r - wall / 2, z : capLength},
-      {r : r - wall / 2, z : bodyLength - capLength},
-      {r : r, z : bodyLength - capLength},
-      {r : r, z : bodyLength},
-      {r : 0.0, z : bodyLength}
-    ]) : Part.cylinderSpan(
-      r,
-      0,
-      bodyLength
-    ),
-    "barrel"
-  ));
-  parts.push(Solids.named(Part.cylinderSpan(bore / 2, capLength, bodyLength - capLength), "piston-bore"));
-  parts.push(Solids.named(Part.cylinderSpan(rod / 2, bodyLength - capLength, bodyLength + 1), "rod-bearing"));
-  return Solids.cut(parts[0], [parts[1], parts[2]]);
-  });
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pressbrake.hydraulic-cylinder",

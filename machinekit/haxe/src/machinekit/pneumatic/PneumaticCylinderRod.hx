@@ -7,7 +7,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed cylinder rod envelope. Mount at the tip, with the rod extending along -Z. */
 class PneumaticCylinderRod extends MachineComponent {
@@ -28,18 +27,12 @@ class PneumaticCylinderRod extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** Chamfered rod with its threaded tip (`PneumaticBodies.rod`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Solids.named(
-    Part.cylinderSpan(diameter / 2, -length, 0),
-    "rod"
-  ) : PneumaticBodies.rod(
-    diameter,
-    length
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0), "Envelope") : machinekit.pneumatic.PneumaticBodies.rod(b, diameter, length);
+  }
 
-  override public function massGeometry():Null<Part> return Solids.named(
-    Part.cylinderSpan(diameter / 2, -length, 0),
-    "rod"
-  );
+  override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.pneumatic.cylinder-rod",

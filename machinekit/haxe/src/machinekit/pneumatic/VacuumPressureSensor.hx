@@ -55,15 +55,10 @@ class VacuumPressureSensor extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Body with its display window, on its port boss (`PneumaticBodies.sensor`). The envelope box is also the mass model. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope ? Part.box(
-    20,
-    15,
-    25
-  ) : PneumaticBodies.sensor(
-    20,
-    15,
-    25
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 20, 15, 25) : machinekit.pneumatic.PneumaticBodies.sensor(b, 20, 15, 25);
+  }
 
-  override public function massGeometry():Null<Part> return Part.box(20, 15, 25);
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 }

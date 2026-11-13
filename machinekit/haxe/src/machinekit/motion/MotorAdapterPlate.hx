@@ -67,10 +67,10 @@ class MotorAdapterPlate extends MachineComponent {
     var body = b.label(b.unionAll([b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
       b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")]), "Plate and spigot");
     if (detail == Envelope) return body;
-    var half = pcd / (2 * Math.sqrt(2)), drill = Std.parseFloat(thread.substr(1)) == 6 ? 5.0 : 4.2;
+    var half = pcd / (2 * Math.sqrt(2));
     var holes = [machinekit.component.MountingHoles.bore("bore", 46, thickness + 3.5),
       machinekit.component.MountingHoles.bore("pilot", pilot, 6, false)].concat(machinekit.component.MountingHoles.tapped([for (x in [-half, half])
-        for (y in [-half, half]) {x: x, y: y}], drill, thickness, thread));
+        for (y in [-half, half]) {x: x, y: y}], thread, thickness));
     return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
 

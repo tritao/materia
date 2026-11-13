@@ -32,6 +32,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   /** The finished size the hole is for (thread major diameter, dowel, bore), mm, when it differs from `diameter`. */
   @:id(11) @:optional var nominal:Float;
   @:id(12) @:optional var recess:HoleRecess;
+  /**
+   * The thread's pitch, mm, for a `tapped` hole that carries its thread: with the designation (`thread`) and the major
+   * diameter (`nominal`) it is the internal thread the bore's face is marked with.
+   */
+  @:id(13) @:optional var pitch:Float;
 };
 
 /** A counterbore opened from a through hole's far face: `diameter` wide, `depth` back into the hole, named on its own. */

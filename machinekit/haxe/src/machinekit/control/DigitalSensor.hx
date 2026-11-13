@@ -7,7 +7,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A field switch, presence head or safety area scanner with one digital output terminal. */
 class DigitalSensor extends MachineComponent {
@@ -42,15 +41,11 @@ class DigitalSensor extends MachineComponent {
   );
   override public function hasGeometry():Bool return true;
   /** A chamfered head on its mounting plate, its connector terminals at one end (`DeviceHousing.panelModule`). */
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail
-    == Envelope ? envelope() : machinekit.power.DeviceHousing.panelModule(
-      BODY_WIDTH,
-      BODY_DEPTH,
-      BODY_HEIGHT,
-      {terminals : 3}
-    );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT) : machinekit.power.DeviceHousing.panelModule(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT, {terminals: 3});
+  }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return geometry(Envelope);
 
-  function envelope():Part return Solids.named(Part.box(BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT), "sensor-head");
 }

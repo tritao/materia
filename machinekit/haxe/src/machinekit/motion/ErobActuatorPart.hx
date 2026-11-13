@@ -303,10 +303,10 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     var body = b.label(section.turned(b), variant == HOUSING ? "Housing" : "Output flange");
     if (detail == Envelope) return body;
     // The face frame: on the face, +Z into the actuator (down the axis), so its y runs against the CAD y.
-    var at = AssemblyFrames.fromRotationMatrix(0, 0, face, [1, 0, 0, 0, -1, 0, 0, 0, -1]), drill = SocketHeadCapScrew.metric("M4", 10).spec.tapDrill;
-    var holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {var p = fixedBolt(i); {x: p.x, y: -p.y};}], drill,
-      D.FIXED_THREAD_DEPTH, "M4", false, "fixedBolt") : MountingHoles.tapped([for (i in 0...D.OUTPUT_BOLT_COUNT) {var p = outputBolt(i); {x: p.x, y: -p.y};}],
-      drill, D.OUTPUT_THREAD_DEPTH, "M4", false, "outputBolt");
+    var at = AssemblyFrames.fromRotationMatrix(0, 0, face, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    var holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {var p = fixedBolt(i); {x: p.x, y: -p.y};}], "M4",
+      D.FIXED_THREAD_DEPTH, false, "fixedBolt") : MountingHoles.tapped([for (i in 0...D.OUTPUT_BOLT_COUNT) {var p = outputBolt(i); {x: p.x, y: -p.y};}],
+      "M4", D.OUTPUT_THREAD_DEPTH, false, "outputBolt");
     return b.label(b.holes(body, MountingHoles.placed(holes, at)), "Tapped holes");
   }
 

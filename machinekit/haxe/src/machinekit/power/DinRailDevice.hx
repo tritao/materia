@@ -1,9 +1,8 @@
 package machinekit.power;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /**
  * The modular DIN-rail housing contactors, breakers and relays share, inside their envelope box: frame with x
@@ -22,55 +21,28 @@ class DinRailDevice {
     [0, 1, 0]
   );
 
-  public static function part(width:Float, depth:Float, height:Float):Part {
+  /** The device drawn in its frame. */
+  public static function record(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
     if (!(width > 0)
       || !(depth > RAIL_DEPTH * 2) || !(height > RAIL_WIDTH)) throw "DIN-rail device needs room for its rail slot";
     var back = -depth / 2, rear = depth * 0.55, shoulder = depth * 0.23;
     var shoulderLow = height * 0.12, shoulderHigh = height * 0.88;
     var window = Math.min(FRONT_WINDOW, height * 0.5), middle = height / 2;
     var terminals = Std.int(Math.max(1, Math.min(4, Math.floor(width / 9))));
-    var pitch = width / terminals, screw = Math.min(pitch * 0.32, 3);
-    return Solids.building([], owned -> {function box(dy: Float, dz: Float, y: Float, z: Float, tag: String): Part {
-      var part = Solids.named(Part.box(width, dy, dz, Center, Min, Min).translated(new Vector(0, y, z)), tag);
-      owned.push(part);
-      return part;
-    }
-    var body = Solids.union([
-      box(rear, height, back, 0, "rear-body"),
-      box(shoulder, shoulderHigh - shoulderLow, back + rear, shoulderLow, "terminal-shoulder"),
-      box(depth - rear - shoulder, window, back + rear + shoulder, middle - window / 2, "front")
+    var pitch = width / terminals, screw = Math.min(pitch * 0.32, 3), face = back + rear + shoulder;
+    var body = b.unionAll([
+      b.label(b.boxBetween(-width / 2, width / 2, back, back + rear, 0, height), "Rear body"),
+      b.label(b.boxBetween(-width / 2, width / 2, back + rear, face, shoulderLow, shoulderHigh), "Terminal shoulder"),
+      b.label(b.boxBetween(-width / 2, width / 2, face, depth / 2, middle - window / 2, middle + window / 2), "Front")
     ]);
-    var tools:Array<Part> = [];
-    function tool(part:Part, tag:String):Void {
-      var named = Solids.named(part, tag);
-      owned.push(named);
-      tools.push(named);
-    }
-    tool(Part.box(width + 1, RAIL_DEPTH, RAIL_WIDTH, Center, Min, Min).translated(new Vector(
-      0,
-      back - 0.1,
-      middle - RAIL_WIDTH / 2
-    )), "rail-slot");
-    var face = back + rear + shoulder;
+    var tools:Array<Feature> = [b.label(b.boxBetween(-width / 2 - 0.5, width / 2 + 0.5, back - 0.1, back - 0.1 + RAIL_DEPTH, middle - RAIL_WIDTH / 2,
+      middle + RAIL_WIDTH / 2), "Rail slot")];
     for (index in 0...terminals) {
       var x = -width / 2 + pitch * (index + 0.5);
-      for (row => z in [
-        shoulderLow + (middle - window / 2 - shoulderLow) * 0.5,
-        shoulderHigh - (shoulderHigh - middle - window / 2) * 0.5
-      ]) tool(Part.cylinderAlongY(
-        screw,
-        face - shoulder * 0.45,
-        face + 0.1,
-        x,
-        z
-      ), "terminal" + (index + 1) + "-" + (row + 1));
+      for (z in [shoulderLow + (middle - window / 2 - shoulderLow) * 0.5, shoulderHigh - (shoulderHigh - middle - window / 2) * 0.5])
+        tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), screw, face - shoulder * 0.45, face + 0.1));
     }
-    tool(Part.box(width * 0.7, 0.6, window * 0.45, Center, Min, Min).translated(new Vector(
-      0,
-      depth / 2 - 0.5,
-      middle - window * 0.05
-    )), "window");
-    return Solids.cut(body, tools);
-    });
+    tools.push(b.boxBetween(-width * 0.35, width * 0.35, depth / 2 - 0.5, depth / 2 + 0.1, middle - window * 0.05, middle + window * 0.4));
+    return b.label(b.cutAll(body, tools), "Rail slot, terminals and label");
   }
 }
