@@ -115,3 +115,14 @@ parts are not in the buffer and keep a depth test against opaque depth. Deletes 
 | V2 | (done) The rule, chosen by whether a segment has faces; the stroke regressions run under both. Two additions the review missed: the distance check on the same face (a cylinder's side face shows in front of its own bottom circle's back half), and outlines (a neighbour showing nothing or the frame's edge leaves the point visible: a slab's side seen at 4 degrees is under a pixel wide, and its outline otherwise came and went row by row). Mandrel view: the dashes and the stray dot are gone; elsewhere one doubled outline at the top right thins to one line (unverified which is right until L0's ray-cast). | All SceneKit tests; replay of `hobber-mandrel-outline.json`. |
 | V3 | The rule's limits: a thin plate edge-on over a sub-pixel camera sweep, a part's own thin wall, a one-pixel occluder, a transparent enclosure. | New GPU cases. |
 | V4 | Delete the depth and plane code; measure the stroke pass. | GPU time on the far view before and after. |
+
+**Open: lines along a nearer part's outline (2026-11-13).** Zoomed out on the door header
+(`app/tests/depth-precision/hobber-header-cover.json`), the frame extrusion's edges run parallel about a pixel above
+the header's top outline and peek out at each step of the outline's staircase in the one-sample visible-surface
+buffer: a regular sawtooth. The edges really are visible there; the steps come from the buffer, so no rule over
+those four samples removes them. Tried and dropped: weighting the four samples (smooths the cover, keeps the steps,
+since the outline itself is stepped), hiding any point next to a nearer part (breaks contact edges, a block's bottom
+edge on a plate), and counting only nearer parts (breaks thin walls or contact edges, depending on the tolerance's
+direction). Options: render the prepass at twice the resolution and sample it per sub-pixel (steps halve; four times
+the prepass fill), or let a nearer part's outline stand for any line within a pixel of it along its length (the
+density layer's job, L2).
