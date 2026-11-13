@@ -126,3 +126,16 @@ edge on a plate), and counting only nearer parts (breaks thin walls or contact e
 direction). Options: render the prepass at twice the resolution and sample it per sub-pixel (steps halve; four times
 the prepass fill), or let a nearer part's outline stand for any line within a pixel of it along its length (the
 density layer's job, L2).
+
+**Second review (2026-11-13), fixed in 393bb7b78:** transparent and masked parts' edges take depth again (they are
+not in the buffer; the door glass vanished over the machine); the buffer holds subelement + 1, so face 0 means no face;
+a face one pixel wide matches without a depth change; the regressions carry real per-side faces. Still open from it:
+the background shortcut leaks up to a pixel where a hidden edge crosses an outline against background (tighten to
+"background and every other sample is the own part", or let coverage replace it); `reach` is a first difference and
+under-estimates at a curved face's last pixel before its silhouette.
+
+Next, in order: L0 (ray-cast oracle for false-visible and false-hidden pixels, ink ripple along an edge and under
+camera jitter, on every recorded view); facing (each segment's two face normals: a back-facing face never matches,
+and segments whose faces both face away are dropped in the vertex shader, about half the ribbon fill); visibility as
+coverage over a soft 4x4 window, tried on `hobber-header-cover.json` (pass: ripple along the frame edge under 20%, the
+grazing slab's outline keeps its weight per row); V3 cases; section contours by cap identity, then V4.
