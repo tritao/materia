@@ -68,7 +68,8 @@ class CadGeometryData extends GeometryData {
   public final details:Array<CadDetailGeometry>;
   final cadStrokes:Array<{points:Array<Float>, id:Int, feature:Bool, step:Float}> = [];
   var edgeMode:CadEdgeMode = Feature;
-  /** `step` is the height of the step the edge outlines in scene units, 0 for a corner (see MeshFeatureEdges.steps). */
+  /** `step` is the size the edge needs on screen to draw fully, in scene units: a step's height or half the spacing of
+      repeated detail, 0 to always draw fully (see MeshFeatureEdges.sizes). */
   public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0):Void {
     cadStrokes.push({points: points, id: id, feature: feature, step: step});
     if (showsStroke(feature)) super.addStrokeSegment(

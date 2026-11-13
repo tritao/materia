@@ -18,7 +18,7 @@ import nativekit.scene.DepthPrecision;
  *                dark line where neighbours differ. Subelements are B-rep faces when the mesh
  *                carries face ids, otherwise triangles, so plain meshes show their tessellation.
  *   frame.png    the rendered frame as the viewport draws it (lighting, edges, samples)
- *   density.png  visible CAD strokes per pixel (white one segment, yellow two or three, red four or more);
+ *   density.png  visible CAD edges per pixel (white one edge, yellow two or three, red four or more);
  *                density.json counts them
  *   frame-shaded.png  the same frame without edges (strokes or screen-space)
  *
@@ -128,7 +128,7 @@ import nativekit.scene.DepthPrecision;
           sys.io.File.saveBytes(outDir + "/density.png", density.image);
           sys.io.File.saveContent(outDir + "/density.json", haxe.Json.stringify({pixels: density.pixels, single: density.single,
             shared: density.shared, crowded: density.crowded}, null, "  "));
-          Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more segments, ${density.crowded} with four or more');
+          Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
           sys.io.File.saveContent(outDir + "/summary.json", haxe.Json.stringify(result, null, "  "));
           var replayed = viewport.viewState();
@@ -170,10 +170,12 @@ import nativekit.scene.DepthPrecision;
   }
 
   /**
-   * How crowded the visible CAD strokes are: each segment is walked across the screen and counted once per pixel it
-   * passes through where it lies on the visible surface (within two pixels' depth of it, so hidden edges do not count).
-   * Reports the stroke pixels and those that one, two or more, and four or more segments pass through, and writes
-   * density.png (white one segment, yellow two or three, red four or more).
+   * How crowded the visible CAD strokes are: each segment is walked across the screen, and each B-rep edge (all the
+   * segments of one curve) counted once per pixel it passes through where it lies on the visible surface (within two
+   * pixels' depth of it, so hidden edges do not count) and draws at least half its full coverage (an edge with a size
+   * fades below it, as the stroke shader fades it).
+   * Reports the stroke pixels and those that one, two or more, and four or more edges pass through, and writes
+   * density.png (white one edge, yellow two or three, red four or more).
    */
   static function strokeDensity(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
       depth:ViewportDepth):{image:Bytes, pixels:Int, single:Int, shared:Int, crowded:Int} {
@@ -181,17 +183,25 @@ import nativekit.scene.DepthPrecision;
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
     var horizontal = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
     var counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
-    var segment = 0, scene = editor.scene;
+    var edge = 0, scene = editor.scene;
     for (item in scene.items()) {
       var runtime = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
       if (runtime == null) continue;
       var entry = scene.cadDisplayGeometry.get(haxe.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
       var t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
+      var scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2]) + Math.sqrt(tm[4] * tm[4] + tm[5] * tm[5] + tm[6] * tm[6])
+        + Math.sqrt(tm[8] * tm[8] + tm[9] * tm[9] + tm[10] * tm[10])) / 3;
       function world(x:Float, y:Float, z:Float):Array<Float>
         return [tm[0] * x + tm[4] * y + tm[8] * z + tm[12], tm[1] * x + tm[5] * y + tm[9] * z + tm[13], tm[2] * x + tm[6] * y + tm[10] * z + tm[14]];
+      var edgeNumbers = new Map<Int, Int>();
       for (stroke in @:privateAccess entry.data.cadStrokes) {
-        segment++;
+        var known = edgeNumbers.get(stroke.id), number = 0;
+        if (known == null) {
+          edge++;
+          number = edge;
+          edgeNumbers.set(stroke.id, number);
+        } else number = known;
         var q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
         var ca = clip(a), cb = clip(b);
         if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
@@ -203,12 +213,13 @@ import nativekit.scene.DepthPrecision;
           var u = k / steps, x = Std.int(ax + u * (bx - ax)), y = Std.int(ay + u * (by - ay));
           if (x < 0 || y < 0 || x >= width || y >= height || !depth.covered(x, y)) continue;
           var index = y * width + x;
-          if (last[index] == segment) continue;
+          if (last[index] == number) continue;
           // Screen-linear u to the segment's own parameter, then its distance along the view axis there.
           var s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]), w = (1 - s) * ca[3] + s * cb[3];
           var pixel = 2 * w / Math.max(horizontal * width, 1e-12);
           if (Math.abs(w - depth.viewDepth(x, y)) > Math.max(2 * pixel, 1e-4)) continue;
-          last[index] = segment;
+          if (stroke.step > 0.0 && stroke.step * scale / pixel < 0.5) continue;
+          last[index] = number;
           counts[index]++;
         }
       }

@@ -1,6 +1,6 @@
 # Edge density: lines closer than a pixel
 
-Status: proposed 2026-11-13; D0 done. D1 waits on one choice (below) from a live look at the hobber.
+Status: built 2026-11-13 with rule 3 (runs of repeated detail fade); the choice stays open to a live look at the hobber.
 
 ## Problem
 
@@ -53,3 +53,19 @@ neighbourhood walk in the analysis (once per mesh, not per frame).
 
   At a distance the crowding sits in small repeated detail (fastener heads, the rotary table's bolt ring); plain
   blocks keep single lines. That is what rule 3 fades and the others would over-fade or miss.
+- D1-D3 use one channel. A stroke already carries a size it needs on screen to draw fully (the step's height); a
+  corner in a run now carries half the narrower face's width there (`MeshFeatureEdges.sizes`: the run is both faces
+  narrow and alike, the wider at most four times the narrower). The shader's existing `size / pixel` fade then does
+  the rest: no new payload field or shader change. Repeated detail with parallel faces (square teeth, a sawtooth) was
+  already a step; the new path covers what is not (a bolt head's hexagon, curved teeth). `EdgeStepSmoke` checks both.
+- D4, counting each B-rep edge once per pixel and only where it draws at least half its coverage (counting tessellated
+  segments had counted every curve's joints as crowding):
+
+  | View | Two or more edges, before / after | Four or more, before / after |
+  |---|---|---|
+  | `hobber-cutting-mid.json` | 1,432 / 1,423 | 118 / 105 |
+  | `hobber-cutting-far.json` | 1,100 / 1,036 | 218 / 176 |
+
+  Modest on this scene: most shared pixels are where edges meet at a corner, and the ring's concentric outlines lie
+  beside a much wider face, so they are not runs and keep their lines. Fastener heads lighten. The dense hob is where
+  the rule should show most.

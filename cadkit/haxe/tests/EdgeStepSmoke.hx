@@ -21,6 +21,14 @@ class EdgeStepSmoke {
       mesh.edgeIds);
   }
 
+  static function sizes(part:Part):Array<Float> {
+    var mesh:Mesh = part.shape.tessellate(0.1, 0.5);
+    var faces = MeshFeatureEdges.triangleFaces(mesh.indexCount, [for (r in mesh.faceRanges) r.faceIndex],
+      [for (r in mesh.faceRanges) r.firstIndex], [for (r in mesh.faceRanges) r.indexCount]);
+    return MeshFeatureEdges.sizes(mesh.vertices, mesh.indices, mesh.vertexCount, mesh.indexCount, faces, mesh.edgeSegments,
+      mesh.edgeIds);
+  }
+
   static function near(value:Float, expected:Float):Bool return Math.abs(value - expected) < 1e-6;
 
   public static function main():Void {
@@ -72,6 +80,43 @@ class EdgeStepSmoke {
     var block = Part.fuseAll([base, upper]).refined();
     var blockSteps = steps(block).filter(h -> h != 0.0);
     check(blockSteps.length > 0 && blockSteps.filter(h -> !near(h, 10.0)).length == 0, 'block step is 10, got $blockSteps');
+
+    // Repeated detail (app/plans/EDGE_DENSITY.md). A sawtooth of 20 teeth 1 mm deep at 2 mm pitch: every other flank is
+    // parallel, so each tip and root is already a step of the 1.41 mm between those planes, and fades.
+    var profile = [new Vector(-20, -3, 0), new Vector(20, -3, 0)];
+    for (k in 0...20) {
+      var x = 20 - 2 * k;
+      profile.push(new Vector(x - 1, 1, 0));
+      profile.push(new Vector(x - 2, 0, 0));
+    }
+    var sawSizes = sizes(Part.prism(profile, 0, 10)), diagonal = Math.sqrt(2);
+    check(sawSizes.filter(h -> near(h, diagonal)).length >= 30, 'sawtooth tips and roots fade as 1.41 mm steps');
+    // A bolt head's hexagon (5 mm sides, 10 mm tall): adjacent sides turn 60 degrees, so nothing is a step, and each side
+    // edge lies between two alike 5 mm sides: a run, size 2.5. Its cap outlines lie between the 10 mm sides and the
+    // 8.66 mm across the cap: a run too, size 4.33.
+    var hexagon = [for (k in 0...6) new Vector(5 * Math.cos(k * Math.PI / 3), 5 * Math.sin(k * Math.PI / 3), 0)];
+    var hexSizes = sizes(Part.prism(hexagon, 0, 10));
+    check(hexSizes.filter(h -> near(h, 2.5)).length >= 6, 'hexagon side edges fade at 2.5, got $hexSizes');
+    var cap = 5 * Math.sqrt(3) / 2;
+    check(hexSizes.filter(h -> near(h, cap)).length >= 12, 'hexagon cap outlines fade at ${cap}, got $hexSizes');
+    check(hexSizes.filter(h -> !near(h, 2.5) && !near(h, cap)).length == 0, 'every hexagon edge is in a run, got $hexSizes');
+    // A comb of square teeth is steps (a flank joins two parallel faces): its sizes are the 1 mm step heights.
+    var teeth = [Part.box(40, 10, 5)];
+    for (k in 0...20) teeth.push(Part.box(1, 10, 1).translated(new Vector(-19.5 + 2 * k, 0, 5)));
+    var comb = Part.fuseAll(teeth).refined();
+    check(sizes(comb).filter(h -> near(h, 1.0)).length >= 40, "a comb's teeth fade as 1 mm steps");
+    // A 1 mm plate: its outline lies between the 1 mm side and the 20 mm top or bottom, which is no run.
+    var thin = sizes(Part.box(20, 20, 1)), outline = thin.filter(h -> h == 0.0).length;
+    check(outline >= 8 && thin.filter(h -> h != 0.0 && !near(h, 10.0)).length == 0,
+      'a plate keeps its outline (only its 1 mm corner edges between two 20 mm sides are a run), got $thin');
+    // A chamfer between two wide faces is no run; a plain box is one (its edges fade once the box is under 4 px).
+    var chamferEdges = Selection.from(box.shape, Edge), cham = box.chamfer(chamferEdges, 1.0);
+    chamferEdges.close();
+    var chamSizes = sizes(cham);
+    check(chamSizes.filter(h -> h == 0.0).length > 0, 'chamfer edges beside the wide faces draw fully, got $chamSizes');
+    check(sizes(box).filter(h -> !near(h, 5.0)).length == 0, 'a 10 mm box is one run of alike faces');
+    // Sizes keep every step's height.
+    check(sizes(raised).filter(h -> near(h, 0.05)).length >= 8, 'step sizes are the step heights');
     Sys.println('edge steps: $passed checks passed');
   }
 }

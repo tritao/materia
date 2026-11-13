@@ -98,8 +98,9 @@ class CadPreviewGeometry {
       edges,
       edgeIds
     );
-    // Step heights let sub-pixel steps fade instead of drawing full lines (app/plans/EDGE_SIGNIFICANCE.md).
-    var steps = cadkit.MeshFeatureEdges.steps(
+    // Each edge's size on screen to draw fully: sub-pixel steps and lines of repeated detail closer than a couple of pixels
+    // fade instead of drawing full lines (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md).
+    var steps = cadkit.MeshFeatureEdges.sizes(
       part.vertices,
       part.indices,
       part.vertexCount,
