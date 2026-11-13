@@ -841,6 +841,15 @@ class DocumentBuilder {
     return document.add(new cadkit.parametric.features.FaceDetailFeature(source, face, cadkit.parametric.features.FaceDetailFeature.FaceDetail.Surface(detail)));
   }
 
+  /**
+   * A supplier's model by its library and file digest (`PinnedAssets` resolves and checks it); with `solids`, only the first
+   * that many solids, fused. The document holds the reference, not the model.
+   */
+  public function pinnedAsset(library:String, sha256:String, solids:Int = 0):cadkit.parametric.features.PinnedAssetFeature {
+    check();
+    return document.add(new cadkit.parametric.features.PinnedAssetFeature(library, sha256, solids));
+  }
+
   /** Lettering as a solid (`StrokeText`): `text` `height` high in `stroke`-wide strokes, from z0 to z1, centred on (x, y). */
   public function strokeText(text:String, height:Dimension, stroke:Dimension, z0:Dimension, z1:Dimension, mirror:Bool = false, x:Dimension = 0,
       y:Dimension = 0, rotation:Dimension = 0):cadkit.parametric.features.StrokeTextFeature {
@@ -914,6 +923,12 @@ class DocumentBuilder {
   }
 
   /** `source` moved rigidly into `frame` (relative to `datum` when given), all values fixed. */
+  /** `source` moved by an assembly frame: its origin, and its rotation as the x direction and normal it carries the axes to. */
+  public function placeFrame(source:Feature, frame:materia.assembly.AssemblyRecord.AssemblyFrame):PlaceFeature {
+    var x = materia.assembly.AssemblyFrames.transformVector(frame, 1, 0, 0), z = materia.assembly.AssemblyFrames.transformVector(frame, 0, 0, 1);
+    return place(source, frame.x, frame.y, frame.z, new Vector(x.x, x.y, x.z), new Vector(z.x, z.y, z.z));
+  }
+
   public function placeIn(source:Feature, frame:Plane, ?datum:ReferencePlaneElement):PlaceFeature
     return place(source, frame.origin.x, frame.origin.y, frame.origin.z, frame.xDirection, frame.normal, datum);
 

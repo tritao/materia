@@ -477,13 +477,85 @@ undercuts; keyways are milled after. A shoulder fillet rounds the root only,
 and a shoulder takes a fillet or an undercut, not both. Freeze baseline
 3347 -> 3235.
 
+2026-11-12 night: the turned panel devices, drawbar tapers, pan heads and
+the hobber chip tray skirt draw outlines (`HmiPart.turned` and index face
+names gone); screw support units and motor mounts record their nominal
+drawing (a maker's pinned CAD still imports: pinned assets need a recorded
+feature that references the asset by digest rather than embedding STEP
+text); the bench mill's remaining parts (Y nut mount, Z motor stand, servo
+cage, spindle cartridge and ER20 holder, ball-nut bracket, Z bearing plate,
+belt motor plate, drive seats and adapters, covers, pedestal, guards,
+fixture adapter, hatch, tray, panel) record; the vacuum table records with
+one pocket per zone's groove grid. `unionAll` takes one solid. Connector
+frames moved from `Solids` to `AssemblyFrames` (`axial`, `rearward`): they
+were counted as geometry, so the true baseline was 2460, not 3015.
+Mounting faces and axis motors describe their host's holes as `HoleSpec`s
+(`MountingHoles`: pilot or bore, clearance or tapped bolts) instead of
+closures that built solids; a recording host cuts them with
+`DocumentBuilder.holes` (nut blocks do), checks build tools from the same
+records. Recipe inputs resolve omitted defaults. Freeze baseline 2406.
+
+Projects found broken while compiling every project the frame move touched
+(not caused here): `machinekit/tests/haxeon-focused.json` (missing
+`processkit.feeding.BlowFeedModel`), `machinekit/tests/haxeon.sheet-router-fem.json`
+and `machines/flexspline-hobber/haxeon.tooling.json` (`CastingShopExport`
+missing or changed), `machines/flexspline-hobber/haxeon.socket-fixture.json`
+(assigns a final `PresentationCursor.procedure`),
+`supplier-fasteners/haxeon.motor-mounts.json` (a plate designation over 48
+characters), `supplier-fasteners/haxeon.configurable-axis.json` (a stored
+v26 file).
+
 ### FP9 — Delete the immediate authoring API
+
+Refined 2026-11-13 (see Finishing the plan, F3): delete authoring, keep a documented kernel API for analysis.
 
 When the FP6 list is empty: remove the authoring surface of
 `cadkit.modeling` (`Part` constructors/booleans used for authoring,
 `Solids`, `PosedParts.moved` for geometry, `BuildPart`/`BuildSketch` if
 unused), keeping `Part` as the evaluated shape type and the kernel helpers
 feature evaluators call. Update the CadKit docs and examples.
+
+## Finishing the plan
+
+Agreed 2026-11-13: foundations first, so the remaining migration is mechanical and repeats no workaround; then the
+library by package; then FP6, FP7 and FP9.
+
+### F1 — Foundations
+
+- **F1a Pinned supplier assets.** A recorded CadKit step that names a supplier asset by its SHA-256 (library and digest),
+  resolves and verifies it from the supplier library at evaluation and caches the result; never the STEP text in the
+  document. Supplier drawings (motors, mounts, supports, eRob, ZPP, Yuheng) then record like everything else.
+- **F1b Sketch arcs that follow their edges.** Port the `sketching` branch's arc model (an arc's ends are points) and
+  tangency, so `Outline` rounds any corner, not only one between a horizontal and a vertical edge; port the walking
+  dimension solve (far edits without flips) that FP7 relies on.
+- **F1c Builder vocabulary for what parts keep re-deriving:** a pocket from a 2D region with one connected floor, hole
+  patterns (polar and rectangular arrays of hole records), and centred block and post shortcuts, so converted parts stop
+  carrying local `block`/`post` helpers.
+- **F1d Every host contract as data.** What one part tells another to cut (robot flange cut-outs, pedestal and
+  end-effector seats, component tools) becomes hole records or outlines, as mounting faces already are; no immediate
+  solid passes between parts.
+- **F1e Fast, safe verification.** A test-selection script maps changed files to the groups that reach them; each step
+  runs those and the naming audit, and a batch runs the full suite on the snapshot worktree. Shard peak memory measured
+  so the suite never overlaps local runs (an overlap got a shard killed).
+
+### F2 — Migration (FP8)
+
+The library by package, base classes first so subclasses follow: motion, transmission, structural, standard, then
+robotics, hobbing, tooling, routing, printing, pneumatic, power and the rest. Then machines (CNC router, sheet router,
+gantries, mobile base, printer, press brake, tending, welders). Then tests and examples: a check that needs a solid
+takes it from recorded parts or builds it from hole records (`HolesFeature.tools`). Main moves after each batch's full
+run.
+
+### F3 — Close-out
+
+FP6's hobber native frame (skeleton frames, then delete `HobberFrame.partAt`, `sourcePose`, `PART_DATUM_Z`; gated by
+the equivalence check); FP7 (sketch and feature dimensions editable, derived or fixed; instance overrides in the project
+file with undo/redo; a failed recompute shows its error and keeps the last geometry; skeleton inputs the same); FP9
+as settled 2026-11-13: the rule is that a part's geometry comes only from its recording, enforced by a check scoped to
+part classes; MachineKit's authoring layer goes (`Solids`, solids built and fused in `geometry()`, `PosedParts.moved`
+to make part geometry); a small kernel API on `Part` (primitives, booleans, sweeps, volume queries) stays, documented as
+for checks, simulation and manufacturing (integrity probes, swept and service volumes, stock simulation, CAM bodies,
+meshes, expected solids in tests), never for defining a part; update the CadKit docs). Fix or remove the projects listed broken in FP8's log.
 
 ## Open decisions
 

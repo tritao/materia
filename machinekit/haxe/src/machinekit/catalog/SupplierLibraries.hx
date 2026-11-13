@@ -31,6 +31,18 @@ class SupplierLibraries {
   /** The pinned file `sha256` in `library`. */
   public static function asset(library:String, sha256:String):String return library + "/cad/assets/" + sha256 + ".step";
 
+  /** The directory of a library named as recorded documents name it (`vallder`, `hzmotion`, `zeroerr`, `yuheng`). */
+  public static function root(name:String):String return switch name {
+    case "vallder": vallder();
+    case "hzmotion": hzmotion();
+    case "zeroerr": zeroerr();
+    case "yuheng": yuheng();
+    case _: throw 'Unknown supplier library "$name"';
+  };
+
+  /** Let recorded documents find their pinned assets (`cadkit.parametric.PinnedAssets`) in these libraries. */
+  public static function installResolver():Void cadkit.parametric.PinnedAssets.setResolver((name, sha256) -> asset(root(name), sha256));
+
   static function configured(variable:String, relative:String):String {
     var value = Sys.getEnv(variable);
     if (value != null && value.length > 0) return value;

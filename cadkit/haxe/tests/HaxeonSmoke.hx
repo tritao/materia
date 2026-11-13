@@ -100,6 +100,7 @@ class HaxeonSmoke {
       {name: "DocumentModelingSmoke", run: DocumentModelingSmoke.run},
       {name: "RecordingBuilderSmoke", run: RecordingBuilderSmoke.run},
       {name: "OutlineSmoke", run: OutlineSmoke.run},
+      {name: "PinnedAssetSmoke", run: PinnedAssetSmoke.run},
       {name: "FeatureRegistrySmoke", run: FeatureRegistrySmoke.run},
       {name: "PlaceFeatureSmoke", run: PlaceFeatureSmoke.run},
       {name: "ParameterRoleSmoke", run: ParameterRoleSmoke.run},

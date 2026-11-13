@@ -33,7 +33,7 @@ import cadkit.parametric.features.ToolCollectionFeature;
  */
 class SolidFeatureTypes {
   public static function codecs():Array<FeatureCodec> return [new ConstrainedSketchCodec(), new SketchCodec(), new DatumSketchCodec(), new LevelExtrudeCodec(),
-    new LevelBoxCodec(), new ImportedStepCodec(), new FaceCodec(), new ExtrudeCodec(), new PocketCodec(), new RevolveCodec(),
+    new LevelBoxCodec(), new ImportedStepCodec(), new PinnedAssetCodec(), new FaceCodec(), new ExtrudeCodec(), new PocketCodec(), new RevolveCodec(),
     new FilletCodec(), new ChamferCodec(), new RotationCodec(), new MirrorCodec(), new BooleanCodec(), new DefinitionOutputCodec(),
     new ToolCollectionCodec()];
 
@@ -152,6 +152,21 @@ private class ImportedStepCodec extends SolidCodec {
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new ImportedShapeFeature(context.string(data, "stepText"));
+}
+
+private class PinnedAssetCodec extends SolidCodec {
+  public function new() super();
+
+  override public function type():String return "pinned-asset";
+
+  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+    var asset:cadkit.parametric.features.PinnedAssetFeature = cast feature;
+    return {library: asset.library, sha256: asset.sha256, solids: asset.solids};
+  }
+
+  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+    return new cadkit.parametric.features.PinnedAssetFeature(context.string(data, "library"), context.string(data, "sha256"),
+      context.integer(data, "solids"));
 }
 
 private class FaceCodec extends SolidCodec {

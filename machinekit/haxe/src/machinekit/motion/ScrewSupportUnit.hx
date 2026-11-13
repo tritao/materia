@@ -3,14 +3,11 @@ package machinekit.motion;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.catalog.SupplierLibraries;
-import machinekit.component.SupplierCadComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportRow;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -266,24 +263,23 @@ class ScrewSupportUnit extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  /** The drawn maker's pinned CAD when one is chosen; otherwise the recorded nominal drawing. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (drawing == NOMINAL) return super.geometry(detail);
-    var exterior = supplierCad();
-    if (detail != Envelope) return exterior;
-    var b = exterior.shape.bounds(), lo = b.get_min(), hi = b.get_max();
-    exterior.close();
-    return box(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z());
-  }
-
-  /** The nominal drawing: a foot support or a flange support; the envelope is the table's box. A maker's CAD does not record. */
+  /**
+   * The nominal drawing (a foot support or a flange support), or the drawn maker's pinned model placed in the support frame;
+   * the envelope is the table's box either way.
+   */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    if (drawing != NOMINAL) return null;
     machinekit.component.PartRecordings.recipeInputs(this, b);
     var e = envelopeBox();
     if (detail == Envelope) return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
-    return spec.base ? footDrawing(b) : flangeDrawing(b);
+    if (drawing == NOMINAL) return spec.base ? footDrawing(b) : flangeDrawing(b);
+    var source = drawingSource(), pose = source.cadPose, sha = source.cadSha256;
+    if (pose == null || sha == null) throw '${spec.model} from ${source.maker} has no pinned model';
+    var model = b.label(b.pinnedAsset(source.cadLibrary == "hzmotion" ? "hzmotion" : "vallder", sha, source.unitSolids ?? 0), "Maker's model");
+    return b.label(b.placeFrame(model, pose), "In the support frame");
   }
+
+  override public function geometryFidelity():machinekit.component.GeometryFidelity
+    return drawing == NOMINAL ? super.geometryFidelity() : machinekit.component.GeometryFidelity.Supplier;
 
   /** The table's envelope: the foot block, or the square flange and the boss behind it. */
   function envelopeBox(): {min: Vector, max: Vector} {
@@ -339,45 +335,6 @@ class ScrewSupportUnit extends MachineComponent {
     return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
-  /** The drawn maker's pinned CAD, checked against its digest and placed in the support frame. The caller owns it. */
-  function supplierCad():Part {
-    var source = drawingSource(),
-      library = source.cadLibrary == "hzmotion" ? SupplierLibraries.hzmotion() : SupplierLibraries.vallder();
-    var imported = new SupplierCadComponent(
-      SupplierLibraries.asset(library, source.cadSha256),
-      source.cadSha256,
-      designation,
-      description
-    );
-    try {
-      var raw = imported.geometry();
-      imported.close();
-      var unitSolids:Int = source.unitSolids ?? 0;
-      if (unitSolids > 0) {
-        var whole = raw;
-        try {
-          if (whole.solidCount() != unitSolids + 1) throw 'Pinned ${spec.model} CAD solid layout changed';
-          raw = Solids.union([for (i in 0...unitSolids) new Part(whole.shape.subshape(CadKit.ShapeKind.Solid, i))]);
-          whole.close();
-        } catch (e:Dynamic) {
-          whole.close();
-          throw e;
-        }
-      }
-      var placed = machinekit.assembly.PosedParts.moved(raw, source.cadPose);
-      raw.close();
-      return placed;
-    } catch (e:Dynamic) {
-      imported.close();
-      throw e;
-    }
-  }
-
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part return Part.prism(
-    [new Vector(x0, y0), new Vector(x1, y0), new Vector(x1, y1), new Vector(x0, y1)],
-    z0,
-    z1
-  );
 
   static final supportRecipe = new machinekit.cache.Once<ComponentType>();
 

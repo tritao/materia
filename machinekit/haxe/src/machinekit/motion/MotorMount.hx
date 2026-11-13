@@ -1,19 +1,16 @@
 package machinekit.motion;
 
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.assembly.HzMotionCatalog;
 import machinekit.assembly.RbkMountData;
-import machinekit.catalog.SupplierLibraries;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
-import machinekit.component.SupplierCadComponent;
 import materia.assembly.AssemblyFrames as F;
 
 /** A bolt hole in a mount's base, foot frame: x across, z along from the motor face; measured top and counterbore where reviewed. */
@@ -411,74 +408,26 @@ class MotorMount extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (drawing == NOMINAL) return super.geometry(detail);
-    var exterior = supplierCad();
-    if (detail != Envelope) return exterior;
-    var b = exterior.shape.bounds(), lo = b.get_min(), hi = b.get_max();
-    exterior.close();
-    return Part.prism(
-      [
-        new Vector(lo.get_x(), lo.get_y()),
-        new Vector(hi.get_x(), lo.get_y()),
-        new Vector(hi.get_x(), hi.get_y()),
-        new Vector(lo.get_x(), hi.get_y())
-      ],
-      lo.get_z(),
-      hi.get_z()
-    );
-  }
-
-  function supplierCad():Part {
-    if (spec.maker == "HZMotion") {
-      var asset = HzMotionCatalog.cadAsset(model);
-      var imported = new SupplierCadComponent(
-        SupplierLibraries.asset(SupplierLibraries.hzmotion(), asset.sha256),
-        asset.sha256,
-        designation,
-        description
-      );
-      try {
-        var raw = imported.geometry();
-        imported.close();
-        var t = asset.translation, placed = machinekit.assembly.PosedParts.moved(
-          raw,
-          F.fromRotationMatrix(t[0], t[1], t[2], asset.rotation)
-        );
-        raw.close();
-        return placed;
-      } catch (e:Dynamic) {
-        imported.close();
-        throw e;
-      }
-    }
-    var e = rbkData(model, spec.revision), path = SupplierLibraries.asset(SupplierLibraries.vallder(), spec.cadSha256);
-    if (!sys.FileSystem.exists(path)) throw 'Missing pinned RBK CAD asset $path';
-    var imported = new SupplierCadComponent(path, spec.cadSha256, designation, description);
-    try {
-      var raw = imported.geometry();
-      imported.close();
-      var first = e.raw_orientation == "x_shaft_y_up";
-      var location = new Location(new Plane(
-        new Vector(0, first ? -e.raw_base_y : 0, -e.raw_motor_face_x),
-        new Vector(0, 0, 1),
-        first ? new Vector(-1, 0, 0) : new Vector(0, 1, 0)
-      ));
-      var normalized = raw.placed(location);
-      raw.close();
-      return normalized;
-    } catch (error:Dynamic) {
-      imported.close();
-      throw error;
-    }
-  }
-
-  /** The nominal drawing records (its envelope is the drawing itself); a maker's pinned CAD imports and does not. */
+  /**
+   * The nominal drawing, or the drawn maker's pinned model placed in the mount frame (motor face at z = 0, shaft up +Z). A
+   * maker's mount takes the nominal drawing from its own row as its envelope.
+   */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    if (drawing != NOMINAL) return null;
     machinekit.component.PartRecordings.recipeInputs(this, b);
-    return nominal(b);
+    if (drawing == NOMINAL || detail == Envelope) return nominal(b);
+    if (spec.maker == "HZMotion") {
+      var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
+      return b.label(b.placeFrame(b.label(b.pinnedAsset("hzmotion", asset.sha256), "Maker's model"), F.fromRotationMatrix(t[0], t[1], t[2],
+        asset.rotation)), "In the mount frame");
+    }
+    var e = rbkData(model, spec.revision), first = e.raw_orientation == "x_shaft_y_up";
+    var frame = new Plane(new Vector(0, first ? -e.raw_base_y : 0, -e.raw_motor_face_x), new Vector(0, 0, 1),
+      first ? new Vector(-1, 0, 0) : new Vector(0, 1, 0));
+    return b.label(b.placeIn(b.label(b.pinnedAsset("vallder", spec.cadSha256), "Maker's model"), frame), "In the mount frame");
   }
+
+  override public function geometryFidelity():machinekit.component.GeometryFidelity
+    return drawing == NOMINAL ? super.geometryFidelity() : machinekit.component.GeometryFidelity.Supplier;
 
   /** The nominal drawing as a solid, whichever drawing this mount shows; the caller owns it. */
   function nominalSolid():Part
