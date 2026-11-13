@@ -934,3 +934,34 @@ TN6 (STEP names) stays optional and last.
 - **Cost:** the core benchmark still reports naming at 4.2–4.6% of OCCT
   time (release). The TN0 edited-recompute total is 80–96 ms against a
   release core, as before; a debug core shows more.
+
+## Follow-up: names only where something refers to them (proposed 2026-11-13)
+
+A hob with 14,000 tooth faces could not be built: naming every face through
+every boolean grew names exponentially (fixed: alike pieces read the names from
+before their pass) and made the fuse pass 10 GB. Names only matter on faces
+something refers to: mates, datums, threads, hole records, drawings, CAM setups,
+picks, and outline edges whose dimensions are edited. Done so far: shapes can
+carry no names (`Shape.withoutNames`; every operation on unnamed shapes keeps
+the state and booleans skip OCCT history), unnamed parts fuse in one general
+fuse, and the hob is built unnamed (editor hob 41 s / 2.48 GB -> 37 s / 2.18 GB).
+
+- **N1 (decision pending): the naming gate checks referenced faces only.** The
+  hobber's equivalence gate fails on any weak or repeated face name of a
+  recorded part. That asks for every face to be named strongly, which the
+  agreed authoring rule (name what something refers to; label the steps people
+  look for) does not. Relaxed to referenced faces, the alike-pieces pass that
+  exists to satisfy it (naming split pieces after their neighbours) can be
+  deleted rather than bounded.
+- **N2: unnamed unless referenced, decided in one place.** Today naming is the
+  default and a construction opts out (`withoutNames`). MachineKit's geometry
+  recording decides instead: a component's geometry carries names when it is
+  recorded or declares faces others refer to, and is built unnamed otherwise
+  (display-only solids, cutting tools, imports trimmed for display). Needs an
+  audit of every reader of names: connectors found by name, mates, drawings,
+  CAM, edge picks, the naming audit. Named parts then also take the general
+  fuse; their names and cached fuse keys change once.
+- **N3: bounded names.** A name that tells pieces apart by their neighbours
+  quotes each neighbour's stem (its name without its own `{...}`), so no name
+  holds more than one level, however many booleans built the part. Falls back
+  to the sector key, then the ordinal. Lower priority once N1 and N2 land.
