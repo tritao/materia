@@ -68,7 +68,17 @@ bool hidden_by_other_part(ivec2 q, vec3 point) {
     if (shown.w < 0.5) return false;
     float part = part_at(q);
     if (part == stroke_instance) return false;
-    vec3 n = cross(surface_step(q, ivec2(1, 0), shown.xyz, part), surface_step(q, ivec2(0, 1), shown.xyz, part));
+    vec3 across = surface_step(q, ivec2(1, 0), shown.xyz, part), down = surface_step(q, ivec2(0, 1), shown.xyz, part);
+    // A point deeper than that surface can reach across this 2x2 neighbourhood is hidden, whatever its plane says: twice
+    // its one-pixel step, and never more than a tenth of its distance. Seen almost edge-on, near its silhouette, a
+    // surface's plane nearly holds the line of sight and its step grows without bound, so edges half a metre behind a
+    // part passed its plane test and drew as dashes along the part's outline.
+    float step = max(length(across), length(down));
+    float shown_w = (surface_view_projection * vec4(shown.xyz, 1.0)).w;
+    float point_w = (surface_view_projection * vec4(point, 1.0)).w;
+    float reach = step > 0.0 ? min(2.0 * step, 0.1 * shown_w) : 0.1 * shown_w;
+    if (point_w > shown_w + reach + surface_viewport.w) return true;
+    vec3 n = cross(across, down);
     float area = length(n);
     if (area <= 0.0) return false;
     n /= area;
