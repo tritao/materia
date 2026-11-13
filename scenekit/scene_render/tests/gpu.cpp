@@ -722,6 +722,75 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
                 assert(leaked==0&&"an edge under another part's thin wall stays hidden");
             }
         }
+        {   // An edge far behind a cylinder whose silhouette lies off the view axis (the hobber's BiSS master half a metre
+            // behind the work table). Away from the centre, a surface seen almost edge-on toward the centre faces the
+            // camera while its depth along the view axis grows; a normal oriented by that depth flipped, and edges
+            // behind passed as in front.
+            auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
+            const auto grey=scene->reserve_material_id();
+            {
+                auto &state=scene->material_store().create(grey).edit_state();
+                state.base_color={1,1,1,1};state.emissive={0.3f,0.3f,0.3f};
+                state.flags=static_cast<unsigned>(nkscene::MaterialFlags::Opaque);
+            }
+            // A wide cylinder close by (radius 0.1 m, 0.3 m away) whose silhouette nearer the centre lies about 18 degrees
+            // off the axis, so many pixels see it nearly edge-on.
+            const float off=37.5f*3.14159265f/180.0f, edge_angle=18.0f*3.14159265f/180.0f;
+            const Point toward=normalize({forward[0]*std::cos(off)+side[0]*std::sin(off),forward[1]*std::cos(off)+side[1]*std::sin(off),
+                forward[2]*std::cos(off)+side[2]*std::sin(off)});
+            const Point centre{eye[0]+0.3f*toward[0],eye[1]+0.3f*toward[1],eye[2]+0.3f*toward[2]};
+            const float radius=0.1f;const int sides=192;
+            const auto cylinder=scene->reserve_geometry_id();
+            {
+                auto &payload=scene->geometry_store().create(cylinder).edit_payload();
+                for(int k=0;k<sides;++k){
+                    const float a=2*3.14159265f*k/sides;
+                    payload.vertices.push_back({{centre[0]+radius*std::cos(a),centre[1]-0.05f,centre[2]+radius*std::sin(a)}});
+                    payload.vertices.push_back({{centre[0]+radius*std::cos(a),centre[1]+0.05f,centre[2]+radius*std::sin(a)}});
+                }
+                for(int k=0;k<sides;++k){
+                    const std::uint32_t a=2*k,b=2*k+1,c=2*((k+1)%sides),d=2*((k+1)%sides)+1;
+                    payload.indices.insert(payload.indices.end(),{a,b,c, c,b,d, a,c,b, c,d,b});
+                }
+                const auto node=scene->reserve_node_id();
+                Transaction create(scene);
+                create.add_create(node);create.add_geometry(node,cylinder);create.add_material(node,grey);
+                ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
+            }
+            const Point silhouette=normalize({forward[0]*std::cos(edge_angle)+side[0]*std::sin(edge_angle),
+                forward[1]*std::cos(edge_angle)+side[1]*std::sin(edge_angle),forward[2]*std::cos(edge_angle)+side[2]*std::sin(edge_angle)});
+            const Point behind{eye[0]+0.85f*silhouette[0],eye[1]+0.85f*silhouette[1],eye[2]+0.85f*silhouette[2]};
+            const auto far=add_box(scene,white,{behind[0]-0.2f,behind[1]-0.2f,behind[2]-0.2f},{behind[0]+0.2f,behind[1]+0.2f,behind[2]-0.19f});
+            nkscene::NativeKitGpuExecutor executor(renderer);
+            for(const bool ambient_occlusion:{false,true}){
+                view.studio_lighting.surface_detail=ambient_occlusion?with_prepass:std::array<float,4>{};
+                // The cylinder's pixels: those that change with its colour alone, without its antialiased outline.
+                const auto grey_frame=capture(executor,scene);
+                scene->material_store().find(grey)->edit_state().emissive={0.9f,0.1f,0.1f};
+                const auto red_frame=capture(executor,scene);
+                scene->material_store().find(grey)->edit_state().emissive={0.3f,0.3f,0.3f};
+                std::vector<bool> changed(std::size_t(width)*height),inside(std::size_t(width)*height);
+                for(std::size_t i=0;i<changed.size();++i)changed[i]=std::abs(int(grey_frame[i*4])-int(red_frame[i*4]))>20;
+                for(int y=1;y<height-1;++y)for(int x=1;x<width-1;++x){
+                    const auto i=std::size_t(y*width+x);
+                    inside[i]=changed[i]&&changed[i-1]&&changed[i+1]&&changed[i-width]&&changed[i+width];
+                }
+                int leaked=0,crossed=0;
+                for(int row=-25;row<=25;++row){
+                    const float h=row*0.002f;
+                    const Point a{behind[0]-0.15f*side[0]+h*up[0],behind[1]-0.15f*side[1]+h*up[1],behind[2]-0.15f*side[2]+h*up[2]};
+                    const Point b{behind[0]+0.15f*side[0]+h*up[0],behind[1]+0.15f*side[1]+h*up[1],behind[2]+0.15f*side[2]+h*up[2]};
+                    scene->geometry_store().find(far)->edit_payload().stroke_segments={{a,b,1}};
+                    const auto edged=capture(executor,scene);
+                    scene->geometry_store().find(far)->edit_payload().stroke_segments.clear();
+                    const auto plain=capture(executor,scene);
+                    for(std::size_t i=0;i<edged.size();i+=4)
+                        if(int(plain[i])-int(edged[i])>8){if(inside[i/4])leaked++;else crossed++;}
+                }
+                assert(crossed>0&&"the far edge draws where nothing hides it");
+                assert(leaked==0&&"an edge far behind a part stays hidden along an off-axis silhouette");
+            }
+        }
         {   // A block standing on a plate: its contact edges and outline stay drawn, its own back edge stays hidden.
             view.studio_lighting.surface_detail=with_prepass;
             auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
