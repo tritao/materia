@@ -175,12 +175,20 @@ class Hob extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
-    var body = detail == Envelope || !values().boolean("detailed") ? ComponentEnvelopes.annular(values()) : HobSolid.build(this);
+    var solid = detail != Envelope && values().boolean("detailed");
+    var body = solid ? HobSolid.build(this) : ComponentEnvelopes.annular(values());
     if (parameterNumber("faceKeyWidth") == 0) return body;
     // End-face key, outside the plain centring bore; one slot, as specified for
     // the hob purchase. Width/depth are assumed pending the tool maker's sheet.
-    return Solids.cut(body, [cadkit.modeling.Part.box(parameterNumber("outside") / 2,
-      parameterNumber("faceKeyWidth"), parameterNumber("faceKeyDepth") + 0.1)
-      .translated(new cadkit.modeling.Vector(parameterNumber("outside") / 4, 0, -0.1))]);
+    var box = cadkit.modeling.Part.box(parameterNumber("outside") / 2, parameterNumber("faceKeyWidth"), parameterNumber("faceKeyDepth") + 0.1),
+      key = box.translated(new cadkit.modeling.Vector(parameterNumber("outside") / 4, 0, -0.1));
+    box.close();
+    // The detailed solid carries no names (HobSolid); its slot cut stays unnamed with it.
+    if (solid) {
+      var bare = key.withoutNames();
+      key.close();
+      key = bare;
+    }
+    return Solids.cut(body, [key]);
   }
 }

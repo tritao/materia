@@ -9,8 +9,22 @@ import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 
 /** Detailed B-rep from the generating cutter, not an ornamental thread texture.
-    One comb-shaped land is lofted, then repeated by the exact gash screw transform. */
+    One comb-shaped land is lofted, then repeated by the exact gash screw transform.
+    The solid carries no face names: it is tessellated for display and measured, and nothing refers to a face of a hob's
+    thousands of tooth faces, so its booleans skip OCCT history and naming (`Part.withoutNames`). */
 class HobSolid {
+  /** `part` without names, closing `part`. */
+  static function unnamed(part:Part):Part {
+    try {
+      var result = part.withoutNames();
+      part.close();
+      return result;
+    } catch (error:Dynamic) {
+      part.close();
+      throw error;
+    }
+  }
+
   public static function retained(points:Array<Point3>, tolerance:Float):Array<Int> {
     var keep:Map<Int, Bool> = [];
     keep.set(0, true);
@@ -60,12 +74,18 @@ class HobSolid {
     var core = root - hob.parameterNumber("fluteExtraDepth");
     var inner = core - Math.min(0.5, (core - radius * Math.abs(Math.sin(d.rake))) / 2);
     function trace(message:String):Void {
-      if (Sys.getEnv("HOB_DETAIL_TRACE")
-        == "1") Sys.stderr().writeString("HOB_SOLID " + Sys.time() + " " + message + "\n");
+      if (Sys.getEnv("HOB_DETAIL_TRACE") != "1") return;
+      // Resident memory with each stage, where the platform reports it.
+      var resident = "";
+      try {
+        for (line in sys.io.File.getContent("/proc/self/status").split("\n"))
+          if (StringTools.startsWith(line, "VmRSS:")) resident = " rss=" + StringTools.trim(line.substr(6));
+      } catch (_:Dynamic) {}
+      Sys.stderr().writeString("HOB_SOLID " + Sys.time() + " " + message + resident + "\n");
     }
     trace("profile points=" + indices.length + " sections=" + (steps + 1) + " teeth=" + (last - first + 1));
     var sections:Array<Curve> = [];
-    var parts:Array<Part> = [], base:Part = null, blank:Part = null, result:Part = null;
+    var parts:Array<Part> = [], base:Part = null, blank:Part = null, result:Part = null, tools:Array<Part> = [];
     try {
       for (i in 0...steps + 1) {
         var profile:Array<Vector> = [];
@@ -79,12 +99,28 @@ class HobSolid {
         sections.push(Curve.polyline(profile, true));
       }
       // Only the clipped copies of this loft are used, never its operation history, so the cached constructor serves.
-      base = Part.loftKept(sections, false);
+      base = unnamed(Part.loftKept(sections, false));
       trace("loft complete");
       for (section in sections) section.close();
       sections = [];
-      blank = Part.cylinderSpan(radius, 0, length);
-      parts.push(Part.cylinderSpan(core, 0, length));
+      blank = unnamed(Part.cylinderSpan(radius, 0, length));
+      // The bore and keyway lie inside the core: cut them from it now instead of from the fused hob, a boolean on every tooth.
+      if (bore > 0) tools.push(unnamed(Part.cylinderSpan(bore / 2, -0.1, length + 0.1)));
+      var width = hob.parameterNumber("keywayWidth"), depth = hob.parameterNumber("keywayDepth");
+      if (width > 0) {
+        var y0 = Math.sqrt(bore * bore / 4 - width * width / 4) - 0.01;
+        var box = Part.box(width, bore / 2 + depth - y0, length + 0.2), placed = box.translated(new Vector(
+          0,
+          (y0 + bore / 2 + depth) / 2,
+          -0.1
+        ));
+        box.close();
+        tools.push(unnamed(placed));
+      }
+      var coreCylinder = unnamed(Part.cylinderSpan(core, 0, length));
+      var inside = tools.length > 0 && Math.sqrt(Math.pow(bore / 2 + depth, 2) + width * width / 4) < inner;
+      parts.push(inside ? Solids.cut(coreCylinder, tools) : coreCylinder);
+      if (inside) tools = [];
       for (g in 0...d.gashes) {
         var phase = 2 * Math.PI * g / d.gashes;
         var moved = PosedParts.moved(
@@ -114,25 +150,14 @@ class HobSolid {
       result = Solids.union(parts);
       parts = [];
       trace("lands fused");
-      var tools:Array<Part> = [];
-      if (bore > 0) tools.push(Part.cylinderSpan(bore / 2, -0.1, length + 0.1));
-      var width = hob.parameterNumber("keywayWidth"), depth = hob.parameterNumber("keywayDepth");
-      if (width > 0) {
-        var y0 = Math.sqrt(bore * bore / 4 - width * width / 4) - 0.01;
-        var box = Part.box(width, bore / 2 + depth - y0, length + 0.2), placed = box.translated(new Vector(
-          0,
-          (y0 + bore / 2 + depth) / 2,
-          -0.1
-        ));
-        box.close();
-        tools.push(placed);
-      }
       var cut = Solids.cut(result, tools);
       result = null;
-      return Solids.named(cut, "hob");
+      tools = [];
+      return cut;
     } catch (error:Dynamic) {
       for (section in sections) section.close();
       for (part in parts) if (!part.shape.isClosed()) part.close();
+      for (tool in tools) if (!tool.shape.isClosed()) tool.close();
       if (base != null && !base.shape.isClosed()) base.close();
       if (blank != null && !blank.shape.isClosed()) blank.close();
       if (result != null && !result.shape.isClosed()) result.close();
