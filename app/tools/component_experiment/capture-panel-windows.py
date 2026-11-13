@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -43,9 +44,26 @@ def main():
             with log.open("w") as stream:
                 result = subprocess.run([str(ROOT / "haxeon/scripts/hl"), str(module), str(capture), "3", scenario],
                                         cwd=ROOT / "app", env=env, stdout=stream, stderr=subprocess.STDOUT)
-            if result.returncode:
-                raise RuntimeError(f"{action}: exit {result.returncode}\n{log.read_text()[-4000:]}")
-            row = census.analyze(capture / "window.json")
+            try:
+                if result.returncode:
+                    raise RuntimeError(f"{action}: exit {result.returncode}\n{log.read_text()[-4000:]}")
+                row = census.analyze(capture / "window.json")
+            except Exception as error:
+                # Keep the original evidence when extraction fails; a successful retry
+                # must never silently replace an unexplained accounting failure.
+                failed_root = args.output.parent / (args.output.stem + ".failed")
+                failed_root.mkdir(parents=True, exist_ok=True)
+                failed = Path(tempfile.mkdtemp(prefix=action.replace(os.sep, "_") + "-", dir=failed_root))
+                for name in ("window.json", "launch.log"):
+                    source = capture / name
+                    if source.is_file():
+                        shutil.copyfile(source, failed / name)
+                (failed / "failure.json").write_text(json.dumps({
+                    "action": action, "moduleSHA256": digest, "scenario": scenario,
+                    "exit": result.returncode, "exception": repr(error), "accepted": False,
+                }, indent=2) + "\n")
+                print(f"Failed capture preserved at {failed}", flush=True)
+                raise
             row.pop("stacks")
             row.update(action=action, moduleSHA256=digest, scenario=scenario,
                        verifyRetention=env.get("HAXEON_UI_VERIFY_RETENTION"))
