@@ -38,6 +38,12 @@ class WorkspaceSaveWorker {
     return error;
   }
 
+  /** Synchronous targets have no pending background work. */
+  public function awaitIdle():Void {
+  }
+
+  public function isIdle():Bool return true;
+
   public function close():Null<String> {
     closed = true;
     return lastError;
@@ -102,6 +108,21 @@ class WorkspaceSaveWorker {
     reportedErrorGeneration = errorGeneration;
     state.release();
     return error;
+  }
+
+  /** Wait for the normal quiet period and every queued encode/write; do not request an extra save. */
+  public function awaitIdle():Void {
+    state.acquire();
+    while (completedGeneration < requestedGeneration && !exited) state.wait();
+    state.release();
+  }
+
+  /** Includes work already removed from pending but still being encoded or written. */
+  public function isIdle():Bool {
+    state.acquire();
+    var idle = pending == null && completedGeneration == requestedGeneration;
+    state.release();
+    return idle;
   }
 
   /** Flushes pending work and joins the worker before the editor is destroyed. */

@@ -11,6 +11,18 @@ class WorkspaceSaveWorkerTests {
   static function snapshot(id:String):DockWorkspaceSnapshot return new DockWorkspaceSnapshot(DockNode.Panel(id), id);
 
   public static function main():Int {
+    var idleStorage = new CountingWorkspaceStorage();
+    var idle = new WorkspaceSaveWorker(idleStorage, "idle");
+    idle.schedule(snapshot("quiet"));
+    idle.awaitIdle();
+    if (!idle.isIdle() || idleStorage.writes != 1) throw "Idle barrier did not wait for the queued save";
+    idle.awaitIdle();
+    if (!idle.isIdle() || idleStorage.writes != 1) throw "Idle barrier scheduled an extra save";
+    idle.schedule(snapshot("action"));
+    idle.awaitIdle();
+    if (!idle.isIdle() || idleStorage.writes != 2) throw "End barrier did not include the action save";
+    idle.close();
+
     var storage = new BlockingWorkspaceStorage();
     var worker = new WorkspaceSaveWorker(storage, "test");
     worker.schedule(snapshot("first"));
@@ -33,8 +45,22 @@ class WorkspaceSaveWorkerTests {
     if (failing.saveNow(snapshot("failure"))
       != "disk full") throw "Workspace save failure was not returned to the UI thread";
     failing.close();
+    var asynchronousFailure = new WorkspaceSaveWorker(new FailingWorkspaceStorage(), "test");
+    asynchronousFailure.schedule(snapshot("failure"));
+    asynchronousFailure.awaitIdle();
+    if (!asynchronousFailure.isIdle() || asynchronousFailure.takeError() != "disk full"
+      || asynchronousFailure.takeError() != null) throw "Idle barrier consumed or lost a save failure";
+    asynchronousFailure.close();
     return 0;
   }
+}
+
+private class CountingWorkspaceStorage implements DockWorkspacePersistence {
+  public var writes(default, null):Int = 0;
+  public function new() {
+  }
+  public function load(key:String):Null<String> return null;
+  public function save(key:String, value:String):Void writes++;
 }
 
 private class FailingWorkspaceStorage implements DockWorkspacePersistence {

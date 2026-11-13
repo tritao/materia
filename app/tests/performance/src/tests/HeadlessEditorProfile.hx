@@ -74,10 +74,29 @@ private typedef InputProbe = {
   static var actionCensusSeen:Int = 0;
   static var actionCensusRecording:Bool = false;
   static var actionCensusCaptured:Bool = false;
+  static final censusEditors:Array<ReferenceEditorApp> = [];
+
+  static function registerCensusEditor(editor:ReferenceEditorApp):Void {
+    if (actionCensusFilter != null) censusEditors.push(editor);
+  }
+
+  static function unregisterCensusEditor(editor:ReferenceEditorApp):Void {
+    if (actionCensusFilter != null) censusEditors.remove(editor);
+  }
+
+  /** Exclude earlier setup work; at window end include saves scheduled by the measured action. */
+  static function drainCensusWorkspaces():Void {
+    for (editor in censusEditors) {
+      editor.workspaceSaves.awaitIdle();
+      if (!editor.workspaceSaves.isIdle()) throw "Workspace save worker is not idle at the census boundary";
+    }
+  }
+
   static function beginActionCensus(name:String):Void {
     if (name != actionCensusFilter) return;
-    if (actionCensusOutput == null || actionCensusOutput.length == 0)
-      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    if (actionCensusOutput == null
+      || actionCensusOutput.length == 0) throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    drainCensusWorkspaces();
     actionCensusSeen++;
     if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
     if (actionCensusSeen == 2) {
@@ -89,6 +108,7 @@ private typedef InputProbe = {
   }
   static function endActionCensus(name:String):Void {
     if (name == actionCensusFilter && actionCensusRecording) {
+      drainCensusWorkspaces();
       hl.Gc.censusStop();
       actionCensusRecording = false;
       hl.Gc.censusDump(actionCensusOutput);
@@ -101,8 +121,9 @@ private typedef InputProbe = {
   // discard it immediately if this tick did not change the line.
   static function beginCncProgressCensus():Void {
     if (actionCensusFilter != "cnc-progress" || actionCensusCaptured || actionCensusSeen == 0) return;
-    if (actionCensusOutput == null || actionCensusOutput.length == 0)
-      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    if (actionCensusOutput == null
+      || actionCensusOutput.length == 0) throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    drainCensusWorkspaces();
     hl.Gc.censusReset();
     hl.Gc.censusStart(1);
     actionCensusMarker = new ActionCensusCalibrationMarker();
@@ -158,6 +179,7 @@ private typedef InputProbe = {
     fonts.add(fontPath);
     // The scenarios drive the starter objects ("box", "tower"); a plain editor starts with an empty scene.
     var editor = new ReferenceEditorApp(fonts, output + "/workspace.json", null, null, null, null, null, null, true);
+    registerCensusEditor(editor);
     var frame = new LayoutFrame(1320.0, 900.0);
     var frames:Array<String> = [];
     var actions:Array<String> = [];
@@ -169,6 +191,7 @@ private typedef InputProbe = {
         renderHost = UiRenderProfileHost.create(1320, 900);
       }
       submit(editor, frame, frames, "initial");
+      drainCensusWorkspaces();
       // MATERIA_ALLOC_CENSUS=<bytes> counts every allocation by type and samples stacks once per that many bytes.
       var censusText = Sys.getEnv("MATERIA_ALLOC_CENSUS");
       var censusInterval = censusText == null ? 0 : Std.parseInt(censusText);
@@ -274,11 +297,13 @@ private typedef InputProbe = {
         hl.Gc.dump(heapDumpPath);
       }
     } catch (error:Dynamic) {
+      unregisterCensusEditor(editor);
       editor.dispose();
       fonts.dispose();
       if (renderHost != null) renderHost.dispose();
       throw error;
     }
+    unregisterCensusEditor(editor);
     editor.dispose();
     fonts.dispose();
     if (renderHost != null) renderHost.dispose();
@@ -513,10 +538,26 @@ private typedef InputProbe = {
     editor.session.presentation = originalPresentation;
     // The host services can be exercised without creating a window or submitting GPU work.
     var fonts = editor.ui.buildContext.fonts;
-    var host = @:privateAccess new haxeon.ui.host.DesktopUiHostContext(fonts,
-      new haxeon.platform.event.EventPump(), nativekit.ffi.NativeKitTypes.WindowHandle.invalid(),
-      nativekit.ffi.NativeKitTypes.SurfaceHandle.invalid(), () -> {}, () -> {});
-    var cameraEditor = new ReferenceEditorApp(fonts, output + "/camera-workspace.json", null, null, host, null, null, null, true);
+    var host = @:privateAccess new haxeon.ui.host.DesktopUiHostContext(
+      fonts,
+      new haxeon.platform.event.EventPump(),
+      nativekit.ffi.NativeKitTypes.WindowHandle.invalid(),
+      nativekit.ffi.NativeKitTypes.SurfaceHandle.invalid(),
+      () -> {},
+      () -> {}
+    );
+    var cameraEditor = new ReferenceEditorApp(
+      fonts,
+      output + "/camera-workspace.json",
+      null,
+      null,
+      host,
+      null,
+      null,
+      null,
+      true
+    );
+    registerCensusEditor(cameraEditor);
     try {
       var definition:materia.assembly.AssemblyDefinition = {
         schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION, id: "camera-fixture", lengthUnit: "m",
@@ -605,9 +646,11 @@ private typedef InputProbe = {
         submit(cameraEditor, frame, frames, "camera-public-remount", cycle);
       }
     } catch (error:Dynamic) {
+      unregisterCensusEditor(cameraEditor);
       cameraEditor.dispose();
       throw error;
     }
+    unregisterCensusEditor(cameraEditor);
     cameraEditor.dispose();
     var recent = FileSystem.fullPath(output) + "/recent-file.materia";
     // The bundled examples are found from the repository root, where the editor is launched.

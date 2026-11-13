@@ -46,7 +46,9 @@ import haxeon.ui.semantics.AccessibilityRole;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts, output + "/cnc-workspace.json", null, null, null, null, null, null, true);
+    var editor = new ReferenceEditorApp(fonts,
+      output + "/cnc-workspace.json", null, null, null, null, null, null, true);
+    HeadlessEditorProfile.registerCensusEditor(editor);
     var frame = new LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
@@ -73,6 +75,7 @@ import haxeon.ui.semantics.AccessibilityRole;
     try {
       editor.workspace.setRoot(DockNode.Panel("cnc"));
       step("cnc-empty", 0);
+      HeadlessEditorProfile.drainCensusWorkspaces();
       if (text("This project has no machining or print program.") == null) throw "Missing empty CNC message";
       for (cycle in 0...cycles) {
         install(editor);
@@ -150,9 +153,11 @@ import haxeon.ui.semantics.AccessibilityRole;
         if (text("This project has no machining or print program.") == null) throw "Cleared CNC kept old source";
       }
     } catch (error:Dynamic) {
+      HeadlessEditorProfile.unregisterCensusEditor(editor);
       editor.dispose();
       throw error;
     }
+    HeadlessEditorProfile.unregisterCensusEditor(editor);
     editor.dispose();
   }
 }
