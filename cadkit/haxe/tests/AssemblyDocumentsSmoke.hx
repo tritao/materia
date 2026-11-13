@@ -5,7 +5,6 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
-import haxeon.Equality;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -13,6 +12,9 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 
 class AssemblyDocumentsSmoke {
+  /** Whether two definitions are the same document: their saved forms agree. */
+  static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return AssemblyDefinitionCodec.encode(a) == AssemblyDefinitionCodec.encode(b);
+
   public static function run():Void {
     var frame = AssemblyFrames.identity();
     var limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
@@ -78,7 +80,7 @@ class AssemblyDocumentsSmoke {
     original.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
     var document = new Document();
     var root = AssemblyDocuments.fromDefinition(document, original);
-    if (!Equality.equals(AssemblyDocuments.toDefinition(root),
+    if (!same(AssemblyDocuments.toDefinition(root),
       original)) throw "Assembly document changed the mechanical definition";
     var savedText = DocumentCodec.encode(document);
     // Keep the joint and its document reference, but remove one endpoint
@@ -97,13 +99,13 @@ class AssemblyDocumentsSmoke {
     broken.close();
     damaged.close();
     var cloned = DocumentCodec.decode(savedText, true, false);
-    if (!Equality.equals(AssemblyDocuments.toDefinition(cloned.element(root.id)),
+    if (!same(AssemblyDocuments.toDefinition(cloned.element(root.id)),
       original)) throw "Cloning lost assembly ownership references";
     cloned.close();
     var reopened = DocumentCodec.decode(savedText, false, false);
     var loadedRoot = reopened.element(root.id);
     var rebuilt = AssemblyDocuments.toDefinition(loadedRoot);
-    if (!Equality.equals(rebuilt, original)) throw "Saved assembly document changed the mechanical definition";
+    if (!same(rebuilt, original)) throw "Saved assembly document changed the mechanical definition";
     var joints = 0, couplings = 0;
     for (relationship in reopened.allRelationships()) {
       if (relationship.typeName == AssemblyDocuments.JOINT) {
