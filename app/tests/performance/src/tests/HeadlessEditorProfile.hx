@@ -152,12 +152,11 @@ private typedef InputProbe = {
       var output = Sys.args()[0];
       var cycles = Std.parseInt(Sys.args()[1]);
       if (cycles == null || cycles < 1) throw "CYCLES must be positive";
-      var scenario = Sys.args().length >= 3 && (Sys.args()[2] == "tab-inspector"
-        || Sys.args()[2] == "inspector-edits" || Sys.args()[2] == "selection-stress" || Sys.args()[2] == "tab-matrix"
-        || Sys.args()[2] == "architecture" || Sys.args()[2] == "primitives" || Sys.args()[2] == "noop"
-        || Sys.args()[2] == "interaction" || Sys.args()[2] == "dock-drag" || Sys.args()[2] == "inspector-flows"
-        || Sys.args()[2] == "panel-flows" || Sys.args()[2] == "component-panels")
-        ? Sys.args()[2] : "tab-inspector";
+      var scenario = Sys.args().length >= 3 && (Sys.args()[2] == "tab-inspector" || Sys.args()[2] == "inspector-edits"
+        || Sys.args()[2] == "selection-stress" || Sys.args()[2] == "tab-matrix" || Sys.args()[2] == "architecture"
+        || Sys.args()[2] == "primitives" || Sys.args()[2] == "noop" || Sys.args()[2] == "interaction" || Sys.args()[2]
+        == "dock-drag" || Sys.args()[2] == "inspector-flows" || Sys.args()[2] == "panel-flows" || Sys.args()[2]
+        == "component-panels" || Sys.args()[2] == "undo-patch-order") ? Sys.args()[2] : "tab-inspector";
       if (Sys.args().length == 4 && scenario == "tab-inspector"
         && Sys.args()[2] != "tab-inspector") throw "Unknown headless scenario: " + Sys.args()[2];
       var heapDumpPath = Sys.args().length == 4 ? Sys.args()[3] : Sys.args().length == 3
@@ -206,6 +205,8 @@ private typedef InputProbe = {
       } else if (scenario == "component-panels") {
         CncRetention.run(fonts, output, cycles, frames);
         runTelemetryFlow(editor, frame, cycles, frames);
+      } else if (scenario == "undo-patch-order") {
+        runUndoPatchOrder(editor, frame, cycles, frames, actions);
       } else if (scenario == "interaction") {
         runInteractionScenario(editor, frame, output, cycles, frames, actions);
       } else if (scenario == "noop") {
@@ -717,6 +718,35 @@ private typedef InputProbe = {
     submit(editor, frame, frames, "project-no-failure");
     if (showsText(editor, "demonstration")) throw "The Project panel still shows a dismissed failure";
     Sys.setCwd(started);
+  }
+
+  /** A removed object's inspector must not patch before the root replaces that selection. */
+  static function runUndoPatchOrder(
+    editor:ReferenceEditorApp,
+    frame:LayoutFrame,
+    cycles:Int,
+    frames:Array<String>,
+    actions:Array<String>
+  ):Void {
+    click(editor, "inspector");
+    submit(editor, frame, frames, "undo-setup:inspector");
+    for (cycle in 0...cycles) {
+      if (!editor.commands.execute("scene.create")) throw "Undo ordering fixture could not create its first rectangle";
+      var first = editor.scene.selectedId;
+      submit(editor, frame, frames, "undo-first-mounted", cycle);
+      if (!editor.commands.execute("scene.create")) throw "Undo ordering fixture could not create its second rectangle";
+      var second = editor.scene.selectedId;
+      submit(editor, frame, frames, "undo-second-mounted", cycle);
+      if (first == second
+        || editor.scene.object(second) == null) throw "Undo ordering fixture did not mount a new object";
+      Sys.println("UNDO_PATCH_ORDER mounted=" + second);
+      if (!editor.commands.execute("editor.undo")) throw "Undo ordering fixture could not undo creation";
+      if (editor.scene.object(second) != null
+        || editor.scene.selectedId == second) throw "Undo ordering fixture kept the removed object selected";
+      submit(editor, frame, frames, "undo-patch-order", cycle);
+      action(actions, "undo-patch-order", cycle);
+      Sys.println("PASS: undo-patch-order removed=" + second);
+    }
   }
 
   /** Telemetry follows the physics and the human workers of a running cell. */
