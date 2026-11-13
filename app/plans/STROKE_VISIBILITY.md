@@ -92,7 +92,7 @@ by section_caps' touching-facets test.
 | SV4 | (done) The hobber bellows replay shows no line across the skins; corners and band lines unchanged. Prepass cost: none added (it already ran for AO). | `frame.png` crops. |
 | SV5 | Web build: the buffer is RGBA8 ids + RGBA32F positions (the web host enables EXT_color_buffer_float via enableExtensionsByDefault), nearest sampling of float textures and centroid varyings, all WebGL2; the GLSL ES 3.0 shaders compile in the generator. Still to run: `app/web/test.sh`. | Web tour. |
 
-## Next: visibility by face identity (planned 2026-11-13)
+## Visibility by face identity (2026-11-13: V0-V2 done)
 
 The rule as built decides visibility with depth and plane geometry under three tolerance systems: the own part's depth
 slope plus a constant in NDC units, another part's tangent plane from one-sided differences, and (2026-11-13) a reach
@@ -110,8 +110,8 @@ parts are not in the buffer and keep a depth test against opaque depth. Deletes 
 
 | Step | What | Check |
 |---|---|---|
-| V0 | Confirm the normal-flip mechanism: a GPU case with a cylinder's silhouette 15-20 degrees off the view axis and an edge far behind it, on the shader without the reach bound. | It leaks there; becomes the regression for V2. |
-| V1 | The buffer's face id is the B-rep face for CAD meshes; stroke segments carry their two face ids through the payload and vertex stream. | Payload tests; DepthCapture `faces.png` shows B-rep faces. |
-| V2 | The identity rule, behind a switch. | The existing stroke regressions and V0's case pass; frame diff against the current rule on every recorded view. |
+| V0 | (done) A cylinder 0.3 m away, radius 0.1 m, its nearer silhouette 18 degrees off axis, edges 0.55 m behind: the plane rule alone leaked 2750 pixels. (A thin 3 cm cylinder did not reproduce it: the leak needs a wide band of the surface seen nearly edge-on.) | `stroke_visibility_regression`. |
+| V1 | (done) The buffer's id was each triangle's number (picking maps it to a subelement on the CPU); the visible-surface prepass now writes the subelement itself, the pick pass still the triangle. Segments carry their two faces (`nkscene_stroke_segment.faces`) from `MeshFeatureEdges.sizes`. | Scene and GPU tests. |
+| V2 | (done) The rule, chosen by whether a segment has faces; the stroke regressions run under both. Two additions the review missed: the distance check on the same face (a cylinder's side face shows in front of its own bottom circle's back half), and outlines (a neighbour showing nothing or the frame's edge leaves the point visible: a slab's side seen at 4 degrees is under a pixel wide, and its outline otherwise came and went row by row). Mandrel view: the dashes and the stray dot are gone; elsewhere one doubled outline at the top right thins to one line (unverified which is right until L0's ray-cast). | All SceneKit tests; replay of `hobber-mandrel-outline.json`. |
 | V3 | The rule's limits: a thin plate edge-on over a sub-pixel camera sweep, a part's own thin wall, a one-pixel occluder, a transparent enclosure. | New GPU cases. |
 | V4 | Delete the depth and plane code; measure the stroke pass. | GPU time on the far view before and after. |
