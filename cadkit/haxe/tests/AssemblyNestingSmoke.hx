@@ -10,9 +10,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Nested schema, compatibility input, and solver equivalence. */
 class AssemblyNestingSmoke {
-  /** Whether two definitions are the same document: their saved forms agree. */
-  static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return AssemblyDefinitionCodec.encode(a) == AssemblyDefinitionCodec.encode(b);
-
   public static function run():Void {
     var nested:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
@@ -78,9 +75,9 @@ class AssemblyNestingSmoke {
       }],
       couplings: []
     };
-    if (!same(flat, handBuilt)) throw "Nested and flat assembly definitions differ";
+    if (!AssemblyDefinitionCodec.same(flat, handBuilt)) throw "Nested and flat assembly definitions differ";
     var restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
-    if (!same(AssemblyDefinitionFlattener.flatten(restored),
+    if (!AssemblyDefinitionCodec.same(AssemblyDefinitionFlattener.flatten(restored),
       flat)) throw "Nested assembly JSON round trip changed the flattened definition";
     var state = new AssemblyState(restored);
     if (Math.abs(state.worldPose("module/body").x - 110) > 1e-9) throw "Nested assembly solved to the wrong pose";

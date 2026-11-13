@@ -41,6 +41,9 @@ class AssemblyDefinitionCodec {
     return JsonWire.encode(definition);
   }
 
+  /** Whether `a` and `b` are the same definition: both are valid and save to the same text. */
+  public static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return encode(a) == encode(b);
+
   public static function decode(text:String):AssemblyDefinition {
     var result:AssemblyDefinition = JsonWire.decode(text);
     validate(result);
