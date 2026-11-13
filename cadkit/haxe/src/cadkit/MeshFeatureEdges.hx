@@ -73,7 +73,9 @@ class MeshFeatureEdges {
    * height (`steps`). A corner in a run of repeated detail (teeth, grooves, ribs, a bolt head's sides) is one whose two
    * faces are both narrow across it and alike, the wider at most `RUN_RATIO` times the narrower: its size is the narrower
    * width over `READABLE_PIXELS`, so lines closer than that many pixels fade. A corner beside a wide face (a plate's end,
-   * a chamfer, a rib's top) is no run and draws fully.
+   * a chamfer, a rib's top) is no run. Every B-rep edge also needs its own extent over `READABLE_PIXELS`: a hole's rim or a
+   * short edge under a couple of pixels across is a dot, and fades. The smallest of these sizes rules; a long edge that
+   * is neither a step nor in a run draws fully.
    */
   public static function sizes(
     vertices:Bytes,
@@ -226,7 +228,9 @@ class MeshFeatureEdges {
       return h > 0.0 ? h : 0.0;
     }
     // Width of `face` across from the edge p0-p1 beside it: the nearest boundary of `face` that runs along the edge and
-    // lies across from it, measured square to the edge (no plane needed: a tooth flank is curved). Infinite when none.
+    // lies across from it for at least half its length (its pieces added up at one distance, so a tessellated curve
+    // counts and a hole near the edge does not), measured square to the edge (no plane needed: a tooth flank is
+    // curved). Infinite when none.
     function width(face:Int, p0:Array<Float>, p1:Array<Float>):Float {
       var f = faces.get(face);
       if (f == null) return Math.POSITIVE_INFINITY;
@@ -234,7 +238,7 @@ class MeshFeatureEdges {
       var length = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
       if (!(length > 0.0)) return Math.POSITIVE_INFINITY;
       for (axis in 0...3) d[axis] /= length;
-      var nearest = Math.POSITIVE_INFINITY, tolerance = Math.max(1e-7, length * 1e-6);
+      var tolerance = Math.max(1e-7, length * 1e-6), candidates:Array<{distance:Float, overlap:Float}> = [];
       for (edge in f.boundary) {
         var e = [edge.end[0] - edge.start[0], edge.end[1] - edge.start[1], edge.end[2] - edge.start[2]];
         var el = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
@@ -244,9 +248,21 @@ class MeshFeatureEdges {
         if (Math.max(s0, s1) <= tolerance || Math.min(s0, s1) >= length - tolerance) continue;
         var r = [edge.start[0] - p0[0] - s0 * d[0], edge.start[1] - p0[1] - s0 * d[1], edge.start[2] - p0[2] - s0 * d[2]];
         var distance = Math.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
-        if (distance > tolerance && distance < nearest) nearest = distance;
+        var overlap = Math.min(Math.max(s0, s1), length) - Math.max(Math.min(s0, s1), 0.0);
+        if (distance > tolerance && overlap > 0.0) candidates.push({distance: distance, overlap: overlap});
       }
-      return nearest;
+      candidates.sort((x, y) -> x.distance < y.distance ? -1 : x.distance > y.distance ? 1 : 0);
+      var start = 0;
+      while (start < candidates.length) {
+        var group = candidates[start].distance, covered = 0.0, next = start;
+        while (next < candidates.length && candidates[next].distance <= group * 1.05 + tolerance) {
+          covered += candidates[next].overlap;
+          next++;
+        }
+        if (covered >= 0.5 * length) return group;
+        start = next;
+      }
+      return Math.POSITIVE_INFINITY;
     }
     var result:Array<Float> = [];
     for (i in 0...count) {
@@ -285,6 +301,30 @@ class MeshFeatureEdges {
       for (i in 0...count) {
         var shared = byEdge.get(edgeIds.getInt32(i * 4));
         if (shared != null) result[i] = shared;
+      }
+      // A small edge (a hole's or slot's rim, a short edge) is a dot below a couple of pixels across, whatever its faces:
+      // it needs its own extent, over READABLE_PIXELS, to draw fully. The smallest of its sizes rules.
+      if (spacing) {
+        var low:Map<Int, Array<Float>> = [], high:Map<Int, Array<Float>> = [];
+        for (i in 0...count) {
+          var id = edgeIds.getInt32(i * 4), lo = low.get(id), hi = high.get(id);
+          if (lo == null) {
+            low.set(id, lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY]);
+            high.set(id, hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY]);
+          }
+          for (end in 0...2) for (axis in 0...3) {
+            var v = strokes.getDouble(i * 48 + end * 24 + axis * 8);
+            lo[axis] = Math.min(lo[axis], v);
+            hi[axis] = Math.max(hi[axis], v);
+          }
+        }
+        for (i in 0...count) {
+          var id = edgeIds.getInt32(i * 4), lo = low.get(id), hi = high.get(id);
+          if (lo == null || hi == null) continue;
+          var dx = hi[0] - lo[0], dy = hi[1] - lo[1], dz = hi[2] - lo[2];
+          var own = Math.sqrt(dx * dx + dy * dy + dz * dz) / READABLE_PIXELS;
+          if (own > 0.0 && (result[i] == 0.0 || own < result[i])) result[i] = own;
+        }
       }
     }
     return result;
