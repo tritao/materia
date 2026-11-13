@@ -1,5 +1,7 @@
 package tests;
 
+import haxeon.ui.core.UiEventPhase;
+
 import app.ApplicationSimulation;
 import app.ProjectDocumentSession;
 import app.ProjectArtifactLoader;
@@ -381,7 +383,7 @@ class EnclosureRuntimeTests {
       };
       function wheel(delta:Float):haxeon.ui.core.UiEvent {
         var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEventKind.Scroll, imageNode.id, 200, 150, 0, delta);
-        @:privateAccess imageNode.invokePhase(event, "bubble");
+        @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
       var scroll = wheel(-120);
@@ -404,7 +406,7 @@ class EnclosureRuntimeTests {
       );
       function pointer(kind:String, x:Float, y:Float, ?modifiers:haxeon.ui.core.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
         var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button, 0, modifiers == null ? haxeon.ui.core.UiModifier.empty() : modifiers);
-        @:privateAccess imageNode.invokePhase(event, "bubble");
+        @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
       var oldYaw = camera.yaw;
