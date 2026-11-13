@@ -18,6 +18,8 @@ import nativekit.scene.DepthPrecision;
  *                dark line where neighbours differ. Subelements are B-rep faces when the mesh
  *                carries face ids, otherwise triangles, so plain meshes show their tessellation.
  *   frame.png    the rendered frame as the viewport draws it (lighting, edges, samples)
+ *   density.png  visible CAD strokes per pixel (white one segment, yellow two or three, red four or more);
+ *                density.json counts them
  *   frame-shaded.png  the same frame without edges (strokes or screen-space)
  *
  * --presentation-camera keeps the presentation view's own framing instead of the
@@ -122,6 +124,11 @@ import nativekit.scene.DepthPrecision;
           editor.scene.setCadEdgeMode(Shaded);
           sys.io.File.saveBytes(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
           editor.scene.setCadEdgeMode(edges);
+          var density = strokeDensity(editor, viewport, depth);
+          sys.io.File.saveBytes(outDir + "/density.png", density.image);
+          sys.io.File.saveContent(outDir + "/density.json", haxe.Json.stringify({pixels: density.pixels, single: density.single,
+            shared: density.shared, crowded: density.crowded}, null, "  "));
+          Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more segments, ${density.crowded} with four or more');
           var result = depth.summary(limit);
           sys.io.File.saveContent(outDir + "/summary.json", haxe.Json.stringify(result, null, "  "));
           var replayed = viewport.viewState();
@@ -151,17 +158,81 @@ import nativekit.scene.DepthPrecision;
     return failed ? 1 : 0;
   }
 
+  /** The view-projection the capture rendered with, at its own size, column-major. */
+  static function captureViewProjection(viewport:app.EditorPerspectiveViewport, depth:ViewportDepth):Array<Float> {
+    var shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
+    viewport.updateViewportSize(depth.width, depth.height);
+    viewport.fitCameraClipRange();
+    var vp = viewport.camera.viewProjection(depth.width / depth.height);
+    viewport.updateViewportSize(shownWidth, shownHeight);
+    viewport.fitCameraClipRange();
+    return [for (i in 0...16) vp.element(i)];
+  }
+
+  /**
+   * How crowded the visible CAD strokes are: each segment is walked across the screen and counted once per pixel it
+   * passes through where it lies on the visible surface (within two pixels' depth of it, so hidden edges do not count).
+   * Reports the stroke pixels and those that one, two or more, and four or more segments pass through, and writes
+   * density.png (white one segment, yellow two or three, red four or more).
+   */
+  static function strokeDensity(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
+      depth:ViewportDepth):{image:Bytes, pixels:Int, single:Int, shared:Int, crowded:Int} {
+    var width = depth.width, height = depth.height, m = captureViewProjection(viewport, depth);
+    function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
+    var horizontal = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
+    var counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
+    var segment = 0, scene = editor.scene;
+    for (item in scene.items()) {
+      var runtime = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
+      if (runtime == null) continue;
+      var entry = scene.cadDisplayGeometry.get(haxe.Int64.toStr(runtime.geometry.id().get_value()));
+      if (entry == null) continue;
+      var t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
+      function world(x:Float, y:Float, z:Float):Array<Float>
+        return [tm[0] * x + tm[4] * y + tm[8] * z + tm[12], tm[1] * x + tm[5] * y + tm[9] * z + tm[13], tm[2] * x + tm[6] * y + tm[10] * z + tm[14]];
+      for (stroke in @:privateAccess entry.data.cadStrokes) {
+        segment++;
+        var q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
+        var ca = clip(a), cb = clip(b);
+        if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
+        var ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
+        var bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
+        var steps = Std.int(Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2)));
+        if (steps > 100000) continue;
+        for (k in 0...steps + 1) {
+          var u = k / steps, x = Std.int(ax + u * (bx - ax)), y = Std.int(ay + u * (by - ay));
+          if (x < 0 || y < 0 || x >= width || y >= height || !depth.covered(x, y)) continue;
+          var index = y * width + x;
+          if (last[index] == segment) continue;
+          // Screen-linear u to the segment's own parameter, then its distance along the view axis there.
+          var s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]), w = (1 - s) * ca[3] + s * cb[3];
+          var pixel = 2 * w / Math.max(horizontal * width, 1e-12);
+          if (Math.abs(w - depth.viewDepth(x, y)) > Math.max(2 * pixel, 1e-4)) continue;
+          last[index] = segment;
+          counts[index]++;
+        }
+      }
+    }
+    var pixels = 0, single = 0, shared = 0, crowded = 0, rgba = Bytes.alloc(width * height * 4);
+    for (i in 0...width * height) {
+      var n = counts[i], colour = n == 0 ? 0x000000 : n == 1 ? 0xffffff : n < 4 ? 0xffd000 : 0xff2020;
+      if (n > 0) pixels++;
+      if (n == 1) single++;
+      if (n >= 2) shared++;
+      if (n >= 4) crowded++;
+      rgba.set(i * 4, (colour >> 16) & 255);
+      rgba.set(i * 4 + 1, (colour >> 8) & 255);
+      rgba.set(i * 4 + 2, colour & 255);
+      rgba.set(i * 4 + 3, 255);
+    }
+    return {image: materia.image.Png.rgba(width, height, rgba), pixels: pixels, single: single, shared: shared, crowded: crowded};
+  }
+
   /** Projects every CAD stroke with the capture's camera and reports those near pixel (px, py). */
   static function probeStrokes(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
       depth:ViewportDepth, px:Int, py:Int):Void {
     var width = depth.width, height = depth.height;
-    var shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
-    viewport.updateViewportSize(width, height);
-    viewport.fitCameraClipRange();
-    var vp = viewport.camera.viewProjection(width / height);
-    viewport.updateViewportSize(shownWidth, shownHeight);
-    viewport.fitCameraClipRange();
-    var m = [for (i in 0...16) vp.element(i)];
+    var m = captureViewProjection(viewport, depth);
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
     var surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
     Sys.println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');

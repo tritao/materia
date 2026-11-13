@@ -1,0 +1,21 @@
+{
+  "format": "materia.viewport-state",
+  "target": [
+    0.0,
+    0.0,
+    0.85
+  ],
+  "yaw": 0.3,
+  "pitch": -0.4,
+  "distance": 2.4,
+  "width": 1280,
+  "height": 800,
+  "inspectionZoom": 1,
+  "project": "machines/flexspline-hobber/materia.project.json",
+  "presentation": {
+    "view": "cutting",
+    "explode": 0,
+    "step": 0,
+    "progress": 0
+  }
+}

@@ -1,6 +1,6 @@
 # Edge density: lines closer than a pixel
 
-Status: proposed 2026-11-13. Waits on one choice (below) from a live look at the hobber.
+Status: proposed 2026-11-13; D0 done. D1 waits on one choice (below) from a live look at the hobber.
 
 ## Problem
 
@@ -39,3 +39,17 @@ neighbourhood walk in the analysis (once per mesh, not per frame).
 | D2 | Segments carry the spacing through `GeometryData`, the scene payload and the stroke vertex buffer, as the step does. | SceneKit payload tests; existing stroke tests unchanged. |
 | D3 | The stroke shader multiplies coverage by `clamp(s / (k p), 0, 1)` beside the step factor. | GPU test: a comb at 0.5 px pitch draws faint, at 5 px fully; a box edge fully at both. |
 | D4 | Compare with D0 on the hobber views; record the views in `app/tests/depth-precision/`. | `frame.png` crops before and after, and the overlap counts. |
+
+## Findings
+
+- D0 (`DepthCapture` writes `density.png` and `density.json`: visible CAD stroke pixels and how many segments pass
+  through each, counting a segment only where it lies on the visible surface). The hobber's cutting presentation:
+
+  | View (`app/tests/depth-precision/`) | Stroke pixels | Two or more segments | Four or more |
+  |---|---|---|---|
+  | `hobber-cutting.json` (49 mm) | 4,627 | 43 (1%) | 0 |
+  | `hobber-cutting-mid.json` (0.6 m) | 6,830 | 2,020 (30%) | 306 (4%) |
+  | `hobber-cutting-far.json` (2.4 m) | 2,991 | 1,355 (45%) | 465 (16%) |
+
+  At a distance the crowding sits in small repeated detail (fastener heads, the rotary table's bolt ring); plain
+  blocks keep single lines. That is what rule 3 fades and the others would over-fade or miss.
