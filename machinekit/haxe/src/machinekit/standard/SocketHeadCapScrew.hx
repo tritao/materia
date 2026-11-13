@@ -304,7 +304,6 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var shank = b.thread(b.cylinderZ(diameter / 2, -length, 0), "cyl.side", thread, AxisMaximum, threadLength, length - threadLength);
     var body = b.unionAll([b.label(shank, "Threaded shank"), b.label(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), "Head")]);
     if (detail == Envelope) return body;

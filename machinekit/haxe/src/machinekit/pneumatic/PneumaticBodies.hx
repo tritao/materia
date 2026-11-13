@@ -1,5 +1,6 @@
 package machinekit.pneumatic;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
@@ -41,7 +42,7 @@ class PneumaticBodies {
     var bar = b.label(chamferedBox(b, width, depth, height, Math.min(width, depth) * 0.08, -width / 2), "Bar");
     var pitch = (height - 12) / outlets, r = Math.min(width, height / outlets) * 0.2;
     var holes = [for (i in 0...outlets) port(front(depth), 0, -(6 + pitch * (i + 0.5)), 2 * r, depth / 2, i)];
-    holes.push({frame: AssemblyFrames.identity(), x: 0, y: 0, diameter: 2 * r, depth: 5, through: false, kind: "bore", name: "inlet"});
+    holes.push({frame: AssemblyFrames.identity(), x: 0, y: 0, diameter: 2 * r, depth: 5, through: false, kind: Bore, name: "inlet"});
     return b.label(b.holes(bar, holes), "Outlets and inlet");
   }
 
@@ -96,7 +97,7 @@ class PneumaticBodies {
 
   /** Port `k` (named from 1), a blind bore of `diameter` and `depth` at (x, y) in `face`. */
   static function port(face:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, diameter:Float, depth:Float, k:Int):HoleSpec
-    return {frame: face, x: x, y: y, diameter: diameter, depth: depth, through: false, kind: "bore", name: 'port${k + 1}'};
+    return {frame: face, x: x, y: y, diameter: diameter, depth: depth, through: false, kind: Bore, name: 'port${k + 1}'};
 
   /** A box from x0 along +x of `dx`, `dy` across centred and `dz` up from `z0`, its top long edges chamfered by `c`. */
   static function chamferedBox(b:DocumentBuilder, dx:Float, dy:Float, dz:Float, c:Float, x0:Float, z0:Float = 0):Feature {

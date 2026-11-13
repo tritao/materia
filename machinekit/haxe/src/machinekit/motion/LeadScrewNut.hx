@@ -271,7 +271,6 @@ class LeadScrewNut extends MachineComponent {
 
   /** The barrel and its flange about the screw axis, with the threaded bore; the preview adds the flange's bolt holes. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var turned = halfSection().turned(b);
     var nut = b.label(b.thread(b.label(turned, flanged ? "Barrel and flange" : "Barrel"),
       cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum), "Threaded bore");

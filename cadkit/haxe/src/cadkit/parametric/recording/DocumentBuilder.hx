@@ -91,9 +91,26 @@ class DocumentBuilder {
     return document.defineParameter(name, value);
   }
 
+  /**
+   * A named parameter of `value`. Naming one that is already declared with the same kind and value, still an editable
+   * input, is that parameter: shared drawing code declares the inputs it reads, and the part that calls it may already
+   * have them (a recorded part's recipe inputs are declared before it draws). Any other repeat is an error.
+   */
   public function typedParameter(name:String, value:Float, kind:String, unit:String):NamedParameter {
     check();
+    var validatedKind = cadkit.parametric.ParameterKind.validate(kind);
+    var canonical = cadkit.parametric.UnitConversion.toCanonical(value, validatedKind, cadkit.parametric.UnitConversion.validateUnit(validatedKind,
+      unit));
+    for (existing in document.namedParameters()) if (existing.name == name && existing.expression == null
+      && existing.role == cadkit.parametric.ParameterRole.Editable && existing.kind == validatedKind
+      && Math.abs(existing.value - canonical) <= 1e-12 * Math.max(1, Math.abs(canonical))) return existing;
     return document.defineTypedParameter(name, value, kind, unit);
+  }
+
+  /** The named parameter `name` already declared in this document (a recorded part's recipe input, say). */
+  public function parameter(name:String):NamedParameter {
+    check();
+    return document.parameter(name);
   }
 
   public function length(name:String, value:Float, unit:String = "mm"):NamedParameter {

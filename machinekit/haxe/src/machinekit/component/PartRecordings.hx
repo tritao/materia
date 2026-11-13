@@ -25,6 +25,8 @@ class PartRecordings {
     var builder = new DocumentBuilder(component.recordingDocumentId(detail));
     var document:Null<Document> = null;
     try {
+      // The recipe's inputs are the document's editable parameters, declared before the part draws.
+      declareInputs(component, builder);
       var body = component.record(builder, detail);
       if (body == null) {
         builder.close();
@@ -77,30 +79,29 @@ class PartRecordings {
   }
 
   /**
-   * The recipe's numeric inputs are the document's editable named parameters, by name and value, and every editable named
-   * parameter is a recipe input: values computed from others are recorded as derived, values from stock or a catalogue as
-   * fixed. So an editor override of a recipe input and the dimension it changes are the same thing.
+   * Every numeric input of the component's recipe as an editable named parameter of `builder`, by name: how every
+   * recording of the part starts, so `record` finds its inputs declared.
    */
-  /**
-   * Every numeric input of the component's recipe as an editable named parameter of `builder`, by name: for a part whose shape
-   * comes from a plan computed from its inputs rather than from the dimensions one by one.
-   */
-  public static function recipeInputs(component:MachineComponent, builder:DocumentBuilder):Map<String, cadkit.parametric.NamedParameter> {
-    var out = new Map<String, cadkit.parametric.NamedParameter>(), recipe = component.componentType();
-    if (recipe == null) return out;
-    var values = resolved(component, recipe);
-    for (parameter in recipe.parameters()) switch parameter.type {
-      case Scalar | Length | Angle: out.set(parameter.name, builder.length(parameter.name, values.number(parameter.name)));
-      case Count: out.set(parameter.name, builder.count(parameter.name, values.integer(parameter.name)));
+  public static function declareInputs(component:MachineComponent, builder:DocumentBuilder):Void {
+    var recipe = component.componentType();
+    if (recipe == null) return;
+    var inputs = recipe.declaredInputs(), values = ComponentRecipeSupport.resolve(inputs, component.values());
+    for (parameter in inputs) switch parameter.type {
+      case Scalar | Length | Angle: builder.length(parameter.name, values.number(parameter.name));
+      case Count: builder.count(parameter.name, values.integer(parameter.name));
       case _:
     }
-    return out;
   }
 
   /** The part's values with the recipe's defaults for those it leaves out (a part saves a default by omitting it). */
   static function resolved(component:MachineComponent, recipe:ComponentType):ComponentValues
     return ComponentRecipeSupport.resolve(recipe.parameters(), component.values());
 
+  /**
+   * The recipe's numeric inputs are the document's editable named parameters, by name and value, and every editable named
+   * parameter is a recipe input: values computed from others are recorded as derived, values from stock or a catalogue as
+   * fixed. So an editor override of a recipe input and the dimension it changes are the same thing.
+   */
   static function checkParameters(component:MachineComponent, document:Document):Void {
     var recipe = component.componentType(), designation = component.designation;
     var inputs = new Map<String, Float>();

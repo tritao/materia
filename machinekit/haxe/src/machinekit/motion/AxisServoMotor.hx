@@ -33,7 +33,6 @@ class AxisServoMotor extends ServoMotor {
   }
   /** The selected motor's body with this flange and pilot added in front of its face. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var motor = source.record(b, detail);
     if (motor == null) throw 'Axis servo lost its mounting interface';
     return withInterface(b, motor);

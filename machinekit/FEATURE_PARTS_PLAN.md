@@ -522,6 +522,16 @@ tapped bore with it; a bore split by a cavity or cross hole takes the thread on 
 from the mouth (the bench mill saddle's rail taps break into a cavity under its top skin). Removing occurrences from a scene is
 one operation (`SceneOccurrences.remove`), so part histories and source steps go with them. Freeze baseline 2018 -> 1813.
 
+2026-11-13, evening: hole kinds are typed (F1f finished). `HoleSpec.kind` is a `HoleKind` (tapped with its thread,
+the tap length and the engagement its screw needs; clearance with its screw; dowel; bore), and the loose `thread` and
+`pitch` fields are gone. The holes feature checks what survives of each tapped bore against the engagement and refuses
+the part when the screw would hold on less (`MountingHoles.tappedKind` builds the value from the cap-screw catalogue).
+Inputs are declared by the recording (F1h): `PartRecordings.document` declares the recipe inputs before `record`, the
+114 `recipeInputs` calls and the parts' own declaration loops are gone, and a part reads an input back with
+`b.parameter(name)`. A recipe no longer builds a sample part in its constructor; its inputs and default material are
+settled on first use, which removes a recursion through the recorded-part probe. Both landed as one commit, verified
+together.
+
 Projects found broken while compiling every project the frame move touched
 (not caused here): `machinekit/tests/haxeon-focused.json` (missing
 `processkit.feeding.BlowFeedModel`), `machinekit/tests/haxeon.sheet-router-fem.json`
@@ -531,6 +541,14 @@ missing or changed), `machines/flexspline-hobber/haxeon.socket-fixture.json`
 `supplier-fasteners/haxeon.motor-mounts.json` (a plate designation over 48
 characters), `supplier-fasteners/haxeon.configurable-axis.json` (a stored
 v26 file).
+Also broken on main when this landed: `supplier-fasteners/haxeon.profile-recipes.json` (designation over 48
+characters), `tests/tooling/haxeon.hobber-source.json` (a merged plate moved toward the rails is rejected at the rail
+blank, not at its anchor heads), `tests/tooling/haxeon.presentation.json` (fixture screw tip gap 0.9 mm),
+`tests/tooling/haxeon.section-contours.json`, `app/tests/fixtures/pin-plate`, `app/tests/project-loading` (IR
+verification: unknown `ReactiveRuntime.observableWriteStatus` in `Reflect.reflectSetField`), `tests/belt-mesh`
+(requirement precision), `machine-tending/haxeon.electric-runtime-checks.json` (array index out of bounds), and the
+printing benchmark's real-time gate. `MachineKitNamingAudit` fails when a `--only` selection runs `BomExampleTests`
+before it (the picking-station recipes' weak names); the full suite order passes.
 
 ### FP9 — Delete the immediate authoring API
 
@@ -573,14 +591,14 @@ tree in the editor).
 - **F1c Builder vocabulary** (pockets from regions, hole patterns, centred blocks and posts). Done.
 - **F1d Every host contract as data.** Done: hosts get hole records or outlines, no immediate solid passes between parts.
 - **F1e Fast, safe verification.** Done: `check-affected.sh` per step, the snapshot suite per batch.
-- **F1f Tapped holes carry their thread.** A tapped hole record carries one thread value (designation, major diameter,
+- **F1f Tapped holes carry their thread.** Done. A tapped hole record carries one thread value (designation, major diameter,
   pitch, hand, starts); the hole kind is an enum, and a tapped hole without a complete thread is an error. The thread
   goes on whatever survives of the bore; a tap that breaks into a cross bore is fine, and the check fails only when the
   remaining engagement is below what the screw needs. Joint fasteners report the same rule as a finding before any
   geometry is built.
 - **F1g Toothed profiles as recorded steps.** Gears, pinions, racks, sprockets, pulleys and belts: one registered step
   each, with its parameters.
-- **F1h Inputs declared by the recording.** `PartRecordings.document` declares the recipe inputs before calling
+- **F1h Inputs declared by the recording.** Done. `PartRecordings.document` declares the recipe inputs before calling
   `record`; parts no longer call `recipeInputs` themselves.
 - **F1i Cache by document.** Record every time, hash the encoded document, cache the evaluation under the hash;
   `recordingContext` and the repeated `record` runs go. Measure recording cost first (parts that evaluate a drawing in
@@ -639,3 +657,4 @@ updated. Fix or remove the projects listed broken in FP8's log.
 - 2026-11-13: two design reviews; end design reduced (made/bought tiers, overrides only through code, no solver in
   the recording path, FP9 scoped to made parts); F1h–F1k added, the arc port dropped, FP5's hidden-globals gate
   reopened.
+- 2026-11-13: F1f and F1h done; next F1i, then F1j and F1k together.

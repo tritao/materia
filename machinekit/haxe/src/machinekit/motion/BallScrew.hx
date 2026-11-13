@@ -64,7 +64,6 @@ class BallScrew extends LeadScrew {
    * journal with its retaining-ring groove. The stiffness model keeps the journals' nominal section, which is the envelope.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var j = JOURNAL_DIAMETER / 2, input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
     var race = thread.screwDiameter / 2;
     if (detail == Envelope) return threadedRace(b, LeadScrew.turnedSections([{r: j, z1: input, name: "input-journal"}, {r: race, z1: output,

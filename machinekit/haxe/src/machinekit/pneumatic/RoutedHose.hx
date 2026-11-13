@@ -289,7 +289,6 @@ class RoutedHose extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var radius = outerDiameterMm / 2;
     // Segments overlap at bends but stop flush at the authored ports: extending the first or last end would bury the hose
     // in the part it connects to.

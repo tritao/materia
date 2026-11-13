@@ -39,7 +39,6 @@ class MillSupportTray extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var h = parameterNumber("height"), w = parameterNumber("width"), d = parameterNumber("depth");
     var x = parameterNumber("millX"), y = parameterNumber("millY");
     var slots:Array<cadkit.parametric.Feature> = [for (side in [-1, 1]) b.boxBetween(x + side * 247.5 - 13.5, x + side * 247.5 + 13.5, y - 276, y + 276, -1, h + 1)];

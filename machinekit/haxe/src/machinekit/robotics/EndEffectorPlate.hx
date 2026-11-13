@@ -95,7 +95,6 @@ class EndEffectorPlate extends MachineComponent {
 
   /** The plate, cut for the robot flange on one face and drilled for the tool's bolts, as one holes step. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var body = b.label(b.cylinderZ(diameter / 2, 0, thickness), "Plate");
     if (detail == Envelope) return body;
     var toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);

@@ -44,7 +44,6 @@ class Contactor extends AssumedCatalogComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }
   override public function io():MachineIo return {inputs: ["feedback"], outputs: ["coil"], analogOutputs: []};

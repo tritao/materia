@@ -32,7 +32,6 @@ class MillMotorCover extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** A sheet cover 2 thick, open at the back and the bottom: the block it covers less its inside. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Block"),
       [b.boxBetween(-w / 2 + 2, w / 2 - 2, -d / 2 + 2, d / 2 + 1, -1, h - 2)], ["inside"]), "Cover");

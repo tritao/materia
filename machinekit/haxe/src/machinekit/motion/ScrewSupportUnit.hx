@@ -268,7 +268,6 @@ class ScrewSupportUnit extends MachineComponent {
    * the envelope is the table's box either way.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var e = envelopeBox();
     if (detail == Envelope) return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
     if (drawing == NOMINAL) return spec.base ? footDrawing(b) : flangeDrawing(b);

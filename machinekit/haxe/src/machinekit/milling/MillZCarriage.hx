@@ -63,7 +63,6 @@ class MillZCarriage extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), h = parameterNumber("height"), t = parameterNumber("thickness");
     var nut = selectedNut(parameterToken("nutModel")),
       reach = parameterNumber("nutReach"), shelf = parameterNumber("nutPlate");

@@ -27,7 +27,6 @@ class MillZCouplingGuard extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), x = (w - 12) / 2;
     var bolts:Array<cadkit.parametric.Feature> = [for (side in [-1, 1]) b.cylinderAlong(new cadkit.modeling.Vector(side * x, 0, 8), cadkit.modeling.Vector.Y(), 2.25, -2, 2)];
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -1, 1, 0, parameterNumber("height")), "Guard"), bolts, ["bolt 1", "bolt 2"]),

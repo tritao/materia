@@ -34,7 +34,6 @@ class MillBeltMotorPlate extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function through(r:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, y0, y1));

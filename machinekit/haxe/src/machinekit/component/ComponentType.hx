@@ -12,13 +12,20 @@ class ComponentType {
   /** False when a typed mechanical input already determines the material. */
   public final materialEditable:Bool;
 
-  final inputs:Array<ComponentParameter>;
+  /** The inputs as declared, without the material input the generator's default material adds. */
+  final declared:Array<ComponentParameter>;
+  /** Every input, the material one included; settled on first use (`settle`). */
+  var inputs(get, never):Array<ComponentParameter>;
   final build:ComponentValues -> MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
   final naturalBuild:ComponentValues -> MachineComponent;
   final keepDesignation:Bool;
   final materialInDesignation:Bool;
-  final defaultMaterial:String;
+  /** The material the generator gives at the default inputs; settled on first use (`settle`). */
+  var defaultMaterial(get, never):String;
+  final baseline:ComponentValues;
+  var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
+  var settling = false;
   final bomExcludedInputs:Array<String>;
   public var generatorVersion(default, null):Int = 1;
   var numberFor:Null<ComponentValues -> String>;
@@ -55,31 +62,15 @@ class ComponentType {
       if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
       seen.set(input.name, true);
     }
-    var baseline = new ComponentValues();
+    baseline = new ComponentValues();
     // Required inputs can have a representative metadata instance without becoming defaults.
     for (input in inputs) {
       var sample = metadataInputs == null ? null : metadataInputs.get(input.name);
       baseline.set(input.name, sample == null ? input.defaultValue : sample);
     }
     var sourceBuild = build;
-    var defaultComponent = sourceBuild(baseline);
-    defaultMaterial = defaultComponent.materialSpec();
-    this.inputs = inputs.copy();
+    declared = inputs.copy();
     if (!materialEditable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
-    if (materialEditable && !seen.exists("material")) this.inputs.push(new ComponentParameter(
-      "material",
-      Choice(MaterialLibrary.specs()),
-      Token(defaultMaterial)
-    ));
-    else if (materialEditable) {
-      var declared = switch this.inputs[seenIndex(this.inputs, "material")].defaultValue {
-        case Token(spec):
-          spec;
-        default:
-          "";
-      };
-      if (declared != defaultMaterial) throw 'Component type "$id" material default differs from its generator';
-    }
     naturalBuild = sourceBuild;
     this.build = values -> {var component = sourceBuild(values);
     // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
@@ -102,6 +93,49 @@ class ComponentType {
   }
 
   public function parameters():Array<ComponentParameter> return inputs.copy();
+
+  /**
+   * The inputs as declared, without the material input: what a part's own construction may read. They never build a part,
+   * so a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again.
+   */
+  public function declaredInputs():Array<ComponentParameter> return declared.copy();
+
+  function get_inputs():Array<ComponentParameter> return settle().inputs;
+
+  function get_defaultMaterial():String return settle().material;
+
+  /**
+   * The default material and the full input list, from one part built at the default inputs. Built on first use rather
+   * than with the recipe, so making a recipe never makes a part.
+   */
+  function settle():{inputs:Array<ComponentParameter>, material:String} {
+    var known = settled;
+    if (known != null) return known;
+    if (settling) throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
+    settling = true;
+    var material:String;
+    try {
+      material = naturalBuild(baseline).materialSpec();
+      settling = false;
+    } catch (error:Dynamic) {
+      settling = false;
+      throw error;
+    }
+    var all = declared.copy(), named = seenIndex(all, "material");
+    if (materialEditable && named < 0) all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+    else if (materialEditable) {
+      var given = switch all[named].defaultValue {
+        case Token(spec):
+          spec;
+        default:
+          "";
+      };
+      if (given != material) throw 'Component type "$id" material default differs from its generator';
+    }
+    var result = {inputs: all, material: material};
+    settled = result;
+    return result;
+  }
 
   /** Declare the catalogue or drawing identity for this recipe. */
   public function numbered(number:ComponentValues -> String):ComponentType {

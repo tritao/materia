@@ -32,7 +32,6 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
   override public function hasGeometry():Bool return true;
   /** A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (detail == Envelope) return machinekit.power.DeviceHousing.envelope(b, 100, 100, 200);
     return b.label(b.unionAll([
       b.label(b.boxBetween(-50, 50, -50, 50, 0, 110), "Tank"),

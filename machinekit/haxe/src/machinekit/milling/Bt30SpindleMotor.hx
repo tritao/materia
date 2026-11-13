@@ -69,7 +69,6 @@ class Bt30SpindleMotor extends ServoMotor {
    * pilot bore. The drawn body is the motor's mass model.
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var flange = flange(), side = flange.face, t = flange.flangeThickness, pilot = flange.pilotDiameter / 2;
     var axis = Vector.Z(), origin = new Vector(0, 0, 0);
     var body = b.label(b.cylinderAlong(origin, axis, rating.bodyDiameter / 2, -rating.bodyLength, -t), "Body");

@@ -130,7 +130,6 @@ class LinearRailBlock extends MachineComponent {
 
   /** The nominal drawing, or the pinned HIWIN model; each envelope is its drawing's bounding box. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (drawing == NOMINAL) return detail == Envelope ? ProfileRailShapes.envelope(b, spec.blockWidth, 0, spec.blockHeight - spec.railHeight,
       -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
     var lo = HgReferenceData.low(spec.designation), hi = HgReferenceData.high(spec.designation);

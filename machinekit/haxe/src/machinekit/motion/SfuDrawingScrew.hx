@@ -58,7 +58,6 @@ class SfuDrawingScrew extends LeadScrew {
     addConnector("outputRing", Mount, AssemblyFrames.axial(0, 0, grooveStart + 1.15 / 2));
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = journalDiameter, l = totalLength, floating = floatingJournalDiameter / 2;
     return threadedRace(b, LeadScrew.turnedSections([
       {r: couplingDiameter / 2, z1: couplingLength, name: "coupling-end"},

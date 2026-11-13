@@ -1,4 +1,5 @@
 package machinekit.motion;
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.*;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -48,12 +49,11 @@ class DsgNutHousing extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The chamfered block bored for the nut, tapped from its base for the mounting bolts and from its face for the nut flange. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var s = spec, w = s.width / 2, h = s.height, e = s.chamfer;
     var body = b.label(new cadkit.parametric.recording.Outline(-w, 0).line(w, 0).line(w, h - e).line(w - e, h).line(-w + e, h).line(-w, h - e).close()
       .extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), s.length), "Block");
     // The nut face is z = 0, drilled along +Z.
-    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: F.identity(), x: 0.0, y: s.shaftHeight, diameter: s.bore, depth: s.length, through: true, kind: "bore", name: "bore"}];
+    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: F.identity(), x: 0.0, y: s.shaftHeight, diameter: s.bore, depth: s.length, through: true, kind: Bore, name: "bore"}];
     if (detail != Envelope) {
       // The base (y = 0), drilled up (+Y): the face's x is the block's, its y runs along -Z.
       var base = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);

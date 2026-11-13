@@ -31,7 +31,6 @@ class MillBallNutBracket extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var foot = values().boolean("tableFoot"), up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
       return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);

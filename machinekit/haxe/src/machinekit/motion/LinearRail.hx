@@ -155,7 +155,6 @@ class LinearRail extends MachineComponent {
 
   /** The envelope is the plain section; each drawing is drilled with the counterbored mounting holes. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (detail == Envelope) return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0, length, "base", "top");
     if (drawing == NOMINAL) return ProfileRailShapes.rail(b, spec, length, holePositions);
     return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)), "Mounting holes");

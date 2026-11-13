@@ -99,7 +99,6 @@ class PushInFitting extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return b.label(b.cylinderZ(spec.envelopeDiameterMm / 2, -spec.envelopeLengthMm, 0), "Envelope");
   }
 }

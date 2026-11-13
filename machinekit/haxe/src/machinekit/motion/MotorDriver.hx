@@ -281,7 +281,6 @@ class MotorDriver extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** A finned heat-sink body with its screw terminals along the top (`DeviceHousing.panelModule`); the envelope box sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, rating.width, rating.height, rating.depth) : machinekit.power.DeviceHousing.panelModule(b, rating.width, rating.height, rating.depth, {fins: 7, terminals: 6});
   }
 

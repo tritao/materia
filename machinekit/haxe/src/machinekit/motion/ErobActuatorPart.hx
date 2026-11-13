@@ -294,7 +294,6 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
    * the bore are named. The drawing taps the M4 holes of the face that side is bolted by (`fasteningFaces`).
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var bore = D.BORE_DIAMETER / 2, face = variant == HOUSING ? SEAT_Z : 0.0;
     var section = variant == HOUSING ? new cadkit.parametric.recording.Outline(bore, -D.BODY_LENGTH).line(D.REAR_SPIGOT_DIAMETER / 2, -D.BODY_LENGTH)
       .line(D.REAR_SPIGOT_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH).line(D.BODY_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH)

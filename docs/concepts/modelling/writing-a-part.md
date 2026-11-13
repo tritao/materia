@@ -30,11 +30,10 @@ override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<
   on z = 0, centred), not where it sits in the machine; the assembly places
   it.
 - **Named dimensions.** Every numeric recipe input is an editable named
-  parameter of the document, and the other way round (`PartRecordings`
-  checks both). Values the part derives from other things are recorded as
-  derived (`derivedBy("…why")`) or fixed (`fixedBy("ground flat stock")`).
-  A part whose shape comes from a computed plan can declare its inputs with
-  `PartRecordings.recipeInputs`.
+  parameter of the document: the recording declares them before `record`
+  runs, and `PartRecordings` checks that no other parameter is editable.
+  Values the part derives from other things are recorded as derived
+  (`derivedBy("…why")`) or fixed (`fixedBy("ground flat stock")`).
 - **Datums.** `b.datum(name, plane)` records the frames other parts attach
   to; `recordedDatum(name)` reads them back, and `BoltedFace.at(datum)` /
   `PinnedFace.at(datum)` put fastening faces on them.

@@ -29,7 +29,6 @@ class MillDriveHatch extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var lower = parameterNumber("lowerZ"), upper = parameterNumber("upperZ"), bolt = 0;
     var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (x in [-75.0, 75.0]) for (z in [lower, upper]) {

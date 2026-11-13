@@ -134,7 +134,6 @@ class ShaftCoupling extends MachineComponent {
 
   /** The turned sleeve less its two bores; Preview adds the set-screw holes, each tapped through the wall into the bore. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var axis = Vector.Z(), origin = new Vector(0, 0, 0);
     var body = b.label(b.cylinderAlong(origin, axis, outerDiameter / 2, 0, length), "Stock · Sleeve");
     var tools:Array<Feature> = [

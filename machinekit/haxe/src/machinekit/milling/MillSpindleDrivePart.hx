@@ -154,7 +154,6 @@ class MillSpindleDrivePart extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType(parameterToken("role"));
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var front = 34.0, rear = plateRear(), width = plateWidth();
     var bottom = parameterNumber("mountBottom"), plate = face() - 12, nominal = parameterNumber("centres");
     var tools:Array<Feature> = [], labels:Array<String> = [];

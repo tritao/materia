@@ -107,7 +107,6 @@ class LinearScale extends MachineComponent implements EncoderPart {
   /** The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass. */
   /** The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (detail == Envelope) return strip(b);
     var half = WIDTH / 2, thick = THICKNESS / 2, c = 0.4, track = 2.0, depth = 0.1;
     return b.label(new cadkit.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half, thick - c).line(half - c, thick)

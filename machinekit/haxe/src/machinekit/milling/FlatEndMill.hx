@@ -34,7 +34,6 @@ class FlatEndMill extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var radius = parameterNumber("diameter") / 2, flute = parameterNumber("fluteLength"), stickout = parameterNumber("stickout");
     var axis = Vector.Z(), origin = new Vector(0, 0, 0);
     var cutter:Feature = b.label(b.cylinderAlong(origin, axis, radius, 0, flute), "Flutes");

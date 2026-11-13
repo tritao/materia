@@ -1215,8 +1215,8 @@ private class MillMotorPlate extends MachineComponent {
     var bored = b.label(b.cutAll(plate, tools, labels), "Bore and pilot recess");
     var size = tapSize(), bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(size), n = 0;
     var tapped:Array<cadkit.parametric.HoleSpec> = [for (point in flange.holes) {frame: BoltedFace.frameOf({x: point.x, y: point.y, z: 0},
-      {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}), x: 0, y: 0, diameter: bolt.tapDrill, depth: thickness, through: true, kind: "tapped", thread: size,
-      fit: null, nominal: bolt.diameter, name: 'motor.h${++n}'}];
+      {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}), x: 0, y: 0, diameter: bolt.tapDrill, depth: thickness, through: true,
+      kind: machinekit.component.MountingHoles.tappedKind(size), name: 'motor.h${++n}'}];
     return b.label(b.holes(bored, tapped), "Motor flange tapped holes");
   }
 

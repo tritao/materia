@@ -97,7 +97,6 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   }
   /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var s = sectionGeometry();
     var section = new cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside", s.outer, s.end).line(s.inner, s.end)
       .close("bore");

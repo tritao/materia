@@ -101,7 +101,6 @@ class DriveWheel extends MachineComponent {
 
   /** Turned: the hub and the tread, the outer face dished between the hub and the tread ring, on its bore; the envelope is solid. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var outer = hubLength + width, r = diameter / 2, hub = hubDiameter / 2, inner = detail == Envelope ? 0.0 : boreDiameter / 2;
     var section = new cadkit.parametric.recording.Outline(inner, 0);
     if (hubLength > 0) section.line(hub, 0).line(hub, hubLength);

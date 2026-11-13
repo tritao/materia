@@ -67,7 +67,6 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   override public function hasGeometry():Bool return true;
   /** Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight) : machinekit.pneumatic.PneumaticBodies.valve(b, bodyWidth, bodyDepth, bodyHeight, 60, bodyWidth > 80 ? 2 : 1, [-25.0, 0.0, 25.0], TUBE_DIAMETER);
   }
 

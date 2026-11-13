@@ -42,7 +42,6 @@ class Rke92VisePart extends MachineComponent {
     return b.cylinderAlong(new Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var d = parameterNumber("depth"), role = values().token("role");
     var envelope = detail == Envelope;
     function cut(body:Feature, tools:Array<Feature>, labels:Array<String>, label:String):Feature

@@ -43,7 +43,6 @@ class CableChain extends AssumedCatalogComponent {
 
   /** The chain at mid-travel, its fixed end at the origin. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     return drawingAt(b, n("travel") / 2, detail);
   }
 

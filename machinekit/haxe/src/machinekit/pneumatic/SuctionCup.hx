@@ -250,7 +250,6 @@ class SuctionCup extends MachineComponent {
 
   /** Stem at the mount, flaring to the sealing lip at the contact face (`PneumaticBodies.suctionCup`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? b.label(b.cylinderZ(outside() / 2, 0, height), "Envelope") : machinekit.pneumatic.PneumaticBodies.suctionCup(b, outside(), height);
   }
 

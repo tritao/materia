@@ -53,7 +53,6 @@ class MillZBearingPlate extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var t = parameterNumber("thickness"), w = parameterNumber("width"), h = parameterNumber("height");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function across(r:Float, from:Float, x:Float, z:Float, label:String):Void {

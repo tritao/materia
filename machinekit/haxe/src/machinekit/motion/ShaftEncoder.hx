@@ -135,7 +135,6 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
    * cover and the hollow bore it rides the shaft on.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = bodyDiameter, l = bodyLength, flange = Math.min(2.5, l * 0.15), cover = Math.min(3, l * 0.15);
     if (detail == Envelope) return RingParts.annulus(b, d, 0, l);
     return RoundHousing.record(b, [

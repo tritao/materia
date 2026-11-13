@@ -15,9 +15,7 @@ class PendantCasePlate extends PanelSolid {
 
   public function new(size:PendantSize) {
     super("PENDANT-PLATE", "pendant face plate", null, "PA12 nylon", b -> {
-      // The recipe's inputs: the plate records the case's width and height; thickness, wall and depth shape the whole case.
-      for (input in [{name: "thickness", value: size.thickness}, {name: "wall", value: size.wall}, {name: "depth", value: size.depth}])
-        b.length(input.name, input.value);
+      // The recipe's inputs (the case's width, height, thickness, wall and depth) are declared before the plate draws.
       PendantCaseDocument.recordPlate(b, ReferencePendant.pendantCase(size), true);
     });
     this.size = size;

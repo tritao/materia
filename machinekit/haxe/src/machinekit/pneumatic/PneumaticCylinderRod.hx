@@ -28,7 +28,6 @@ class PneumaticCylinderRod extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** Chamfered rod with its threaded tip (`PneumaticBodies.rod`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0), "Envelope") : machinekit.pneumatic.PneumaticBodies.rod(b, diameter, length);
   }
 

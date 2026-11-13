@@ -46,7 +46,6 @@ class CircuitBreaker extends AssumedCatalogComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var width = n("poleWidth") * parameterCount("poles");
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, width, n("depth"), n("height"));
   }

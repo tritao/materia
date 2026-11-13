@@ -36,7 +36,6 @@ class BrakeResistor extends AssumedCatalogComponent {
 
   /** A finned aluminium extrusion on slotted mounting tabs (`DeviceHousing.finnedResistor`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("length"), n("height")) : machinekit.power.DeviceHousing.finnedResistor(b, n("width"), n("length"), n("height"));
   }
 

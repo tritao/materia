@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
@@ -51,7 +52,7 @@ class ProfileRailShapes {
   public static function railHoles(spec:LinearRailProfileSpec, holes:Array<Float>):Array<HoleSpec> {
     // The face's x is the rail's, its y runs along -Z, its z up into the rail.
     var base = AssemblyFrames.fromRotationMatrix(0, -spec.railHeight, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]), bore = spec.railBore;
-    return [for (k => z in holes) {frame: base, x: 0, y: -z, diameter: bore.through, depth: spec.railHeight, through: true, kind: "clearance",
+    return [for (k => z in holes) {frame: base, x: 0, y: -z, diameter: bore.through, depth: spec.railHeight, through: true, kind: Clearance({}),
       name: 'mount${k + 1}', recess: {diameter: bore.counterbore, depth: bore.depth}}];
   }
 

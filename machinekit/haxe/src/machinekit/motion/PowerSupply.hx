@@ -142,7 +142,6 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
 
   /** A vented cover with the screw-terminal strip along its top (`DeviceHousing.panelModule`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(12, 3 + 2 * outlets))});
   }
 

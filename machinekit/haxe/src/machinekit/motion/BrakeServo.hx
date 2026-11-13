@@ -42,7 +42,6 @@ class BrakeServo extends AssumedCatalogComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   /** The motor with the brake behind its body. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var body = motor.record(b, detail);
     if (body == null) throw "Brake servo lost its motor";
     return withBrake(b, body);

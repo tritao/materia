@@ -27,7 +27,6 @@ class SpindleCartridge extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** One turned section: the nose behind the holder, the body and the drive shaft. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var nose = Er20Holder.DIAMETER / 2, body = DIAMETER / 2;
     return b.label(new cadkit.parametric.recording.Outline(0, Er20Holder.LENGTH).to("nose-end", nose, Er20Holder.LENGTH).to("nose", nose, 30).to("shoulder", body, 30)
       .to("body", body, LENGTH).to("rear", 10, LENGTH).to("drive-shaft", 10, LENGTH + 30).to("shaft-end", 0, LENGTH + 30).close("axis").turned(b),
@@ -67,7 +66,6 @@ class Er20Holder extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The collet nut with its four wrench notches, and the holder body above it. Envelope detail is the cylinder, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (detail == Envelope) return envelope(b);
     var r = DIAMETER / 2, bore = BORE_DIAMETER / 2, nut = 10.0, depth = r - 2.5;
     var body = b.label(new cadkit.parametric.recording.Outline(bore, 0).to("nut-face", r - 1, 0).to("nut-chamfer", r, 1).to("nut", r, nut).to("nut-shoulder", 0.85 * r, nut + 1)

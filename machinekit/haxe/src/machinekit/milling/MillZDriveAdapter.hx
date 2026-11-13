@@ -37,7 +37,6 @@ class MillZDriveAdapter extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var t = parameterNumber("thickness"), w = parameterNumber("width"), stem = parameterNumber("stemWidth"), drop = parameterNumber("stemHeight");
     var body = b.label(b.unionAll([b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, 40), "Plate"),
       b.label(b.boxBetween(-stem / 2, stem / 2, -t / 2, t / 2, -drop, 0), "Stem")]), "Plate and stem");

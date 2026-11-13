@@ -413,7 +413,6 @@ class MotorMount extends MachineComponent {
    * maker's mount takes the nominal drawing from its own row as its envelope.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (drawing == NOMINAL || detail == Envelope) return nominal(b);
     if (spec.maker == "HZMotion") {
       var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;

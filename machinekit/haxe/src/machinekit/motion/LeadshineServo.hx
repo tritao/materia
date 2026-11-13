@@ -264,7 +264,6 @@ class LeadshineServo extends ServoMotor {
   }
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness;
     function block(w:Float, d:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
       return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z0, z1);

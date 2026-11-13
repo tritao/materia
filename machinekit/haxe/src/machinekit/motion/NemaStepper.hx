@@ -405,7 +405,6 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (variant.housingProfile == "openbuilds-nema23-v1") return OpenBuildsNema23Geometry.record(b, bodyLength);
     if (variant.housingProfile == StepperOnline23Geometry.PROFILE) return StepperOnline23Geometry.record(b, bodyLength);
     var half = variant.bodyFace / 2, up = Vector.Z(), axis = new Vector(0, 0, 0);

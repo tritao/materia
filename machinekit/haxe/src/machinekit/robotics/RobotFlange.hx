@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ConnectorRole;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -160,12 +161,11 @@ class RobotFlange extends MachineComponent {
 
   /** The flange disc behind its face and the pilot boss ahead of it; the preview drills the pin and the bolt clearances. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var body = b.label(b.unionAll([b.label(b.cylinderZ(flangeDiameter / 2, -thickness, 0), "Flange"), b.label(b.cylinderZ(pilotDiameter / 2, 0,
       pilotHeight), "Pilot")]), "Flange and pilot");
     if (detail == Envelope) return body;
     var pin = pinPoint(), back = AssemblyFrames.translation(0, 0, -thickness);
-    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: back, x: pin.x, y: pin.y, diameter: pinDiameter, depth: thickness, through: true, kind: "dowel", name: "pin"}];
+    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: back, x: pin.x, y: pin.y, diameter: pinDiameter, depth: thickness, through: true, kind: Dowel, name: "pin"}];
     for (hole in machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(Medium), thickness)) {
       hole.frame = back;
       holes.push(hole);
@@ -193,7 +193,7 @@ class RobotFlange extends MachineComponent {
     if (!(depth > pilotRecessDepth(pilotClearance))) throw "Robot flange mounting cutout must be deeper than the pilot recess";
     var pin = pinPoint();
     var holes:Array<cadkit.parametric.HoleSpec> = [machinekit.component.MountingHoles.bore("pilot", pilotDiameter + pilotClearance, pilotRecessDepth(pilotClearance), false),
-      {frame: AssemblyFrames.identity(), x: pin.x, y: pin.y, diameter: pinDiameter + pilotClearance, depth: depth, through: true, kind: "dowel",
+      {frame: AssemblyFrames.identity(), x: pin.x, y: pin.y, diameter: pinDiameter + pilotClearance, depth: depth, through: true, kind: Dowel,
         name: "pin"}];
     return holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(fit), depth));
   }

@@ -446,7 +446,6 @@ class SteppedShaft extends MachineComponent {
    * their faces, and keyways are milled into the turned shaft. The envelope is the plain stepped sections.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var turned = halfSection(detail != Envelope).turned(b);
     if (detail == Envelope) return b.label(turned, "Turned shaft");
     var finished:cadkit.parametric.Feature = b.label(turned, "Turned shaft");

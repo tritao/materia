@@ -70,7 +70,6 @@ class BissMaster extends MachineComponent {
 
   /** A rail module with the encoder connectors along its front (`DeviceHousing.panelModule`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(16, channels))});
   }
 

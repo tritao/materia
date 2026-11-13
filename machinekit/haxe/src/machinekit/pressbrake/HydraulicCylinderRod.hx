@@ -32,7 +32,6 @@ class HydraulicCylinderRod extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The rod with its threaded tip and wrench neck. Envelope detail is the bar, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0), "Envelope") : machinekit.pneumatic.PneumaticBodies.rod(b, diameter, length);
   }
 

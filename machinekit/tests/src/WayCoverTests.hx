@@ -1,3 +1,4 @@
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.AssemblyIntegrity.IntegrityReport;
 import machinekit.assembly.AxisBuilder;
@@ -94,7 +95,7 @@ class WayCoverTests {
         [{x:-20.0, y:25.0, d:8.0}], [{x0:10.0, x1:25.0, y0:0.0, y1:18.0}], 5, attachment);
       // Drilled down from the top face (z = 0) through the 14 mm stock: the face frame's +Z points into the material.
       var top = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
-      mount.machine([{frame:top, x:0.0, y:-30.0, diameter:5.0, depth:14.0, through:true, kind:"clearance"}]);
+      mount.machine([{frame:top, x:0.0, y:-30.0, diameter:5.0, depth:14.0, through:true, kind:Clearance({})}]);
       var assembly = new machinekit.assembly.MachineAssembly();
       assembly.addComponent("mount", mount);
       var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode()).components()[0].component;

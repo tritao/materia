@@ -53,7 +53,10 @@ class HobberMadePart extends MachineComponent {
   public function pieces():Array<Part> {
     if (!isRecorded()) throw "Concrete made part must declare its stock pieces";
     var self = this;
-    var document = cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(self.record(b, Preview)));
+    var document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
+      PartRecordings.declareInputs(self, b);
+      b.output(self.record(b, Preview));
+    });
     return [PartRecordings.solid(document)];
   }
   /** A part that records its geometry (`record`) takes it from the recording; the others still build from `pieces()`. */

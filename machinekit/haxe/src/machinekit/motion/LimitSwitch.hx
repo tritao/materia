@@ -94,7 +94,6 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
 
   /** The housing with its two mounting holes through the depth, the lever and the roller on its end. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var w = spec.width, h = spec.height, depth = spec.depth, r = spec.rollerDiameter / 2;
     var body:cadkit.parametric.Feature = b.label(b.boxBetween(-w / 2, w / 2, -h / 2, h / 2, 0, depth), "Housing");
     if (detail != Envelope) body = b.label(b.holes(body, machinekit.component.MountingHoles.clearance([{x: -6.0, y: 0.0}, {x: 6.0, y: 0.0}], 2.4,

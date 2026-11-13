@@ -58,7 +58,6 @@ class PneumaticManifold extends MachineComponent {
 
   /** A bar with its outlets drilled into the front (`PneumaticBodies.manifold`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 20, 10, 12 + 8 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 20, 10, 12 + 8 * outlets, outlets);
   }
 

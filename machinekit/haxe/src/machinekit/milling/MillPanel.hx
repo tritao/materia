@@ -38,7 +38,6 @@ class MillPanel extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Panel");
   }
 

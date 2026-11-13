@@ -86,7 +86,6 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
    * recess and six face bolts through it, or the adapter ring. The outside and the bore are named.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var bore = axis.number("bore") / 2;
     if (variant == "body") {
       var h = axis.number("height") - axis.number("faceThickness"), flange = axis.number("flangeThickness"), r = axis.number("housingDiameter") / 2;

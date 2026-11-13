@@ -58,7 +58,6 @@ class ControllerCabinet extends MachineComponent {
 
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 180, 180, 280) : machinekit.power.DeviceHousing.enclosure(b, 180, 180, 280, {door: true, louvres: true});
   }
 }

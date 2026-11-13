@@ -128,7 +128,7 @@ class JointFastenerTests {
     function mount(name:String,x:Float,dx:Float=0,thread:String="M3"):machinekit.cover.WayCoverMount {
       var part=new machinekit.cover.WayCoverMount("REPEATED-MOUNT-TEST",50,50,14);
       part.machine([{name:name,frame:AssemblyFrames.fromRotationMatrix(dx,25,0,[1.0,0,0,0,-1,0,0,0,-1]),
-        x:x,y:7.0+dx*1e-15,diameter:2.5,depth:8.0,kind:"tapped",thread:thread}]);
+        x:x,y:7.0+dx*1e-15,diameter:2.5,depth:8.0,kind:machinekit.component.MountingHoles.tappedKind(thread)}]);
       return part;
     }
     var a=mount("first-instance",12),b=mount("second-instance",2,10),bom=new machinekit.component.Bom();
@@ -206,7 +206,7 @@ class JointFastenerTests {
     var lines = result.lines();
     check(lines.length == 1 && lines[0].quantity == 2, "the BOM line is the pin, twice");
     var cuts = [for (member in ["host", "cover"]) result.machining.get(member)];
-    check(cuts[0] != null && cuts[0].length == 2 && cuts[0][0].kind == "dowel" && cuts[0][0].fit == "H7" && cuts[0][0].through != true, "the host is reamed blind: " + cuts[0]);
+    check(cuts[0] != null && cuts[0].length == 2 && cadkit.parametric.HoleSpec.HoleKinds.isDowel(cuts[0][0].kind) && cuts[0][0].fit == "H7" && cuts[0][0].through != true, "the host is reamed blind: " + cuts[0]);
     check(cuts[1] != null && cuts[1].length == 2 && cuts[1][0].through == true, "the cover is reamed through");
     // Holes the parts draw are not cut again.
     var drawn = JointFasteners.derive(pinned(two, two, 5, 5, 10, 8, true, true));

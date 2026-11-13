@@ -79,7 +79,6 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var r = outerDiameter / 2, neck = r - wall / 2, cap = capLength, top = bodyLength;
     var barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0, top) : new cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
       .line(neck, cap).line(neck, top - cap).line(r, top - cap).line(r, top).line(0, top).close().turned(b);

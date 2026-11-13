@@ -7,6 +7,8 @@ import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.BoltHole;
 import machinekit.component.BoltedFace.BoltRecess;
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKind;
+import machinekit.component.MountingHoles;
 import machinekit.component.BoltedFace.ThreadMaterial;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.standard.DowelPin;
@@ -584,8 +586,7 @@ class JointFasteners {
           y: hole.y,
           diameter: spec.diameter,
           depth: side.p.face.depth,
-          kind: "dowel",
-          thread: null,
+          kind: Dowel,
           fit: side.p.face.fit,
           through: side.p.face.through
         });
@@ -918,10 +919,8 @@ class JointFasteners {
         diameter: spec.tapDrill,
         depth: through ? thickness : drillDepth,
         through: through,
-        kind: "tapped",
-        thread: size,
-        nominal: spec.diameter,
-        pitch: spec.pitch
+        // The thread is cut to its depth and must keep the engagement the screw was chosen for, cavities or not.
+        kind: MountingHoles.tappedKind(size, threadDepth, minEngagement)
       });
     }
     if (nutted && !b.face.drawn) {
@@ -938,8 +937,7 @@ class JointFasteners {
         diameter: plateClearance,
         depth: thickness,
         through: true,
-        kind: "clearance",
-        thread: size
+        kind: Clearance({screw: size})
       });
     }
     var aHoles:Array<BoltHole> = a.face.holes == null ? [] : a.face.holes;
@@ -953,7 +951,7 @@ class JointFasteners {
         var back = grip + (recess == null ? 0.0 : recess.depth);
         // The screw head's counterbore opens from the far face, back to the grip.
         cutsOf(result, a.member).push({name: cutName(id, k + 1, "clearance"), frame: a.face.frame, x: hole.x, y: hole.y, diameter: clearance,
-          depth: back, through: true, kind: "clearance", thread: size,
+          depth: back, through: true, kind: Clearance({screw: size}),
           recess: recess == null ? null : {diameter: recess.diameter, depth: recess.depth, name: cutName(id, k + 1, "counterbore")}});
       }
     }

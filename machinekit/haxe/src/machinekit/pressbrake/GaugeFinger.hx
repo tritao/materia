@@ -38,7 +38,6 @@ class GaugeFinger extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM), "Finger");
   }
 

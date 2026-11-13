@@ -61,7 +61,6 @@ class MillZHead extends MachineComponent {
     return b.extrude(b.polygon([for (p in points) new Vector(p[0], p[1], 0)], new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())), z1 - z0);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), d = parameterNumber("reach"), h = parameterNumber("height");
     var plate = parameterNumber("plate"), wall = parameterNumber("wall"), spindle = parameterNumber("spindleReach");
     var collar = 2 * (parameterNumber("spindleDiameter") / 2 + 10), collarRear = -spindle + collar / 2;

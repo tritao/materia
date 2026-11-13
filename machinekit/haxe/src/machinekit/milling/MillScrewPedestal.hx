@@ -36,7 +36,6 @@ class MillScrewPedestal extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function drill(r:Float, axis:cadkit.modeling.Vector, from:Float, to:Float, x:Float, y:Float, z:Float, label:String):Void {

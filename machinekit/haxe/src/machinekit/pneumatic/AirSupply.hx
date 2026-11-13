@@ -29,7 +29,6 @@ class AirSupply extends MachineComponent implements PressureSource {
   override public function hasGeometry():Bool return true;
   /** Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 60, 40, 100) : machinekit.pneumatic.PneumaticBodies.frl(b, 60, 40, 100);
   }
 

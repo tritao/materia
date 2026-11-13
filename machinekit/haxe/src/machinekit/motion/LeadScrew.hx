@@ -164,7 +164,6 @@ class LeadScrew extends MachineComponent {
 
   /** A plain threaded rod: one section, the race, threaded over its length. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return threadedRace(b, turnedSections([{r: thread.screwDiameter / 2, z1: totalLength, name: "race"}]).turned(b), detail);
   }
 

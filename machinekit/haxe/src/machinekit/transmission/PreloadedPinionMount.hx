@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -75,10 +76,9 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
    * clearance for the pinion shaft.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var depth = n("thickness"), arm = n("leverArm");
     function bore(name:String, diameter:Float, x:Float, y:Float):cadkit.parametric.HoleSpec
-      return {frame: AssemblyFrames.identity(), x: x, y: y, diameter: diameter, depth: depth, through: true, kind: "bore", name: name};
+      return {frame: AssemblyFrames.identity(), x: x, y: y, diameter: diameter, depth: depth, through: true, kind: Bore, name: name};
     if (parameterToken("layout") == "radial-fork") {
       var eye = n("shaftClearance") / 2 + 5;
       var fork = b.label(b.unionAll([b.boxBetween(0, arm, eye, eye + 12, 0, depth), b.boxBetween(-6, 6, 0, eye + 12, 0, depth),

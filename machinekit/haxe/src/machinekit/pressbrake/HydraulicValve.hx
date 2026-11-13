@@ -37,7 +37,6 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   override public function hasGeometry():Bool return true;
   /** A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60, 60) : machinekit.pneumatic.PneumaticBodies.valve(b, 120, 60, 60, 70, 2, [-22, 0, 22], 7);
   }
 

@@ -81,7 +81,6 @@ class LinearBearing extends MachineComponent {
    * recesses a seal track into each end face, all within the catalogue diameter; the envelope is the plain annulus.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (detail == Envelope) return RingParts.annulus(b, outerDiameter, boreDiameter, length);
     var bore = boreDiameter / 2, outer = outerDiameter / 2, l = length;
     var rimWidth = Math.min(1.2, l / 8), rimInner = outer - Math.min(0.2, outerDiameter * 0.02);

@@ -57,7 +57,6 @@ class PlanetaryReducer extends AssumedCatalogComponent {
    * and a bolted output flange at the far end, around the bore.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = n("diameter"), l = n("length"), adapter = l * 0.25, flange = l * 0.12;
     if (detail == Envelope) return RingParts.annulus(b, d, n("bore"), l);
     return RoundHousing.record(b, [

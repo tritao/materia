@@ -258,7 +258,6 @@ class NutBlock extends MachineComponent {
    * base end, all as one hole step; derived holes are added to the recording.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var body = b.label(b.boxBetween(-width / 2, width / 2, -centreHeight, length - centreHeight, 0, thickness), "Block");
     if (detail == Envelope) return body;
     var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
@@ -266,7 +265,7 @@ class NutBlock extends MachineComponent {
     // Mouths on the base end, in the middle of the thickness, drilled along +Y.
     var end = AssemblyFrames.fromRotationMatrix(0, -centreHeight, thickness / 2, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
     var taps:Array<cadkit.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {frame: end, x: x, y: 0, diameter: base.tapDrill, depth: baseDepth,
-      kind: "tapped", thread: BASE_THREAD, name: 'base-tap${k + 1}'}];
+      kind: machinekit.component.MountingHoles.tappedKind(BASE_THREAD), name: 'base-tap${k + 1}'}];
     return b.label(b.holes(body, nut.blockHoles(thickness).concat(taps)), "Nut seat and base taps");
   }
 }

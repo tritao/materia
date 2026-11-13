@@ -48,7 +48,6 @@ class ControlCabinet extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var w = n("width"), d = n("depth"), h = n("height"), wall = n("wall"), rows = parameterCount("dinRows");
     // Open at the front (+y): the interior runs out through it.
     var shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,

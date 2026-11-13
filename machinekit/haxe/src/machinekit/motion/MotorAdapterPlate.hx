@@ -63,7 +63,6 @@ class MotorAdapterPlate extends MachineComponent {
   /** Undimensioned recess depth is a visual approximation from the drawing. */
   /** The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var body = b.label(b.unionAll([b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
       b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")]), "Plate and spigot");
     if (detail == Envelope) return body;

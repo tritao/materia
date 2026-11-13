@@ -187,7 +187,6 @@ class VacuumGenerator extends MachineComponent {
 
   /** Venturi body with its ports and the silencer on top (`PneumaticBodies.vacuumGenerator`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var size = box();
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, size[0], size[1], size[2]) : machinekit.pneumatic.PneumaticBodies.vacuumGenerator(b, size[0], size[1], size[2]);
   }

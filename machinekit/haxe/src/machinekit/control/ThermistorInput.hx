@@ -113,7 +113,6 @@ class ThermistorInput extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** A module with two screw terminals per channel along one end (`DeviceHousing.panelModule`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth, height) : machinekit.power.DeviceHousing.panelModule(b, width, depth, height, {vents: true, terminals: Std.int(Math.min(16, 2 * channels))});
   }
   override public function massGeometry():Null<Part> return geometry(Envelope);

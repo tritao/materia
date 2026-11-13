@@ -163,7 +163,6 @@ class WayCoverSection extends MachineComponent {
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var row = plan.row;
     if (role == Sleeve) {
       // The slide lip at the start end rides on the next smaller skin, which is how a loose skin is held and touches its parent.

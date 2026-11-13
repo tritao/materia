@@ -57,7 +57,6 @@ class RadialPinionCarrier extends PreloadedPinionMount {
   }
   /** The stock blocks and the pinion boss, with the motor's mounting holes 80 mm out and the shaft bore, as one holes step. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var parts:Array<cadkit.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])];
     parts.insert(3, b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 14, 0, 15), "Boss"));
     var stock = b.label(b.unionAll(parts), "Stock");

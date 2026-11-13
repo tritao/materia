@@ -42,7 +42,6 @@ class DigitalSensor extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** A chamfered head on its mounting plate, its connector terminals at one end (`DeviceHousing.panelModule`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT) : machinekit.power.DeviceHousing.panelModule(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT, {terminals: 3});
   }
 

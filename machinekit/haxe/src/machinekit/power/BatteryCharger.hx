@@ -89,7 +89,6 @@ class BatteryCharger extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The body as its envelope box: x along `length`, y across `width`, both centred, z up from 0 to `height`. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, height), "Body");
   }
 }

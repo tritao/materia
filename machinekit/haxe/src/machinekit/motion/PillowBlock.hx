@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -248,15 +249,14 @@ class PillowBlock extends MachineComponent {
 
   /** The base and the barrel round the shaft axis, bored for the bearing; the preview drills the two base bolts. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var w = baseWidth / 2;
     var body = b.label(b.unionAll([b.boxBetween(-length / 2, length / 2, 0, baseHeight, -w, w),
       b.cylinderZ(overallHeight - shaftHeight, -w, w, 0, shaftHeight)]), "Base and barrel");
     var holes:Array<cadkit.parametric.HoleSpec> = [{frame: AssemblyFrames.translation(0, shaftHeight, -w), x: 0, y: 0, diameter: bearing.outside,
-      depth: baseWidth, through: true, kind: "bore", name: "bore"}];
+      depth: baseWidth, through: true, kind: Bore, name: "bore"}];
     // The base bolts, drilled up from the base's underside (+Y).
     if (detail != Envelope) for (k => x in [-boltSpacing / 2, boltSpacing / 2]) holes.push({frame: AssemblyFrames.fromRotationMatrix(x, 0, 0,
-      [1, 0, 0, 0, 0, 1, 0, -1, 0]), x: 0, y: 0, diameter: mountHoleDiameter, depth: baseHeight, through: true, kind: "clearance",
+      [1, 0, 0, 0, 0, 1, 0, -1, 0]), x: 0, y: 0, diameter: mountHoleDiameter, depth: baseHeight, through: true, kind: Clearance({}),
       name: 'bolt${k + 1}'});
     return b.label(b.holes(body, holes), "Bearing bore and bolts");
   }

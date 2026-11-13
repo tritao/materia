@@ -196,7 +196,6 @@ class Pedestal extends MachineComponent {
    * flange's holes into the top face, all as one holes step.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(baseDiameter / 2, 0, baseThickness), "Base"), b.label(b.cylinderZ(columnDiameter / 2, 0, height),
       "Column")];
     if (levelingFootDiameter > 0) for (k => p in floorBoltPattern())

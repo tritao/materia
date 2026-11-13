@@ -151,7 +151,6 @@ class Gearbox extends MachineComponent {
 	 * input adapter at the far end, around the bore.
 	 */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var flange = length * 0.14, adapter = length * 0.22;
     if (detail == Envelope) return RingParts.annulus(b, diameter, bore, length);
     return RoundHousing.record(b, [

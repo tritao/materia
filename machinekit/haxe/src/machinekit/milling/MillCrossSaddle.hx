@@ -119,7 +119,6 @@ class MillCrossSaddle extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var guide = parameterNumber("guideSpacing") / 2;
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
     var pitchB = parameterNumber("blockHolePitchB"), pitchC = parameterNumber("blockHolePitchC");

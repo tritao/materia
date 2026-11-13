@@ -1,3 +1,4 @@
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AssemblyPreview;
@@ -28,8 +29,7 @@ class RecordedTestPlate extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
 
   override public function record(b:DocumentBuilder, detail:machinekit.component.ComponentDetail):Null<Feature> {
-    var length = b.length("length", values().number("length"));
-    var width = b.length("width", mistake == "width derived" ? 80.0 : values().number("width"));
+    var length = b.parameter("length"), width = b.parameter("width");
     if (mistake == "width derived") width.derivedBy("not a rule");
     var thickness = b.length("thickness", 10).fixedBy("10 mm ground flat stock");
     if (mistake == "stray input") b.length("stray", 3);
@@ -77,7 +77,7 @@ class PartRecordingTests {
 
     // Derived holes are the last step, under Fasteners.
     var drilled = new RecordedTestPlate();
-    drilled.machine([{frame: F.identity(), x: 90, y: 40, diameter: 9, depth: 10, through: true, kind: "clearance", thread: "M8", name: "J1.h1.clearance"}]);
+    drilled.machine([{frame: F.identity(), x: 90, y: 40, diameter: 9, depth: 10, through: true, kind: Clearance({screw: "M8"}), name: "J1.h1.clearance"}]);
     check(Math.abs(volume(drilled) - ((120 * 80 - 30 * 40) * 10 - Math.PI * 4.5 * 4.5 * 10)) < 1e-6, "the derived hole is cut");
     var document = drilled.recording();
     if (document == null) throw "PartRecordingTests: no recording";

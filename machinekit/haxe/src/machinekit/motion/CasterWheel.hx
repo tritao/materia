@@ -111,7 +111,6 @@ class CasterWheel extends MachineComponent {
 
   /** The top plate, swivel, crown and two legs, the wheel on its axle; the axle holds the wheel to the fork, so the envelope keeps it too. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var axleZ = wheelDiameter / 2 - height, crownTop = -PLATE_THICKNESS - SWIVEL_HEIGHT, crownBottom = crownTop - 4;
     var halfFork = wheelWidth / 2 + LEG_GAP + LEG_THICKNESS, half = plateSize / 2;
     var pieces:Array<cadkit.parametric.Feature> = [

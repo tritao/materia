@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -280,7 +281,6 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
    * and the purge fitting with its tube run. The head (`recordHead`) is a separate drawing.
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     if (variant == HEAD) return recordHead(b, detail);
     var t = series.housingThickness, len = overallLength(), x0 = side * bottomFace(), x1 = side * readingFace();
     var body:Feature = b.label(b.boxBetween(Math.min(x0, x1), Math.max(x0, x1), 0, t, 0, len), "Housing");
@@ -289,9 +289,9 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
       // From the mounting face (y = t) into the housing, x along the travel.
       var face = AssemblyFrames.fromRotationMatrix(0, t, 0, [0, -1, 0, 0, 0, -1, 1, 0, 0]), holes:Array<HoleSpec> = [];
       for (k => z in [endHole(), len - endHole()]) {
-        holes.push({frame: face, x: z, y: 0, diameter: hole, depth: t, through: true, kind: "clearance", name: 'end${k + 1}',
+        holes.push({frame: face, x: z, y: 0, diameter: hole, depth: t, through: true, kind: Clearance({}), name: 'end${k + 1}',
           recess: {diameter: bore, depth: boreDepth}});
-        holes.push({frame: face, x: z, y: 0, diameter: bore, depth: boreDepth, through: false, kind: "bore", name: 'relief${k + 1}'});
+        holes.push({frame: face, x: z, y: 0, diameter: bore, depth: boreDepth, through: false, kind: Bore, name: 'relief${k + 1}'});
       }
       body = b.label(b.holes(body, holes), "End holes");
     }

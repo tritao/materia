@@ -65,7 +65,6 @@ class VacuumTable extends AssumedCatalogComponent {
    * connected face.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var width = n("width"), length = n("length"), height = n("height"), wall = n("wall");
     var w = width / parameterCount("columns"), l = length / parameterCount("rows");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];

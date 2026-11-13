@@ -9,10 +9,10 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKinds;
 import cadkit.parametric.ParametricError;
 import materia.assembly.AssemblyFrames;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import materia.project.ThreadSpecData.ThreadHand;
 
 /** One cylinder a hole is cut with, in the hole's face frame: along +Z from `from` to `to` at the hole's x/y. */
 typedef HoleCut = {name:Null<String>, diameter:Float, from:Float, to:Float, recess:Bool};
@@ -79,13 +79,13 @@ class HolesFeature extends Feature {
     return [for (hole in holes) for (cut in cuts(hole)) cut.name != null ? cut.name : 'cut${++index}'];
   }
 
-  /**
-   * The internal thread a tapped hole is marked with, when its record carries one (designation, major diameter and pitch);
-   * null otherwise.
-   */
+  /** The internal thread a tapped hole is marked with; null for any other kind. */
   public static function threadOf(hole:HoleSpec):Null<cadkit.threads.ThreadSpec> {
-    if (hole.kind != "tapped" || hole.thread == null || hole.nominal == null || hole.pitch == null) return null;
-    return new cadkit.threads.ThreadSpec(hole.thread, hole.nominal, hole.pitch, 1, RightHand, true);
+    var thread = HoleKinds.thread(hole.kind);
+    if (thread == null) return null;
+    var spec = cadkit.threads.ThreadSpec.fromData(thread.spec);
+    if (!spec.internal) throw new ParametricError('tapped hole ${hole.name ?? "?"} needs an internal thread');
+    return spec;
   }
 
   static function tool(pose:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, cut:HoleCut, name:String):Part {
@@ -107,19 +107,30 @@ class HolesFeature extends Feature {
       var cut = body.subtractAll(cutters);
       var shape = cut.shape.cloneShape();
       cut.close();
-      // Each tapped hole's bore, the face its own cut leaves, carries its thread from the mouth.
+      // Each tapped hole's bore, the face its own cut leaves, carries its thread from the mouth; what survives of it (a bore
+      // that breaks into a cavity keeps less) must still hold the screw.
       var names = cutNames(holes), k = 0;
       for (hole in holes) {
         var name = names[k];
         k += cuts(hole).length;
-        var thread = threadOf(hole);
-        if (thread == null) continue;
-        var threaded = try cadkit.threads.Threads.attach(shape, name + ":cyl.side", thread, AxisMinimum) catch (error:Dynamic) {
+        var spec = threadOf(hole), thread = HoleKinds.thread(hole.kind);
+        if (spec == null || thread == null) continue;
+        var face = name + ":cyl.side";
+        var threaded = try cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum, thread.length) catch (error:Dynamic) {
           shape.close();
           throw error;
         }
         shape.close();
         shape = threaded;
+        var needed = thread.engagement;
+        if (needed != null) {
+          var kept = cadkit.threads.Threads.boundLength(shape, face);
+          if (kept + 1e-6 < needed) {
+            shape.close();
+            throw new ParametricError('tapped hole $name keeps ${Math.round(kept * 10) / 10} mm of ${spec.designation} thread; its screw needs '
+              + '${Math.round(needed * 10) / 10} mm');
+          }
+        }
       }
       body.close();
       for (t in cutters) t.close();

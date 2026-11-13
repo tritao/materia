@@ -34,7 +34,6 @@ class Bt30Cartridge extends MachineComponent {
   override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var axis = Vector.Z();
     function post(r:Float, lo:Float, hi:Float, x:Float = 0, y:Float = 0):Feature return b.cylinderAlong(new Vector(x, y, 0), axis, r, lo, hi);
     var body = b.label(b.unionAll([b.label(post(45, SEAT, REAR), "Housing"), b.label(post(62.5, 40, SEAT), "Flange")]), "Housing and flange");

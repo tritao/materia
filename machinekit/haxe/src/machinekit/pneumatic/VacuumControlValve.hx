@@ -52,7 +52,6 @@ class VacuumControlValve extends MachineComponent {
 
   /** A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16, 26) : machinekit.pneumatic.PneumaticBodies.valve(b, 18, 16, 26, 11, 1, [], 0);
   }
 

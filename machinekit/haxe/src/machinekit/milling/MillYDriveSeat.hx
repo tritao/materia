@@ -33,7 +33,6 @@ class MillYDriveSeat extends MachineComponent {
     .setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var depth = floating ? 20.0 : 83.0, up = Vector.Z();
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function post(r:Float, z0:Float, z1:Float, x:Float, y:Float, label:String):Void {

@@ -84,7 +84,6 @@ class MillCrossTable extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var width = parameterNumber("width"), depth = parameterNumber("depth"), thickness = parameterNumber("thickness");
     var ribHeight = parameterNumber("ribHeight"), ribWidth = parameterNumber("ribWidth"), x = width / 2;
     var parts:Array<Feature> = [b.label(b.boxBetween(-x, x, -depth / 2, depth / 2, 0, thickness), "Deck")];

@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.BoltHole;
@@ -141,12 +142,11 @@ class ScrewLinearModulePart extends MachineComponent {
 
   /** The role's plain stock shape; the bores its joints call for are machined into it afterwards (`machine`). */
   override public function record(b:DocumentBuilder,detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this,b);
     var s=spec;
     if(role=="base")return b.label(b.boxBetween(s.baseMin,s.baseMax,-s.baseWidth/2,s.baseWidth/2,0,s.baseThickness),"Base");
     if(isScaleSpacer()) {
       var top=ScrewLinearModuleSpec.SCALE_PACKING;
-      return b.label(b.holes(b.boxBetween(-20,20,-15,15,0,top),[{frame:F.identity(),x:0,y:0,diameter:8.4,depth:top,through:true,kind:"clearance",name:"bolt"}]),
+      return b.label(b.holes(b.boxBetween(-20,20,-15,15,0,top),[{frame:F.identity(),x:0,y:0,diameter:8.4,depth:top,through:true,kind:Clearance({}),name:"bolt"}]),
         "Scale spacer");
     }
     if(isPad()) {
@@ -154,7 +154,7 @@ class ScrewLinearModulePart extends MachineComponent {
       // Drilled from the base it sits on, up through the packing.
       var holes:Array<HoleSpec>=[for(k=>h in [for(h in s.drive.seatHoles(s.axis(),s.screwLength))if(h.support==support)h])
         {frame:F.translation(0,0,s.baseThickness),x:h.position.x,y:h.position.y,diameter:h.kind=="dowel"?h.diameter:catalog.get(h.thread).clearanceMedium,
-          depth:s.supportLift,through:true,kind:h.kind=="dowel"?"dowel":"clearance",name:(h.kind=="dowel"?"dowel":"bolt")+(k+1)}];
+          depth:s.supportLift,through:true,kind:h.kind=="dowel"?Dowel:Clearance({}),name:(h.kind=="dowel"?"dowel":"bolt")+(k+1)}];
       return b.label(b.holes(b.boxBetween(p.minX,p.maxX,p.minY,p.maxY,s.baseThickness,s.baseThickness+s.supportLift),holes),"Support pad");
     }
     if(StringTools.startsWith(role,"wall"))return b.label(b.boxBetween(s.baseMin,s.baseMax,s.wallY(side())-s.wallWidth/2,s.wallY(side())+s.wallWidth/2,
@@ -166,7 +166,7 @@ class ScrewLinearModulePart extends MachineComponent {
       var face=F.fromRotationMatrix(s.centre-s.carrierThickness/2,0,s.axisHeight(),[0,0,1,1,0,0,0,1,0]);
       return b.label(b.holes(b.boxBetween(s.centre-s.carrierThickness/2,s.centre+s.carrierThickness/2,-s.carrierWidth/2,s.carrierWidth/2,
         s.axisHeight()-s.carrierReach(),s.carriageBottom()),[{frame:face,x:0,y:0,diameter:new BallNut().screwDiameter+2*(ScrewLinearModuleSpec.GAP+0.2),
-        depth:s.carrierThickness,through:true,kind:"clearance",name:"screw"}]),"Nut carrier");
+        depth:s.carrierThickness,through:true,kind:Clearance({}),name:"screw"}]),"Nut carrier");
     }
     if(role=="scaleHeadCarrier")return b.label(b.unionAll([
       b.boxBetween(Math.min(s.scaleCentre-60,s.scaleMountX()-8),s.scaleCentre+50,s.scaleCarrierY()-6,s.scaleCarrierY()+6,headCarrierBottom(s),s.carriageBottom()),

@@ -65,7 +65,6 @@ class MillCoverOutrigger extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The arm along X from the post, toward `side`; derived holes are added to the recording. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var reach = side * 195.0, post = side * 14.0;
     return b.label(b.unionAll([b.label(b.boxBetween(Math.min(0, reach), Math.max(0, reach), -12, 12, 64, 80), "Arm"),
       b.label(b.boxBetween(Math.min(0, post), Math.max(0, post), -12, 12, 40, 80), "Post")]), "Outrigger");

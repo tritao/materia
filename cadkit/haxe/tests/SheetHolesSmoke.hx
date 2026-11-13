@@ -1,3 +1,4 @@
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.HoleSpec;
@@ -30,8 +31,8 @@ class SheetHolesSmoke {
     var top = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     var outer = F.fromRotationMatrix(0, -4, 0, [1.0, 0, 0, 0, 0, 1, 0, -1, 0]);
     return [
-      {frame: top, x: 30, y: -30, diameter: 6, depth: 2, through: true, kind: "clearance", name: "plate.h1"},
-      {frame: outer, x: 50, y: -7, diameter: 4, depth: 3, kind: "clearance", name: "flange.h1"}
+      {frame: top, x: 30, y: -30, diameter: 6, depth: 2, through: true, kind: Clearance({}), name: "plate.h1"},
+      {frame: outer, x: 50, y: -7, diameter: 4, depth: 3, kind: Clearance({}), name: "flange.h1"}
     ];
   }
 

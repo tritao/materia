@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.*;
 import machinekit.assembly.AxisBuilder;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -88,10 +89,9 @@ class PinionPivotAnchor extends MachineComponent {
    * major-diameter collision envelope, as do the standard nuts; tap-drill and engagement checks are separate manufacturing data.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]), "Stock");
     var holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {frame: bore.frame, x: 0, y: 0, diameter: bore.diameter, depth: bore.depth + 0.1,
-      kind: "bore", name: bore.id}];
+      kind: Bore, name: bore.id}];
     return b.label(b.holes(stock, holes), "Bores");
   }
 }

@@ -420,7 +420,6 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 	 * (`MotorBody`), with bolt holes only where the mounting interface is declared. A family may record its own.
 	 */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var face = rating.bodyDiameter, length = rating.bodyLength;
     if (detail == Envelope) return b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, -length, 0), "Envelope");
     var declared = mounting();

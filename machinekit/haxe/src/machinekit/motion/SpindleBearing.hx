@@ -43,7 +43,6 @@ class SpindleBearing extends MachineComponent {
   override public function carriesJournal():Bool return true;
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? RingParts.annulus(b, row.outside, row.bore, row.width) : RingParts.bearing(b, row.outside, row.bore, row.width);
   }
 }

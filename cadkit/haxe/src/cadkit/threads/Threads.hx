@@ -99,6 +99,13 @@ class Threads {
     return [for (index in 0...names.length) if (matches[index].grade == ElementNames.RELATIVE) index];
   }
 
+  /** The thread that survives on the faces bound to `name` (`boundFaces`), mm along the axis: what a screw can engage. */
+  public static function boundLength(shape:Shape, name:String):Float {
+    var faces = boundFaces(shape, name), total = 0.0;
+    for (thread in ofShape(shape)) if (faces.indexOf(thread.faceIndex) >= 0) total += thread.length;
+    return total;
+  }
+
   /**
    * Bind once at creation. Cuts later clip this interval without moving its start. A face that was split takes the thread on
    * each piece, over the one interval from the end of the whole face, so the pieces read as one thread with gaps.

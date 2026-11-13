@@ -192,7 +192,6 @@ class HandWheel extends HmiPart {
    * the wheel's plain silhouette when it is textured or the envelope is asked for.
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var parts:Array<Feature> = [];
     for (spec in bodies()) parts.push(switch spec.id {
       case "studs": studs(b, false);

@@ -23,7 +23,6 @@ class MillFixtureAdapter extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    PartRecordings.recipeInputs(this, b);
     var w = pneumatic ? 200 : 180, up = Vector.Z(), hole = 0;
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (x in pneumatic ? [-85, 85] : [-70, 70]) for (y in [-80, 80]) {

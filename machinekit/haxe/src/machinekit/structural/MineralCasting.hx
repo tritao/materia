@@ -123,8 +123,6 @@ class MineralCasting extends MachineComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     CastingFeatureTypes.register();
-    // The recipe's sizes: the envelope is built from them.
-    for (name in ["width", "depth", "height", "cornerChamfer"]) b.length(name, parameterNumber(name));
     var body = b.label(b.addFeature(new CastingFeatureTypes.CastingBodyFeature(castingEnvelope(), features)), "Envelope");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (f in features) {

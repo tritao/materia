@@ -120,7 +120,6 @@ class HmiPart extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var specs = bodies();
     if (specs == null) return null;
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var parts = [for (spec in specs) b.label(spec.record(b), spec.label)];
     return b.label(b.unionAll(parts), "Device");
   }

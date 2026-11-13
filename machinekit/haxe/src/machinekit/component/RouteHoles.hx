@@ -1,6 +1,8 @@
 package machinekit.component;
 
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKind;
+import cadkit.parametric.HoleSpec.HoleKinds;
 import machinekit.component.ManufacturingRoute.RouteHole;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -18,14 +20,30 @@ class RouteHoles {
     var dot = helper.x * d.x + helper.y * d.y + helper.z * d.z;
     var across = {x: helper.x - dot * d.x, y: helper.y - dot * d.y, z: helper.z - dot * d.z};
     if (hole.slotLength != null && hole.slotLength > 0) throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
-    return {frame: BoltedFace.frameOf(p, d, across), x: 0, y: 0, diameter: hole.diameter, depth: hole.depth, kind: hole.kind,
-      thread: hole.thread, fit: hole.fit, nominal: hole.nominal, name: hole.id};
+    var tapped = hole.kind == "tapped";
+    return {frame: BoltedFace.frameOf(p, d, across), x: 0, y: 0, diameter: hole.diameter, depth: hole.depth, kind: kindOf(hole),
+      fit: hole.fit, nominal: tapped ? null : hole.nominal, name: hole.id};
+  }
+
+  /** A table row's kind as a hole record's: a tapped row's thread from the screw catalogue, a clearance row's screw. */
+  public static function kindOf(hole:RouteHole):HoleKind {
+    return switch hole.kind {
+      case "tapped":
+        if (hole.thread == null) throw 'Tapped hole ${hole.id} names no thread';
+        MountingHoles.tappedKind(hole.thread);
+      case "clearance": Clearance({screw: hole.thread});
+      case "dowel": Dowel;
+      case "bore": Bore;
+      case other: throw 'Hole ${hole.id} is a $other hole, which a hole record does not describe';
+    }
   }
 
   /** The table row for `spec` (its own frame), named `id`. */
   public static function route(spec:HoleSpec, id:String):RouteHole {
     var p = F.transformPoint(spec.frame, spec.x, spec.y, 0), d = F.transformVector(spec.frame, 0, 0, 1);
-    return {id: id, kind: spec.kind ?? "clearance", thread: spec.thread, diameter: spec.diameter, nominal: spec.nominal ?? spec.diameter,
-      fit: spec.fit, depth: spec.depth, position: [p.x, p.y, p.z], direction: [d.x, d.y, d.z]};
+    var thread = HoleKinds.thread(spec.kind);
+    var nominal = thread != null ? thread.spec.majorDiameter : spec.nominal ?? spec.diameter;
+    return {id: id, kind: spec.kind == null ? "clearance" : HoleKinds.name(spec.kind), thread: HoleKinds.designation(spec.kind),
+      diameter: spec.diameter, nominal: nominal, fit: spec.fit, depth: spec.depth, position: [p.x, p.y, p.z], direction: [d.x, d.y, d.z]};
   }
 }

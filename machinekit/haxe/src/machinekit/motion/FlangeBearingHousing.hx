@@ -73,7 +73,6 @@ class FlangeBearingHousing extends MachineComponent {
 
   /** The square block bored for the bearing; the preview drills the bolt pattern through it. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return drawing(b, detail);
   }
 

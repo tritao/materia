@@ -2,6 +2,8 @@ package machinekit.component;
 
 import cadkit.modeling.Part;
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKind;
+import materia.project.ThreadSpecData.ThreadHand;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -13,14 +15,14 @@ class MountingHoles {
   /** A bore of `diameter` on the face's axis, `depth` into the host, through it unless `through` is false. */
   public static function bore(name:String, diameter:Float, depth:Float, through:Bool = true):HoleSpec {
     if (!(diameter > 0) || !(depth > 0)) throw 'Mounting bore "$name" needs a positive diameter and depth';
-    return {frame: AssemblyFrames.identity(), x: 0, y: 0, diameter: diameter, depth: depth, through: through, kind: "bore", name: name};
+    return {frame: AssemblyFrames.identity(), x: 0, y: 0, diameter: diameter, depth: depth, through: through, kind: Bore, name: name};
   }
 
   /** Clearance holes of `diameter` through `depth` at `points`, named `<prefix><k>` from 1. */
   public static function clearance(points:Array<{x:Float, y:Float}>, diameter:Float, depth:Float, prefix:String = "bolt"):Array<HoleSpec> {
     if (!(diameter > 0) || !(depth > 0)) throw "Mounting clearance holes need a positive diameter and depth";
     return [for (k => p in points) {frame: AssemblyFrames.identity(), x: p.x, y: p.y, diameter: diameter, depth: depth, through: true,
-      kind: "clearance", name: prefix + (k + 1)}];
+      kind: Clearance({}), name: prefix + (k + 1)}];
   }
 
   /**
@@ -29,17 +31,34 @@ class MountingHoles {
    */
   public static function tapped(points:Array<{x:Float, y:Float}>, thread:String, depth:Float, through:Bool = true,
       prefix:String = "bolt"):Array<HoleSpec> {
+    if (!(depth > 0)) throw "Mounting tapped holes need a positive depth";
+    var kind = tappedKind(thread), drill = tapDrill(thread);
+    return [for (k => p in points) {frame: AssemblyFrames.identity(), x: p.x, y: p.y, diameter: drill, depth: depth, through: through,
+      kind: kind, name: prefix + (k + 1)}];
+  }
+
+  /**
+   * The kind of a hole tapped for the metric `thread` (`M6`), from the screw catalogue: the thread cut `length` mm from the
+   * mouth (the whole bore when absent), holding a screw that needs `engagement` mm of it (unchecked when absent).
+   */
+  public static function tappedKind(thread:String, ?length:Float, ?engagement:Float):HoleKind {
     var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
     if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
-    if (!(depth > 0)) throw "Mounting tapped holes need a positive depth";
-    return [for (k => p in points) {frame: AssemblyFrames.identity(), x: p.x, y: p.y, diameter: screw.tapDrill, depth: depth, through: through,
-      kind: "tapped", thread: thread, nominal: screw.diameter, pitch: screw.pitch, name: prefix + (k + 1)}];
+    var spec = new cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, 1, RightHand, true);
+    return Tapped({spec: spec.data(), length: length, engagement: engagement});
+  }
+
+  /** The catalogue tap drill for the metric `thread` (`M6`), mm. */
+  public static function tapDrill(thread:String):Float {
+    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+    if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
+    return screw.tapDrill;
   }
 
   /** `holes` in the frame of a host that holds their face at `at`. */
   public static function placed(holes:Array<HoleSpec>, at:materia.assembly.AssemblyRecord.AssemblyFrame):Array<HoleSpec>
     return [for (h in holes) {frame: AssemblyFrames.compose(at, h.frame), x: h.x, y: h.y, diameter: h.diameter, depth: h.depth, through: h.through,
-      kind: h.kind, thread: h.thread, fit: h.fit, name: h.name, nominal: h.nominal, recess: h.recess, pitch: h.pitch}];
+      kind: h.kind, fit: h.fit, name: h.name, nominal: h.nominal, recess: h.recess}];
 
   /** The holes' cutting tools fused into one solid in the face frame (each from 1 mm outside the face); the caller closes it. */
   public static function tool(holes:Array<HoleSpec>):Part {

@@ -26,7 +26,6 @@ class HydraulicManifold extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 24, 24, 16 + 12 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 24, 24, 16 + 12 * outlets, outlets);
   }
 

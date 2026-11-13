@@ -77,8 +77,9 @@ class MachineComponent {
       // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
       var mouth = cut.recess ? cut.from : 0.0, depth = cut.recess ? hole.depth - cut.from : hole.depth;
       var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth), q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      rows.push({id: "J" + (++n), kind: cut.recess ? "bore" : hole.kind ?? "clearance", thread: cut.recess ? null : hole.thread, diameter: cut.diameter,
-        nominal: cut.diameter, fit: cut.recess ? null : hole.fit, depth: depth, position: [p.x, p.y, p.z], direction: [q.x, q.y, q.z]});
+      var kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
+      rows.push({id: "J" + (++n), kind: cut.recess ? "bore" : kind, thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+        diameter: cut.diameter, nominal: cut.diameter, fit: cut.recess ? null : hole.fit, depth: depth, position: [p.x, p.y, p.z], direction: [q.x, q.y, q.z]});
     }
     return rows;
   }
@@ -90,13 +91,14 @@ class MachineComponent {
   function machiningKey(forGeometry:Bool):String {
     var out:Array<String>=[];
     for(hole in machining) for(cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
-      var kind=cut.recess?"counterbore":hole.kind, fit=cut.recess?null:hole.fit, through=cut.recess?null:hole.through;
+      var kind=cut.recess?"counterbore":(hole.kind==null?null:cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
+      var screw=cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind), fit=cut.recess?null:hole.fit, through=cut.recess?null:hole.through;
       if(forGeometry)out.push([hole.frame.x,hole.frame.y,hole.frame.z,hole.frame.qx,hole.frame.qy,hole.frame.qz,hole.frame.qw,hole.x,hole.y,
         cut.diameter,cut.from,cut.to].map(v->ComponentNumberKey.encode(v)).join(",")+","+cut.name);
       else {
         var p=materia.assembly.AssemblyFrames.transformPoint(hole.frame,hole.x,hole.y,0),axis=materia.assembly.AssemblyFrames.transformVector(hole.frame,0,0,1);
         var values=[p.x,p.y,p.z,axis.x,axis.y,axis.z,cut.diameter,cut.from,cut.to];
-        out.push(values.map(v->ComponentNumberKey.encode(Math.fround(v*1e12)/1e12)).join(",")+"|"+Std.string(kind)+"|"+Std.string(hole.thread)+"|"+Std.string(fit)+"|"+Std.string(through));
+        out.push(values.map(v->ComponentNumberKey.encode(Math.fround(v*1e12)/1e12)).join(",")+"|"+Std.string(kind)+"|"+Std.string(screw)+"|"+Std.string(fit)+"|"+Std.string(through));
       }
     }
     if(!forGeometry)out.sort(Reflect.compare);
@@ -302,6 +304,7 @@ class MachineComponent {
     if (known != null) return known;
     var probe = new cadkit.parametric.recording.DocumentBuilder();
     try {
+      PartRecordings.declareInputs(this, probe);
       var records = record(probe, Preview) != null;
       probe.close();
       recordsGeometry = records;

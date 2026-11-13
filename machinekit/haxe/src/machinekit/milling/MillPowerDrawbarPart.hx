@@ -65,7 +65,6 @@ class MillPowerDrawbarPart extends MachineComponent {
     return b.label(new cadkit.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1, z1).to("small-end", 0, z1).close("axis").turned(b), name);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    PartRecordings.recipeInputs(this, b);
     var bottom = MillDrawbarLayout.CYLINDER_BOTTOM, top = bottom + MillDrawbarLayout.HEIGHT, cap = MillDrawbarLayout.CAP;
     var bridge = MillDrawbarLayout.BRIDGE_BOTTOM, piston = MillDrawbarLayout.PISTON_BOTTOM;
     var mounts = [for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) for (y in [-MillDrawbarLayout.MOUNT_Y, MillDrawbarLayout.MOUNT_Y]) [x, y]];

@@ -102,7 +102,6 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
    */
   /** Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = spec.diameter, l = spec.length, connector = l * 0.22, cap = l * 0.08;
     if (detail == Envelope) return machinekit.motion.RingParts.annulus(b, d, 0, l);
     var turned = new cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4, connector * 0.6).line(d * 0.46, connector * 0.6)
