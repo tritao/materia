@@ -348,6 +348,15 @@ CADKIT_API cad_result cad_shape_clone(
     cad_shape shape,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
+/* The same topology carrying no names: for a solid that only feeds a mesh, a measurement or further booleans. Booleans,
+   cut_many and placements whose inputs are all unnamed skip OCCT history and naming and make unnamed results; clones and
+   shape bytes keep the state. Asking an unnamed shape for its names gives weak index names. */
+CADKIT_API cad_result cad_shape_without_names(
+    cad_shape shape,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* Whether `shape` carries no names (cad_shape_without_names, or an operation whose shape inputs carry none). */
+CADKIT_API cad_result cad_shape_is_unnamed(cad_shape shape, uint8_t* out_unnamed CADKIT_HXI_OUT);
+
 /* Explicit finalization: merge same-domain faces/edges, preserving naming aliases
  * through OCCT history. Does not heal invalid input or join separate solids.
  * Rejects changes to validity, solid count, bounds, area or volume. */
@@ -472,6 +481,12 @@ CADKIT_API cad_result cad_cut(
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 /* `first` minus every tool in one operation; the tools may overlap each other. */
 CADKIT_API cad_result cad_cut_many(
+    cad_shape first,
+    const cad_shape_ref* tools CADKIT_HXI_IN_ARRAY(tool_count), uint32_t tool_count,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* `first` fused with every other shape in one general-fuse operation: OCCT intersects all of them in one pass instead of
+   fusing pairs into ever larger results. The shapes may overlap each other. */
+CADKIT_API cad_result cad_fuse_many(
     cad_shape first,
     const cad_shape_ref* tools CADKIT_HXI_IN_ARRAY(tool_count), uint32_t tool_count,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);

@@ -95,6 +95,19 @@ class Shape {
     );
   }
 
+  /**
+   * This shape carrying no names, for a solid that only feeds a mesh, a measurement or further booleans: booleans and placements
+   * of unnamed shapes skip OCCT history and topological naming, which on a part of thousands of faces is most of their cost. Only
+   * for shapes whose faces nothing refers to (no mate, drawing, CAM setup or pick); asking one for names gives weak index names.
+   */
+  public function withoutNames():Shape {
+    if (threadAttributes.length > 0) throw "a shape with threaded faces keeps its names";
+    return derived(new Shape(CadKit.shapeWithoutNamesChecked(native.borrow())), "without-names", "", [this]);
+  }
+
+  /** Whether this shape carries no names (`withoutNames`, or an operation on shapes without them). */
+  public function isUnnamed():Bool return CadKit.shapeIsUnnamedChecked(native.borrow()) != 0;
+
   public function cloneShape():Shape {
     var copy = copiedAttributes(new Shape(CadKit.shapeCloneChecked(native.borrow())));
     // A clone is the same shape, attributes included: same key, same reason when it has none.
@@ -645,6 +658,23 @@ class Shape {
         refs.push(ref);
       }
       return new Shape(CadKit.cutManyChecked(native.borrow(), refs));
+    });
+  }
+
+  /**
+   * This shape fused with every other in one native general fuse (OCCT intersects them all in one pass; they may overlap),
+   * instead of fusing pairs into ever larger results. Kept on disk under the construction keys of all the shapes when they have
+   * them (`OpCache`); the result is then the canonical form. The caller checks that no shape carries thread attributes.
+   */
+  public function fuseMany(others:Array<Shape>):Shape {
+    return cadkit.cache.OpCache.construct("fuse-many", "", [this].concat(others), () -> {
+      var refs:Array<CadKit.ShapeRef> = [];
+      for (other in others) {
+        var ref = new CadKit.ShapeRef();
+        ref.set_shape(other.borrowHandle());
+        refs.push(ref);
+      }
+      return new Shape(CadKit.fuseManyChecked(native.borrow(), refs));
     });
   }
 

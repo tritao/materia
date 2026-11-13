@@ -149,6 +149,10 @@ struct ShapeEntry {
     naming::ElementMapPtr names;
     // The shape passed BRepCheck_Analyzer, here or where it was made: a rigid move of it needs no second check.
     bool valid = false;
+    // Carries no names by design (`cad_shape_without_names`): a solid that only feeds a mesh, a measurement or further booleans.
+    // An operation whose shape inputs are all unnamed makes an unnamed result (naming::unnamed_marker); booleans also skip OCCT
+    // history. Anything that asks for its names gets weak index names.
+    bool unnamed = false;
 };
 
 struct MeshData {
@@ -312,6 +316,9 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
     if (out_shape == nullptr) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
     }
+    // The unnamed marker (naming::unnamed_marker) makes an unnamed entry: no names stored.
+    const bool unnamed = naming::is_unnamed_marker(names);
+    if (unnamed) names = nullptr;
 
     std::lock_guard lock(g_shapes_mutex);
     try {
@@ -323,6 +330,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
             entry.shape.emplace(std::move(shape));
             entry.names = std::move(names);
             entry.valid = valid;
+            entry.unnamed = unnamed;
             *out_shape = encode_handle(HandleKind::Shape, slot, entry.generation);
             return CAD_OK;
         }
@@ -336,6 +344,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
         entry.shape.emplace(std::move(shape));
         entry.names = std::move(names);
         entry.valid = valid;
+        entry.unnamed = unnamed;
         slot = static_cast<std::uint16_t>(g_shapes.size());
         *out_shape = encode_handle(HandleKind::Shape, slot, entry.generation);
         return CAD_OK;
@@ -364,7 +373,8 @@ cad_result copy_shape(cad_shape handle, TopoDS_Shape& out_shape) {
 }
 
 // A shape and its names; a shape nothing named gets weak index names now.
-cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape) {
+// `need_names` false: the caller makes an unnamed result and reads no names, so an unnamed shape is not given index names.
+cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape, bool need_names = true) {
     std::lock_guard lock(g_shapes_mutex);
     auto* entry = lookup_locked(handle);
     if (entry == nullptr) {
@@ -372,11 +382,12 @@ cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape) {
     }
 
     try {
-        if (!entry->names) {
+        if (!entry->names && (need_names || !entry->unnamed)) {
             entry->names = naming::index_names(*entry->shape);
         }
         out_shape.shape = *entry->shape;
         out_shape.names = entry->names;
+        out_shape.unnamed = entry->unnamed;
         return CAD_OK;
     } catch (const Standard_Failure& error) {
         return fail_occt(CAD_ERROR_OPERATION_FAILED, error);
@@ -385,6 +396,16 @@ cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape) {
     } catch (const std::exception& error) {
         return fail(CAD_ERROR_OPERATION_FAILED, error);
     }
+}
+
+// Whether every shape in `handles` was made unnamed (an invalid handle counts as named; the operation reports it).
+bool all_unnamed(std::initializer_list<cad_shape> handles) {
+    std::lock_guard lock(g_shapes_mutex);
+    for (auto handle : handles) {
+        auto* entry = lookup_locked(handle);
+        if (entry == nullptr || !entry->unnamed) return false;
+    }
+    return true;
 }
 
 cad_result import_step_shape(const char* path, cad_shape* out_shape) {
@@ -501,6 +522,7 @@ void release_shape_locked(cad_shape handle) {
     const auto slot = static_cast<std::uint16_t>(handle & kSlotMask);
     entry->shape.reset();
     entry->names.reset();
+    entry->unnamed = false;
     if (advance_generation(entry->generation)) {
         g_free_slots.push_back(slot);
     }
@@ -1280,14 +1302,15 @@ cad_result evaluate_boolean(
     cad_shape first_handle,
     cad_shape second_handle,
     bool include_history,
-    OperationData& out_data) {
+    OperationData& out_data,
+    bool unnamed = false) {
     naming::NamedShape first_named;
-    const auto first_result = copy_named_shape(first_handle, first_named);
+    const auto first_result = copy_named_shape(first_handle, first_named, !unnamed);
     if (first_result != CAD_OK) {
         return first_result;
     }
     naming::NamedShape second_named;
-    const auto second_result = copy_named_shape(second_handle, second_named);
+    const auto second_result = copy_named_shape(second_handle, second_named, !unnamed);
     if (second_result != CAD_OK) {
         return second_result;
     }
@@ -1303,8 +1326,8 @@ cad_result evaluate_boolean(
         operation.SetArguments(arguments);
         operation.SetTools(tools);
         operation.SetNonDestructive(true);
-        // Names need the history even when the caller does not (TN-D12).
-        operation.SetToFillHistory(true);
+        // Names need the history even when the caller does not (TN-D12); an unnamed result needs neither.
+        operation.SetToFillHistory(include_history || !unnamed);
         // OCCT's parallel mode splits the intersection work across cores; the result is the same (measured on the hobber scene's
         // 38 slow fuses: same volume and face count, build time 33 s -> 12 s).
         operation.SetRunParallel(true);
@@ -1325,8 +1348,12 @@ cad_result evaluate_boolean(
         }
 
         out_data.result = operation.Shape();
-        naming::AlgorithmHistory<Operation> naming_history(operation);
-        out_data.result_names = naming::propagate({first_named, second_named}, &naming_history, out_data.result);
+        if (unnamed) {
+            out_data.result_names = naming::unnamed_marker();
+        } else {
+            naming::AlgorithmHistory<Operation> naming_history(operation);
+            out_data.result_names = naming::propagate({first_named, second_named}, &naming_history, out_data.result);
+        }
         if (include_history) {
             const auto history_result = collect_operation_history(operation, first, &second, out_data);
             if (history_result != CAD_OK) {
@@ -1358,7 +1385,9 @@ cad_result make_boolean_shape(
     *out_shape = 0;
 
     OperationData data;
-    const auto result = evaluate_boolean<Operation>(first_handle, second_handle, false, data);
+    // Two unnamed inputs make an unnamed result: no history, no naming (see ShapeEntry::unnamed).
+    const bool unnamed = all_unnamed({first_handle, second_handle});
+    const auto result = evaluate_boolean<Operation>(first_handle, second_handle, false, data, unnamed);
     if (result != CAD_OK) {
         return result;
     }
@@ -2157,19 +2186,23 @@ extern "C" CADKIT_API cad_result cad_shape_write_bytes(
     if (byte_capacity == nullptr) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "byte_capacity must not be null");
     }
+    // An unnamed shape writes an empty names section (a named one always writes its counts), and reads back unnamed.
+    const bool unnamed = all_unnamed({shape});
     naming::NamedShape named;
-    const auto copied = copy_named_shape(shape, named);
+    const auto copied = copy_named_shape(shape, named, !unnamed);
     if (copied != CAD_OK) return copied;
     try {
         const auto brep = canonical_brep_bytes(named.shape);
 
         std::vector<std::uint8_t> names;
-        put_texts(names, named.names->faces);
-        put_texts(names, named.names->edges);
-        put_texts(names, named.names->vertices);
-        put_texts(names, named.names->solids);
-        put_text_lists(names, named.names->face_aliases);
-        put_text_lists(names, named.names->solid_aliases);
+        if (!unnamed) {
+            put_texts(names, named.names->faces);
+            put_texts(names, named.names->edges);
+            put_texts(names, named.names->vertices);
+            put_texts(names, named.names->solids);
+            put_text_lists(names, named.names->face_aliases);
+            put_text_lists(names, named.names->solid_aliases);
+        }
 
         if (brep.size() > 0x7fffffffu || names.size() > 0x7fffffffu) {
             return fail(CAD_ERROR_OUT_OF_MEMORY, "shape exceeds 32-bit range");
@@ -2244,6 +2277,13 @@ extern "C" CADKIT_API cad_result cad_shape_read_bytes(
             return fail(CAD_ERROR_INVALID_ARGUMENT, "shape bytes have inconsistent section sizes");
         }
 
+        if (names_size == 0) {
+            // An unnamed shape (see cad_shape_write_bytes).
+            TopoDS_Shape restored =
+                brep_from_bytes(reinterpret_cast<const char*>(data + reader.position), brep_size);
+            if (restored.IsNull()) return fail(CAD_ERROR_INVALID_ARGUMENT, "shape bytes hold no shape");
+            return insert_shape(std::move(restored), out_shape, naming::unnamed_marker());
+        }
         ByteReader names_reader{data + reader.position, names_size, 0};
         auto names = std::make_shared<naming::ElementMap>();
         if (!names_reader.texts(names->faces) || !names_reader.texts(names->edges) || !names_reader.texts(names->vertices) ||
@@ -2364,12 +2404,40 @@ extern "C" CADKIT_API cad_result cad_shape_clone(
     }
     *out_shape = 0;
 
+    // A clone is the same shape: unnamed stays unnamed.
+    const bool unnamed = all_unnamed({shape});
     naming::NamedShape source;
-    const auto copy_result = copy_named_shape(shape, source);
+    const auto copy_result = copy_named_shape(shape, source, !unnamed);
     if (copy_result != CAD_OK) {
         return copy_result;
     }
-    return insert_shape(std::move(source.shape), out_shape, std::move(source.names));
+    return insert_shape(std::move(source.shape), out_shape, unnamed ? naming::unnamed_marker() : std::move(source.names));
+}
+
+extern "C" CADKIT_API cad_result cad_shape_is_unnamed(cad_shape shape, uint8_t* out_unnamed) {
+    clear_error();
+    if (out_unnamed == nullptr) return fail(CAD_ERROR_INVALID_ARGUMENT, "out_unnamed must not be null");
+    std::lock_guard lock(g_shapes_mutex);
+    auto* entry = lookup_locked(shape);
+    if (entry == nullptr) return fail(CAD_ERROR_INVALID_HANDLE, "shape handle is invalid or stale");
+    *out_unnamed = entry->unnamed ? 1 : 0;
+    return CAD_OK;
+}
+
+extern "C" CADKIT_API cad_result cad_shape_without_names(
+    cad_shape shape,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    naming::NamedShape source;
+    const auto copy_result = copy_named_shape(shape, source, false);
+    if (copy_result != CAD_OK) {
+        return copy_result;
+    }
+    return insert_shape(std::move(source.shape), out_shape, naming::unnamed_marker());
 }
 
 extern "C" CADKIT_API cad_result cad_shape_extrude(
@@ -2823,13 +2891,16 @@ extern "C" CADKIT_API cad_result cad_cut_many(
     if (tools == nullptr || tool_count == 0) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "cut needs at least one tool");
     }
+    // Unnamed when the base and every tool are (see ShapeEntry::unnamed): no history, no naming.
+    bool unnamed = all_unnamed({first});
+    for (uint32_t index = 0; index < tool_count && unnamed; ++index) unnamed = all_unnamed({tools[index].shape});
     std::vector<naming::NamedShape> inputs(1 + static_cast<std::size_t>(tool_count));
-    const auto base_result = copy_named_shape(first, inputs[0]);
+    const auto base_result = copy_named_shape(first, inputs[0], !unnamed);
     if (base_result != CAD_OK) {
         return base_result;
     }
     for (uint32_t index = 0; index < tool_count; ++index) {
-        const auto tool_result = copy_named_shape(tools[index].shape, inputs[1 + index]);
+        const auto tool_result = copy_named_shape(tools[index].shape, inputs[1 + index], !unnamed);
         if (tool_result != CAD_OK) {
             return tool_result;
         }
@@ -2843,7 +2914,7 @@ extern "C" CADKIT_API cad_result cad_cut_many(
         operation.SetArguments(arguments);
         operation.SetTools(tool_list);
         operation.SetNonDestructive(true);
-        operation.SetToFillHistory(true);
+        operation.SetToFillHistory(!unnamed);
         operation.SetRunParallel(true);
         operation.Build();
         if (!operation.IsDone() || operation.HasErrors()) {
@@ -2854,7 +2925,73 @@ extern "C" CADKIT_API cad_result cad_cut_many(
             return fail(CAD_ERROR_OPERATION_FAILED, message.c_str());
         }
         auto result = operation.Shape();
+        if (unnamed) return insert_shape(std::move(result), out_shape, naming::unnamed_marker());
         naming::AlgorithmHistory<BRepAlgoAPI_Cut> history(operation);
+        auto names = naming::propagate(inputs, &history, result);
+        return insert_shape(std::move(result), out_shape, std::move(names));
+    } catch (const Standard_Failure& error) {
+        return fail_occt(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+}
+
+extern "C" CADKIT_API cad_result cad_fuse_many(
+    cad_shape first,
+    const cad_shape_ref* tools,
+    uint32_t tool_count,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    if (tools == nullptr || tool_count == 0) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "fuse needs at least one other shape");
+    }
+    // Unnamed when every shape is (see ShapeEntry::unnamed): no history, no naming.
+    bool unnamed = all_unnamed({first});
+    for (uint32_t index = 0; index < tool_count && unnamed; ++index) unnamed = all_unnamed({tools[index].shape});
+    std::vector<naming::NamedShape> inputs(1 + static_cast<std::size_t>(tool_count));
+    const auto base_result = copy_named_shape(first, inputs[0], !unnamed);
+    if (base_result != CAD_OK) {
+        return base_result;
+    }
+    for (uint32_t index = 0; index < tool_count; ++index) {
+        const auto tool_result = copy_named_shape(tools[index].shape, inputs[1 + index], !unnamed);
+        if (tool_result != CAD_OK) {
+            return tool_result;
+        }
+    }
+    try {
+        BRepAlgoAPI_Fuse operation;
+        NCollection_List<TopoDS_Shape> arguments;
+        arguments.Append(inputs[0].shape);
+        NCollection_List<TopoDS_Shape> tool_list;
+        for (std::size_t index = 1; index < inputs.size(); ++index) tool_list.Append(inputs[index].shape);
+        operation.SetArguments(arguments);
+        operation.SetTools(tool_list);
+        operation.SetNonDestructive(true);
+        operation.SetToFillHistory(!unnamed);
+        // Serial: a general fuse holds every argument's interference data at once, and OCCT's parallel mode multiplies that
+        // (a 13-solid hob of 18,000 B-spline faces: 18 s and 8.1 GB parallel, 35 s and 5.0 GB serial; the editor's 5-solid
+        // hob took the same time either way, 2.1 GB serial against 2.8 GB).
+        operation.SetRunParallel(false);
+        operation.Build();
+        if (!operation.IsDone() || operation.HasErrors()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "OCCT boolean operation failed");
+        }
+        if (!BRepCheck_Analyzer(operation.Shape()).IsValid()) {
+            const auto message = "OCCT boolean produced invalid topology" + boolean_warning_summary(operation);
+            return fail(CAD_ERROR_OPERATION_FAILED, message.c_str());
+        }
+        auto result = operation.Shape();
+        if (unnamed) return insert_shape(std::move(result), out_shape, naming::unnamed_marker());
+        naming::AlgorithmHistory<BRepAlgoAPI_Fuse> history(operation);
         auto names = naming::propagate(inputs, &history, result);
         return insert_shape(std::move(result), out_shape, std::move(names));
     } catch (const Standard_Failure& error) {
@@ -4394,9 +4531,9 @@ void mark_shape_valid(cad_shape handle) {
     if (auto* entry = lookup_locked(handle)) entry->valid = true;
 }
 
-naming::NamedShape model_named(cad_shape handle) {
+naming::NamedShape model_named(cad_shape handle, bool need_names = true) {
     naming::NamedShape shape;
-    auto result = copy_named_shape(handle, shape);
+    auto result = copy_named_shape(handle, shape, need_names);
     if (result != CAD_OK) throw ModelingFailure{result, g_last_error};
     return shape;
 }
@@ -4620,6 +4757,8 @@ extern "C" CADKIT_API cad_result cad_compound(const cad_shape_ref* shapes, uint3
 }
 static cad_result do_cad_shape_place(cad_shape handle, cad_vec3 origin, cad_vec3 x, cad_vec3 z, cad_shape* output, cad_operation* history) {
     naming::ElementMapPtr names;
+    // An unnamed shape is placed without reading names; carry_rigid keeps it unnamed.
+    const bool unnamed = all_unnamed({handle});
     return model_record(output, history, [&](OperationData* record) -> TopoDS_Shape {
         auto dx = model_direction(x), dz = model_direction(z);
         require_model(std::abs(dx.Dot(dz)) < 1e-10, "placement axes must be perpendicular");
@@ -4627,7 +4766,7 @@ static cad_result do_cad_shape_place(cad_shape handle, cad_vec3 origin, cad_vec3
         auto p = model_point(origin);
         gp_Trsf transform;
         transform.SetValues(dx.X(),dy.X(),dz.X(),p.X(), dx.Y(),dy.Y(),dz.Y(),p.Y(), dx.Z(),dy.Z(),dz.Z(),p.Z());
-        auto named = model_named(handle);
+        auto named = model_named(handle, !unnamed);
         const auto& source = named.shape;
         // A rigid move of a valid shape is valid, so each source is checked once, not once per placement.
         if (!shape_known_valid(handle)) {

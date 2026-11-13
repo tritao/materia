@@ -136,6 +136,14 @@ class Part extends Model {
 	 */
   public static function fuseAll(parts:Array<Part>):Part {
     if (parts.length == 0) throw "Fuse needs at least one part";
+    // Keyed unnamed parts go to one native general fuse: OCCT intersects them all in one pass, without the ever larger
+    // intermediate results of a tree of pairwise fuses (a hob's lands and core: fuse 67 s -> 21 s). Named parts keep the tree:
+    // their names are carried pair by pair, and fusing them at once would rename their faces.
+    if (parts.length > 2) {
+      var fusable = true;
+      for (part in parts) if (part.shape.key == null || part.shape.threadAttributes.length > 0 || !part.shape.isUnnamed()) fusable = false;
+      if (fusable) return new Part(parts[0].shape.fuseMany([for (index in 1...parts.length) parts[index].shape]));
+    }
     return fuseRange(parts, 0, parts.length);
   }
 
@@ -181,6 +189,9 @@ class Part extends Model {
    * `combine`. Use it where the result only feeds further booleans, a mesh or a measurement.
    */
   public function combineKept(other:Part, mode:Mode = Add):Part return joined(this, other, mode);
+
+  /** A new part with this part's shape carrying no names (`Shape.withoutNames`); this part stays open. */
+  public function withoutNames():Part return new Part(shape.withoutNames());
 
   public static function sphere(radius:Float):Part {
     return new Part(Shape.sphere(radius));

@@ -75,6 +75,7 @@ interface CadKit @target("portable-abi64") @library("cadkit-core") {
 	extern fn cad_face_normal(face: cad_shape, out_normal: ptr<cad_vec3> @out) -> cad_result;
 	extern fn cad_face_surface_kind(face: cad_shape, out_kind: ptr<cad_surface_kind> @out) -> cad_result;
 	extern fn cad_fuse(first: cad_shape, second: cad_shape, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
+	extern fn cad_fuse_many(first: cad_shape, tools: ptr<const<cad_shape_ref>> @in_array("tool_count"), tool_count: u32, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
 	extern fn cad_fuse_operation(first: cad_shape, second: cad_shape, out_operation: ptr<cad_operation> @out @owned) -> cad_result;
 	extern fn cad_last_error() -> utf8 @borrowed;
 	extern fn cad_line(start: cad_vec3, end: cad_vec3, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
@@ -132,6 +133,7 @@ interface CadKit @target("portable-abi64") @library("cadkit-core") {
 	extern fn cad_shape_fillet_edges_operation(shape: cad_shape, edges: ptr<const<cad_shape_ref>> @in_array("edge_count"), edge_count: u32, radius: f64, out_operation: ptr<cad_operation> @out @owned) -> cad_result;
 	extern fn cad_shape_fillet_operation(shape: cad_shape, radius: f64, out_operation: ptr<cad_operation> @out @owned) -> cad_result;
 	extern fn cad_shape_is_same(first: cad_shape, second: cad_shape, out_same: ptr<u8> @out) -> cad_result;
+	extern fn cad_shape_is_unnamed(shape: cad_shape, out_unnamed: ptr<u8> @out) -> cad_result;
 	extern fn cad_shape_kind_get(shape: cad_shape, out_kind: ptr<cad_shape_kind> @out) -> cad_result;
 	extern fn cad_shape_mass_properties(shape: cad_shape, out_properties: ptr<cad_mass_properties> @out) -> cad_result;
 	extern fn cad_shape_mirror(shape: cad_shape, plane_origin: cad_vec3, plane_normal: cad_vec3, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
@@ -157,6 +159,7 @@ interface CadKit @target("portable-abi64") @library("cadkit-core") {
 	extern fn cad_shape_valid(shape: cad_shape, out_valid: ptr<u8> @out) -> cad_result;
 	extern fn cad_shape_volume(shape: cad_shape, out_volume: ptr<f64> @out) -> cad_result;
 	extern fn cad_shape_volume_with_tolerance(shape: cad_shape, relative_tolerance: f64, out_volume: ptr<f64> @out) -> cad_result;
+	extern fn cad_shape_without_names(shape: cad_shape, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
 	extern fn cad_shape_write_bytes(shape: cad_shape, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> cad_result;
 	extern fn cad_sheet_bend_region_operation(profile: cad_shape, thickness: f64, angle: f64, allowance: f64, inner_radius: f64, out_operation: ptr<cad_operation> @out @owned) -> cad_result;
 	extern fn cad_shell(solid: cad_shape, faces: ptr<const<cad_shape_ref>> @in_array("face_count"), face_count: u32, thickness: f64, out_shape: ptr<cad_shape> @out @owned) -> cad_result;

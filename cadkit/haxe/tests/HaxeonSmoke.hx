@@ -77,6 +77,7 @@ class HaxeonSmoke {
       {name: "NamingRepairSmoke", run: NamingRepairSmoke.run},
       {name: "NamingGoldenSmoke", run: NamingGoldenSmoke.run},
       {name: "NamingRobustnessSmoke", run: NamingRobustnessSmoke.run},
+      {name: "UnnamedShapeSmoke", run: UnnamedShapeSmoke.run},
       {name: "AssemblyDragSmoke", run: AssemblyDragSmoke.run},
       {name: "PlacementFramesSmoke", run: PlacementFramesSmoke.run},
       {name: "JacobianCheckSmoke", run: JacobianCheckSmoke.run},

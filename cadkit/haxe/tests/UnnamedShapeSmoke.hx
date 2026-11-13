@@ -1,0 +1,97 @@
+import CadKit;
+import cadkit.ElementNames;
+import cadkit.Shape;
+import cadkit.modeling.Location;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+
+/**
+	Shapes without names: booleans, multi-tool cuts, placements and clones of unnamed shapes stay unnamed (their faces answer
+	only weak index names), a boolean with one named input still names its result, and shape bytes keep the state.
+*/
+class UnnamedShapeSmoke {
+  public static function run():Void {
+    var a = Shape.box(10, 10, 10), b = moved(Shape.box(10, 10, 10), 5);
+    var named = a.fuse(b);
+    check(strongCount(named) > 0, "a fuse of named boxes names its faces");
+
+    var bareA = a.withoutNames(), bareB = b.withoutNames();
+    check(bareA.key != null && bareA.key != a.key, "dropping names is its own keyed construction");
+    check(strongCount(bareA) == 0, "a shape without names answers only weak names");
+    var bare = bareA.fuse(bareB);
+    check(strongCount(bare) == 0, "a fuse of unnamed shapes is unnamed");
+    check(Math.abs(bare.volume() - named.volume()) < 1e-6, "dropping names keeps the geometry");
+
+    var mixed = bareA.fuse(b);
+    check(strongCount(mixed) > 0, "a fuse with a named input names its result");
+
+    // A general fuse of several unnamed shapes is unnamed and the same solid as fusing them in pairs.
+    var c = moved(Shape.box(10, 10, 10), 15), bareC = c.withoutNames();
+    var many = bareA.fuseMany([bareB, bareC]), pairs = bareA.fuse(bareB), pairwise = pairs.fuse(bareC);
+    check(many.isUnnamed() && strongCount(many) == 0, "a general fuse of unnamed shapes is unnamed");
+    check(Math.abs(many.volume() - pairwise.volume()) < 1e-6 && many.subshapeCount(CadKit.ShapeKind.Solid) == 1, "a general fuse is the pairwise fuse");
+    check(!named.isUnnamed() && bare.isUnnamed(), "shapes report whether they carry names");
+    var namedParts = [new cadkit.modeling.Part(a.cloneShape()), new cadkit.modeling.Part(b.cloneShape()), new cadkit.modeling.Part(c.cloneShape())];
+    var namedFuse = cadkit.modeling.Part.fuseAll(namedParts);
+    check(!namedFuse.shape.isUnnamed() && strongCount(namedFuse.shape) > 0, "fusing named parts keeps their names");
+    for (part in namedParts) part.close();
+    namedFuse.close();
+    for (shape in [c, bareC, many, pairs, pairwise]) shape.close();
+
+    var tool = moved(Shape.cylinder(2, 30), 0), bareTool = tool.withoutNames();
+    var cut = bare.cutMany([bareTool]);
+    check(strongCount(cut) == 0, "a cut of unnamed shapes by unnamed tools is unnamed");
+
+    var placed = moved(bare.cloneShape(), 20);
+    check(strongCount(placed) == 0, "a placed unnamed shape is unnamed");
+    var placedNamed = moved(named.cloneShape(), 20);
+    check(strongCount(placedNamed) > 0, "a placed named shape keeps its names");
+
+    // Every transform keeps the state, the history-keeping ones (what Part.translated uses) included.
+    var transforms = [
+      bare.translate(new Vector(1, 2, 3).native()),
+      bare.mirror(new Vector().native(), Vector.X().native()),
+      shapeOf(bare.translateOperation(new Vector(1, 2, 3).native())),
+      shapeOf(bare.rotateOperation(Vector.Z().native(), 0.5)),
+      shapeOf(bare.mirrorOperation(new Vector().native(), Vector.X().native()))
+    ];
+    for (shape in transforms) check(strongCount(shape) == 0, "a transformed unnamed shape is unnamed");
+    var translatedNamed = named.translate(new Vector(1, 2, 3).native());
+    check(strongCount(translatedNamed) > 0, "a transformed named shape keeps its names");
+    // Naming an unnamed shape explicitly names it: its faces carry the tag (over weak index names) and its bytes hold them.
+    var unstamped = new cadkit.modeling.Part(bare.cloneShape()), stamped = unstamped.named("body");
+    unstamped.close();
+    for (name in stamped.shape.elementNames(CadKit.ShapeKind.Face))
+      check(StringTools.startsWith(name, "body:"), 'a stamped face is named under its tag: $name');
+    check(stamped.shape.toBytes().length > bare.toBytes().length, "a stamped shape's bytes hold its names");
+
+    var bytes = bare.toBytes(), restored = Shape.fromBytes(bytes);
+    // Written again, a restored unnamed shape has the same bytes: no names were attached on the way.
+    check(restored.toBytes().compare(bytes) == 0, "shape bytes keep a shape unnamed");
+    check(bytes.length < named.toBytes().length, "an unnamed shape's bytes hold no names");
+
+    for (shape in [a, b, named, bareA, bareB, bare, mixed, tool, bareTool, cut, placed, placedNamed, restored, translatedNamed]) shape.close();
+    for (shape in transforms) shape.close();
+    stamped.close();
+  }
+
+  static function shapeOf(operation:cadkit.Operation):Shape {
+    var result = operation.resultShape();
+    operation.close();
+    return result;
+  }
+
+  static function moved(shape:Shape, x:Float):Shape {
+    var result = new Location(new Plane(new Vector(x, 0, 0), Vector.X(), Vector.Z())).apply(shape);
+    shape.close();
+    return result;
+  }
+
+  static function strongCount(shape:Shape):Int {
+    var count = 0;
+    for (name in shape.elementNames(CadKit.ShapeKind.Face)) if (ElementNames.isStrong(name)) count++;
+    return count;
+  }
+
+  static function check(ok:Bool, message:String):Void if (!ok) throw message;
+}

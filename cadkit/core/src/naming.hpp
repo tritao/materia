@@ -69,7 +69,15 @@ using ElementMapPtr = std::shared_ptr<const ElementMap>;
 struct NamedShape {
     TopoDS_Shape shape;
     ElementMapPtr names;
+    // The shape carries no names by design (cad_shape_without_names). `names` may then be null: an operation whose inputs are
+    // all unnamed reads none and makes an unnamed result.
+    bool unnamed = false;
 };
+
+// The names value of an unnamed result: what `propagate` and `carry_rigid` return when every input is unnamed, so an
+// operation's result stays unnamed without the operation knowing about it. The shape table stores no names for it.
+const ElementMapPtr& unnamed_marker();
+bool is_unnamed_marker(const ElementMapPtr& names);
 
 // A mutable copy of `names` (derived names are recomputed for it).
 std::shared_ptr<ElementMap> editable_copy(const ElementMap& names);

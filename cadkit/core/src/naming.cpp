@@ -303,6 +303,28 @@ std::shared_ptr<ElementMap> editable_copy(const ElementMap& names) {
     return copy_of(names);
 }
 
+const ElementMapPtr& unnamed_marker() {
+    static const ElementMapPtr marker = std::make_shared<const ElementMap>();
+    return marker;
+}
+
+bool is_unnamed_marker(const ElementMapPtr& names) { return names && names == unnamed_marker(); }
+
+namespace {
+// `names` as a map to edit: weak index names of `shape` for the unnamed marker (explicit naming of an unnamed result).
+const ElementMap& or_index_names(const TopoDS_Shape& shape, const ElementMap& names, ElementMapPtr& keep) {
+    if (&names != unnamed_marker().get()) return names;
+    keep = index_names(shape);
+    return *keep;
+}
+
+bool all_unnamed(const std::vector<NamedShape>& inputs) {
+    if (inputs.empty()) return false;
+    for (const auto& input : inputs) if (!input.unnamed) return false;
+    return true;
+}
+}  // namespace
+
 ElementMapPtr index_names(const TopoDS_Shape& shape) {
     auto result = sized_for(shape);
     fill_weak_faces(*result);
@@ -362,6 +384,7 @@ std::vector<TopoDS_Shape> SharedCurveHistory::modified(const TopoDS_Shape& sourc
 }
 
 ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history, const TopoDS_Shape& result) {
+    if (all_unnamed(inputs)) return unnamed_marker();
     auto output = sized_for(result);
     // Generated elements may differ in kind from their sources (an edge sweeps a face): collect them first.
     struct Birth {
@@ -637,6 +660,7 @@ ElementMapPtr propagate(const std::vector<NamedShape>& inputs, History* history,
 }
 
 ElementMapPtr carry_rigid(const NamedShape& input, const TopoDS_Shape& result) {
+    if (input.unnamed) return unnamed_marker();
     auto output = sized_for(result);
     for (auto kind : {ElementKind::Face, ElementKind::Edge, ElementKind::Vertex, ElementKind::Solid}) {
         const auto& names = input.names->names(input.shape, kind);
@@ -651,8 +675,10 @@ ElementMapPtr carry_rigid(const NamedShape& input, const TopoDS_Shape& result) {
     return output;
 }
 
-ElementMapPtr with_face_roles(const TopoDS_Shape& shape, const ElementMap& names,
+ElementMapPtr with_face_roles(const TopoDS_Shape& shape, const ElementMap& given,
                               const std::vector<std::pair<TopoDS_Shape, std::string>>& roles) {
+    ElementMapPtr kept;
+    const auto& names = or_index_names(shape, given, kept);
     auto result = copy_of(names);
     const auto faceIndex = index_of(shape, ElementKind::Face);
     for (const auto& role : roles) {
@@ -688,7 +714,9 @@ const ShapeIndex& parent_index(const TopoDS_Shape& parent, ElementKind kind) {
 }
 }  // namespace
 
-ElementMapPtr restrict_to(const TopoDS_Shape& parent, const ElementMap& names, const TopoDS_Shape& sub) {
+ElementMapPtr restrict_to(const TopoDS_Shape& parent, const ElementMap& given, const TopoDS_Shape& sub) {
+    ElementMapPtr kept;
+    const auto& names = or_index_names(parent, given, kept);
     auto result = sized_for(sub);
     for (auto kind : {ElementKind::Face, ElementKind::Edge, ElementKind::Vertex, ElementKind::Solid}) {
         const auto& parentIndex = parent_index(parent, kind);
@@ -710,8 +738,10 @@ ElementMapPtr restrict_to(const TopoDS_Shape& parent, const ElementMap& names, c
     return result;
 }
 
-ElementMapPtr seed(const TopoDS_Shape& shape, const ElementMap& names, ElementKind kind,
+ElementMapPtr seed(const TopoDS_Shape& shape, const ElementMap& given, ElementKind kind,
                    const std::vector<std::string>& seeds) {
+    ElementMapPtr kept;
+    const auto& names = or_index_names(shape, given, kept);
     auto result = copy_of(names);
     auto& target = result->tracked(kind);
     if (seeds.size() != static_cast<std::size_t>(index_of(shape, kind).Extent())) {
@@ -728,8 +758,10 @@ namespace {
 std::string relative_form(const std::string& name, std::set<std::string>& items);
 }  // namespace
 
-ElementMapPtr stamp(const TopoDS_Shape& shape, const ElementMap& names, const std::string& tag,
+ElementMapPtr stamp(const TopoDS_Shape& shape, const ElementMap& given, const std::string& tag,
                     const std::vector<NamedShape>& inputs) {
+    ElementMapPtr kept;
+    const auto& names = or_index_names(shape, given, kept);
     auto result = copy_of(names);
     const auto prefix = atom(tag) + ":";
     for (auto kind : {ElementKind::Face, ElementKind::Edge, ElementKind::Vertex, ElementKind::Solid}) {
