@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.motion.AxisMotor;
@@ -56,19 +55,14 @@ class RadialPinionCarrier extends PreloadedPinionMount {
       [-66.0, -46, -10, 10, -24, 0]
     ];
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts = [for (r in stockRegions()) block(r[0], r[1], r[2], r[3], r[4], r[5])];
-    parts.insert(3, Part.cylinder(14, 15));
-    var stock = Solids.union(parts);
-    var cut = AxisMotor.of(motor).mountingCutout(THICKNESS + 2);
-    var tool = cut.translated(new Vector(80, 0, -1));
-    cut.close();
-    return Solids.cut(stock, [tool, Part.cylinder(7, THICKNESS + 2).translated(new Vector(0, 0, -1))]);
-  }
-  public static function block(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(x1 - x0, y1 - y0, z1 - z0);
-    var placed = raw.translated(new Vector((x0 + x1) / 2, (y0 + y1) / 2, z0));
-    raw.close();
-    return placed;
+  /** The stock blocks and the pinion boss, with the motor's mounting holes 80 mm out and the shaft bore, as one holes step. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var parts:Array<cadkit.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])];
+    parts.insert(3, b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 14, 0, 15), "Boss"));
+    var stock = b.label(b.unionAll(parts), "Stock");
+    var holes = MountingHoles.placed(AxisMotor.of(motor).mountingHoles(THICKNESS), F.translation(80, 0, 0));
+    holes.push(MountingHoles.bore("shaft", 14, THICKNESS));
+    return b.label(b.holes(stock, holes), "Motor holes and shaft bore");
   }
 }

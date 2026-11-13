@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.HzMotionCatalog;
 import machinekit.component.ComponentDetail;
@@ -9,7 +8,6 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /**
  * A purchased adapter plate between a motor flange and a linear module or mount (HZMotion KK86-80EP): a square
@@ -63,29 +61,18 @@ class MotorAdapterPlate extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Undimensioned recess depth is a visual approximation from the drawing. */
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    tracked -> {function keep(p: Part): Part {
-    tracked.push(p);
-    return p;
+  /** The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var body = b.label(b.unionAll([b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
+      b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")]), "Plate and spigot");
+    if (detail == Envelope) return body;
+    var half = pcd / (2 * Math.sqrt(2)), drill = Std.parseFloat(thread.substr(1)) == 6 ? 5.0 : 4.2;
+    var holes = [machinekit.component.MountingHoles.bore("bore", 46, thickness + 3.5),
+      machinekit.component.MountingHoles.bore("pilot", pilot, 6, false)].concat(machinekit.component.MountingHoles.tapped([for (x in [-half, half])
+        for (y in [-half, half]) {x: x, y: y}], drill, thickness, thread));
+    return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
-  var plate = keep(Solids.named(Part.prism(
-    [
-      new Vector(-face / 2, -face / 2),
-      new Vector(face / 2, -face / 2),
-      new Vector(face / 2, face / 2),
-      new Vector(-face / 2, face / 2)
-    ],
-    0,
-    thickness
-  ), "plate"));
-  var spigot = keep(Solids.named(Part.cylinderSpan(25, thickness - 0.01, thickness + 3.5), "spigot"));
-  if (detail == Envelope) return Solids.union([plate, spigot]);
-  var cuts = [keep(Solids.named(Part.cylinderSpan(23, -1, thickness + 5), "bore")), keep(Solids.named(Part.cylinderSpan(pilot / 2, -1, 6), "pilot"))];
-  var half = pcd / (2 * Math.sqrt(2)), root = Std.parseFloat(thread.substr(1)) == 6 ? 2.5 : 2.1;
-  var bolt = 0;
-  for (x in [-half, half]) for (y in [-half, half]) cuts.push(keep(Solids.named(Part.cylinderSpan(root, -1, thickness + 1, x, y), "bolt" + (++bolt))));
-  return Solids.cut(Solids.union([plate, spigot]), cuts);
-  });
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
 

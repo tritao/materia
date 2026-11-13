@@ -1,9 +1,7 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Machined C45 fixed clevis and closed-section reach arm. Manufacturing stock
@@ -85,20 +83,15 @@ class PinionPivotAnchor extends MachineComponent {
     if (!topMount) regions.push([-42, 52, -30, 96, hostZ - 8, hostZ]);
     return regions;
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts = [for (r in stockRegions()) RadialPinionCarrier.block(r[0], r[1], r[2], r[3], r[4], r[5])];
-    var stock = Solids.union(parts), tools:Array<Part> = [];
-    for (bore in bores) {
-      var raw = Part.cylinder(bore.diameter / 2, bore.depth + 0.2);
-      var frame = materia.assembly.AssemblyFrames.compose(
-        bore.frame,
-        materia.assembly.AssemblyFrames.translation(0, 0, -0.1)
-      );
-      tools.push(PosedParts.moved(raw, frame));
-      raw.close();
-    }
-    // Threaded bores use the major-diameter collision envelope, as do the
-    // standard nuts. Tap-drill/engagement checks are separate manufacturing data.
-    return Solids.cut(stock, tools);
+  /**
+   * The stock blocks with every bore as one holes step, each 0.1 mm past its depth as before. Threaded bores use the
+   * major-diameter collision envelope, as do the standard nuts; tap-drill and engagement checks are separate manufacturing data.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]), "Stock");
+    var holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {frame: bore.frame, x: 0, y: 0, diameter: bore.diameter, depth: bore.depth + 0.1,
+      kind: "bore", name: bore.id}];
+    return b.label(b.holes(stock, holes), "Bores");
   }
 }

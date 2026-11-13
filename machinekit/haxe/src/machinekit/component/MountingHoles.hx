@@ -31,6 +31,11 @@ class MountingHoles {
       kind: "tapped", thread: thread, name: prefix + (k + 1)}];
   }
 
+  /** `holes` in the frame of a host that holds their face at `at`. */
+  public static function placed(holes:Array<HoleSpec>, at:materia.assembly.AssemblyRecord.AssemblyFrame):Array<HoleSpec>
+    return [for (h in holes) {frame: AssemblyFrames.compose(at, h.frame), x: h.x, y: h.y, diameter: h.diameter, depth: h.depth, through: h.through,
+      kind: h.kind, thread: h.thread, fit: h.fit, name: h.name, nominal: h.nominal, recess: h.recess}];
+
   /** The holes' cutting tools fused into one solid in the face frame (each from 1 mm outside the face); the caller closes it. */
   public static function tool(holes:Array<HoleSpec>):Part {
     var tools = cadkit.parametric.features.HolesFeature.tools(holes);
