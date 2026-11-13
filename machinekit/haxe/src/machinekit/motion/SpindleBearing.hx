@@ -2,7 +2,6 @@ package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -43,7 +42,8 @@ class SpindleBearing extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function carriesJournal():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return detail == Envelope
-    ? Solids.cut(Part.cylinderSpan(row.outside / 2, 0, row.width), [Part.cylinderSpan(row.bore / 2, -1, row.width + 1)])
-    : RingParts.bearing(row.outside, row.bore, row.width);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return detail == Envelope ? RingParts.annulus(b, row.outside, row.bore, row.width) : RingParts.bearing(b, row.outside, row.bore, row.width);
+  }
 }

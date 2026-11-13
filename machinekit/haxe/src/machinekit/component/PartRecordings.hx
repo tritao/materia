@@ -47,6 +47,12 @@ class PartRecordings {
   }
 
   /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */
+  /** A solid recorded and evaluated on its own (a mass envelope, a drawing another drawing stands in for); the caller owns it. */
+  public static function evaluate(build:DocumentBuilder -> cadkit.parametric.Feature):Part {
+    machinekit.catalog.SupplierLibraries.installResolver();
+    return solid(DocumentBuilder.build(b -> b.output(build(b))));
+  }
+
   public static function solid(document:Document):Part {
     try {
       var part = new Part(document.result().cloneShape());

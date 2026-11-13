@@ -65,11 +65,11 @@ class AngularContactBearing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
   /** Chamfered rings and shields (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part return detail
-    == Envelope ? ComponentEnvelopes.annular(values()) : RingParts.bearing(
-      parameterNumber("outside"),
-      parameterNumber("bore"),
-      parameterNumber("height")
-    );
-  override public function massGeometry():Null<cadkit.modeling.Part> return ComponentEnvelopes.annular(values());
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
+    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore, height);
+  }
+  override public function massGeometry():Null<cadkit.modeling.Part>
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"), parameterNumber("bore"), parameterNumber("height")));
 }

@@ -37,7 +37,8 @@ class CableChainBindingTests {
             state.worldPose(v.moving.occurrence),
             restored.memberConnectorFrame(v.moving.occurrence, v.moving.connector)
           );
-          var position = v.axisJoint == "x" ? x : y;
+          // The chain runs past the axis travel at both ends; joint zero is `positionOffset` along the chain.
+          var position = (v.axisJoint == "x" ? x : y) + source.positionOffset;
           var part = state.worldPose(v.occurrence), expected = F.compose(part, source.chain.movingFrame(position));
           near(fixed.x, part.x, "fixed X");
           near(fixed.y, part.y, "fixed Y");

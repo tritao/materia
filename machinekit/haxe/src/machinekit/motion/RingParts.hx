@@ -1,156 +1,71 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import machinekit.component.Solids;
+import cadkit.parametric.Feature;
+import cadkit.parametric.HolePattern;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
+import machinekit.component.MountingHoles;
 
 /**
- * Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from
- * 0 to `height` (`ComponentEnvelopes.annular`): bearings, ring encoders and frameless motors. Each is revolved
- * from its section, so chamfers, steps and recesses cost nothing, and names its bodies.
+ * Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from 0 to
+ * `height` (`ComponentEnvelopes.annular`): bearings, ring encoders and frameless motors. Each is turned from its section, so
+ * chamfers, steps and recesses cost nothing; the bore and the outside, the faces a seat fits, are named `bore` and `outside`.
  */
 class RingParts {
+  /** The envelope: the plain annulus (a disc without a bore). */
+  public static function annulus(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
+    if (bore <= 0) return b.label(b.cylinderZ(outside / 2, 0, height), "Envelope");
+    return b.label(new Outline(bore / 2, 0).line(outside / 2, 0).to("outside", outside / 2, height).line(bore / 2, height).close("bore").turned(b),
+      "Envelope");
+  }
+
   /**
-	 * A bearing: chamfered outer and inner rings, each a third of the radial section, with a shield recessed 0.4 mm
-	 * into both faces between them. `holes` > 0 drills that many axial mounting holes through each ring, on circles
-	 * through the rings' middles, as crossed-roller units are fixed.
-	 */
-  public static function bearing(outside:Float, bore:Float, height:Float, holes:Int = 0):Part {
+   * A bearing: chamfered outer and inner rings, each a third of the radial section, with a shield recessed into both faces
+   * between them, all one section. `holes` > 0 drills that many axial mounting holes through each ring, on circles through
+   * the rings' middles, as crossed-roller units are fixed.
+   */
+  public static function bearing(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 0):Feature {
     var outer = outside / 2, inner = bore / 2, wall = (outer - inner) / 3;
-    var c = Math.min(height, wall) * 0.1, recess = Math.min(0.4, height * 0.05);
-    return Solids.building([], owned -> {function keep(part: Part, tag: String): Part {
-      var named = Solids.named(part, tag);
-      owned.push(named);
-      return named;
-    }
-    var body = Solids.union([
-      keep(ring(outer - wall, outer, 0, height, c, false), "outer-ring"),
-      keep(ring(inner, inner + wall, 0, height, c, true), "inner-ring"),
-      keep(
-        Part.revolve([
-          {r: inner + wall, z: recess},
-          {r: outer - wall, z: recess},
-          {r: outer - wall, z: height - recess},
-          {r: inner + wall, z: height - recess}
-        ]),
-        "shield"
-      )
-    ]);
-    if (holes <= 0) return body;
-    var tools:Array<Part> = [];
-    var diameter = Math.min(wall * 0.45, 9);
-    var bolt = 0;
-    for (circle in [outer - wall / 2, inner + wall / 2]) for (index in 0...holes) {
-      var angle = Math.PI / holes + 2 * Math.PI * index / holes;
-      tools.push(keep(
-        Part.cylinderSpan(diameter / 2, -0.1, height + 0.1, circle * Math.cos(angle), circle * Math.sin(angle)),
-        "bolt" + (++bolt)
-      ));
-    }
-    return Solids.cut(body, tools);
-    });
+    var c = Math.min(height, wall) * 0.1, recess = Math.min(0.4, height * 0.05), a = inner + wall, z = outer - wall;
+    var section = b.label(new Outline(inner + c, 0).line(a, 0).line(a, recess).line(z, recess).line(z, 0).line(outer - c, 0).line(outer, c)
+      .to("outside", outer, height - c).line(outer - c, height).line(z, height).line(z, height - recess).line(a, height - recess).line(a, height)
+      .line(inner + c, height).line(inner, height - c).to("bore", inner, c).close().turned(b), "Rings and shield");
+    if (holes <= 0) return section;
+    var diameter = Math.min(wall * 0.45, 9), start = Math.PI / holes;
+    return b.label(b.holes(section, MountingHoles.clearance(HolePattern.polar(holes, 2 * (outer - wall / 2), start), diameter, height, "outer-bolt")
+      .concat(MountingHoles.clearance(HolePattern.polar(holes, 2 * (inner + wall / 2), start), diameter, height, "inner-bolt"))), "Mounting holes");
   }
 
   /**
-	 * A ring encoder: a mounting hub on the bore, the full height, carrying a graduated scale band on the outside
-	 * diameter, 60 % of the height, and `holes` mounting holes through the hub.
-	 */
-  public static function encoder(outside:Float, bore:Float, height:Float, holes:Int = 6):Part {
+   * A ring encoder: a mounting hub on the bore, the full height, carrying a graduated scale band on the outside diameter,
+   * 60 % of the height, and `holes` mounting holes through the hub.
+   */
+  public static function encoder(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 6):Feature {
     var outer = outside / 2, inner = bore / 2, hub = inner + (outer - inner) * 0.45, band = height * 0.2;
-    return Solids.building([], owned -> {var body = Solids.named(
-      Part.revolve([
-        {r: inner, z: 0},
-        {r: hub, z: 0},
-        {r: hub, z: band},
-        {r: outer, z: band},
-        {r: outer, z: height - band},
-        {r: hub, z: height - band},
-        {r: hub, z: height},
-        {r: inner, z: height}
-      ]),
-      "hub"
-    );
-    owned.push(body);
+    var body = b.label(new Outline(inner, 0).line(hub, 0).line(hub, band).line(outer, band).to("scale", outer, height - band).line(hub, height - band)
+      .line(hub, height).line(inner, height).close("bore").turned(b), "Hub and scale band");
     var circle = (inner + hub) / 2, diameter = Math.min(3.4, (hub - inner) * 0.5);
-    var tools = [for (index in 0...holes) Solids.named(
-      Part.cylinderSpan(
-        diameter / 2,
-        -0.1,
-        height + 0.1,
-        circle * Math.cos(2 * Math.PI * index / holes),
-        circle * Math.sin(2 * Math.PI * index / holes)
-      ),
-      "bolt" + (index + 1)
-    )];
-    for (tool in tools) owned.push(tool);
-    return Solids.cut(body, tools);
-    });
+    return b.label(b.holes(body, MountingHoles.clearance(HolePattern.polar(holes, 2 * circle), diameter, height)), "Mounting holes");
   }
 
   /**
-	 * A frameless motor: the stator, its outer 40 % of the section with recessed end turns on both faces, and the
-	 * rotor, the inner 40 % with a stepped hub, across a 0.5 mm air gap held by the shipping sleeve frameless kits
-	 * arrive with, at the lower face, so the part is one solid.
-	 */
-  public static function framelessMotor(outside:Float, bore:Float, height:Float):Part {
+   * A frameless motor: the stator, its outer 40 % of the section with recessed end turns on both faces, and the rotor, the
+   * inner 40 % with a stepped hub, across a 0.5 mm air gap held by the shipping sleeve frameless kits arrive with, at the
+   * lower face, so the part is one solid.
+   */
+  public static function framelessMotor(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
     var outer = outside / 2, inner = bore / 2, section = outer - inner;
     var stator = outer - section * 0.4, rotor = inner + section * 0.4, gap = Math.min(0.5, (stator - rotor) / 2);
-    var c = Math.min(height, section) * 0.04, turns = height * 0.12, step = height * 0.08;
-    return Solids.building([], owned -> {function keep(part: Part, tag: String): Part {
-      var named = Solids.named(part, tag);
-      owned.push(named);
-      return named;
-    }
+    var c = Math.min(height, section) * 0.04, turns = height * 0.12, step = height * 0.08, hub = inner + (rotor - inner) * 0.5;
     // The stator iron runs to its inner face; the end turns stand off it, recessed from both faces.
-    var statorBody = Solids.union([
-      keep(ring(stator, outer, 0, height, c, false), "stator"),
-      keep(
-        Part.revolve([
-          {r: rotor + gap, z: turns},
-          {r: stator, z: turns},
-          {r: stator, z: height - turns},
-          {r: rotor + gap, z: height - turns}
-        ]),
-        "stator-teeth"
-      )
-    ]);
-    var rotorBody = keep(
-      Part.revolve([
-        {r: inner, z: 0},
-        {r: inner + (rotor - inner) * 0.5, z: 0},
-        {r: inner + (rotor - inner) * 0.5, z: step},
-        {r: rotor, z: step},
-        {r: rotor, z: height - step},
-        {r: inner, z: height - step}
-      ]),
-      "rotor"
-    );
-    var sleeve = keep(
-      Part.revolve([
-        {r: rotor - 0.01, z: step},
-        {r: rotor + gap + 0.01, z: step},
-        {r: rotor + gap + 0.01, z: turns},
-        {r: rotor - 0.01, z: turns}
-      ]),
-      "shipping-sleeve"
-    );
-    return Solids.union([statorBody, rotorBody, sleeve]);
-    });
+    var statorIron = new Outline(stator, 0).line(outer - c, 0).line(outer, c).to("outside", outer, height - c).line(outer - c, height)
+      .line(stator, height).close().turned(b);
+    var teeth = new Outline(rotor + gap, turns).line(stator, turns).line(stator, height - turns).line(rotor + gap, height - turns).close().turned(b);
+    var rotorBody = new Outline(inner, 0).line(hub, 0).line(hub, step).line(rotor, step).line(rotor, height - step).line(inner, height - step)
+      .close("bore").turned(b);
+    var sleeve = new Outline(rotor - 0.01, step).line(rotor + gap + 0.01, step).line(rotor + gap + 0.01, turns).line(rotor - 0.01, turns).close()
+      .turned(b);
+    return b.label(b.unionAll([b.label(statorIron, "Stator"), b.label(teeth, "End turns"), b.label(rotorBody, "Rotor"),
+      b.label(sleeve, "Shipping sleeve")]), "Frameless motor");
   }
-
-  /** A ring from radius `r0` to `r1` and z from `z0` to `z1`, chamfered by `c` on its outer (or, `inside`, inner) edges. */
-  static function ring(r0:Float, r1:Float, z0:Float, z1:Float, c:Float, inside:Bool):Part return Part.revolve(inside ? [
-    {r : r0 + c, z : z0},
-    {r : r1, z : z0},
-    {r : r1, z : z1},
-    {r : r0 + c, z : z1},
-    {r : r0, z : z1 - c},
-    {r : r0, z : z0 + c}
-  ] : [
-    {r : r0, z : z0},
-    {r : r1 - c, z : z0},
-    {r : r1, z : z0 + c},
-    {r : r1, z : z1 - c},
-    {r : r1 - c, z : z1},
-    {r : r0, z : z1}
-  ]);
 }

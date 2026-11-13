@@ -4,10 +4,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Align;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -15,7 +12,6 @@ import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.PillowBlockSpec.PillowBlockSpec;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.SocketHeadCapScrew;
@@ -250,23 +246,19 @@ class PillowBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var base = Solids.named(Part.box(length, baseHeight, baseWidth, Align.Center, Align.Min, Align.Center), "base");
-    var barrelRadius = overallHeight - shaftHeight;
-    var barrel = Solids.named(Part.cylinderSpan(barrelRadius, -baseWidth / 2, baseWidth / 2, 0, shaftHeight), "barrel");
-    var body = Solids.union([base, barrel]);
-    var boreTool = Solids.named(
-      Part.cylinderSpan(bearing.outside / 2, -baseWidth / 2 - 0.1, baseWidth / 2 + 0.1, 0, shaftHeight),
-      "bore"
-    );
-    if (detail == Envelope) return Solids.cut(body, [boreTool]);
-    var tools = [boreTool];
-    var bolt = 1;
-    for (x in [-boltSpacing / 2, boltSpacing / 2]) tools.push(Solids.named(
-      Part.cylinderAlongY(mountHoleDiameter / 2, -0.1, baseHeight + 0.1, x, 0),
-      "bolt" + bolt++
-    ));
-    return Solids.cut(body, tools);
+  /** The base and the barrel round the shaft axis, bored for the bearing; the preview drills the two base bolts. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var w = baseWidth / 2;
+    var body = b.label(b.unionAll([b.boxBetween(-length / 2, length / 2, 0, baseHeight, -w, w),
+      b.cylinderZ(overallHeight - shaftHeight, -w, w, 0, shaftHeight)]), "Base and barrel");
+    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: AssemblyFrames.translation(0, shaftHeight, -w), x: 0, y: 0, diameter: bearing.outside,
+      depth: baseWidth, through: true, kind: "bore", name: "bore"}];
+    // The base bolts, drilled up from the base's underside (+Y).
+    if (detail != Envelope) for (k => x in [-boltSpacing / 2, boltSpacing / 2]) holes.push({frame: AssemblyFrames.fromRotationMatrix(x, 0, 0,
+      [1, 0, 0, 0, 0, 1, 0, -1, 0]), x: 0, y: 0, diameter: mountHoleDiameter, depth: baseHeight, through: true, kind: "clearance",
+      name: 'bolt${k + 1}'});
+    return b.label(b.holes(body, holes), "Bearing bore and bolts");
   }
 
   /** Socket-head mounting screw sized for this unit's base holes. */
