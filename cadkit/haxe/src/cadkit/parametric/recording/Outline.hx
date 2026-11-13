@@ -28,8 +28,8 @@ private typedef Corner = {
 }
 
 /**
- * A closed outline drawn point to point in a plane's own x/y, every edge named: the straight edge into each point, and the arc
- * that rounds a corner. Swept by `turned` or `extruded`, each edge's face is named after it (`DocumentBuilder.sweptFace`), so
+ * A closed outline drawn point to point in a plane's own x/y, every edge named: the straight edge into each point (by `to`, or
+ * `e<k>` when drawn with `line`), and the arc that rounds a corner. Swept by `turned` or `extruded`, each edge's face is named after it (`DocumentBuilder.sweptFace`), so
  * a face keeps its name when the outline gains or loses other edges. A turned part is the outline of its half-section in
  * (radius, z), revolved about the Z axis.
  *
@@ -46,11 +46,19 @@ class Outline {
   public function new(x:Float, y:Float) points.push({at: new Vector(x, y, 0), edge: "", round: 0, roundName: ""});
 
   /** A straight edge called `name` from the last point to (x, y); an edge of no length is left out. */
-  public function to(name:String, x:Float, y:Float):Outline {
+  public function to(name:String, x:Float, y:Float):Outline return add(checkedName(name), x, y);
+
+  /**
+   * A straight edge from the last point to (x, y) that nothing refers to, named `e<k>` after its point: name the edges whose
+   * faces or dimensions something else uses (`to`), draw the rest with this.
+   */
+  public function line(x:Float, y:Float):Outline return add('e${points.length}', x, y);
+
+  function add(name:String, x:Float, y:Float):Outline {
     if (closed) throw new ParametricError("the outline is already closed");
     var last = points[points.length - 1].at;
     if (Math.abs(last.x - x) < 1e-9 && Math.abs(last.y - y) < 1e-9) return this;
-    points.push({at: new Vector(x, y, 0), edge: checkedName(name), round: 0, roundName: ""});
+    points.push({at: new Vector(x, y, 0), edge: name, round: 0, roundName: ""});
     return this;
   }
 
@@ -64,11 +72,11 @@ class Outline {
     return this;
   }
 
-  /** Closes the outline with a straight edge called `name` back to the first point. */
-  public function close(name:String):Outline {
+  /** Closes the outline with a straight edge back to the first point, called `name` or else `e0`. */
+  public function close(?name:String):Outline {
     if (closed) throw new ParametricError("the outline is already closed");
     if (points.length < 3) throw new ParametricError("an outline needs at least three points");
-    points[0].edge = checkedName(name);
+    points[0].edge = name == null ? "e0" : checkedName(name);
     closed = true;
     return this;
   }

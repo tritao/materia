@@ -66,6 +66,17 @@ registered codec, so the document saves and reloads them all the same way.
 Packages add their own types through `FeatureTypeRegistry` (MachineKit's
 castings record one step per casting feature this way).
 
+## What to name
+
+Name what something else refers to, and label what a person looks for; leave the rest to the automatic names.
+
+- **Faces others refer to** (a mating face, a datum, a threaded face, a hole a joint or drawing points at) get stable names:
+  hole records carry theirs (`bolt1`, `pilot`), and an `Outline` names the edges whose faces or dimensions are used (`to`).
+  Edges nothing refers to are drawn with `line` and named after their points.
+- **Step labels** (`b.label`) title rows in the editor's history: label the few steps a person would look for (the body, a
+  seat, the keyways), not every box and cylinder. `cutAll` labels are optional for the same reason.
+- Faces are uniquely named either way (the naming audit checks it); a name you choose only makes one stable and readable.
+
 ## Face names
 
 Drawings, CAM setups and mates refer to faces by name, so a recorded part

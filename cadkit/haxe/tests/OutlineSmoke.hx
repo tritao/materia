@@ -93,6 +93,10 @@ class OutlineSmoke {
       check(named(plate, edge), 'extruded plate names its $edge face: ${plate.names}');
     check(Math.abs(plate.volume - 5 * (200 - (9 - Math.PI * 9 / 4))) < 1e-6, "rounded plate volume " + plate.volume);
 
+    // Edges nothing refers to are drawn unnamed and named after their points.
+    var unnamed = faces(b -> new Outline(0, 0).line(20, 0).line(20, 10).to("top", 0, 10).close().extruded(b, Plane.XY(), 5));
+    for (edge in ["e0", "e1", "e2", "top"]) check(named(unnamed, edge), 'an unnamed edge is named $edge: ${unnamed.names}');
+
     var rejected = 0;
     for (attempt in [
       () -> new Outline(0, 0).to("a", 1, 0).to("a", 1, 1).close("b").edges(),

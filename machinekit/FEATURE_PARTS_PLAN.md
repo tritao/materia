@@ -527,7 +527,9 @@ library by package; then FP6, FP7 and FP9.
   document. Supplier drawings (motors, mounts, supports, eRob, ZPP, Yuheng) then record like everything else.
 - **F1b Sketch arcs that follow their edges.** Port the `sketching` branch's arc model (an arc's ends are points) and
   tangency, so `Outline` rounds any corner, not only one between a horizontal and a vertical edge; port the walking
-  dimension solve (far edits without flips) that FP7 relies on.
+  dimension solve (far edits without flips) that FP7 relies on. Scheduled 2026-11-13 as the start of FP7, not before
+  the migration: it changes how arcs are saved (document v19), so every committed document with arcs is regenerated
+  in one coordinated step, and no outline needs a slanted round yet.
 - **F1c Builder vocabulary for what parts keep re-deriving:** a pocket from a 2D region with one connected floor, hole
   patterns (polar and rectangular arrays of hole records), and centred block and post shortcuts, so converted parts stop
   carrying local `block`/`post` helpers.

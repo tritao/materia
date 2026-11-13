@@ -875,10 +875,16 @@ class DocumentBuilder {
    * `target` less every tool in one step (one native multi-tool cut, so tools may overlap each other). `labels` name the tools
    * that have no label of their own; they are this step's sub-steps in the history.
    */
-  public function cutAll(target:Feature, tools:Array<Feature>, labels:Array<String>):CutAllFeature {
+  /**
+   * `target` with every tool cut away in one step. `labels`, when given, title the tools in the history (one per tool); faces
+   * are named from the tools' own features either way, so label only cuts a person looks for.
+   */
+  public function cutAll(target:Feature, tools:Array<Feature>, ?labels:Array<String>):CutAllFeature {
     check();
-    if (labels.length != tools.length) throw new ParametricError("cutAll needs one label per tool");
-    for (i in 0...tools.length) if (tools[i].label == "") tools[i].label = labels[i];
+    if (labels != null) {
+      if (labels.length != tools.length) throw new ParametricError("cutAll needs one label per tool");
+      for (i in 0...tools.length) if (tools[i].label == "") tools[i].label = labels[i];
+    }
     return document.add(new CutAllFeature(target, tools));
   }
 
@@ -887,6 +893,10 @@ class DocumentBuilder {
     check();
     return document.add(new HolesFeature(target, specs));
   }
+
+  /** A cylinder on the vertical axis through (`x`, `y`), from z0 to z1: a post, a bore, a counterbore. */
+  public function cylinderZ(radius:Dimension, z0:Dimension, z1:Dimension, x:Float = 0, y:Float = 0):CylinderAlongFeature
+    return cylinderAlong(new Vector(x, y, 0), Vector.Z(), radius, z0, z1);
 
   /** Several solids fused into one, in one step; a single solid is itself, with no step. */
   public function unionAll(parts:Array<Feature>):Feature {
