@@ -1,5 +1,8 @@
 package machinekit.robotics;
 
+import machinekit.component.ConnectorRole;
+import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
@@ -9,13 +12,9 @@ import machinekit.component.Dimension;
 
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
-import machinekit.catalog.CatalogMetadata.DimensionKind;
-import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.component.ComponentDetail;
-import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.standard.ClearanceFit;
@@ -159,19 +158,19 @@ class RobotFlange extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var boss = Solids.named(Part.cylinderSpan(pilotDiameter / 2, 0, pilotHeight), "pilot");
-    var body = Solids.union([Solids.named(Part.cylinderSpan(flangeDiameter / 2, -thickness, 0), "flange"), boss]);
+  /** The flange disc behind its face and the pilot boss ahead of it; the preview drills the pin and the bolt clearances. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var body = b.label(b.unionAll([b.label(b.cylinderZ(flangeDiameter / 2, -thickness, 0), "Flange"), b.label(b.cylinderZ(pilotDiameter / 2, 0,
+      pilotHeight), "Pilot")]), "Flange and pilot");
     if (detail == Envelope) return body;
-    var screw = mountScrewPart(10);
-    var pin = pinPoint();
-    var tools = [Solids.named(Part.cylinderSpan(pinDiameter / 2, -thickness - 0.1, 0.1, pin.x, pin.y), "pin")];
-    var bolt = 1;
-    for (point in boltPattern()) tools.push(Solids.named(
-      Part.cylinderSpan(screw.clearanceDiameter(Medium) / 2, -thickness - 0.1, 0.1, point.x, point.y),
-      "bolt" + bolt++
-    ));
-    return Solids.cut(body, tools);
+    var pin = pinPoint(), back = AssemblyFrames.translation(0, 0, -thickness);
+    var holes:Array<cadkit.parametric.HoleSpec> = [{frame: back, x: pin.x, y: pin.y, diameter: pinDiameter, depth: thickness, through: true, kind: "dowel", name: "pin"}];
+    for (hole in machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(Medium), thickness)) {
+      hole.frame = back;
+      holes.push(hole);
+    }
+    return b.label(b.holes(body, holes), "Pin and bolts");
   }
 
   /** Screw that fits the flange's bolt circle. */
@@ -186,26 +185,22 @@ class RobotFlange extends MachineComponent {
 	 * overshoots the mating face by 0.1, and the holes overshoot `depth` by 0.1, so no cut face is
 	 * coplanar with the part's faces.
 	 */
-  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part {
-    if (!(depth
-      > pilotRecessDepth(pilotClearance))) throw "Robot flange mounting cutout must be deeper than the pilot recess";
-    var screw = mountScrewPart(10);
+  /**
+   * The holes of a part mated on the flange face (face at z = 0, material toward +Z) `depth` thick: the pilot's recess, the
+   * pin's hole and the bolt clearances.
+   */
+  public function hostHoles(depth:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
+    if (!(depth > pilotRecessDepth(pilotClearance))) throw "Robot flange mounting cutout must be deeper than the pilot recess";
     var pin = pinPoint();
-    // Named like the flange's own bodies, so the faces a cutout leaves in a mating part stay distinguishable.
-    var tools = [
-      Solids.named(
-        Part.cylinderSpan((pilotDiameter + pilotClearance) / 2, -0.1, pilotRecessDepth(pilotClearance)),
-        "pilot"
-      ),
-      Solids.named(Part.cylinderSpan((pinDiameter + pilotClearance) / 2, -0.1, depth + 0.1, pin.x, pin.y), "pin"),
-    ];
-    var bolt = 1;
-    for (point in boltPattern()) tools.push(Solids.named(
-      Part.cylinderSpan(screw.clearanceDiameter(fit) / 2, -0.1, depth + 0.1, point.x, point.y),
-      "bolt" + bolt++
-    ));
-    return Solids.union(tools);
+    var holes:Array<cadkit.parametric.HoleSpec> = [machinekit.component.MountingHoles.bore("pilot", pilotDiameter + pilotClearance, pilotRecessDepth(pilotClearance), false),
+      {frame: AssemblyFrames.identity(), x: pin.x, y: pin.y, diameter: pinDiameter + pilotClearance, depth: depth, through: true, kind: "dowel",
+        name: "pin"}];
+    return holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(fit), depth));
   }
+
+  /** The host holes' tools as one owned solid; the caller closes it. */
+  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part
+    return machinekit.component.MountingHoles.tool(hostHoles(depth, pilotClearance, fit));
 
   static function row(pitchCircle:Float,
     boltCount:Int, screw:String, pilotDiameter:Float, pinDiameter:Float):RobotFlangeSpec return {

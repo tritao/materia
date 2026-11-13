@@ -1,8 +1,6 @@
 package machinekit.transmission;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -72,32 +70,24 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
     ).numbered(v -> 'PIN-MOUNT-ASSUMED-${v.token("layout").toUpperCase()}-${Dimension.format(v.number("springForce"))}N').procured(_ -> Buy(null, null, null)).requiringInputs(["layout", "hingeBore", "shaftClearance"], ["springForce", "springRate", "stroke"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  /**
+   * A radial fork (a spine between the hinge eye and the pinion-shaft eye) or a hinged plate, bored for the hinge and with
+   * clearance for the pinion shaft.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var depth = n("thickness"), arm = n("leverArm");
+    function bore(name:String, diameter:Float, x:Float, y:Float):cadkit.parametric.HoleSpec
+      return {frame: AssemblyFrames.identity(), x: x, y: y, diameter: diameter, depth: depth, through: true, kind: "bore", name: name};
     if (parameterToken("layout") == "radial-fork") {
-      var arm = n("leverArm"), wall = 8.0, depth = n("thickness"), eye = n("shaftClearance") / 2 + 5;
-      var spine = Part.box(arm, 12, depth).translated(new Vector(arm / 2, eye + 6, 0));
-      var near = Part.box(12, eye + 12, depth).translated(new Vector(0, (eye + 12) / 2, 0));
-      var far = Part.box(12, eye + 12, depth).translated(new Vector(arm, (eye + 12) / 2, 0));
-      var hinge = Part.cylinder(n("hingeBore") / 2 + 6, depth);
-      var shaft = Part.cylinder(eye, depth).translated(new Vector(arm, 0, 0));
-      return Solids.cut(
-        Solids.union([spine, near, far, hinge, shaft]),
-        [
-          Part.cylinder(n("hingeBore") / 2, depth + 2).translated(new Vector(0, 0, -1)),
-          Part.cylinder(n("shaftClearance") / 2, depth + 2).translated(new Vector(arm, 0, -1))
-        ]
-      );
+      var eye = n("shaftClearance") / 2 + 5;
+      var fork = b.label(b.unionAll([b.boxBetween(0, arm, eye, eye + 12, 0, depth), b.boxBetween(-6, 6, 0, eye + 12, 0, depth),
+        b.boxBetween(arm - 6, arm + 6, 0, eye + 12, 0, depth), b.cylinderZ(n("hingeBore") / 2 + 6, 0, depth), b.cylinderZ(eye, 0, depth, arm, 0)]), "Fork");
+      return b.label(b.holes(fork, [bore("hinge-bore", n("hingeBore"), 0, 0), bore("pinion-shaft-clearance", n("shaftClearance"), arm, 0)]), "Bores");
     }
-    return Solids.cut(
-      Solids.named(Part.box(n("width"), n("length"), n("thickness"), Center, Min), "hinged-plate"),
-      [
-        Solids.named(
-          Part.cylinderSpan(n("shaftClearance") / 2, -1, n("thickness") + 1, 0, n("leverArm")),
-          "pinion-shaft-clearance"
-        ),
-        Solids.named(Part.cylinderSpan(n("hingeBore") / 2, -1, n("thickness") + 1), "hinge-bore")
-      ]
-    );
+    var width = n("width");
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, 0, n("length"), 0, depth), "Hinged plate");
+    return b.label(b.holes(plate, [bore("hinge-bore", n("hingeBore"), 0, 0), bore("pinion-shaft-clearance", n("shaftClearance"), 0, arm)]), "Bores");
   }
   /** N at the pinion for spring extension measured in mm. */
   public function preload(extension:Float = 0):Float {

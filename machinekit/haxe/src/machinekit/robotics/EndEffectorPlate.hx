@@ -1,5 +1,7 @@
 package machinekit.robotics;
 
+import machinekit.standard.ClearanceFit;
+import machinekit.component.ConnectorRole;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -7,15 +9,11 @@ import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
-import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.catalog.CatalogIndex;
 import machinekit.catalog.FilteredCatalogIndex;
-import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 
 /** Adapter plate between a robot's `RobotFlange` and a tool: one face mates to the flange's
@@ -95,31 +93,14 @@ class EndEffectorPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var body = Solids.named(
-      Part.cylinderSpan(diameter / 2, 0, thickness),
-      "body"
-    );
-    tracked.push(body);
+  /** The plate, cut for the robot flange on one face and drilled for the tool's bolts, as one holes step. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var body = b.label(b.cylinderZ(diameter / 2, 0, thickness), "Plate");
     if (detail == Envelope) return body;
     var toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
-    var flangeTool = Solids.named(flange.mountingCutout(thickness), "flange");
-    var tools = [flangeTool];
-    tracked.push(flangeTool);
-    var bolt = 1;
-    for (point in toolBoltPattern()) {
-      var tool = Solids.named(
-        Part.cylinderSpan(toolScrew.clearanceDiameter(Medium) / 2, -0.1, thickness + 0.1, point.x, point.y),
-        "toolbolt" + bolt++
-      );
-      tracked.push(tool);
-      tools.push(tool);
-    }
-    var result = Solids.cut(body, tools);
-    tracked.push(result);
-    return result;
-    });
+    return b.label(b.holes(body, flange.hostHoles(thickness).concat(machinekit.component.MountingHoles.clearance(toolBoltPattern(), toolScrew.clearanceDiameter(Medium),
+      thickness, "toolbolt"))), "Flange seat and tool bolts");
   }
 
   static function circle(diameter:Float, count:Int):Array<{x:Float, y:Float}> {

@@ -1,24 +1,20 @@
 package machinekit.robotics;
 
+import machinekit.standard.ClearanceFit;
+import machinekit.component.ConnectorRole;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Location;
 import cadkit.modeling.Axis;
-import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
-import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
-import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 
@@ -194,84 +190,38 @@ class Pedestal extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var parts: Array<Part> = [];
-    var base = Solids.named(Part.cylinderSpan(baseDiameter / 2, 0, baseThickness), "base");
-    tracked.push(base);
-    var column = Solids.named(Part.cylinderSpan(columnDiameter / 2, 0, height), "column");
-    tracked.push(column);
-    parts.push(base);
-    parts.push(column);
-    var footIndex = 1;
-    if (levelingFootDiameter > 0) for (point in floorBoltPattern()) {
-      var foot = Solids.named(
-        Part.cylinderSpan(levelingFootDiameter / 2, -levelingFootHeight, 0, point.x, point.y),
-        "foot" + footIndex++
-      );
-      tracked.push(foot);
-      parts.push(foot);
+  /**
+   * The base disc, the column, the levelling feet and the gussets (a triangle between column and base, turned round the
+   * column); the preview drills the floor anchors through foot and base, the cable path up the column, and the robot
+   * flange's holes into the top face, all as one holes step.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(baseDiameter / 2, 0, baseThickness), "Base"), b.label(b.cylinderZ(columnDiameter / 2, 0, height),
+      "Column")];
+    if (levelingFootDiameter > 0) for (k => p in floorBoltPattern())
+      parts.push(b.label(b.cylinderZ(levelingFootDiameter / 2, -levelingFootHeight, 0, p.x, p.y), 'Foot ${k + 1}'));
+    if (gussetHeight > 0) {
+      var root = columnDiameter / 2 - 0.1, outer = baseDiameter / 2 - 0.5;
+      for (i in 0...gussetCount) {
+        var web = new cadkit.parametric.recording.Outline(root, 0).line(outer, 0).line(root, gussetHeight).close()
+          .extruded(b, Plane.XZ().offset(-gussetThickness / 2), gussetThickness);
+        parts.push(b.label(b.rotate(web, new Vector(0, 0, 0), Vector.Z(), 2 * Math.PI * (i + 0.5) / gussetCount), 'Gusset ${i + 1}'));
+      }
     }
-    if (gussetHeight > 0) for (i in 0...gussetCount) {
-      var support = Solids.named(gusset(2 * Math.PI * (i + 0.5) / gussetCount), "gusset" + (i + 1));
-      tracked.push(support);
-      parts.push(support);
-    }
-    var body = Solids.union(parts);
-    tracked.push(body);
+    var body = b.label(b.unionAll(parts), "Pedestal");
     if (detail == Envelope) return body;
-    var screw = floorMountScrewPart(10);
-    var anchorStart = -levelingFootHeight - 0.1;
-    var tools:Array<Part> = [];
-    var anchor = 1;
-    for (point in floorBoltPattern()) {
-      var tool = Solids.named(
-        Part.cylinderSpan(screw.clearanceDiameter(Medium) / 2, anchorStart, baseThickness + 0.1, point.x, point.y),
-        "anchor" + anchor++
-      );
-      tracked.push(tool);
-      tools.push(tool);
-    }
-    if (cablePathDiameter > 0) {
-      var cable = Solids.named(Part.cylinderSpan(cablePathDiameter / 2, -0.1, height + 0.1), "cable");
-      tracked.push(cable);
-      tools.push(cable);
-    }
-    // The cutout is built in the mated part's frame (face at z=0, material toward +Z); the
-    // `top` connector turns it over (x kept, y and z reversed) onto the top face.
-    var topCut = Solids.named(flange.mountingCutout(topCutDepth), "top");
-    tracked.push(topCut);
-    var placedTopCut = topCut.placed(new Location(new Plane(new Vector(0,
-      0, height), Vector.X(), Vector.Z().scale(-1))));
-    topCut.close();
-    tracked.push(placedTopCut);
-    tools.push(placedTopCut);
-    var result = Solids.cut(body, tools);
-    tracked.push(result);
-    return result;
-    });
-  }
-
-  function gusset(angle:Float):Part {
-    var root = columnDiameter / 2 - 0.1, outer = baseDiameter / 2 - 0.5;
-    var plane = Plane.XZ().offset(-gussetThickness / 2);
-    var sketch = Sketch.polygon([new Vector(root, 0), new Vector(outer, 0), new Vector(root, gussetHeight)], plane);
-    var local:Part;
-    try {
-      local = sketch.extrude(gussetThickness);
-    } catch (error:Dynamic) {
-      sketch.close();
-      throw error;
-    }
-    sketch.close();
-    try {
-      var result = local.placed(Location.rotation(Axis.Z(), angle));
-      local.close();
-      return result;
-    } catch (error:Dynamic) {
-      local.close();
-      throw error;
-    }
+    var floor = AssemblyFrames.translation(0, 0, -levelingFootHeight);
+    var holes = [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(), floorMountScrewPart(10).clearanceDiameter(Medium), levelingFootHeight + baseThickness,
+      "anchor")) {
+      hole.frame = floor;
+      hole;
+    }];
+    if (cablePathDiameter > 0) holes.push(machinekit.component.MountingHoles.bore("cable", cablePathDiameter, height));
+    // The flange's holes are drawn in the mated part's frame (face at z = 0, material toward +Z); the `top` connector turns
+    // them over (x kept, y and z reversed) onto the top face.
+    holes = holes.concat(machinekit.component.MountingHoles.placed(flange.hostHoles(topCutDepth), AssemblyFrames.fromRotationMatrix(0, 0, height, [1, 0, 0, 0, -1, 0, 0, 0, -1])));
+    return b.label(b.holes(body, holes), "Anchors, cable path and flange seat");
   }
 
   static function emptyDetail():PedestalDetail return {
