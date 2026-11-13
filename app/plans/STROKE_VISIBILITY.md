@@ -91,3 +91,27 @@ by section_caps' touching-facets test.
 | SV3 | (done) With the buffer, the stroke shader decides each edge point from it and the depth test is off for strokes (own part: depth along the view ray within one pixel's depth change; other parts: tangent plane at the exact point); support strips are skipped. | All SceneKit tests pass; a grazing slab's silhouette and fold carry the same line per row (2.64 / 2.59). |
 | SV4 | (done) The hobber bellows replay shows no line across the skins; corners and band lines unchanged. Prepass cost: none added (it already ran for AO). | `frame.png` crops. |
 | SV5 | Web build: the buffer is RGBA8 ids + RGBA32F positions (the web host enables EXT_color_buffer_float via enableExtensionsByDefault), nearest sampling of float textures and centroid varyings, all WebGL2; the GLSL ES 3.0 shaders compile in the generator. Still to run: `app/web/test.sh`. | Web tour. |
+
+## Next: visibility by face identity (planned 2026-11-13)
+
+The rule as built decides visibility with depth and plane geometry under three tolerance systems: the own part's depth
+slope plus a constant in NDC units, another part's tangent plane from one-sided differences, and (2026-11-13) a reach
+bound in view depth. Each fixed one case and each fails elsewhere: a part one pixel wide hides nothing (no plane), a
+single-body part's own thin wall still leaks, and near a silhouette away from the view centre the plane's normal is
+oriented by depth along the view axis rather than the pixel's ray, flips, and lets edges far behind through (the
+hobber's BiSS master behind the work table, 2026-11-13; the reach bound only masks it beyond its range).
+
+The buffer already holds a face id per pixel beside the part id, and each edge segment knows its two B-rep faces. The
+rule: an edge point is visible when one of the 2x2 pixels around it shows the same part and one of the edge's two faces.
+Background, silhouettes, holes, thin walls and other parts all follow from which face covers the point; the error is
+at most one pixel at any zoom and nothing depends on depth. This is the item-buffer hidden-line method. Transparent
+parts are not in the buffer and keep a depth test against opaque depth. Deletes `surface_step`, `depth_slope`,
+`hidden_by_other_part`, the reach bound and every tolerance.
+
+| Step | What | Check |
+|---|---|---|
+| V0 | Confirm the normal-flip mechanism: a GPU case with a cylinder's silhouette 15-20 degrees off the view axis and an edge far behind it, on the shader without the reach bound. | It leaks there; becomes the regression for V2. |
+| V1 | The buffer's face id is the B-rep face for CAD meshes; stroke segments carry their two face ids through the payload and vertex stream. | Payload tests; DepthCapture `faces.png` shows B-rep faces. |
+| V2 | The identity rule, behind a switch. | The existing stroke regressions and V0's case pass; frame diff against the current rule on every recorded view. |
+| V3 | The rule's limits: a thin plate edge-on over a sub-pixel camera sweep, a part's own thin wall, a one-pixel occluder, a transparent enclosure. | New GPU cases. |
+| V4 | Delete the depth and plane code; measure the stroke pass. | GPU time on the far view before and after. |

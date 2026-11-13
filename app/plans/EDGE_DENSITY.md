@@ -1,6 +1,6 @@
 # Edge density: lines closer than a pixel
 
-Status: built 2026-11-13 with rule 3 (runs of repeated detail fade); the choice stays open to a live look at the hobber.
+Status: 2026-11-13, superseded in part after review (below): run detection goes, extent moves to whole loops, and\ncrowding is limited in screen space.
 
 ## Problem
 
@@ -69,3 +69,27 @@ neighbourhood walk in the analysis (once per mesh, not per frame).
   Modest on this scene: most shared pixels are where edges meet at a corner, and the ring's concentric outlines lie
   beside a much wider face, so they are not runs and keep their lines. Fastener heads lighten. The dense hob is where
   the rule should show most.
+
+## Review (2026-11-13) and next steps
+
+Run detection approximates in object space what is a screen-space, aggregate effect, with four tuned constants; it
+cannot see crowding between parts (a bolt ring is many parts), foreshortening or grazing faces, and it measured little
+(218 to 176). Fading each line also cannot fix density: two lines a pixel apart fill the area at any alpha. Two
+mechanisms, one job each:
+
+1. **Is the feature resolvable** (per edge, static): the step height, and the projected extent of the connected feature
+   the edge belongs to (a hole's whole rim loop, an outline chain), not of the single B-rep edge, so an outline made
+   of short edges keeps its line.
+2. **Are there too many lines here** (screen space): strokes go to their own layer; the composite scales their opacity
+   by `min(1, D_max / local ink)`, ink from a mip of the layer over a few pixels. Isolated lines are unchanged; bands
+   settle to a mid-tone over the shading. One parameter, works across parts.
+
+| Step | What | Check |
+|---|---|---|
+| L0 | Measure the renderer, not a model of it: ink = `frame.png` minus `frame-shaded.png`; report local ink over 8x8 windows (share of surface pixels in windows over 60% ink); a CPU ray-cast of sampled edge points for false-visible and false-hidden counts; jitter and zoom sweeps for flicker. Baselines committed per recorded view, adding the bellows and the perforated strip. | Numbers per view. |
+| L1 | Extent per connected feature loop; delete run detection (`width`, `RUN_RATIO`, `ALONG_COS`). | `EdgeStepSmoke`; the perforated strip view; L0. |
+| L2 | Line layer and ink limit, prototype. | L0; a look. |
+| L3 | Keep or drop L2; kept, strokes leave the multisampled pass. | Frame time. |
+
+For the user: how grey a dense band settles (`D_max`), or simply thinner lines at distance; the line weight (0.85 px
+half-width plus the antialiasing skirt); whether small parts lose all their lines at an overview.
