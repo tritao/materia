@@ -4,7 +4,9 @@
 A compiler change (a new rule, a changed default) can break code that nothing in the compiler's own tests compiles, and
 the breakage only shows up when somebody builds that kit. This builds all of them:
 
-  * every tracked haxeon.json project, with `haxeon build --compiler-only`, and
+  * every tracked Haxeon project: each haxeon.json and haxeon.<variant>.json, and every manifest a Materia project file
+    (materia.project.json, materia.<variant>.project.json) builds its entrypoints from, with
+    `haxeon build --compiler-only`, and
   * the commands listed in tools/compile-sweep.json, for targets that are built by a script and have no project file
     (the UIKit showcase, the simulation binding checks).
 
@@ -30,9 +32,45 @@ REGISTRY = ROOT / "tools/compile-sweep.json"
 CODE = re.compile(r"\bE\d{4}\b")
 
 
+def tracked(*patterns):
+    listed = subprocess.run(["git", "ls-files", *patterns], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return [line for line in listed.splitlines() if line]
+
+
+def is_manifest(path):
+    """A Haxeon project manifest, told by its content: other JSON files share the haxeon.*.json names."""
+    try:
+        data = json.loads((ROOT / path).read_text())
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and "version" in data and ("entry" in data or "package" in data)
+
+
 def discover_projects():
-    tracked = subprocess.run(["git", "ls-files", "*haxeon.json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return sorted(line for line in tracked.splitlines() if line.endswith("haxeon.json"))
+    """Every project manifest: haxeon.json, its variants, and the manifests Materia project files build entrypoints from.
+
+    A Materia project names the manifest its entrypoints compile with (`build.manifest`), often a variant such as
+    haxeon.assembly.json whose entry is the entrypoint's module, so building every such manifest compiles every entrypoint.
+    """
+    found = set(path for path in tracked("*haxeon.json", "*haxeon.*.json") if is_manifest(path))
+    for project in tracked("*materia.project.json", "*materia.*.project.json"):
+        try:
+            build = json.loads((ROOT / project).read_text()).get("build") or {}
+        except (OSError, ValueError):
+            continue
+        manifest = build.get("manifest") if build.get("system") == "haxeon" else None
+        if manifest:
+            path = os.path.normpath(str(Path(project).parent / manifest))
+            if is_manifest(path):
+                found.add(path)
+    return sorted(found)
+
+
+def target_name(manifest):
+    """The project's directory, with the variant for haxeon.<variant>.json (robot-screwdriver:assembly)."""
+    directory, file = str(Path(manifest).parent) or ".", Path(manifest).name
+    variant = file[len("haxeon."):-len(".json")] if file.startswith("haxeon.") else None
+    return directory if file == "haxeon.json" else f"{directory}:{variant or file}"
 
 
 def load_registry():
@@ -46,7 +84,7 @@ def targets(arguments):
     skipped = registry.get("skip", {})
     found = []
     for manifest in discover_projects():
-        name = str(Path(manifest).parent) or "."
+        name = target_name(manifest)
         if name in skipped:
             found.append({"name": name, "kind": "skipped", "reason": skipped[name]})
             continue
@@ -68,7 +106,7 @@ def first_error(output):
     """The most telling line of a failed build: a diagnostic with a code, an uncaught exception, or the last error."""
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     for line in lines:
-        if CODE.search(line) or "Uncaught exception" in line:
+        if CODE.search(line) or "Uncaught exception" in line or "IR verification failed" in line:
             return line[:300]
     for line in reversed(lines):
         if "error" in line.lower() or "failed" in line.lower():
@@ -82,7 +120,7 @@ def build(target, arguments):
     if target["kind"] == "project":
         manifest = ROOT / target["manifest"]
         command = [str(HAXEON), "build", "--compiler-only", "--project", str(manifest), "--output",
-                   str(Path(arguments.scratch) / (target["name"].replace("/", "_") + ".hl"))]
+                   str(Path(arguments.scratch) / (target["name"].replace("/", "_").replace(":", "_") + ".hl"))]
         cwd = manifest.parent
     else:
         command = target["command"]
