@@ -20,7 +20,7 @@
         "../../haxeon/packages/animation/native/src/api.cpp",
         "../../haxeon/packages/animation/native/src/import.cpp",
         "../../haxeon/packages/animation/native/src/runtime.cpp",
-        "../../scenekit/scene/CMakeLists.txt",
+        "../../scenekit/scene",
         "../../haxeon/vendor/nativekit/CMakeLists.txt"
       ]
     }

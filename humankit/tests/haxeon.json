@@ -24,7 +24,7 @@
         "../../haxeon/packages/animation/native/src/import.cpp",
         "../../haxeon/packages/animation/native/src/runtime.cpp",
         "../../haxeon/packages/animation/native/src/vendor.cpp",
-        "../../scenekit/scene/CMakeLists.txt",
+        "../../scenekit/scene",
         "../../haxeon/vendor/nativekit/CMakeLists.txt"
       ]
     }
