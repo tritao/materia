@@ -11,6 +11,8 @@ layout(location=6) in vec4 transform3;
 layout(location=7) in float stroke_step;
 // The drawn instance's pick colour: which part this stroke belongs to in the visible-surface buffer.
 layout(location=8) in vec4 pick_color;
+// The two faces the edge bounds (subelement ids), -1 where unknown.
+layout(location=9) in vec2 stroke_faces;
 uniform mat4 view_projection;
 // xy: target size in pixels; z: the line's half width in pixels.
 uniform vec4 stroke_view;
@@ -22,6 +24,7 @@ out float line_half_width;
 centroid out vec3 world_position;
 out float step_coverage;
 flat out float stroke_instance;
+flat out vec2 edge_faces;
 
 // A step edge (app/plans/EDGE_SIGNIFICANCE.md) draws in proportion to its height over one pixel at its depth `w`;
 // corners and other strokes carry no step and draw fully. The pixel's world size is 2 w / (P00 * width), where P00 is
@@ -35,6 +38,7 @@ float step_coverage_at(float w, mat4 model) {
 }
 
 void main() {
+    edge_faces = stroke_faces;
     stroke_instance = floor(pick_color.r * 255.0 + 0.5) + 256.0 * floor(pick_color.g * 255.0 + 0.5) +
                       65536.0 * floor(pick_color.b * 255.0 + 0.5);
     mat4 model = mat4(transform0, transform1, transform2, transform3);

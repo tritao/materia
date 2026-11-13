@@ -34,7 +34,11 @@ struct SceneVertex {
 
 struct PickVertex {
     std::array<float, 3> position{};
+    /** The triangle's id (index + 1): what picking reads back and maps to a subelement. */
     float face_id = 0.0f;
+    /** The triangle's subelement (a CAD triangle's B-rep face), 0 outside every range: what the visible-surface buffer
+        holds, so strokes can ask which face a pixel shows. */
+    float subelement = 0.0f;
 };
 
 struct StrokeVertex {
@@ -43,6 +47,8 @@ struct StrokeVertex {
     std::array<float, 2> coordinate{};
     /** Step height the edge outlines (object units); 0 draws at full weight. */
     float step = 0.0f;
+    /** The two faces the edge bounds (subelement ids), -1 where unknown: visibility by face identity. */
+    std::array<float, 2> faces{-1.0f, -1.0f};
 };
 
 constexpr std::uint32_t vertex_stride = sizeof(SceneVertex);
@@ -53,8 +59,8 @@ constexpr std::uint32_t default_viewport_width = 1024;
 constexpr std::uint32_t default_viewport_height = 768;
 
 static_assert(sizeof(SceneVertex) == sizeof(float) * 12);
-static_assert(sizeof(PickVertex) == sizeof(float) * 4);
-static_assert(sizeof(StrokeVertex) == sizeof(float) * 9);
+static_assert(sizeof(PickVertex) == sizeof(float) * 5);
+static_assert(sizeof(StrokeVertex) == sizeof(float) * 11);
 
 // One depth format for scene, capture and pick passes, matching the published bit count.
 constexpr nkgpu_image_format kSceneDepthFormat = NKGPU_IMAGEFORMAT_DEPTH24_STENCIL8;
@@ -957,6 +963,7 @@ nkgpu_result apply_stroke_surfaces(StateT &state, const RenderPlan &plan) {
     nkgpu_result result = NKGPU_OK;
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 1, state.surface_positions)) != NKGPU_OK ||
+        (result = nkgpu_apply_image(state.renderer, 2, state.pick_subelement)) != NKGPU_OK ||
         (result = nkgpu_apply_sampler(state.renderer, 0, state.surface_sampler)) != NKGPU_OK)
         return result;
     return nkgpu_apply_uniform_data(state.renderer, 4, reinterpret_cast<const std::uint8_t *>(&data), sizeof(data));
@@ -994,6 +1001,7 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
             (result = attribute(6, "transform3")) != NKGPU_OK ||
             (result = attribute(7, "stroke_step")) != NKGPU_OK ||
             (result = attribute(8, "pick_color")) != NKGPU_OK ||
+            (result = attribute(9, "stroke_faces")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 4, NKGPU_SHADERSTAGE_FRAGMENT,
                                                  sizeof(StrokeSurfaceUniformData))) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 4, 0, "surface_params",
@@ -1002,6 +1010,8 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
                                            "pick_ids_texture_image_stroke_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 1, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "surface_position_texture_image_stroke_sampler")) != NKGPU_OK ||
+            (result = nkgpu_shader_texture(shader_builder, 2, 0, NKGPU_SHADERSTAGE_FRAGMENT,
+                                           "pick_faces_texture_image_stroke_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 1, NKGPU_SHADERSTAGE_VERTEX,
                                                  sizeof(float) * 16)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 1, 0, "view_params",
@@ -1052,7 +1062,9 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
     if ((result = nkgpu_pipeline_attribute(pipeline_builder, 7, 0, offsetof(StrokeVertex, step),
                                            NKGPU_VERTEXFORMAT_FLOAT)) != NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 8, 1, offsetof(InstanceData, pick_color),
-                                           NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK)
+                                           NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
+        (result = nkgpu_pipeline_attribute(pipeline_builder, 9, 0, offsetof(StrokeVertex, faces),
+                                           NKGPU_VERTEXFORMAT_FLOAT2)) != NKGPU_OK)
         return set_failure(state, stats, result);
     if ((result = nkgpu_pipeline_cull_mode(pipeline_builder, NKGPU_CULLMODE_NONE,
                                            NKGPU_FACEWINDING_CCW)) != NKGPU_OK)
@@ -1412,6 +1424,7 @@ bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, bool visible_
             (result = attribute(4, "transform3", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(5, "pick_color", "TEXCOORD")) != NKGPU_OK ||
             (result = attribute(6, "face_id", "TEXCOORD")) != NKGPU_OK ||
+            (result = attribute(7, "face_subelement", "TEXCOORD")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 1, NKGPU_SHADERSTAGE_VERTEX,
                                                  sizeof(float) * 16)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 1, 0, "view_params",
@@ -1436,6 +1449,8 @@ bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, bool visible_
     if ((result = nkgpu_pipeline_attribute(pipeline_builder, 0, 0, 0, NKGPU_VERTEXFORMAT_FLOAT3)) !=
             NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 6, 0, sizeof(float) * 3,
+                                           NKGPU_VERTEXFORMAT_FLOAT)) != NKGPU_OK ||
+        (result = nkgpu_pipeline_attribute(pipeline_builder, 7, 0, offsetof(PickVertex, subelement),
                                            NKGPU_VERTEXFORMAT_FLOAT)) != NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 1, 1, 0, NKGPU_VERTEXFORMAT_FLOAT4)) !=
             NKGPU_OK ||
@@ -1947,7 +1962,8 @@ bool ensure_geometry(StateT &state, const GeometryResource &resource, GpuExecuti
     stroke_vertices.reserve(resource.payload->stroke_segments.size() * stroke_corners.size());
     for (const auto &segment : resource.payload->stroke_segments)
         for (const auto &corner : stroke_corners)
-            stroke_vertices.push_back({segment.start, segment.end, corner, segment.step});
+            stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
+                                       {static_cast<float>(segment.faces[0]), static_cast<float>(segment.faces[1])}});
     const auto stroke_byte_size = stroke_vertices.size() * sizeof(StrokeVertex);
 
     if (cached.buffer.id) {
@@ -2083,12 +2099,18 @@ bool ensure_pick_geometry(StateT &state, const GeometryResource &resource,
     std::vector<SceneVertex> packed_vertices;
     if (!pack_geometry_vertices(resource, packed_vertices))
         return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
+    std::vector<float> triangle_subelements(pick_vertex_count / 3, 0.0f);
+    for (const auto &range : resource.subelements->ranges)
+        for (std::size_t t = range.first_primitive;
+             t < std::size_t(range.first_primitive) + range.primitive_count && t < triangle_subelements.size(); ++t)
+            triangle_subelements[t] = static_cast<float>(range.subelement & 0x00ffffffu);
     std::vector<PickVertex> pick_vertices;
     pick_vertices.reserve(pick_vertex_count);
     for (std::size_t index = 0; index < pick_vertex_count; ++index) {
         const auto source = index_count ? resource.payload->indices[index] : index;
         pick_vertices.push_back({packed_vertices[source].position,
-                                 static_cast<float>(index / 3 + 1)});
+                                 static_cast<float>(index / 3 + 1),
+                                 index / 3 < triangle_subelements.size() ? triangle_subelements[index / 3] : 0.0f});
     }
     const auto pick_byte_size = pick_vertices.size() * sizeof(PickVertex);
     if (cached.pick_buffer.id) {

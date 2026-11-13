@@ -192,6 +192,8 @@ struct GeometryPayload {
         std::uint32_t subelement = 0;
         /** Step height this edge outlines (object units); 0 draws at full weight. */
         float step = 0.0f;
+        /** The two faces the edge bounds (triangle subelement ids); -1 where unknown. */
+        std::array<std::int32_t, 2> faces{-1, -1};
     };
     std::vector<StrokeSegment> stroke_segments;
     /** Optional uint32 triangle indices. Empty means sequential triangles. */

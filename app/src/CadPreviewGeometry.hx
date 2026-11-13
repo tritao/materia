@@ -100,6 +100,7 @@ class CadPreviewGeometry {
     );
     // Each edge's size on screen to draw fully: sub-pixel steps and lines of repeated detail closer than a couple of pixels
     // fade instead of drawing full lines (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md).
+    var strokeFaces:Array<Int> = [];
     var steps = cadkit.MeshFeatureEdges.sizes(
       part.vertices,
       part.indices,
@@ -108,7 +109,8 @@ class CadPreviewGeometry {
       cadkit.MeshFeatureEdges.triangleFaces(part.indexCount, [for (range in part.faceRanges) range.faceIndex],
         [for (range in part.faceRanges) range.firstIndex], [for (range in part.faceRanges) range.indexCount]),
       edges,
-      edgeIds
+      edgeIds,
+      strokeFaces
     );
     if (edges != null) for (index in 0...Std.int(edges.length / 48)) {
       var offset = index * 48;
@@ -125,7 +127,9 @@ class CadPreviewGeometry {
         ],
         edgeIds == null || edgeIds.length == 0 ? -1 : edgeIds.getInt32(index * 4),
         featureEdges[index],
-        steps[index] * Math.abs(scale)
+        steps[index] * Math.abs(scale),
+        strokeFaces.length == steps.length * 2 ? strokeFaces[index * 2] : -1,
+        strokeFaces.length == steps.length * 2 ? strokeFaces[index * 2 + 1] : -1
       );
     }
     geometry.setBounds(

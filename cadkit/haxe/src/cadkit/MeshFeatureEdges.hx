@@ -75,7 +75,8 @@ class MeshFeatureEdges {
    * width over `READABLE_PIXELS`, so lines closer than that many pixels fade. A corner beside a wide face (a plate's end,
    * a chamfer, a rib's top) is no run. Every B-rep edge also needs its own extent over `READABLE_PIXELS`: a hole's rim or a
    * short edge under a couple of pixels across is a dot, and fades. The smallest of these sizes rules; a long edge that
-   * is neither a step nor in a run draws fully.
+   * is neither a step nor in a run draws fully. `faces`, when given, receives each segment's two faces (as
+   * `triangleFaces` numbers them, -1 where fewer): what the renderer matches against the face each pixel shows.
    */
   public static function sizes(
     vertices:Bytes,
@@ -84,8 +85,9 @@ class MeshFeatureEdges {
     indexCount:Int,
     triangleFaces:Array<Int>,
     edgeSegments:Null<Bytes>,
-    edgeIds:Null<Bytes>
-  ):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces, edgeSegments, edgeIds, true);
+    edgeIds:Null<Bytes>,
+    ?faces:Array<Int>
+  ):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces, edgeSegments, edgeIds, true, faces);
 
   static function analyse(
     vertices:Bytes,
@@ -95,7 +97,8 @@ class MeshFeatureEdges {
     triangleFaces:Array<Int>,
     edgeSegments:Null<Bytes>,
     edgeIds:Null<Bytes>,
-    spacing:Bool
+    spacing:Bool,
+    ?strokeFaces:Array<Int>
   ):Array<Float> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
@@ -276,6 +279,11 @@ class MeshFeatureEdges {
       if (list != null) for (t in list) {
         var f = triangleFaces[t];
         if (f >= 0 && beside.indexOf(f) < 0) beside.push(f);
+      }
+      // The two faces this segment bounds, -1 where it has fewer (an open boundary) or none is known.
+      if (strokeFaces != null) {
+        strokeFaces.push(beside.length > 0 ? beside[0] : -1);
+        strokeFaces.push(beside.length > 1 ? beside[1] : -1);
       }
       var step = 0.0;
       if (beside.length == 2) {

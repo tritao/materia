@@ -137,10 +137,14 @@ class GeometryData {
     endY:Float,
     endZ:Float,
     edgeIndex:Int = -1,
-    step:Float = 0.0
+    step:Float = 0.0,
+    faceA:Int = -1,
+    faceB:Int = -1
   ):GeometryData {
     if (edgeIndex >= 0x3fffffff) throw "CAD edge index exceeds stroke identity range";
     if (!(step >= 0.0) || !Math.isFinite(step)) throw "Stroke step must be finite and not negative";
+    // The faces the edge bounds, as the subelement ids `addSubelement` gives their triangles; -1 where unknown.
+    if (faceA < -1 || faceB < -1 || faceA >= 1 << 24 || faceB >= 1 << 24) throw "Stroke faces must be subelement ids below 2^24";
     var segment = new nkscene_stroke_segment();
     segment.set_start(0, startX);
     segment.set_start(1, startY);
@@ -150,6 +154,8 @@ class GeometryData {
     segment.set_end(2, endZ);
     segment.set_subelement(edgeIndex < 0 ? 0 : EDGE_SUBELEMENT_TAG | (edgeIndex + 1));
     segment.set_step(step);
+    segment.set_faces(0, faceA);
+    segment.set_faces(1, faceB);
     strokeSegments.push(segment);
     return this;
   }

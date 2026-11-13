@@ -275,7 +275,7 @@ interface NativeKitScene @target("portable-abi64") @library("nativekit_scene") {
 	/**
 	 * One object-space CAD edge segment attached to its face geometry.
 	 */
-	struct nkscene_stroke_segment @layout(32, 4) {
+	struct nkscene_stroke_segment @layout(40, 4) {
 		start: array<f32, 3> @offset(0);
 		end: array<f32, 3> @offset(12);
 		/**
@@ -288,6 +288,12 @@ interface NativeKitScene @target("portable-abi64") @library("nativekit_scene") {
 		 * min(1, step / pixel size), so sub-pixel steps fade instead of flickering.
 		 */
 		step: f32 @offset(28);
+		/**
+		 * The two faces the edge bounds, as the subelement ids their triangles carry (a CAD edge's B-rep faces); -1 where
+		 * unknown. A point of the edge draws where a pixel around it shows one of these faces of the stroke's own part, at
+		 * the point's depth within that face's depth change over a pixel. A stroke without faces is decided by depth.
+		 */
+		faces: array<i32, 2> @offset(32);
 	}
 	struct nkscene_subelement_range @layout(12, 4) {
 		first_primitive: u32 @offset(0);

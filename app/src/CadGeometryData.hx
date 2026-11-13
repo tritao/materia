@@ -66,12 +66,14 @@ class CadDetailGeometry {
 class CadGeometryData extends GeometryData {
   public final threads:Array<CadThreadGeometry>;
   public final details:Array<CadDetailGeometry>;
-  final cadStrokes:Array<{points:Array<Float>, id:Int, feature:Bool, step:Float}> = [];
+  final cadStrokes:Array<{points:Array<Float>, id:Int, feature:Bool, step:Float, faceA:Int, faceB:Int}> = [];
   var edgeMode:CadEdgeMode = Feature;
   /** `step` is the size the edge needs on screen to draw fully, in scene units: a step's height or half the spacing of
-      repeated detail, 0 to always draw fully (see MeshFeatureEdges.sizes). */
-  public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0):Void {
-    cadStrokes.push({points: points, id: id, feature: feature, step: step});
+      repeated detail, 0 to always draw fully (see MeshFeatureEdges.sizes). `faceA` and `faceB` are the B-rep faces
+      the edge bounds, as `addSubelement` numbers them (-1 unknown): the renderer draws a point of the edge where a pixel
+      around it shows one of them. */
+  public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0, faceA:Int = -1, faceB:Int = -1):Void {
+    cadStrokes.push({points: points, id: id, feature: feature, step: step, faceA: faceA, faceB: faceB});
     if (showsStroke(feature)) super.addStrokeSegment(
       points[0],
       points[1],
@@ -80,7 +82,9 @@ class CadGeometryData extends GeometryData {
       points[4],
       points[5],
       id,
-      step
+      step,
+      faceA,
+      faceB
     );
   }
   inline function showsStroke(feature:Bool):Bool return edgeMode == All || edgeMode == Feature && feature;
@@ -91,7 +95,7 @@ class CadGeometryData extends GeometryData {
     clearStrokeSegments();
     for (stroke in cadStrokes) if (showsStroke(stroke.feature)) {
       var p = stroke.points;
-      super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step);
+      super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step, stroke.faceA, stroke.faceB);
     }
   }
 

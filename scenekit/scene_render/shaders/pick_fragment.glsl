@@ -5,6 +5,7 @@ in vec4 vertex_pick_color;
 in vec3 world_position;
 flat in float face_orientation;
 flat in float vertex_face_id;
+flat in float vertex_subelement;
 uniform vec4 clip_planes[32];
 uniform vec4 clip_plane_count;
 out vec4 fragment_color;
@@ -22,7 +23,9 @@ void main() {
             discard;
     }
     bool cap_surface = pick_output.z > 1.5;
-    uint id = cap_surface ? 0u : uint(vertex_face_id);
+    // Picking reads the triangle back and maps it to a subelement; the visible-surface buffer (pick_output.x set) holds
+    // the subelement itself, so a stroke can ask which face a pixel shows.
+    uint id = cap_surface ? 0u : uint(pick_output.x > 0.0 ? vertex_subelement : vertex_face_id);
     fragment_color = vertex_pick_color;
     fragment_subelement = vec4(float(id & 0xffu) / 255.0,
                                float((id >> 8u) & 0xffu) / 255.0,

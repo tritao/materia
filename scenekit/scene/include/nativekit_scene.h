@@ -160,6 +160,12 @@ typedef struct nkscene_stroke_segment {
      * min(1, step / pixel size), so sub-pixel steps fade instead of flickering.
      */
     float step;
+    /**
+     * The two faces the edge bounds, as the subelement ids their triangles carry (a CAD edge's B-rep faces); -1 where
+     * unknown. A point of the edge draws where a pixel around it shows one of these faces of the stroke's own part, at
+     * the point's depth within that face's depth change over a pixel. A stroke without faces is decided by depth.
+     */
+    int32_t faces[2];
 } nkscene_stroke_segment;
 
 typedef struct nkscene_subelement_range {

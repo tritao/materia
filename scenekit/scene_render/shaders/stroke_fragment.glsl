@@ -8,6 +8,7 @@ in float line_half_width;
 centroid in vec3 world_position;
 in float step_coverage;
 flat in float stroke_instance;
+flat in vec2 edge_faces;
 uniform vec4 clip_planes[32];
 uniform vec4 clip_plane_count;
 out vec4 fragment_color;
@@ -16,6 +17,7 @@ out vec4 fragment_color;
 // surface each pixel shows.
 uniform sampler2D pick_ids_texture;
 uniform sampler2D surface_position_texture;
+uniform sampler2D pick_faces_texture;
 uniform mat4 surface_view_projection;
 // xy: buffer size in pixels; w: tolerance in world units.
 uniform vec4 surface_viewport;
@@ -27,6 +29,51 @@ vec4 surface_at(ivec2 p) {
 float part_at(ivec2 p) {
     vec4 c = texture(pick_ids_texture, (vec2(p) + 0.5) / surface_viewport.xy);
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
+}
+
+// The face shown at p: the subelement id its triangles carry (0 for a cap or an unknown face).
+float face_at(ivec2 p) {
+    vec4 c = texture(pick_faces_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+    return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
+}
+
+// Distance along the view axis.
+float view_distance(vec3 point) {
+    return (surface_view_projection * vec4(point, 1.0)).w;
+}
+
+// Whether a point of an edge with known faces is visible: one of the four pixel centres around it shows nothing (the
+// point lies on an outline: its own face may be narrower than a pixel there, a slab's side seen at a grazing angle), or
+// one of the edge's two faces of the stroke's own part, at the point's distance within that face's change over one
+// pixel there.
+// Which face covers the point decides, not how far away another surface is: a part in front, another part's thin
+// wall, the part's own other faces, holes and silhouettes all show a different face. The distance check only rules out
+// the same face's far side (a cylinder's side face in front of its own bottom circle's back half). Off by at most a
+// pixel along an occluder's outline.
+bool shown_on_own_face(vec3 point) {
+    vec4 clip = surface_view_projection * vec4(point, 1.0);
+    if (clip.w <= 0.0) return false;
+    vec2 position = (clip.xy / clip.w * 0.5 + 0.5) * surface_viewport.xy;
+    ivec2 base = ivec2(floor(position - 0.5));
+    for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) {
+        ivec2 q = base + ivec2(x, y);
+        // The frame's edge, like empty background, hides nothing.
+        if (q.x < 1 || q.y < 1 || q.x >= int(surface_viewport.x) - 1 || q.y >= int(surface_viewport.y) - 1) return true;
+        vec4 shown = surface_at(q);
+        if (shown.w < 0.5) return true;
+        if (part_at(q) != stroke_instance) continue;
+        float face = face_at(q);
+        if (face != edge_faces.x && face != edge_faces.y) continue;
+        float here = view_distance(shown.xyz), reach = 0.0;
+        for (int axis = 0; axis < 4; ++axis) {
+            ivec2 n = q + (axis == 0 ? ivec2(1, 0) : axis == 1 ? ivec2(-1, 0) : axis == 2 ? ivec2(0, 1) : ivec2(0, -1));
+            vec4 near = surface_at(n);
+            if (near.w > 0.5 && part_at(n) == stroke_instance && face_at(n) == face)
+                reach = max(reach, abs(view_distance(near.xyz) - here));
+        }
+        if (clip.w <= here + reach + 1.0e-4 * here) return true;
+    }
+    return false;
 }
 
 // One step along `axis` on the surface shown at p: the nearer neighbour showing the same part, or zero.
@@ -118,7 +165,7 @@ bool hidden_by_surface(vec3 point) {
 }
 
 void main() {
-    if (hidden_by_surface(world_position)) discard;
+    if (edge_faces.x >= 0.0 ? !shown_on_own_face(world_position) : hidden_by_surface(world_position)) discard;
     vec2 line_coordinate = line_coordinate_homogeneous.xy / line_coordinate_homogeneous.z;
     vec2 nearest = vec2(clamp(line_coordinate.x, 0.0, line_length), 0.0);
     float signed_distance = length(line_coordinate - nearest) - line_half_width;

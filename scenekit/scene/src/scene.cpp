@@ -625,6 +625,11 @@ nkscene_result prepare_geometry_data(const nkscene_geometry_data *data,
         copied.step = segment.step;
         if (!std::isfinite(copied.step) || copied.step < 0.0f)
             return NKS_ERROR_INVALID_ARGUMENT;
+        for (int side = 0; side < 2; ++side) {
+            // Faces travel to the GPU as floats: subelement ids are exact up to 2^24, which the pick buffer also holds.
+            if (segment.faces[side] < -1 || segment.faces[side] >= (1 << 24)) return NKS_ERROR_INVALID_ARGUMENT;
+            copied.faces[side] = segment.faces[side];
+        }
         for (const auto coordinate : copied.start)
             if (!std::isfinite(coordinate))
                 return NKS_ERROR_INVALID_ARGUMENT;
