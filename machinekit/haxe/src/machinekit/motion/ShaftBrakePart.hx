@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -10,7 +9,6 @@ import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
 import machinekit.component.IncludedInPurchase;
-import machinekit.component.Solids;
 
 /** Assumed 4 N m spring-applied shaft brake. The hub and disc rotate with the motor;
  * front, shell and back sectors attach to its mount. Separate sectors keep their convex
@@ -97,32 +95,15 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
         throw "Unknown shaft brake part role";
     };
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var section = sectionGeometry();
-    var inner = section.inner, outer = section.outer, start = section.start, end = section.end;
-    return Solids.building([], parts -> {var ring = Solids.cut(
-      Solids.named(Part.cylinderSpan(outer, start, end), role),
-      [Solids.named(Part.cylinderSpan(inner, start - 0.1, end + 0.1), "bore")]
-    );
-    parts.push(ring);
-    if (role == "hub" || role == "disc") return ring;
-    var first = sector * 2 * Math.PI / sectors, last = (sector + 1) * 2 * Math.PI / sectors;
-    var radius = outer * 2;
-    var wedge = Part.prism(
-      [
-        new Vector(0, 0),
-        new Vector(radius * Math.cos(first), radius * Math.sin(first)),
-        new Vector(radius * Math.cos(last), radius * Math.sin(last))
-      ],
-      start - 0.1,
-      end + 0.1
-    );
-    parts.push(wedge);
-    var result = ring.intersect(wedge);
-    ring.close();
-    wedge.close();
-    return Solids.named(result, "sector");
-    });
+  /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var s = sectionGeometry();
+    var section = new cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside", s.outer, s.end).line(s.inner, s.end)
+      .close("bore");
+    if (role == "hub" || role == "disc") return b.label(section.turned(b), "Ring");
+    var share = 2 * Math.PI / sectors;
+    return b.label(b.rotate(section.turned(b, null, share), new Vector(0, 0, 0), Vector.Z(), sector * share), "Sector");
   }
 
   public static function recipeType():ComponentType {

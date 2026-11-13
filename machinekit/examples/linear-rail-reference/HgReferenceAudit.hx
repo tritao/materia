@@ -4,11 +4,11 @@ import cadkit.PlanarRegion;
 /** Extract exact line/arc running sections between holes; never scale another rail. */
 class HgReferenceAudit {
   static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT"), cache = root + "/build/suppliers/vallder/hg-reference/";
+    var cache = machinekit.catalog.SupplierLibraries.hg();
     var rows:Array<Dynamic> = [];
     for (size in [15, 20, 25, 30, 35, 45]) for (prefix in ["HGR", "HGH", "HGW"]) {
       var model = prefix + size + (prefix == "HGR" ? "R" : prefix == "HGH" ? "CA" : "CC"),
-        path = cache + model + ".step";
+        path = machinekit.catalog.SupplierLibraries.asset(cache, machinekit.motion.HgReferenceData.hash(model));
       var raw = Shape.importStep(path), b = raw.bounds();
       var row:Dynamic = {
         model: model,

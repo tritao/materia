@@ -495,6 +495,24 @@ closures that built solids; a recording host cuts them with
 `DocumentBuilder.holes` (nut blocks do), checks build tools from the same
 records. Recipe inputs resolve omitted defaults. Freeze baseline 2406.
 
+2026-11-13: pinned supplier assets (F1a): a recorded step names a supplier
+file by library and SHA-256, verified and cached at evaluation; the motor
+mounts and the HG carriages record that way (the HG library is now
+hash-addressed like the others, `SupplierLibraries.hg`). Hole patterns,
+`cylinderZ` and optional cut labels joined the builder; outlines name only
+the edges something refers to. Robot flanges give their hosts hole records;
+flanges, pedestals, end-effector plates and pinion mounts record. Motion:
+ring parts (bearings, ring encoders, frameless motors), linear bearings,
+pillow blocks, profile rails and carriages (nominal and measured HG
+sections, whose 3-point arcs become centred outline arcs), the screw family
+(lead, ball and both drawing screws turned from their sections, the
+cosmetic thread on the race), sealed scales, the eRob actuator sides, the
+purchased rotary table, round housings (reducers, gearboxes, shaft
+encoders), switches, caster and drive wheels, the ball-screw retainer and
+the flange bearing housing record. Hole records put a counterbore at the
+exit side: the frame is the face that mates, so a rail's holes are in its
+base.
+
 Projects found broken while compiling every project the frame move touched
 (not caused here): `machinekit/tests/haxeon-focused.json` (missing
 `processkit.feeding.BlowFeedModel`), `machinekit/tests/haxeon.sheet-router-fem.json`
@@ -536,6 +554,14 @@ library by package; then FP6, FP7 and FP9.
 - **F1d Every host contract as data.** What one part tells another to cut (robot flange cut-outs, pedestal and
   end-effector seats, component tools) becomes hole records or outlines, as mounting faces already are; no immediate
   solid passes between parts.
+- **F1f Tapped hole records carry their thread.** A `tapped` hole record names its thread, but the holes feature
+  cuts only the drill: parts whose tapped holes are marked with cosmetic threads (the DSG nut housing, catalogue
+  taps from `SocketHeadCapScrew.tapHole`) keep immediate geometry until the holes feature marks each tapped bore with
+  its thread, as a turned bore's thread is marked on its face.
+- **F1g Toothed profiles as recorded steps.** Spur and helical gears, pinions, racks, sprockets, pulleys and belts
+  build involute or catalogue tooth outlines (helical ones lofted through twisted sections); each becomes one registered
+  recorded step with its parameters (module, teeth, helix, face width), as castings did, rather than sketches of sampled
+  curves.
 - **F1e Fast, safe verification.** A test-selection script maps changed files to the groups that reach them; each step
   runs those and the naming audit, and a batch runs the full suite on the snapshot worktree. Shard peak memory measured
   so the suite never overlaps local runs (an overlap got a shard killed).

@@ -1,9 +1,7 @@
 package machinekit.motion;
 
 import cadkit.InertiaTensor;
-import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -12,7 +10,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import materia.assembly.AssemblyFrames;
 
@@ -156,59 +153,48 @@ class LinearRail extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return section();
-    if (drawing == NOMINAL) return ProfileRailShapes.rail(spec, length, holePositions);
-    var body = measuredSection(spec.rail, length), bore = spec.railBore;
-    return Solids.cut(
-      body,
-      [for (z in holePositions) for (tool in [
-        Part.cylinderAlongY(bore.through / 2, -spec.railHeight - 1, 1, 0, z),
-        Part.cylinderAlongY(bore.counterbore / 2, -bore.depth, 1, 0, z)
-      ]) tool]
-    );
+  /** The envelope is the plain section; each drawing is drilled with the counterbored mounting holes. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (detail == Envelope) return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0, length, "base", "top");
+    if (drawing == NOMINAL) return ProfileRailShapes.rail(b, spec, length, holePositions);
+    return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)), "Mounting holes");
   }
 
   /**
-	 * The undrilled running section of HG rail `rail` from the pinned CAD, `length` long along +Z. Supplier STEP
-	 * endpoints differ by up to 0.00000024 mm (HGR45R): segments weld within that tolerance, never across a gap.
-	 */
-  public static function measuredSection(rail:String, length:Float):Part {
+   * The undrilled running section of HG rail `rail` from the pinned CAD, `length` long along +Z. Supplier STEP endpoints
+   * differ by up to 0.00000024 mm (HGR45R): each edge starts where the one before ends, so segments weld within that
+   * tolerance, never across a gap.
+   */
+  public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String, length:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(length) || !(length > 0)) throw 'Rail $rail needs a finite positive length';
-    var edges:Array<Curve> = [], wire:Null<Curve> = null, face:Null<Sketch> = null;
-    try {
-      var section = HgReferenceData.section(rail), first = new Vector(section[0][0], section[0][1]), current = first;
-      for (i in 0...section.length) {
-        var s = section[i], end = i == section.length - 1 ? first : new Vector(s[2], s[3]);
-        if (Math.abs(current.x - s[0]) > 1e-6 || Math.abs(current.y - s[1]) > 1e-6) throw 'Disconnected $rail section';
-        edges.push(s.length == 4 ? Curve.line(current, end) : Curve.arc(current, new Vector(s[4], s[5]), end));
-        current = end;
-      }
-      wire = Curve.wire(edges);
-      face = Sketch.face(wire);
-      var result = face.extrude(length);
-      face.close();
-      wire.close();
-      for (edge in edges) edge.close();
-      return result;
-    } catch (e:Dynamic) {
-      if (face != null) face.close();
-      if (wire != null) wire.close();
-      for (edge in edges) edge.close();
-      throw e;
+    var section = HgReferenceData.section(rail), first = new Vector(section[0][0], section[0][1]), current = first;
+    var edges:Array<cadkit.parametric.recording.DocumentBuilder.OutlineEdge> = [];
+    for (i in 0...section.length) {
+      var s = section[i], end = i == section.length - 1 ? first : new Vector(s[2], s[3]);
+      if (Math.abs(current.x - s[0]) > 1e-6 || Math.abs(current.y - s[1]) > 1e-6) throw 'Disconnected $rail section';
+      edges.push(s.length == 4 ? Straight(current, end) : arcThrough(current, new Vector(s[4], s[5]), end));
+      current = end;
     }
+    return b.label(b.extrude(b.outlineSketch(edges, ProfileRailShapes.sectionAt(0)), length), "Measured section");
   }
 
-  function section():Part return Part.prism(
-    [
-      new Vector(-spec.railWidth / 2, -spec.railHeight),
-      new Vector(spec.railWidth / 2, -spec.railHeight),
-      new Vector(spec.railWidth / 2, 0),
-      new Vector(-spec.railWidth / 2, 0),
-    ],
-    0,
-    length
-  );
+  /** The measured section as a solid, for audits that compare it with the supplier CAD. The caller closes it. */
+  public static function measuredSection(rail:String, length:Float):Part
+    return machinekit.component.PartRecordings.evaluate(b -> measuredRail(b, rail, length));
+
+  /** The arc from `start` through `middle` to `end`, about the centre of the circle through all three. */
+  static function arcThrough(start:Vector, middle:Vector, end:Vector):cadkit.parametric.recording.DocumentBuilder.OutlineEdge {
+    var ax = start.x, ay = start.y, bx = middle.x, by = middle.y, cx = end.x, cy = end.y;
+    var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(d) < 1e-12) return Straight(start, end);
+    var a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+    var ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d, oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    // Counter-clockwise when the end lies to the left of the line from start through middle.
+    var clockwise = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0;
+    return Arc(new Vector(ox, oy), Math.sqrt((ax - ox) * (ax - ox) + (ay - oy) * (ay - oy)), Math.atan2(ay - oy, ax - ox), Math.atan2(cy - oy,
+      cx - ox), clockwise);
+  }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

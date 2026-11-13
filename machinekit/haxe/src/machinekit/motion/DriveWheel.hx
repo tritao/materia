@@ -1,13 +1,11 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -101,17 +99,15 @@ class DriveWheel extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var outer = hubLength + width;
-    var pieces = [Solids.named(Part.cylinderSpan(diameter / 2, hubLength, outer), "tread")];
-    if (hubLength > 0) pieces.push(Solids.named(Part.cylinderSpan(hubDiameter / 2, 0, hubLength + 1), "hub"));
-    var body = Solids.union(pieces);
-    if (detail == Envelope) return body;
-    // The dish's two walls are named apart, so the faces it leaves stay distinguishable.
-    var dish = Solids.cut(
-      Solids.named(Part.cylinderSpan(diameter / 2 - TREAD_RING, outer - DISH_DEPTH, outer + 0.1), "dish"),
-      [Solids.named(Part.cylinderSpan(hubDiameter / 2, outer - DISH_DEPTH - 0.1, outer + 0.2), "hubFace")]
-    );
-    return Solids.cut(body, [dish, Solids.named(Part.cylinderSpan(boreDiameter / 2, -0.1, outer + 0.1), "bore")]);
+  /** Turned: the hub and the tread, the outer face dished between the hub and the tread ring, on its bore; the envelope is solid. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var outer = hubLength + width, r = diameter / 2, hub = hubDiameter / 2, inner = detail == Envelope ? 0.0 : boreDiameter / 2;
+    var section = new cadkit.parametric.recording.Outline(inner, 0);
+    if (hubLength > 0) section.line(hub, 0).line(hub, hubLength);
+    section.line(r, hubLength).to("tread", r, outer);
+    if (detail != Envelope) section.line(r - TREAD_RING, outer).line(r - TREAD_RING, outer - DISH_DEPTH).line(hub, outer - DISH_DEPTH).line(hub, outer);
+    section.line(inner, outer);
+    return b.label((detail == Envelope ? section.close() : section.close("bore")).turned(b), "Wheel");
   }
 }

@@ -40,7 +40,7 @@ class RailReferenceChecks {
     }
     var output = root + "/machinekit/examples/linear-rail-reference/build/";
     if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
-    var cache = LinearRailBlock.referenceDirectory() + "/";
+    var cache = machinekit.catalog.SupplierLibraries.hg();
     // Recipes and part identities need no supplier files; only a supplier drawing reads them.
     var configured = Sys.getEnv("MATERIA_HG_REFERENCE");
     Sys.putEnv("MATERIA_HG_REFERENCE", output + "deliberately-unavailable");
@@ -62,16 +62,16 @@ class RailReferenceChecks {
     } catch (_:Dynamic) missing = true;
     check(missing, "Supplier drawing reports missing CAD");
     // A file whose digest differs from its review is rejected.
-    var tampered = output + "tampered/";
-    if (!sys.FileSystem.exists(tampered)) sys.FileSystem.createDirectory(tampered);
-    sys.io.File.saveContent(tampered + "HGH15CA.step", "ISO-10303-21; unreviewed replacement");
+    var tampered = output + "tampered", file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
+    for (dir in [tampered, tampered + "/cad", haxe.io.Path.directory(file)]) if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
+    sys.io.File.saveContent(file, "ISO-10303-21; unreviewed replacement");
     Sys.putEnv("MATERIA_HG_REFERENCE", tampered);
     var rejected = false;
     try {
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER).geometry();
     } catch (_:Dynamic) rejected = true;
-    sys.FileSystem.deleteFile(tampered + "HGH15CA.step");
-    sys.FileSystem.deleteDirectory(tampered);
+    sys.FileSystem.deleteFile(file);
+    for (dir in [haxe.io.Path.directory(file), tampered + "/cad", tampered]) sys.FileSystem.deleteDirectory(dir);
     check(rejected, "Reject unreviewed supplier bytes");
     Sys.putEnv("MATERIA_HG_REFERENCE", configured == null || configured == "" ? cache : configured);
     var report:Array<Dynamic> = [];
@@ -92,7 +92,7 @@ class RailReferenceChecks {
       near(inside.volume(), preview.volume(), "Envelope contains the supplier exterior " + size.profile);
       inside.close();
       // The measured section, drilled at the 150 mm reference's 15/75/135 holes, reproduces the supplier rail.
-      var raw = new Part(Shape.importStep(cache + size.rail + ".step")), supplierRail = raw.translated(new Vector(
+      var raw = new Part(Shape.importStep(machinekit.catalog.SupplierLibraries.asset(cache, machinekit.motion.HgReferenceData.hash(size.rail)))), supplierRail = raw.translated(new Vector(
         0,
         0,
         75

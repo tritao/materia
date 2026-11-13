@@ -3,7 +3,6 @@ package machinekit.motion;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.InertiaTensor;
 
@@ -82,33 +81,29 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var h = variant == "body" ? axis.number("height") - axis.number("faceThickness")
-      : variant == "rotor" ? axis.number("faceThickness") : parameterNumber("adapterHeight");
-    var od = variant == "body" ? axis.number("housingDiameter")
-      : variant == "rotor" ? axis.number("faceDiameter") : parameterNumber("adapterOutside");
-    var bore = axis.number("bore");
-    var cuts = [Solids.named(Part.cylinderSpan(bore / 2, -1, h + 1), "bore")];
+  /**
+   * Each envelope turned round the bore: the body's flange and barrel with six bolts through the flange, the rotor's face with its centering
+   * recess and six face bolts through it, or the adapter ring. The outside and the bore are named.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    PartRecordings.recipeInputs(this, b);
+    var bore = axis.number("bore") / 2;
+    if (variant == "body") {
+      var h = axis.number("height") - axis.number("faceThickness"), flange = axis.number("flangeThickness"), r = axis.number("housingDiameter") / 2;
+      var body = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, flange).line(axis.number("barrelDiameter") / 2, flange)
+        .line(axis.number("barrelDiameter") / 2, h).line(bore, h).close("bore").turned(b);
+      return b.label(b.holes(b.label(body, "Flange and barrel"), MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("flangePcd"),
+        Math.PI / 6), 11, flange, "flange-bolt")), "Flange bolts");
+    }
     if (variant == "rotor") {
-      cuts.push(Solids.named(Part.cylinderSpan(axis.number("centeringDiameter") / 2, h - 3, h + 1), "centering-recess"));
-      for (i in 0...6) {
-        var a = (i + 0.5) * Math.PI / 3, r = axis.number("facePcd") / 2;
-        cuts.push(Solids.named(Part.cylinderSpan(3.4, 0, h + 1, r * Math.cos(a), r * Math.sin(a)), "face-bolt" + (i + 1)));
-      }
+      var h = axis.number("faceThickness"), r = axis.number("faceDiameter") / 2, centering = axis.number("centeringDiameter") / 2;
+      var face = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(centering, h).line(centering, h - 3)
+        .line(bore, h - 3).close("bore").turned(b);
+      return b.label(b.holes(b.label(face, "Face"), MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("facePcd"), Math.PI / 6), 6.8,
+        h, "face-bolt")), "Face bolts");
     }
-    if (variant == "body") for (i in 0...6) {
-      var a = (i + 0.5) * Math.PI / 3, r = axis.number("flangePcd") / 2;
-      cuts.push(Solids.named(Part.cylinderSpan(5.5, -1, 15, r * Math.cos(a), r * Math.sin(a)), "flange-bolt" + (i + 1)));
-    }
-    var envelope = variant == "body" ? Solids.union([
-      Solids.named(Part.cylinderSpan(od / 2, 0, axis.number("flangeThickness")), "flange"),
-      Solids.named(Part.cylinderSpan(axis.number("barrelDiameter") / 2, axis.number("flangeThickness"), h), "barrel")
-    ]) : Solids.named(Part.cylinderSpan(
-      od / 2,
-      0,
-      h
-    ), "body");
-    return Solids.cut(envelope, cuts);
+    var h = parameterNumber("adapterHeight"), r = parameterNumber("adapterOutside") / 2;
+    return b.label(new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(bore, h).close("bore").turned(b), "Adapter");
   }
   override public function motorDrive():Null<MotorDrive> return variant == "body" ? this : null;
   public function electricalRating():Null<ServoElectricalRating> return {

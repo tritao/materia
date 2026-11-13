@@ -2,9 +2,7 @@ package machinekit.motion;
 
 import cadkit.InertiaTensor;
 import cadkit.Shape;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.catalog.PinnedCad;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -130,35 +128,21 @@ class LinearRailBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (drawing == NOMINAL) return detail == Envelope ? outline() : ProfileRailShapes.block(spec);
+  /** The nominal drawing, or the pinned HIWIN model; each envelope is its drawing's bounding box. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (drawing == NOMINAL) return detail == Envelope ? ProfileRailShapes.envelope(b, spec.blockWidth, 0, spec.blockHeight - spec.railHeight,
+      -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
     var lo = HgReferenceData.low(spec.designation), hi = HgReferenceData.high(spec.designation);
-    if (detail == Envelope) return Part.prism(
-      [new Vector(lo[0], lo[1]), new Vector(hi[0], lo[1]), new Vector(hi[0], hi[1]), new Vector(lo[0], hi[1])],
-      lo[2],
-      hi[2]
-    );
-    return new Part(supplierCad(spec.designation));
-  }
-
-  /** The prepared HG reference directory: `MATERIA_HG_REFERENCE`, else build/suppliers/vallder/hg-reference in the repository. */
-  public static function referenceDirectory():String {
-    var configured = Sys.getEnv("MATERIA_HG_REFERENCE");
-    if (configured != null && configured != "") return configured;
-    var root = machinekit.catalog.RepositoryRoot.find();
-    if (root == null) throw "Set MATERIA_HG_REFERENCE or MATERIA_ROOT to find the HG reference CAD";
-    return root + "/build/suppliers/vallder/hg-reference";
+    if (detail == Envelope) return b.label(b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]), "Envelope");
+    return b.label(b.pinnedAsset("hg", HgReferenceData.hash(spec.designation)), "HIWIN " + spec.designation);
   }
 
   /** Pinned HG model `model` (carriage or rail), checked against its review digest and frame. The caller owns it. */
   public static function supplierCad(model:String):Shape {
-    var path = PinnedCad.require(
-      referenceDirectory() + "/" + model + ".step",
-      HgReferenceData.hash(model),
-      "python3 tools/suppliers/hg.py --prepare build/suppliers/vallder/hg-reference"
-    );
-    var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path)),
-      bounds = shape.bounds(), lo = HgReferenceData.low(model), hi = HgReferenceData.high(model);
+    machinekit.catalog.SupplierLibraries.installResolver();
+    var shape = cadkit.parametric.PinnedAssets.shape("hg", HgReferenceData.hash(model)), bounds = shape.bounds(),
+      lo = HgReferenceData.low(model), hi = HgReferenceData.high(model);
     var min = bounds.get_min(), max = bounds.get_max();
     for (pair in [
       [min.get_x(), lo[0]],
@@ -172,20 +156,6 @@ class LinearRailBlock extends MachineComponent {
       throw 'Pinned $model CAD frame differs from its reviewed interface';
     }
     return shape;
-  }
-
-  function outline():Part {
-    var top = spec.blockHeight - spec.railHeight;
-    return Part.prism(
-      [
-        new Vector(-spec.blockWidth / 2, 0),
-        new Vector(spec.blockWidth / 2, 0),
-        new Vector(spec.blockWidth / 2, top),
-        new Vector(-spec.blockWidth / 2, top),
-      ],
-      -spec.blockLength / 2,
-      spec.blockLength / 2
-    );
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

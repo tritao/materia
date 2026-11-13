@@ -447,7 +447,7 @@ omits. The geometry is the Matis-hosted HIWIN reference, dimensionally compatibl
 with Vallder's HGH_15CA table; it is not presented as Vallder's own STEP file or
 a claim about the purchased item's manufacturer. Prepare it with
 `python3 machinekit/examples/linear-rail-reference/prepare.py` before generation.
-It loads on demand from `MATERIA_HG_REFERENCE`, or `build/suppliers/vallder/hg-reference`
+It loads on demand from `cad/assets/<sha256>.step` under `MATERIA_HG_REFERENCE`, or `build/suppliers/vallder/hg-reference`
 below `MATERIA_ROOT`. No network download occurs while modeling.
 
 Run the connection and legacy-persistence regressions with:

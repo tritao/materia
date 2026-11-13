@@ -28,12 +28,16 @@ class SupplierLibraries {
   /** `MATERIA_YUHENG_ROOT`, else build/suppliers/yuheng in the repository. Holds the maker's STEP files under their delivered names (`YuhengScaleCad`). */
   public static function yuheng():String return configured("MATERIA_YUHENG_ROOT", "build/suppliers/yuheng");
 
+  /** `MATERIA_HG_REFERENCE`, else build/suppliers/vallder/hg-reference in the repository: the pinned HIWIN HG rails and carriages. */
+  public static function hg():String return configured("MATERIA_HG_REFERENCE", "build/suppliers/vallder/hg-reference");
+
   /** The pinned file `sha256` in `library`. */
   public static function asset(library:String, sha256:String):String return library + "/cad/assets/" + sha256 + ".step";
 
-  /** The directory of a library named as recorded documents name it (`vallder`, `hzmotion`, `zeroerr`, `yuheng`). */
+  /** The directory of a library named as recorded documents name it (`vallder`, `hg`, `hzmotion`, `zeroerr`, `yuheng`). */
   public static function root(name:String):String return switch name {
     case "vallder": vallder();
+    case "hg": hg();
     case "hzmotion": hzmotion();
     case "zeroerr": zeroerr();
     case "yuheng": yuheng();

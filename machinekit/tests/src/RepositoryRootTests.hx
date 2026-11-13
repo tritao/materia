@@ -89,7 +89,7 @@ class RepositoryRootTests {
       );
       Sys.putEnv("MATERIA_HG_REFERENCE", "");
       same(
-        machinekit.motion.LinearRailBlock.referenceDirectory(),
+        machinekit.catalog.SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
         "HG reference inside the found root"
       );

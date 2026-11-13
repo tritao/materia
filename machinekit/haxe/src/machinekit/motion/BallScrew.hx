@@ -4,7 +4,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
-import cadkit.threads.ThreadedFace.ThreadStart;
 
 /** Generic SFU1605 screw. Race root and efficiency are assumed reference values.
  * The shaft, support critical speed and transmission use the same screw model as sliding screws.
@@ -60,73 +59,21 @@ class BallScrew extends LeadScrew {
     return compliance;
   }
 
-  override public function geometry(detail:machinekit.component.ComponentDetail = Preview):cadkit.modeling.Part {
-    var shaft = machinekit.component.Solids.union([
-      machinekit.component.Solids.named(
-        detail == Envelope ? cadkit.modeling.Part.cylinderSpan(JOURNAL_DIAMETER / 2, 0, inputJournalLength) : journal(
-          0,
-          inputJournalLength,
-          false
-        ),
-        "input-journal"
-      ),
-      machinekit.component.Solids.named(
-        cadkit.modeling.Part.cylinderSpan(thread.screwDiameter / 2, inputJournalLength, totalLength - outputJournalLength),
-        "race"
-      ),
-      machinekit.component.Solids.named(
-        detail == Envelope ? cadkit.modeling.Part.cylinderSpan(
-          JOURNAL_DIAMETER / 2,
-          totalLength - outputJournalLength,
-          totalLength
-        ) : journal(
-          totalLength - outputJournalLength,
-          totalLength,
-          true
-        ),
-        "output-journal"
-      )
-    ]);
-    if (detail == Envelope) return shaft;
-    try {
-      var result = new cadkit.modeling.Part(cadkit.threads.Threads.attach(
-        shaft.shape,
-        "race:cyl.side",
-        thread.threadSpec(),
-        AxisMinimum
-      ));
-      shaft.close();
-      return result;
-    } catch (error:Dynamic) {
-      shaft.close();
-      throw error;
-    }
-  }
-
-  /** Turned reference end details; the stiffness model retains its nominal journal section. */
-  static function journal(start:Float, end:Float, floating:Bool):cadkit.modeling.Part {
-    var section = floating ? [
-      {r : 0.0, z : start},
-      {r : 5.7, z : start},
-      {r : 5.7, z : start + 0.8},
-      {r : 6.0, z : start + 1.2},
-      {r : 6.0, z : end - 4.2},
-      {r : 5.6, z : end - 4.2},
-      {r : 5.6, z : end - 3.2},
-      {r : 6.0, z : end - 3.2},
-      {r : 6.0, z : end - 0.6},
-      {r : 5.4, z : end},
-      {r : 0.0, z : end}
-    ] : [
-      {r : 0.0, z : start},
-      {r : 5.4, z : start},
-      {r : 6.0, z : start + 0.6},
-      {r : 6.0, z : end - 1.2},
-      {r : 5.7, z : end - 0.8},
-      {r : 5.7, z : end},
-      {r : 0.0, z : end}
-    ];
-    return cadkit.modeling.Part.revolve(section);
+  /**
+   * The race between turned reference journals, one half-section: the input journal chamfered and relieved at the race, the output
+   * journal with its retaining-ring groove. The stiffness model keeps the journals' nominal section, which is the envelope.
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var j = JOURNAL_DIAMETER / 2, input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
+    var race = thread.screwDiameter / 2;
+    if (detail == Envelope) return threadedRace(b, LeadScrew.turnedSections([{r: j, z1: input, name: "input-journal"}, {r: race, z1: output,
+      name: "race"}, {r: j, z1: end, name: "output-journal"}]).turned(b), detail);
+    var section = new cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0, input - 1.2).line(5.7, input - 0.8)
+      .line(5.7, input).line(race, input).to("race", race, output).line(5.7, output).line(5.7, output + 0.8).line(6.0, output + 1.2)
+      .to("output-journal", 6.0, end - 4.2).line(5.6, end - 4.2).to("ring-groove", 5.6, end - 3.2).line(6.0, end - 3.2).line(6.0, end - 0.6)
+      .line(5.4, end).line(0, end).close();
+    return threadedRace(b, section.turned(b), detail);
   }
 
   public function retainer():BallScrewRetainer return new BallScrewRetainer();

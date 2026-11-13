@@ -10,7 +10,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 typedef ProximitySwitchSpec = {
   var designation:String;
@@ -101,32 +100,16 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
    * The envelope is the barrel's cylinder. The preview has a connector end at the mount (z = 0), a fine-pitch
    * metric threaded barrel (a cosmetic thread, M8x1 or M12x1) and the sensing cap at the face (z = length).
    */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
+  /** Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = spec.diameter, l = spec.length, connector = l * 0.22, cap = l * 0.08;
-    return Solids.building([], owned -> {var plug = Solids.named(
-      Part.cylinderSpan(d * 0.4, 0, connector * 0.6),
-      "connector"
-    );
-    var collar = Solids.named(Part.cylinderSpan(d * 0.46, connector * 0.6, connector), "collar");
-    var barrel = Solids.named(Part.cylinderSpan(d / 2, connector, l - cap), "barrel");
-    var face = Solids.named(Part.cylinderSpan(d * 0.45, l - cap, l), "sensing-face");
-    for (part in [plug, collar, barrel, face]) owned.push(part);
-    var threaded = new Part(cadkit.threads.Threads.attach(
-      barrel.shape,
-      "barrel:cyl.side",
-      machinekit.standard.FastenerThreads.metric(d, 1),
-      cadkit.threads.ThreadedFace.ThreadStart.AxisMinimum,
-      l - cap - connector
-    ));
-    barrel.close();
-    owned.push(threaded);
-    return Solids.union([plug, collar, threaded, face]);
-    });
+    if (detail == Envelope) return machinekit.motion.RingParts.annulus(b, d, 0, l);
+    var turned = new cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4, connector * 0.6).line(d * 0.46, connector * 0.6)
+      .line(d * 0.46, connector).line(d / 2, connector).to("barrel", d / 2, l - cap).line(d * 0.45, l - cap).line(d * 0.45, l).line(0, l).close().turned(b);
+    return b.label(b.thread(b.label(turned, "Body"), cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "barrel"),
+      machinekit.standard.FastenerThreads.metric(d, 1), cadkit.threads.ThreadedFace.ThreadStart.AxisMinimum, l - cap - connector), "Barrel thread");
   }
-
-  /** Its mass is that of the plain barrel cylinder (the drawn connector and cap do not set it). */
-  override public function massGeometry():Null<Part> return envelope();
-
-  function envelope():Part return Solids.named(Part.cylinderSpan(spec.diameter / 2, 0, spec.length), "body");
+  override public function massGeometry():Null<Part>
+    return machinekit.component.PartRecordings.evaluate(b -> machinekit.motion.RingParts.annulus(b, spec.diameter, 0, spec.length));
 }

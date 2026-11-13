@@ -87,9 +87,11 @@ def generated():
 
 
 def prepare(output):
-    output.mkdir(parents=True,exist_ok=True)
+    """Fill the library: each reviewed model under cad/assets/<sha256>.step, as recorded documents name it."""
+    assets=output/'cad'/'assets'
+    assets.mkdir(parents=True,exist_ok=True)
     for m in models():
-        path=output/(m['model']+'.step')
+        path=assets/(m['sha256']+'.step')
         data=path.read_bytes() if path.exists() else urllib.request.urlopen(m['cad_url'],timeout=60).read()
         if hashlib.sha256(data).hexdigest()!=m['sha256'] or not data.startswith(b'ISO-10303-21;'):
             raise ValueError('Unreviewed HG reference: '+m['model'])

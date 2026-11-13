@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -11,7 +10,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed generic roller micro-switch; catalog dimensions are not vendor claims. */
 typedef LimitSwitchSpec = {
@@ -94,35 +92,15 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
     );
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], parts -> {var body = Solids.named(
-      Part.box(spec.width, spec.height, spec.depth),
-      "housing"
-    );
-    parts.push(body);
-    if (detail != Envelope) {
-      var holes:Array<Part> = [];
-      for (x in [-6.0, 6.0]) {
-        var hole = Solids.named(Part.cylinderSpan(1.2,
-          -0.1, spec.depth + 0.1, x), x < 0 ? "mount.left" : "mount.right");
-        parts.push(hole);
-        holes.push(hole);
-      }
-      body = Solids.cut(body, holes);
-      parts.push(body);
-    }
+  /** The housing with its two mounting holes through the depth, the lever and the roller on its end. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var w = spec.width, h = spec.height, depth = spec.depth, r = spec.rollerDiameter / 2;
+    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-w / 2, w / 2, -h / 2, h / 2, 0, depth), "Housing");
+    if (detail != Envelope) body = b.label(b.holes(body, machinekit.component.MountingHoles.clearance([{x: -6.0, y: 0.0}, {x: 6.0, y: 0.0}], 2.4,
+      depth, "mount")), "Mounting holes");
     // The lever ends at the roller axle rather than crossing its full diameter.
-    var leverBase = Part.box(spec.width * 0.9, 3, 1.5);
-    parts.push(leverBase);
-    var lever = Solids.named(leverBase.translated(new Vector(-spec.width * 0.05, 0, spec.depth - 0.5)), "lever");
-    leverBase.close();
-    parts.push(lever);
-    var roller = Solids.named(
-      Part.cylinderAlongY(spec.rollerDiameter / 2, -3, 3, spec.width * 0.4, spec.depth + spec.rollerDiameter / 2),
-      "roller"
-    );
-    parts.push(roller);
-    return Solids.union([body, lever, roller]);
-    });
+    return b.label(b.unionAll([body, b.boxBetween(-w / 2, w * 0.4, -1.5, 1.5, depth - 0.5, depth + 1),
+      b.cylinderAlong(new Vector(w * 0.4, 0, depth + r), Vector.Y(), r, -3, 3)]), "Lever and roller");
   }
 }

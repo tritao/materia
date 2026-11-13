@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -60,51 +59,21 @@ class HzMotionDrawingScrew extends LeadScrew {
     addConnector("fixedShoulder", Mount, AssemblyFrames.axial(0, 0, fixedEnd));
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (endProfile == "BK15") return geometryBk15(detail);
-    return Solids.building([], tracked -> {tracked.push(Solids.named(Part.cylinderSpan(5, 0, 15), "input"));
-    tracked.push(Solids.named(Part.cylinderSpan(5.4, 15, 27), "relief")); // Semantic M12x1 root; no helical thread.
-    tracked.push(Solids.named(Part.cylinderSpan(6, 27, 51), "journal"));
-    tracked.push(Solids.named(Part.cylinderSpan(8, 51, totalLength - 11), "race"));
-    tracked.push(Solids.named(Part.cylinderSpan(5, totalLength - 11, totalLength - 3), "neck"));
-    tracked.push(Solids.named(Part.cylinderSpan(4.8, totalLength - 3, totalLength - 1.85), "groove"));
-    tracked.push(Solids.named(Part.cylinderSpan(5, totalLength - 1.85, totalLength), "tip"));
-    var body = Solids.union(tracked.copy());
-    if (detail == Envelope) return body;
-    try {
-      var result = new Part(cadkit.threads.Threads.attach(body.shape,
-        "race:cyl.side", thread.threadSpec(), AxisMinimum));
-      body.close();
-      return result;
-    } catch (e:Dynamic) {
-      body.close();
-      throw e;
-    }
-    });
+  /** The machined ends turned with the race; the M12x1 (M15x1) lock thread is drawn at its root, with no helical thread. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var l = totalLength;
+    // HZMotion p10, BK15: F1=20, E1=44, S1=12, bearing 15, M15x1; its floating end follows the SFU20 standard 13 mm end.
+    var sections = endProfile == "BK15" ? [
+      {r: 6.0, z1: 20.0, name: "input"}, {r: 6.9, z1: 32.0, name: "relief"}, {r: 7.5, z1: 64.0, name: "journal"},
+      {r: 10.0, z1: l - 13, name: "race"}, {r: 7.5, z1: l - 4, name: "neck"}, {r: 7.15, z1: l - 2.85, name: "groove"}, {r: 7.5, z1: l, name: "tip"}
+    ] : [
+      {r: 5.0, z1: 15.0, name: "input"}, {r: 5.4, z1: 27.0, name: "relief"}, {r: 6.0, z1: 51.0, name: "journal"},
+      {r: 8.0, z1: l - 11, name: "race"}, {r: 5.0, z1: l - 3, name: "neck"}, {r: 4.8, z1: l - 1.85, name: "groove"}, {r: 5.0, z1: l, name: "tip"}
+    ];
+    return threadedRace(b, LeadScrew.turnedSections(sections).turned(b), detail);
   }
-  function geometryBk15(detail:ComponentDetail):Part {
-    // HZMotion p10: F1=20, E1=44, S1=12, bearing15, M15x1.
-    // Floating end follows the explicit SFU20 standard 13 mm end requirement.
-    var body = Solids.union([
-      Solids.named(Part.cylinderSpan(6, 0, 20), "input"),
-      Solids.named(Part.cylinderSpan(6.9, 20, 32), "relief"),
-      Solids.named(Part.cylinderSpan(7.5, 32, 64), "journal"),
-      Solids.named(Part.cylinderSpan(10, 64, totalLength - 13), "race"),
-      Solids.named(Part.cylinderSpan(7.5, totalLength - 13, totalLength - 4), "neck"),
-      Solids.named(Part.cylinderSpan(7.15, totalLength - 4, totalLength - 2.85), "groove"),
-      Solids.named(Part.cylinderSpan(7.5, totalLength - 2.85, totalLength), "tip")
-    ]);
-    if (detail == Envelope) return body;
-    try {
-      var result = new Part(cadkit.threads.Threads.attach(body.shape,
-        "race:cyl.side", thread.threadSpec(), AxisMinimum));
-      body.close();
-      return result;
-    } catch (e:Dynamic) {
-      body.close();
-      throw e;
-    }
-  }
+
   override public function axialRigidityAt(z:Float):Float {
     if (!Math.isFinite(z) || z < 0 || z > totalLength) throw "Invalid HZ screw station";
     var coupling = endProfile == "BK15" ? 20.0 : 15.0, journal = endProfile == "BK15" ? 32.0 : 27.0;

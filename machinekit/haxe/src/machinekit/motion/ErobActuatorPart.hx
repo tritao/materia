@@ -289,31 +289,25 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var bore = Part.cylinderSpan(D.BORE_DIAMETER / 2, -D.BODY_LENGTH - 5, 5);
-    if (variant == OUTPUT) {
-      var disc = Solids.named(Part.cylinderSpan(D.OUTPUT_PILOT_DIAMETER / 2, SEAT_Z, 0), "pilot");
-      if (detail == Envelope) return Solids.cut(disc, [Solids.named(bore, "bore")]);
-      var screw = SocketHeadCapScrew.metric("M4", 10);
-      var tools = [Solids.named(bore, "bore")];
-      for (i in 0...D.OUTPUT_BOLT_COUNT) {
-        var p = outputBolt(i);
-        tools.push(Solids.named(Part.cylinderSpan(screw.spec.tapDrill / 2, -D.OUTPUT_THREAD_DEPTH, 0.1, p.x, p.y), 'outputBolt${i + 1}'));
-      }
-      return Solids.cut(disc, tools);
-    }
-    var body = Solids.union([
-      Solids.named(Part.cylinderSpan(D.BODY_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH, SEAT_Z), "housing"),
-      Solids.named(Part.cylinderSpan(D.REAR_SPIGOT_DIAMETER / 2, -D.BODY_LENGTH, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH), "rearSpigot")
-    ]);
-    if (detail == Envelope) return Solids.cut(body, [Solids.named(bore, "bore")]);
-    var screw = SocketHeadCapScrew.metric("M4", 10);
-    var tools = [Solids.named(bore, "bore")];
-    for (i in 0...D.FIXED_BOLT_COUNT) {
-      var p = fixedBolt(i);
-      tools.push(Solids.named(Part.cylinderSpan(screw.spec.tapDrill / 2, SEAT_Z - D.FIXED_THREAD_DEPTH, SEAT_Z + 0.1, p.x, p.y), 'fixedBolt${i + 1}'));
-    }
-    return Solids.cut(body, tools);
+  /**
+   * Each side turned round the hollow axis: the housing with its rear spigot, or the output flange's pilot disc; the outside and
+   * the bore are named. The drawing taps the M4 holes of the face that side is bolted by (`fasteningFaces`).
+   */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var bore = D.BORE_DIAMETER / 2, face = variant == HOUSING ? SEAT_Z : 0.0;
+    var section = variant == HOUSING ? new cadkit.parametric.recording.Outline(bore, -D.BODY_LENGTH).line(D.REAR_SPIGOT_DIAMETER / 2, -D.BODY_LENGTH)
+      .line(D.REAR_SPIGOT_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH).line(D.BODY_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH)
+      .to("outside", D.BODY_DIAMETER / 2, SEAT_Z).line(bore, SEAT_Z).close("bore") : new cadkit.parametric.recording.Outline(bore, SEAT_Z)
+      .line(D.OUTPUT_PILOT_DIAMETER / 2, SEAT_Z).to("outside", D.OUTPUT_PILOT_DIAMETER / 2, 0).line(bore, 0).close("bore");
+    var body = b.label(section.turned(b), variant == HOUSING ? "Housing" : "Output flange");
+    if (detail == Envelope) return body;
+    // The face frame: on the face, +Z into the actuator (down the axis), so its y runs against the CAD y.
+    var at = AssemblyFrames.fromRotationMatrix(0, 0, face, [1, 0, 0, 0, -1, 0, 0, 0, -1]), drill = SocketHeadCapScrew.metric("M4", 10).spec.tapDrill;
+    var holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {var p = fixedBolt(i); {x: p.x, y: -p.y};}], drill,
+      D.FIXED_THREAD_DEPTH, "M4", false, "fixedBolt") : MountingHoles.tapped([for (i in 0...D.OUTPUT_BOLT_COUNT) {var p = outputBolt(i); {x: p.x, y: -p.y};}],
+      drill, D.OUTPUT_THREAD_DEPTH, "M4", false, "outputBolt");
+    return b.label(b.holes(body, MountingHoles.placed(holes, at)), "Tapped holes");
   }
 
   override public function massGeometry():Null<Part> return null;

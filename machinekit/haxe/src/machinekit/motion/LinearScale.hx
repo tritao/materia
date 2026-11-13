@@ -2,12 +2,10 @@ package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -107,41 +105,19 @@ class LinearScale extends MachineComponent implements EncoderPart {
   override public function hasGeometry():Bool return true;
 
   /** The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return strip();
+  /** The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (detail == Envelope) return strip(b);
     var half = WIDTH / 2, thick = THICKNESS / 2, c = 0.4, track = 2.0, depth = 0.1;
-    return Solids.named(
-      Part.prism(
-        [
-          new Vector(-half, -thick),
-          new Vector(half, -thick),
-          new Vector(half, thick - c),
-          new Vector(half - c, thick),
-          new Vector(track, thick),
-          new Vector(track, thick - depth),
-          new Vector(-track, thick - depth),
-          new Vector(-track, thick),
-          new Vector(-half + c, thick),
-          new Vector(-half, thick - c)
-        ],
-        0,
-        length
-      ),
-      "strip"
-    );
+    return b.label(new cadkit.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half, thick - c).line(half - c, thick)
+      .line(track, thick).line(track, thick - depth).to("track", -track, thick - depth).line(-track, thick).line(-half + c, thick).line(-half, thick - c)
+      .close().extruded(b, ProfileRailShapes.sectionAt(0), length), "Strip");
   }
+  override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(strip);
 
-  override public function massGeometry():Null<Part> return strip();
-
-  function strip():Part {
+  function strip(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
     var half = WIDTH / 2, thick = THICKNESS / 2;
-    return Solids.named(
-      Part.prism(
-        [new Vector(-half, -thick), new Vector(half, -thick), new Vector(half, thick), new Vector(-half, thick)],
-        0,
-        length
-      ),
-      "strip"
-    );
+    return b.label(b.boxBetween(-half, half, -thick, thick, 0, length), "Strip");
   }
 }

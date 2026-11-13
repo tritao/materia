@@ -1,11 +1,8 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 
@@ -34,19 +31,15 @@ class BallScrewRetainer extends MachineComponent {
     addConnector("bearingFace", Mount, AssemblyFrames.axial(0, 0, 5));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.union([
-      Solids.named(Part.cylinderSpan(10, 0, 4), "retaining-nut"),
-      Solids.named(Part.cylinderSpan(10.5, 4, 5), "washer")
-    ]);
-    var tools = [Solids.named(Part.cylinderSpan(6.1, -0.1, 5.1), "bore")];
-    if (detail == Preview) for (axis in 0...4) {
-      var angle = axis * Math.PI / 2;
-      var tool = Part.box(axis % 2 == 0 ? 4 : 3, axis % 2 == 0 ? 3 : 4, 4.2);
-      var placed = Solids.named(tool.translated(new Vector(10 * Math.cos(angle), 10 * Math.sin(angle), -0.1)), "notch" + (axis + 1));
-      tool.close();
-      tools.push(placed);
-    }
-    return Solids.cut(body, tools);
+  /** Turned: the retaining nut and its washer on the bore; the preview cuts the four spanner notches. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var body = b.label(new cadkit.parametric.recording.Outline(6.1, 0).line(10, 0).line(10, 4).line(10.5, 4).line(10.5, 5).line(6.1, 5).close("bore")
+      .turned(b), "Nut and washer");
+    if (detail != Preview) return body;
+    return b.label(b.cutAll(body, [for (axis in 0...4) {
+      var x = 10 * Math.cos(axis * Math.PI / 2), y = 10 * Math.sin(axis * Math.PI / 2), hx = axis % 2 == 0 ? 2.0 : 1.5, hy = axis % 2 == 0 ? 1.5 : 2.0;
+      b.boxBetween(x - hx, x + hx, y - hy, y + hy, -0.1, 4.1);
+    }]), "Spanner notches");
   }
 }

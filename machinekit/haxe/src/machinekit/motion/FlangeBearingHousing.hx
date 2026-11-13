@@ -11,7 +11,6 @@ import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.BearingFit;
@@ -56,7 +55,7 @@ class FlangeBearingHousing extends MachineComponent {
     for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
     // A single convex hull would fill the bearing bore and all four bolt
     // clearances, making seated screws collide with the housing in simulation.
-    var collision = geometry(Preview);
+    var collision = machinekit.component.PartRecordings.evaluate(b -> drawing(b, Preview));
     try addFacet(machinekit.component.CollisionHullFacet.fromExtrusion(collision, 0, depth)) catch (error:Dynamic) {
       collision.close();
       throw error;
@@ -72,18 +71,17 @@ class FlangeBearingHousing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.named(Part.box(face, face, depth), "body");
-    var boreTool = Solids.named(Part.cylinderSpan((bearing.outside + allowance) / 2, -0.1, depth + 0.1), "bore");
-    if (detail == Envelope) return Solids.cut(body, [boreTool]);
-    var screw = mountScrewPart(10);
-    var tools = [boreTool];
-    var bolt = 1;
-    for (point in boltPattern()) tools.push(Solids.named(
-      Part.cylinderSpan(screw.clearanceDiameter(Medium) / 2, -0.1, depth + 0.1, point.x, point.y),
-      "bolt" + bolt++
-    ));
-    return Solids.cut(body, tools);
+  /** The square block bored for the bearing; the preview drills the bolt pattern through it. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return drawing(b, detail);
+  }
+
+  /** The block, its bore and (outside the envelope) its bolt holes; the constructor's collision hulls come from it too. */
+  function drawing(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):cadkit.parametric.Feature {
+    var holes = [machinekit.component.MountingHoles.bore("bore", bearing.outside + allowance, depth)];
+    if (detail != Envelope) holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(Medium), depth));
+    return b.label(b.holes(b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, depth), "Block"), holes), "Bore and bolts");
   }
 
   /** Screw that fits the housing's mounting holes. */

@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -58,30 +57,19 @@ class SfuDrawingScrew extends LeadScrew {
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
     addConnector("outputRing", Mount, AssemblyFrames.axial(0, 0, grooveStart + 1.15 / 2));
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var d = journalDiameter, race = thread.screwDiameter / 2, l = totalLength;
-    var body = Solids.union([
-      Solids.named(Part.cylinderSpan(couplingDiameter / 2, 0, couplingLength), "coupling-end"),
-      Solids.named(Part.cylinderSpan((d - 1.2) / 2, couplingLength, journalStart - 2), "lock-thread-root"),
-      Solids.named(Part.cylinderSpan((d - 2) / 2, journalStart - 2, journalStart), "relief"),
-      Solids.named(Part.cylinderSpan(d / 2, journalStart, fixedEnd), "fixed-journal"),
-      Solids.named(Part.cylinderSpan(race, fixedEnd, l - floatingEnd), "race"),
-      Solids.named(Part.cylinderSpan(floatingJournalDiameter / 2, l - floatingEnd, grooveStart), "floating-journal"),
-      Solids.named(
-        Part.cylinderSpan(floatingJournalDiameter / 2 - grooveDepth, grooveStart, grooveStart + 1.15),
-        "ring-groove"
-      ),
-      Solids.named(Part.cylinderSpan(floatingJournalDiameter / 2, grooveStart + 1.15, l), "tip")
-    ]);
-    try {
-      var result = new Part(cadkit.threads.Threads.attach(body.shape,
-        "race:cyl.side", thread.threadSpec(), AxisMinimum));
-      body.close();
-      return result;
-    } catch (e:Dynamic) {
-      body.close();
-      throw e;
-    }
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var d = journalDiameter, l = totalLength, floating = floatingJournalDiameter / 2;
+    return threadedRace(b, LeadScrew.turnedSections([
+      {r: couplingDiameter / 2, z1: couplingLength, name: "coupling-end"},
+      {r: (d - 1.2) / 2, z1: journalStart - 2, name: "lock-thread-root"},
+      {r: (d - 2) / 2, z1: journalStart, name: "relief"},
+      {r: d / 2, z1: fixedEnd, name: "fixed-journal"},
+      {r: thread.screwDiameter / 2, z1: l - floatingEnd, name: "race"},
+      {r: floating, z1: grooveStart, name: "floating-journal"},
+      {r: floating - grooveDepth, z1: grooveStart + 1.15, name: "ring-groove"},
+      {r: floating, z1: l, name: "tip"}
+    ]).turned(b), detail);
   }
   override public function inputDiameter():Float return couplingDiameter;
   override public function axialStiffness():Float return 1 / axialComplianceBetween(0, totalLength);

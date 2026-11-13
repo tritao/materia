@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Part;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.*;
 import machinekit.component.Procurement.ProcurementCodec;
@@ -19,22 +18,13 @@ class PinionPreloadAdjuster extends MachineComponent {
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
     [drawingNumber, materialSpec()].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var stem = Solids.named(Part.cylinderSpan(5, -30, 0), "stem");
-    var threaded = new Part(cadkit.threads.Threads.attach(
-      stem.shape,
-      "stem:cyl.side",
-      machinekit.standard.FastenerThreads.coarse(10),
-      AxisMaximum,
-      30
-    ));
-    stem.close();
-    // Real 20 mm wrench flats; a plain round seat cannot set preload.
-    return Solids.union([
-      threaded,
-      Part.prism(cadkit.modeling.Polygon.regular(6, WRENCH_AF), 0, HEAD_HEIGHT),
-      Part.cylinderSpan(4, 4, 17)
-    ]);
+  /** The threaded stem below the head, the head with real 20 mm wrench flats (a plain round seat cannot set preload), the guide pilot. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var stem = new cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0, 0).close().turned(b);
+    var threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"), machinekit.standard.FastenerThreads.coarse(10),
+      AxisMaximum, 30);
+    var head = b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
+    return b.label(b.unionAll([b.label(threaded, "Threaded stem"), b.label(head, "Hex head"), b.label(b.cylinderZ(4, 4, 17), "Pilot")]), "Adjuster");
   }
 }
 
@@ -62,10 +52,9 @@ class PinionDiscSpringPack extends MachineComponent {
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
     ["PINION-DISC-PACK", materialSpec(), ComponentNumberKey.encode(loadedHeight)].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.cylinder(11, loadedHeight),
-    [Part.cylinderSpan(5, -0.1, loadedHeight + 0.1)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(new cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5, loadedHeight).close("bore").turned(b),
+      "Disc pack");
 }
 
 /** Upper spring cup fixed to the carrier's rear lug. The centre clears the
@@ -80,8 +69,6 @@ class PinionSpringCup extends MachineComponent {
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
     [drawingNumber, materialSpec()].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.cylinder(12, 3),
-    [Part.cylinderSpan(4.25, -0.1, 3.1)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(new cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25, 3).close("bore").turned(b), "Spring cup");
 }

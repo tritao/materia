@@ -7,8 +7,6 @@ import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
@@ -164,16 +162,33 @@ class LeadScrew extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var shaft = Part.cylinderSpan(thread.screwDiameter / 2, 0, totalLength);
-    try {
-      var result = new Part(Threads.attach(shaft.shape, "cyl.side", thread.threadSpec(), AxisMinimum));
-      shaft.close();
-      return result;
-    } catch (error:Dynamic) {
-      shaft.close();
-      throw error;
+  /** A plain threaded rod: one section, the race, threaded over its length. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    return threadedRace(b, turnedSections([{r: thread.screwDiameter / 2, z1: totalLength, name: "race"}]).turned(b), detail);
+  }
+
+  /**
+   * A screw's half-section from the axis at z = 0: one edge per section `{r, z1, name}` (to z1), with a step between sections of
+   * different radii, then back to the axis.
+   */
+  public static function turnedSections(sections:Array<{r:Float, z1:Float, name:String}>):cadkit.parametric.recording.Outline {
+    var outline = new cadkit.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
+    for (section in sections) {
+      if (section.r != r) outline.line(section.r, z);
+      outline.to(section.name, section.r, section.z1);
+      r = section.r;
+      z = section.z1;
     }
+    return outline.line(0, z).close();
+  }
+
+  /** The turned screw, with the cosmetic thread over its `race` edge's face except in the envelope. */
+  function threadedRace(b:cadkit.parametric.recording.DocumentBuilder, turned:cadkit.parametric.Feature, detail:ComponentDetail):cadkit.parametric.Feature {
+    var body = b.label(turned, "Turned screw");
+    if (detail == Envelope) return body;
+    return b.label(b.thread(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "race"), thread.threadSpec(), AxisMinimum),
+      "Race thread");
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

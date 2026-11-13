@@ -1,7 +1,11 @@
 package machinekit.motion;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.HoleSpec;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -10,7 +14,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.PrecisionErrors;
 import machinekit.motion.SealedScaleData.SealedScaleMounting;
 import machinekit.motion.SealedScaleData.SealedScaleSeries;
@@ -236,19 +239,6 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
 
   // Geometry -----------------------------------------------------------------------------------------------
 
-  /** Box from x0..x1 (either order), y0..y1, z0..z1. */
-  static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-    var lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-    return Part.prism([new Vector(lo, y0), new Vector(hi, y0), new Vector(hi, y1), new Vector(lo, y1)], z0, z1);
-  }
-
-  /** A slot `width` wide whose two ends sit `length` apart along Z, through y0..y1 at x; a round hole when `length` is 0. */
-  static function slot(width:Float, length:Float, y0:Float, y1:Float, x:Float, z:Float, tag:String):Part {
-    var round = Part.cylinderAlongY(width / 2, y0, y1, x, z - length / 2);
-    if (!(length > 0)) return Solids.named(round, tag);
-    return Solids.named(Solids.union([round, Part.cylinderAlongY(width / 2, y0, y1, x, z + length / 2), box(x - width / 2, x + width / 2, y0, y1, z - length / 2, z + length / 2)]), tag);
-  }
-
   /**
    * The housing is clamped to its seat by two M8 through the end holes, which run through the thickness; the head of each sits in the counterbore from the
    * free face (face frame: origin on the mounting face on the hole axis, +Z into the housing, x along the travel); the seat-side counterbore is a relief.
@@ -285,79 +275,70 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var t = series.housingThickness, s = side;
-    if (variant == HEAD) return headGeometry(detail);
-    var len = overallLength();
-    var body = Solids.named(box(s * bottomFace(), s * readingFace(), 0, t, 0, len), "housing");
+  /**
+   * The housing: its body, the end holes through the thickness counterbored from the free face (and relieved on the seat side),
+   * and the purge fitting with its tube run. The head (`recordHead`) is a separate drawing.
+   */
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    if (variant == HEAD) return recordHead(b, detail);
+    var t = series.housingThickness, len = overallLength(), x0 = side * bottomFace(), x1 = side * readingFace();
+    var body:Feature = b.label(b.boxBetween(Math.min(x0, x1), Math.max(x0, x1), 0, t, 0, len), "Housing");
     var hole = series.holeDiameter, bore = series.holeCounterbore, boreDepth = series.holeCounterboreDepth;
-    var tools:Array<Part> = [];
     if (detail != Envelope && hole != null && bore != null && boreDepth != null) {
-      // The holes run through the thickness; each has its counterbore from both faces.
+      // From the mounting face (y = t) into the housing, x along the travel.
+      var face = AssemblyFrames.fromRotationMatrix(0, t, 0, [0, -1, 0, 0, 0, -1, 1, 0, 0]), holes:Array<HoleSpec> = [];
       for (k => z in [endHole(), len - endHole()]) {
-        tools.push(Solids.named(Part.cylinderAlongY(hole / 2, -0.1, t + 0.1, 0, z), "endHole" + (k + 1)));
-        tools.push(Solids.named(Part.cylinderAlongY(bore / 2, -0.1, boreDepth, 0, z), "endCounterbore" + (2 * k + 1)));
-        tools.push(Solids.named(Part.cylinderAlongY(bore / 2, t - boreDepth, t + 0.1, 0, z), "endCounterbore" + (2 * k + 2)));
+        holes.push({frame: face, x: z, y: 0, diameter: hole, depth: t, through: true, kind: "clearance", name: 'end${k + 1}',
+          recess: {diameter: bore, depth: boreDepth}});
+        holes.push({frame: face, x: z, y: 0, diameter: bore, depth: boreDepth, through: false, kind: "bore", name: 'relief${k + 1}'});
       }
+      body = b.label(b.holes(body, holes), "End holes");
     }
-    var cut = Solids.cut(body, tools);
-    if (airPort == "none") return cut;
+    if (airPort == "none") return body;
     // The purge fitting stands out of the port on the end face, then the tube runs straight on.
     var out = airPort == "start" ? -1.0 : 1.0, z0 = airPort == "start" ? 0.0 : len;
-    var fit = SealedScaleData.AIR_FITTING_LENGTH, tube = SealedScaleData.AIR_TUBE_STRAIGHT;
-    var at = new Vector(airX(), t / 2, z0), dir = new Vector(0, 0, out);
-    return Solids.union([
-      cut,
-      Solids.named(Part.cylinderAlong(SealedScaleData.AIR_FITTING_DIAMETER / 2, at, dir, fit), "airFitting"),
-      Solids.named(Part.cylinderAlong(SealedScaleData.AIR_TUBE_DIAMETER / 2, new Vector(airX(), t / 2, z0 + out * (fit - 0.1)), dir, tube + 0.1), "airTube")
-    ]);
+    var fit = SealedScaleData.AIR_FITTING_LENGTH, dir = new Vector(0, 0, out), at = new Vector(airX(), t / 2, z0);
+    return b.label(b.unionAll([body, b.cylinderAlong(at, dir, SealedScaleData.AIR_FITTING_DIAMETER / 2, 0, fit),
+      b.cylinderAlong(at, dir, SealedScaleData.AIR_TUBE_DIAMETER / 2, fit - 0.1, fit + SealedScaleData.AIR_TUBE_STRAIGHT)]), "Air fitting and tube");
   }
 
   /** The head: body with its two slots, the strain relief and the cable stub (the STEP's), and the cable's bend when `cableBend` is set. */
-  function headGeometry(detail:ComponentDetail):Part {
-    var t = series.housingThickness, s = side, x0 = gapFace(), x1 = x0 + series.headWidth, xc = headCentreX();
-    var z0 = bodyStart(), z1 = z0 + series.headLength;
-    var body = Solids.named(box(s * x0, s * x1, 0, t, z0, z1), "head");
+  function recordHead(b:DocumentBuilder, detail:ComponentDetail):Feature {
+    var t = series.housingThickness, s = side, x0 = gapFace(), xc = headCentreX(), z0 = bodyStart();
+    var ends = [s * x0, s * (x0 + series.headWidth)];
+    var body:Feature = b.label(b.boxBetween(Math.min(ends[0], ends[1]), Math.max(ends[0], ends[1]), 0, t, z0, z0 + series.headLength), "Head");
     var d = series.headHoleDiameter, cb = series.headCounterbore, cbDepth = series.headCounterboreDepth;
     if (detail != Envelope && d != null && cb != null && cbDepth != null) {
-      var tools:Array<Part> = [];
-      for (k in 0...2) {
-        var z = holeZ(k * 2 - 1), x = s * (x0 + series.headHoleHeight);
-        tools.push(slot(d, series.headHoleSlot, -0.1, t + 0.1, x, z, "headSlot" + (k + 1)));
-        tools.push(slot(cb, series.headHoleSlot, -0.1, cbDepth, x, z, "headCounterbore" + (2 * k + 1)));
-        tools.push(slot(cb, series.headHoleSlot, t - cbDepth, t + 0.1, x, z, "headCounterbore" + (2 * k + 2)));
+      // Each slot runs along the travel through the thickness, counterbored from both faces.
+      function slot(width:Float, z:Float, y0:Float, y1:Float):Feature {
+        var plane = new Plane(new Vector(s * (x0 + series.headHoleHeight), y0, z), Vector.Z(), Vector.Y());
+        return b.extrude(b.slot(series.headHoleSlot + width, width, plane), y1 - y0);
       }
-      body = Solids.cut(body, tools);
+      body = b.label(b.cutAll(body, [for (k in 0...2) for (cut in [slot(d, holeZ(k * 2 - 1), -0.1, t + 0.1),
+        slot(cb, holeZ(k * 2 - 1), -0.1, cbDepth), slot(cb, holeZ(k * 2 - 1), t - cbDepth, t + 0.1)]) cut]), "Slots");
     }
     if (series.cableDiameter <= 0) return body;
-    var half = series.bootSize / 2, pieces = [body];
-    pieces.push(Solids.named(box(s * (xc - half), s * (xc + half), t / 2 - half, t / 2 + half, bootEnd(), z0 + 0.1), "boot"));
-    var rc = series.cableDiameter / 2, from = new Vector(s * xc, t / 2, bootEnd() + 0.1);
-    pieces.push(Solids.named(Part.cylinderAlong(rc, from, new Vector(0, 0, -1), series.cableStraight + 0.1), "cable"));
-    if (cableBend != "none" && detail != Envelope) pieces.push(Solids.named(cableBendPart(new Vector(s * xc, t / 2, cableEnd()), rc), "cableBend"));
-    return Solids.union(pieces);
+    var half = series.bootSize / 2, rc = series.cableDiameter / 2, bx = [s * (xc - half), s * (xc + half)];
+    var pieces = [body, b.boxBetween(Math.min(bx[0], bx[1]), Math.max(bx[0], bx[1]), t / 2 - half, t / 2 + half, bootEnd(), z0 + 0.1),
+      b.cylinderAlong(new Vector(s * xc, t / 2, bootEnd() + 0.1), new Vector(0, 0, -1), rc, 0, series.cableStraight + 0.1)];
+    if (cableBend != "none" && detail != Envelope) for (piece in cableBendPieces(b, new Vector(s * xc, t / 2, cableEnd()), rc)) pieces.push(piece);
+    return b.label(b.unionAll(pieces), "Strain relief and cable");
   }
 
   /** The cable after its stub: a quarter bend of the minimum radius toward `cableBend`, then a straight run as long as the stub. */
-  function cableBendPart(end:Vector, rc:Float):Part {
-    var r = SealedScaleData.CABLE_BEND_RADIUS;
-    var b = switch cableBend {
+  function cableBendPieces(b:DocumentBuilder, end:Vector, rc:Float):Array<Feature> {
+    var r = SealedScaleData.CABLE_BEND_RADIUS, d = new Vector(0, 0, -1);
+    var toward = switch cableBend {
       case "+x": new Vector(1, 0, 0);
       case "-x": new Vector(-1, 0, 0);
       case "+y": new Vector(0, 1, 0);
       default: new Vector(0, -1, 0);
     };
-    var d = new Vector(0, 0, -1), n = 24, ring = [for (i in 0...n) {r: r + rc * Math.cos(2 * Math.PI * i / n), z: rc * Math.sin(2 * Math.PI * i / n)}];
-    var torus = Part.revolve(ring, Math.PI / 2);
-    var centre = end.add(b.scale(r)), xDir = b.scale(-1), normal = xDir.cross(d);
-    var bend:Part;
-    try bend = torus.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(centre, xDir, normal))) catch (e:Dynamic) {
-      torus.close();
-      throw e;
-    }
-    torus.close();
-    var tail = Part.cylinderAlong(rc, centre.add(d.scale(r)).subtract(b.scale(0.1)), b, series.cableStraight + 0.1);
-    return Solids.union([bend, tail]);
+    // The cable's section at the stub's end, swept a quarter turn about the bend's centre from the stub's direction toward the bend.
+    var centre = end.add(toward.scale(r)), section = b.circle(rc, new Plane(end, toward, d));
+    var bend = b.revolve(section, centre, d.cross(toward), Math.PI / 2);
+    return [bend, b.cylinderAlong(centre.add(d.scale(r)), toward, rc, -0.1, series.cableStraight)];
   }
 
   override public function massGeometry():Null<Part> return null;

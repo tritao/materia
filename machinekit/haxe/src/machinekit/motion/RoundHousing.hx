@@ -1,7 +1,11 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import machinekit.component.Solids;
+import cadkit.parametric.Feature;
+import cadkit.parametric.HolePattern;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
+import machinekit.component.MountingHoles;
+import materia.assembly.AssemblyFrames;
 
 /** One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1. */
 typedef HousingStep = {
@@ -11,61 +15,35 @@ typedef HousingStep = {
 }
 
 /**
- * A round housing along +Z as reducers, gearboxes and encoders are built: coaxial steps (flanges, body, adapters),
- * an optional through bore, and bolt holes through one flange on a circle. Every step lies inside the cylinder of
- * the largest diameter over the steps' span, the part's envelope.
+ * A round housing along +Z as reducers, gearboxes and encoders are built: coaxial steps (flanges, body, adapters), an optional
+ * through bore, and bolt holes through one flange on a circle. Steps follow each other along +Z; every step lies inside the
+ * cylinder of the largest diameter over their span, the part's envelope (`RingParts.annulus`).
  */
 class RoundHousing {
   /**
-	 * `holes` bolt holes of `holeDiameter` on a circle of `holeCircle` diameter, drilled through the step at index
-	 * `holeStep`; none when `holes` is zero. `bore` zero leaves the housing solid.
-	 */
-  public static function part(
-    steps:Array<HousingStep>,
-    bore:Float,
-    holeStep:Int = -1,
-    holes:Int = 0,
-    holeCircle:Float = 0,
-    holeDiameter:Float = 0
-  ):Part {
+   * The housing turned from its steps, the bore named `bore`, with `holes` bolt holes of `holeDiameter` on a circle of
+   * `holeCircle` diameter through the step at index `holeStep` (the first at 45 degrees); none when `holes` is zero. `bore`
+   * zero leaves the housing solid.
+   */
+  public static function record(b:DocumentBuilder, steps:Array<HousingStep>, bore:Float, holeStep:Int = -1, holes:Int = 0, holeCircle:Float = 0,
+      holeDiameter:Float = 0):Feature {
     if (steps.length == 0) throw "A round housing needs at least one step";
-    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-    for (step in steps) {
+    for (k => step in steps) {
       if (!(step.diameter > 0) || !(step.z1 > step.z0)) throw "A housing step needs a positive diameter and length";
-      low = Math.min(low, step.z0);
-      high = Math.max(high, step.z1);
+      if (k > 0 && Math.abs(step.z0 - steps[k - 1].z1) > 1e-9) throw "Housing steps follow each other along +Z";
     }
-    return Solids.building([], owned -> {var pieces: Array<Part> = [];
-    for (index in 0...steps.length) {
-      var step = steps[index];
-      var piece = Solids.named(
-        Part.cylinderSpan(step.diameter / 2, step.z0, step.z1),
-        index == holeStep ? "flange" : "housing" + (index + 1)
-      );
-      owned.push(piece);
-      pieces.push(piece);
+    var inner = bore > 0 ? bore / 2 : 0.0, low = steps[0].z0, high = steps[steps.length - 1].z1;
+    var section = new Outline(inner, low), r = inner;
+    for (step in steps) {
+      if (step.diameter / 2 != r) section.line(step.diameter / 2, step.z0);
+      section.line(step.diameter / 2, step.z1);
+      r = step.diameter / 2;
     }
-    var body = pieces.length == 1 ? pieces[0] : Solids.union(pieces);
-    var tools:Array<Part> = [];
-    if (bore > 0) tools.push(Solids.named(Part.cylinderSpan(bore / 2, low - 1, high + 1), "bore"));
-    if (holes > 0 && holeStep >= 0) {
-      var flange = steps[holeStep];
-      for (index in 0...holes) {
-        var angle = Math.PI / 4 + 2 * Math.PI * index / holes;
-        tools.push(Solids.named(
-          Part.cylinderSpan(
-            holeDiameter / 2,
-            flange.z0 - 0.1,
-            flange.z1 + 0.1,
-            holeCircle / 2 * Math.cos(angle),
-            holeCircle / 2 * Math.sin(angle)
-          ),
-          "bolt" + (index + 1)
-        ));
-      }
-    }
-    for (tool in tools) owned.push(tool);
-    return Solids.cut(body, tools);
-    });
+    section.line(inner, high);
+    var body = b.label((bore > 0 ? section.close("bore") : section.close()).turned(b), "Housing");
+    if (holes <= 0 || holeStep < 0) return body;
+    var flange = steps[holeStep];
+    return b.label(b.holes(body, MountingHoles.placed(MountingHoles.clearance(HolePattern.polar(holes, holeCircle, Math.PI / 4), holeDiameter,
+      flange.z1 - flange.z0), AssemblyFrames.translation(0, 0, flange.z0))), "Bolt holes");
   }
 }

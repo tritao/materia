@@ -1,15 +1,12 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
@@ -112,36 +109,22 @@ class CasterWheel extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var axleZ = wheelDiameter / 2 - height;
-    var crownTop = -PLATE_THICKNESS - SWIVEL_HEIGHT, crownBottom = crownTop - 4;
-    var halfFork = wheelWidth / 2 + LEG_GAP + LEG_THICKNESS;
-    var legLength = trail + 16;
-    var pieces = [
-      Solids.named(Part.box(plateSize, plateSize, PLATE_THICKNESS, Align.Center, Align.Center, Align.Max), "plate"),
-      Solids.named(Part.cylinderSpan(plateSize * 0.3, crownTop, -PLATE_THICKNESS), "swivel"),
-      Solids.named(
-        Part.box(legLength, 2 * halfFork, 4, Align.Max, Align.Center, Align.Min).translated(new Vector(
-          8,
-          0,
-          crownBottom
-        )),
-        "crown"
-      ),
-      Solids.named(Part.cylinderAlongY(wheelDiameter / 2, -wheelWidth / 2, wheelWidth / 2, -trail, axleZ), "wheel")
+  /** The top plate, swivel, crown and two legs, the wheel on its axle; the axle holds the wheel to the fork, so the envelope keeps it too. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
+    var axleZ = wheelDiameter / 2 - height, crownTop = -PLATE_THICKNESS - SWIVEL_HEIGHT, crownBottom = crownTop - 4;
+    var halfFork = wheelWidth / 2 + LEG_GAP + LEG_THICKNESS, half = plateSize / 2;
+    var pieces:Array<cadkit.parametric.Feature> = [
+      b.boxBetween(-half, half, -half, half, -PLATE_THICKNESS, 0),
+      b.cylinderZ(plateSize * 0.3, crownTop, -PLATE_THICKNESS),
+      b.boxBetween(8 - (trail + 16), 8, -halfFork, halfFork, crownBottom, crownBottom + 4),
+      b.cylinderAlong(new Vector(-trail, 0, axleZ), Vector.Y(), wheelDiameter / 2, -wheelWidth / 2, wheelWidth / 2),
+      b.cylinderAlong(new Vector(-trail, 0, axleZ), Vector.Y(), 4, -halfFork - 3, halfFork + 3)
     ];
     for (side in [-1, 1]) {
       var y = side * (halfFork - LEG_THICKNESS / 2);
-      var leg = Part.box(16,
-        LEG_THICKNESS, crownBottom - axleZ + 8, Align.Center, Align.Center, Align.Min).translated(new Vector(
-          -trail,
-          y,
-          axleZ - 8
-        ));
-      pieces.push(Solids.named(leg, side < 0 ? "legRight" : "legLeft"));
+      pieces.push(b.boxBetween(-trail - 8, -trail + 8, y - LEG_THICKNESS / 2, y + LEG_THICKNESS / 2, axleZ - 8, crownBottom));
     }
-    // The axle is what holds the wheel to the fork, so the envelope keeps it too.
-    pieces.push(Solids.named(Part.cylinderAlongY(4, -halfFork - 3, halfFork + 3, -trail, axleZ), "axle"));
-    return Solids.union(pieces);
+    return b.label(b.unionAll(pieces), "Caster");
   }
 }

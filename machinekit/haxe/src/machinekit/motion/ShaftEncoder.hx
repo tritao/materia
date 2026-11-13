@@ -6,7 +6,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -135,28 +134,18 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
    * The envelope is the housing cylinder. The preview has a clamping flange at the mount, the housing, a rear
    * cover and the hollow bore it rides the shaft on.
    */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    machinekit.component.PartRecordings.recipeInputs(this, b);
     var d = bodyDiameter, l = bodyLength, flange = Math.min(2.5, l * 0.15), cover = Math.min(3, l * 0.15);
-    return Solids.named(
-      RoundHousing.part(
-        [
-          {z0: 0, z1: flange, diameter: d},
-          {z0: flange, z1: l - cover, diameter: d * 0.94},
-          {z0: l - cover, z1: l, diameter: d * 0.88}
-        ],
-        boreDiameter,
-        0,
-        3,
-        d * 0.82,
-        Math.max(2, d * 0.07)
-      ),
-      "body"
-    );
+    if (detail == Envelope) return RingParts.annulus(b, d, 0, l);
+    return RoundHousing.record(b, [
+      {z0: 0, z1: flange, diameter: d},
+      {z0: flange, z1: l - cover, diameter: d * 0.94},
+      {z0: l - cover, z1: l, diameter: d * 0.88}
+    ], boreDiameter, 0, 3, d * 0.82, Math.max(2, d * 0.07));
   }
 
   /** Its mass is that of the plain housing cylinder (the drawn flange, cover and bore do not set it). */
-  override public function massGeometry():Null<Part> return envelope();
-
-  function envelope():Part return Solids.named(Part.cylinderSpan(bodyDiameter / 2, 0, bodyLength), "body");
+  override public function massGeometry():Null<Part>
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, bodyDiameter, 0, bodyLength));
 }
