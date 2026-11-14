@@ -168,14 +168,14 @@ class LinearRail extends MachineComponent {
   public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String, length:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(length) || !(length > 0)) throw 'Rail $rail needs a finite positive length';
     var section = HgReferenceData.section(rail), first = new Vector(section[0][0], section[0][1]), current = first;
-    var edges:Array<cadkit.parametric.recording.DocumentBuilder.OutlineEdge> = [];
+    var edges:Array<cadkit.parametric.features.ProfileFeature.ProfileEdge> = [];
     for (i in 0...section.length) {
       var s = section[i], end = i == section.length - 1 ? first : new Vector(s[2], s[3]);
       if (Math.abs(current.x - s[0]) > 1e-6 || Math.abs(current.y - s[1]) > 1e-6) throw 'Disconnected $rail section';
       edges.push(s.length == 4 ? Straight(current, end) : arcThrough(current, new Vector(s[4], s[5]), end));
       current = end;
     }
-    return b.label(b.extrude(b.outlineSketch(edges, ProfileRailShapes.sectionAt(0)), length), "Measured section");
+    return b.label(b.extrude(b.profile(edges, ProfileRailShapes.sectionAt(0)), length), "Measured section");
   }
 
   /** The measured section as a solid, for audits that compare it with the supplier CAD. The caller closes it. */
@@ -183,7 +183,7 @@ class LinearRail extends MachineComponent {
     return machinekit.component.PartRecordings.evaluate(b -> measuredRail(b, rail, length));
 
   /** The arc from `start` through `middle` to `end`, about the centre of the circle through all three. */
-  static function arcThrough(start:Vector, middle:Vector, end:Vector):cadkit.parametric.recording.DocumentBuilder.OutlineEdge {
+  static function arcThrough(start:Vector, middle:Vector, end:Vector):cadkit.parametric.features.ProfileFeature.ProfileEdge {
     var ax = start.x, ay = start.y, bx = middle.x, by = middle.y, cx = end.x, cy = end.y;
     var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     if (Math.abs(d) < 1e-12) return Straight(start, end);

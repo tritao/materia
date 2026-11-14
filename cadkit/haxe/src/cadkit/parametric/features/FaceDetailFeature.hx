@@ -1,5 +1,6 @@
 package cadkit.parametric.features;
 
+import cadkit.parametric.Document;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
@@ -47,7 +48,7 @@ class FaceDetailFeature extends Feature {
   public function faceName():String {
     var maker = source;
     while (Std.isOfType(maker, FaceDetailFeature)) maker = (cast maker : FaceDetailFeature).source;
-    return "f" + maker.id.toInt() + ":" + face;
+    return Document.tagOf(maker) + ":" + face;
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {

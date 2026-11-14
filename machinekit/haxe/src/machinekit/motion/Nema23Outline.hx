@@ -4,7 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.DocumentBuilder.OutlineEdge;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 
 /**
  * The square NEMA 23 housing section that vendor models share: straight sides `half` from the axis, a convex fillet of radius
@@ -12,9 +12,9 @@ import cadkit.parametric.recording.DocumentBuilder.OutlineEdge;
  * joint is tangent, so an outline `inset` inwards is the same outline with its sides moved in and its radii changed.
  */
 class Nema23Outline {
-  public static function edges(half:Float, fillet:Float, hole:Float, relief:Float, inset:Float = 0):Array<OutlineEdge> {
+  public static function edges(half:Float, fillet:Float, hole:Float, relief:Float, inset:Float = 0):Array<ProfileEdge> {
     var a = half - fillet, b = hole - relief - fillet, r = fillet - inset, rr = relief + inset, side = half - inset;
-    var result:Array<OutlineEdge> = [];
+    var result:Array<ProfileEdge> = [];
     for (q in 0...4) {
       var turn = q * Math.PI / 2, c = Math.cos(turn), s = Math.sin(turn);
       function p(x:Float, y:Float):Vector return new Vector(x * c - y * s, x * s + y * c, 0);
@@ -30,6 +30,6 @@ class Nema23Outline {
   }
 
   /** The outline's prism from z = top down by `depth`. */
-  public static function prism(b:DocumentBuilder, edges:Array<OutlineEdge>, top:Float, depth:Float):Feature
-    return b.extrude(b.outlineSketch(edges, new Plane(new Vector(0, 0, top), Vector.X(), Vector.Z())), depth, Vector.Z().scale(-1));
+  public static function prism(b:DocumentBuilder, edges:Array<ProfileEdge>, top:Float, depth:Float):Feature
+    return b.extrude(b.profile(edges, new Plane(new Vector(0, 0, top), Vector.X(), Vector.Z())), depth, Vector.Z().scale(-1));
 }

@@ -1,0 +1,68 @@
+import CadKit;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
+
+/** Steps named by their author: faces are tagged with the step's name, so steps added elsewhere leave them alone. */
+class StepNamesSmoke {
+  static function check(value:Bool, message:String):Void {
+    if (!value) throw "step names: " + message;
+  }
+
+  /** A labelled plate, with `extra` unlabelled steps recorded before it; its faces and the swept face of its `top` edge. */
+  static function plate(extra:Int):{names:Array<String>, top:String, saved:String} {
+    var top = "";
+    var document = DocumentBuilder.build(b -> {
+      for (k in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);
+      var section = new Outline(0, 0).line(20, 0).to("top", 20, 5).line(0, 5).close();
+      var body:Feature = null;
+      b.group("Frame", () -> body = b.label(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), 10), "Side plate"));
+      top = DocumentBuilder.sweptFace(body, "top");
+      b.output(body);
+    });
+    var result = {names: document.result().elementNames(CadKit.ShapeKind.Face), top: top, saved: DocumentCodec.encode(document)};
+    document.close();
+    return result;
+  }
+
+  public static function run():Void {
+    var first = plate(0), later = plate(3);
+    check(first.top == "side(frame.side-plate.1:e.top)", "the swept face is named after its step's sketch: " + first.top);
+    check([for (name in first.names) if (StringTools.startsWith(name, "frame.side-plate:")) name].length == first.names.length,
+      "every face is tagged with the step's name: " + first.names);
+    check(first.names.join(",") == later.names.join(","), "steps recorded before it leave its face names alone: " + later.names);
+    check(first.names.indexOf("frame.side-plate:" + first.top) >= 0, "the swept face exists: " + first.names);
+
+    var reloaded = DocumentCodec.decode(first.saved);
+    reloaded.recompute();
+    check(reloaded.result().elementNames(CadKit.ShapeKind.Face).join(",") == first.names.join(","), "a saved document keeps its step names");
+    reloaded.close();
+
+    var document = DocumentBuilder.build(b -> {
+      var a = b.label(b.boxBetween(0, 1, 0, 1, 0, 1), "Block"), c = b.label(b.boxBetween(2, 3, 0, 1, 0, 1), "Block");
+      var d = b.label(b.boxBetween(4, 5, 0, 1, 0, 1), "F12");
+      check(a.name == "block" && c.name == "block_2", "a repeated label is numbered: " + a.name + ", " + c.name);
+      check(d.name == "f12_1", "a label that reads as a step number is set apart: " + d.name);
+      b.label(a, "Renamed");
+      check(a.name == "block" && a.label == "Renamed", "a new label keeps the name");
+      var section = new Outline(0, 0).line(1, 0).to("top", 1, 1).line(0, 1).close();
+      var swept = section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), 1);
+      var face = DocumentBuilder.sweptFace(swept, "top");
+      b.label(swept, "Late");
+      check(DocumentBuilder.sweptFace(swept, "top") == face, "naming a step leaves the tag of an input whose faces were already named");
+      var profile = swept.dependencyFeatures()[0];
+      var refused = try {
+        b.label(profile, "Late profile");
+        false;
+      } catch (error:Dynamic) true;
+      check(refused, "a step whose faces were already named cannot be named after them");
+      b.output(b.unionAll([a, c, d]));
+    });
+    document.close();
+    Sys.println("StepNamesSmoke: named steps tag their faces, keep them across inserted steps and saves, and stay unique");
+  }
+}

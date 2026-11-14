@@ -299,11 +299,11 @@ class TopologyReference {
     var owner = feature.document;
     if (name == null || owner == null) return false;
     var tag = ElementNames.creatorTag(name);
-    if (tag.length < 2 || tag.charAt(0) != "f") return false;
-    var id = Std.parseInt(tag.substr(1));
-    if (id == null || Std.string(id) != tag.substr(1)) return false;
-    var creator = owner.featureById(id);
-    return creator == null || !creator.active;
+    if (tag == "") return false;
+    var creator = owner.featureByTag(tag);
+    // A named step is never taken out of its document; an `f<id>` with no feature is one that was.
+    if (creator == null) return ~/^f[0-9]+$/.match(tag);
+    return !creator.active;
   }
 
   /** Publish a prepared remap without native calls; the document retires the old shape afterward. */

@@ -620,8 +620,16 @@ tree in the editor).
 - **F1j Names from author-given step paths.** Face names key on the step's group and label path, unique within the
   document, falling back to the feature counter only for steps nothing refers to; outline dimensions are named by the
   author, and equal values are tied only when the author says so. Every committed document regenerates once.
+  Done as: a feature has a saved `name` (document v19), unique within its document; `DocumentBuilder.label` names a step
+  the slug of its group path and label (`frame.side-plate`, repeats `_2`, `_3`), and the unnamed, unlabelled steps it is
+  made from after it (`<name>.<k>`); faces are tagged with the name, `f<id>` when there is none. A new label keeps the
+  name; a step whose faces were already handed out (`sweptFace`) cannot be named after.
 - **F1k Outline without the solver.** Outlines record a fixed profile with annotations instead of a constrained
-  sketch; this replaces the planned arc and walking-solve port (the old F1b), which is dropped.
+  sketch; this replaces the planned arc and walking-solve port (the old F1b), which is dropped. Done as
+  `ProfileFeature` (`DocumentBuilder.profile`, replacing `outlineSketch`): named lines and arcs, faces named as a
+  sketch's were, and `<edge>.x`/`.y`/`<round>.radius` shown beside it. Any corner can be rounded. Left: sheet-metal
+  bases and cuts still take a constrained sketch (`polygonSketch`, `circlesSketch`, every point pinned); they move to
+  profiles with the sheet features.
 
 F1f goes in with motion batch 2; F1h, F1i, F1i2, F1j and F1k come before the next package, F1j and F1k together because both
 regenerate every document.
@@ -679,3 +687,4 @@ updated. Fix or remove the projects listed broken in FP8's log.
   reopened.
 - 2026-11-13: F1f, F1h and F1i done; next F1j and F1k together.
 - 2026-11-14: F1i2 added (one saved form); F2 inventory taken. Next F1i2, then F1j and F1k together, then F2.
+- 2026-11-14: F1i2 done; F1j and F1k written together.

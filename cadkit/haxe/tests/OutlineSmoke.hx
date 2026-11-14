@@ -1,65 +1,37 @@
 import CadKit;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
-import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.RevolveFeature;
 
-/** Named outline edges: every swept face is named after its edge, whatever other edges the outline has. */
+/** Named outline edges: every swept face is named after its edge, whatever other edges the outline has. Nothing is solved. */
 class OutlineSmoke {
   static function check(value:Bool, message:String):Void {
     if (!value) throw "outline: " + message;
   }
 
-  static function faces(build:DocumentBuilder->Feature):{names:Array<String>, swept:Feature, volume:Float} {
+  static function faces(build:DocumentBuilder->Feature):{names:Array<String>, swept:Feature, volume:Float, saved:String} {
     var swept:Null<Feature> = null;
     var document = DocumentBuilder.build(b -> {
       swept = build(b);
       b.output(swept);
     });
     var shape = document.result();
-    var result = {names: shape.elementNames(CadKit.ShapeKind.Face), swept: (cast swept : Feature), volume: shape.volume()};
-    var status = statusOf(sketchOf(result.swept));
-    check(status == "fully-constrained", "an outline's sketch is fully defined: " + status);
+    var result = {names: shape.elementNames(CadKit.ShapeKind.Face), swept: (cast swept : Feature), volume: shape.volume(),
+      saved: DocumentCodec.encode(document)};
     document.close();
     return result;
   }
 
-  static function statusOf(sketch:ConstrainedSketchFeature):String {
-    var solved = sketch.solvedSketch();
-    return solved == null ? "unsolved" : solved.diagnostic.status;
-  }
-
-  static function sketchOf(swept:Feature):ConstrainedSketchFeature {
+  static function profileOf(swept:Feature):ProfileFeature {
     var source = Std.isOfType(swept, RevolveFeature) ? (cast swept : RevolveFeature).source : (cast swept : ExtrudeFeature).source;
     return cast source;
-  }
-
-  /** Editing one dimension of the shaft's sketch reshapes it, and every face keeps its name. */
-  static function edited():Void {
-    var swept:Null<Feature> = null;
-    var document = DocumentBuilder.build(b -> {
-      swept = shaft(b, true);
-      b.output(swept);
-    });
-    var turned:Feature = cast swept, before = document.result().volume();
-    var sketch = sketchOf(turned);
-    sketch.dimension("journal.x").set(3.5);
-    sketch.dimension("shoulder.y").set(12);
-    sketch.dimension("root.radius").set(0.8);
-    document.recompute();
-    var names = document.result().elementNames(CadKit.ShapeKind.Face), tag = 'f${turned.id.toInt()}:';
-    for (edge in ["input-end", "journal", "root", "shoulder", "lead", "groove", "body", "output-end"])
-      check(names.indexOf(tag + DocumentBuilder.sweptFace(turned, edge)) >= 0, 'edited shaft keeps its $edge face: $names');
-    // The journal is now radius 3.5 over 12 instead of 4 over 10 and the larger step 2 shorter; the bigger root round adds a
-    // little.
-    var expected = before + Math.PI * (3.5 * 3.5 * 12 - 16 * 10) - Math.PI * 36 * 2;
-    check(Math.abs(document.result().volume() - expected) < 4, "edited shaft volume " + document.result().volume() + " / " + expected);
-    check(statusOf(sketch) == "fully-constrained", "the edited sketch stays fully defined");
-    document.close();
   }
 
   /** A stepped shaft's half-section: a journal, a shoulder with a root round, and an optional groove in the larger step. */
@@ -70,8 +42,8 @@ class OutlineSmoke {
   }
 
   /** Whether the result names a face that `swept` made from `edge`; a result's names carry the sweep's own tag. */
-  static function named(result:{names:Array<String>, swept:Feature, volume:Float}, edge:String):Bool
-    return result.names.indexOf('f${result.swept.id.toInt()}:' + DocumentBuilder.sweptFace(result.swept, edge)) >= 0;
+  static function named(result:{names:Array<String>, swept:Feature, volume:Float, saved:String}, edge:String):Bool
+    return result.names.indexOf(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge)) >= 0;
 
   public static function run():Void {
     var plain = faces(b -> shaft(b, false)), grooved = faces(b -> shaft(b, true));
@@ -97,6 +69,23 @@ class OutlineSmoke {
     var unnamed = faces(b -> new Outline(0, 0).line(20, 0).line(20, 10).to("top", 0, 10).close().extruded(b, Plane.XY(), 5));
     for (edge in ["e0", "e1", "e2", "top"]) check(named(unnamed, edge), 'an unnamed edge is named $edge: ${unnamed.names}');
 
+    // The profile shows what code computed, by edge: positions of named square edges and radii of rounds.
+    var shown = new Map<String, Float>();
+    for (dimension in profileOf(plain.swept).dimensions) shown.set(dimension.name, dimension.value);
+    check(shown.get("journal.x") == 4 && shown.get("shoulder.y") == 10 && shown.get("root.radius") == 0.5,
+      "the profile shows the journal radius, shoulder height and root round: " + [for (k in shown.keys()) k]);
+
+    // Any corner can be rounded: here one between a slanted edge and a horizontal one.
+    var slanted = faces(b -> new Outline(0, 0).to("bottom", 20, 0).to("slope", 10, 10).round("tip", 2).to("top", 0, 10).close("left")
+      .extruded(b, Plane.XY(), 5));
+    check(named(slanted, "tip") && slanted.volume < 5 * 150, "a slanted corner is rounded: " + slanted.volume);
+
+    var reloaded = DocumentCodec.decode(plain.saved);
+    reloaded.recompute();
+    check(reloaded.result().elementNames(CadKit.ShapeKind.Face).join(",") == plain.names.join(",")
+      && Math.abs(reloaded.result().volume() - plain.volume) < 1e-6, "a saved profile reloads to the same faces");
+    reloaded.close();
+
     var rejected = 0;
     for (attempt in [
       () -> new Outline(0, 0).to("a", 1, 0).to("a", 1, 1).close("b").edges(),
@@ -105,7 +94,6 @@ class OutlineSmoke {
     ]) try {
       attempt();
     } catch (_:Dynamic) rejected++;
-    edited();
     check(rejected == 3, "repeated names, escaped characters and oversized rounds are refused");
   }
 }

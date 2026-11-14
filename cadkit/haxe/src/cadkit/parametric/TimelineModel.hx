@@ -21,7 +21,7 @@ typedef TimelineRow = {
 /**
  * A UI-free view of a document's history: one row per feature in authoring order (with the rollback marker applied), with each feature's group, the step
  * that owns it, and the output faces it created. Face ownership comes from the creating feature's tag in the element
- * name (`f12:box.-y`); a tool's faces belong to the boolean that consumed the tool, so a cut owns the walls it made.
+ * name (`block:box.-y`, `f12:box.-y` for a step with no name); a tool's faces belong to the boolean that consumed the tool, so a cut owns the walls it made.
  */
 class TimelineModel {
   public static function of(document:Document):Array<TimelineRow> {
@@ -32,8 +32,9 @@ class TimelineModel {
     if (shape != null) {
       var names = shape.elementNames(CadKit.ShapeKind.Face);
       for (index in 0...names.length) {
-        var creator = creatorOf(names[index]);
-        if (creator < 0) continue;
+        var maker = document.featureByTag(cadkit.ElementNames.creatorTag(names[index]));
+        if (maker == null) continue;
+        var creator = maker.id.toInt();
         // A face belongs to the top-level step that contains the feature that made it (sub-steps can nest).
         var step:Int = creator, hops = 0;
         while (parents.exists(step) && hops++ < 10000) {
@@ -74,14 +75,6 @@ class TimelineModel {
     var type = feature.serializationType();
     var codec = FeatureTypeRegistry.codec(type);
     return codec == null ? type : codec.defaultLabel(feature);
-  }
-
-  static function creatorOf(name:String):Int {
-    if (name.length < 3 || name.charAt(0) != "f") return -1;
-    var end = 1;
-    while (end < name.length && name.charCodeAt(end) >= 48 && name.charCodeAt(end) <= 57) end++;
-    if (end == 1 || end >= name.length || name.charAt(end) != ":") return -1;
-    return Std.parseInt(name.substring(1, end));
   }
 
   /**

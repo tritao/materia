@@ -20,7 +20,7 @@ class TendingReachCertificate {
 		0.7071067811865476
 	],
 	"cls": "Reach1300",
-	"fingerprint": "8bb3de7044a186cb02f88134bbfe46569029cbb76617954814b7ca8d5e48cdbf",
+	"fingerprint": "4833b0ec0aa4e93f72ee151182eae12bdf70613e7ad21decb4086635da18165b",
 	"format": "materia.tending-reach",
 	"handlingApproachMm": 50,
 	"jointMargin": 0.10164825114034924,

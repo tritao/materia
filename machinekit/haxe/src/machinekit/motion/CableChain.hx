@@ -64,7 +64,7 @@ class CableChain extends AssumedCatalogComponent {
     function run(width:Float, height:Float):Feature {
       var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2, height / 2).line(-width / 2, height / 2)
         .close();
-      var pieces:Array<Feature> = [b.revolve(section.sketch(b, new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
+      var pieces:Array<Feature> = [b.revolve(section.profile(b, new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
         Math.PI)];
       if (lower > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
       if (lower - delta > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),

@@ -7,6 +7,9 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.CutAllFeature;
 import cadkit.parametric.features.PolygonFeature;
+import cadkit.parametric.features.ProfileFeature;
+import cadkit.parametric.features.ProfileFeature.ProfileDimension;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.BoxBetweenFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.HolesFeature;
@@ -26,7 +29,7 @@ import cadkit.parametric.features.UnionAllFeature;
  */
 class CadKitFeatureTypes {
   public static function codecs():Array<FeatureCodec> {
-    var list:Array<FeatureCodec> = [new PlaceCodec(), new BlockCodec(), new PolygonCodec(), new BoxBetweenCodec(), new CylinderAlongCodec(), new UnionAllCodec(), new CutAllCodec(), new HolesCodec(), new StrokeTextCodec(), new FaceDetailCodec()];
+    var list:Array<FeatureCodec> = [new PlaceCodec(), new BlockCodec(), new PolygonCodec(), new ProfileCodec(), new BoxBetweenCodec(), new CylinderAlongCodec(), new UnionAllCodec(), new CutAllCodec(), new HolesCodec(), new StrokeTextCodec(), new FaceDetailCodec()];
     for (codec in ModelingFeatureTypes.codecs()) list.push(codec);
     for (codec in SolidFeatureTypes.codecs()) list.push(codec);
     for (codec in cadkit.sheetmetal.SheetFeatureTypes.codecs()) list.push(codec);
@@ -88,6 +91,44 @@ private class PolygonCodec extends CoreCodec {
     return new PolygonFeature([for (p in context.array(data, "points")) new Vector(context.number(p, "x"), context.number(p, "y"), 0)],
       new Plane(context.decodeVector(Reflect.field(data, "origin")), context.decodeVector(Reflect.field(data, "xDirection")),
         context.decodeVector(Reflect.field(data, "normal"))));
+}
+
+private class ProfileCodec extends CoreCodec {
+  public function new() super();
+
+  override public function type():String return "profile";
+
+  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+    var profile:ProfileFeature = cast feature;
+    return {
+      edges: [for (edge in profile.edges) switch edge.edge {
+        case Straight(from, to): ({name: edge.name, kind: "line", from: {x: from.x, y: from.y}, to: {x: to.x, y: to.y}} : Dynamic);
+        case Arc(centre, radius, start, end, clockwise):
+          ({name: edge.name, kind: "arc", centre: {x: centre.x, y: centre.y}, radius: radius, start: start, end: end, clockwise: clockwise} : Dynamic);
+        case Named(_, _): throw new ParametricError('profile edge "${edge.name}" is named twice');
+      }],
+      dimensions: [for (dimension in profile.dimensions) {name: dimension.name, value: dimension.value}],
+      origin: context.encodeVector(profile.plane.origin), xDirection: context.encodeVector(profile.plane.xDirection),
+      normal: context.encodeVector(profile.plane.normal)
+    };
+  }
+
+  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
+    function at(value:Dynamic):Vector return new Vector(context.number(value, "x"), context.number(value, "y"), 0);
+    var edges:Array<ProfileEdge> = [for (row in context.array(data, "edges")) {
+      var name = context.string(row, "name");
+      Named(name, switch context.string(row, "kind") {
+        case "line": Straight(at(Reflect.field(row, "from")), at(Reflect.field(row, "to")));
+        case "arc": Arc(at(Reflect.field(row, "centre")), context.number(row, "radius"), context.number(row, "start"), context.number(row, "end"),
+            context.boolean(row, "clockwise"));
+        case other: throw new ParametricError('unknown profile edge "$other"');
+      });
+    }];
+    var dimensions:Array<ProfileDimension> = [for (row in context.array(data, "dimensions")) {name: context.string(row, "name"),
+      value: context.number(row, "value")}];
+    return new ProfileFeature(edges, new Plane(context.decodeVector(Reflect.field(data, "origin")),
+      context.decodeVector(Reflect.field(data, "xDirection")), context.decodeVector(Reflect.field(data, "normal"))), dimensions);
+  }
 }
 
 private class BlockCodec extends CoreCodec {

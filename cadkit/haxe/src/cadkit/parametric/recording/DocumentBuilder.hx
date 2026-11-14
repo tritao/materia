@@ -42,6 +42,9 @@ import cadkit.parametric.features.RotationFeature;
 import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ProfileFeature;
+import cadkit.parametric.features.ProfileFeature.ProfileDimension;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -157,11 +160,65 @@ class DocumentBuilder {
     document.currentGroup = previous;
   }
 
-  /** Name a feature for history views. */
+  /**
+   * Title `feature` `text` in history views and, unless it has a name already, name it after its group path and `text`
+   * (`stepName`): the name its faces are tagged with (`Document.tagOf`), so they keep their names when steps are added or
+   * removed elsewhere. The unnamed, unlabelled steps it is made from (the sketch of an extrude, the tools of a cut) are named
+   * after it, `<name>.<k>` by input. Changing a label later keeps the name.
+   */
   public function label<T:Feature>(feature:T, text:String):T {
     check();
     feature.label = text;
+    nameAfterLabel(feature);
     return feature;
+  }
+
+  function nameAfterLabel(feature:Feature):Void {
+    if (feature.name != "" || feature.label == "") return;
+    document.nameFeature(feature, stepName(feature.group, feature.label));
+    nameInputs(feature);
+  }
+
+  /**
+   * Name `feature`'s unnamed, unlabelled inputs `<its name>.<k>`, and theirs in turn. An input whose faces were already named
+   * (`sweptFace`) keeps its tag.
+   */
+  function nameInputs(feature:Feature):Void {
+    var inputs = feature.dependencyFeatures();
+    for (k in 0...inputs.length) {
+      var input = inputs[k];
+      if (input.name != "" || input.label != "" || input.tagIssued) continue;
+      var name = feature.name + "." + (k + 1);
+      if (document.hasFeatureNamed(name)) continue;
+      document.nameFeature(input, name);
+      nameInputs(input);
+    }
+  }
+
+  /**
+   * The name a step labelled `label` in `group` takes: each group segment (`/`) and the label lower-cased with every run of
+   * other characters made one `-`, joined with `.`; when that is taken, the first free of `_2`, `_3`, ...
+   */
+  public function stepName(group:String, label:String):String {
+    var parts = [for (part in (group == "" ? [] : group.split("/")).concat([label])) slug(part)].filter(part -> part != "");
+    var base = parts.length == 0 ? "step" : parts.join(".");
+    // `f` and a number is the tag of a step with no name.
+    var name = ~/^f[0-9]+$/.match(base) ? base + "_1" : base, k = 1;
+    while (document.hasFeatureNamed(name)) name = base + "_" + (++k);
+    return name;
+  }
+
+  static function slug(text:String):String {
+    var result = new StringBuf(), gap = false, lower = text.toLowerCase();
+    for (i in 0...lower.length) {
+      var c = lower.charCodeAt(i);
+      if ((c >= "a".code && c <= "z".code) || (c >= "0".code && c <= "9".code)) {
+        if (gap && result.length > 0) result.add("-");
+        result.addChar(c);
+        gap = false;
+      } else gap = true;
+    }
+    return result.toString();
   }
 
   public function rectangle(width:Dimension, height:Dimension, ?plane:Plane):SketchFeature {
@@ -370,49 +427,25 @@ class DocumentBuilder {
   }
 
   /**
-   * One closed outline of straight edges and arcs, every point fixed, in `plane` (XY when omitted): consecutive edges meet end to
-   * start. A `Named` edge is the entity of that name, any other edge `i` the entity `e<i>`; the face an extrude or revolve of the
-   * sketch makes from an edge is `sweptFace(sweep, entity)`.
+   * One closed profile of straight edges and arcs that code computed, in `plane` (XY when omitted): consecutive edges meet end to
+   * start, nothing is solved. A `Named` edge keeps its name, any other edge `i` is `e<i>`; the face an extrude or revolve of
+   * the profile makes from an edge is `sweptFace(sweep, edge)`. `dimensions` are shown beside it.
    */
-  public function outlineSketch(edges:Array<OutlineEdge>, ?plane:Plane):ConstrainedSketchFeature {
-    if (edges.length < 2) throw new ParametricError("an outline sketch needs at least two edges");
-    var sketch = new ConstrainedSketch(plane), ids:Map<String, Bool> = new Map();
-    function fixed(id:String, at:Vector):Void {
-      sketch.addPoint(new SketchPoint(id, at.x, at.y));
-      sketch.addConstraint(SketchConstraint.fixed("fixed-" + id, id));
-    }
-    function add(i:Int, id:String, edge:OutlineEdge):Void {
-      if (ids.exists(id)) throw new ParametricError('an outline sketch names two edges "$id"');
-      ids.set(id, true);
-      switch edge {
-        case Straight(from, to):
-          fixed('a$i', from);
-          fixed('b$i', to);
-          sketch.addEntity(SketchEntity.line(id, 'a$i', 'b$i'));
-        case Arc(center, radius, start, end, clockwise):
-          fixed('o$i', center);
-          sketch.addEntity(SketchEntity.arc(id, 'o$i', radius, start, end, clockwise));
-        case Named(_, _):
-          throw new ParametricError('outline edge "$id" is named twice');
-      }
-    }
-    for (i in 0...edges.length) switch edges[i] {
-      case Named(name, edge): add(i, name, edge);
-      default: add(i, 'e$i', edges[i]);
-    }
-    return constrainedSketch(sketch, new Map());
+  public function profile(edges:Array<ProfileEdge>, ?plane:Plane, ?dimensions:Array<ProfileDimension>):ProfileFeature {
+    check();
+    return document.add(new ProfileFeature(edges, plane == null ? Plane.XY() : plane, dimensions));
   }
 
   /**
-   * The name, within `sweep` (an extrude or revolve of an `outlineSketch`), of the face it makes from the sketch's edge `edge`:
+   * The name, within `sweep` (an extrude or revolve of a `profile`), of the face it makes from the profile's edge `edge`:
    * the name a thread or surface detail on that face takes.
    */
   public static function sweptFace(sweep:Feature, edge:String):String {
     var source = Std.isOfType(sweep, RevolveFeature) ? (cast sweep : RevolveFeature).source
       : Std.isOfType(sweep, ExtrudeFeature) ? (cast sweep : ExtrudeFeature).source : null;
-    if (source == null || !Std.isOfType(source, ConstrainedSketchFeature))
-      throw new ParametricError("a swept face belongs to an extrude or revolve of an outline sketch");
-    return 'side(f${source.id.toInt()}:e.$edge)';
+    if (source == null || !Std.isOfType(source, ProfileFeature))
+      throw new ParametricError("a swept face belongs to an extrude or revolve of a profile");
+    return 'side(${Document.faceTag(source)}:e.$edge)';
   }
 
   /** Circles of one radius at fixed centres, as a constrained sketch in `plane` (XY when omitted); circle `i` is the entity `c<i>`. */
@@ -780,6 +813,9 @@ class DocumentBuilder {
       } else if (Std.isOfType(source, PolygonFeature)) {
         var polygon:PolygonFeature = cast source;
         direction = polygon.plane.normal;
+      } else if (Std.isOfType(source, ProfileFeature)) {
+        var profile:ProfileFeature = cast source;
+        direction = profile.plane.normal;
       } else {
         direction = Vector.Z();
       }
@@ -900,7 +936,10 @@ class DocumentBuilder {
     check();
     if (labels != null) {
       if (labels.length != tools.length) throw new ParametricError("cutAll needs one label per tool");
-      for (i in 0...tools.length) if (tools[i].label == "") tools[i].label = labels[i];
+      for (i in 0...tools.length) if (tools[i].label == "") {
+        tools[i].label = labels[i];
+        nameAfterLabel(tools[i]);
+      }
     }
     return document.add(new CutAllFeature(target, tools));
   }
@@ -1080,12 +1119,3 @@ class DocumentBuilder {
   }
 }
 
-/**
- * One edge of an `outlineSketch`: a straight edge between two points, an arc about a centre between two angles (radians), or
- * either of those under a name its swept face keeps (`Outline` names every edge).
- */
-enum OutlineEdge {
-  Straight(from:Vector, to:Vector);
-  Arc(center:Vector, radius:Float, startAngle:Float, endAngle:Float, clockwise:Bool);
-  Named(name:String, edge:OutlineEdge);
-}

@@ -18,6 +18,13 @@ class Feature {
   /** Authoring metadata for history views; empty when unset. Saved with the document, not part of evaluation. */
   public var label:String = "";
   public var group:String = "";
+  /**
+   * The step's identity in the names of the faces it makes (`Document.tagOf`), given by its author (`DocumentBuilder.label`)
+   * and unique within its document; empty when it has none. Saved with the document; changing the label does not change it.
+   */
+  public var name(default, null):String = "";
+  /** Whether a face name built from this step's tag has been handed out (`Document.faceTag`): its name is then fixed. */
+  public var tagIssued(default, null):Bool = false;
   public var shape(default, null):Null<Shape>;
   public var provenance(default, null):Null<Operation>;
   public var document(default, null):Null<Document>;

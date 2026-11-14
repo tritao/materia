@@ -1790,7 +1790,7 @@
   },
   "bim": {
     "format": "cadkit.document",
-    "version": 18,
+    "version": 19,
     "lengthUnit": "mm",
     "documentId": "document-0a5956e0327b23c600000002",
     "implicitOutput": false,

@@ -1201,6 +1201,59 @@ class Document implements Observable {
   /** Group name given to features added while it is set; authoring metadata for history views. */
   public var currentGroup:String = "";
 
+  /** The features that have names, by name (`nameFeature`). */
+  private var featuresByName:Map<String, Feature> = new Map();
+
+  /** The tag the faces `feature` makes carry: its name, or `f<id>` when it has none. */
+  public static function tagOf(feature:Feature):String return feature.name != "" ? feature.name : "f" + feature.id.toInt();
+
+  /** `feature`'s tag, for a face name handed out before the document is evaluated: the step cannot be renamed after this. */
+  public static function faceTag(feature:Feature):String {
+    @:privateAccess feature.tagIssued = true;
+    return tagOf(feature);
+  }
+
+  /** The feature whose faces carry `tag` (`tagOf`): the one of that name, or `f<id>`'s; null when there is none. */
+  public function featureByTag(tag:String):Null<Feature> {
+    var named = featuresByName.get(tag);
+    if (named != null) return named;
+    if (!~/^f[0-9]+$/.match(tag)) return null;
+    var id = Std.parseInt(tag.substr(1));
+    return id == null ? null : featureById(id);
+  }
+
+  /** Whether `name` is taken in this document. */
+  public function hasFeatureNamed(name:String):Bool return featuresByName.exists(name);
+
+  /**
+   * Give `feature` the name its faces are tagged with: lower-case letters, digits and `. _ -`, starting with a letter or
+   * digit, unique within the document, and never `f` and a number (the tag of a step with no name).
+   */
+  public function nameFeature(feature:Feature, name:String):Void {
+    ensureOpen();
+    if (feature.document != this) throw new ParametricError("named feature belongs to another document");
+    if (feature.name == name) return;
+    if (!validFeatureName(name)) throw new ParametricError('"$name" is not a step name: use lower-case letters, digits and . _ -');
+    var holder = featuresByName.get(name);
+    if (holder != null) throw new ParametricError('step name "$name" is already used by feature ${holder.id.toInt()}');
+    if (feature.tagIssued) throw new ParametricError('feature ${tagOf(feature)} is renamed after its faces were named; name it first');
+    if (feature.name != "") featuresByName.remove(feature.name);
+    @:privateAccess feature.name = name;
+    featuresByName.set(name, feature);
+  }
+
+  static function validFeatureName(name:String):Bool {
+    if (name.length == 0) return false;
+    var numbered = name.length > 1 && name.charAt(0) == "f";
+    for (i in 0...name.length) {
+      var c = name.charCodeAt(i);
+      var lower = c >= "a".code && c <= "z".code, digit = c >= "0".code && c <= "9".code;
+      if (!lower && !digit && (i == 0 || (c != ".".code && c != "_".code && c != "-".code))) return false;
+      if (i > 0 && !digit) numbered = false;
+    }
+    return !numbered;
+  }
+
   /**
    * Session view state, never saved or undone: while it is not -1, features after this index are left out of
    * recompute and the document shows the last active feature at or before it. See `rollTo`.
@@ -1547,12 +1600,12 @@ class Document implements Observable {
     if (failure != null) throw failure;
   }
 
-  /** `result` with what `feature` created tagged by its id (plans/TOPOLOGICAL_NAMING.md, TN-D5). */
+  /** `result` with what `feature` created tagged by its name, or its id when it has none (`tagOf`). */
   static function stampNames(feature:Feature, result:EvaluationResult, context:EvaluationContext):EvaluationResult {
     var inputs:Array<Shape> = [];
     try {
       for (dependency in feature.dependencyFeatures()) if (dependency.active) inputs.push(context.shape(dependency));
-      return result.stamped("f" + feature.id.toInt(), inputs);
+      return result.stamped(tagOf(feature), inputs);
     } catch (error:Dynamic) {
       result.dispose();
       throw error;

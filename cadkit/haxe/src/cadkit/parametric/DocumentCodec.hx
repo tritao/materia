@@ -60,7 +60,7 @@ import cadkit.parametric.RelationshipId;
 /** Versioned JSON persistence for the Haxeon parametric document layer. */
 class DocumentCodec {
   public static inline var FORMAT:String = "cadkit.document";
-  public static inline var VERSION:Int = 18;
+  public static inline var VERSION:Int = 19;
 
   public static function encode(document:Document):String {
     var encodedFeatures:Array<Dynamic> = [];
@@ -70,6 +70,7 @@ class DocumentCodec {
       Reflect.setField(encoded, "active", feature.active);
       if (feature.label != "") Reflect.setField(encoded, "label", feature.label);
       if (feature.group != "") Reflect.setField(encoded, "group", feature.group);
+      if (feature.name != "") Reflect.setField(encoded, "name", feature.name);
       encodedFeatures.push(encoded);
     }
     var encodedParameters:Array<Dynamic> = [];
@@ -274,6 +275,8 @@ class DocumentCodec {
         if (savedLabel != null) feature.label = savedLabel;
         var savedGroup = optionalString(record, "group");
         if (savedGroup != null) feature.group = savedGroup;
+        var savedName = optionalString(record, "name");
+        if (savedName != null) document.nameFeature(feature, savedName);
         var rawReferences:Array<Dynamic> = cast requiredField(record, "references");
         pendingReferences.push({feature: feature, references: rawReferences});
       }

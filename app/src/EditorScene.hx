@@ -1183,7 +1183,7 @@ class EditorScene implements Observable {
       candidate.name
     ) + " \u00B7 " + candidate.describe();
 
-  /** A topological name in words, its feature tags shown as the features ("box 1 › top"; TN9). */
+  /** A topological name in words, its feature tags shown as the features: a named step by its label, others as "box 1 › top". */
   public function elementLabel(id:String, name:String):String {
     var text = cadkit.ElementNames.label(name);
     var item = object(id);
@@ -1196,7 +1196,8 @@ class EditorScene implements Observable {
       var seen:Null<Int> = counts.get(type);
       var ordinal:Int = seen == null ? 1 : seen + 1;
       counts.set(type, ordinal);
-      text = StringTools.replace(text, "f" + feature.id.toInt() + " \u203A ", type + " " + ordinal + " \u203A ");
+      var shown = feature.name != "" && feature.label != "" ? feature.label : type + " " + ordinal;
+      text = StringTools.replace(text, cadkit.parametric.Document.tagOf(feature) + " \u203A ", shown + " \u203A ");
     }
     return text;
   }
