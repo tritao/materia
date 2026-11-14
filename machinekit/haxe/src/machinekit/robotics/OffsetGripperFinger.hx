@@ -95,10 +95,8 @@ class OffsetGripperFinger extends MachineComponent {
     super.setMaterial(material);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return OffsetFingerGeometry.make(
-    spec.left,
-    variant.id
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return OffsetFingerGeometry.record(b, spec.left, variant.id);
   /** Owned sleeve solids; explicitly instantiate them in an assembly/BOM as hardware. */
   public function compressionSleeves():Array<Part> {
     if (variant.id != "sls-pa12") return [];

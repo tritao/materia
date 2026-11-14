@@ -7,13 +7,12 @@ import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 
 /** Timing belt pulley with an explicit belt family and a simplified tooth outline. The
  * groove is a straight-flank preview, not a belt manufacturer's tooth profile. The pitch line
@@ -95,33 +94,29 @@ class TimingPulley extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = outline().extrude(0, thickness);
-    return Solids.cut(body, [Part.cylinderSpan(boreDiameter / 2, -0.1, thickness + 0.1)]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(b.extrude(b.profile(edges(), null, [{name: "outsideDiameter", value: outsideDiameter}, {name: "grooveDiameter",
+      value: grooveDiameter}]), thickness), "Pulley");
+    return b.label(b.cutAll(body, [b.cylinderZ(boreDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Bored pulley");
   }
 
-  /** Nominal grooves: straight flanks, the groove bottom an arc on the groove circle, the lands arcs on the outside circle. */
-  function outline():ToothOutline {
-    var ra = outsideDiameter / 2, rf = grooveDiameter / 2;
+  /**
+   * Nominal grooves, one centred on each multiple of 2*pi/teeth, edges named after groove `k` (from 1): straight flanks
+   * `g<k>.lead` and `g<k>.trail`, the groove bottom `g<k>.bottom` an arc on the groove circle, and the land after it `g<k>.land`
+   * an arc on the outside circle.
+   */
+  function edges():Array<ProfileEdge> {
+    var ra = outsideDiameter / 2, rf = grooveDiameter / 2, centre = new Vector(0, 0, 0);
     var angleStep = 2 * Math.PI / teeth;
     var halfLand = 0.3 * angleStep / 2, halfGroove = 0.15 * angleStep / 2;
     inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
-    var result = new ToothOutline(), first = polar(ra, -halfLand);
+    var result:Array<ProfileEdge> = [];
     for (i in 0...teeth) {
-      var center = i * angleStep;
-      var landEnd = i == 0 ? first : polar(ra, center - halfLand), next = i == teeth - 1 ? first : polar(
-        ra,
-        center + angleStep - halfLand
-      );
-      var grooveStart = polar(rf, center - halfGroove), grooveEnd = polar(rf, center + halfGroove), landStart = polar(
-        ra,
-        center + halfLand
-      );
-      result.line(landEnd, grooveStart).arc(grooveStart, polar(rf, center), grooveEnd).line(grooveEnd, landStart).arc(
-        landStart,
-        polar(ra, center + angleStep / 2),
-        next
-      );
+      var center = i * angleStep, groove = 'g${i + 1}';
+      result.push(Named('$groove.lead', Straight(polar(ra, center - halfLand), polar(rf, center - halfGroove))));
+      result.push(Named('$groove.bottom', Arc(centre, rf, center - halfGroove, center + halfGroove, false)));
+      result.push(Named('$groove.trail', Straight(polar(rf, center + halfGroove), polar(ra, center + halfLand))));
+      result.push(Named('$groove.land', Arc(centre, ra, center + halfLand, center + angleStep - halfLand, false)));
     }
     return result;
   }

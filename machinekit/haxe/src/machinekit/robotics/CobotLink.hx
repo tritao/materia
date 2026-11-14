@@ -1,11 +1,9 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -49,6 +47,7 @@ class CobotLink extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.seat = seat;
     this.radius = radius;
     this.wall = wall;
@@ -82,44 +81,22 @@ class CobotLink extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
-    var parts = [
-      Solids.named(Part.cylinderSpan(radius, 0, cap + radius), "input-cap"),
-      Solids.named(
-        Part.cylinderAlong(
-          radius,
-          new Vector(
-            seat.x - axis.x * (cap + radius),
-            seat.y - axis.y * (cap + radius),
-            seat.z - axis.z * (cap + radius)
-          ),
-          new Vector(axis.x, axis.y, axis.z),
-          cap + radius
-        ),
-        "output-cap"
-      )
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var axis = AssemblyFrames.transformVector(seat, 0, 0, 1), along = new Vector(axis.x, axis.y, axis.z);
+    function back(distance:Float):Vector return new Vector(seat.x - axis.x * distance, seat.y - axis.y * distance, seat.z - axis.z * distance);
+    var parts:Array<cadkit.parametric.Feature> = [
+      b.label(b.cylinderZ(radius, 0, cap + radius), "Input cap"),
+      b.label(b.cylinderAlong(back(cap + radius), along, radius, 0, cap + radius), "Output cap"),
+      b.label(b.cylinderZ(inputPadRadius, 0, cap), "Input pad"),
+      b.label(b.cylinderAlong(back(cap), along, outputPadRadius, 0, cap), "Output pad")
     ];
-    var holes:Array<Part> = [];
-    parts.push(Solids.named(Part.cylinderSpan(inputPadRadius, 0, cap), "input-pad"));
-    parts.push(Solids.named(
-      Part.cylinderAlong(
-        outputPadRadius,
-        new Vector(seat.x - axis.x * cap, seat.y - axis.y * cap, seat.z - axis.z * cap),
-        new Vector(axis.x, axis.y, axis.z),
-        cap
-      ),
-      "output-pad"
-    ));
+    var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     // Spherical bends join the tube tangentially instead of leaving intersecting cylinder rims.
     for (i in 1...route.length - 1) {
-      var bend = Part.sphere(radius);
-      parts.push(Solids.named(bend.translated(route[i]), 'bend$i'));
-      bend.close();
+      parts.push(b.label(b.sphere(route[i], radius), 'Bend $i'));
       if (detail != Envelope) {
-        var bore = Part.sphere(radius - wall);
-        holes.push(Solids.named(bore.translated(route[i]), 'bend-bore$i'));
-        bore.close();
+        holes.push(b.sphere(route[i], radius - wall));
+        labels.push('Bend bore $i');
       }
     }
     for (i in 0...route.length - 1) {
@@ -127,20 +104,13 @@ class CobotLink extends MachineComponent {
       var delta = new Vector(end.x - start.x, end.y - start.y, end.z - start.z);
       var length = Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
       if (length <= 1e-6) continue;
-      parts.push(Solids.named(Part.cylinderAlong(radius, start, delta, length), 'tube$i'));
+      parts.push(b.label(b.cylinderAlong(start, delta, radius, 0, length), 'Tube $i'));
       if (detail != Envelope && length > 2 * wall) {
-        var fraction = wall / length;
-        holes.push(Solids.named(
-          Part.cylinderAlong(
-            radius - wall,
-            new Vector(start.x + delta.x * fraction, start.y + delta.y * fraction, start.z + delta.z * fraction),
-            delta,
-            length - 2 * wall
-          ),
-          'bore$i'
-        ));
+        holes.push(b.cylinderAlong(start, delta, radius - wall, wall, length - wall));
+        labels.push('Bore $i');
       }
     }
-    return Solids.cut(Solids.union(parts), holes);
+    var body = b.label(b.unionAll(parts), "Link");
+    return holes.length == 0 ? body : b.label(b.cutAll(body, holes, labels), "Hollow link");
   }
 }

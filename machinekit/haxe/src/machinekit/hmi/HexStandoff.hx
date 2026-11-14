@@ -38,6 +38,7 @@ class HexStandoff extends MachineComponent {
     boreDepth:Float
   ) {
     super('STANDOFF-MF-$name-$length-$studLength', 'hex standoff $name x $length, male $studLength', "brass");
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.name = name;
     this.diameter = diameter;
     this.thread = FastenerThreads.metric(diameter, pitch);

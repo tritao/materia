@@ -1,6 +1,5 @@
 import machinekit.motion.PowerSupply;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Part;
 import machinekit.assembly.Transmission;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentDetail;
@@ -45,7 +44,8 @@ class PlotterBlock extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
 }
 
 /** A round pin standing on its base (z=0): an idler's axle, or the pen, whose `tip` is the pin's far end. */
@@ -75,11 +75,8 @@ class PlotterPin extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(
-    diameter / 2,
-    0,
-    length
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cylinderZ(diameter / 2, 0, length), "Pin");
 }
 
 /** One axis's range of travel, in millimetres, and where it starts. */

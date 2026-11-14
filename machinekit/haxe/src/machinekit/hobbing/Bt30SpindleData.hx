@@ -44,6 +44,13 @@ class Bt30SpindleData {
   );
 
   /** Shared male/female taper, with its gauge plane at z. */
+  /** What `taper(z)` builds, recorded in `b`: the taper's half-section turned about Z, its cone face `taper`. */
+  public static function recordTaper(b:cadkit.parametric.recording.DocumentBuilder, z:Float):cadkit.parametric.Feature {
+    var r = TAPER_DIAMETER / 2;
+    return new cadkit.parametric.recording.Outline(0, z - TAPER_LENGTH).line(r - TAPER_LENGTH * TAPER_RATIO / 2, z - TAPER_LENGTH).to("taper", r, z)
+      .line(0, z).close().turned(b);
+  }
+
   public static function taper(z:Float):cadkit.modeling.Part {
     var r = TAPER_DIAMETER / 2;
     return cadkit.modeling.Part.revolve([

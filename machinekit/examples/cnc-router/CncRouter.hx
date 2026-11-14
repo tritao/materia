@@ -1,8 +1,8 @@
 import machinekit.motion.PowerSupply;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Location;
 import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.assembly.Transmission;
 import machinekit.assembly.AxisBuilder;
@@ -143,19 +143,12 @@ class RouterPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var box = Part.box(width, depth, height);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
     var mounted = motor, face = motorFace;
-    if (mounted == null || face == null || detail == Envelope) return box;
-    var cutout = mounted.mountingCutout(width + depth + height);
-    var x = AssemblyFrames.transformVector(face, 1, 0, 0), z = AssemblyFrames.transformVector(face, 0, 0, 1);
-    var placed = cutout.placed(new Location(new Plane(
-      new Vector(face.x, face.y, face.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )));
-    cutout.close();
-    return Solids.cut(box, [placed]);
+    if (mounted == null || face == null || detail == Envelope) return plate;
+    var holes = machinekit.component.MountingHoles.placed(mounted.mountingHoles(width + depth + height), face);
+    return b.label(b.holes(plate, holes), "Motor mounting");
   }
 }
 
@@ -175,10 +168,10 @@ class FoldedZBearingPlate extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.box(70, 49, 8);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.boxBetween(-35, 35, -24.5, 24.5, 0, 8), "Plate");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Part.cylinderSpan(13, -1, 10).translated(new Vector(0, holeY, 0))]);
+    return b.label(b.cutAll(body, [b.cylinderZ(13, -1, 10, 0, holeY)], ["Bearing bore"]), "Bored plate");
   }
 }
 
@@ -207,25 +200,22 @@ class FoldedZMotorPlate extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.union([
-      Part.box(x + 12, 16, 8).translated(new Vector(x / 2, 20, 0)),
-      Part.box(16, -y + 32, 8).translated(new Vector(x, (y + 20) / 2, 0)),
-      Part.box(70, 70, 8).translated(new Vector(x, y, 0))
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.unionAll([b.label(b.boxBetween(-6, x + 6, 12, 28, 0, 8), "Bearing web"), b.label(b.boxBetween(x - 8, x + 8, y - 6, 26, 0, 8),
+      "Motor web"), b.label(b.boxBetween(x - 35, x + 35, y - 35, y + 35, 0, 8), "Motor pad")]), "Plate");
     if (detail == Envelope) return body;
-    var holes:Array<Part> = [slot(x, y, (motor.spec.pilotDiameter + 0.2) / 2)];
-    for (bolt in motor.boltPattern()) holes.push(slot(
-      x + bolt.x,
-      y + bolt.y,
-      motor.mountScrew(10).clearanceDiameter(ClearanceFit.Medium) / 2
-    ));
-    return Solids.cut(body, holes);
+    var slots = [slot(b, x, y, (motor.spec.pilotDiameter + 0.2) / 2)], labels = ["Pilot slot"];
+    for (k => bolt in motor.boltPattern()) {
+      slots.push(slot(b, x + bolt.x, y + bolt.y, motor.mountScrew(10).clearanceDiameter(ClearanceFit.Medium) / 2));
+      labels.push('Bolt slot ${k + 1}');
+    }
+    return b.label(b.cutAll(body, slots, labels), "Slotted plate");
   }
-  static function slot(x:Float, y:Float, radius:Float):Part return Solids.union([
-    Part.cylinderSpan(radius, -1, 10).translated(new Vector(x - TENSION_TRAVEL / 2, y, 0)),
-    Part.cylinderSpan(radius, -1, 10).translated(new Vector(x + TENSION_TRAVEL / 2, y, 0)),
-    Part.box(TENSION_TRAVEL, 2 * radius, 11).translated(new Vector(x, y, -1))
+  /** A slot `TENSION_TRAVEL` long along X about (`x`, `y`): two end circles and the box between them. */
+  static function slot(b:DocumentBuilder, x:Float, y:Float, radius:Float):Feature return b.unionAll([
+    b.cylinderZ(radius, -1, 10, x - TENSION_TRAVEL / 2, y),
+    b.cylinderZ(radius, -1, 10, x + TENSION_TRAVEL / 2, y),
+    b.boxBetween(x - TENSION_TRAVEL / 2, x + TENSION_TRAVEL / 2, y - radius, y + radius, -1, 10)
   ]);
 }
 
@@ -256,12 +246,13 @@ class YNutBracket extends MachineComponent {
     [drawingNumber, materialSpec(), Std.string(side)].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var tab = Part.box(54, 40, 10).translated(new Vector(side * 33, 0, 53));
-    var leg = Part.box(38, 40, 48).translated(new Vector(side * 41, 0, 15));
-    var body = Solids.union([tab, leg]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
+    var leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
+    var body = b.label(b.unionAll([tab, leg]), "Bracket");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Part.cylinderAlongY(CncRouter.SCREW_CLEARANCE, -25, 25, side * 35, CncRouter.Y_SCREW_Z)]);
+    return b.label(b.cutAll(body, [b.cylinderAlong(new Vector(side * 35, 0, CncRouter.Y_SCREW_Z), Vector.Y(), CncRouter.SCREW_CLEARANCE, -25, 25)],
+      ["Screw clearance"]), "Bored bracket");
   }
 }
 
@@ -279,14 +270,12 @@ class XNutBracket extends MachineComponent {
     [drawingNumber, materialSpec()].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // From the carriage plate's back face (y = -33) to past the screw (y = 0), inside the beam gap.
-    var body = Part.box(40, 45, 20).translated(new Vector(0, -10.5, CncRouter.X_SCREW_Z - 10));
+    var body = b.label(b.boxBetween(-20, 20, -33, 12, CncRouter.X_SCREW_Z - 10, CncRouter.X_SCREW_Z + 10), "Block");
     if (detail == Envelope) return body;
-    return Solids.cut(
-      body,
-      [Part.cylinderAlong(CncRouter.SCREW_CLEARANCE, new Vector(-25, 0, CncRouter.X_SCREW_Z), new Vector(1, 0, 0), 50)]
-    );
+    return b.label(b.cutAll(body, [b.cylinderAlong(new Vector(-25, 0, CncRouter.X_SCREW_Z), Vector.X(), CncRouter.SCREW_CLEARANCE, 0, 50)],
+      ["Screw clearance"]), "Bored block");
   }
 }
 
@@ -318,9 +307,9 @@ class XBeltBracket extends MachineComponent {
     [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(far), machinekit.component.ComponentNumberKey.encode(strandZ)].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
   // From the carriage plate's back face (y = -33) to past the belt, 13 mm tall about the strand.
-  return Part.box(40, far + 33, 13).translated(new Vector(0, (far - 33) / 2, strandZ - 6));
+  return b.label(b.boxBetween(-20, 20, -33, far, strandZ - 6, strandZ + 7), "Block");
 }
 
 /**
@@ -352,12 +341,13 @@ class YBeltBracket extends MachineComponent {
     [drawingNumber, materialSpec(), Std.string(side), machinekit.component.ComponentNumberKey.encode(upperZ)].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var tab = Part.box(54, 40, 10).translated(new Vector(side * 33, 0, 53));
-    var leg = Part.box(38, 40, 48).translated(new Vector(side * 41, 0, 15));
-    var body = Solids.union([tab, leg]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
+    var leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
+    var body = b.label(b.unionAll([tab, leg]), "Bracket");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Part.box(10, 60, 5).translated(new Vector(side * 35, 0, upperZ - 2.5))]);
+    return b.label(b.cutAll(body, [b.boxBetween(side * 35 - 5, side * 35 + 5, -30, 30, upperZ - 2.5, upperZ + 2.5)], ["Strand slot"]),
+      "Slotted bracket");
   }
 }
 
@@ -388,11 +378,8 @@ class BeltAxle extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(
-    diameter / 2,
-    0,
-    length
-  );
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(diameter / 2, 0, length), "Axle");
 }
 
 /** Block clamping the spindle to the front of the Z plate. Origin on the spindle axis at the clamp's base. */
@@ -420,15 +407,11 @@ class SpindleClamp extends MachineComponent {
     [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(spindleDiameter), machinekit.component.ComponentNumberKey.encode(reach)].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var wall = 10.0, front = spindleDiameter / 2 + wall;
-    var body = Part.box(spindleDiameter + 2 * wall + 8, reach + front, 50).translated(new Vector(
-      0,
-      (reach - front) / 2,
-      0
-    ));
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var wall = 10.0, front = spindleDiameter / 2 + wall, half = spindleDiameter / 2 + wall + 4;
+    var body = b.label(b.boxBetween(-half, half, -front, reach, 0, 50), "Block");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Part.cylinderSpan(spindleDiameter / 2, -1, 51)]);
+    return b.label(b.cutAll(body, [b.cylinderZ(spindleDiameter / 2, -1, 51)], ["Spindle bore"]), "Clamp");
   }
 }
 
@@ -539,6 +522,7 @@ class TwistDrill extends MachineComponent {
       "steel",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
@@ -596,10 +580,10 @@ class Standoff extends MachineComponent {
     [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(diameter), machinekit.component.ComponentNumberKey.encode(length), machinekit.component.ComponentNumberKey.encode(bore)].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.cylinderSpan(diameter / 2, 0, length);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body = b.label(b.cylinderZ(diameter / 2, 0, length), "Standoff");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Part.cylinderSpan(bore / 2, -0.1, length + 0.1)]);
+    return b.label(b.cutAll(body, [b.cylinderZ(bore / 2, -0.1, length + 0.1)], ["Bore"]), "Bored standoff");
   }
 }
 

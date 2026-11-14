@@ -7,7 +7,6 @@ import ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.MotorDrive;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
@@ -96,7 +95,7 @@ class ArmJoint extends MachineComponent implements MotorDrive {
         )
       ),
       true
-    ));
+    ).procured(_ -> Make("CNC machining")));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
@@ -138,24 +137,12 @@ class ArmJoint extends MachineComponent implements MotorDrive {
 	 * The stator flange, the housing, and the output disc turning on its bearing above a narrow running gap.
 	 * Envelope detail is the housing's cylinder, which also sets the mass.
 	 */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope || length < 20) return Part.cylinderSpan(diameter / 2, 0, length);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    if (detail == Envelope || length < 20) return b.label(b.cylinderZ(diameter / 2, 0, length), "Housing");
     var r = diameter / 2;
-    return Solids.named(
-      Part.revolve([
-        {r: 0.0, z: 0.0},
-        {r: r, z: 0.0},
-        {r: r, z: 6.0},
-        {r: 0.94 * r, z: 7.0},
-        {r: 0.94 * r, z: length - 8},
-        {r: 0.6 * r, z: length - 8},
-        {r: 0.6 * r, z: length - 7},
-        {r: 0.85 * r, z: length - 7},
-        {r: 0.85 * r, z: length},
-        {r: 0.0, z: length}
-      ]),
-      "housing"
-    );
+    var section = new cadkit.parametric.recording.Outline(0, 0).line(r, 0).to("stator", r, 6).line(0.94 * r, 7).to("housing", 0.94 * r, length - 8)
+      .line(0.6 * r, length - 8).line(0.6 * r, length - 7).line(0.85 * r, length - 7).to("output", 0.85 * r, length).line(0, length).close();
+    return b.label(section.turned(b), "Housing");
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

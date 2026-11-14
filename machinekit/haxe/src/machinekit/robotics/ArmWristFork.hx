@@ -1,14 +1,11 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Clevis carried by j5, with the hand axis through the wrist centre.
@@ -70,15 +67,12 @@ class ArmWristFork extends MachineComponent {
     materialSpec()
   );
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var pieces = [Solids.named(
-      Part.box(span + 2 * wall, depth, wall).translated(new Vector(0, 0, length - wall)),
-      "crossbar"
-    )];
-    for (side in [-1, 1]) pieces.push(Solids.named(
-      Part.box(wall, depth, length).translated(new Vector(side * (span + wall) / 2, 0, 0)),
-      side < 0 ? "left-cheek" : "right-cheek"
-    ));
-    return Solids.union(pieces);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var half = span / 2 + wall, pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-half, half, -depth / 2, depth / 2, length - wall, length), "Crossbar")];
+    for (side in [-1, 1]) {
+      var x = side * (span + wall) / 2;
+      pieces.push(b.label(b.boxBetween(x - wall / 2, x + wall / 2, -depth / 2, depth / 2, 0, length), side < 0 ? "Left cheek" : "Right cheek"));
+    }
+    return b.label(b.unionAll(pieces), "Fork");
   }
 }

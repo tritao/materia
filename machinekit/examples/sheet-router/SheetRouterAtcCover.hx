@@ -1,5 +1,3 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 
 /** Three-millimetre steel pan with upward 30 mm edge returns. Upward returns
@@ -21,21 +19,10 @@ class SheetRouterAtcCover extends MachineComponent {
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
     [drawingNumber, materialSpec(), ComponentNumberKey.encode(width)].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {parts.push(Part.box(
-      width,
-      depth,
-      web
-    ));
-  for (sign in [-1, 1]) {
-    var blank = Part.box(width, web, returnHeight), placed = blank.translated(new Vector(
-      0,
-      sign * (depth - web) / 2,
-      web
-    ));
-    blank.close();
-    parts.push(placed);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+    var parts:Array<cadkit.parametric.Feature> = [b.label(box(width, depth, web, 0, 0, 0), "Web")];
+    for (sign in [-1, 1]) parts.push(b.label(box(width, web, returnHeight, 0, sign * (depth - web) / 2, web), sign < 0 ? "Front return" : "Back return"));
+    return b.label(b.unionAll(parts), "Cover");
   }
-  return Solids.union(parts);
-  });
 }

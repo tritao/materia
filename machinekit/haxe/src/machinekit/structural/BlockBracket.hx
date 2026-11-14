@@ -1,12 +1,8 @@
 package machinekit.structural;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** One block of a `BlockBracket`: its corners in the bracket's own frame, millimetres. */
 typedef BracketBlock = {min:Array<Float>, max:Array<Float>};
@@ -97,19 +93,9 @@ class BlockBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts = [for (block in blocks) Part.box(
-      block.max[0] - block.min[0],
-      block.max[1] - block.min[1],
-      block.max[2] - block.min[2],
-      Min,
-      Min,
-      Min
-    ).translated(new Vector(
-      block.min[0],
-      block.min[1],
-      block.min[2]
-    ))];
-    return parts.length == 1 ? parts[0] : Solids.union(parts);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [for (k => block in blocks) b.label(b.boxBetween(block.min[0], block.max[0], block.min[1], block.max[1], block.min[2], block.max[2]),
+      'Block ${k + 1}')];
+    return parts.length == 1 ? parts[0] : b.label(b.unionAll(parts), "Bracket");
   }
 }

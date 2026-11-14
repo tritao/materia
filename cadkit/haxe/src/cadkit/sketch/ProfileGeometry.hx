@@ -64,7 +64,9 @@ class ProfileGeometry {
     try {
       for (curve in data) {
         var part:Curve;
-        if (curve.center == null) part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
+        var through = curve.through;
+        if (through != null) part = Curve.spline([for (point in through) plane.toWorld(point)]);
+        else if (curve.center == null) part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
         else {
           var center = curve.arcCenter();
           if (Math.abs(curve.sweep) == 2 * Math.PI) part = Curve.circle(

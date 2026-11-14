@@ -1,6 +1,5 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -45,7 +44,7 @@ class ToolingSourceCasting extends MachineComponent {
           inserts: []
         })
       )
-    ).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}'));
+    ).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}').procured(_ -> Make("casting")));
   }
 
   public static function fromInput(input:CastingToolingInput):ToolingSourceCasting return new ToolingSourceCasting(new ComponentValues()
@@ -77,12 +76,16 @@ class ToolingSourceCasting extends MachineComponent {
     super.setMaterial(spec);
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  /** The source casting as recorded steps, as a `MineralCasting` records: its envelope, one cavity per feature, and its bolted anchors. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var source = input();
-    return Solids.building([], owned -> {for (prism in source.envelope) owned.push(CastingCavityCad.prism(prism));
-    var body = Solids.union(owned);
-    return Solids.building([body], shapes -> {for (cavity in CastingCavities.derive(source.envelope,
-      source.features)) shapes.push(CastingCavityCad.part(cavity));
+    machinekit.structural.CastingFeatureTypes.register();
+    var body = b.label(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope, source.features)), "Envelope");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (f in source.features) {
+      tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingCavityFeature(body, f.id)));
+      labels.push((f.kind : String) + ": " + f.id);
+    }
     var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (insert in source.inserts) switch insert.anchorage {
       case Bolted(_, _):
@@ -99,9 +102,10 @@ class ToolingSourceCasting extends MachineComponent {
         });
       default:
     }
-    for (part in machinekit.tooling.InsertAnchorGeometry.embeddedParts(embedded)) shapes.push(part);
-    return Solids.cut(shapes[0], shapes.slice(1));
-    });
-    });
+    if (embedded.length > 0) {
+      tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingAnchorsFeature(embedded)));
+      labels.push("embedded anchors");
+    }
+    return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Cavities");
   }
 }

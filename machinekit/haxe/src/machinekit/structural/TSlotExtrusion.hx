@@ -32,7 +32,7 @@ typedef TSlotProfileSpec = {
 /** T-slot aluminium extrusion profile. The numeric constructor remains a generic proportional
  * approximation; `forProfile()` selects a catalog-backed profile with vendor dimensions.
  */
-class TSlotExtrusion implements StructuralProfile {
+class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   static final table = new machinekit.cache.Once<Catalog<TSlotProfileSpec>>();
 
   public final designation:String;
@@ -262,6 +262,30 @@ class TSlotExtrusion implements StructuralProfile {
     minY: -height / 2,
     maxY: height / 2
   };
+
+  /** What `geometry(length)` builds, recorded in `b`: the nominal section, or its section variant when that records. */
+  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
+    var variant = sectionVariant;
+    if (variant != null) {
+      if (!Std.isOfType(variant, FrameAssembly.RecordedProfile)) throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
+      return (cast variant : FrameAssembly.RecordedProfile).record(b, length);
+    }
+    var half = size / 2, halfHeight = height / 2;
+    var body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (k => p in borePositions) {
+      tools.push(b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1, p.x, p.y));
+      labels.push('Bore ${k + 1}');
+    }
+    var start = new cadkit.modeling.Plane(new Vector(0, 0, -0.1), Vector.X(), Vector.Z());
+    for (face in 0...4) for (k => offset in faceSlots[face]) {
+      // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
+      tools.push(b.extrude(b.polygon(slotPoints(face, offset), start), length + 0.2));
+      labels.push('Slot $face.${k + 1}');
+    }
+    return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Slotted extrusion");
+  }
 
   public function geometry(length:Float):Part {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";

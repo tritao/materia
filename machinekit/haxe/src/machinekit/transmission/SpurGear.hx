@@ -1,7 +1,6 @@
 package machinekit.transmission;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -13,15 +12,16 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import cadkit.parametric.Feature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /** External involute spur gear, full-depth teeth (addendum and dedendum are adjusted by the
  * profile-shift coefficient), extruded along local +Z from z=0 to z=faceWidth. Backlash is a
  * tangential allowance at the pitch circle and reduces the generated tooth thickness.
  *
- * Tooth flanks are sampled points along the true involute-of-a-circle curve, not exact curves;
- * that is enough fidelity to mesh visually while keeping the outline a single closed polygon.
- * Below the base circle the flank drops to the root circle on a straight radial step rather
+ * Each tooth flank is a spline through points sampled on the true involute-of-a-circle curve; tips and roots are
+ * exact arcs. Below the base circle the flank drops to the root circle on a straight radial step rather
  * than a fillet. Tooth counts whose selected profile shift still requires undercut are rejected.
  */
 class SpurGear extends MachineComponent {
@@ -174,16 +174,17 @@ class SpurGear extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = outline().extrude(0, faceWidth);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var outline = b.profile(edges(), null, [
+      {name: "pitchDiameter", value: pitchDiameter},
+      {name: "baseDiameter", value: baseDiameter},
+      {name: "outsideDiameter", value: outsideDiameter},
+      {name: "rootDiameter", value: rootDiameter}
+    ]);
+    var body = b.label(b.extrude(outline, faceWidth), "Gear");
     if (boreDiameter == 0) return body;
-    return Solids.building([body], owned -> {var bore = Solids.named(
-      Part.cylinderSpan(boreDiameter / 2, -0.1, faceWidth + 0.1),
-      "bore"
-    );
-    owned.push(bore);
-    return Solids.cut(body, [bore]);
-    });
+    var bore = b.cylinderZ(boreDiameter / 2, -0.1, faceWidth + 0.1);
+    return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored gear");
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
@@ -248,41 +249,46 @@ class SpurGear extends MachineComponent {
     );
 
   /**
-	 * Full-gear outline as one closed loop, one tooth centred on each multiple of 2*pi/teeth: each flank a spline
-	 * through its involute, the tip an arc on the outside circle, the space between teeth an arc on the root
-	 * circle (joined to the flanks by radial lines where the root lies inside the base circle).
-	 */
-  function outline():ToothOutline {
+   * The full-gear outline as one closed profile, one tooth centred on each multiple of 2*pi/teeth, its edges named after
+   * tooth `k` (from 1): `t<k>.right` and `t<k>.left`, splines through each flank's involute; `t<k>.tip`, an arc on the
+   * outside circle; `t<k>.root`, an arc on the root circle across the space after the tooth, joined to the flanks by the
+   * radial lines `t<k>.root-left` and `t<k>.root-right` where the root lies inside the base circle.
+   */
+  function edges():Array<ProfileEdge> {
     var rb = baseDiameter / 2, rp = pitchDiameter / 2, ra = outsideDiameter / 2, rf = rootDiameter / 2;
     var rStart = Math.max(rb, rf);
     var halfToothAngle = pitchToothThickness() / (2 * rp);
     var tPitch = Math.sqrt(Math.pow(rp / rb, 2) - 1);
     var involuteAnglePitch = tPitch - Math.atan2(tPitch, 1);
     var angleStep = 2 * Math.PI / teeth;
+    var centre = new Vector(0, 0, 0);
     inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
+    inline function angleOf(point:Vector):Float return Math.atan2(point.y, point.x);
     function rightFlank(center:Float):Array<Vector> return [for (s in 0...FLANK_SAMPLES) {
       var r = rStart + (ra - rStart) * s / (FLANK_SAMPLES - 1);
       polar(r, center - halfToothAngle + (involuteRollAngle(r, rb) - involuteAnglePitch));
-    }
-    ];
-    var result = new ToothOutline(), firstStart = rightFlank(0)[0];
+    }];
+    var result:Array<ProfileEdge> = [], firstStart = rightFlank(0)[0];
     for (i in 0...teeth) {
-      var center = i * angleStep;
+      var center = i * angleStep, tooth = 't${i + 1}';
       var right = rightFlank(center);
       if (i == 0) right[0] = firstStart;
       var left = [for (s in 0...FLANK_SAMPLES) {
         var r = rStart + (ra - rStart) * (FLANK_SAMPLES - 1 - s) / (FLANK_SAMPLES - 1);
         polar(r, center + halfToothAngle - (involuteRollAngle(r, rb) - involuteAnglePitch));
-      }
-      ];
-      result.spline(right).arc(right[right.length - 1], polar(ra, center), left[0]).spline(left);
+      }];
+      result.push(Named('$tooth.right', Spline(right)));
+      result.push(Named('$tooth.tip', Arc(centre, ra, angleOf(right[right.length - 1]), angleOf(left[0]), false)));
+      result.push(Named('$tooth.left', Spline(left)));
       var next = i == teeth - 1 ? firstStart : rightFlank(center + angleStep)[0];
-      var gap = center + angleStep / 2;
+      var leftEnd = left[left.length - 1];
       if (rf < rStart) {
         var rootA = polar(rf, center + halfToothAngle + involuteAnglePitch);
         var rootB = polar(rf, center + angleStep - halfToothAngle - involuteAnglePitch);
-        result.line(left[left.length - 1], rootA).arc(rootA, polar(rf, gap), rootB).line(rootB, next);
-      } else result.arc(left[left.length - 1], polar(rf, gap), next);
+        result.push(Named('$tooth.root-left', Straight(leftEnd, rootA)));
+        result.push(Named('$tooth.root', Arc(centre, rf, angleOf(rootA), angleOf(rootB), false)));
+        result.push(Named('$tooth.root-right', Straight(rootB, next)));
+      } else result.push(Named('$tooth.root', Arc(centre, rf, angleOf(leftEnd), angleOf(next), false)));
     }
     return result;
   }

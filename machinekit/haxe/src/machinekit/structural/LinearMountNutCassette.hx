@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -199,18 +198,19 @@ class LinearMountNutCassette extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var tools = InsertHoles.facet(serviceThreads(), width, length, height).drillingTools();
-    for (s in stations) {
-      tools.push(Part.prism(cadkit.modeling.Polygon.regular(6,
-        nut.acrossFlats + 0.5), -0.1, height - washer.thickness).translated(new Vector(
-          s.x,
-          s.y,
-          0
-        )));
-      tools.push(Part.cylinderSpan((washer.outerDiameter + 0.5) / 2,
-        height - washer.thickness, height + 0.1, s.x, s.y));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var cage = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Cage");
+    var drilled = InsertHoles.recordDrilled(b, cage, serviceThreads(), width, length, height);
+    if (stations.length == 0) return drilled;
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (k => s in stations) {
+      var plane = new cadkit.modeling.Plane(new Vector(s.x, s.y, -0.1), Vector.X(), Vector.Z());
+      tools.push(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, nut.acrossFlats + 0.5), plane), height - washer.thickness + 0.1));
+      labels.push('Nut pocket ${k + 1}');
+      tools.push(b.cylinderZ((washer.outerDiameter + 0.5) / 2, height - washer.thickness, height + 0.1, s.x, s.y));
+      labels.push('Washer seat ${k + 1}');
     }
-    return Solids.cut(Part.box(width, length, height), tools);
+    return b.label(b.cutAll(drilled, tools, labels), "Nut stations");
   }
+
 }

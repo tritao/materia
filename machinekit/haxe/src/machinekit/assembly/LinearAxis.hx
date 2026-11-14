@@ -3,14 +3,12 @@ package machinekit.assembly;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.LeadScrewThread;
@@ -154,23 +152,21 @@ class Carriage extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.named(Part.box(width, width, length), "body");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, width / 2, 0, length), "Body");
     if (detail == Envelope) return body;
-    var tools = [Solids.named(Part.cylinderSpan(boreDiameter / 2, -0.1, length + 0.1), "bore")];
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], labels = ["Bore"];
     if (!hasRailMount) {
-      tools.push(Solids.named(Part.cylinderSpan(guideSeatDiameter / 2,
-        -0.1, length + 0.1, -guideSpacing), "guide.left"));
-      tools.push(Solids.named(Part.cylinderSpan(guideSeatDiameter / 2,
-        -0.1, length + 0.1, guideSpacing), "guide.right"));
+      tools.push(b.cylinderZ(guideSeatDiameter / 2, -0.1, length + 0.1, -guideSpacing));
+      tools.push(b.cylinderZ(guideSeatDiameter / 2, -0.1, length + 0.1, guideSpacing));
+      labels = labels.concat(["Left guide", "Right guide"]);
     }
     var mountHoleRadius = nut.mountScrewPart(10).clearanceDiameter(Medium) / 2;
-    var bolt = 1;
-    for (point in nut.boltPattern()) tools.push(Solids.named(
-      Part.cylinderSpan(mountHoleRadius, -0.1, length + 0.1, point.x, point.y),
-      "nutbolt" + bolt++
-    ));
-    return Solids.cut(body, tools);
+    for (k => point in nut.boltPattern()) {
+      tools.push(b.cylinderZ(mountHoleRadius, -0.1, length + 0.1, point.x, point.y));
+      labels.push('Nut bolt ${k + 1}');
+    }
+    return b.label(b.cutAll(body, tools, labels), "Bored carriage");
   }
 }
 

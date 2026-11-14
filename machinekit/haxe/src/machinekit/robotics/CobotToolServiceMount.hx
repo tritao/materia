@@ -1,12 +1,9 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Prototype split collar following the generic terminal housing taper.
@@ -23,6 +20,7 @@ class CobotToolServiceMount extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
     this.housing = housing;
     this.cap = cap;
     centre = housing.length / 2;
@@ -35,52 +33,34 @@ class CobotToolServiceMount extends MachineComponent {
       AssemblyFrames.fromRotationMatrix(0, radius + 8, centre, [1, 0, 0, 0, 0, 1, 0, -1, 0])
     );
   }
-  function box(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Part {
-    var raw = Part.box(dx, dy, dz);
-    var placed = raw.translated(new Vector(x, y, z));
-    raw.close();
-    return placed;
-  }
+
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var sections:Array<Curve> = [];
-    for (i in 0...5) {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):cadkit.parametric.Feature
+      return b.boxBetween(x - dx / 2, x + dx / 2, y - dy / 2, y + dy / 2, z, z + dz);
+    var sections:Array<cadkit.parametric.Feature> = [for (i in 0...5) {
       var z = centre - 6.1 + 12.2 * i / 4;
-      sections.push(Curve.circle(housing.radiusAt(z) + 0.5, Plane.XY().offset(z)));
-    }
-    var bore = Part.loft(sections);
-    for (c in sections) c.close();
-    var ring = Solids.cut(Part.cylinderSpan(radius + 4, centre - 6, centre + 6), [bore]);
+      b.wire(b.circle(housing.radiusAt(z) + 0.5, Plane.XY().offset(z)));
+    }];
+    var ring = b.label(b.cutAll(b.label(b.cylinderZ(radius + 4, centre - 6, centre + 6), "Ring"), [b.loft(sections)], ["Housing taper"]), "Tapered ring");
     // Half separation leaves 0.4 mm across the split before clamping.
-    var half = box(
-      0,
-      cap ? (radius + 12) / 2 + 0.1 : -(radius + 12) / 2 - 0.1,
-      centre - 6,
-      (radius + 12) * 2,
-      radius + 12 - 0.2,
-      12
-    );
-    var cut = ring.shape.common(half.shape);
-    ring.close();
-    half.close();
-    var pieces = [new Part(cut)];
-    for (x in [-radius - 5, radius + 5]) pieces.push(box(x, cap ? 3.1 : -3.1, centre - 6, 10, 5.8, 12));
+    var half = box(0, cap ? (radius + 12) / 2 + 0.1 : -(radius + 12) / 2 - 0.1, centre - 6, (radius + 12) * 2, radius + 12 - 0.2, 12);
+    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.intersect(ring, half), cap ? "Socket half" : "Lower half")];
+    for (k => x in [-radius - 5, radius + 5]) pieces.push(b.label(box(x, cap ? 3.1 : -3.1, centre - 6, 10, 5.8, 12), 'Clamp lug ${k + 1}'));
     if (cap) {
-      pieces.push(box(0, radius + 6, centre - 14, 32, 4, 28));
+      pieces.push(b.label(box(0, radius + 6, centre - 14, 32, 4, 28), "Socket plate"));
       var low = Math.sqrt(Math.pow(radius + 4, 2) - 13 * 13) - 1;
-      for (x in [-10.0, 10.0]) pieces.push(box(x, (low + radius + 8) / 2, centre - 6, 6, radius + 8 - low, 12));
+      for (k => x in [-10.0, 10.0]) pieces.push(b.label(box(x, (low + radius + 8) / 2, centre - 6, 6, radius + 8 - low, 12), 'Socket rib ${k + 1}'));
     }
-    var tools:Array<Part> = [];
-    for (x in [-radius - 5, radius + 5]) tools.push(Part.cylinderAlong(1.7, new Vector(x, -8, centre), Vector.Y(), 16));
-    if (cap) for (x in [-10.0, 10.0]) for (z in [-9.0, 9.0]) tools.push(Part.cylinderAlong(
-      1.25,
-      new Vector(x, radius + 3, centre + z),
-      Vector.Y(),
-      6
-    ));
-    var result = Solids.cut(Solids.union(pieces), tools);
-    var refined = result.refined();
-    result.close();
-    return refined;
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (k => x in [-radius - 5, radius + 5]) {
+      tools.push(b.cylinderAlong(new Vector(x, -8, centre), Vector.Y(), 1.7, 0, 16));
+      labels.push('Clamp screw ${k + 1}');
+    }
+    if (cap) for (x in [-10.0, 10.0]) for (z in [-9.0, 9.0]) {
+      tools.push(b.cylinderAlong(new Vector(x, radius + 3, centre + z), Vector.Y(), 1.25, 0, 6));
+      labels.push('Socket screw ${tools.length - 2}');
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Collar"), tools, labels), "Drilled collar");
   }
 }

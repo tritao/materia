@@ -21,6 +21,7 @@ class ParallelGripperJaw extends MachineComponent {
   public function new(spec:ParallelGripperSpec, side:Int) {
     if (spec == null || (side != -1 && side != 1)) throw "Gripper jaw needs a size row and side -1 or +1";
     super('GRIPPER-${spec.size}-JAW-${side}', "Reference gripper jaw carriage", "steel");
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     this.side = side;
     addConnector(

@@ -2,7 +2,6 @@ package machinekit.structural;
 
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
 import machinekit.gantry.GantryParts.GantryPlate;
 
 /** Machined host plate. Thin pads remain clearance-only; thick-host taps require
@@ -67,8 +66,8 @@ class MountDrilledPlate extends GantryPlate {
     "partId",
     partId
   );
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.box(width, depth, height),
-    InsertHoles.facet(drilling, width, depth, height).drillingTools()
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
+    return InsertHoles.recordDrilled(b, plate, drilling, width, depth, height);
+  }
 }

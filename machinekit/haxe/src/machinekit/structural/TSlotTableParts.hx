@@ -2,23 +2,19 @@ package machinekit.structural;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
 import cadkit.threads.Threads;
 import cadkit.threads.ThreadSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import machinekit.component.ProcurementIntent;
+import machinekit.component.Procurement;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.structural.TSlotTable.TableTopMount;
 
 /** Shared primitives for the generator; all sizes are mm. */
 class TSlotTableParts {
-  public static function bore(radius:Float, from:Float, to:Float, x:Float = 0, y:Float = 0):Part {
-    var raw = Part.cylinderSpan(radius, from, to);
-    var result = raw.translated(new Vector(x, y, 0));
-    raw.close();
-    return result;
-  }
   public static function threadBore(radius:Float, from:Float, to:Float, thread:ThreadSpec):Part {
     var raw = Solids.named(Part.cylinderSpan(radius, from, to), "bore");
     try {
@@ -40,35 +36,20 @@ class TableAngle extends MachineComponent {
   public final hole:Float;
   public function new(span:Float, thickness:Float, width:Float, hole:Float) {
     super('TABLE-ANGLE-$span-$thickness-$width-D$hole', "Drilled table angle", "aluminium 6061", true);
+    addFacet(new ProcurementIntent(Make("cutting and drilling")));
     this.span = span;
     this.thickness = thickness;
     this.width = width;
     this.hole = hole;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    owned -> {var horizontal = Part.box(
-      span,
-      width,
-      thickness,
-      Min,
-      Center,
-      Max
-    );
-  owned.push(horizontal);
-  var vertical = Part.box(thickness, width, span, Min, Center, Max);
-  owned.push(vertical);
-  var body = Solids.union([horizontal, vertical]);
-  owned.push(body);
-  var bottom = TSlotTableParts.bore(hole / 2, -thickness - 0.1, 0.1, span / 2);
-  owned.push(bottom);
-  var tool = Part.cylinderSpan(hole / 2, -0.1, thickness + 0.1);
-  owned.push(tool);
-  var side = tool.placed(new Location(new Plane(new Vector(0, 0, -span / 2), Vector.Y(), Vector.X())));
-  owned.push(side);
-  tool.close();
-  return Solids.cut(body, [bottom, side]);
-  });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var horizontal = b.label(b.boxBetween(0, span, -width / 2, width / 2, -thickness, 0), "Horizontal leg");
+    var vertical = b.label(b.boxBetween(0, thickness, -width / 2, width / 2, -span, 0), "Vertical leg");
+    var holes:Array<cadkit.parametric.Feature> = [b.cylinderZ(hole / 2, -thickness - 0.1, 0.1, span / 2, 0),
+      b.cylinderAlong(new Vector(0, 0, -span / 2), Vector.X(), hole / 2, -0.1, thickness + 0.1)];
+    return b.label(b.cutAll(b.label(b.unionAll([horizontal, vertical]), "Angle"), holes, ["Bottom hole", "Side hole"]), "Drilled angle");
+  }
 }
 
 /** An end-loaded plate nut occupies only the undercut, not the slot throat. */
@@ -82,6 +63,7 @@ class TableSlotNut extends MachineComponent {
       "steel",
       true
     );
+    addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
@@ -119,6 +101,7 @@ class TableTop extends MachineComponent {
       "steel",
       true
     );
+    addFacet(new ProcurementIntent(Make("cutting and drilling")));
   }
   /** Its plate size when that is exact and short, else its geometry's identity: the plate and every drilled mount. */
   static function numberFor(width:Float, depth:Float, thickness:Float, mounts:Array<TableTopMount>):String {
@@ -131,24 +114,18 @@ class TableTop extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    owned -> {var body = Part.box(
-      width,
-      depth,
-      thickness
-    );
-  owned.push(body);
-  var tools:Array<Part> = [];
-  for (m in mounts) {
-    var through = TSlotTableParts.bore(m.clearance / 2, -0.1, thickness + 0.1, m.x, m.y);
-    owned.push(through);
-    tools.push(through);
-    var recess = TSlotTableParts.bore(m.counterbore / 2, thickness - m.depth, thickness + 0.1, m.x, m.y);
-    owned.push(recess);
-    tools.push(recess);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var top = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, thickness), "Top");
+    if (mounts.length == 0) return top;
+    var tools:Array<Feature> = [], labels:Array<String> = [];
+    for (k => m in mounts) {
+      tools.push(b.cylinderZ(m.clearance / 2, -0.1, thickness + 0.1, m.x, m.y));
+      labels.push('Mount ${k + 1}');
+      tools.push(b.cylinderZ(m.counterbore / 2, thickness - m.depth, thickness + 0.1, m.x, m.y));
+      labels.push('Mount ${k + 1} counterbore');
+    }
+    return b.label(b.cutAll(top, tools, labels), "Mounts");
   }
-  return Solids.cut(body, tools);
-  });
 }
 
 class TableExtrusion extends MachineComponent {
@@ -167,6 +144,8 @@ class TableExtrusion extends MachineComponent {
       "aluminium 6061",
       true
     );
+    // Stock extrusion cut to length; tapping the foot bore is a shop operation, not a part of its own.
+    addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
@@ -196,27 +175,14 @@ class TableRearBrace extends MachineComponent {
     this.thickness = thickness;
     this.hole = hole;
     super('TABLE-REAR-BRACE-$length-$width-$thickness-D$hole', "Drilled rear diagonal strap", "steel", true);
+    addFacet(new ProcurementIntent(Make("cutting and drilling")));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    owned -> {var raw = Part.box(
-      width,
-      length + width,
-      thickness,
-      Center,
-      Min,
-      Min
-    );
-  owned.push(raw);
-  var body = raw.translated(new Vector(0, -width / 2, 0));
-  owned.push(body);
-  raw.close();
-  var a = TSlotTableParts.bore(hole / 2, -0.1, thickness + 0.1);
-  owned.push(a);
-  var b = TSlotTableParts.bore(hole / 2, -0.1, thickness + 0.1, 0, length);
-  owned.push(b);
-  return Solids.cut(body, [a, b]);
-  });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var strap = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, length + width / 2, 0, thickness), "Strap");
+    var holes:Array<cadkit.parametric.Feature> = [for (y in [0, length]) b.cylinderZ(hole / 2, -0.1, thickness + 0.1, 0, y)];
+    return b.label(b.cutAll(strap, holes, ["Hole 1", "Hole 2"]), "Drilled strap");
+  }
 }
 
 /** Foot adapter below a horizontal base rail. Central tapped foot bore and two recessed
@@ -239,34 +205,20 @@ class TableFootPlate extends MachineComponent {
       "steel",
       true
     );
+    addFacet(new ProcurementIntent(Make("CNC machining")));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    owned -> {var body = Part.box(
-      width,
-      length,
-      thickness
-    );
-  owned.push(body);
-  var foot = hardware.footSpec();
-  var thread = machinekit.standard.FastenerThreads.metric(foot.diameter, foot.pitch).mating();
-  var tap = TSlotTableParts.threadBore(foot.tapDrill / 2, -0.1, thickness + 0.1, thread);
-  owned.push(tap);
-  var tools = [tap];
-  for (side in [-1, 1]) {
-    var bore = TSlotTableParts.bore(
-      hardware.screwSpec().clearanceMedium / 2,
-      -0.1,
-      thickness + 0.1,
-      0,
-      side * width / 2
-    );
-    owned.push(bore);
-    tools.push(bore);
-    var counter = TSlotTableParts.bore(hardware.screwSpec().counterboreDiameter / 2, -0.1, recess, 0, side * width / 2);
-    owned.push(counter);
-    tools.push(counter);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Plate");
+    var screw = hardware.screwSpec(), tools:Array<Feature> = [], labels:Array<String> = [];
+    for (k => side in [-1, 1]) {
+      tools.push(b.cylinderZ(screw.clearanceMedium / 2, -0.1, thickness + 0.1, 0, side * width / 2));
+      labels.push('Slot screw ${k + 1}');
+      tools.push(b.cylinderZ(screw.counterboreDiameter / 2, -0.1, recess, 0, side * width / 2));
+      labels.push('Slot screw ${k + 1} counterbore');
+    }
+    var drilled = b.label(b.cutAll(plate, tools, labels), "Slot screws");
+    return b.label(b.holes(drilled, machinekit.component.MountingHoles.tapped([{x: 0, y: 0}], hardware.footThread, thickness, true, "foot")),
+      "Foot bore");
   }
-  return Solids.cut(body, tools);
-  });
 }

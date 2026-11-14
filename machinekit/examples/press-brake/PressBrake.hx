@@ -68,10 +68,8 @@ class PressBlock extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(width), machinekit.component.ComponentNumberKey.encode(depth), machinekit.component.ComponentNumberKey.encode(height)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(
-    Part.box(width, depth, height),
-    "body"
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
 }
 
 /** Side plate with its throat open toward -Y; the punch line is y=0. */
@@ -124,17 +122,11 @@ class PressSideFrame extends MachineComponent {
       new PressEnvelope(left, front, bedHeight + openHeight, right, throat, height)
     ];
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {parts.push(Solids.named(
-      Part.box(thickness, depth, height).translated(new Vector(0, rearOffset, 0)),
-      "side-plate"
-    ));
-  parts.push(Solids.named(
-    Part.box(thickness + 2, throat + 101, openHeight).translated(new Vector(0, (throat - 101) / 2, bedHeight)),
-    "throat-opening"
-  ));
-  return Solids.cut(parts[0], [parts[1]]);
-  });
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var plate = b.label(b.boxBetween(-thickness / 2, thickness / 2, rearOffset - depth / 2, rearOffset + depth / 2, 0, height), "Side plate");
+    var throatCut = b.boxBetween(-thickness / 2 - 1, thickness / 2 + 1, -101, throat, bedHeight, bedHeight + openHeight);
+    return b.label(b.cutAll(plate, [throatCut], ["Throat opening"]), "Side frame");
+  }
 }
 
 /** Reference light-curtain receiver envelope and its clear-field signal. No safety rating is inferred. */

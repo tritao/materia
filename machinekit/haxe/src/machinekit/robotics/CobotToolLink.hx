@@ -1,14 +1,11 @@
 package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Rotating terminal housing between the sixth module and its tool flange.
  * Smooth, hollow, and tapered to the flange diameter, with a closed mounting
@@ -78,49 +75,36 @@ class CobotToolLink extends MachineComponent {
     return inputRadius + (outputRadius - inputRadius) * t * t * (3 - 2 * t);
   }
 
-  function shell(inset:Float):Part {
+  /** The tapered shell, `inset` inside the outer surface, lofted through seven circles. */
+  function shell(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):cadkit.parametric.Feature {
     var low = inset == 0 ? 0 : CobotWristLink.HUB_DEPTH;
     var high = inset == 0 ? length : length - END_DEPTH;
-    var sections:Array<Curve> = [];
-    try {
-      for (i in 0...7) {
-        var z = low + (high - low) * i / 6;
-        sections.push(Curve.circle(radiusAt(z) - inset, Plane.XY().offset(z)));
-      }
-      var result = Part.loft(sections);
-      for (section in sections) section.close();
-      return result;
-    } catch (error:Dynamic) {
-      for (section in sections) section.close();
-      throw error;
-    }
+    return b.loft([for (i in 0...7) {
+      var z = low + (high - low) * i / 6;
+      b.wire(b.circle(radiusAt(z) - inset, Plane.XY().offset(z)));
+    }]);
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.named(shell(0), "housing");
-    var holes:Array<Part> = [];
-    if (detail != Envelope) holes.push(Solids.named(shell(WALL), "cavity"));
-    var index = 1;
-    for (point in CobotWristMount.points(module, CLOCKING)) {
-      holes.push(Solids.named(
-        Part.cylinderSpan(CobotWristMount.HOLE_RADIUS, -0.1, CobotWristLink.HUB_DEPTH + 0.1, point.x, point.y),
-        'input-M4-$index'
-      ));
-      holes.push(Solids.named(
-        Part.cylinderSpan(ACCESS_RADIUS, CobotWristLink.HUB_DEPTH, length + 0.1, point.x, point.y),
-        'input-access-${index++}'
-      ));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(shell(b, 0), "Housing");
+    var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    if (detail != Envelope) {
+      holes.push(shell(b, WALL));
+      labels.push("Cavity");
     }
-    index = 1;
+    for (k => point in CobotWristMount.points(module, CLOCKING)) {
+      holes.push(b.cylinderZ(CobotWristMount.HOLE_RADIUS, -0.1, CobotWristLink.HUB_DEPTH + 0.1, point.x, point.y));
+      labels.push('Input M4 ${k + 1}');
+      holes.push(b.cylinderZ(ACCESS_RADIUS, CobotWristLink.HUB_DEPTH, length + 0.1, point.x, point.y));
+      labels.push('Input access ${k + 1}');
+    }
     var screw = flange.mountScrewPart(16);
-    for (point in flange.boltPattern()) holes.push(Solids.named(
-      Part.cylinderSpan((screw.diameter + 0.2) / 2, length - 7.5, length + 0.1, point.x, point.y),
-      'flange-thread-${index++}'
-    ));
-    var pilot = CobotWristMount.pilot(module);
-    var lip = pilot.translated(new Vector(0, 0, -CobotWristMount.PILOT_DEPTH));
-    pilot.close();
-    return Solids.cut(Solids.union([body, Solids.named(lip, "input-pilot")]), holes);
+    for (k => point in flange.boltPattern()) {
+      holes.push(b.cylinderZ((screw.diameter + 0.2) / 2, length - 7.5, length + 0.1, point.x, point.y));
+      labels.push('Flange thread ${k + 1}');
+    }
+    var pilot = CobotWristMount.recordPilot(b, module, 0, 0, -CobotWristMount.PILOT_DEPTH);
+    return b.label(b.cutAll(b.label(b.unionAll([body, pilot]), "Housing and pilot"), holes, labels), "Terminal housing");
   }
 }

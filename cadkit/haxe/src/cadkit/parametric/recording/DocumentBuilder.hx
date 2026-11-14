@@ -427,7 +427,7 @@ class DocumentBuilder {
   }
 
   /**
-   * One closed profile of straight edges and arcs that code computed, in `plane` (XY when omitted): consecutive edges meet end to
+   * One closed profile of straight edges, arcs and splines that code computed, in `plane` (XY when omitted): consecutive edges meet end to
    * start, nothing is solved. A `Named` edge keeps its name, any other edge `i` is `e<i>`; the face an extrude or revolve of
    * the profile makes from an edge is `sweptFace(sweep, edge)`. `dimensions` are shown beside it.
    */
@@ -948,6 +948,14 @@ class DocumentBuilder {
   public function holes(target:Feature, specs:Array<HoleSpec>):HolesFeature {
     check();
     return document.add(new HolesFeature(target, specs));
+  }
+
+  /** A ball of `radius` about `centre`, its poles on the vertical axis through it. */
+  public function sphere(centre:Vector, radius:Dimension):cadkit.parametric.features.SphereFeature {
+    check();
+    var feature = document.add(new cadkit.parametric.features.SphereFeature(centre, radius.number()));
+    bind(radius, feature, "sphere.radius");
+    return feature;
   }
 
   /** A cylinder on the vertical axis through (`x`, `y`), from z0 to z1: a post, a bore, a counterbore. */

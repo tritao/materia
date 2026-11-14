@@ -1,13 +1,11 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import cadkit.parametric.HoleSpec.HoleKind;
 
 /** Where something mounts on a plate: a connector frame and the through-holes it bolts through, in plate coordinates. */
 typedef PlateSeat = {
@@ -116,21 +114,15 @@ class SeatedPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var plate = Solids.named(Part.box(length, width, thickness), "plate");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
-    var tools = [for (slot in slots) Part.box(slot.length, slot.width, thickness + 2).translated(new Vector(
-      slot.x,
-      slot.y,
-      -1
-    ))];
-    for (seat in seats) for (hole in seat.holes) tools.push(Part.cylinderSpan(
-      hole.diameter / 2,
-      -1,
-      thickness + 1,
-      hole.x,
-      hole.y
-    ));
-    return Solids.cut(plate, tools);
+    var result:cadkit.parametric.Feature = plate;
+    if (slots.length > 0) result = b.label(b.cutAll(result, [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
+      slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)], [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
+    var holes:Array<cadkit.parametric.HoleSpec> = [];
+    for (seat in seats) for (k => hole in seat.holes) holes.push({frame: AssemblyFrames.identity(), x: hole.x, y: hole.y, diameter: hole.diameter,
+      depth: thickness, through: true, kind: Clearance({}), name: '${seat.name}-${k + 1}'});
+    return holes.length == 0 ? result : b.label(b.holes(result, holes), "Seat holes");
   }
 }

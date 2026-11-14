@@ -19,6 +19,10 @@ class PanelCad {
     z1
   );
 
+  /** What `prism` builds, recorded in `b`. */
+  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, op:PanelOperation, z0:Float, z1:Float):cadkit.parametric.Feature
+    return machinekit.structural.CastingProfileCad.recordPrism(b, PanelContours.operation(op), z0, z1);
+
   public static function contourPrism(contour:Array<CastingSegment>,
     z0:Float, z1:Float):Part return machinekit.structural.CastingProfileCad.prism(
       contour,

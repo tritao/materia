@@ -2,7 +2,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.milling.MillPanel;
-import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames;
@@ -185,6 +184,7 @@ class PartTraySeatPad extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, chamfer:Float) {
     super('Tray seat pad ${width}x${depth}x${height}', "Chamfered blank seat land", "steel", true);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     if (!(width > 2 * chamfer)
       || !(depth > 0) || !(height > chamfer)) throw "Tray seat chamfer must fit inside its pad";
     this.width = width;
@@ -202,28 +202,15 @@ class PartTraySeatPad extends MachineComponent {
     addFacet(new machinekit.component.CollisionHullFacet([vertices]));
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var low = wire(0, width, depth);
-    var high = wire(height, width - 2 * chamfer, depth);
-    try {
-      var result = Part.loft([low, high], true);
-      low.close();
-      high.close();
-      return result;
-    } catch (error:Dynamic) {
-      low.close();
-      high.close();
-      throw error;
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function section(z:Float, x:Float, y:Float):cadkit.parametric.Feature {
+      var hx = x * 0.5, hy = y * 0.5;
+      return b.wire(b.polygon([new cadkit.modeling.Vector(-hx, -hy), new cadkit.modeling.Vector(hx, -hy), new cadkit.modeling.Vector(hx, hy), new cadkit.modeling.Vector(-hx, hy)],
+        new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0, z), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z())));
     }
+    return b.label(b.loft([section(0, width, depth), section(height, width - 2 * chamfer, depth)], true), "Seat pad");
   }
 
-  function wire(z:Float, x:Float, y:Float):Curve {
-    var hx = x * 0.5, hy = y * 0.5;
-    return Curve.polyline(
-      [new Vector(-hx, -hy, z), new Vector(hx, -hy, z), new Vector(hx, hy, z), new Vector(-hx, hy, z)],
-      true
-    );
-  }
 }
 
 class PartTrayChecks {

@@ -24,6 +24,7 @@ class ToolServiceModule extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     this.outlets = outlets;
     outletCurrent = outlets == 1 ? spec.totalCurrent : spec.branchCurrent;

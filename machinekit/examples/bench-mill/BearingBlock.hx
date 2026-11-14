@@ -35,6 +35,7 @@ class BearingBlock extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     this.width = width;
     this.depth = depth;
     this.height = height;

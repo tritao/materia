@@ -24,4 +24,21 @@ class ComponentEnvelopes {
       [Solids.named(Part.cylinderSpan(v.number("bore") / 2, -0.1, v.number("height") + 0.1), "bore")]
     );
   }
+
+  /** What `block` builds, recorded in `b`: a box centred in X/Y on its base. */
+  public static function recordBlock(b:cadkit.parametric.recording.DocumentBuilder, v:ComponentValues):cadkit.parametric.Feature {
+    validateBlock(v);
+    var w = v.number("width") / 2, d = v.number("depth") / 2;
+    return b.label(b.boxBetween(-w, w, -d, d, 0, v.number("height")), "Body");
+  }
+
+  /** What `annular` builds, recorded in `b`: a cylinder on its base, bored through when it has a bore. */
+  public static function recordAnnular(b:cadkit.parametric.recording.DocumentBuilder, v:ComponentValues):cadkit.parametric.Feature {
+    validateAnnular(v);
+    var h = v.number("height");
+    var body = b.label(b.cylinderZ(v.number("outside") / 2, 0, h), "Body");
+    if (v.number("bore") == 0) return body;
+    return b.label(b.cutAll(body, [b.cylinderZ(v.number("bore") / 2, -0.1,
+      h + 0.1)], ["Bore"]), "Bored body");
+  }
 }

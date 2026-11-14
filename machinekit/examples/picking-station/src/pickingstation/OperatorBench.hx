@@ -1,11 +1,8 @@
 package pickingstation;
 
-import cadkit.modeling.Align;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.structural.TSlotExtrusion;
@@ -53,45 +50,18 @@ class OperatorBench extends MachineComponent {
     if (drawingNumber == null) return null;
     return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(width), machinekit.component.ComponentNumberKey.encode(depth), machinekit.component.ComponentNumberKey.encode(height), machinekit.component.ComponentNumberKey.encode(worktopThickness)].join("|"), 1);
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var parts: Array<Part> = [];
-    for (name in frameMembers) {
-      var member = frameAssembly.geometry(name);
-      tracked.push(member);
-      parts.push(member);
-    }
-    var worktopRaw = Part.box(width, depth, worktopThickness, Align.Center, Align.Center, Align.Min);
-    tracked.push(worktopRaw);
-    var worktop = worktopRaw.translated(new Vector(0, 0, height - worktopThickness));
-    worktopRaw.close();
-    tracked.push(worktop);
-    parts.push(worktop);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+    var parts:Array<cadkit.parametric.Feature> = [];
+    for (name in frameMembers) b.group(name, () -> parts.push(b.label(frameAssembly.recordMember(b, name), "Member")));
+    parts.push(b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - worktopThickness, height), "Worktop"));
     if (detail == Preview) {
-      var postHeight = 260.0;
-      var postRaw = Part.box(frame.size, frame.size, postHeight, Align.Center, Align.Center, Align.Min);
-      tracked.push(postRaw);
-      var post = postRaw.translated(new Vector(0, depth / 2 - frame.size, height));
-      postRaw.close();
-      tracked.push(post);
-      parts.push(post);
-      var railRaw = Part.box(360, frame.size, frame.size, Align.Center, Align.Center, Align.Min);
-      tracked.push(railRaw);
-      var screenRail = railRaw.translated(new Vector(0, depth / 2 - frame.size, height + postHeight - frame.size));
-      railRaw.close();
-      tracked.push(screenRail);
-      parts.push(screenRail);
-      var screenRaw = Part.box(320, 35, 190, Align.Center, Align.Center, Align.Min);
-      tracked.push(screenRaw);
-      var screen = screenRaw.translated(new Vector(0, depth / 2 - frame.size - 20, height + 50));
-      screenRaw.close();
-      tracked.push(screen);
-      parts.push(screen);
+      var postHeight = 260.0, back = depth / 2 - frame.size;
+      parts.push(b.label(box(frame.size, frame.size, postHeight, 0, back, height), "Screen post"));
+      parts.push(b.label(box(360, frame.size, frame.size, 0, back, height + postHeight - frame.size), "Screen rail"));
+      parts.push(b.label(box(320, 35, 190, 0, back - 20, height + 50), "Screen"));
     }
-    var result = Solids.union(parts);
-    tracked.push(result);
-    return result;
-    });
+    return b.label(b.unionAll(parts), "Bench");
   }
 
   function buildFrame():Void {

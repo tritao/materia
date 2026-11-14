@@ -2,7 +2,6 @@ package machinekit.robotics;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
 
 /** Geometry for OffsetGripperFinger; coordinates are the shared closed-jaw interface frame. */
 class OffsetFingerGeometry {
@@ -48,59 +47,31 @@ class OffsetFingerGeometry {
       [left ? rootX : rootX - r, left ? rootX + r : rootX, 20, 20 + r, z - halfHeight, z + halfHeight]
     ];
   }
-  public static function make(left:Bool, variant:String = "cnc-aluminium"):Part {
+  /** The finger, recorded in `b`: base, bridge and pad, an explicit R2 root in the XY section, and two counterbored M4 holes. */
+  public static function record(b:cadkit.parametric.recording.DocumentBuilder, left:Bool, variant:String = "cnc-aluminium"):cadkit.parametric.Feature {
     var sls = variant == "sls-pa12";
     if (!sls && variant != "cnc-aluminium") throw "Unknown finger manufacturing variant";
     var halfHeight = sls ? 9.0 : 7.0;
     var x0 = left ? 183.003081202068 : 186.003081202068;
     var mountZ = CENTRE_Z + (left ? -13.2 : 13.2);
     var bounds = collisionBoxes(left, variant);
-    function piece(i:Int, tag:String):Part {
-      var b = bounds[i];
-      return Solids.named(box(b[0], b[1], b[2], b[3], b[4], b[5]), tag);
+    function piece(i:Int, label:String):cadkit.parametric.Feature {
+      var k = bounds[i];
+      return b.label(b.boxBetween(k[0], k[1], k[2], k[3], k[4], k[5]), label);
     }
-    var pad = piece(2, "pad"), base = piece(0, "base"), bridge = piece(1, "bridge");
-    var result = Part.fuseAll([base, bridge, pad]);
-    base.close();
-    bridge.close();
-    pad.close();
+    var body = b.label(b.unionAll([piece(0, "Base"), piece(1, "Bridge"), piece(2, "Pad")]), "Finger");
     // Explicit R2 root in the XY section; avoids relying on a fillet across union seams.
-    var rootX = left ? CENTRE_X - 13 : CENTRE_X + 13;
-    var square = piece(3, "root");
-    var cutter = Solids.named(Part.cylinderSpan(
-      sls ? 3 : 2,
-      mountZ - halfHeight - 1,
-      mountZ + halfHeight + 1,
-      left ? rootX + (sls ? 3 : 2) : rootX - (sls ? 3 : 2),
-      20 + (sls ? 3 : 2)
-    ), "root-round");
-    var root = square.subtract(cutter);
-    square.close();
-    cutter.close();
-    var rounded = Part.fuseAll([result, root]);
-    root.close();
-    result.close();
-    result = rounded;
+    var rootX = left ? CENTRE_X - 13 : CENTRE_X + 13, r = sls ? 3 : 2;
+    var root = b.cutAll(piece(3, "Root"), [b.cylinderZ(r, mountZ - halfHeight - 1, mountZ + halfHeight + 1, left ? rootX + r : rootX - r, 20 + r)],
+      ["Root round"]);
+    var result = b.label(b.unionAll([body, root]), "Rooted finger");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (k => x in [x0 + 5, x0 + 15]) {
       // Existing M4 screws: bearing face is 4.5 mm ahead of the mounting plane.
-      var through = Solids.named(Part.cylinderAlongY(sls ? 3.1 : 2.25, MOUNT_Y - 1, 25, x, mountZ), "bolt" + (k + 1));
-      var counterbore = Solids.named(Part.cylinderAlongY(sls ? 5.1 : 3.75, MOUNT_Y + (sls ? 3.5 : 4.5), 25, x, mountZ), "counterbore" + (k + 1));
-      var cut = result.subtractAll([through, counterbore]);
-      result.close();
-      through.close();
-      counterbore.close();
-      result = cut;
+      tools.push(b.cylinderAlong(new Vector(x, 0, mountZ), Vector.Y(), sls ? 3.1 : 2.25, MOUNT_Y - 1, 25));
+      tools.push(b.cylinderAlong(new Vector(x, 0, mountZ), Vector.Y(), sls ? 5.1 : 3.75, MOUNT_Y + (sls ? 3.5 : 4.5), 25));
+      labels = labels.concat(['Bolt ${k + 1}', 'Counterbore ${k + 1}']);
     }
-    var before = result.shape.subshapeCount(CadKit.ShapeKind.Face);
-    var refined = result.refined();
-    result.close();
-    result = refined;
-    Sys
-      .println('Refined ${left ? "left" : "right"} finger: $before to ${result.shape.subshapeCount(CadKit.ShapeKind.Face)} faces');
-    if (!result.valid() || result.solidCount() != 1) {
-      result.close();
-      throw "Custom finger is not one valid solid";
-    }
-    return result;
+    return b.label(b.cutAll(result, tools, labels), "Drilled finger");
   }
 }

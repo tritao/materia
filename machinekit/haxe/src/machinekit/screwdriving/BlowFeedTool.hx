@@ -6,9 +6,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 
 /** Custom receiving envelope and local tube route; external dress-pack routing is commissioned separately. */
@@ -83,6 +81,7 @@ private class ReceivingNose extends MachineComponent {
   final outer:Float;
   public function new(screw:SocketHeadCapScrew, inner:Float, outer:Float) {
     super("CUSTOM-BLOW-FEED-NOSE-" + screw.designation, "Receiving nosepiece", "steel", true);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.inner = inner;
     this.outer = outer;
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
@@ -99,8 +98,9 @@ private class ReceivingNose extends MachineComponent {
     ]));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.box(58 + outer / 2, outer, 12).translated(new Vector(29 - outer / 4, 0, 0)),
-    [Part.cylinderSpan(inner / 2, -0.1, 12.1)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var x0 = 29 - outer / 4 - (58 + outer / 2) / 2;
+    var body = b.label(b.boxBetween(x0, x0 + 58 + outer / 2, -outer / 2, outer / 2, 0, 12), "Nose");
+    return b.label(b.cutAll(body, [b.cylinderZ(inner / 2, -0.1, 12.1)], ["Receipt bore"]), "Bored nose");
+  }
 }

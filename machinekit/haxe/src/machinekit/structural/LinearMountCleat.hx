@@ -1,12 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.PosedParts;
 
 /** Machined C45 angle cleat, not a welded overlap or virtual connection.
  * Local base spans X=0..28, Y=±32 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering
@@ -100,28 +98,16 @@ class LinearMountCleat extends MachineComponent {
     }
     return result;
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts:Array<Part> = [];
-    for (k => r in stockRegions()) {
-      var raw = Part.box(r[1] - r[0], r[3] - r[2], r[5] - r[4]);
-      parts.push(Solids.named(raw.translated(new Vector((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, r[4])), k == 0 ? "base" : "wall"));
-      raw.close();
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var blocks:Array<cadkit.parametric.Feature> = [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5]), k == 0 ? "Base" : "Wall")];
+    var bores = cutBores(), tools:Array<cadkit.parametric.Feature> = [];
+    for (h in bores) {
+      var axis = F.transformVector(h.frame, 0, 0, 1);
+      tools.push(b.cylinderAlong(new Vector(h.frame.x, h.frame.y, h.frame.z), new Vector(axis.x, axis.y, axis.z), h.diameter / 2, 0, h.depth));
     }
-    var stock = Solids.union(parts), tools:Array<Part> = [];
-    for (k => h in cutBores()) {
-      var raw = Part.cylinder(h.diameter / 2, h.depth);
-      try {
-        tools.push(Solids.named(PosedParts.moved(raw, h.frame), "bore" + (k + 1)));
-        raw.close();
-      } catch (e:Dynamic) {
-        raw.close();
-        stock.close();
-        for (t in tools) t.close();
-        throw e;
-      }
-    }
-    return Solids.cut(stock, tools);
+    return b.label(b.cutAll(b.label(b.unionAll(blocks), "Cleat"), tools, [for (k in 0...bores.length) 'Bore ${k + 1}']), "Bores");
   }
+
   /** Design-envelope engineering screen, N/mm/MPa. No fatigue or final J7
      * reaction qualification. Minimum installed preload must be verified. */
   public function connection(tangentialN:Float, radialN:Float, axialN:Float): {

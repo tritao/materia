@@ -10,6 +10,7 @@ import cadkit.sheetmetal.Segment;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 
 /** Shared exact source/panel boundary. Drawings use these same line/arc records. */
 class CastingProfileCad {
@@ -60,5 +61,21 @@ class CastingProfileCad {
     var body = scope.own(face.extrude(z1 - z0));
     return scope.own(body.translated(new Vector(0, 0, z0)));
     });
+  }
+
+  /** What `prism` builds, recorded in `b`: the profile's edges named `boundary-segment-<k>`, extruded from z0 to z1. */
+  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, profile:Array<CastingSegment>, z0:Float,
+      z1:Float):cadkit.parametric.Feature {
+    if (!Math.isFinite(z0 + z1) || z1 <= z0) throw "Invalid casting profile extrusion";
+    CastingProfileGeometry.validate(profile);
+    var edges:Array<ProfileEdge> = [for (index => record in profile) {
+      var start = new Vector(record.start.x, record.start.y), end = new Vector(record.end.x, record.end.y), center = record.center;
+      ProfileEdge.Named('boundary-segment-${index + 1}', center == null ? ProfileEdge.Straight(start, end) : {
+        var from = Math.atan2(record.start.y - center.y, record.start.x - center.x);
+        ProfileEdge.Arc(new Vector(center.x, center.y), CastingProfiles.distance(center, record.start), from, from + record.sweep, record.sweep < 0);
+      });
+    }];
+    var plane = new cadkit.modeling.Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z());
+    return b.extrude(b.profile(edges, plane), z1 - z0);
   }
 }

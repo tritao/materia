@@ -1,7 +1,6 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.casting.InsertHole;
@@ -154,17 +153,12 @@ class LinearMountSteel extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     // Drilling is structural at every detail; no solid blind hole in Envelope.
-    var body = Solids.named(Part.box(width, length, thickness), "steel");
-    if (flangeWidth > 0) body = Solids.union([
-      body,
-      Part.box(flangeThickness, length, flangeWidth).translated(new cadkit.modeling.Vector(
-        -width / 2 - flangeThickness / 2,
-        0,
-        0
-      ))
-    ]);
-    return Solids.cut(body, InsertHoles.facet(drilling, width, length, thickness).drillingTools());
+    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Steel");
+    if (flangeWidth > 0) body = b.label(b.unionAll([body, b.label(b.boxBetween(-width / 2 - flangeThickness, -width / 2, -length / 2, length / 2,
+      0, flangeWidth), "Flange")]), "Steel and flange");
+    return InsertHoles.recordDrilled(b, body, drilling, width, length, thickness);
   }
+
 }

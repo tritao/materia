@@ -1,13 +1,11 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -157,19 +155,11 @@ class ArmLink extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var start = direction(startAxis);
-    var collar = Solids.named(
-      Part.cylinderAlong(
-        collarDiameter / 2,
-        new Vector(0, 0, 0),
-        new Vector(start.x, start.y, start.z),
-        COLLAR_THICKNESS
-      ),
-      "collar"
-    );
-    var body = Solids.union([Solids.named(Part.cylinderSpan(diameter / 2, 0, length), "tube"), collar]);
+    var collar = b.label(b.cylinderAlong(new Vector(0, 0, 0), new Vector(start.x, start.y, start.z), collarDiameter / 2, 0, COLLAR_THICKNESS), "Collar");
+    var body = b.label(b.unionAll([b.label(b.cylinderZ(diameter / 2, 0, length), "Tube"), collar]), "Link");
     if (detail == Envelope) return body;
-    return Solids.cut(body, [Solids.named(Part.cylinderSpan(diameter / 2 - wall, wall, length - wall), "cavity")]);
+    return b.label(b.cutAll(body, [b.cylinderZ(diameter / 2 - wall, wall, length - wall)], ["Cavity"]), "Hollow link");
   }
 }

@@ -7,7 +7,7 @@ import machinekit.component.Dimension;
 /** C-section channel, extruded along local +Z from z=0 to z=`length`. The web sits at local
  * x=0..thickness spanning the full `height`; the flanges open toward +X.
  */
-class Channel implements StructuralProfile {
+class Channel implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
   public final height:Float;
@@ -27,23 +27,29 @@ class Channel implements StructuralProfile {
     description = 'Channel $size';
   }
 
+  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0)) throw "Channel needs a positive length";
+    return b.label(b.extrude(b.polygon(section()), length), "Channel");
+  }
+
   public function geometry(length:Float):Part {
     if (!(length > 0)) throw "Channel needs a positive length";
+    return Part.prism(section(), 0, length);
+  }
+
+  /** The section, in its plane's x/y. */
+  function section():Array<Vector> {
     var w = flangeWidth, h = height, t = thickness;
-    return Part.prism(
-      [
-        new Vector(0, 0),
-        new Vector(w, 0),
-        new Vector(w, t),
-        new Vector(t, t),
-        new Vector(t, h - t),
-        new Vector(w, h - t),
-        new Vector(w, h),
-        new Vector(0, h),
-      ],
-      0,
-      length
-    );
+    return [
+      new Vector(0, 0),
+      new Vector(w, 0),
+      new Vector(w, t),
+      new Vector(t, t),
+      new Vector(t, h - t),
+      new Vector(w, h - t),
+      new Vector(w, h),
+      new Vector(0, h),
+    ];
   }
 
   public function profileDesignation():String return designation;

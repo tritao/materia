@@ -3,7 +3,6 @@ package pickingstation;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.structural.TSlotExtrusion;
@@ -58,18 +57,10 @@ class RackFrame extends MachineComponent {
   ];
   public function memberGeometry(name:String):Part return assembly.geometry(name);
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var parts: Array<Part> = [];
-    for (name in memberNames) {
-      var part = assembly.geometry(name);
-      tracked.push(part);
-      parts.push(part);
-    }
-    var result = Solids.union(parts);
-    tracked.push(result);
-    return result;
-    });
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [];
+    for (name in memberNames) b.group(name, () -> parts.push(b.label(assembly.recordMember(b, name), "Member")));
+    return b.label(b.unionAll(parts), "Frame");
   }
 
   function buildFrame():Void {

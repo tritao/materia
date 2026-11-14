@@ -48,19 +48,14 @@ class TablePlaten extends MachineComponent {
 
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
-    var disk = ComponentEnvelopes.annular(values());
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var disk = ComponentEnvelopes.recordAnnular(b, values());
     if (parameterNumber("stemHeight") == 0) return disk;
     var outer = parameterNumber("stemDiameter"),
       inner = parameterNumber("stemBore"), height = parameterNumber("stemHeight");
     if (inner <= parameterNumber("bore")
       || outer <= inner || outer > parameterNumber("outside") || height <= 0) throw "Invalid integral table hub";
-    return Solids.union([
-      disk,
-      Solids.cut(
-        cadkit.modeling.Part.cylinderSpan(outer / 2, -height, 0),
-        [cadkit.modeling.Part.cylinderSpan(inner / 2, -height - 0.1, 0.1)]
-      )
-    ]);
+    var hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"), [b.cylinderZ(inner / 2, -height - 0.1, 0.1)], ["Hub bore"]), "Bored hub");
+    return b.label(b.unionAll([disk, hub]), "Platen");
   }
 }

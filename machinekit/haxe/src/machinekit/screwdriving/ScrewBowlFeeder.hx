@@ -3,10 +3,8 @@ package machinekit.screwdriving;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 
 /** Custom bowl/track equipment; dimensions are explicit design assumptions, not vendor specifications. */
 class ScrewBowlFeeder extends MachineAssembly {
@@ -78,6 +76,7 @@ private class FeederSolid extends MachineComponent {
   final height:Float;
   public function new(label:String, width:Float, length:Float, height:Float) {
     super('CUSTOM-FEEDER-$label-$width-$length-$height', label, "steel", true);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.width = width;
     this.length = length;
     this.height = height;
@@ -85,13 +84,15 @@ private class FeederSolid extends MachineComponent {
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewFeederInterfaces.control(), required: false});
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, length, height);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Body");
 }
 private class FeederBowl extends MachineComponent {
   final diameter:Float;
   final height:Float;
   public function new(diameter:Float, height:Float) {
     super('CUSTOM-FEEDER-BOWL-$diameter-$height', "Bulk screw bowl", "steel", true);
+    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.diameter = diameter;
     this.height = height;
     var radius = diameter / 2;
@@ -105,8 +106,7 @@ private class FeederBowl extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.cylinderSpan(diameter / 2, 0, height),
-    [Part.cylinderSpan(diameter / 2 - 3, 4, height + 0.1)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.cylinderZ(diameter / 2, 0, height), "Bowl"), [b.cylinderZ(diameter / 2 - 3, 4, height + 0.1)], ["Hollow"]),
+      "Hollow bowl");
 }

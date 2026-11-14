@@ -20,7 +20,7 @@ class TableHousing extends MachineComponent {
       "machinekit.hobbing.table-housing",
       parameters(),
       v -> new TableHousing(v)
-    ).numbered(_ -> "HOBBER-TABLE-HOUSING"));
+    ).numbered(_ -> "HOBBER-TABLE-HOUSING").procured(_ -> Make("casting and machining")));
   }
   public static function catalog():machinekit.catalog.Catalog<ComponentValues
     > return EngineeringMetadata.assumedCatalog(
@@ -42,17 +42,14 @@ class TableHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
-    var tools = [
-      Solids.named(cadkit.modeling.Part.cylinderSpan(75, -0.1, 45), "recess"),
-      Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("bearingSeat") / 2, 45, 45 + parameterNumber("bearingWidth")), "bearing-seat")
-    ];
-    if (parameterNumber("bearingSeat") > 120) tools.push(Solids.named(cadkit.modeling.Part.cylinderSpan(
-      parameterNumber("bearingSeat") / 2,
-      45 + parameterNumber("bearingWidth"),
-      parameterNumber("height") + 0.1
-    ), "upper-seat"));
-    return Solids.cut(ComponentEnvelopes.annular(values()), tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(75, -0.1, 45), b.cylinderZ(parameterNumber("bearingSeat") / 2, 45, 45 + parameterNumber("bearingWidth"))],
+      labels = ["Recess", "Bearing seat"];
+    if (parameterNumber("bearingSeat") > 120) {
+      tools.push(b.cylinderZ(parameterNumber("bearingSeat") / 2, 45 + parameterNumber("bearingWidth"), parameterNumber("height") + 0.1));
+      labels.push("Upper seat");
+    }
+    return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), tools, labels), "Seats");
   }
   override public function componentType():Null<ComponentType> return recipeType();
 

@@ -38,6 +38,19 @@ class MountingHoles {
   }
 
   /**
+   * One blind hole tapped for the metric `thread`, `depth` deep, its mouth at (`x`, `y`, `z`) on a face whose outward normal is
+   * `normal` (a unit axis): drilled along -`normal` at the catalogue tap drill.
+   */
+  public static function tappedAt(name:String, thread:String, depth:Float, x:Float, y:Float, z:Float, normal:cadkit.modeling.Vector):HoleSpec {
+    var along = [-normal.x, -normal.y, -normal.z], up = Math.abs(normal.z) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
+    var side = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]];
+    var frame = AssemblyFrames.fromRotationMatrix(x, y, z, [side[0], up[0], along[0], side[1], up[1], along[1], side[2], up[2], along[2]]);
+    var hole = placed(tapped([{x: 0, y: 0}], thread, depth, false), frame)[0];
+    hole.name = name;
+    return hole;
+  }
+
+  /**
    * The kind of a hole tapped for the metric `thread` (`M6`), from the screw catalogue: the thread cut `length` mm from the
    * mouth (the whole bore when absent), holding a screw that needs `engagement` mm of it (unchecked when absent).
    */

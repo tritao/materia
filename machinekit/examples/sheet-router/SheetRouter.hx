@@ -503,18 +503,11 @@ class SheetShoeLiftBracket extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {for (b in [
-      {x: -120.0, z: -20.0, w: 110.0, h: 6.0},
-      {x: -150.0, z: -20.0, w: 20.0, h: 60.0},
-      {x: -150.0, z: 34.0, w: 40.0, h: 6.0}
-    ]) {
-    var blank = Part.box(b.w, 20, b.h), placed = blank.translated(new Vector(b.x, 0, b.z));
-    blank.close();
-    parts.push(placed);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+    return b.label(b.unionAll([b.label(box(110, 20, 6, -120, 0, -20), "Arm"), b.label(box(20, 20, 60, -150, 0, -20), "Upright"),
+      b.label(box(40, 20, 6, -150, 0, 34), "Lift tab")]), "Bracket");
   }
-  return Solids.union(parts);
-  });
 }
 
 /** Two spaced clamps react spindle moments into a vertical plate through a bolt couple. */
@@ -535,43 +528,27 @@ class SheetSpindleSaddle extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {var blank = Part.box(
-      160,
-      16,
-      160
-    ), back = blank.translated(new Vector(
-      0,
-      reach - 8,
-      90
-    ));
-  blank.close();
-  parts.push(back);
-  for (z in [100.0, 220.0]) {
-    var ring = Part.cylinderSpan(diameter / 2 + 20, z, z + 20);
-    parts.push(ring);
-    var web = Part.box(120, reach, 20), placed = web.translated(new Vector(0, reach / 2, z));
-    web.close();
-    parts.push(placed);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+    var parts:Array<cadkit.parametric.Feature> = [b.label(box(160, 16, 160, 0, reach - 8, 90), "Back plate")];
+    for (k => z in [100.0, 220.0]) {
+      parts.push(b.label(b.cylinderZ(diameter / 2 + 20, z, z + 20), 'Clamp ring ${k + 1}'));
+      parts.push(b.label(box(120, reach, 20, 0, reach / 2, z), 'Web ${k + 1}'));
+    }
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(diameter / 2 + 0.2, 89, 251)], labels = ["Spindle bore"];
+    for (k => z in [100.0, 220.0]) {
+      tools.push(box(2, diameter + 40, 22, 0, -(diameter + 40) / 2, z - 1));
+      labels.push('Clamp slit ${k + 1}');
+    }
+    for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) {
+      tools.push(b.cylinderAlong(new Vector(x, reach + 1, z), new Vector(0, -1, 0), 3.3, 0, 18));
+      labels.push('Mount bolt ${labels.length - 2}');
+    }
+    // Trim the ring flats to the actual plate mounting plane.
+    tools.push(box(diameter + 100, 100, 200, 0, reach + 50, 80));
+    labels.push("Mounting plane");
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Saddle"), tools, labels), "Machined saddle");
   }
-  var body = Solids.union(parts), tools:Array<Part> = [Part.cylinderSpan(diameter / 2 + 0.2, 89, 251)];
-  for (z in [100.0, 220.0]) {
-    var blank = Part.box(2, diameter + 40, 22), slit = blank.translated(new Vector(0, -(diameter + 40) / 2, z - 1));
-    blank.close();
-    tools.push(slit);
-  }
-  for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) tools.push(Part.cylinderAlong(
-    3.3,
-    new Vector(x, reach + 1, z),
-    new Vector(0, -1, 0),
-    18
-  ));
-  // Trim the ring flats to the actual plate mounting plane.
-  var cutter = Part.box(diameter + 100, 100, 200), rear = cutter.translated(new Vector(0, reach + 50, 80));
-  cutter.close();
-  tools.push(rear);
-  return Solids.cut(body, tools);
-  });
 }
 
 /** Assumed common vacuum header; zone isolation stays in the six separate valves. */
@@ -598,10 +575,13 @@ class SheetVacuumHeader extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var tools = [Part.cylinderAlong(30, new Vector(-235, 0, 50), new Vector(1, 0, 0), 486)];
-    for (x in outletXs) tools.push(Part.cylinderSpan(25, 50, 101, x, 0));
-    return Solids.cut(Part.box(500, 100, 100), tools);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(new Vector(-235, 0, 50), Vector.X(), 30, 0, 486)], labels = ["Manifold bore"];
+    for (k => x in outletXs) {
+      tools.push(b.cylinderZ(25, 50, 101, x, 0));
+      labels.push('Outlet ${k + 1}');
+    }
+    return b.label(b.cutAll(b.label(b.boxBetween(-250, 250, -50, 50, 0, 100), "Header block"), tools, labels), "Header");
   }
 }
 
@@ -618,10 +598,8 @@ class SheetFootCap extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.box(100, 100, 12),
-    [Part.cylinderSpan(10, -1, 13)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -50, 50, 0, 12), "Cap"), [b.cylinderZ(10, -1, 13)], ["Thread bore"]), "Bored cap");
 }
 
 typedef SheetChainBox = {
@@ -655,20 +633,10 @@ class SheetChainSupport extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {for (box in boxes) {
-    var blank = Part.box(box.w, box.d, box.h);
-    var placed = blank.translated(new Vector(box.x, box.y, box.z));
-    blank.close();
-    parts.push(placed);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+    var body = b.label(b.unionAll([for (k => member in boxes) b.label(box(member.w, member.d, member.h, member.x, member.y, member.z), 'Member ${k + 1}')]), "Support");
+    if (cuts.length == 0) return body;
+    return b.label(b.cutAll(body, [for (c in cuts) box(c.w, c.d, c.h, c.x, c.y, c.z)], [for (k in 0...cuts.length) 'Cut ${k + 1}']), "Cut support");
   }
-  var body = Solids.union(parts), tools:Array<Part> = [];
-  for (box in cuts) {
-    var blank = Part.box(box.w, box.d, box.h);
-    var placed = blank.translated(new Vector(box.x, box.y, box.z));
-    blank.close();
-    tools.push(placed);
-  }
-  return Solids.cut(body, tools);
-  });
 }

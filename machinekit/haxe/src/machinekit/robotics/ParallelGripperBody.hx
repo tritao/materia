@@ -26,6 +26,7 @@ class ParallelGripperBody extends MachineComponent {
       "Reference pneumatic parallel-gripper housing",
       "aluminium 6061"
     );
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     var centre = spec.openJawCentre();
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));

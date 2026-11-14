@@ -28,6 +28,7 @@ class ToolChangerTool extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.airChannels = airChannels;
     this.diameter = diameter;
     this.thickness = thickness;

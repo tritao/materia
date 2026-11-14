@@ -40,10 +40,9 @@ class SwivelHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part return Solids.cut(
-    ComponentEnvelopes.annular(values()),
-    [Solids.named(cadkit.modeling.Part.cylinderSpan(90, 5, 15), "seat"), Solids.named(cadkit.modeling.Part.cylinderSpan(100, 15, 25.1), "upper-seat")]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), [b.cylinderZ(90, 5, 15), b.cylinderZ(100, 15, 25.1)], ["Seat", "Upper seat"]),
+      "Seats");
   override public function componentType():Null<ComponentType> return recipeType();
 
 

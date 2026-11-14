@@ -131,6 +131,7 @@ class ReferenceHousing extends MachineComponent {
 
   public function new() {
     super("REFERENCE-HOUSING-70T", "Machinable eRob70T-class T housing (DT0 reference)", "aluminium 6061", true);
+    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
     var c = BAR_CENTRE;
     setups = [
       new HousingSetup(

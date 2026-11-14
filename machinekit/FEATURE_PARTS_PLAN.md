@@ -640,11 +640,21 @@ Made parts by package, base classes first: transmission, structural, robotics, h
 and the remaining standard and motion parts; then the machines. Bought parts in those packages get envelope, faces and
 asset, nothing more.
 
-Inventory on 2026-11-14: about 148 classes record; about 200 files still override `geometry` without recording. By
-package: robotics 24, hobbing 15, structural 14, standard 13, routing 10, transmission 9, welding 8, screwdriving 8,
-printing 8, tooling 5, assembly 5, hmi 3, enclosure 3, gantry 2, and one each in pressbrake, milling, cover and
-component; the examples hold about 35 more and the hobber one. The first step of each package is to mark every
-remaining class made or bought, since only made parts must record; the made-part check then counts what is left.
+Done as: every class that overrides `geometry` without recording states its procurement, and every made one records.
+`tools/check-made-parts.py` is the made-part check: a class overriding `geometry` without recording must be bought
+(`Buy`/`NotSupplied` in its `ProcurementIntent` or recipe, or an ancestor's); one that can be made (`Make`, even beside a
+`Buy`) is listed, against a baseline that may only shrink. Test fixtures (`tests/`, `*Checks.hx`, `*Tests.hx`) are
+outside it. On 2026-11-14 it went from 116 listed (60 made, 56 unmarked) to none; 108 classes are bought.
+
+What the port added: profile splines (`ProfileEdge.Spline`) and one-arc circles, `DocumentBuilder.sphere`, recorded
+profiles for welded and framed members (`FrameAssembly.recordMember`, `RecordedProfile` on tube, angle, channel, flat bar
+and T-slot), `MountingHoles.tappedAt` (tapped holes as typed holes instead of threaded cylinders), recorded envelope,
+taper, casting-profile and panel prisms, and source castings recorded as `MineralCasting` records. Spur gears and
+custom pulleys record their tooth profiles with named edges.
+
+Left for F3: parts that keep an immediate twin for analysis (`CobotArmLink` collision pieces, `CobotJoint` housing cuts,
+`OffsetFingerGeometry` blank and contact) move when that analysis reads the recording; bought parts' bodies stay as they
+are until touched.
 
 ### F3 — Close-out
 
@@ -688,3 +698,6 @@ updated. Fix or remove the projects listed broken in FP8's log.
 - 2026-11-13: F1f, F1h and F1i done; next F1j and F1k together.
 - 2026-11-14: F1i2 added (one saved form); F2 inventory taken. Next F1i2, then F1j and F1k together, then F2.
 - 2026-11-14: F1i2 done; F1j and F1k written together.
+- 2026-11-14: F1j and F1k landed. F2 landed: every made part records and the made-part check reads zero (it reads
+  recipe procurement too); spheres are an analytic primitive feature (a revolved arc broke tangent fuses in the cobot
+  links); immediate geometry is down to 1311 call sites. Next F3.

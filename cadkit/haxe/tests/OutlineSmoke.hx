@@ -8,6 +8,7 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ProfileFeature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
 
 /** Named outline edges: every swept face is named after its edge, whatever other edges the outline has. Nothing is solved. */
@@ -95,5 +96,23 @@ class OutlineSmoke {
       attempt();
     } catch (_:Dynamic) rejected++;
     check(rejected == 3, "repeated names, escaped characters and oversized rounds are refused");
+
+    // A spline edge sweeps to one named face; a lone arc is a circle; a ball is a turned half-disc.
+    var curved = faces(b -> b.extrude(b.profile([ProfileEdge.Straight(new Vector(0, 0), new Vector(10, 0)),
+      ProfileEdge.Named("crest", ProfileEdge.Spline([new Vector(10, 0), new Vector(8, 4), new Vector(5, 5), new Vector(0, 3)])),
+      ProfileEdge.Straight(new Vector(0, 3), new Vector(0, 0))]), 2));
+    check(named(curved, "crest"), "a spline edge names its face: " + curved.names);
+    var curvedAgain = DocumentCodec.decode(curved.saved);
+    curvedAgain.recompute();
+    check(Math.abs(curvedAgain.result().volume() - curved.volume) < 1e-6, "a saved spline profile rebuilds the same solid");
+    curvedAgain.close();
+    var disc = faces(b -> b.extrude(b.profile([ProfileEdge.Named("rim", ProfileEdge.Arc(new Vector(0, 0), 3, 0, 0, false))]), 2));
+    check(Math.abs(disc.volume - Math.PI * 9 * 2) < 1e-3 && named(disc, "rim"), "one arc closing on itself is a circle: " + disc.volume);
+    var ball = faces(b -> b.sphere(new Vector(1, 2, 3), 2));
+    check(Math.abs(ball.volume - 4 / 3 * Math.PI * 8) < 1e-3, "a sphere has a ball's volume: " + ball.volume);
+    var ballAgain = DocumentCodec.decode(ball.saved);
+    ballAgain.recompute();
+    check(Math.abs(ballAgain.result().volume() - ball.volume) < 1e-6, "a saved sphere rebuilds the same ball");
+    ballAgain.close();
   }
 }

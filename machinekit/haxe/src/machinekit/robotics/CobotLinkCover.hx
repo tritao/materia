@@ -1,11 +1,9 @@
 package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 
 /** Separate service lid or its nominal uncompressed NBR gasket. No ingress rating is implied. */
 class CobotLinkCover extends MachineComponent {
@@ -49,17 +47,17 @@ class CobotLinkCover extends MachineComponent {
       gasket ? "gasket" : "cover"].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = CobotArmLink.roundedPlate(length, width, gasket ? GAP : THICKNESS, 4, gasket ? 0 : GAP);
-    var cuts:Array<Part> = [];
-    if (gasket) cuts.push(CobotArmLink.roundedPlate(length - 16 + 0.4, width - 16 + 0.4, GAP + 0.2, 3, -0.1));
-    if (detail != Envelope) for (p in boltPoints(length, width)) cuts.push(Part.cylinderSpan(
-      1.7,
-      -0.1,
-      GAP + THICKNESS + 0.1,
-      p.x,
-      p.y
-    ));
-    return Solids.cut(body, cuts);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(CobotArmLink.recordRoundedPlate(b, length, width, gasket ? GAP : THICKNESS, 4, gasket ? 0 : GAP), gasket ? "Gasket" : "Cover");
+    var cuts:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    if (gasket) {
+      cuts.push(CobotArmLink.recordRoundedPlate(b, length - 16 + 0.4, width - 16 + 0.4, GAP + 0.2, 3, -0.1));
+      labels.push("Opening");
+    }
+    if (detail != Envelope) for (k => p in boltPoints(length, width)) {
+      cuts.push(b.cylinderZ(1.7, -0.1, GAP + THICKNESS + 0.1, p.x, p.y));
+      labels.push('Bolt ${k + 1}');
+    }
+    return cuts.length == 0 ? body : b.label(b.cutAll(body, cuts, labels), gasket ? "Cut gasket" : "Drilled cover");
   }
 }

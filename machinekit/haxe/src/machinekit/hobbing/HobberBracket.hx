@@ -4,8 +4,6 @@ import materia.assembly.AssemblyFrames;
 import machinekit.motion.PrecisionErrors;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 
 /** Assumed steel carriage/support envelope; structural adequacy awaits Phase D. */
 class HobberBracket extends MachineComponent {
@@ -21,7 +19,7 @@ class HobberBracket extends MachineComponent {
       "machinekit.hobbing.hobber-bracket",
       parameters(),
       v -> new HobberBracket(v)
-    ).numbered(_ -> "HOBBER-BRACKET"));
+    ).numbered(_ -> "HOBBER-BRACKET").procured(_ -> Make("welding and machining")));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
@@ -36,13 +34,11 @@ class HobberBracket extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (!values().boolean("cantilever")) return ComponentEnvelopes.block(values());
-    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part {
-      var b = Part.box(w, d, h), p = b.translated(new Vector(x, y, z));
-      b.close();
-      return p;
-    }
-    return Solids.union([box(280, 60, 25, 100, 160, 120), box(40, 60, 140, 220, 160, 0), box(40, 160, 40, 220, 80, 0)]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    if (!values().boolean("cantilever")) return ComponentEnvelopes.recordBlock(b, values());
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, label:String)
+      return b.label(b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h), label);
+    return b.label(b.unionAll([box(280, 60, 25, 100, 160, 120, "Arm"), box(40, 60, 140, 220, 160, 0, "Column"),
+      box(40, 160, 40, 220, 80, 0, "Foot")]), "Bracket");
   }
 }

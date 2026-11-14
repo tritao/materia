@@ -167,6 +167,17 @@ class InsertHoles {
     return new DesignInterfaces(rows, [], []);
   }
 
+  /**
+   * `target` (a part `width` x `depth` x `height`, centred in X/Y on its base) cut by `holes` as one labelled step, or
+   * `target` itself when there are none.
+   */
+  public static function recordDrilled(b:cadkit.parametric.recording.DocumentBuilder, target:cadkit.parametric.Feature, holes:Array<InsertHole>,
+      width:Float, depth:Float, height:Float):cadkit.parametric.Feature {
+    if (holes.length == 0) return target;
+    var drilled = facet(holes, width, depth, height).recordDrilling(b);
+    return b.label(b.cutAll(target, drilled.tools, drilled.labels), "Holes");
+  }
+
   public static function copy(facet:DesignInterfaces):Array<InsertHole> {
     return InsertHoleCodec.snapshot([for (h in facet.holes) {
       id:h.id, limits:h.insertLimits, frame:h.frame, diameter:2 * h.radius, depth:h.depth,

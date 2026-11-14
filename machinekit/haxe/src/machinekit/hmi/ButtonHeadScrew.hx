@@ -36,6 +36,7 @@ class ButtonHeadScrew extends MachineComponent {
     socketDepth:Float
   ) {
     super('ISO7380-$name-$length', 'button head screw $name x $length', "stainless A2-70");
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, "ISO 7380")));
     this.name = name;
     this.thread = FastenerThreads.metric(diameter, pitch);
     this.diameter = diameter;

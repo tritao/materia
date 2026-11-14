@@ -1,13 +1,11 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Transmission;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.BomItem.BomCut;
 import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.milling.MillCasting;
 import machinekit.milling.MillCasting.MillBase;
 import machinekit.milling.MillCasting.ColumnBoss;
@@ -1138,12 +1136,11 @@ class MillDriveBox extends MachineComponent {
   }
   override public function machinable():Bool return footed;
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Solids.named(Part.box(width, depth, height), "bracket");
-    if (drawingNumber == "MILL-X-BRIDGE-FAR") body = Solids.union([body, Solids.named(
-      Part.box(28, depth, 7).translated(new Vector(width / 2 - 14, 0, -6)), "cover-mount-pad"
-    )]);
-    return machined(body);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Bracket");
+    if (drawingNumber == "MILL-X-BRIDGE-FAR") body = b.label(b.unionAll([body, b.label(b.boxBetween(width / 2 - 28, width / 2, -depth / 2, depth / 2,
+      -6, 1), "Cover mount pad")]), "Bracket and pad");
+    return body;
   }
 }
 
@@ -1259,30 +1256,26 @@ private class MillNutBracket extends MachineComponent {
     nut.mountScrew
   )];
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
     var radius = nut.flangeDiameter / 2 + (axis == "y" ? 11 : 1);
-    var plate = Solids.named(Part.cylinderSpan(radius, 0, 8), "flange-seat");
-    if (axis == "z") plate = Solids.union([
-      plate,
-      Solids.named(Part.box(10, 10, 8).translated(new Vector(-radius + 6, -radius + 4, 0)), "head-seat")
-    ]);
-    if (axis == "x") for (side in [-1, 1]) plate = Solids.union([
-      plate,
-      Solids.named(
-        Part.box(16, mountRise, 8).translated(new Vector(side * (radius + 4), mountRise / 2, 0)),
-        side < 0 ? "table-seat-front" : "table-seat-back"
-      )
-    ]);
-    var tools = [Solids.named(Part.cylinderSpan(nut.screwDiameter / 2 + 1, -1, 9), "screw-bore")];
-    for (point in nut.boltPattern()) tools.push(Part.cylinderSpan(2.75, -1, 9, point.x, point.y));
-    if (axis == "y") for (side in [-1, 1]) tools.push(Part.cylinderSpan(3.3, -1, 9, side * (radius - 5), 0));
-    if (axis == "x") for (side in [-1, 1]) tools.push(Part.cylinderAlongY(
-      3.3,
-      -1,
-      mountRise + 1,
-      side * (radius + 4),
-      4
-    ));
-    return Solids.cut(plate, tools);
+    var parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(radius, 0, 8), "Flange seat")];
+    if (axis == "z") parts.push(b.label(box(10, 10, 8, -radius + 6, -radius + 4, 0), "Head seat"));
+    if (axis == "x") for (side in [-1, 1])
+      parts.push(b.label(box(16, mountRise, 8, side * (radius + 4), mountRise / 2, 0), side < 0 ? "Table seat front" : "Table seat back"));
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(nut.screwDiameter / 2 + 1, -1, 9)], labels = ["Screw bore"];
+    for (k => point in nut.boltPattern()) {
+      tools.push(b.cylinderZ(2.75, -1, 9, point.x, point.y));
+      labels.push('Nut bolt ${k + 1}');
+    }
+    if (axis == "y") for (k => side in [-1, 1]) {
+      tools.push(b.cylinderZ(3.3, -1, 9, side * (radius - 5), 0));
+      labels.push('Mount bolt ${k + 1}');
+    }
+    if (axis == "x") for (k => side in [-1, 1]) {
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * (radius + 4), 0, 4), cadkit.modeling.Vector.Y(), 3.3, -1, mountRise + 1));
+      labels.push('Table bolt ${k + 1}');
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Bracket"), tools, labels), "Drilled bracket");
   }
 }

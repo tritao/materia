@@ -34,6 +34,7 @@ class FairinoDualToolAdapter extends MachineComponent {
       'Fairino 2-to-1 end-effector adapter $variant (purchased complete; provisional CAD)',
       "rubber"
     );
+    addFacet(new machinekit.component.ProcurementIntent(Buy("Fairino", designation, null)));
     this.variant = variant;
     externalPower = expert;
     manufacturerPartNumber = designation;

@@ -3,9 +3,7 @@ package machinekit.screwdriving;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
-import cadkit.modeling.Part;
 import materia.assembly.AssemblyFrames;
 
 /** Hand-loaded single-size presenter, with a sliding escapement and a physical presence volume. */
@@ -81,10 +79,9 @@ private class PresenterNest extends MachineComponent {
     [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(screw.diameter),
       machinekit.component.ComponentNumberKey.encode(screw.length)].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.box(50, 50, height),
-    [Part.cylinderSpan(boreRadius(), BORE_FLOOR, height + 0.1)]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.boxBetween(-25, 25, -25, 25, 0, height), "Nest"), [b.cylinderZ(boreRadius(), BORE_FLOOR, height + 0.1)],
+      ["Screw bore"]), "Bored nest");
   function boreRadius():Float return screw.diameter / 2 + 0.3;
 }
 private class PresenterGate extends MachineComponent {
@@ -100,5 +97,6 @@ private class PresenterGate extends MachineComponent {
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
     ["screw-presenter-gate", materialSpec(), "10x20x5"].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(10, 20, 5);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.boxBetween(-5, 5, -10, 10, 0, 5), "Gate");
 }

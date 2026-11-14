@@ -144,6 +144,7 @@ class RouterAtcCutter extends MachineComponent {
   final length:Float;
   public function new(diameter:Float, length:Float) {
     super('SR7-CUTTER-$diameter-$length', "Router ATC cutter envelope", "steel", true);
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.diameter = diameter;
     this.length = length;
     addConnector("tip", Axis, F.translation(0, 0, -length));

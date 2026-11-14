@@ -304,6 +304,7 @@ private class ZeroErrCadSolid extends MachineComponent {
   final source:Shape;
   public function new(id:String, source:Shape) {
     super("ZEROERR-REFERENCE-" + id, "Supplier reference CAD; exterior-only mass estimate", "aluminium 6061", true);
+    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
     this.source = source;
   }
   override public function hasGeometry():Bool return true;

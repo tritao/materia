@@ -186,7 +186,7 @@ class ZppComponent extends MachineComponent {
         : StringTools.startsWith(member, "ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
         : member == "stud" ? "PS16F" : "CV15075";
       return 'ZPP-$product-${member.toUpperCase()}';
-    }));
+    }).procured(_ -> Buy(null, null, null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("role", role);

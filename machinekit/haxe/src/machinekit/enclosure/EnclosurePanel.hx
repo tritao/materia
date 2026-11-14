@@ -1,7 +1,6 @@
 package machinekit.enclosure;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
@@ -10,7 +9,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.BomItem;
-import machinekit.component.Solids;
 import materia.project.MaterialLibrary;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */
@@ -59,10 +57,10 @@ class EnclosurePanel extends MachineComponent {
     if (spec != materialSpec()) throw "Select a panel construction to change its material stack";
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(
-    Part.box(width, construction.thicknessMm(), height),
-    "panel"
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var t = construction.thicknessMm() / 2;
+    return b.label(b.boxBetween(-width / 2, width / 2, -t, t, 0, height), "Panel");
+  }
 
   override function get_bom():BomItem {
     var item = super.get_bom();
@@ -89,7 +87,7 @@ class EnclosurePanel extends MachineComponent {
       false,
       null,
       false
-    ).numbered(numberFor));
+    ).numbered(numberFor).procured(_ -> Make("panel cutting")));
   }
   public static function numberFor(v:ComponentValues):String {
     var width = v.number("width");

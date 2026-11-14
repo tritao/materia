@@ -12,6 +12,7 @@ import cadkit.parametric.features.ProfileFeature.ProfileDimension;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.BoxBetweenFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
+import cadkit.parametric.features.SphereFeature;
 import cadkit.parametric.features.HolesFeature;
 import cadkit.parametric.features.PlaceFeature;
 import cadkit.parametric.features.StrokeTextFeature;
@@ -29,7 +30,7 @@ import cadkit.parametric.features.UnionAllFeature;
  */
 class CadKitFeatureTypes {
   public static function codecs():Array<FeatureCodec> {
-    var list:Array<FeatureCodec> = [new PlaceCodec(), new BlockCodec(), new PolygonCodec(), new ProfileCodec(), new BoxBetweenCodec(), new CylinderAlongCodec(), new UnionAllCodec(), new CutAllCodec(), new HolesCodec(), new StrokeTextCodec(), new FaceDetailCodec()];
+    var list:Array<FeatureCodec> = [new PlaceCodec(), new BlockCodec(), new PolygonCodec(), new ProfileCodec(), new BoxBetweenCodec(), new CylinderAlongCodec(), new SphereCodec(), new UnionAllCodec(), new CutAllCodec(), new HolesCodec(), new StrokeTextCodec(), new FaceDetailCodec()];
     for (codec in ModelingFeatureTypes.codecs()) list.push(codec);
     for (codec in SolidFeatureTypes.codecs()) list.push(codec);
     for (codec in cadkit.sheetmetal.SheetFeatureTypes.codecs()) list.push(codec);
@@ -105,6 +106,7 @@ private class ProfileCodec extends CoreCodec {
         case Straight(from, to): ({name: edge.name, kind: "line", from: {x: from.x, y: from.y}, to: {x: to.x, y: to.y}} : Dynamic);
         case Arc(centre, radius, start, end, clockwise):
           ({name: edge.name, kind: "arc", centre: {x: centre.x, y: centre.y}, radius: radius, start: start, end: end, clockwise: clockwise} : Dynamic);
+        case Spline(points): ({name: edge.name, kind: "spline", points: [for (point in points) {x: point.x, y: point.y}]} : Dynamic);
         case Named(_, _): throw new ParametricError('profile edge "${edge.name}" is named twice');
       }],
       dimensions: [for (dimension in profile.dimensions) {name: dimension.name, value: dimension.value}],
@@ -121,6 +123,7 @@ private class ProfileCodec extends CoreCodec {
         case "line": Straight(at(Reflect.field(row, "from")), at(Reflect.field(row, "to")));
         case "arc": Arc(at(Reflect.field(row, "centre")), context.number(row, "radius"), context.number(row, "start"), context.number(row, "end"),
             context.boolean(row, "clockwise"));
+        case "spline": Spline([for (point in context.array(row, "points")) at(point)]);
         case other: throw new ParametricError('unknown profile edge "$other"');
       });
     }];
@@ -175,6 +178,20 @@ private class CylinderAlongCodec extends CoreCodec {
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature return new CylinderAlongFeature(
     context.decodeVector(Reflect.field(data, "origin")), context.decodeVector(Reflect.field(data, "axis")), context.number(data, "radius"),
     context.number(data, "from"), context.number(data, "to"));
+}
+
+private class SphereCodec extends CoreCodec {
+  public function new() super();
+
+  override public function type():String return "sphere";
+
+  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+    var sphere:SphereFeature = cast feature;
+    return {centre: context.encodeVector(sphere.centre), radius: sphere.radius.value};
+  }
+
+  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature return new SphereFeature(
+    context.decodeVector(Reflect.field(data, "centre")), context.number(data, "radius"));
 }
 
 private class UnionAllCodec extends CoreCodec {

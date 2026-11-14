@@ -352,7 +352,7 @@ class DhDualToolPreview {
         var grasp = AssemblyFrames.transformPoint(placement, frame.grasp[0], frame.grasp[1], frame.grasp[2]);
         addMass(prefix + "blank", 0.1944, new Vector(grasp.x, grasp.y, grasp.z), "60 x 60 x 20 mm aluminium blank");
         for (left in [true, false]) {
-          var finger = machinekit.robotics.OffsetFingerGeometry.make(left);
+          var finger = new machinekit.robotics.OffsetGripperFinger(left).geometry();
           var translated = finger.shape.translate(new Vector(frame.offset[0],
             frame.offset[1], frame.offset[2]).native());
           finger.close();

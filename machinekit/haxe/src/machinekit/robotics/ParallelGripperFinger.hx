@@ -2,14 +2,12 @@ package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed replaceable contact pad sized for the bearing-block blank. */
 class ParallelGripperFinger extends MachineComponent {
@@ -24,6 +22,7 @@ class ParallelGripperFinger extends MachineComponent {
       "Assumed soft parallel-gripper contact finger",
       "rubber"
     );
+    addFacet(new machinekit.component.ProcurementIntent(Make("moulding")));
     this.spec = spec;
     this.side = side;
     // Part.box starts at local z=0, so the mount is the wrist-side end and
@@ -104,15 +103,17 @@ class ParallelGripperFinger extends MachineComponent {
     );
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var finger = Part.box(spec.fingerWidth, spec.fingerDepth, spec.fingerLength);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var w = spec.fingerWidth / 2, d = spec.fingerDepth / 2;
+    var finger = b.label(b.boxBetween(-w, w, -d, d, 0, spec.fingerLength), "Finger");
     if (!spec.supportStep) return finger;
     var overlap = ParallelGripperSpec.FINGER_SUPPORT_STEP_ROOT_OVERLAP;
     var toeWidth = ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION + overlap;
     var toeLength = ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION;
     var toeCentreX =
       -side * (spec.fingerWidth / 2.0 + (ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION - overlap) / 2.0);
-    var toe = Part.box(toeWidth, spec.fingerDepth, toeLength).translated(new Vector(toeCentreX, 0, spec.fingerLength));
-    return Solids.union([finger, toe]);
+    var toe = b.label(b.boxBetween(toeCentreX - toeWidth / 2, toeCentreX + toeWidth / 2, -d, d, spec.fingerLength, spec.fingerLength + toeLength),
+      "Support step");
+    return b.label(b.unionAll([finger, toe]), "Stepped finger");
   }
 }

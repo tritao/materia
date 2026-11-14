@@ -77,4 +77,25 @@ class CobotWristMount {
     Part.cylinderSpan(pilotRadius(module), 0, PILOT_DEPTH),
     [Part.cylinderSpan(module.pocketDiameter / 2 + 0.5, -0.1, PILOT_DEPTH + 0.1)]
   );
+
+  /** What `pilot` builds, recorded in `b` with its base at (`x`, `y`, `z`). */
+  public static function recordPilot(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, x:Float, y:Float, z:Float):cadkit.parametric.Feature {
+    var lip = b.cylinderZ(pilotRadius(module), z, z + PILOT_DEPTH, x, y);
+    return b.label(b.cutAll(lip, [b.cylinderZ(module.pocketDiameter / 2 + 0.5, z - 0.1, z + PILOT_DEPTH + 0.1, x, y)], ["Pilot bore"]), "Pilot");
+  }
+
+  /** What `housingCuts` cuts, moved `dz` along Z, as tools recorded in `b` and their labels. */
+  public static function recordHousingCuts(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, rotor:Bool, clocking:Float = 0,
+      dz:Float = 0):{tools:Array<cadkit.parametric.Feature>, labels:Array<String>} {
+    var face = rotor ? module.length : 0;
+    var low = rotor ? face - PILOT_DEPTH - PILOT_CLEARANCE : -0.1;
+    var high = rotor ? face + 0.1 : PILOT_DEPTH + PILOT_CLEARANCE;
+    var side = rotor ? "Rotor" : "Stator";
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(pilotRadius(module) + PILOT_CLEARANCE, low + dz, high + dz)], labels = ['$side pilot seat'];
+    for (k => point in points(module, clocking)) {
+      tools.push(b.cylinderZ(2.1, (rotor ? face - ENGAGEMENT - 0.5 : -0.1) + dz, (rotor ? face + 0.1 : ENGAGEMENT + 0.5) + dz, point.x, point.y));
+      labels.push('$side M4 ${k + 1}');
+    }
+    return {tools: tools, labels: labels};
+  }
 }

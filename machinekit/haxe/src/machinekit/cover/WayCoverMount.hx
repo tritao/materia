@@ -1,6 +1,5 @@
 package machinekit.cover;
 
-import cadkit.modeling.Part;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.BoltedFace.ThreadMaterial;
@@ -8,7 +7,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A round hole through a cover mount, in the mount's frame: `x` across, `y` up from the surface the cover stands on, `d` its diameter, mm. */
 typedef MountBore = {x:Float, y:Float, d:Float};
@@ -216,18 +214,22 @@ class WayCoverMount extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.box(2 * halfWidth, height + below, thickness).translated(new cadkit.modeling.Vector(0, (height - below) / 2, -thickness));
-    if (attachment != null) body = Solids.union([body].concat([for (b in attachment.stock)
-      Part.box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0).translated(new cadkit.modeling.Vector(
-        (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.z0
-      ))]));
-    var tools:Array<Part> = [];
-    for (b in bores) tools.push(Part.cylinderSpan(b.d / 2, -thickness - 1, 1, b.x, b.y));
-    for (c in cuts) {
-      var tool = Part.box(c.x1 - c.x0, c.y1 - c.y0, thickness + 2).translated(new cadkit.modeling.Vector((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, -thickness - 1));
-      tools.push(tool);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-halfWidth, halfWidth, -below, height, -thickness, 0), "Plate");
+    if (attachment != null) {
+      var pieces = [body];
+      for (k => s in attachment.stock) pieces.push(b.label(b.boxBetween(s.x0, s.x1, s.y0, s.y1, s.z0, s.z1), 'Attachment ${k + 1}'));
+      body = b.label(b.unionAll(pieces), "Plate and attachment");
     }
-    return machined(Solids.cut(Solids.named(body, "plate"), tools));
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (k => h in bores) {
+      tools.push(b.cylinderZ(h.d / 2, -thickness - 1, 1, h.x, h.y));
+      labels.push('Bore ${k + 1}');
+    }
+    for (k => c in cuts) {
+      tools.push(b.boxBetween(c.x0, c.x1, c.y0, c.y1, -thickness - 1, 1));
+      labels.push('Cut ${k + 1}');
+    }
+    return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Cut plate");
   }
 }

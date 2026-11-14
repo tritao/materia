@@ -1,11 +1,8 @@
 package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Assumed bearing-supported output flange, carried by the driven link. Its
  * annular skirt clears the installed gearhead. The bearing running clearance is
@@ -32,22 +29,12 @@ class CobotWristRotor extends MachineComponent {
       machinekit.component.ComponentNumberKey.encode(clocking)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var radius = CobotWristMount.hubRadius(module);
-    var ring = Solids.cut(
-      Part.cylinderSpan(radius, -8, 0),
-      [Part.cylinderSpan(module.pocketDiameter / 2 + 0.5, -8.1, 0.1)]
-    );
-    var body = Solids.union([
-      Solids.named(ring, "bearing-skirt"),
-      Solids.named(Part.cylinderSpan(radius, -4, 0), "output-plate")
-    ]);
-    var cuts = CobotWristMount.housingCuts(module, true, clocking);
-    var moved:Array<Part> = [];
-    for (cut in cuts) {
-      moved.push(cut.translated(new Vector(0, 0, -module.length)));
-      cut.close();
-    }
-    return Solids.cut(body, moved);
+    var skirt = b.label(b.cutAll(b.cylinderZ(radius, -8, 0), [b.cylinderZ(module.pocketDiameter / 2 + 0.5, -8.1, 0.1)], ["Gearhead clearance"]),
+      "Bearing skirt");
+    var body = b.label(b.unionAll([skirt, b.label(b.cylinderZ(radius, -4, 0), "Output plate")]), "Rotor");
+    var cuts = CobotWristMount.recordHousingCuts(b, module, true, clocking, -module.length);
+    return b.label(b.cutAll(body, cuts.tools, cuts.labels), "Rotor interface");
   }
 }

@@ -68,6 +68,9 @@ class GearRack extends MachineComponent {
       new InertiaTensor(m * (h * h + l * l) / 12, 0, 0, m * (b * b + l * l) / 12, 0, m * (b * b + h * h) / 12)
     );
   }
+  /** The maker the catalogue sections are bought from. */
+  public static inline var SUPPLIER:String = "ATLANTA";
+
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.transmission.gear-rack",
@@ -75,7 +78,7 @@ class GearRack extends MachineComponent {
       v -> new GearRack(v),
       true,
       false
-    ).procured(v -> Buy("ATLANTA", v.token("designation"), null)));
+    ).procured(v -> Buy(SUPPLIER, v.token("designation"), null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function presentationView():Null<ComponentView> return ComponentView.lengthAlongZ();

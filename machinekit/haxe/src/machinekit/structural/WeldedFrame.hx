@@ -4,7 +4,6 @@ import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.welding.Weldment;
 import machinekit.welding.Weldment.WeldmentSeams;
@@ -108,17 +107,9 @@ class WeldedFrame extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var owned:Array<Part> = [];
-    return Solids.building(owned, tracked -> {var parts: Array<Part> = [];
-    for (name in members) {
-      var part = frame.geometry(name);
-      tracked.push(part);
-      parts.push(part);
-    }
-    var result = Solids.union(parts);
-    tracked.push(result);
-    return result;
-    });
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var bodies:Array<cadkit.parametric.Feature> = [];
+    for (name in members) b.group(name, () -> bodies.push(b.label(frame.recordMember(b, name), "Member")));
+    return bodies.length == 1 ? bodies[0] : b.label(b.unionAll(bodies), "Weldment");
   }
 }

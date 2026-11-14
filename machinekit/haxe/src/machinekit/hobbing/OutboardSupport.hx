@@ -3,7 +3,6 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -77,9 +76,10 @@ class OutboardSupport extends MachineComponent {
   ];
   override public function pinnedFaces():Array<PinnedFace> return [OutboardSupport.housingPins()];
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return machined(Solids.cut(
-    Part.box(OutboardSupport.WIDTH, OutboardSupport.WIDTH, OutboardSupport.BODY_LENGTH), [
-      Solids.named(Part.cylinderSpan(OutboardSupport.SLEEVE_DIAMETER / 2, OutboardSupport.FRONT_STOP, OutboardSupport.BODY_LENGTH + 1), "sleeve-bore"),
-      Solids.named(Part.cylinderSpan(OutboardSupport.GLAND_BORE / 2, -1, OutboardSupport.FRONT_STOP + 1), "gland-bore")
-    ]));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var w = OutboardSupport.WIDTH / 2;
+    var body = b.label(b.boxBetween(-w, w, -w, w, 0, OutboardSupport.BODY_LENGTH), "Body");
+    return b.label(b.cutAll(body, [b.cylinderZ(OutboardSupport.SLEEVE_DIAMETER / 2, OutboardSupport.FRONT_STOP, OutboardSupport.BODY_LENGTH + 1),
+      b.cylinderZ(OutboardSupport.GLAND_BORE / 2, -1, OutboardSupport.FRONT_STOP + 1)], ["Sleeve bore", "Gland bore"]), "Bored body");
+  }
 }

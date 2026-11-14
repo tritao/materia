@@ -8,7 +8,7 @@ import machinekit.component.Solids;
 /** Rectangular (or, with `width == height`, square) hollow structural tube, extruded along
  * local +Z from z=0 to z=`length`, cross-section centred on the axis.
  */
-class RectTube implements StructuralProfile {
+class RectTube implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
   public final width:Float;
@@ -24,6 +24,13 @@ class RectTube implements StructuralProfile {
     var size = '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(wall)}';
     designation = 'RECT-$size';
     description = 'Rectangular tube $size';
+  }
+
+  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0)) throw "Rect tube needs a positive length";
+    var outer = b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, length), "Tube");
+    var w = width / 2 - wall, h = height / 2 - wall;
+    return b.label(b.cutAll(outer, [b.boxBetween(-w, w, -h, h, -0.1, length + 0.1)], ["Bore"]), "Hollow tube");
   }
 
   public function geometry(length:Float):Part {

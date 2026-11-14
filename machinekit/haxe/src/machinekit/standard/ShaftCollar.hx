@@ -96,7 +96,7 @@ class ShaftCollar extends MachineComponent {
       [ComponentRecipeSupport.catalog("bore", ShaftCollar.catalog(), "8")],
       v -> ShaftCollar.forShaft(Std.parseFloat(v.token("bore"))),
       true
-    ));
+    ).procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();

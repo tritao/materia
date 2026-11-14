@@ -87,7 +87,7 @@ class GearRackRun extends MachineComponent {
       typeId: source.typeId,
       valuesKey: source.valuesKey,
       fingerprint: source.fingerprint,
-      procurement: source.procurement,
+      procurement: Buy(GearRack.SUPPLIER, section.spec.designation, null),
       maturity: source.maturity,
       requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(source.requirements),
       familyId: source.familyId,

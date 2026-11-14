@@ -75,31 +75,38 @@ class HobArbor extends MachineComponent {
 
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var length = parameterNumber("supportLength"), height = parameterNumber("height"), start = hobStart();
-    var sections = [
-      Solids.named(Bt30SpindleData.taper(0), "taper"),
-      Solids.named(cadkit.modeling.Part.cylinderSpan(19, 0, Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH), "holder-shank"),
-      Solids.named(cadkit.modeling.Part.cylinderSpan(Bt30SpindleData.HOLDER_FLANGE / 2, Bt30SpindleData.HOLDER_GAP,
-        Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH), "holder-flange"),
-      Solids.named(cadkit.modeling.Part.cylinderSpan(12, Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH, start), "neck"),
-      Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2, start, height - length), "arbor"),
+    var holderEnd = Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH;
+    var sections:Array<cadkit.parametric.Feature> = [
+      b.label(Bt30SpindleData.recordTaper(b, 0), "Taper"),
+      b.label(b.cylinderZ(19, 0, holderEnd), "Holder shank"),
+      b.label(b.cylinderZ(Bt30SpindleData.HOLDER_FLANGE / 2, Bt30SpindleData.HOLDER_GAP, holderEnd), "Holder flange"),
+      b.label(b.cylinderZ(12, holderEnd, start), "Neck"),
+      b.label(b.cylinderZ(parameterNumber("outside") / 2, start, height - length), "Arbor"),
       // Integral face key: 5 wide, 3 radial engagement, 2 axial engagement,
       // ASSUMED DIN-138-style end slot. The bore remains plain for centring.
-      Solids.named(cadkit.modeling.Part.box(3.5, 5, 2).translated(new cadkit.modeling.Vector(9.25, 0, start)), "face-key")
+      b.label(b.boxBetween(7.5, 11, -2.5, 2.5, start, start + 2), "Face key")
     ];
     if (length > 0) {
-      sections.push(Solids.named(cadkit.modeling.Part.cylinderSpan(10, height - length - 5, height - length), "support-neck"));
-      sections.push(Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("supportDiameter") / 2, height - length, height), "support"));
+      sections.push(b.label(b.cylinderZ(10, height - length - 5, height - length), "Support neck"));
+      sections.push(b.label(b.cylinderZ(parameterNumber("supportDiameter") / 2, height - length, height), "Support"));
     }
-    var tools = [Solids.named(cadkit.modeling.Part.cylinderSpan(6, -Bt30SpindleData.TAPER_LENGTH - 0.1, -Bt30SpindleData.TAPER_LENGTH + 20), "stud-bore")];
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1, -Bt30SpindleData.TAPER_LENGTH + 20)], labels = ["Stud bore"];
     // MAS drive-key slots: 16.1 wide, floor 16.3 from axis. Axial
     // engagement depth is an assumed envelope matched to the bought dogs.
-    for (k => side in [-1, 1]) tools.push(Solids.named(cadkit.modeling.Part.box(12, Bt30SpindleData.DRIVE_SLOT_WIDTH,
-      Bt30SpindleData.DRIVE_DOG_LENGTH + 0.2).translated(new cadkit.modeling.Vector(side * (Bt30SpindleData.DRIVE_SLOT_FLOOR + 6), 0, -0.1)), "drive-slot" + (k + 1)));
+    for (k => side in [-1, 1]) {
+      var x = side * (Bt30SpindleData.DRIVE_SLOT_FLOOR + 6), w = Bt30SpindleData.DRIVE_SLOT_WIDTH / 2;
+      tools.push(b.boxBetween(x - 6, x + 6, -w, w, -0.1, Bt30SpindleData.DRIVE_DOG_LENGTH + 0.1));
+      labels.push('Drive slot ${k + 1}');
+    }
     // M12 pull-stud thread (major bore shown); selected 45-degree stud stays with
     // the arbor. Supplier-specific head geometry must be matched at purchase.
-    if (parameterNumber("bore") > 0) tools.push(Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2, -49, height + 1), "bore"));
-    return Solids.cut(Solids.union(sections), tools);
+    if (parameterNumber("bore") > 0) {
+      tools.push(b.cylinderZ(parameterNumber("bore") / 2, -49, height + 1));
+      labels.push("Bore");
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(sections), "Arbor body"), tools, labels), "Arbor");
   }
+
 }

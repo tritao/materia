@@ -1,7 +1,6 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -72,8 +71,8 @@ class LinearMountReplication extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Part.box(width, length, thickness),
-    InsertHoles.facet(holes, width, length, thickness).drillingTools()
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var layer = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Layer");
+    return InsertHoles.recordDrilled(b, layer, holes, width, length, thickness);
+  }
 }

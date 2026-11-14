@@ -28,7 +28,8 @@ class ToolingPin extends MachineComponent {
       null,
       false
     ).numbered(v -> 'TOOL-PIN-${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}'
-      + (v.number("headDiameter") == 0 ? "" : '-H${Dimension.format(v.number("headDiameter"))}x${Dimension.format(v.number("headLength"))}')));
+      + (v.number("headDiameter") == 0 ? "" : '-H${Dimension.format(v.number("headDiameter"))}x${Dimension.format(v.number("headLength"))}'))
+      .procured(_ -> Buy(null, null, null)));
   }
   public function new(?input:ComponentValues) {
     var v = P.resolve(parameters(), input);

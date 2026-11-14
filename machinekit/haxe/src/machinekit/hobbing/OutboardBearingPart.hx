@@ -3,8 +3,6 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -53,23 +51,22 @@ class OutboardBearingPart extends MachineComponent {
     BoltedFace.clamped("housing", OutboardBearingPart.capFrame(1), OutboardBearingPart.capHoles(), 4.5, OutboardSupport.CAP_THICKNESS, "M4", null, false)
   ] : [];
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return switch values().token("role") {
-    case "sleeve": Solids.cut(Solids.named(Part.cylinderSpan(20, OutboardSupport.SLEEVE_FROM, OutboardSupport.SLEEVE_TO), "sleeve"), [
-      Solids.named(Part.cylinderSpan(10.5, OutboardSupport.SLEEVE_FROM - 1, OutboardSupport.PAIR_FROM), "shaft-bore"),
-      Solids.named(Part.cylinderSpan(16, OutboardSupport.PAIR_FROM, OutboardSupport.PAIR_TO), "pair-seat"),
-      Solids.named(Part.cylinderSpan(18, OutboardSupport.GLAND_FROM, OutboardSupport.GLAND_TO + 1), "gland-seat")
-    ]);
-    case "gland":
-      var tools = [Solids.named(Part.cylinderSpan(14, OutboardSupport.GLAND_FROM - 1, OutboardSupport.GLAND_TO + 1), "bore")];
-      // Blind pin-spanner holes, not fastener holes. M36x1 represented nominally.
-      for (k => x in [-16.0, 16.0]) tools.push(Solids.named(Part.cylinderSpan(1, OutboardSupport.GLAND_TO - 2, OutboardSupport.GLAND_TO + 0.1, x, 0), "spanner-hole" + (k + 1)));
-      Solids.cut(Solids.named(Part.cylinderSpan(18, OutboardSupport.GLAND_FROM, OutboardSupport.GLAND_TO), "gland"), tools);
-    case "innerSpacer": Solids.cut(Solids.named(Part.cylinderSpan(OutboardSupport.SPACER_DIAMETER / 2, OutboardSupport.PAIR_TO, OutboardSupport.PAIR_TO + OutboardSupport.SPACER_LENGTH), "spacer"),
-      [Solids.named(Part.cylinderSpan(7.5, OutboardSupport.PAIR_TO - 1, OutboardSupport.PAIR_TO + OutboardSupport.SPACER_LENGTH + 1), "bore")]);
-    case "cap": machined(Solids.cut(Solids.union([
-      Solids.named(Part.box(60, 60, OutboardSupport.CAP_THICKNESS).translated(new Vector(0, 0, OutboardSupport.BODY_LENGTH)), "cap"),
-      Solids.named(Part.cylinderSpan(20, OutboardSupport.REAR_STOP, OutboardSupport.BODY_LENGTH), "spigot")
-    ]), [Solids.named(Part.cylinderSpan(OutboardSupport.CAP_BORE / 2, OutboardSupport.REAR_STOP - 1, OutboardSupport.BODY_LENGTH + OutboardSupport.CAP_THICKNESS + 1), "bore")]));
-    default: throw "unknown outboard bearing part";
-  };
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function cut(body:cadkit.parametric.Feature, tools:Array<cadkit.parametric.Feature>, labels:Array<String>, name:String)
+      return b.label(b.cutAll(body, tools, labels), name);
+    return switch values().token("role") {
+      case "sleeve": cut(b.label(b.cylinderZ(20, OutboardSupport.SLEEVE_FROM, OutboardSupport.SLEEVE_TO), "Sleeve"), [b.cylinderZ(10.5, OutboardSupport.SLEEVE_FROM - 1, OutboardSupport.PAIR_FROM),
+        b.cylinderZ(16, OutboardSupport.PAIR_FROM, OutboardSupport.PAIR_TO), b.cylinderZ(18, OutboardSupport.GLAND_FROM, OutboardSupport.GLAND_TO + 1)], ["Shaft bore", "Pair seat", "Gland seat"], "Bored sleeve");
+      case "gland":
+        // Blind pin-spanner holes, not fastener holes. M36x1 represented nominally.
+        cut(b.label(b.cylinderZ(18, OutboardSupport.GLAND_FROM, OutboardSupport.GLAND_TO), "Gland"), [b.cylinderZ(14, OutboardSupport.GLAND_FROM - 1, OutboardSupport.GLAND_TO + 1),
+          b.cylinderZ(1, OutboardSupport.GLAND_TO - 2, OutboardSupport.GLAND_TO + 0.1, -16, 0), b.cylinderZ(1, OutboardSupport.GLAND_TO - 2, OutboardSupport.GLAND_TO + 0.1, 16, 0)], ["Bore", "Spanner hole 1", "Spanner hole 2"], "Bored gland");
+      case "innerSpacer": cut(b.label(b.cylinderZ(OutboardSupport.SPACER_DIAMETER / 2, OutboardSupport.PAIR_TO, OutboardSupport.PAIR_TO + OutboardSupport.SPACER_LENGTH), "Spacer"),
+        [b.cylinderZ(7.5, OutboardSupport.PAIR_TO - 1, OutboardSupport.PAIR_TO + OutboardSupport.SPACER_LENGTH + 1)], ["Bore"], "Bored spacer");
+      case "cap": cut(b.label(b.unionAll([b.label(b.boxBetween(-30, 30, -30, 30, OutboardSupport.BODY_LENGTH, OutboardSupport.BODY_LENGTH + OutboardSupport.CAP_THICKNESS), "Cap"),
+        b.label(b.cylinderZ(20, OutboardSupport.REAR_STOP, OutboardSupport.BODY_LENGTH), "Spigot")]), "Cap and spigot"),
+        [b.cylinderZ(OutboardSupport.CAP_BORE / 2, OutboardSupport.REAR_STOP - 1, OutboardSupport.BODY_LENGTH + OutboardSupport.CAP_THICKNESS + 1)], ["Bore"], "Bored cap");
+      default: throw "unknown outboard bearing part";
+    };
+  }
 }

@@ -8,12 +8,10 @@ import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Plain sleeve bushing, sized by bore (shaft) diameter; outer diameter and length are derived
  * proportionally unless given explicitly.
@@ -46,10 +44,9 @@ class Bushing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Solids.named(Part.cylinderSpan(outerDiameter / 2, 0, length), "body"),
-    [Solids.named(Part.cylinderSpan(boreDiameter / 2, -0.1, length + 0.1), "bore")]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Body"), [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
+      "Bushing");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

@@ -2,17 +2,16 @@ package machinekit.gantry;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
 import machinekit.structural.TSlotExtrusion;
 import machinekit.motion.LeadScrewNut;
 import machinekit.standard.ClearanceFit;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /** Cut extrusion, centred in its cross-section and extending along local +Z. */
 class GantryExtrusion extends MachineComponent {
@@ -117,23 +116,12 @@ class GantryPlate extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(values.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
     var mounted = motor, face = motorFace;
-    if (mounted == null || face == null || detail == Envelope) return Part.box(width, depth, height);
-    return Solids.building([], owned -> {var block = Part.box(width, depth, height);
-    owned.push(block);
-    var cutout = machinekit.motion.AxisMotor.of(mounted).mountingCutout(width + depth + height);
-    owned.push(cutout);
-    var x = AssemblyFrames.transformVector(face, 1, 0, 0), z = AssemblyFrames.transformVector(face, 0, 0, 1);
-    var tool = cutout.placed(new Location(new Plane(
-      new Vector(face.x, face.y, face.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )));
-    owned.push(tool);
-    cutout.close();
-    return Solids.cut(block, [tool]);
-    });
+    if (mounted == null || face == null || detail == Envelope) return plate;
+    var holes = machinekit.component.MountingHoles.placed(machinekit.motion.AxisMotor.of(mounted).mountingHoles(width + depth + height), face);
+    return b.label(b.holes(plate, holes), "Motor mounting");
   }
 }
 
@@ -166,27 +154,16 @@ class GantryStiffenedPlate extends GantryPlate {
     if (parent == null) return null;
     return machinekit.component.BomRevision.fingerprint([parent, number(ribDepth), number(ribWidth), number(ribWall)].join("|"), 1);
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    parts -> {parts.push(Part.box(
-      width,
-      depth,
-      height
-    ));
-  for (sign in [-1, 1]) {
-    var outer = Part.box(ribWidth, depth, ribDepth), inner = Part.box(
-      ribWidth - 2 * ribWall,
-      depth + 2,
-      ribDepth - 2 * ribWall
-    );
-    var bore = inner.translated(new Vector(0, 0, ribWall));
-    inner.close();
-    var hollow = Solids.cut(outer, [bore]);
-    var placed = hollow.translated(new Vector(sign * (width - ribWidth) / 2, 0, height));
-    hollow.close();
-    parts.push(placed);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate")], hollows:Array<Feature> = [];
+    for (sign in [-1, 1]) {
+      var x = sign * (width - ribWidth) / 2, side = sign < 0 ? "Left" : "Right";
+      parts.push(b.label(b.boxBetween(x - ribWidth / 2, x + ribWidth / 2, -depth / 2, depth / 2, height, height + ribDepth), '$side rib'));
+      hollows.push(b.boxBetween(x - ribWidth / 2 + ribWall, x + ribWidth / 2 - ribWall, -depth / 2 - 1, depth / 2 + 1, height + ribWall,
+        height + ribDepth - ribWall));
+    }
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Plate and ribs"), hollows, ["Left rib hollow", "Right rib hollow"]), "Hollow ribs");
   }
-  return Solids.union(parts);
-  });
 }
 
 /** Stationary journal supporting a belt idler's bore. */
@@ -214,11 +191,8 @@ class GantryIdlerPin extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), GantryPlate.number(diameter), GantryPlate.number(length)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(
-    diameter / 2,
-    -6,
-    length
-  );
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(diameter / 2, -6, length), "Pin");
 }
 
 /** Belt jaw with a through slot around the belt's actual width and band thickness. */
@@ -248,19 +222,10 @@ class GantryBeltClamp extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), GantryPlate.number(beltWidth), GantryPlate.number(bandThickness)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {var block = Part.box(20, 12, beltWidth + 4);
-    owned.push(block);
-    var body = block.translated(new Vector(0, 0, -(beltWidth + 4) / 2));
-    owned.push(body);
-    block.close();
-    var slot = Part.box(22, bandThickness + 0.4, beltWidth + 0.4);
-    owned.push(slot);
-    var cut = slot.translated(new Vector(0, 0, -(beltWidth + 0.4) / 2));
-    owned.push(cut);
-    slot.close();
-    return Solids.cut(body, [cut]);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var h = (beltWidth + 4) / 2, slot = (bandThickness + 0.4) / 2, slotHeight = (beltWidth + 0.4) / 2;
+    var body = b.label(b.boxBetween(-10, 10, -6, 6, -h, h), "Jaw");
+    return b.label(b.cutAll(body, [b.boxBetween(-11, 11, -slot, slot, -slotHeight, slotHeight)], ["Belt slot"]), "Slotted jaw");
   }
 }
 
@@ -284,19 +249,12 @@ class GantryNutMount extends MachineComponent {
       GantryPlate.number(size), GantryPlate.number(THICKNESS)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {var body = Part.box(size, size, THICKNESS);
-    owned.push(body);
-    var tools = [Part.cylinderSpan((nut.screwDiameter + 1) / 2, -0.1, THICKNESS + 0.1)];
-    owned.push(tools[0]);
-    var radius = nut.mountScrewPart(10).clearanceDiameter(ClearanceFit.Medium) / 2;
-    for (point in nut.boltPattern()) {
-      var hole = Part.cylinderSpan(radius, -0.1, THICKNESS + 0.1, point.x, point.y);
-      owned.push(hole);
-      tools.push(hole);
-    }
-    return Solids.cut(body, tools);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, THICKNESS), "Plate");
+    var clearance = nut.mountScrewPart(10).clearanceDiameter(ClearanceFit.Medium);
+    var holes = [machinekit.component.MountingHoles.bore("screw", nut.screwDiameter + 1, THICKNESS)]
+      .concat(machinekit.component.MountingHoles.clearance([for (point in nut.boltPattern()) {x: point.x, y: point.y}], clearance, THICKNESS));
+    return b.label(b.holes(plate, holes), "Screw and bolt holes");
   }
 }
 
@@ -341,32 +299,14 @@ class GantryBoredBracket extends GantryPlate {
     for (section in sections) for (value in section) inputs.push(number(value));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {var parts: Array<Part> = [];
-    for (section in sections) {
-      var block = Part.box(section[3] - section[0], section[4] - section[1], section[5] - section[2]);
-      owned.push(block);
-      var placed = block.translated(new Vector((section[0] + section[3]) / 2,
-        (section[1] + section[4]) / 2, section[2]));
-      owned.push(placed);
-      block.close();
-      parts.push(placed);
-    }
-    var body = parts.length == 1 ? parts[0] : Solids.union(parts);
-    if (parts.length != 1) owned.push(body);
-    var extent = width + depth + height;
-    var bore = Part.cylinderSpan(clearanceDiameter / 2, -extent, extent);
-    owned.push(bore);
-    var x = AssemblyFrames.transformVector(boreFace, 1, 0, 0), z = AssemblyFrames.transformVector(boreFace, 0, 0, 1);
-    var tool = bore.placed(new Location(new Plane(
-      new Vector(boreFace.x, boreFace.y, boreFace.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )));
-    owned.push(tool);
-    bore.close();
-    return Solids.cut(body, [tool]);
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var blocks:Array<cadkit.parametric.Feature> = [for (k => section in sections) b.label(b.boxBetween(section[0], section[3], section[1], section[4], section[2], section[5]),
+      'Section ${k + 1}')];
+    var body = blocks.length == 1 ? blocks[0] : b.label(b.unionAll(blocks), "Sections");
+    var extent = width + depth + height, axis = AssemblyFrames.transformVector(boreFace, 0, 0, 1);
+    var bore = b.cylinderAlong(new Vector(boreFace.x, boreFace.y, boreFace.z), new Vector(axis.x, axis.y, axis.z), clearanceDiameter / 2, -extent,
+      extent);
+    return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored bracket");
   }
 }
 
@@ -444,9 +384,10 @@ class GantrySwitchTrigger extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var blank = Part.box(bridgeWidth, bridgeDepth, height), bridge = blank.translated(new Vector(bridgeX, bridgeY, 0));
-    blank.close();
-    return Solids.union([Part.box(width, depth, height), bridge]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var tab = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Tab");
+    var bridge = b.label(b.boxBetween(bridgeX - bridgeWidth / 2, bridgeX + bridgeWidth / 2, bridgeY - bridgeDepth / 2, bridgeY + bridgeDepth / 2,
+      0, height), "Bridge");
+    return b.label(b.unionAll([tab, bridge]), "Trigger");
   }
 }

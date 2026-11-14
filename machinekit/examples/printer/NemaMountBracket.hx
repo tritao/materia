@@ -1,8 +1,6 @@
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.NemaStepper;
 
 /**
@@ -18,6 +16,7 @@ class NemaMountBracket extends MachineComponent {
 
   public function new(motor:NemaStepper, plate:Float = 4.0, wallHeight:Float = 30.0, wallScrewDiameter:Float = 4.4) {
     super('MOTOR-BRACKET-${motor.designation}', 'Printable bracket for ${motor.designation}', "plastic", true);
+    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
     this.motor = motor;
     this.plate = plate;
     this.wallHeight = wallHeight;
@@ -26,24 +25,21 @@ class NemaMountBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var face = motor.spec.face;
-    var base = Solids.named(Part.box(face, face, plate), "plate");
-    var wall = Solids.named(
-      Part.box(face, plate, wallHeight).translated(new Vector(0, face / 2 - plate / 2, 0)),
-      "wall"
-    );
-    var body = Solids.union([base, wall]);
+    var base = b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, plate), "Plate");
+    var wall = b.label(b.boxBetween(-face / 2, face / 2, face / 2 - plate, face / 2, 0, wallHeight), "Wall");
+    var body = b.label(b.unionAll([base, wall]), "Bracket");
     if (detail == Envelope) return body;
-    var tools = [Part.cylinderSpan(motor.spec.pilotDiameter / 2 + 0.1, -1, plate + 1)];
-    for (point in motor.boltPattern()) tools.push(Part.cylinderSpan(1.7, -1, plate + 1, point.x, point.y));
-    for (side in [-1, 1]) tools.push(Part.cylinderAlongY(
-      wallScrewDiameter / 2,
-      face / 2 - plate - 1,
-      face / 2 + 1,
-      side * face / 4,
-      wallHeight / 2
-    ));
-    return Solids.cut(body, tools);
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(motor.spec.pilotDiameter / 2 + 0.1, -1, plate + 1)], labels = ["Pilot"];
+    for (k => point in motor.boltPattern()) {
+      tools.push(b.cylinderZ(1.7, -1, plate + 1, point.x, point.y));
+      labels.push('Motor bolt ${k + 1}');
+    }
+    for (k => side in [-1, 1]) {
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * face / 4, 0, wallHeight / 2), cadkit.modeling.Vector.Y(), wallScrewDiameter / 2, face / 2 - plate - 1, face / 2 + 1));
+      labels.push('Wall screw ${k + 1}');
+    }
+    return b.label(b.cutAll(body, tools, labels), "Drilled bracket");
   }
 }

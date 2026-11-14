@@ -1,14 +1,12 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** A cut rectangular tube with end mounting frames; dimensions are in millimetres. */
 class RectTubeMember extends MachineComponent {
@@ -46,13 +44,8 @@ class RectTubeMember extends MachineComponent {
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var stock = profile.geometry(length);
-    return drilling.length == 0 ? stock : Solids.cut(
-      stock,
-      InsertHoles.facet(drilling, profile.width, profile.height, length).drillingTools()
-    );
-  }
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return InsertHoles.recordDrilled(b, profile.record(b, length), drilling, profile.width, profile.height, length);
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

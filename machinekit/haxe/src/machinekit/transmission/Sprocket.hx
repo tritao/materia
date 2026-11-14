@@ -2,6 +2,7 @@ package machinekit.transmission;
 
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentType;
+import machinekit.component.Procurement;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
@@ -169,7 +170,8 @@ class Sprocket extends MachineComponent {
         ComponentRecipeSupport.catalog("chain", Sprocket.chainCatalog(), "ANSI25")
       ],
       v -> Sprocket.forChain(v.token("chain"), v.integer("teeth"), v.number("boreDiameter"), v.number("thickness"))
-    ).numbered(v -> 'SPROCKET-${v.token("chain")}-${v.integer("teeth")}T-B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}'));
+    ).numbered(v -> 'SPROCKET-${v.token("chain")}-${v.integer("teeth")}T-B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}')
+      .procured(_ -> Buy(null, null, "ANSI B29.1")));
   }
 
   private static final genericRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
@@ -192,7 +194,8 @@ class Sprocket extends MachineComponent {
         v.number("rollerDiameter")
       )
     ).numbered(v -> 'SPROCKET-ASSUMED-P${Dimension.format(v.number("pitch"))}-${v.integer("teeth")}T-'
-      + 'B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}-R${Dimension.format(v.number("rollerDiameter"))}'));
+      + 'B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}-R${Dimension.format(v.number("rollerDiameter"))}')
+      .procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType

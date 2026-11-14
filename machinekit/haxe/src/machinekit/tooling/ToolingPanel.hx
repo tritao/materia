@@ -1,12 +1,10 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelPlan;
@@ -26,7 +24,8 @@ class ToolingPanel extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.tooling.panel", parameters(), v -> new ToolingPanel(v), false, true)
       .numbered(v -> 'TOOL-PANEL-${PanelCodec.decode(v.token("plan")).id.toUpperCase()}'
-        + (v.token("material") == "birch plywood" ? "" : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase())));
+        + (v.token("material") == "birch plywood" ? "" : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
+      .procured(_ -> Make("CNC routing")));
   }
   public static function fromPlan(plan:PanelPlan,
     material:String = "birch plywood"):ToolingPanel return new ToolingPanel(new ComponentValues().setToken(
@@ -68,15 +67,16 @@ class ToolingPanel extends MachineComponent {
   public function plan():PanelPlan return PanelCodec.copy(panelPlan);
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var t = panelPlan.stock.measuredThickness, outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
-    var body = Solids.named(PanelCad.prism(outer, 0, t), "panel");
-    return Solids.building([body], parts -> {for (op in panelPlan.operations) if (op.kind != OutsideProfile) {
+    var body = b.label(PanelCad.recordPrism(b, outer, 0, t), "Panel");
+    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (op in panelPlan.operations) if (op.kind != OutsideProfile) {
       var z0 = op.through ? -1e-5 : (op.side == MachiningSide.PositiveZ ? t - op.depth : -1e-5);
       var z1 = op.through ? t + 1e-5 : (op.side == MachiningSide.PositiveZ ? t + 1e-5 : op.depth);
-      parts.push(Solids.named(PanelCad.prism(op, z0, z1), op.id));
+      tools.push(PanelCad.recordPrism(b, op, z0, z1));
+      labels.push(op.id);
     }
-    return Solids.cut(parts[0], parts.slice(1));
-    });
+    return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Machined panel");
   }
 }

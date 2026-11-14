@@ -7,7 +7,7 @@ import machinekit.component.Dimension;
 /** Solid rectangular bar, extruded along local +Z from z=0 to z=`length`, cross-section centred
  * on the axis.
  */
-class FlatBar implements StructuralProfile {
+class FlatBar implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
   public final width:Float;
@@ -22,18 +22,24 @@ class FlatBar implements StructuralProfile {
     description = 'Flat bar $size';
   }
 
+  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0)) throw "Flat bar needs a positive length";
+    return b.label(b.extrude(b.polygon(section()), length), "Flat bar");
+  }
+
   public function geometry(length:Float):Part {
     if (!(length > 0)) throw "Flat bar needs a positive length";
-    return Part.prism(
-      [
-        new Vector(-width / 2, -thickness / 2),
-        new Vector(width / 2, -thickness / 2),
-        new Vector(width / 2, thickness / 2),
-        new Vector(-width / 2, thickness / 2),
-      ],
-      0,
-      length
-    );
+    return Part.prism(section(), 0, length);
+  }
+
+  /** The section, in its plane's x/y. */
+  function section():Array<Vector> {
+    return [
+      new Vector(-width / 2, -thickness / 2),
+      new Vector(width / 2, -thickness / 2),
+      new Vector(width / 2, thickness / 2),
+      new Vector(-width / 2, thickness / 2),
+    ];
   }
 
   public function profileDesignation():String return designation;

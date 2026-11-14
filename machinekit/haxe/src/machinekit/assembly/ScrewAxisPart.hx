@@ -1,9 +1,6 @@
 package machinekit.assembly;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Location;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -59,76 +56,51 @@ class ScrewAxisPart extends MachineComponent {
       + ComponentNumberKey.encode(layout.railLength) + ":" + ComponentNumberKey.encode(layout.railSpacing);
     return PartNumbers.geometry("TWIN-RAIL-SCREW", kind, key);
   }
-  static function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float):Part {
-    var raw = Part.box(w, h, l), posed = raw.translated(new Vector(x, y, z));
-    raw.close();
-    return posed;
-  }
-  static function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Part {
-    var raw = SocketHeadCapScrew.metric(size, depth).tapHole(depth);
-    try {
-      var placed = raw.placed(new Location(new Plane(new Vector(x,
-        y, z), Vector.X(), alongY ? Vector.Y() : Vector.Z())));
-      raw.close();
-      return Solids.named(
-        placed,
-        "tap-" + size + "-" + Dimension.format(x) + "-" + Dimension.format(y) + "-" + Dimension.format(z)
-      );
-    } catch (e:Dynamic) {
-      raw.close();
-      throw e;
-    }
-  }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([],
-    owned -> {var body: Part = null, tools: Array<Part> = [];
-  switch kind {
-    case "base":
-      body = box(layout.baseWidth(), 12, layout.screwLength + 42, 0, -6, 13);
-      owned.push(body);
-      for (z in [40.0, 70, 83]) for (x in [-23.0, 23]) tools.push(tapped("M6", 12, x, 0, z));
-      for (x in [-23.0, 23]) tools.push(tapped("M6", 12, x, 0, layout.floatingZ()));
-      var outer = layout.halfSpacing() + RISER_BOLT_OFFSET;
-      for (x in [-outer, outer]) for (z in layout.riserBolts()) tools.push(tapped("M6", 12, x, 0, z));
-    case "riserLeft", "riserRight":
-      body = box(44, 37, layout.railLength, 0, 18.5, 0);
-      owned.push(body);
-      var offset = RISER_BOLT_OFFSET;
-      var x = kind == "riserLeft" ? -offset : offset;
-      for (z in [10.0, layout.railLength - 10]) {
-        tools.push(Part.cylinderAlongY(3.3, -0.1, 37.1, x, z));
-        tools.push(Part.cylinderAlongY(
-          SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2,
-          riserBoltSeat(),
-          37.1,
-          x,
-          z
-        ));
-      }
-      for (z in layout.railHoles) tools.push(tapped("M4", 12, 0, 37, z));
-    case "nutBracket":
-      body = Solids.union([box(84, 64, 10, 0, 33, 10), box(84, 10, 40, 0, 60, -20)]);
-      owned.push(body);
-      tools.push(Part.cylinderSpan(14.1, 9.9, 20.1, 0, 25));
-      for (p in [for (a in [45, 90, 135, 225, 270, 315]) {
-        x:19 * Math.cos(a * Math.PI / 180), y:19 * Math.sin(a * Math.PI / 180)
-      }
-      ]) tools.push(tapped("M5", 10, p.x, 25 + p.y, 20, false));
-      for (x in [-30.0, 30]) for (z in [-10.0, 10]) tools.push(tapped("M6", 10, x, 65, z));
-    case "carriage":
-      body = box(layout.carriageWidth(), 10, 80, 0, 5, -40);
-      owned.push(body);
-      for (x in [-30.0, 30]) for (z in [-10.0, 10]) tools.push(Part.cylinderAlongY(3.3, -0.1, 10.1, x, z));
-      for (rail in [-layout.halfSpacing(), layout.halfSpacing()]) for (x in [-13.0, 13]) for (z in [-13.0, 13]) {
-        tools.push(Part.cylinderAlongY(2.25, -0.1, 10.1, rail + x, z));
-        tools.push(Part.cylinderAlongY(3.75, 7.5, 10.1, rail + x, z));
-      }
-    default:
-      throw "Unknown fabrication part";
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
+      return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
+    var body:cadkit.parametric.Feature = null, tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [], holes:Array<cadkit.parametric.HoleSpec> = [];
+    function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
+      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
+      labels.push(label);
+    }
+    function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
+      holes.push(MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z, alongY ? Vector.Y() : Vector.Z()));
+    switch kind {
+      case "base":
+        body = box(layout.baseWidth(), 12, layout.screwLength + 42, 0, -6, 13, "Base");
+        for (z in [40.0, 70, 83]) for (x in [-23.0, 23]) tapped("M6", 12, x, 0, z);
+        for (x in [-23.0, 23]) tapped("M6", 12, x, 0, layout.floatingZ());
+        var outer = layout.halfSpacing() + RISER_BOLT_OFFSET;
+        for (x in [-outer, outer]) for (z in layout.riserBolts()) tapped("M6", 12, x, 0, z);
+      case "riserLeft", "riserRight":
+        body = box(44, 37, layout.railLength, 0, 18.5, 0, "Riser");
+        var x = kind == "riserLeft" ? -RISER_BOLT_OFFSET : RISER_BOLT_OFFSET;
+        for (k => z in [10.0, layout.railLength - 10]) {
+          bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
+          bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(), 37.1, x, z, 'Riser counterbore ${k + 1}');
+        }
+        for (z in layout.railHoles) tapped("M4", 12, 0, 37, z);
+      case "nutBracket":
+        body = b.label(b.unionAll([box(84, 64, 10, 0, 33, 10, "Plate"), box(84, 10, 40, 0, 60, -20, "Flange")]), "Bracket");
+        tools.push(b.cylinderZ(14.1, 9.9, 20.1, 0, 25));
+        labels.push("Nut seat");
+        for (a in [45, 90, 135, 225, 270, 315]) tapped("M5", 10, 19 * Math.cos(a * Math.PI / 180), 25 + 19 * Math.sin(a * Math.PI / 180), 20, false);
+        for (x in [-30.0, 30]) for (z in [-10.0, 10]) tapped("M6", 10, x, 65, z);
+      case "carriage":
+        body = box(layout.carriageWidth(), 10, 80, 0, 5, -40, "Carriage");
+        for (x in [-30.0, 30]) for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
+        for (rail in [-layout.halfSpacing(), layout.halfSpacing()]) for (x in [-13.0, 13]) for (z in [-13.0, 13]) {
+          bore(2.25, -0.1, 10.1, rail + x, z, 'Block bolt ${labels.length + 1}');
+          bore(3.75, 7.5, 10.1, rail + x, z, 'Block counterbore ${labels.length + 1}');
+        }
+      default:
+        throw "Unknown fabrication part";
+    }
+    var result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
+    return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
-  for (tool in tools) owned.push(tool);
-  return Solids.cut(body, tools);
-  });
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(
       "machinekit.assembly.twin-rail-screw-part",

@@ -1,13 +1,11 @@
 package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.Solids;
 import machinekit.motion.ServoMotor;
 
 /** An arm housing machined for a separate gearbox member. The pocket is a physical dimension;
@@ -83,8 +81,6 @@ class GearedArmJoint extends ArmJoint {
       "pocketLength",
       pocketLength
     );
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Solids.named(super.geometry(detail), "body"),
-    [Solids.named(Part.cylinderSpan(pocketDiameter / 2, -1, pocketLength), "pocket")]
-  );
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(super.record(b, detail), [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]), "Gearbox pocket");
 }

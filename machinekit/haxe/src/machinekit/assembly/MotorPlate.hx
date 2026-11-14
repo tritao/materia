@@ -1,11 +1,9 @@
 package machinekit.assembly;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
-import machinekit.component.Solids;
 import machinekit.motion.AxisMotor;
 import machinekit.motion.LeadshineServo;
 import machinekit.motion.MotorFlange;
@@ -55,6 +53,7 @@ class MotorPlate extends MachineComponent {
       'Motor plate for ${motor.designation}',
       "aluminium 6061"
     );
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.motor = motor;
     this.axis = axis;
     this.flange = flange;
@@ -209,27 +208,15 @@ class MotorPlate extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var plate = Part.box(size, size, thickness);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
-    return Solids.building([plate], owned -> {var tools: Array<Part> = [Solids.named(Part.cylinderSpan(
-      (flange.pilotDiameter + 0.2) / 2,
-      -0.1,
-      thickness + 0.1
-    ), "pilot")];
-    var bolt = 0;
-    for (p in flange.holes) tools.push(Solids.named(Part.cylinderSpan(boltRadius(flange), -0.1, thickness + 0.1, p.x, p.y), "bolt" + (++bolt)));
-    for (tool in tools) owned.push(tool);
+    var holes = [machinekit.component.MountingHoles.bore("pilot", flange.pilotDiameter + 0.2, thickness)]
+      .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}], 2 * boltRadius(flange), thickness));
     if (profileMount != null) {
       var m:ProfilePlateMount = cast profileMount;
-      var profileBolt = 0;
-      for (p in profileHolePositions()) {
-        var bore = Solids.named(Part.cylinderSpan(m.holeDiameter / 2, -0.1, thickness + 0.1, p.x, p.y), "profile" + (++profileBolt));
-        owned.push(bore);
-        tools.push(bore);
-      }
+      holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {x: p.x, y: p.y}], m.holeDiameter, thickness, "profile"));
     }
-    return Solids.cut(plate, tools);
-    });
+    return b.label(b.holes(plate, holes), "Motor holes");
   }
 }

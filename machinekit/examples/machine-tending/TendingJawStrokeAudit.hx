@@ -15,8 +15,7 @@ class TendingJawStrokeAudit {
       + "/build/reference-frame.json"));
     var offset:Array<Dynamic> = cast reference.offset;
     for (variant in ["cnc-aluminium", "sls-pa12"]) for (left in [true, false]) {
-      var part = machinekit.robotics.OffsetFingerGeometry.make(left,
-        variant), boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(
+      var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(), boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(
           left,
           variant
         );

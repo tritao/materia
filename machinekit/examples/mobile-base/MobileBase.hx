@@ -1,7 +1,6 @@
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
@@ -83,29 +82,16 @@ class MotorBracket extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var plate = Part.box(width, below + above, thickness, Align.Center, Align.Min, Align.Min).translated(new Vector(
-      0,
-      -below,
-      0
-    ));
-    var flange = Part.box(width,
-      flangeThickness, flangeDepth + thickness, Align.Center, Align.Max, Align.Max).translated(new Vector(
-        0,
-        above,
-        thickness
-      ));
-    var body = Solids.union([plate, flange]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var plate = b.label(b.boxBetween(-width / 2, width / 2, -below, above, 0, thickness), "Plate");
+    var flange = b.label(b.boxBetween(-width / 2, width / 2, above - flangeThickness, above, -flangeDepth, thickness), "Flange");
+    var body = b.label(b.unionAll([plate, flange]), "Bracket");
     if (detail == Envelope) return body;
-    var tools = [motor.mountingCutout(thickness + 0.2).translated(new Vector(0, 0, -0.1))];
-    for (x in [-holeOffset, holeOffset]) tools.push(Part.cylinderAlongY(
-      holeDiameter / 2,
-      above - flangeThickness - 1,
-      above + 1,
-      x,
-      flangeHoleZ()
-    ));
-    return Solids.cut(body, tools);
+    var bolts:Array<cadkit.parametric.Feature> = [for (x in [-holeOffset, holeOffset])
+      b.cylinderAlong(new cadkit.modeling.Vector(x, 0, flangeHoleZ()), cadkit.modeling.Vector.Y(), holeDiameter / 2, above - flangeThickness - 1, above + 1)];
+    var drilled = b.label(b.cutAll(body, bolts, ["Flange hole 1", "Flange hole 2"]), "Drilled bracket");
+    var holes = machinekit.component.MountingHoles.placed(motor.mountingHoles(thickness + 0.2), materia.assembly.AssemblyFrames.translation(0, 0, -0.1));
+    return b.label(b.holes(drilled, holes), "Motor mounting");
   }
 }
 

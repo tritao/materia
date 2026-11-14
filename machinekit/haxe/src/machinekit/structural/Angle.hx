@@ -7,7 +7,7 @@ import machinekit.component.Dimension;
 /** L-section angle iron, extruded along local +Z from z=0 to z=`length`. The outer corner sits
  * at the local origin, with legs running along +X (`legA`) and +Y (`legB`).
  */
-class Angle implements StructuralProfile {
+class Angle implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
   public final legA:Float;
@@ -25,20 +25,26 @@ class Angle implements StructuralProfile {
     description = 'Angle $size';
   }
 
+  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+    if (!(length > 0)) throw "Angle needs a positive length";
+    return b.label(b.extrude(b.polygon(section()), length), "Angle");
+  }
+
   public function geometry(length:Float):Part {
     if (!(length > 0)) throw "Angle needs a positive length";
-    return Part.prism(
-      [
-        new Vector(0, 0),
-        new Vector(legA, 0),
-        new Vector(legA, thickness),
-        new Vector(thickness, thickness),
-        new Vector(thickness, legB),
-        new Vector(0, legB),
-      ],
-      0,
-      length
-    );
+    return Part.prism(section(), 0, length);
+  }
+
+  /** The section, in its plane's x/y. */
+  function section():Array<Vector> {
+    return [
+      new Vector(0, 0),
+      new Vector(legA, 0),
+      new Vector(legA, thickness),
+      new Vector(thickness, thickness),
+      new Vector(thickness, legB),
+      new Vector(0, legB),
+    ];
   }
 
   public function profileDesignation():String return designation;

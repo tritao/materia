@@ -10,10 +10,14 @@ import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.ProfileGeometry;
 import cadkit.sketch.ProfileRegion;
 
-/** One edge of a profile, in its plane's own x/y: a straight edge, an arc about `centre` from `start` to `end` (radians), or a named one. */
+/**
+ * One edge of a profile, in its plane's own x/y: a straight edge, an arc about `centre` from `start` to `end` (radians),
+ * an interpolating spline through `points` (at least three, in order), or a named one.
+ */
 enum ProfileEdge {
   Straight(from:Vector, to:Vector);
   Arc(centre:Vector, radius:Float, start:Float, end:Float, clockwise:Bool);
+  Spline(points:Array<Vector>);
   Named(name:String, edge:ProfileEdge);
 }
 
@@ -21,9 +25,9 @@ enum ProfileEdge {
 typedef ProfileDimension = {name:String, value:Float};
 
 /**
- * A closed profile face whose edges code computed: each edge named (`e<k>` by position when not), so the faces a sweep makes
- * from it are named after its edges (`DocumentBuilder.sweptFace`). Nothing is solved: changing the part means re-running the
- * code that computed it. `dimensions` are annotations for display.
+ * A closed profile face whose edges code computed, or one arc closing on itself (a circle): each edge named (`e<k>` by
+ * position when not), so the faces a sweep makes from it are named after its edges (`DocumentBuilder.sweptFace`). Nothing is
+ * solved: changing the part means re-running the code that computed it. `dimensions` are annotations for display.
  */
 class ProfileFeature extends Feature {
   public final plane:Plane;
@@ -32,7 +36,11 @@ class ProfileFeature extends Feature {
 
   public function new(edges:Array<ProfileEdge>, plane:Plane, ?dimensions:Array<ProfileDimension>) {
     super();
-    if (edges.length < 2) throw new ParametricError("a profile needs at least two edges");
+    var circle = edges.length == 1 && switch edges[0] {
+      case Arc(_, _, _, _, _) | Named(_, Arc(_, _, _, _, _)): true;
+      default: false;
+    }
+    if (edges.length < 2 && !circle) throw new ParametricError("a profile needs at least two edges, or one arc closing on itself");
     var names:Map<String, Bool> = new Map();
     this.edges = [for (i in 0...edges.length) {
       var named = switch edges[i] {
@@ -65,6 +73,7 @@ class ProfileFeature extends Feature {
           while (sweep <= 0) sweep += 2 * Math.PI;
         }
         new ProfileCurve(edge.name, point(centre, radius, start), point(centre, radius, end), centre, radius, start, sweep);
+      case Spline(points): ProfileCurve.spline(edge.name, points);
       case Named(_, _): throw new ParametricError('profile edge "${edge.name}" is named twice');
     }];
     var ids = [for (edge in edges) edge.name];

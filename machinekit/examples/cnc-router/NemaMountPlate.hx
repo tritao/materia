@@ -1,8 +1,6 @@
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.motion.NemaStepper;
 
 /**
@@ -40,6 +38,7 @@ class NemaMountPlate extends MachineComponent {
       "aluminium 6061",
       true
     );
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.motor = motor;
     this.width = width;
     this.depth = depth;
@@ -57,15 +56,16 @@ class NemaMountPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.box(width, depth, height);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
     if (detail == Envelope) return body;
-    var tools = [Part.cylinderSpan(recessDiameter / 2, height - recessDepth, height + 1)];
-    for (point in motor.boltPattern()) {
-      tools.push(Part.cylinderSpan(counterboreDiameter / 2, height - counterboreDepth, height + 1, point.x, point.y));
-      tools.push(Part.cylinderSpan(holeDiameter / 2, -1, height, point.x, point.y));
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(recessDiameter / 2, height - recessDepth, height + 1)], labels = ["Pilot recess"];
+    for (k => point in motor.boltPattern()) {
+      tools.push(b.cylinderZ(counterboreDiameter / 2, height - counterboreDepth, height + 1, point.x, point.y));
+      tools.push(b.cylinderZ(holeDiameter / 2, -1, height, point.x, point.y));
+      labels = labels.concat(['Counterbore ${k + 1}', 'Bolt hole ${k + 1}']);
     }
-    return Solids.cut(body, tools);
+    return b.label(b.cutAll(body, tools, labels), "Mount plate");
   }
 
   /** Volume the router removes from the block, in cubic millimetres. */

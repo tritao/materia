@@ -1,8 +1,6 @@
 package machinekit.enclosure;
 
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 
 /** Removable stepped toe clamp. Local +X points over the panel; M6 clearance bore is explicit. */
@@ -23,7 +21,7 @@ class TrayClamp extends MachineComponent {
       [ComponentRecipeSupport.length("height", TraySeat.TOP)],
       v -> new TrayClamp(v.number("height")),
       true
-    ));
+    ).procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("height", height).setToken(
@@ -31,11 +29,9 @@ class TrayClamp extends MachineComponent {
     materialSpec()
   );
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var rawHeel = Part.box(20, WIDTH, height), rawToe = Part.box(40, WIDTH, 4);
-    var heel = Solids.named(rawHeel.translated(new Vector(-5, 0, 0)), "heel"), toe = Solids.named(rawToe.translated(new Vector(5, 0, height)), "toe");
-    rawHeel.close();
-    rawToe.close();
-    return Solids.cut(Solids.union([heel, toe]), [Solids.named(Part.cylinderSpan(3.3, -1, height + 5), "bolt")]);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var w = WIDTH / 2;
+    var heel = b.label(b.boxBetween(-15, 5, -w, w, 0, height), "Heel"), toe = b.label(b.boxBetween(-15, 25, -w, w, height, height + 4), "Toe");
+    return b.label(b.cutAll(b.label(b.unionAll([heel, toe]), "Clamp"), [b.cylinderZ(3.3, -1, height + 5)], ["Bolt"]), "Drilled clamp");
   }
 }

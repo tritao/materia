@@ -228,11 +228,6 @@ class CobotArmLink extends MachineComponent {
     }
   }
 
-  function routed(inset:Float):Part {
-    var ends = endPieces(inset);
-    ends.push(bridge(inset));
-    return joined(ends);
-  }
 
   public static function roundedPlate(length:Float, width:Float, height:Float, radius:Float, z:Float):Part {
     var parts = [Part.box(length - 2 * radius, width, height), Part.box(length, width - 2 * radius, height)];
@@ -323,43 +318,89 @@ class CobotArmLink extends MachineComponent {
       machinekit.gantry.GantryParts.GantryPlate.frameKey(seat)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var pieces = outerPieces();
-    var body = joined(pieces);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(recordJoined(b, recordOuterPieces(b)), "Outer body");
     if (detail == Envelope) return body;
     // Fuse overlapping duct tools first: a compound of tangent taper/cylinder
     // tools can leave ambiguous internal faces in OCCT's multi-tool subtraction.
-    body = Solids.cut(body, [routed(WALL)]);
-    var bosses:Array<Part> = [body];
-    for (p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) bosses.push(atService(Part.cylinderSpan(
-      3.5,
-      -9,
-      0,
-      p.x,
-      p.y
-    )));
-    body = joined(bosses);
-    var cuts = [atService(roundedPlate(serviceLength - 16, serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1))];
-    for (p in CobotWristMount.points(input)) {
-      cuts.push(Part.cylinderSpan(CobotWristMount.HOLE_RADIUS, -0.1, CAP + 0.1, p.x, p.y));
-      cuts.push(Part.cylinderSpan(4, CAP, CAP + 2 * inputRadius + 1, p.x, p.y));
+    var ends = recordEndPieces(b, WALL);
+    ends.push(recordBridge(b, WALL));
+    body = b.label(b.cutAll(body, [recordJoined(b, ends)], ["Duct"]), "Hollow body");
+    var bosses = [body];
+    for (k => p in CobotLinkCover.boltPoints(serviceLength, serviceWidth))
+      bosses.push(b.label(b.placeFrame(b.cylinderZ(3.5, -9, 0, p.x, p.y), serviceFrame), 'Cover boss ${k + 1}'));
+    body = recordJoined(b, bosses);
+    var cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16, serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1), serviceFrame)];
+    var labels = ["Service opening"];
+    for (k => p in CobotWristMount.points(input)) {
+      cuts.push(b.cylinderZ(CobotWristMount.HOLE_RADIUS, -0.1, CAP + 0.1, p.x, p.y));
+      cuts.push(b.cylinderZ(4, CAP, CAP + 2 * inputRadius + 1, p.x, p.y));
+      labels = labels.concat(['Input M4 ${k + 1}', 'Input access ${k + 1}']);
     }
-    for (p in CobotWristMount.points(output)) {
-      cuts.push(Part.cylinderSpan(CobotWristMount.HOLE_RADIUS, seat.z - CAP - 0.1, seat.z + 0.1, seat.x + p.x, p.y));
-      cuts.push(Part.cylinderSpan(4, seat.z - CAP - 2 * outputRadius - 1, seat.z - CAP, seat.x + p.x, p.y));
+    for (k => p in CobotWristMount.points(output)) {
+      cuts.push(b.cylinderZ(CobotWristMount.HOLE_RADIUS, seat.z - CAP - 0.1, seat.z + 0.1, seat.x + p.x, p.y));
+      cuts.push(b.cylinderZ(4, seat.z - CAP - 2 * outputRadius - 1, seat.z - CAP, seat.x + p.x, p.y));
+      labels = labels.concat(['Output M4 ${k + 1}', 'Output access ${k + 1}']);
     }
-    for (p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) cuts.push(atService(Part.cylinderSpan(
-      1.6,
-      -7.5,
-      0.1,
-      p.x,
-      p.y
-    )));
-    for (t in [0.15, 0.85]) {
+    for (k => p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) {
+      cuts.push(b.placeFrame(b.cylinderZ(1.6, -7.5, 0.1, p.x, p.y), serviceFrame));
+      labels.push('Cover thread ${k + 1}');
+    }
+    for (k => t in [0.15, 0.85]) {
       var p = bridgeStart.add(bridgeEnd.subtract(bridgeStart).scale(t));
-      cuts.push(Part.cylinderAlong(PORT_RADIUS,
-        p.add(new Vector(0, -inputRadius - 1, 0)), Vector.Y(), inputRadius + 1));
+      cuts.push(b.cylinderAlong(p.add(new Vector(0, -inputRadius - 1, 0)), Vector.Y(), PORT_RADIUS, 0, inputRadius + 1));
+      labels.push('Port ${k + 1}');
     }
-    return Solids.cut(body, cuts);
+    return b.label(b.cutAll(b.label(body, "Body and bosses"), cuts, labels), "Arm link");
+  }
+
+  /** `outerPieces`, recorded in `b`. */
+  function recordOuterPieces(b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
+    var pieces = recordEndPieces(b, 0);
+    pieces.push(recordBridge(b, 0));
+    pieces.push(b.label(b.cylinderZ(inputPad, 0, CAP), "Input pad"));
+    pieces.push(b.label(b.cylinderZ(outputPad, seat.z - CAP, seat.z, seat.x), "Output pad"));
+    pieces.push(b.label(CobotWristMount.recordPilot(b, input, 0, 0, -CobotWristMount.PILOT_DEPTH), "Input pilot"));
+    pieces.push(b.label(CobotWristMount.recordPilot(b, output, seat.x, 0, seat.z), "Output pilot"));
+    return pieces;
+  }
+
+  /** `endPieces`, recorded in `b`. */
+  function recordEndPieces(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):Array<cadkit.parametric.Feature> {
+    var r0 = inputRadius - inset, r1 = outputRadius - inset, inputTurn = new Vector(0, 0, CAP + inputRadius);
+    var parts:Array<cadkit.parametric.Feature> = [
+      b.cylinderZ(r0, inset == 0 ? 0 : CAP, CAP + inputRadius),
+      b.cylinderZ(r1, end.z, inset == 0 ? seat.z : seat.z - CAP, end.x),
+      b.cylinderAlong(inputTurn, Vector.X().scale(-1), r0, 0, -bridgeStart.x),
+      b.cylinderAlong(end, Vector.X(), r1, 0, bridgeEnd.x - end.x)
+    ];
+    // Each turn needs both an outer rounding and its matching inner cavity.
+    for (pair in [{p: bridgeStart, r: r0}, {p: bridgeEnd, r: r1}, {p: inputTurn, r: r0}, {p: end, r: r1}]) parts.push(b.sphere(pair.p, pair.r));
+    return parts;
+  }
+
+  /** `bridge`, recorded in `b`. */
+  function recordBridge(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):cadkit.parametric.Feature {
+    var overlap = 1.0, slope = (outputRadius - inputRadius) / bridgeLength, top = bridgeLength + 2 * overlap;
+    var taper = new cadkit.parametric.recording.Outline(0, 0).line(inputRadius - 0.5 - inset - slope * overlap, 0)
+      .to("taper", outputRadius - 0.5 - inset + slope * overlap, top).line(0, top).close().turned(b);
+    var placed = b.placeIn(taper, new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)), Vector.Y(), bridgeAxis));
+    var y = faceY - inset, size = 2 * span;
+    return b.cutAll(placed, [b.boxBetween(-size, size, y, y + 2 * size, -size, size)], ["Service flat"]);
+  }
+
+  /** `joined`, recorded in `b`: the pieces fused one at a time, in order. */
+  static function recordJoined(b:cadkit.parametric.recording.DocumentBuilder, parts:Array<cadkit.parametric.Feature>):cadkit.parametric.Feature {
+    var result = parts[0];
+    for (i in 1...parts.length) result = b.add(result, parts[i]);
+    return result;
+  }
+
+  /** `roundedPlate`, recorded in `b`. */
+  public static function recordRoundedPlate(b:cadkit.parametric.recording.DocumentBuilder, length:Float, width:Float, height:Float, radius:Float, z:Float):cadkit.parametric.Feature {
+    var parts:Array<cadkit.parametric.Feature> = [b.boxBetween(-length / 2 + radius, length / 2 - radius, -width / 2, width / 2, z, z + height),
+      b.boxBetween(-length / 2, length / 2, -width / 2 + radius, width / 2 - radius, z, z + height)];
+    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(b.cylinderZ(radius, z, z + height, x * (length / 2 - radius), y * (width / 2 - radius)));
+    return recordJoined(b, parts);
   }
 }
