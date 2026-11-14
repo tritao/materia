@@ -192,7 +192,7 @@ class HobberXAssembly {
    * with 2x uneven sharing ASSUMED; no bond or assembly-dowel capacity. */
   static function ribSlip(machine:FlexsplineHobber):Int {
     var bottom=HobberXCarriage.xCarriageBottom(), thickness=HobberXCarriage.X_CARRIAGE_THICKNESS;
-    var sections=[{width:2*HobberXCarriage.xCarriageHalfWidth(),height:thickness,z:bottom+thickness/2}];
+    var sections=[{width:2*HobberXCarriage.xCarriageHalfWidth(machine.skeleton),height:thickness,z:bottom+thickness/2}];
     var ribs=[for (p in machine.components()) if (StringTools.startsWith(p.id,"Xrib-")) p];
     for (entry in ribs) {
       var rib:HobberCarriageRib=cast entry.component, band=rib.band();

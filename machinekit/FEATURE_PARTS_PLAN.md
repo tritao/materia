@@ -532,6 +532,16 @@ Inputs are declared by the recording (F1h): `PartRecordings.document` declares t
 settled on first use, which removes a recursion through the recorded-part probe. Both landed as one commit, verified
 together.
 
+2026-11-13, night: cache by document (F1i). A part's recording is saved before evaluation and hashed; the hash is its
+geometry key (with its material), its document id, and what its solid, history and datums are cached under, so whatever a
+recording reads is in the key and `recordingContext` is gone. Recording is cheap next to evaluation (0.5 s against 14 s
+over the hobber's documents), and a part keeps its key until its machining or material changes, so nested parts are not
+re-recorded on every interface lookup. To make the saved text a function of the steps, a document now issues its element,
+definition and relationship ids from its own id and a counter instead of at random. That exposed a weak hash in the IFC
+exporter: its four floating-point polynomial hashes collided on ids that differ only at the end (about one export in
+seven in the BimKit smoke), so IFC GlobalIds are now the first 128 bits of a SHA-256. `HobberXCarriage.xCarriageHalfWidth`
+takes the skeleton it is sized for instead of reading the reference one.
+
 Projects found broken while compiling every project the frame move touched
 (not caused here): `machinekit/tests/haxeon-focused.json` (missing
 `processkit.feeding.BlowFeedModel`), `machinekit/tests/haxeon.sheet-router-fem.json`
@@ -600,16 +610,20 @@ tree in the editor).
   each, with its parameters.
 - **F1h Inputs declared by the recording.** Done. `PartRecordings.document` declares the recipe inputs before calling
   `record`; parts no longer call `recipeInputs` themselves.
-- **F1i Cache by document.** Record every time, hash the encoded document, cache the evaluation under the hash;
+- **F1i Cache by document.** Done. Record every time, hash the encoded document, cache the evaluation under the hash;
   `recordingContext` and the repeated `record` runs go. Measure recording cost first (parts that evaluate a drawing in
   their constructor run the kernel).
+- **F1i2 One saved form.** Element, definition and relationship ids are unique within their document and no longer
+  carry the document id, so the text that is hashed is the text that is saved (today the hash is taken under a fixed
+  stand-in id and the saved document is renamed after it). The key and the datums are worked out together and cached
+  as one value; Preview's datum table and `recordedDatums` read that one value.
 - **F1j Names from author-given step paths.** Face names key on the step's group and label path, unique within the
   document, falling back to the feature counter only for steps nothing refers to; outline dimensions are named by the
   author, and equal values are tied only when the author says so. Every committed document regenerates once.
 - **F1k Outline without the solver.** Outlines record a fixed profile with annotations instead of a constrained
   sketch; this replaces the planned arc and walking-solve port (the old F1b), which is dropped.
 
-F1f goes in with motion batch 2; F1h, F1i, F1j and F1k come before the next package, F1j and F1k together because both
+F1f goes in with motion batch 2; F1h, F1i, F1i2, F1j and F1k come before the next package, F1j and F1k together because both
 regenerate every document.
 
 ### F2 — Migration (FP8)
@@ -617,6 +631,12 @@ regenerate every document.
 Made parts by package, base classes first: transmission, structural, robotics, hobbing, tooling, routing, printing,
 and the remaining standard and motion parts; then the machines. Bought parts in those packages get envelope, faces and
 asset, nothing more.
+
+Inventory on 2026-11-14: about 148 classes record; about 200 files still override `geometry` without recording. By
+package: robotics 24, hobbing 15, structural 14, standard 13, routing 10, transmission 9, welding 8, screwdriving 8,
+printing 8, tooling 5, assembly 5, hmi 3, enclosure 3, gantry 2, and one each in pressbrake, milling, cover and
+component; the examples hold about 35 more and the hobber one. The first step of each package is to mark every
+remaining class made or bought, since only made parts must record; the made-part check then counts what is left.
 
 ### F3 — Close-out
 
@@ -657,4 +677,5 @@ updated. Fix or remove the projects listed broken in FP8's log.
 - 2026-11-13: two design reviews; end design reduced (made/bought tiers, overrides only through code, no solver in
   the recording path, FP9 scoped to made parts); F1h–F1k added, the arc port dropped, FP5's hidden-globals gate
   reopened.
-- 2026-11-13: F1f and F1h done; next F1i, then F1j and F1k together.
+- 2026-11-13: F1f, F1h and F1i done; next F1j and F1k together.
+- 2026-11-14: F1i2 added (one saved form); F2 inventory taken. Next F1i2, then F1j and F1k together, then F2.

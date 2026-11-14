@@ -10,6 +10,9 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** A part's saved recording and its top-level steps (history row id, label with its group, faces it made). */
 typedef RecordedHistory = {document:String, steps:Array<{id:Int, label:String, faces:Array<Int>}>};
 
+/** What a part records, as `PartRecordings.content` gives it: the recording's hash and the datum frames it declares. */
+typedef RecordedContent = {key:String, datums:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>};
+
 /**
  * What `MachineComponent` does with a part's recording (`MachineComponent.record`): the derived holes as a last step, the
  * check that recipe inputs and editable dimensions are one set, and the solid and saved form taken from it.
@@ -21,9 +24,55 @@ class PartRecordings {
    * solid, the history and the hole table carry the same holes.
    */
   public static function document(component:MachineComponent, detail:ComponentDetail):Null<Document> {
+    var builder = recorder(component, detail, component.recordingDocumentId(detail));
+    if (builder == null) return null;
+    var document = builder.finish();
+    try {
+      checkParameters(component, document);
+      return document;
+    } catch (error:Dynamic) {
+      document.close();
+      throw error;
+    }
+  }
+
+  /** The id every recording is keyed under (`content`): its element ids follow from it, so they are the same every time. */
+  static final KEYED = new cadkit.parametric.DocumentId("document-recording");
+
+  /**
+   * What `component` records at `detail`, as the hash of the recording saved before it is evaluated, with the datums it
+   * declares; null when it does not record. Two recordings with the same hash evaluate to the same solid, whatever the part
+   * read to make them, so the hash is what its solid, history and datums are cached under.
+   */
+  public static function content(component:MachineComponent, detail:ComponentDetail):Null<RecordedContent> {
+    var builder = recorder(component, detail, KEYED);
+    if (builder == null) return null;
+    try {
+      var key = haxe.crypto.Sha256.encode(builder.encoded()), datums = datumFrames(component, builder);
+      builder.close();
+      return {key: key, datums: datums};
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
+  }
+
+  /** The named datum frames `builder` declares, in the part's own frame: a datum's normal is the frame's +Z, its x direction +X. */
+  static function datumFrames(component:MachineComponent, builder:DocumentBuilder):Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
+    var frames = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    for (datum in builder.datums()) {
+      var p = datum.plane;
+      if (frames.exists(datum.name)) throw 'Recorded part "${component.designation}" declares datum "${datum.name}" twice';
+      frames.set(datum.name, BoltedFace.frameOf({x: p.origin.x, y: p.origin.y, z: p.origin.z}, {x: p.normal.x, y: p.normal.y, z: p.normal.z},
+        {x: p.xDirection.x, y: p.xDirection.y, z: p.xDirection.z}));
+    }
+    return frames;
+  }
+
+  /** `component`'s steps at `detail` recorded into a new builder for document `id`, its output set; null when it does not record. */
+  static function recorder(component:MachineComponent, detail:ComponentDetail, id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
     machinekit.catalog.SupplierLibraries.installResolver();
-    var builder = new DocumentBuilder(component.recordingDocumentId(detail));
-    var document:Null<Document> = null;
+    var builder = new DocumentBuilder(id);
     try {
       // The recipe's inputs are the document's editable parameters, declared before the part draws.
       declareInputs(component, builder);
@@ -39,22 +88,20 @@ class PartRecordings {
       if (cuts.length > 0) builder.group("Fasteners", () -> result = builder.label(sheet != null ? builder.sheetHoles(sheet, cuts)
         : builder.holes(body, cuts), "Derived holes"));
       builder.output(result);
-      document = builder.finish();
-      checkParameters(component, document);
-      return document;
+      return builder;
     } catch (error:Dynamic) {
-      if (document != null) document.close(); else builder.close();
+      builder.close();
       throw error;
     }
   }
 
-  /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */
   /** A solid recorded and evaluated on its own (a mass envelope, a drawing another drawing stands in for); the caller owns it. */
   public static function evaluate(build:DocumentBuilder -> cadkit.parametric.Feature):Part {
     machinekit.catalog.SupplierLibraries.installResolver();
     return solid(DocumentBuilder.build(b -> b.output(build(b))));
   }
 
+  /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */
   public static function solid(document:Document):Part {
     try {
       var part = new Part(document.result().cloneShape());

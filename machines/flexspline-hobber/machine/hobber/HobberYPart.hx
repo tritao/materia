@@ -90,7 +90,7 @@ class HobberYPart extends MachineComponent {
     var skirt = new HobberChipCover(new ComponentValues().setToken("role", "Xskirt")).geometry(), sb = PosedParts.boxOf(skirt);
     skirt.close();
     var low = skeleton.nativeHobCentreZ + skeleton.zTravelMin - HobberScales.overtravel();
-    var hw = HobberXCarriage.xCarriageHalfWidth(), bottom = HobberXCarriage.xCarriageBottom() - low, top = HobberXCarriage.xCarriageTop() - low;
+    var hw = HobberXCarriage.xCarriageHalfWidth(skeleton), bottom = HobberXCarriage.xCarriageBottom() - low, top = HobberXCarriage.xCarriageTop() - low;
     var deck = b.boxBetween(60 - gap, 386 + gap, -hw - gap, hw + gap, bottom - gap - drop, top + gap);
     var window = b.boxBetween(55 + gap, 140 - gap, -150 + gap, 150 - gap, bottom - gap - drop - 1, top + gap + 1);
     var skirtKeep = b.boxBetween(sb.minX - gap, sb.maxX + gap, sb.minY - gap, sb.maxY + gap, sb.minZ - gap - drop - low, sb.maxZ + gap - low);

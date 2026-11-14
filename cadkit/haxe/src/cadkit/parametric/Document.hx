@@ -71,6 +71,8 @@ class Document implements Observable {
   private var elements:Array<Element>;
   private var elementsById:Map<String, Element>;
   private var issuedElementIds:Map<String, Bool>;
+  /** How many ids this document has issued (see `issue`). */
+  private var issuedIdCount:Int = 0;
   private final dimensions:Array<NamedParameter>;
   private var definitions:Array<Definition>;
   private var definitionsById:Map<String, Definition>;
@@ -164,7 +166,7 @@ class Document implements Observable {
     inputs:Array<DefinitionInput>,
     outputs:Array<DefinitionOutput>
   ):Definition {
-    var result = installDefinition(new DefinitionId(), name, recipe, inputs, outputs);
+    var result = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name, recipe, inputs, outputs);
     recordDocumentChange(new DefinitionCreateChange(this, result, definitions.length - 1));
     return result;
   }
@@ -221,7 +223,8 @@ class Document implements Observable {
     if (!primaryGeometry) throw new ParametricError("subgraph definition requires a geometry output");
 
     var subgraph = new DefinitionSubgraph(DocumentCodec.encode(graph), inputBindings, outputFeatures);
-    var result = installDefinition(new DefinitionId(), name, Definition.SubgraphRecipe, inputs, outputs, subgraph);
+    var result = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name, Definition.SubgraphRecipe, inputs, outputs,
+      subgraph);
     recordDocumentChange(new DefinitionCreateChange(this, result, definitions.length - 1));
     return result;
   }
@@ -344,7 +347,7 @@ class Document implements Observable {
     }
 
     var name = definitionName == null ? instance.name + " definition" : definitionName;
-    var unique = installDefinition(new DefinitionId(), name, source.recipe, inputs, outputs, subgraph);
+    var unique = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name, source.recipe, inputs, outputs, subgraph);
     for (property in source.properties()) unique.restoreProperty(property.name, property);
     var previousDefinition = instance.definitionId;
     try {
@@ -561,8 +564,7 @@ class Document implements Observable {
   }
 
   public function createElement(name:String, output:Feature):Element {
-    var identity = new ElementId();
-    while (issuedElementIds.exists(identity.value)) identity = new ElementId();
+    var identity = new ElementId(issue("element", issuedElementIds));
     var result = installElement(name, output, identity);
     recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
     return result;
@@ -651,9 +653,7 @@ class Document implements Observable {
   }
 
   private function newRelationshipId():RelationshipId {
-    var value = new RelationshipId();
-    while (issuedRelationshipIds.exists(value.value)) value = new RelationshipId();
-    return value;
+    return new RelationshipId(issue("relationship", issuedRelationshipIds));
   }
 
   public function relationship(id:RelationshipId):Relationship {
@@ -802,9 +802,16 @@ class Document implements Observable {
     return result;
   }
 
-  private function newElementId():ElementId {
-    var value = new ElementId();
-    while (issuedElementIds.exists(value.value)) value = new ElementId();
+  private function newElementId():ElementId return new ElementId(issue("element", issuedElementIds));
+
+  /**
+   * A new `kind` id, named after this document and how many ids it has issued, skipping any in `issued`: the same steps
+   * recorded into a document of the same id give the same ids, so a recording saves to the same text every time. Documents
+   * have ids of their own, so ids stay distinct across documents.
+   */
+  private function issue(kind:String, issued:Map<String, Bool>):String {
+    var owner = StringTools.startsWith(id.value, "document-") ? id.value.substr("document-".length) : id.value, value = "";
+    do value = kind + "-" + owner + "-" + StringTools.hex(++issuedIdCount) while (issued.exists(value));
     return value;
   }
 

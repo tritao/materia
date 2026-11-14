@@ -57,13 +57,13 @@ class HobberXCarriage extends HobberMadePart {
   }
   public static function xCarriageBottom():Float return HobberSkeleton.reference().heights().xCarriageBottomZ - HobberFrame.PART_DATUM_Z;
   public static function xCarriageTop():Float return HobberSkeleton.reference().heights().xCarriageTopZ - HobberFrame.PART_DATUM_Z;
-  /** Buy the carriage width outward from the outermost guide-block bolt and its
-   * edge/head wall requirement, in 10 mm full-width stock increments. */
-  public static function xCarriageHalfWidth():Float {
+  /** Half the carriage width for `skeleton`: out from the outermost guide-block bolt by its edge/head wall requirement, in
+   * 10 mm full-width stock increments. */
+  public static function xCarriageHalfWidth(skeleton:HobberSkeleton):Float {
     var block = machinekit.motion.LinearRailBlock.metric("HGH25CA");
     var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
     var edge = machinekit.assembly.JointFasteners.requiredEdgeRadius(screw.diameter, screw.headDiameter + 2);
-    return Math.ceil((HobberSkeleton.reference().bedRailCentre + block.spec.blockHoleSpacingAcross / 2 + edge) / 5) * 5;
+    return Math.ceil((skeleton.bedRailCentre + block.spec.blockHoleSpacingAcross / 2 + edge) / 5) * 5;
   }
   public function new(?skeleton:HobberSkeleton) {
     super("GE-X-carriage", new ComponentValues());
@@ -72,9 +72,6 @@ class HobberXCarriage extends HobberMadePart {
   }
   override public function componentType():Null<ComponentType> return carriageType();
 
-  /** The recording reads the skeleton, so it is part of the cache key. */
-  override public function recordingContext():String return "skeleton:" + skeleton.key();
-
   /** Part datum frame to this carriage's own frame. */
   function fromDatum():AssemblyFrame return F.inverse(skeleton.xCarriageSeat());
 
@@ -82,7 +79,7 @@ class HobberXCarriage extends HobberMadePart {
     var plate:Null<cadkit.parametric.Feature> = null;
     b.group("Stock", () -> {
       var length = b.length("plate.length", skeleton.columnRear - skeleton.xDeckFront).derivedBy("X deck front to column rear (skeleton)");
-      b.length("plate.halfWidth", xCarriageHalfWidth())
+      b.length("plate.halfWidth", xCarriageHalfWidth(skeleton))
         .derivedBy("rail centre + block bolt spacing / 2 + bolt edge distance, rounded up to 5 mm");
       var width = b.expression("plate.width", cadkit.parametric.ParameterKind.Length, "mm", "2 * plate.halfWidth");
       var thickness = b.length("plate.thickness", X_CARRIAGE_THICKNESS).fixedBy("20 mm ground steel flat stock");

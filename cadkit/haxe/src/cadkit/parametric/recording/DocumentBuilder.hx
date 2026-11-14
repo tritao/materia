@@ -1040,6 +1040,13 @@ class DocumentBuilder {
     throw new ParametricError("operation cannot be recorded: " + operation);
   }
 
+  /** The steps recorded so far, saved, without evaluating them: what the document is, before it is computed. */
+  public function encoded():String {
+    check();
+    document.outputFeature();
+    return cadkit.parametric.DocumentCodec.encode(document);
+  }
+
   /** Recompute and transfer ownership to the caller. */
   public function finish():Document {
     check();

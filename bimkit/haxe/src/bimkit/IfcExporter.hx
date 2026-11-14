@@ -870,37 +870,22 @@ private class Ifc4Document {
     return value;
   }
 
+  /** A compressed IFC GUID from `key`: the first 128 bits of its SHA-256, as 22 base-64 digits (the first holds two bits). */
   static function ifcGuid(key:String):String {
-    // Four independent 32-bit polynomial hashes provide 128 stable bits from
-    // the persistent document and object identities without a target-specific crypto API.
-    var hashes = [
-      hashString(key, 5381, 33),
-      hashString(key, 2166136261.0, 65599),
-      hashString(key, 1013904223.0, 131),
-      hashString(key, 2246822519.0, 65587)
-    ];
-    var result = new StringBuf();
+    var digest = haxe.crypto.Sha256.encode(key), result = new StringBuf();
     for (character in 0...22) {
       var value = 0;
       for (bit in 0...6) {
         var sourceBit = character * 6 + bit - 4;
         value = value << 1;
         if (sourceBit >= 0 && sourceBit < 128) {
-          var lane = Std.int(sourceBit / 32);
-          var laneBit = sourceBit % 32;
-          var bitValue = Math.floor(hashes[lane] / Math.pow(2, 31 - laneBit)) % 2;
-          value = value | Std.int(bitValue);
+          var nibble = Std.parseInt("0x" + digest.charAt(sourceBit >> 2));
+          value = value | ((nibble >> (3 - (sourceBit & 3))) & 1);
         }
       }
       result.add(Alphabet.charAt(value));
     }
     return result.toString();
-  }
-
-  static function hashString(value:String, seed:Float, multiplier:Float):Float {
-    var hash = seed;
-    for (index in 0...value.length) hash = (hash * multiplier + value.charCodeAt(index) + index) % 4294967296.0;
-    return hash;
   }
 
   static function validIfcGuid(value:String):Bool return value != null && ~/^[0-3][0-9A-Za-z_$]{21}$/.match(value);

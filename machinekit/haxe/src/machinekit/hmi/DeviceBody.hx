@@ -44,10 +44,4 @@ class DeviceBody extends MachineComponent {
   override function get_bom():BomItem return carriesPurchase ? purchase.bom : super.get_bom();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> return spec.record(b);
-
-  /** The body is one of its device's: its solid follows the device's recipe values. */
-  override public function recordingContext():String {
-    var type = purchase.componentType();
-    return (type == null ? purchase.designation : type.key(purchase.values())) + "|" + spec.id;
-  }
 }

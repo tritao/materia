@@ -60,6 +60,7 @@ class MachineComponent {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
+    recordingKeys = new Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -225,6 +226,7 @@ class MachineComponent {
     if (manufacturingMaterial != null
       && spec != manufacturingMaterial) throw "Select a manufacturing variant to change this material";
     materialId = MaterialLibrary.fromSpec(spec);
+    recordingKeys = new Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -318,23 +320,29 @@ class MachineComponent {
   static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 64);
   static final recordedHistories = new machinekit.cache.Memo<RecordedHistory>("recorded-history", 64);
 
-  /**
-   * What else a recording reads besides the recipe values, material and machining (a layout the part was made for), as stable
-   * text; part of the key its solid and history are cached under. Empty when it reads nothing else.
-   */
-  public function recordingContext():String return "";
-
-  function recordingKey(detail:ComponentDetail):String return geometryKey(detail) + "|recorded:" + recordingContext();
+  /** This part's recording keys by detail (`PartRecordings.content`), until its machining or material changes. */
+  var recordingKeys = new Map<String, String>();
 
   /**
-   * The id of this part's recording at `detail`, from what the part is (its recipe values, or its number when it has no
-   * recipe, with material, detail, derived holes and context) rather than from the process: the same part records the
-   * same document, and a scene that carries it the same bytes, in any program.
+   * The hash of what this part records at `detail`, its recording saved before evaluation: its solid, history and datums are
+   * cached under it, so whatever the recording reads (recipe values, a layout, a catalogue) is in the key.
    */
-  public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId {
-    var identity = type == null ? "part|" + designation + "|" + materialId + "|" + Std.string(detail) + machinedSuffix(true) : geometryKey(detail);
-    return new cadkit.parametric.DocumentId("document-" + haxe.crypto.Sha256.encode(identity + "|recorded:" + recordingContext()).substr(0, 24));
+  function recordingKey(detail:ComponentDetail):String {
+    var known = recordingKeys.get(Std.string(detail));
+    if (known != null) return known;
+    var content = PartRecordings.content(this, detail);
+    if (content == null) throw new NoGeometry(designation);
+    recordingKeys.set(Std.string(detail), content.key);
+    if (detail == Preview) recordedDatumTables.get(content.key, () -> content.datums);
+    return content.key;
   }
+
+  /**
+   * The id of this part's recording at `detail`, from what it records rather than from the process: the same recording has
+   * the same id, and a scene that carries it the same bytes, in any program.
+   */
+  public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId
+    return new cadkit.parametric.DocumentId("document-" + recordingKey(detail).substr(0, 24));
 
   /** The part's solid: from its recording when it records, evaluated once per recording key. */
   public function geometry(detail:ComponentDetail = Preview):Part {
@@ -354,26 +362,12 @@ class MachineComponent {
    */
   public function recordedDatums():Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     if (!isRecorded()) return [];
-    return recordedDatumTables.get(recordingKey(Preview), readDatums);
-  }
-
-  function readDatums():Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
-    var builder = new cadkit.parametric.recording.DocumentBuilder();
-    try {
-      record(builder, Preview);
-      var frames = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
-      for (datum in builder.datums()) {
-        var p = datum.plane;
-        if (frames.exists(datum.name)) throw 'Recorded part "$designation" declares datum "${datum.name}" twice';
-        frames.set(datum.name, BoltedFace.frameOf({x: p.origin.x, y: p.origin.y, z: p.origin.z}, {x: p.normal.x, y: p.normal.y, z: p.normal.z},
-          {x: p.xDirection.x, y: p.xDirection.y, z: p.xDirection.z}));
-      }
-      builder.close();
-      return frames;
-    } catch (error:Dynamic) {
-      builder.close();
-      throw error;
-    }
+    var key = recordingKey(Preview);
+    return recordedDatumTables.get(key, () -> {
+      var content = PartRecordings.content(this, Preview);
+      if (content == null) throw new NoGeometry(designation);
+      content.datums;
+    });
   }
 
   /** One recorded datum frame by name; throws naming the part when it is missing. */
@@ -395,18 +389,20 @@ class MachineComponent {
     });
   }
 
-  /**
-	 * Names the geometry `geometry(detail)` builds, for a cache of it: the same for every component made from the same recipe
-	 * inputs and material, which build the same shape, and for a component without a recipe (nothing says which components are
-	 * alike) its own.
-	 */
   /** The revision with the derived holes in it: the same part drilled differently is another revision. */
   function machinedRevision(revision:Null<String>):Null<String> return revision == null || machining.length == 0 ? revision : BomRevision.fingerprint(revision
     + machinedSuffix(), 1);
 
   function machinedSuffix(forGeometry:Bool=false):String return machining.length == 0 ? "" : "|machined:" + machiningKey(forGeometry);
 
+  /**
+   * Names the geometry `geometry(detail)` builds, with its material, for a cache of it: for a part that records, what it
+   * records (the same recording builds the same shape, whichever part made it); otherwise its recipe inputs, or for a
+   * component without a recipe (nothing says which components are alike) its own.
+   */
   public function geometryKey(detail:ComponentDetail = Preview):String {
+    // The material goes with the geometry for the caches that carry it (scene parts, masses).
+    if (isRecorded()) return "recorded|" + recordingKey(detail) + "|" + materialId;
     var recipe = type, suffix = materialId + "|" + Std.string(detail);
     return recipe
       == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values()) + "|" + suffix
