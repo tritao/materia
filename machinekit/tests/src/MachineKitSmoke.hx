@@ -3087,14 +3087,14 @@ class MachineKitSmoke {
     var motor = NemaStepper.frame(17), short = motor.geometry();
     var faces = short.shape.elementNames(CadKit.ShapeKind.Face);
     // The shaft's side is named by the recording's "Shaft" step.
-    var document = motor.recording(), shaftStep:Null<Int> = null;
+    var document = motor.recording(), shaftTag:Null<String> = null;
     for (id in 0...document.featureCount() + 64) {
       var feature = document.featureById(id);
-      if (feature != null && feature.label == "Shaft") shaftStep = id;
+      if (feature != null && feature.label == "Shaft") shaftTag = cadkit.parametric.Document.tagOf(feature);
     }
     document.close();
-    check(shaftStep != null, "the stepper records a Shaft step");
-    var shaftFace = 'f$shaftStep:cyl.side';
+    check(shaftTag != null, "the stepper records a Shaft step");
+    var shaftFace = '$shaftTag:cyl.side';
     check(faces.indexOf(shaftFace) >= 0 && faces.filter(name -> name == shaftFace).length == 1,
       "stepper faces are named by the steps that made them: " + faces.join(", "));
     var shaft = faces.indexOf(shaftFace);
