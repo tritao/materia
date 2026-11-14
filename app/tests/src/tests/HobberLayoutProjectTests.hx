@@ -1,0 +1,98 @@
+package tests;
+
+import app.EditorScene.EditorSceneObject;
+import app.MateriaProjectRunner;
+import app.ProjectDocumentSession;
+import cadkit.parametric.InstanceElement;
+import sys.io.File;
+
+/**
+ * The hobber's layout inputs edited as an editor user would: on the X carriage's recipe, through the project session.
+ * Editing the carriage thickness and the bed rail centre restages the whole machine; undo and redo move between the
+ * layouts; a saved project reopens with its overrides; an input out of range is refused, named, and the scene keeps
+ * its geometry.
+ */
+class HobberLayoutProjectTests {
+  static inline final OCCURRENCE = "machine/Xbridge";
+  static var checks = 0;
+
+  static function check(value:Bool, message:String):Void {
+    checks++;
+    if (!value) throw message;
+  }
+
+  static function layout(session:ProjectDocumentSession):InstanceElement {
+    var recipe = session.recipeDocument;
+    if (recipe == null) throw "the hobber project has no recipe document";
+    for (element in recipe.allElements()) {
+      var identity = element.property("machinekit.occurrence");
+      if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) return cast element;
+    }
+    throw 'no recipe instance on $OCCURRENCE';
+  }
+
+  static function snapshot(session:ProjectDocumentSession, id:String):String {
+    var found = session.scene.object("project:" + id);
+    if (found == null) throw 'the scene has no "$id"';
+    var object:EditorSceneObject = cast found;
+    return object.meshSnapshot;
+  }
+
+  public static function main():Int {
+    try {
+      run();
+      Sys.println('Hobber layout project: $checks checks passed');
+      return 0;
+    } catch (error:Dynamic) {
+      Sys.println('Hobber layout project failed: $error');
+      return 1;
+    }
+  }
+
+  static function run():Void {
+    var manifest = TestPaths.of("machines/flexspline-hobber/materia.project.json");
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
+    var session = new ProjectDocumentSession();
+    var destination = "/tmp/materia-hobber-layout-" + Sys.getPid() + ".materia.json";
+    session.openGeneratedScene(generated.objects, manifest, generated.geometryBySnapshot, generated.assemblyDefinition,
+      generated.assemblyState, generated.localCentersByDefinition, generated.metresPerUnit, generated.physical,
+      generated.recipeDocument);
+    var carriage = layout(session);
+    check(carriage.resolved("xCarriageThickness") == 20 && carriage.resolved("bedRailCentre") == 220, "the reference layout is the default");
+    var plate = snapshot(session, OCCURRENCE), rail = snapshot(session, "machine/railXLeft");
+
+    session.applyRecipeEdit("Carriage thickness", () -> carriage.setTypedOverride("xCarriageThickness", 25.0));
+    check(layout(session).resolved("xCarriageThickness") == 25, "the carriage thickness is edited");
+    var thicker = snapshot(session, OCCURRENCE);
+    check(thicker != plate, "a thicker carriage is rebuilt");
+    session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 230.0));
+    check(snapshot(session, "machine/railXLeft") != rail || snapshot(session, OCCURRENCE) != thicker,
+      "moving the bed rails restages the machine");
+
+    session.scene.document.undo();
+    check(layout(session).resolved("bedRailCentre") == 220 && snapshot(session, OCCURRENCE) == thicker, "undo restores the rail centre");
+    session.scene.document.redo();
+    check(layout(session).resolved("bedRailCentre") == 230, "redo moves the rails again");
+
+    var before = snapshot(session, OCCURRENCE);
+    var refused:Null<String> = null;
+    try {
+      session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 400.0));
+    } catch (error:Dynamic) {
+      refused = Std.string(error);
+    }
+    check(refused != null && refused.indexOf("bedRailCentre") >= 0, "an input out of range is refused by name: " + refused);
+    check(layout(session).resolved("bedRailCentre") == 230 && snapshot(session, OCCURRENCE) == before,
+      "a refused edit keeps the layout and the geometry");
+
+    session.save(destination);
+    check(File.getContent(destination).indexOf("recipeDocument") >= 0, "the saved project keeps the layout recipe");
+    session.open(destination);
+    var reopened = layout(session);
+    check(reopened.resolved("xCarriageThickness") == 25 && reopened.resolved("bedRailCentre") == 230,
+      "the reopened project keeps its layout overrides");
+    check(snapshot(session, OCCURRENCE) == before, "the reopened machine is the edited one");
+    sys.FileSystem.deleteFile(destination);
+  }
+}

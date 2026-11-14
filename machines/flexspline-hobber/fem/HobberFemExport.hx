@@ -175,7 +175,7 @@ class HobberFemExport {
     }
     if (footprints.length==0) throw "Carriage FE export needs column steel contacts";
     out.columnSoleJoint={contactCentreLocal:[r((xmin+xmax)/2,6),0.0,HobberXCarriage.xCarriageTop(HobberSkeleton.reference())],
-      deckThicknessMm:HobberXCarriage.X_CARRIAGE_THICKNESS,contactFootprints:footprints};
+      deckThicknessMm:machine.skeleton.xCarriageThickness,contactFootprints:footprints};
     sys.io.File.saveContent('$dir/hobber-fem-export.json', haxe.Json.stringify(out, null, "  "));
     Sys.println("wrote " + dir + "/hobber-fem-export.json");
   }

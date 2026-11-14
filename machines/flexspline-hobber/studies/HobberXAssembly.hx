@@ -191,7 +191,7 @@ class HobberXAssembly {
   /** Friction-only VQ/I screen. Charge the full X mass to the beam shear,
    * with 2x uneven sharing ASSUMED; no bond or assembly-dowel capacity. */
   static function ribSlip(machine:FlexsplineHobber):Int {
-    var bottom=HobberXCarriage.xCarriageBottom(HobberSkeleton.reference()), thickness=HobberXCarriage.X_CARRIAGE_THICKNESS;
+    var bottom=HobberXCarriage.xCarriageBottom(HobberSkeleton.reference()), thickness=HobberSkeleton.reference().xCarriageThickness;
     var sections=[{width:2*HobberXCarriage.xCarriageHalfWidth(machine.skeleton),height:thickness,z:bottom+thickness/2}];
     var ribs=[for (p in machine.components()) if (StringTools.startsWith(p.id,"Xrib-")) p];
     for (entry in ribs) {

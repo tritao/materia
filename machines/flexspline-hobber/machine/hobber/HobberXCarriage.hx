@@ -23,10 +23,21 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class HobberXCarriage extends HobberMadePart {
   static final carriageRecipe = new machinekit.cache.Once<ComponentType>();
 
-  /** Its own recipe: every dimension comes from the skeleton or from stock, so it has no free inputs. */
-  public static function carriageType():ComponentType return carriageRecipe.get(() -> new ComponentType("machinekit.hobbing.x-carriage", [],
-    _ -> new HobberXCarriage(HobberSkeleton.reference()), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-X-CARRIAGE")
-    .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
+  /**
+   * Its own recipe. Every dimension comes from the skeleton or from stock, so its inputs are the machine's layout inputs
+   * (`HobberSkeleton.layoutInputs`): editing one on the carriage restages the whole machine. A carriage of another layout
+   * is numbered apart.
+   */
+  public static function carriageType():ComponentType return carriageRecipe.get(() -> new ComponentType("machinekit.hobbing.x-carriage",
+    HobberSkeleton.layoutInputs(), v -> new HobberXCarriage(HobberSkeleton.withInputs(v)), false, false, null, false).versioned(2)
+    .numbered(v -> partNumber(HobberSkeleton.withInputs(v)))
+    .procured(_ -> Make("steel fabrication and machining")).requiring(v -> route(HobberSkeleton.withInputs(v)).requirements()));
+
+  /** The carriage's part number for `skeleton`: the reference machine's, or that with a digest of the layout. */
+  static function partNumber(skeleton:HobberSkeleton):String {
+    var key = skeleton.key();
+    return key == "reference" ? "HOBBER-GE-X-CARRIAGE" : "HOBBER-GE-X-CARRIAGE-" + haxe.crypto.Sha256.encode(key).substr(0, 8).toUpperCase();
+  }
 
   /** The layout this carriage is made for. */
   public final skeleton:HobberSkeleton;
@@ -48,7 +59,6 @@ class HobberXCarriage extends HobberMadePart {
   }
   /** Material under the heads of the guide-block screws (the pocket is cut from the far face), mm: M6 into a 20 mm deck, M4 into the 13 and 12 mm plates. */
   public static inline final X_BLOCK_SOLE = 10.0;
-  public static inline final X_CARRIAGE_THICKNESS = 20.0;
   public static function xGuideOriginZ(skeleton:HobberSkeleton):Float return skeleton.heights().xGuideOriginZ - skeleton.workDatumZ;
   public static function xGuideSpec():machinekit.motion.LinearRailProfile.LinearRailProfileSpec {
     var spec=machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
@@ -66,7 +76,7 @@ class HobberXCarriage extends HobberMadePart {
     return Math.ceil((skeleton.bedRailCentre + block.spec.blockHoleSpacingAcross / 2 + edge) / 5) * 5;
   }
   public function new(skeleton:HobberSkeleton) {
-    super("GE-X-carriage", new ComponentValues());
+    super("GE-X-carriage", skeleton.inputs());
     this.skeleton = skeleton;
     finish(true);
   }
@@ -82,19 +92,19 @@ class HobberXCarriage extends HobberMadePart {
       b.length("plate.halfWidth", xCarriageHalfWidth(skeleton))
         .derivedBy("rail centre + block bolt spacing / 2 + bolt edge distance, rounded up to 5 mm");
       var width = b.expression("plate.width", cadkit.parametric.ParameterKind.Length, "mm", "2 * plate.halfWidth");
-      var thickness = b.length("plate.thickness", X_CARRIAGE_THICKNESS).fixedBy("20 mm ground steel flat stock");
+      var thickness = b.length("plate.thickness", skeleton.xCarriageThickness).derivedBy("the layout's carriage thickness (skeleton)");
       plate = b.label(b.block(length, width, thickness), "Ground plate");
     });
     // Open at the front (it starts 5 mm ahead of the deck), 80 mm into the deck and 300 mm wide: clears the hob and work.
     var front = -(skeleton.columnRear - skeleton.xDeckFront) / 2;
-    var window = b.boxBetween(front - 5, front + 80, -150, 150, -1, X_CARRIAGE_THICKNESS + 1);
+    var window = b.boxBetween(front - 5, front + 80, -150, 150, -1, skeleton.xCarriageThickness + 1);
     var body = b.label(b.cutAll(plate, [window], ["front window"]), "Front window");
     // The carriage's own interfaces, in its frame: the four guide-block lands under it and the column's sole pads on top.
     var seat = skeleton.xCarriageSeat();
     for (side in [-1, 1]) for (row in [skeleton.xBlockFront, skeleton.xBlockRear])
       b.datum(blockId(side, row), new Plane(new Vector(row - seat.x, side * skeleton.bedRailCentre, 0), Vector.X(), Vector.Z()));
     for (pad in skeleton.columnSolePads())
-      b.datum("column-sole-" + pad.id, new Plane(new Vector((pad.x0 + pad.x1) / 2 - seat.x, (pad.y0 + pad.y1) / 2, X_CARRIAGE_THICKNESS),
+      b.datum("column-sole-" + pad.id, new Plane(new Vector((pad.x0 + pad.x1) / 2 - seat.x, (pad.y0 + pad.y1) / 2, skeleton.xCarriageThickness),
         Vector.X(), new Vector(0, 0, -1)));
     // Where the other parts mate with it: the nut block, the chip covers, the Z bellows and the ribs.
     var toOwn = fromDatum();
@@ -115,7 +125,7 @@ class HobberXCarriage extends HobberMadePart {
 
   /** The faces other parts bolt to the carriage (nut block, chip covers, Z bellows, ribs), in the part datum frame. */
   function matingFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace> = [HobberDriveBar.nutBlockFace(HobberDrives.x(skeleton), X_CARRIAGE_THICKNESS, [0.0, 0, 0])];
+    var faces:Array<BoltedFace> = [HobberDriveBar.nutBlockFace(HobberDrives.x(skeleton), skeleton.xCarriageThickness, [0.0, 0, 0])];
     faces = faces.concat(HobberChipCover.carriageReceivers()).concat(skeleton.zBellowsDeckReceivers());
     // The X scale head's two M4 enter from the seat side (below, before the carriage is set on the rails) and thread into the rib's underside.
     for (role in HobberCarriageRib.ROLES) {
@@ -131,10 +141,10 @@ class HobberXCarriage extends HobberMadePart {
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {
     derivedRouteHoles();
   };
-  override public function manufacturingRoute():Null<ManufacturingRoute> return route();
+  override public function manufacturingRoute():Null<ManufacturingRoute> return route(skeleton);
 
-  static function route():ManufacturingRoute return {
-    ManufacturingRoute.groundStock(GroundStock.plate(GroundStock.STEEL, X_CARRIAGE_THICKNESS), [
+  static function route(skeleton:HobberSkeleton):ManufacturingRoute return {
+    ManufacturingRoute.groundStock(GroundStock.plate(GroundStock.STEEL, skeleton.xCarriageThickness), [
       {name: "inspect/select ground stock or finish-grind four block lands in one setup to0.01 mm; no replicated pads", tolerance: 0.01, roughnessRa: 1.6},
       {name: "column sole seat and rib bond lands", tolerance: 0.02, roughnessRa: 1.6}
     ]);

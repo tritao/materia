@@ -2124,8 +2124,7 @@ class ProjectDocumentSession implements Observable {
 
   static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
     if (text == null) return null;
-    MachineKitRecipes.register();
-    return DocumentCodec.decode(text);
+    return MachineKitRecipes.decode(text);
   }
 
   static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>): {

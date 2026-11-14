@@ -26,6 +26,7 @@ class MachineKitRecipes {
   static var evaluators:Map<String, MachineKitRecipeEvaluator> = [];
   static var components:Map<String, {key:String, component:MachineComponent}> = [];
   static var watchedDocuments:Map<String, Bool> = [];
+  static var projectRecipes:Map<String, ProjectHostedRecipe> = [];
 
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.
@@ -39,6 +40,28 @@ class MachineKitRecipes {
       DefinitionEvaluatorRegistry.register(type.id, evaluator, evaluator);
     }
   }
+
+  /**
+   * Decode a recipe document a project generated. A recipe whose component type lives in that project, not in this
+   * process, is hosted by the project: running the project gives its geometry and refuses its bad inputs.
+   */
+  public static function decode(text:String):cadkit.parametric.Document {
+    register();
+    for (recipe in DocumentCodec.definitionRecipes(text)) if (!DefinitionEvaluatorRegistry.isRegistered(recipe)) hostInProject(recipe);
+    return DocumentCodec.decode(text);
+  }
+
+  static function hostInProject(recipe:String):Void {
+    var hosted = projectRecipes.get(recipe);
+    if (hosted == null) {
+      hosted = new ProjectHostedRecipe();
+      projectRecipes.set(recipe, hosted);
+    }
+    DefinitionEvaluatorRegistry.register(recipe, hosted, hosted);
+  }
+
+  /** A MachineKit recipe: a component type of this process, or one hosted by the project that made the document. */
+  static function isRecipe(id:String):Bool return typeOrNull(id) != null || projectRecipes.exists(id);
 
   public static function typeOrNull(id:String):Null<ComponentType> {
     for (type in MachineKitComponents.defaultRegistry().all()) if (type.id == id) return type;
@@ -129,7 +152,7 @@ class MachineKitRecipes {
     changed: Bool
   } {
     register();
-    var fresh = DocumentCodec.decode(freshText);
+    var fresh = decode(freshText);
     try {
       var changed = reconcileDocument(fresh, savedText, diagnostics);
       var text = DocumentCodec.encode(fresh);
@@ -154,7 +177,7 @@ class MachineKitRecipes {
       sys.io.File.saveContent(tracePath, previous + "reconcile\n");
     }
     var saved:cadkit.parametric.Document;
-    try saved = DocumentCodec.decode(savedText) catch (error:Dynamic) throw error;
+    saved = decode(savedText);
     try {
       var freshInstances = recipeInstances(fresh);
       var savedInstances = recipeInstances(saved);
@@ -303,7 +326,7 @@ class MachineKitRecipes {
     var result = new Map<String, InstanceElement>();
     for (element in document.allElements()) if (element.kind == "instance") {
       var instance:InstanceElement = cast element;
-      if (typeOrNull(document.definition(instance.definitionId).recipe) == null) continue;
+      if (!isRecipe(document.definition(instance.definitionId).recipe)) continue;
       var property = instance.property("machinekit.occurrence");
       var id:String = property == null ? instance.name : cast property.value;
       if (id == null || id.length == 0 || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
@@ -375,4 +398,16 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
   public function connectorNames(definition:Definition, instance:InstanceElement):Array<String
     > return [for (connector in MachineKitRecipes.component(instance).connectors()) connector.name];
 
+}
+
+/** A project's own recipe seen from outside the project: no shape and no connectors here. */
+private class ProjectHostedRecipe implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
+  public function new() {}
+
+  public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape return Shape.compound([]);
+
+  public function connectorNames(definition:Definition, instance:InstanceElement):Array<String> return [];
+
+  public function connector(definition:Definition, instance:InstanceElement, output:String):Placement
+    throw 'Recipe "${definition.recipe}" is hosted by its project and has no connectors here';
 }

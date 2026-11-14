@@ -109,12 +109,53 @@ class HobberSkeleton {
   static final referenceCache = new machinekit.cache.Once<HobberSkeleton>();
   final heightsCache = new machinekit.cache.Once<HobberHeightStack>();
   /** The reference machine's skeleton. */
-  public static function reference():HobberSkeleton return referenceCache.get(() -> new HobberSkeleton());
+  public static function reference():HobberSkeleton return referenceCache.get(() -> new HobberSkeleton(new ComponentValues()));
 
-  /** Names this skeleton's inputs for caches of what is built from it; only the reference skeleton exists so far. */
-  public function key():String return "reference";
+  /**
+   * The layout inputs a project may override (the X carriage's recipe carries them, see `HobberXCarriage.carriageType`),
+   * each with the range the machine is checked over. Every other input is fixed by this class.
+   */
+  public static function layoutInputs():Array<ComponentParameter> return [
+    new ComponentParameter("xCarriageThickness", ComponentParameterType.Length, ComponentValue.Number(20.0), "mm", 15, 30),
+    new ComponentParameter("bedRailCentre", ComponentParameterType.Length, ComponentValue.Number(220.0), "mm", 190, 250),
+    new ComponentParameter("columnRailCentre", ComponentParameterType.Length, ComponentValue.Number(145.0), "mm", 130, 165),
+    new ComponentParameter("xRetract", ComponentParameterType.Length, ComponentValue.Number(110.0), "mm", 80, 150),
+    new ComponentParameter("overtravel", ComponentParameterType.Length, ComponentValue.Number(5.0), "mm", 2, 10)
+  ];
 
-  function new() {
+  /** The skeleton with `values` for its layout inputs (omitted ones at their defaults): the reference one when none differ. */
+  public static function withInputs(values:ComponentValues):HobberSkeleton {
+    var resolved = ComponentRecipeSupport.resolve(layoutInputs(), values, false);
+    return keyOf(resolved) == "reference" ? reference() : new HobberSkeleton(resolved);
+  }
+
+  static function keyOf(values:ComponentValues):String {
+    var changed:Array<String> = [];
+    for (input in layoutInputs()) {
+      var value = values.number(input.name);
+      if (value != defaultOf(input)) changed.push(input.name + "=" + value);
+    }
+    return changed.length == 0 ? "reference" : "layout:" + changed.join(",");
+  }
+
+  static function defaultOf(input:ComponentParameter):Float return switch input.defaultValue {
+    case ComponentValue.Number(value): value;
+    case _: throw 'Layout input ${input.name} is not a number';
+  };
+
+  /** This skeleton's layout inputs, every one given. */
+  public function inputs():ComponentValues return new ComponentValues().setNumber("xCarriageThickness", xCarriageThickness)
+    .setNumber("bedRailCentre", bedRailCentre).setNumber("columnRailCentre", columnRailCentre).setNumber("xRetract", xRetract)
+    .setNumber("overtravel", overtravel);
+
+  final inputKey:String;
+  /** Names this skeleton's inputs for caches of what is built from it: "reference" for the reference machine. */
+  public function key():String return inputKey;
+
+  function new(overrides:ComponentValues) {
+    var layout = ComponentRecipeSupport.resolve(layoutInputs(), overrides, false);
+    inputKey = keyOf(layout);
+    xCarriageThickness = layout.number("xCarriageThickness");
     workDatumZ = 637.0;
     nativeTableFace = 228.0;
     xNutBlockHeight = 80.0;
@@ -123,12 +164,12 @@ class HobberSkeleton {
     xScaleHeadStation = 262.0;
     zScaleHeadOffset = 50.0;
     nativeTableSeat = nativeTableFace - 210.0;
-    bedRailCentre = 220.0;
-    columnRailCentre = 145.0;
+    bedRailCentre = layout.number("bedRailCentre");
+    columnRailCentre = layout.number("columnRailCentre");
     xMin = 25.0;
-    xRetract = 110.0;
+    xRetract = layout.number("xRetract");
     topRetract = 145.0;
-    overtravel = 5.0;
+    overtravel = layout.number("overtravel");
     endAllowance = 10.0;
     xBlockFront = 102.0;
     xBlockRear = 300.0;
@@ -176,7 +217,7 @@ class HobberSkeleton {
     if (guide == null) throw "Missing X guide";
     var rail = workDatumZ + bedRailSeatTop();
     var bottom = rail + guide.blockHeight;
-    var top = bottom + HobberXCarriage.X_CARRIAGE_THICKNESS;
+    var top = bottom + xCarriageThickness;
     var zGuide = machinekit.motion.LinearRailSystem.catalog().get("HGH15CA");
     if (zGuide == null) throw "Missing Z guide";
     var zSeat = zSeatFaceNativeX + zSpineFrontColumnY - MineralCastColumn.RAIL_NATIVE_Y - MineralCastColumn.RAIL_INSERT_THICKNESS;
@@ -235,6 +276,8 @@ class HobberSkeleton {
     return at;
   }
 
+  /** Thickness of the X carriage's ground plate: the column's sole pads stand on it. */
+  public final xCarriageThickness:Float;
   public final nativeTableFace:Float;
   public final xNutBlockHeight:Float;
   public final nativeXScaleHoleY:Float;
@@ -1304,7 +1347,7 @@ class HobberSkeleton {
     var p=zBellowsPlan(),out=[];
     for(side in [-1,1]) {
       var frame=F.compose(F.compose(zBellowsPose(side,false,true),F.translation(0,p.shape.hostMax/2,0)),F.fromRotationMatrix(0,0,0,[1.0,0,0,0,-1,0,0,0,-1]));
-      out.push(BoltedFace.drilledToSuit("z-bellows-"+side,frame,2*p.fullPlateHalf(),p.shape.hostMax,8,HobberXCarriage.X_CARRIAGE_THICKNESS,BoltedFace.ThreadMaterial.Steel,"M3"));
+      out.push(BoltedFace.drilledToSuit("z-bellows-"+side,frame,2*p.fullPlateHalf(),p.shape.hostMax,8,xCarriageThickness,BoltedFace.ThreadMaterial.Steel,"M3"));
     }
     return out;
   }

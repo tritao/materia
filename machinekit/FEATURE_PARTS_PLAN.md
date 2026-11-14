@@ -676,12 +676,22 @@ gone: `HobberFrame` is deleted, and the work frame is a skeleton datum (`workDat
 reads zero); `Solids` and `PosedParts.moved` stay for bought geometry, tests and collision hulls, counted by the
 immediate-geometry check.
 
+FP7 done: the hobber's layout inputs (X carriage thickness, bed and column rail centres, X retract, overtravel) are
+ranged inputs of the skeleton (`HobberSkeleton.layoutInputs()`), carried by the X carriage's recipe. The machine
+entrypoint takes the recipe document: it defines the carriage on `machine/Xbridge`, merges a saved project's edits,
+and builds the machine from `HobberSkeleton.withInputs(...)` (the reference layout keeps the key `reference`, so the
+equivalence records do not move). The editor hosts recipes it was not built with: `MachineKitRecipes.decode` lists a
+document's recipes (`DocumentCodec.definitionRecipes`) and registers each unknown one as hosted by its project, with
+no shape there; the project re-run gives the geometry and refuses an input out of range by name, and the session undoes
+the edit. The app test `app/tests/haxeon.hobber-layout.json` edits thickness and a rail centre, undoes, redoes, is
+refused at 400 mm, saves and reopens.
+
 ## Open decisions
 
 - **D1. Overrides.** Settled 2026-11-12, revised 2026-11-13: yes, but only of recipe and skeleton inputs, through a
   code re-run. A sketch dimension worth editing becomes a recipe input the code reads.
-- **D2. Where skeleton inputs live:** Haxe constants (recommended; derivation next to them) or a data file the editor
-  writes.
+- **D2. Where skeleton inputs live:** settled 2026-11-14 by FP7: ranged inputs in Haxe next to their derivation;
+  an edited value is an override in the project file.
 - **D3. Castings:** settled by FP0: one registered recorded step each.
 - **D4. Made and bought parts.** Settled 2026-11-13: two tiers, as in the end design above.
 
@@ -712,3 +722,4 @@ immediate-geometry check.
   recipe procurement too); spheres are an analytic primitive feature (a revolved arc broke tangent fuses in the cobot
   links); immediate geometry is down to 1311 call sites.
 - 2026-11-14: F3 hidden globals and native frame done (above). Next FP7 overrides.
+- 2026-11-14: FP7 done (above). Next: fix or remove the broken projects.

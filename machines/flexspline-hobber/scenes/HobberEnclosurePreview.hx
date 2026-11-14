@@ -2,20 +2,50 @@ import materia.project.SceneArtifact;
 
 /** Scene configuration and entry points; physical cell and presentation have their own owners. */
 class HobberEnclosurePreview {
-  public static function machine(?spec:gearkit.GearSpec, gashes:Int=12, detailedHob:Bool=false):FlexsplineHobber
-    return new FlexsplineHobber(spec,gashes,detailedHob);
+  public static function machine(?spec:gearkit.GearSpec, gashes:Int=12, detailedHob:Bool=false, ?skeleton:hobber.HobberSkeleton):FlexsplineHobber
+    return new FlexsplineHobber(spec,gashes,detailedHob,null,skeleton);
+
+  /** The occurrence whose Inspector carries the machine's layout inputs: the X carriage, whose recipe holds them. */
+  public static inline var LAYOUT_OCCURRENCE:String = "machine/Xbridge";
 
   public static function cell(?source:FlexsplineHobber):HobberCell.HobberInstalledCell
     return HobberCell.build(source==null?machine():source);
 
-  public static function scene():haxe.io.Bytes {
+  /**
+   * The installed machine as a scene, with an editable recipe for its layout on the X carriage. `savedDocument` is that
+   * recipe as the editor last saved it: its values win over the defaults, so editing a layout input in the Inspector
+   * rebuilds the whole machine from a skeleton with that input.
+   */
+  public static function scene(?savedDocument:String):haxe.io.Bytes {
     var t0=Sys.time();
-    var source=machine(new gearkit.GearSpec(1,40,4,new gearkit.Involute(20*Math.PI/180)),4,true);
-    var t1=Sys.time();
-    var installed=cell(source);
-    var t2=Sys.time();
-    var data=HobberScenePresentation.build(installed.assembly,source,installed.shell.layout.stroke,true);
-    var t3=Sys.time();
+    hobber.HobberComponents.install();
+    machinekit.document.MachineKitRecipes.register();
+    var recipe=new cadkit.parametric.Document();
+    var data:materia.project.SceneArtifact.SceneArtifactData=null;
+    var t1=0.0,t2=0.0,t3=0.0;
+    try {
+      var definition=machinekit.document.MachineKitDocuments.define(recipe,hobber.HobberXCarriage.carriageType());
+      var instance=recipe.createInstance(LAYOUT_OCCURRENCE,definition);
+      instance.restoreProperty("machinekit.occurrence",cadkit.parametric.TypedProperty.text("machinekit.occurrence",LAYOUT_OCCURRENCE));
+      var diagnostics:Array<String>=[];
+      if(savedDocument!=null) machinekit.document.MachineKitRecipes.reconcileDocument(recipe,savedDocument,diagnostics);
+      var inputs=new machinekit.component.ComponentValues();
+      for(input in hobber.HobberSkeleton.layoutInputs()) inputs.setNumber(input.name,instance.resolved(input.name));
+      var source=machine(new gearkit.GearSpec(1,40,4,new gearkit.Involute(20*Math.PI/180)),4,true,hobber.HobberSkeleton.withInputs(inputs));
+      t1=Sys.time();
+      var installed=cell(source);
+      t2=Sys.time();
+      data=HobberScenePresentation.build(installed.assembly,source,installed.shell.layout.stroke,true);
+      t3=Sys.time();
+      data.recipeDocument=cadkit.parametric.DocumentCodec.encode(recipe);
+      data.recipeDiagnostics=diagnostics;
+      machinekit.document.MachineKitRecipes.forget(recipe);
+      recipe.close();
+    } catch(error:Dynamic) {
+      machinekit.document.MachineKitRecipes.forget(recipe);
+      recipe.close();
+      throw error;
+    }
     if(Sys.getEnv("HOBBER_PHASES")=="1") {
       Sys.println("PHASES build="+Math.round(t1-t0)+"s fit="+Math.round(t2-t1)+"s export="+Math.round(t3-t2)+"s");
       for(line in machinekit.cache.Memos.report())Sys.println("MEMO "+line);

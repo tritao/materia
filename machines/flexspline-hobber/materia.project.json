@@ -10,6 +10,8 @@
   "entrypoints": {
     "machine": {
       "kind": "cad-preview",
+      "documentInput": true,
+      "reconcilesSavedRecipe": true,
       "module": "HobberEnclosurePreview",
       "function": "scene",
       "cache": {}

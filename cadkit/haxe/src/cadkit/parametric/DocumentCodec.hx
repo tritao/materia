@@ -228,6 +228,19 @@ class DocumentCodec {
     });
   }
 
+  /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */
+  public static function definitionRecipes(text:String):Array<String> {
+    var root:Dynamic = Json.parse(text);
+    var records:Array<Dynamic> = cast requiredField(root, "definitions");
+    var recipes:Array<String> = [];
+    for (record in records) {
+      if (Reflect.field(record, "subgraph") != null) continue;
+      var recipe = stringField(record, "recipe");
+      if (recipes.indexOf(recipe) < 0) recipes.push(recipe);
+    }
+    return recipes;
+  }
+
   public static function decode(text:String, clone:Bool = false, evaluate:Bool = true):Document {
     AssemblyMemberEvaluator.register();
     var document:Null<Document> = null;
