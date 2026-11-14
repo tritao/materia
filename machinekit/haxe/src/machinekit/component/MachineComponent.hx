@@ -175,6 +175,7 @@ class MachineComponent {
   var cachedMass:Null<MassProperties>;
   var cachedMassMaterialId:Null<String>;
   var declaredMass:Null<MassProperties>;
+  var statedMassOverGeometry:Null<Float>;
   /** Null for code-only parts and assemblies outside the v1 recipe registry. */
   public var type(get, never):Null<ComponentType>;
   final connectorList:Array<Connector> = [];
@@ -444,6 +445,14 @@ class MachineComponent {
   public function massProperties():MassProperties {
     if (declaredMass != null) return declaredMass;
     if (cachedMass != null && cachedMassMaterialId == materialId) return cachedMass;
+    var stated = statedMassOverGeometry;
+    if (stated != null) {
+      var drawn = computedMass(null, Preview, null);
+      cachedMass = new MassProperties(stated, drawn.centreOfMass, Declared,
+        drawn.inertia == null ? null : drawn.inertia.scaled(stated / drawn.mass));
+      cachedMassMaterialId = materialId;
+      return cachedMass;
+    }
     var effective = effectiveDensity();
     var basis:ComponentDetail = effective == null ? Preview : Envelope;
     var modelled = effective == null ? massGeometry() : null;
@@ -496,6 +505,15 @@ class MachineComponent {
   }
 
   /** Vendor mass overrides the geometry estimate, including after material changes. */
+  /**
+   * A stated mass (a datasheet weight) whose distribution is assumed from the part's own geometry: the drawn centre of
+   * mass and centroidal inertia, scaled to `kg`. For a part whose datasheet gives its weight but not where it sits.
+   */
+  function declareMassOverGeometry(kg:Float):Void {
+    if (!Math.isFinite(kg) || kg <= 0) throw 'Component "$designation" needs a positive declared mass';
+    statedMassOverGeometry = kg;
+  }
+
   function declareMass(kg:Float, centreOfMass:Vector, ?inertia:InertiaTensor):Void {
     if (!Math.isFinite(kg) || kg <= 0) throw 'Component "$designation" needs a positive declared mass';
     if (centreOfMass == null || !Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)

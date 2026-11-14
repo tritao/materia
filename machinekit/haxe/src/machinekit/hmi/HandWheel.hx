@@ -106,7 +106,7 @@ class HandWheel extends HmiPart {
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("terminalDepth")));
     for (port in terminalPorts()) addPort(port);
     mount(panelCutout(), panelKeepOut(), panelHoles(), aboveFace(), behindFace(), rearBody(), n("maxPanelThickness"));
-    declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));
+    declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 
   public static function recipeType():ComponentType {

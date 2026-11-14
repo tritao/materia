@@ -770,11 +770,13 @@ class FoundationToolingTests {
       check(seats.length == 1, "hobber bed declares column carriage guide " + id);
       check(seats[0].role == materia.casting.InsertSpec.InsertRole.GuideSeat, "column carriage guide role explicit");
     }
-    var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()),
-      "typed-hobber-column", 1);
-    var sole = column.inserts.filter(i -> i.id == "basePlate");
-    check(sole.length == 1, "hobber moving column declares its carriage sole");
-    check(sole[0].role == materia.casting.InsertSpec.InsertRole.ColumnMount, "hobber carriage sole role explicit");
+    var skeleton = hobber.HobberSkeleton.reference();
+    var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
+    var pads = [for (pad in skeleton.columnSolePads()) pad.id];
+    var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
+    check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
+    check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
+      "hobber carriage sole pads are column mounts");
     var missingRole = false;
     try new CastInsert() catch (error:Dynamic) missingRole = Std.string(error).indexOf("Missing component parameter")
       >= 0;

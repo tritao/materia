@@ -178,6 +178,7 @@ class InsertFixtureCad {
     var root = lower.panel.id, hardware = plan.document.recipe.hardware;
     var thickness = plan.document.recipe.panel.measuredThickness;
     var pinIndex = 0;
+    assembly.group("Locators");
     for (at in [plan.primary, plan.secondary]) {
       var pin = new ToolingPin(new ComponentValues().setNumber("diameter", hardware.fixturePinDiameter).setNumber(
         "length",
@@ -185,6 +186,7 @@ class InsertFixtureCad {
       ));
       add(assembly, root, "fixture-locator-" + pinIndex++, pin, F.compose(lower.pose, F.translation(at.x, at.y, 0)));
     }
+    assembly.group("Clamps");
     for (i in 0...plan.clampPoints.length) {
       var at = plan.clampPoints[i];
       ToolingHardwareCad.throughBolt(
@@ -195,10 +197,12 @@ class InsertFixtureCad {
         F.compose(lower.pose, F.translation(at.x, at.y, 2 * thickness))
       );
     }
+    assembly.group("Inserts");
     for (insert in plan.document.input.inserts) {
       var pose = F.compose(plan.document.setup.sourceToMold, insert.pose);
       add(assembly, root, ToolingIds.derive("insert-", insert.id), ToolingInsertCad.component(insert), pose);
     }
+    assembly.group("Insert fastening");
     for (site in plan.sites) {
       var washer = machinekit.standard.FlatWasher.metric(site.thread.designation);
       if (Math.abs(washer.thickness - site.washerThickness)
@@ -237,6 +241,7 @@ class InsertFixtureCad {
         );
       }
     }
+    assembly.group("Bore masks");
     for (mask in plan.masks) {
       var insert = plan.document.input.inserts.filter(row -> row.id == mask.insertId)[0];
       var hole = insert.holes.filter(row -> row.id == mask.protection.sourceHoleId)[0];
@@ -257,6 +262,7 @@ class InsertFixtureCad {
         );
       }
     }
+    assembly.group("Casting");
     if (cured) add(
       assembly,
       root,

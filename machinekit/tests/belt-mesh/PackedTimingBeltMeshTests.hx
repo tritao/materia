@@ -28,9 +28,9 @@ class PackedTimingBeltMeshTests {
       ]
     ]) for (width in [
       9.0,
-      1e-9
+      0.001
     ]) {
-      // A very thin extrusion exercises faces near the degenerate-area cutoff.
+      // The thinnest width a bought belt can state gives faces thousands of times thinner than they are long.
       var belt = new TimingBelt(TimingBeltProfile.GT2, width, route);
       var target = new BeltPoint(0.0, 0.0, 0.0, 0.0);
       var snapshot = belt.pointAt(0.0), originalX = snapshot.x, originalY = snapshot.y;

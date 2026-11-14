@@ -80,7 +80,8 @@ class HobberSocketFixture {
       "Panel record roundtrip"
     );
     var assembly = SocketFixtureCad.assembly(plan, true), parts = assembly.components(), poses = assembly.solvedPoses();
-    check(assembly.validate().length == 0, "Fixture assembly validates");
+    var problems = assembly.validate();
+    check(problems.length == 0, "Fixture assembly validates: " + problems.join("; "));
     var releaseChecks = machinekit.tooling.ToolingReleaseExport.writeAssembly(document, assembly, out);
     check(
       releaseChecks.filter(row -> row.status == "fail").length == 0,

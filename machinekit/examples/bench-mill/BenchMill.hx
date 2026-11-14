@@ -715,19 +715,6 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       for (role in ["hub",
         "disc"]) attach(motorId + 'Brake-$role', new ShaftBrakePart(brake.bore, role), brakePose, id);
     }
-    var nutOffset = nut.bodyLength / 2;
-    attach(
-      id + "Nut",
-      nut,
-      orient(
-        nutCenter[0] - along[0] * nutOffset,
-        nutCenter[1] - along[1] * nutOffset,
-        nutCenter[2] - along[2] * nutOffset,
-        up,
-        along
-      ),
-      carriage
-    );
     var faceDistance = nut.bodyLength / 2 + nut.flangeThickness;
     attach(
       id + "NutBracket",
@@ -740,6 +727,20 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
         along
       ),
       carriage
+    );
+    // The nut's flange bolts to its bracket; the bracket carries it.
+    var nutOffset = nut.bodyLength / 2;
+    attach(
+      id + "Nut",
+      nut,
+      orient(
+        nutCenter[0] - along[0] * nutOffset,
+        nutCenter[1] - along[1] * nutOffset,
+        nutCenter[2] - along[2] * nutOffset,
+        up,
+        along
+      ),
+      id + "NutBracket"
     );
     var near = ScrewSupportUnit.bk12(), far = ScrewSupportUnit.bf12();
     for (end in 0...2) {

@@ -2,9 +2,6 @@ package machinekit.hmi;
 
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Footprint;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.threads.SurfaceDetail;
 import cadkit.threads.SurfaceDetail.DisplayBinding;
 import cadkit.threads.SurfaceDetail.DisplaySpec;
 import machinekit.component.*;
@@ -77,7 +74,7 @@ class PushButton extends HmiPart {
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
     for (port in terminalPorts()) addPort(port);
     mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
-    declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));
+    declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 
   public static function recipeType():ComponentType {

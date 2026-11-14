@@ -4,10 +4,6 @@ import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Footprint;
-import cadkit.modeling.Part;
-import cadkit.modeling.RoundedRectangle;
-import cadkit.modeling.StrokeText;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as R;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
@@ -93,7 +89,7 @@ class EmergencyStop extends HmiPart {
       AssemblyFrames.rearward(0, blockY(i - 1), blockRear())
     );
     for (port in contactPorts()) addPort(port);
-    declareMass(n("massGrams") / 1000.0, new Vector(0, 0, (aboveFace() - behindFace()) / 2));
+    declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 
   public static function recipeType():ComponentType {

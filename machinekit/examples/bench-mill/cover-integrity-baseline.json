@@ -16,13 +16,11 @@
     "integrity.overlap powerSupply and motorXDriver share 256523.793 mm\u00b3 at rest",
     "integrity.overlap powerSupply and motorYDriver share 105301.561 mm\u00b3 at rest",
     "integrity.overlap powerSupply and spindleMotorDriver share 269376.228 mm\u00b3 at rest",
-    "integrity.overlap saddle and screwYNut share 15.459 mm\u00b3 at rest",
     "integrity.overlap screwX and screwXFloating share 676.573 mm\u00b3 at rest",
     "integrity.overlap screwY and screwYFloating share 676.573 mm\u00b3 at rest",
     "integrity.overlap screwZ and screwZFloating share 676.573 mm\u00b3 at rest",
     "integrity.overlap spindleMotor and spindleBelt share 3985.934 mm\u00b3 at rest",
     "integrity.overlap spindleMotorShelf and spindleBelt share 2972.458 mm\u00b3 at rest",
-    "integrity.overlap table and screwXNut share 14.492 mm\u00b3 at rest",
     "integrity.support.gap Mate motorX-mount (fixed) holds motorX on saddle, which it does not reach",
     "integrity.support.gap Mate motorXPlate-mount (fixed) holds motorXPlate on saddle, which it does not reach",
     "integrity.support.gap Mate motorY-mount (fixed) holds motorY on base, which it does not reach",
@@ -66,8 +64,6 @@
     "integrity.support.gap Mate screwZ-turn (continuous) holds screwZ on motorZ, which it does not reach",
     "integrity.support.gap Mate screwZFixed-mount (fixed) holds screwZFixed on column, which it does not reach",
     "integrity.support.gap Mate screwZFloating-mount (fixed) holds screwZFloating on column, which it does not reach",
-    "integrity.support.gap Mate screwZNut-mount (fixed) holds screwZNut on head, which it does not reach",
-    "integrity.support.gap Mate spindleBelt-mount (fixed) holds spindleBelt on head, which it does not reach",
     "integrity.support.gap Mate spindleMotor-mount (fixed) holds spindleMotor on head, which it does not reach",
     "integrity.support.gap Mate spindleMotorShelf-mount (fixed) holds spindleMotorShelf on head, which it does not reach",
     "integrity.support.gap Mate tool-mount (fixed) holds tool on spindle, which it does not reach",
@@ -108,8 +104,6 @@
     "integrity.support.ground Nothing holds up 1 member(s) from the ground: screwYFloating",
     "integrity.support.ground Nothing holds up 1 member(s) from the ground: screwZFixed",
     "integrity.support.ground Nothing holds up 1 member(s) from the ground: screwZFloating",
-    "integrity.support.ground Nothing holds up 1 member(s) from the ground: screwZNut",
-    "integrity.support.ground Nothing holds up 1 member(s) from the ground: spindleBelt",
     "integrity.support.ground Nothing holds up 1 member(s) from the ground: spindleMotorShelf",
     "integrity.support.ground Nothing holds up 1 member(s) from the ground: tool",
     "integrity.support.ground Nothing holds up 2 member(s) from the ground: motorX, motorXEncoder",
@@ -117,7 +111,6 @@
     "integrity.support.ground Nothing holds up 2 member(s) from the ground: motorZ, motorZEncoder",
     "integrity.support.ground Nothing holds up 3 member(s) from the ground: screwX, screwXCoupling, motorXShaft",
     "integrity.support.ground Nothing holds up 3 member(s) from the ground: screwY, screwYCoupling, motorYShaft",
-    "integrity.support.ground Nothing holds up 3 member(s) from the ground: screwZ, screwZCoupling, motorZShaft",
-    "integrity.support.ground Nothing holds up 3 member(s) from the ground: spindleMotor, spindleMotorPulley, spindleMotorShaft"
+    "integrity.support.ground Nothing holds up 3 member(s) from the ground: screwZ, screwZCoupling, motorZShaft"
   ]
 }

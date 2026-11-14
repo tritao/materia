@@ -164,6 +164,7 @@ class SocketFixtureCad {
         pose: F.fromRotationMatrix(c.x + c.width, c.y, c.z, [0, 0, 1, 1, 0, 0, 0, 1, 0])
       }
     ];
+    assembly.group("Walls");
     for (wall in walls) add(
       assembly,
       root,

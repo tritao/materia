@@ -42,6 +42,7 @@ class PanelKit {
   ):MachineAssembly {
     PanelAssemblyPlan.validate(plan);
     var assembly = new MachineAssembly();
+    assembly.group("Panels");
     if (finishedComponents != null) {
       for (id in finishedComponents.keys()) if (plan.members.filter(member -> member.panel.id
         == id).length != 1) throw "Unknown finished panel component: " + id;

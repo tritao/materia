@@ -21,12 +21,14 @@ class EnclosureFrame extends MachineAssembly {
     this.depth = depth;
     this.height = height;
     var s = profileSize;
+    group("Posts");
     for (x in [-1, 1]) for (y in [-1, 1]) member(
       'post${x+1}${y+1}',
       height + 2 * s,
       AssemblyFrames.translation(x * (width + s) / 2, y * (depth + s) / 2, -s)
     );
     for (z in [0, 1]) {
+      group("Cross rails");
       for (y in [-1, 1]) member(
         'cross${z}${y+1}',
         width,
@@ -37,6 +39,7 @@ class EnclosureFrame extends MachineAssembly {
           [0, 0, 1, 1, 0, 0, 0, 1, 0]
         )
       );
+      group("Side rails");
       for (x in [-1, 1]) member(
         'side${z}${x+1}',
         depth,

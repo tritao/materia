@@ -41,7 +41,9 @@ class EnclosureGeometryChecks {
     if (lines[0].quantity != 2 || metadata == null
       || metadata.construction.layers.length != 3) throw "Aggregate BOM lost layer metadata or quantity";
     var frame = new EnclosureFrame(1000, 600, 800);
-    if (frame.validate().length != 0 || frame.components().length != 12) throw "Frame members/mates invalid";
+    var frameProblems = frame.validate();
+    if (frameProblems.length != 0 || frame.components().length != 12)
+      throw 'Frame members/mates invalid (${frame.components().length} members): ${frameProblems.join("; ")}';
     var assembly = EnclosureKitPreview.assembly();
     if (assembly.validate().length != 0) throw "Enclosure assembly invalid";
     var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
