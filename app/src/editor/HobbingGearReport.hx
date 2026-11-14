@@ -381,5 +381,5 @@ private class ReportDisclosure implements View {
     button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
     );
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return button.build(context);
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return button.build(context, inputs);
 }
