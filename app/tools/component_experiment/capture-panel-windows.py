@@ -22,6 +22,8 @@ def main():
     parser.add_argument("module", type=Path)
     parser.add_argument("action", nargs="+")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--include-stacks", action="store_true",
+                        help="keep per-stack attribution in the calibrated report")
     args = parser.parse_args()
     module = args.module.resolve(strict=True)
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -64,7 +66,8 @@ def main():
                 }, indent=2) + "\n")
                 print(f"Failed capture preserved at {failed}", flush=True)
                 raise
-            row.pop("stacks")
+            if not args.include_stacks:
+                row.pop("stacks")
             row.update(action=action, moduleSHA256=digest, scenario=scenario,
                        verifyRetention=env.get("HAXEON_UI_VERIFY_RETENTION"))
             results.append(row)

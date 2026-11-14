@@ -29,3 +29,7 @@ python3 app/tools/component_experiment/pair-panel-timings.py /path/to/control.hl
 
 The timer covers the submitted frame, while the allocation window includes the triggering input or simulation step.
 The timing tool locks both the heavy-build and measurement locks and records every pair and the bytecode hashes.
+
+Pass `--include-stacks` to `capture-panel-windows.py` when per-stack attribution
+is needed in the calibrated JSON report. The default compact report still omits
+stacks; both forms use the same action windows, counts, calibration and failed-capture preservation.
