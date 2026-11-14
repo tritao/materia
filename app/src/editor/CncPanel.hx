@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import Observable;
 
 import app.ApplicationSimulation;
@@ -404,7 +405,7 @@ private struct CncControls implements Equatable {
     this.tokens = tokens;
     this.printer = printer;
   }
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     return context.withScope(new Key("cnc-panel"), () -> {
       var id = context.id("content");
       panel.binding.context = context;

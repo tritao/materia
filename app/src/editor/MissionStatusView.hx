@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import app.MissionController;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -71,7 +72,7 @@ class MissionStatusView {
     this.key = key;
     this.showSteps = showSteps;
   }
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     return MissionStatusView.describe(controller, tokens, key, showSteps).build(context);
   }
 }

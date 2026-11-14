@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import haxeon.ui.core.UiEventPhase;
 
 import haxeon.ui.core.BuildContext;
@@ -32,7 +33,7 @@ class MachineControlSlider implements View {
     this.begin = begin;
     this.finish = finish;
   }
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     var node = slider.build(context);
     node.on(UiEventKind.PointerDown, event -> {if (enabled && event.button == 0) begin(event);
     }, UiEventPhase.Target);

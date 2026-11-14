@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutVisualKind;
@@ -67,7 +68,7 @@ class MachineAngleControl implements View {
     var delta = (to - from) % 360;
     return delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
   }
-  public function build(context:BuildContext):RenderNode return context.withScope(new Key(key), () -> {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return context.withScope(new Key(key), () -> {
     var nodeId = context.id("angle");
     return context.selfUpdating(nodeId, () -> buildControl(context, nodeId));
   });

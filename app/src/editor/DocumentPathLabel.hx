@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import haxeon.editor.TextDocument;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -25,7 +26,7 @@ class DocumentPathLabel implements View {
     return (path == null ? "Untitled" : path) + (session.isDirty() ? " *" : "");
   }
 
-  public function build(context:BuildContext):RenderNode return context.withScope(new Key("document-path"),
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return context.withScope(new Key("document-path"),
     () -> {var style = new LayoutStyle();
   style.width = LayoutAxis.grow();
   style.height = LayoutAxis.fit();

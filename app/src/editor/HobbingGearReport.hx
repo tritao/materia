@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import gearkit.GearTrace;
 import haxeon.ui.*;
 import haxeon.ui.core.*;
@@ -18,7 +19,7 @@ class HobbingGearReport implements View {
   final data:HobbingReportData;
   public function new(data:HobbingReportData) this.data = data;
 
-  public function build(context:BuildContext):RenderNode return context.withScope(new Key("hobbing-report"),
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return context.withScope(new Key("hobbing-report"),
     function() {
     var tokens = context.theme.tokens;
     var wide = context.state(context.id("wide"), false);
@@ -360,7 +361,7 @@ private class ReportPlot implements View {
       divisions,
       padding
     );
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     var node = plot.build(context);
     node.cachePolicy = CachePolicy.None;
     // A replacement PlotModel can have the same local revision as the old model.
@@ -380,5 +381,5 @@ private class ReportDisclosure implements View {
     button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
     );
   }
-  public function build(context:BuildContext):RenderNode return button.build(context);
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return button.build(context);
 }

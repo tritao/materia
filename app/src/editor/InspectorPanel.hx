@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import app.Main.ReferenceEditorApp;
 import app.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
@@ -475,7 +476,7 @@ import haxeon.ui.widgets.text.TextField;
     this.selected = selected;
   }
 
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     var id = context.id("heading-root");
     return context.selfUpdating(id, function() return new Column("heading", [
       new KeyedView("text", app.sectionHeading(selected.label))

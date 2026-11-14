@@ -1,5 +1,6 @@
 package app;
 
+import haxeon.ui.core.RootInputs;
 import Observable;
 import Equatable;
 import haxeon.ui.component.EqualChild;
@@ -215,7 +216,7 @@ private class BimEditorWidthView implements View {
     this.editor = editor;
     this.width = width;
   }
-  public function build(context:BuildContext):RenderNode return editor.build(context, width);
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return editor.build(context, width);
 }
 
 /** An editor replacement must replace its history callbacks even when its visible key is unchanged. */

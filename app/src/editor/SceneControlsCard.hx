@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootInputs;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAlignmentX;
@@ -288,7 +289,7 @@ private class SceneCardLayer implements View {
     this.tokens = tokens;
   }
 
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     var model = owner.model;
     var collapsed = model.collapsed();
     var corner = model.corner;
@@ -413,7 +414,7 @@ private class DragRegion implements View {
     this.content = content;
   }
 
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     var node = content.build(context);
     // The layer and card are found from the region at event time, never captured as tracked state.
     node.on(UiEventKind.PointerDown, function(event) {

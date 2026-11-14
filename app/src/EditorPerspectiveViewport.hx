@@ -1,5 +1,6 @@
 package app;
 
+import haxeon.ui.core.RootInputs;
 import Observable;
 
 import materia.presentation.AssemblyPresentation;
@@ -749,7 +750,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
         + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
-  public function build(context:BuildContext):RenderNode {
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
     return context.withScope(new Key(key), function() {
       var id = context.id("perspective");
       paintContext = context;

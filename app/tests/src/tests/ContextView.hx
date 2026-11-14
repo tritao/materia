@@ -1,5 +1,6 @@
 package tests;
 
+import haxeon.ui.core.RootInputs;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.View;
@@ -10,5 +11,5 @@ class ContextView implements View {
 
   public function new(make:BuildContext -> View) this.make = make;
 
-  public function build(context:BuildContext):RenderNode return make(context).build(context);
+  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return make(context).build(context, inputs);
 }
