@@ -60,7 +60,7 @@ class MachineComponent {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
-    recordingKeys = new Map();
+    recordedContents = new Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -226,7 +226,7 @@ class MachineComponent {
     if (manufacturingMaterial != null
       && spec != manufacturingMaterial) throw "Select a manufacturing variant to change this material";
     materialId = MaterialLibrary.fromSpec(spec);
-    recordingKeys = new Map();
+    recordedContents = new Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -320,22 +320,24 @@ class MachineComponent {
   static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 64);
   static final recordedHistories = new machinekit.cache.Memo<RecordedHistory>("recorded-history", 64);
 
-  /** This part's recording keys by detail (`PartRecordings.content`), until its machining or material changes. */
-  var recordingKeys = new Map<String, String>();
+  /** What this part records by detail (`PartRecordings.content`), until its machining or material changes. */
+  var recordedContents = new Map<String, PartRecordings.RecordedContent>();
 
-  /**
-   * The hash of what this part records at `detail`, its recording saved before evaluation: its solid, history and datums are
-   * cached under it, so whatever the recording reads (recipe values, a layout, a catalogue) is in the key.
-   */
-  function recordingKey(detail:ComponentDetail):String {
-    var known = recordingKeys.get(Std.string(detail));
+  /** What this part records at `detail`: the hash of its recording, saved before evaluation, and the datums it declares. */
+  function recordedContent(detail:ComponentDetail):PartRecordings.RecordedContent {
+    var known = recordedContents.get(Std.string(detail));
     if (known != null) return known;
     var content = PartRecordings.content(this, detail);
     if (content == null) throw new NoGeometry(designation);
-    recordingKeys.set(Std.string(detail), content.key);
-    if (detail == Preview) recordedDatumTables.get(content.key, () -> content.datums);
-    return content.key;
+    recordedContents.set(Std.string(detail), content);
+    return content;
   }
+
+  /**
+   * The hash of what this part records at `detail`: its solid and history are cached under it, so whatever the recording
+   * reads (recipe values, a layout, a catalogue) is in the key.
+   */
+  function recordingKey(detail:ComponentDetail):String return recordedContent(detail).key;
 
   /**
    * The id of this part's recording at `detail`, from what it records rather than from the process: the same recording has
@@ -354,20 +356,13 @@ class MachineComponent {
     });
   }
 
-  static final recordedDatumTables = new machinekit.cache.Memo<Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>>("recorded-datums", 64);
-
   /**
    * The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the
    * frame's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry.
    */
   public function recordedDatums():Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     if (!isRecorded()) return [];
-    var key = recordingKey(Preview);
-    return recordedDatumTables.get(key, () -> {
-      var content = PartRecordings.content(this, Preview);
-      if (content == null) throw new NoGeometry(designation);
-      content.datums;
-    });
+    return recordedContent(Preview).datums;
   }
 
   /** One recorded datum frame by name; throws naming the part when it is missing. */

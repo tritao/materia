@@ -613,10 +613,10 @@ tree in the editor).
 - **F1i Cache by document.** Done. Record every time, hash the encoded document, cache the evaluation under the hash;
   `recordingContext` and the repeated `record` runs go. Measure recording cost first (parts that evaluate a drawing in
   their constructor run the kernel).
-- **F1i2 One saved form.** Element, definition and relationship ids are unique within their document and no longer
-  carry the document id, so the text that is hashed is the text that is saved (today the hash is taken under a fixed
-  stand-in id and the saved document is renamed after it). The key and the datums are worked out together and cached
-  as one value; Preview's datum table and `recordedDatums` read that one value.
+- **F1i2 One saved form.** Done. Element, definition and relationship ids are numbered within their document and no
+  longer carry the document id (references from another document name the document), so the saved recording differs
+  from the hashed one only in the document's own id, which comes from the hash. The key and the datums are worked out
+  together and cached per part as one value.
 - **F1j Names from author-given step paths.** Face names key on the step's group and label path, unique within the
   document, falling back to the feature counter only for steps nothing refers to; outline dimensions are named by the
   author, and equal values are tied only when the author says so. Every committed document regenerates once.

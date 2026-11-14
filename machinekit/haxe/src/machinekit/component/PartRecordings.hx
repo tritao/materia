@@ -36,7 +36,7 @@ class PartRecordings {
     }
   }
 
-  /** The id every recording is keyed under (`content`): its element ids follow from it, so they are the same every time. */
+  /** The id a recording is saved under to be hashed (`content`): the saved document takes its id from that hash. */
   static final KEYED = new cadkit.parametric.DocumentId("document-recording");
 
   /**

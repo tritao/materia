@@ -805,13 +805,13 @@ class Document implements Observable {
   private function newElementId():ElementId return new ElementId(issue("element", issuedElementIds));
 
   /**
-   * A new `kind` id, named after this document and how many ids it has issued, skipping any in `issued`: the same steps
-   * recorded into a document of the same id give the same ids, so a recording saves to the same text every time. Documents
-   * have ids of their own, so ids stay distinct across documents.
+   * A new `kind` id, numbered by how many ids this document has issued, skipping any in `issued`: the same steps recorded
+   * give the same ids, so a recording saves to the same text every time. Ids are unique within their document; a reference
+   * from another document names the document too (`PersistentReference`).
    */
   private function issue(kind:String, issued:Map<String, Bool>):String {
-    var owner = StringTools.startsWith(id.value, "document-") ? id.value.substr("document-".length) : id.value, value = "";
-    do value = kind + "-" + owner + "-" + StringTools.hex(++issuedIdCount) while (issued.exists(value));
+    var value = "";
+    do value = kind + "-" + StringTools.hex(++issuedIdCount) while (issued.exists(value));
     return value;
   }
 
