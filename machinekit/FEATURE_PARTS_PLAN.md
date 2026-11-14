@@ -686,6 +686,27 @@ no shape there; the project re-run gives the geometry and refuses an input out o
 the edit. The app test `app/tests/haxeon.hobber-layout.json` edits thickness and a rail centre, undoes, redoes, is
 refused at 400 mm, saves and reopens.
 
+The broken projects are fixed or explained. Part numbers composed from long inputs (panel, mold, plate, profile and
+detail designations) keep a readable start plus a short digest of the whole (`PartNumbers.bounded`), so they stay
+within the 48-character cap. Operator devices (emergency stop, buttons, switches, hand wheels) state their catalogue mass
+over their drawn geometry (`MachineComponent.declareMassOverGeometry`), so FEM export gets a centre of mass that matches
+the CAD. Tooling panels, insert and socket fixtures and enclosure frames name their members' functional groups, so
+their assemblies validate. The bench mill's ball nut bolts to its bracket, which carries it. The belt-mesh,
+socket-fixture, foundation-tooling and enclosure checks test what the designs now say. The tending reach layout was
+stored again for the changed mill: every pose and path revalidated unchanged. `machinekit/tests/haxeon-focused.json`
+was a stale subset manifest and is deleted. `configurable-axis` passes.
+
+Left, each with its cause:
+- Gearing, pin-plate, project-variants, project-loading and section-contours hit haxeon's early-prune IR bug. It is
+  fixed in haxeon `c6da3300b`; they pass once the haxeon pin moves.
+- In the hobber tooling and the tooling presentation and core-cutting tests, standard fixture screw lengths do not fit
+  the insertion window. That is a casting-tooling decision (spacers or grip planning), as is hobber-source's merged-plate
+  rejection.
+- Bench-mill `fem.json` fails because the servo housing's centre of mass is an estimate without inertia (an FEM modelling
+  decision).
+- The printing benchmark's real-time gate fails on main under load.
+- The rest are exporters or tools that need arguments, output paths or prepared reference data.
+
 ## Open decisions
 
 - **D1. Overrides.** Settled 2026-11-12, revised 2026-11-13: yes, but only of recipe and skeleton inputs, through a
@@ -723,3 +744,6 @@ refused at 400 mm, saves and reopens.
   links); immediate geometry is down to 1311 call sites.
 - 2026-11-14: F3 hidden globals and native frame done (above). Next FP7 overrides.
 - 2026-11-14: FP7 done (above). Next: fix or remove the broken projects.
+- 2026-11-14: broken projects fixed or explained (F3, above). Left: the haxeon pin move and casting tooling's screw
+  policy, both outside this plan. `docs/concepts/modelling/writing-a-part.md` now covers skeletons, editor overrides,
+  made and bought parts and mass over geometry. The plan is finished.

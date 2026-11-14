@@ -110,16 +110,53 @@ the sides of a pocket, a hole stopping just past a bore wall): each piece then
 shares one name. Draw what the part is instead (a set-screw hole breaks into
 the bore; a moulded comb is one section, not boxes side by side).
 
+## Machine layout: the skeleton
+
+Dimensions shared by several parts (rail centres, carriage thickness, travel)
+belong to the machine, not to one part. A machine keeps them in a **skeleton**:
+one object that holds the layout inputs and derives everything else from them
+(datums, frames, part sizes). Each part takes the skeleton it is made for as an
+argument and never reads a global reference layout. The machine's recipes pass
+the reference skeleton, and a unit or study passes its own. Derivations shared
+by several parts take the skeleton too and cache per `skeleton.key()`.
+
+Layout inputs are ranged `ComponentParameter`s written next to the derivation
+that reads them (the hobber's `HobberSkeleton.layoutInputs()`), and
+`withInputs(values)` builds a skeleton from edited values. The reference values
+keep the key `reference`, so equivalence records do not move.
+
+## Editing inputs in the editor
+
+A recipe's inputs, a skeleton's included, are edited in the editor as
+**overrides** in the project file. The code stays the source: an edit re-runs
+the project with the overridden values. A value outside its range, or a re-run
+that fails, is refused with its error, the edit is undone, and the last geometry
+stays. A sketch dimension worth editing becomes a recipe input the code reads.
+A machine opts in through its entrypoint (`"documentInput": true`). The editor
+hosts recipes a project defines but the editor was not built with: the project's
+re-run gives their geometry.
+
+## Made and bought parts
+
+Every part a machine makes records its geometry. A part that is not recorded
+says it is bought (`Buy(...)` or `NotSupplied` in its procurement, or its
+recipe's `.procured(...)`). `tools/check-made-parts.py` lists any class that
+draws geometry without recording or stating that it is bought. The list must
+stay empty.
+
 ## Bought devices
 
 A bought device of several bodies (`HmiPart.bodies`) records each body with a
 `DeviceBodySpec`; the device's own geometry records them fused, and each
 expanded body records its own. Displays, knurling and threads are recorded
-face details.
+face details. A device whose catalogue gives only a mass states it with
+`declareMassOverGeometry(kg)`: the mass is the catalogue's, and the centre of
+mass and inertia come from the drawn shape scaled to it.
 
 ## The immediate API is frozen
 
 `Part.box`, `Solids.*` and `PosedParts.moved` build solids directly, with no
-history and no stable names. CadKit's evaluators use them; new parts do not.
+history and no stable names. CadKit's evaluators, bought geometry, tests and
+collision hulls use them; made parts do not.
 `tools/check-immediate-geometry.py` counts the remaining call sites per file
 against a checked-in baseline: a file may lose them, never gain them.
