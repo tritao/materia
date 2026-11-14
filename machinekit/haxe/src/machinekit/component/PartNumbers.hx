@@ -14,6 +14,17 @@ class PartNumbers {
     return prefix + "-" + purpose + "-" + haxe.crypto.Sha256.encode(definingKey).substr(0, 8).toUpperCase();
   }
 
+  /**
+   * A readable number composed from its inputs when it fits; otherwise as much of its start as fits, then a hash of the
+   * whole readable number, so two numbers that differed still differ.
+   */
+  public static function bounded(readable:String):String {
+    if (readable.length <= PartNumberLint.MAX_LENGTH) return readable;
+    var start = readable.substr(0, PartNumberLint.MAX_LENGTH - 9);
+    while (StringTools.endsWith(start, "-")) start = start.substr(0, start.length - 1);
+    return start + "-" + haxe.crypto.Sha256.encode(readable).substr(0, 8).toUpperCase();
+  }
+
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
   public static function exactKey(value:Dynamic):String {
     if (value == null) return "n";

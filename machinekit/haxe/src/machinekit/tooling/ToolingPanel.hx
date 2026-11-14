@@ -39,7 +39,7 @@ class ToolingPanel extends MachineComponent {
     var v = P.resolve(parameters(), input), p = PanelCodec.decode(v.token("plan"));
     v.setToken("plan", PanelCodec.encode(p));
     super(
-      "PANEL-" + p.id + "-" + PanelCodec.fingerprint(p).substr(0, 12),
+      machinekit.component.PartNumbers.bounded("PANEL-" + p.id + "-" + PanelCodec.fingerprint(p).substr(0, 12)),
       "Tooling panel " + p.id,
       v.get("material") == null ? "birch plywood" : v.token("material"),
       false,

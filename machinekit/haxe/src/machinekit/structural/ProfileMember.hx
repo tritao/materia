@@ -26,7 +26,8 @@ class ProfileMember extends MachineComponent {
   public function new(profile:StructuralProfile, length:Float, material:String = "steel") {
     if (profile == null || !(length > 0)
       || !Math.isFinite(length)) throw "Structural member needs a profile and a finite positive length";
-    super('${profile.profileDesignation()}-L${Dimension.format(length)}', profile.profileDescription(), material);
+    super(machinekit.component.PartNumbers.bounded('${profile.profileDesignation()}-L${Dimension.format(length)}'),
+      profile.profileDescription(), material);
     this.profile = profile;
     this.length = length;
     if (!hasPortableRecipe(profile)) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));

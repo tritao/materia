@@ -95,7 +95,7 @@ class BallScrewDetailChecks {
 private class AddedMaterial extends MachineComponent {
   final part:Part;
   public function new(part:Part, name:String) {
-    super(name + "-ADDED-EXTERIOR", "Added nut detail", "steel", true);
+    super(machinekit.component.PartNumbers.bounded(name + "-ADDED-EXTERIOR"), "Added nut detail", "steel", true);
     this.part = part;
   }
   override public function hasGeometry():Bool return true;

@@ -36,7 +36,7 @@ class ToolingVolume extends MachineComponent {
     return recipe.get(() -> new ComponentType("machinekit.tooling.volume",
       parameters(), v -> new ToolingVolume(v)).numbered(v -> {
         var volume = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
-        return 'MOLD-${volume.id.toUpperCase()}';
+        return machinekit.component.PartNumbers.bounded('MOLD-${volume.id.toUpperCase()}');
       }));
   }
 
@@ -80,13 +80,10 @@ class ToolingVolume extends MachineComponent {
     var v = P.resolve(parameters(), input), record = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
     var material = v.token("stockMaterial");
     super(
-      "MOLD-" + record.id + "-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+      machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical({
         volume: MoldVolumeRecords.record(record),
         materialSpec: material
-      })).substr(
-        0,
-        12
-      ),
+      })).substr(0, 12)),
       "Tooling " + record.id,
       record.material == SealantStock ? "unspecified" : material,
       false,

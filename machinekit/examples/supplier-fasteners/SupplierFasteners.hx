@@ -233,7 +233,7 @@ class SupplierFasteners {
       var reference = new SupplierCadComponent(
         output + "/" + asset.file,
         asset.sha256,
-        "CAD-" + asset.sha256,
+        "CAD-" + asset.sha256.substr(0, 16).toUpperCase(),
         "Supplier reference; mounting interfaces unqualified"
       );
       var shape = reference.geometry();

@@ -79,6 +79,12 @@ class PartNumberKeyTests {
       || compact != machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a")
       || compact == machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-b"))
       throw "Geometry numbers must be bounded, stable and distinguish defining inputs";
+    var readableA = "MOLD-" + StringTools.lpad("A", "CORE-", 60), readableB = "MOLD-" + StringTools.lpad("B", "CORE-", 60);
+    var boundedA = machinekit.component.PartNumbers.bounded(readableA);
+    if (machinekit.component.PartNumbers.bounded(atCap) != atCap || boundedA.length > PartNumberLint.MAX_LENGTH
+      || !StringTools.startsWith(boundedA, "MOLD-CORE-") || boundedA != machinekit.component.PartNumbers.bounded(readableA)
+      || boundedA == machinekit.component.PartNumbers.bounded(readableB))
+      throw "Bounded numbers keep what fits, keep their readable start and distinguish what differed";
     var bracketA:machinekit.structural.BlockBracket.BracketBlock = {min:[0.0, 0.0, 0.0], max:[10.0, 10.0, 10.0]};
     var bracketB:machinekit.structural.BlockBracket.BracketBlock = {min:[10.0, 0.0, 0.0], max:[20.0, 10.0, 10.0]};
     var original = new machinekit.structural.BlockBracket("seat", [bracketA, bracketB]);

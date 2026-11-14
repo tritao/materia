@@ -47,9 +47,9 @@ class MotorPlate extends MachineComponent {
     if (!Math.isFinite(plateSize)) throw "Motor plate size must be finite";
     if (profileMount != null) validateProfileMount(flange, boltRadius(flange), plateSize, profileMount);
     super(
-      'PLATE-${motor.designation}-${Dimension.format(thickness)}' + (margin
+      machinekit.component.PartNumbers.bounded('PLATE-${motor.designation}-${Dimension.format(thickness)}' + (margin
       == 10 ? "" : "-W" + Dimension.format(plateSize)) + (profileMount == null ? ""
-      : '-${profileMount.systemId}-${profileMount.railSpacing}x${profileMount.alongPitch}-D${profileMount.holeDiameter}'),
+      : '-${profileMount.systemId}-${profileMount.railSpacing}x${profileMount.alongPitch}-D${profileMount.holeDiameter}')),
       'Motor plate for ${motor.designation}',
       "aluminium 6061"
     );
