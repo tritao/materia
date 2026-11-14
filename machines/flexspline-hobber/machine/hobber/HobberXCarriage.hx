@@ -25,17 +25,17 @@ class HobberXCarriage extends HobberMadePart {
 
   /** Its own recipe: every dimension comes from the skeleton or from stock, so it has no free inputs. */
   public static function carriageType():ComponentType return carriageRecipe.get(() -> new ComponentType("machinekit.hobbing.x-carriage", [],
-    _ -> new HobberXCarriage(), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-X-CARRIAGE")
+    _ -> new HobberXCarriage(HobberSkeleton.reference()), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-X-CARRIAGE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   /** The layout this carriage is made for. */
   public final skeleton:HobberSkeleton;
   /** One joint declaration also reserves its source drilling before cast-anchor
    * selection. Anchor hardware must never be selected through a service thread. */
-  public static function columnSoleFace(pad:hobber.HobberSkeleton.ColumnSolePad):BoltedFace {
+  public static function columnSoleFace(skeleton:HobberSkeleton, pad:hobber.HobberSkeleton.ColumnSolePad):BoltedFace {
     var cx=(pad.x0+pad.x1)/2;
     var cy=(pad.y0+pad.y1)/2;
-    return columnSoleFaceAt(pad, BoltedFace.frameOf({x:cx,y:cy,z:xCarriageTop()},{x:0,y:0,z:-1},{x:1,y:0,z:0}));
+    return columnSoleFaceAt(pad, BoltedFace.frameOf({x:cx,y:cy,z:xCarriageTop(skeleton)},{x:0,y:0,z:-1},{x:1,y:0,z:0}));
   }
 
   /** The sole pad's clamped face at `frame` (origin at the pad centre on the deck top, +Z down into the deck). */
@@ -49,14 +49,14 @@ class HobberXCarriage extends HobberMadePart {
   /** Material under the heads of the guide-block screws (the pocket is cut from the far face), mm: M6 into a 20 mm deck, M4 into the 13 and 12 mm plates. */
   public static inline final X_BLOCK_SOLE = 10.0;
   public static inline final X_CARRIAGE_THICKNESS = 20.0;
-  public static function xGuideOriginZ():Float return HobberSkeleton.reference().heights().xGuideOriginZ - HobberFrame.PART_DATUM_Z;
+  public static function xGuideOriginZ(skeleton:HobberSkeleton):Float return skeleton.heights().xGuideOriginZ - skeleton.workDatumZ;
   public static function xGuideSpec():machinekit.motion.LinearRailProfile.LinearRailProfileSpec {
     var spec=machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
     if (spec==null) throw "X guide specification unavailable";
     return spec;
   }
-  public static function xCarriageBottom():Float return HobberSkeleton.reference().heights().xCarriageBottomZ - HobberFrame.PART_DATUM_Z;
-  public static function xCarriageTop():Float return HobberSkeleton.reference().heights().xCarriageTopZ - HobberFrame.PART_DATUM_Z;
+  public static function xCarriageBottom(skeleton:HobberSkeleton):Float return skeleton.heights().xCarriageBottomZ - skeleton.workDatumZ;
+  public static function xCarriageTop(skeleton:HobberSkeleton):Float return skeleton.heights().xCarriageTopZ - skeleton.workDatumZ;
   /** Half the carriage width for `skeleton`: out from the outermost guide-block bolt by its edge/head wall requirement, in
    * 10 mm full-width stock increments. */
   public static function xCarriageHalfWidth(skeleton:HobberSkeleton):Float {
@@ -65,9 +65,9 @@ class HobberXCarriage extends HobberMadePart {
     var edge = machinekit.assembly.JointFasteners.requiredEdgeRadius(screw.diameter, screw.headDiameter + 2);
     return Math.ceil((skeleton.bedRailCentre + block.spec.blockHoleSpacingAcross / 2 + edge) / 5) * 5;
   }
-  public function new(?skeleton:HobberSkeleton) {
+  public function new(skeleton:HobberSkeleton) {
     super("GE-X-carriage", new ComponentValues());
-    this.skeleton = skeleton == null ? HobberSkeleton.reference() : skeleton;
+    this.skeleton = skeleton;
     finish(true);
   }
   override public function componentType():Null<ComponentType> return carriageType();
@@ -105,9 +105,9 @@ class HobberXCarriage extends HobberMadePart {
   override public function machinable():Bool return true;
   /** The dowels other parts locate on the carriage (nut block, ribs), as their helpers give them in the part datum frame. */
   function matingPins():Array<PinnedFace> {
-    var pins = [HobberDriveBar.nutBlockPins(HobberDrives.x(), [0.0, 0, 0])];
+    var pins = [HobberDriveBar.nutBlockPins(HobberDrives.x(skeleton), [0.0, 0, 0])];
     for (role in HobberCarriageRib.ROLES) {
-      var rib = new HobberCarriageRib(new ComponentValues().setToken("role", role));
+      var rib = new HobberCarriageRib(skeleton, new ComponentValues().setToken("role", role));
       pins.push(new PinnedFace("rib-" + role, rib.interfaceFrame(1), [for (x in rib.pinXs()) {x: x - 263, y: 0.0}], 4, 8));
     }
     return pins;
@@ -115,11 +115,11 @@ class HobberXCarriage extends HobberMadePart {
 
   /** The faces other parts bolt to the carriage (nut block, chip covers, Z bellows, ribs), in the part datum frame. */
   function matingFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace> = [HobberDriveBar.nutBlockFace(HobberDrives.x(), X_CARRIAGE_THICKNESS, [0.0, 0, 0])];
+    var faces:Array<BoltedFace> = [HobberDriveBar.nutBlockFace(HobberDrives.x(skeleton), X_CARRIAGE_THICKNESS, [0.0, 0, 0])];
     faces = faces.concat(HobberChipCover.carriageReceivers()).concat(skeleton.zBellowsDeckReceivers());
     // The X scale head's two M4 enter from the seat side (below, before the carriage is set on the rails) and thread into the rib's underside.
     for (role in HobberCarriageRib.ROLES) {
-      var rib = new HobberCarriageRib(new ComponentValues().setToken("role", role));
+      var rib = new HobberCarriageRib(skeleton, new ComponentValues().setToken("role", role));
       var b = rib.band();
       faces.push(BoltedFace.drilledToSuit("rib-" + role, rib.interfaceFrame(1), 246, b.high - b.low, 15, 20, BoltedFace.ThreadMaterial.Steel, rib.boltSize()));
     }

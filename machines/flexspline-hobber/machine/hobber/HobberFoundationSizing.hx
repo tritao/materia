@@ -28,16 +28,16 @@ class HobberFoundationSizing {
   static inline final LIFT_POINT_COUNT = 4;
   static inline final COLUMN_LIFT_PROPOSED_Y_MM = 60;
 
-  public static function resolve(kind:String):HobberSizedFoundation {
-    var body = HobberSkeleton.reference().foundationBodyValues(kind);
-    var rows = HobberMountingHoles.derive(kind, HobberSkeleton.reference().foundationPlacements(kind));
+  public static function resolve(skeleton:HobberSkeleton, kind:String):HobberSizedFoundation {
+    var body = skeleton.foundationBodyValues(kind);
+    var rows = HobberMountingHoles.derive(skeleton, kind, skeleton.foundationPlacements(kind));
     var rule = InsertAnchorSelection.sourceDemandRule("hobber-" + kind + "-source-anchors");
     var failures:Array<String> = [];
     for (size in rule.allowedNominalDiametersMm) {
       var single = FoundationSizing.singleThreadRule(rule, size);
       single.coverDiameters = Math.max(single.coverDiameters, MineralCastBed.SOURCE_STEEL_COVER_MM / size);
       try {
-        var placed = kind == "column" ? columnLifting(body, rows, single) : plinthLifting(body, rows, single);
+        var placed = kind == "column" ? columnLifting(skeleton, body, rows, single) : plinthLifting(skeleton, body, rows, single);
         // Catalogue sockets retain their retention while their real mass
         // remains in the complete lifting-demand assembly.
         var points:Array<materia.casting.CastingLiftingPoint> = kind == "column" ? [
@@ -90,11 +90,12 @@ class HobberFoundationSizing {
   /** A continuous plate occupies each clear side land. Its two service threads
 	 * are declared separately; a fixture or rear anchor is never a lift point. */
   static function columnLifting(
+    skeleton:HobberSkeleton,
     body:ComponentValues,
     rows:Array<CastInsertPlacement>,
     rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule
   ):Array<CastInsertPlacement> {
-    var d = HobberSkeleton.reference().foundationDimensions("column"), cover = MineralCastBed.SOURCE_STEEL_COVER_MM;
+    var d = skeleton.foundationDimensions("column"), cover = MineralCastBed.SOURCE_STEEL_COVER_MM;
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
     var policy = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
     var x0 = MineralCastColumn.COLUMN_HEAD_WIDTH / 2 + cover, x1 = d[0] / 2 - cover;
@@ -187,6 +188,7 @@ class HobberFoundationSizing {
   }
 
   static function plinthLifting(
+    skeleton:HobberSkeleton,
     body:ComponentValues,
     rows:Array<CastInsertPlacement>,
     rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule
@@ -206,7 +208,7 @@ class HobberFoundationSizing {
     var mass = FoundationSizing.asCastMass(new MineralFoundation(body, result.concat(sites)));
     if (mass.mass <= 0 || !Math.isFinite(mass.mass)
       || mass.unaccounted.length > 0) throw "Hobber lifting layout requires known source mass: plinth";
-    var d = HobberSkeleton.reference().foundationDimensions("bed");
+    var d = skeleton.foundationDimensions("bed");
     var proposed = InsertAnchorSelection.liftingPositions(
       {x: -d[0] / 2, y: -d[1] / 2, z: 0, width: d[0], depth: d[1], height: d[2]},
       {x: mass.centreOfMass.x, y: mass.centreOfMass.y, z: mass.centreOfMass.z},

@@ -50,7 +50,7 @@ class HobberFemExport {
     sys.FileSystem.createDirectory(dir);
     var machine = new FlexsplineHobber();
     if(args.length==2&&args[1]=="y-module") {exportY(machine,dir);return;}
-    var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberFrame.workToMachine()), seatZ = HobberSkeleton.reference().nativeHobCentreZ;
+    var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame()), seatZ = HobberSkeleton.reference().nativeHobCentreZ;
     var partList:Array<Dynamic> = [];
     var out:Dynamic = {parts: partList};
     function at(id:String, x:Float, y:Float, z:Float) return F.transformPoint(F.compose(back, poses.get(id)), x, y, z);
@@ -174,7 +174,7 @@ class HobberFemExport {
       xmin=Math.min(xmin,box.minX);xmax=Math.max(xmax,box.maxX);
     }
     if (footprints.length==0) throw "Carriage FE export needs column steel contacts";
-    out.columnSoleJoint={contactCentreLocal:[r((xmin+xmax)/2,6),0.0,HobberXCarriage.xCarriageTop()],
+    out.columnSoleJoint={contactCentreLocal:[r((xmin+xmax)/2,6),0.0,HobberXCarriage.xCarriageTop(HobberSkeleton.reference())],
       deckThicknessMm:HobberXCarriage.X_CARRIAGE_THICKNESS,contactFootprints:footprints};
     sys.io.File.saveContent('$dir/hobber-fem-export.json', haxe.Json.stringify(out, null, "  "));
     Sys.println("wrote " + dir + "/hobber-fem-export.json");

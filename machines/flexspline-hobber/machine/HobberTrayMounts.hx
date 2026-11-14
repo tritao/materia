@@ -8,12 +8,12 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Separate clamp/bolt occurrences, anchored to local steel inserts rather than through the laminate. */
 class HobberTrayMounts {
-  public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure):Void {
+  public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure, skeleton:HobberSkeleton):Void {
     var poses = assembly.solvedPoses(), casting = poses.get("machine/bed/casting"), i = 0;
     // Group the clamps by the bed edge they hold: the two ends are named by the table they face (the column runs at the
     // other end), the long sides by the scene axis they face.
     var tableX = F.compose(F.inverse(casting), poses.get("machine/bed/tablePlate")).x;
-    for (row in HobberSkeleton.reference().trayClampSeats()) {
+    for (row in skeleton.trayClampSeats()) {
       var parent = "machine/bed/" + row.id;
       var seat = F.compose(poses.get(parent), assembly.memberConnectorFrame(parent, "top"));
       var out = Math.abs(row.pose.y) > 300 ? F.transformVector(casting,

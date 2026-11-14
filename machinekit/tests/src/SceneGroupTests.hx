@@ -61,7 +61,7 @@ class SceneGroupTests {
     expect(sets.filter(s -> s.id == "kind:Dowels")[0].members.join(",") == "unit/pin", "dowels from BOM identity");
     expect(sets.filter(s -> s.id == "kind:Purchased")[0].members.length == 4, "procurement category");
     var categories = new MachineAssembly(); categories.group("Fixtures");
-    categories.addComponent("shield", new hobber.HobberChipCover());
+    categories.addComponent("shield", new hobber.HobberChipCover(hobber.HobberSkeleton.reference()));
     categories.addComponent("insert", new machinekit.structural.CastInsert(new machinekit.component.ComponentValues().setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount)));
     categories.addComponent("motor", machinekit.motion.NemaStepper.frame(23));
     categories.addComponent("nutMount", new machinekit.milling.MillYNutMount());

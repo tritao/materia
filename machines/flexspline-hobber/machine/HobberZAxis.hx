@@ -21,7 +21,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
     var centre=0.0;
     for (placed in layout.rails("column", layout.foundationPlacements("column"))) {
       var insert = "column/" + placed.insertId;
-      externalPart(placed.memberId, placed.rail, HobberFrame.sourcePose(placed.pose), "foundation", "column-"+placed.insertId, HobberFrame.sourcePose(placed.contact), true);
+      externalPart(placed.memberId, placed.rail, layout.inMachine(placed.pose), "foundation", "column-"+placed.insertId, layout.inMachine(placed.contact), true);
     }
     for (side in [-1, 1]) for (row in [0.0, layout.zBlockSpacing]) {
       var id = "blockZ" + (side < 0 ? "Left" : "Right") + (row == 0 ? "" : "Upper");
@@ -30,24 +30,24 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
       var face = F.alongY(-side * layout.columnRailCentre, centre + heights.zBlockFaceY, heights.hobCentreZ + row, 0, -1, 0);
       if (id == "blockZLeft") {
         addComponent(id, block, pose);
-        moving("Z", Prismatic, "railZLeft", id, HobberFrame.partAt(0, centre + heights.zGuideOriginY, heights.hobCentreZ), [0.0, 0, 1], 0, layout.zTravelMin, layout.zTravelMax);
-        fixedPart("Zplate", new HobberZSaddle(), HobberFrame.partAt(0, centre, heights.hobCentreZ), id, face);
+        moving("Z", Prismatic, "railZLeft", id, layout.alignedAt(0, centre + heights.zGuideOriginY, heights.hobCentreZ), [0.0, 0, 1], 0, layout.zTravelMin, layout.zTravelMax);
+        fixedPart("Zplate", new HobberZSaddle(layout), layout.alignedAt(0, centre, heights.hobCentreZ), id, face);
       } else fixedPart(id, block, pose, "Zplate", face);
     }
     host("saddle","Zplate");
     group("Drive");
-    var axis=HobberDrives.z();
+    var axis=HobberDrives.z(layout);
       for(support in ["fixed","floating"]) {
         var id=HobberDrives.barMember(axis.id,support),face=HobberPadBolts.face(axis,support);
-        externalPart(id,new HobberDriveBar(axis.id,support),HobberFrame.sourcePose(HobberDriveBar.frameFor(axis,support)),"foundation",axis.id=="X"?"bed-driveSeat":"column-driveSeat",HobberFrame.sourcePose(face.frame),true);
+        externalPart(id,new HobberDriveBar(layout, axis.id,support),layout.inMachine(HobberDriveBar.frameFor(axis,support)),"foundation",axis.id=="X"?"bed-driveSeat":"column-driveSeat",layout.inMachine(face.frame),true);
       }
     drive(axis,HobberDrives.barMember("Z","fixed"),HobberDrives.barMember("Z","floating"),"Zplate",0);
-    var scaleZ=HobberScales.z();
+    var scaleZ=HobberScales.z(layout);
     group("Scale");
-    externalPart("ZscaleSeat", new HobberScaleSeat("Z"), HobberFrame.sourcePose(HobberScaleSeat.frameFor(scaleZ)), "foundation", "column-casting", scaleBarContact(scaleZ));
+    externalPart("ZscaleSeat", new HobberScaleSeat(layout, "Z"), layout.inMachine(HobberScaleSeat.frameFor(scaleZ)), "foundation", "column-casting", scaleBarContact(scaleZ));
     var armFace = HobberScales.headFace(scaleZ);
-    fixedPart("ZscaleArm", new HobberZScaleArm(), F.compose(HobberFrame.partAt(0, 0, heights.hobCentreZ), HobberZScaleArm.frameFor()), "Zplate",
-      F.alongY(-(armFace[1] - HobberScales.Z_ARM_THICKNESS / 2), 148, HobberFrame.PART_DATUM_Z + armFace[2], 0, 1, 0));
+    fixedPart("ZscaleArm", new HobberZScaleArm(layout), F.compose(layout.alignedAt(0, 0, heights.hobCentreZ), HobberZScaleArm.frameFor(layout)), "Zplate",
+      F.alongY(-(armFace[1] - HobberScales.Z_ARM_THICKNESS / 2), 148, layout.workDatumZ + armFace[2], 0, 1, 0));
     scale(scaleZ,"ZscaleSeat","ZscaleArm");
     installZBellows();
 
@@ -87,16 +87,16 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
     for(side in [-1,1])for(upper in [false,true]) {
       var id="Zbellows"+(side<0?"Left":"Right")+(upper?"Upper":"Lower"),moving=id+"MovingMount",fixed=id+"FixedMount";
       group("Protection/"+id+"/Mounts");
-      var movingPose=HobberFrame.sourcePose(layout.zBellowsPose(side,upper,false));
+      var movingPose=layout.inMachine(layout.zBellowsPose(side,upper,false));
       fixedPart(moving,layout.zBellowsMovingMount(),movingPose,"Zplate");zBellowsMounts.push(moving);
       if(upper) {
-        var mount=layout.zBellowsFixedUpperMount(),pose=HobberFrame.sourcePose(layout.zBellowsPose(side,true,true));
+        var mount=layout.zBellowsFixedUpperMount(),pose=layout.inMachine(layout.zBellowsPose(side,true,true));
         var face=mount.fasteningFaces().filter(f->f.id=="column")[0];
         var contact=F.compose(pose,face.frame);
         var rail=layout.rails("column",layout.foundationPlacements("column")).filter(r->side*r.contact.y>0)[0];
         externalPart(fixed,mount,pose,"foundation","column-"+rail.insertId,contact);zBellowsMounts.push(fixed);
       }
-      var origin=HobberFrame.sourcePose(layout.zBellowsPose(side,upper,true)),cover=machinekit.cover.WayCover.installOn(this,this,{
+      var origin=layout.inMachine(layout.zBellowsPose(side,upper,true)),cover=machinekit.cover.WayCover.installOn(this,this,{
         id:id,row:p.row.id,fixedParent:upper?fixed:"Xbridge",movingParent:moving,
         leader:{id:"Z",lower:layout.zBellowsLowerLimit(),upper:layout.zBellowsUpperLimit(),initial:0.0},
         origin:[origin.x,origin.y,origin.z],along:[0.0,0,upper?-1.0:1.0],up:[0.0,-1,0],width:p.width,height:p.height,space:p.space,shape:p.shape});

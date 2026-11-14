@@ -16,7 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** GE-Z-saddle; owns its stock, interfaces and manufacturing route. */
 class HobberZSaddle extends HobberMadePart {
-  public static function zSaddleOriginZ():Float return HobberSkeleton.reference().nativeHobCentreZ;
+  public static function zSaddleOriginZ(skeleton:HobberSkeleton):Float return skeleton.nativeHobCentreZ;
   /** The Z saddle plate's front face and back (block) face, x. */
   public static inline final SWIVEL_PLATE_FRONT = 135.0;
   public static inline final SWIVEL_PLATE_BACK = 148.0;
@@ -45,11 +45,11 @@ class HobberZSaddle extends HobberMadePart {
   public static inline final SWIVEL_RING_PIN_PHASE:Float = Math.PI / 12;
   public static inline final SWIVEL_RING_PIN_DEPTH = 10.0;
   /** How far the output face stands in front of the saddle plate's front face (its bore is 2.2 mm wider in radius than the pilot). */
-  public static function swivelRunningGap():Float return HobberZSaddle.SWIVEL_PLATE_FRONT - HobberSkeleton.reference().swivelNativeX;
+  public static function swivelRunningGap(skeleton:HobberSkeleton):Float return HobberZSaddle.SWIVEL_PLATE_FRONT - skeleton.swivelNativeX;
   /** Depth of the pocket from the plate's back face to the housing's front face. */
-  public static function swivelPocketDepth():Float return HobberZSaddle.SWIVEL_PLATE_BACK - (HobberSkeleton.reference().swivelNativeX - ErobActuatorPart.SEAT_Z);
+  public static function swivelPocketDepth(skeleton:HobberSkeleton):Float return HobberZSaddle.SWIVEL_PLATE_BACK - (skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z);
   /** Where the eRob housing sits in the saddle's frame: on the swivel axis at its seat, axis along the work frame's -x. */
-  public static function actuatorPose():AssemblyFrame return F.fromRotationMatrix(HobberSkeleton.reference().swivelNativeX, 0, 0, HobberSkeleton.reference().swivelRotation);
+  public static function actuatorPose(skeleton:HobberSkeleton):AssemblyFrame return F.fromRotationMatrix(skeleton.swivelNativeX, 0, 0, skeleton.swivelRotation);
   public static inline final PLATE_BLOCK_SOLE = 6.0;
   // ---- A axis and spindle seat (FRAME_PLAN R1, R2) ------------------------------------------------------------------------------
   public static function platePositions():Array<{y:Float, z:Float}> {
@@ -57,8 +57,8 @@ class HobberZSaddle extends HobberMadePart {
     return [for (i in 0...n) {y: r * Math.cos(2 * Math.PI * i / n + HobberZSaddle.SWIVEL_PLATE_PHASE), z: r * Math.sin(2 * Math.PI * i / n + HobberZSaddle.SWIVEL_PLATE_PHASE)}];
   }
   /** The Z saddle's eRob output bore (the housing's screws and the pocket are derived or cut from the actuator's mounting cut-out), in the saddle's frame. */
-  public static function erobPilotBore():Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    var web = HobberSkeleton.reference().swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
+  public static function erobPilotBore(skeleton:HobberSkeleton):Array<machinekit.component.ManufacturingRoute.RouteHole> {
+    var web = skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
     var d = machinekit.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER + machinekit.motion.ErobActuatorPart.PILOT_BORE_CLEARANCE;
     return [{id: "P1", kind: "bore", thread: null, diameter: d, nominal: d, fit: null, depth: web, position: [HobberZSaddle.SWIVEL_PLATE_FRONT, 0, 0], direction: [1.0, 0, 0]}];
   }
@@ -67,11 +67,14 @@ class HobberZSaddle extends HobberMadePart {
   static final saddleRecipe = new machinekit.cache.Once<ComponentType>();
 
   public static function saddleType():ComponentType return saddleRecipe.get(() -> new ComponentType("machinekit.hobbing.z-saddle", [],
-    _ -> new HobberZSaddle(), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-Z-SADDLE")
+    _ -> new HobberZSaddle(HobberSkeleton.reference()), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-Z-SADDLE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
-  public function new() {
+  /** The layout this saddle is made for. */
+  public final skeleton:HobberSkeleton;
+  public function new(skeleton:HobberSkeleton) {
     super("GE-Z-saddle", new ComponentValues());
+    this.skeleton = skeleton;
     finish(true);
   }
   override public function componentType():Null<ComponentType> return saddleType();
@@ -83,26 +86,26 @@ class HobberZSaddle extends HobberMadePart {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(135, 148, -175, 175, -65, 170), "Plate");
-    var tools = new ErobActuatorPart().recordMountingCutout(b, actuatorPose(), swivelPocketDepth(), swivelRunningGap(), 0.4, 0, ErobActuatorPart.PILOT_BORE_CLEARANCE);
+    var tools = new ErobActuatorPart().recordMountingCutout(b, actuatorPose(skeleton), swivelPocketDepth(skeleton), swivelRunningGap(skeleton), 0.4, 0, ErobActuatorPart.PILOT_BORE_CLEARANCE);
     var seat = b.label(b.cutAll(plate, tools, [for (t in tools) t.label]), "eRob seat");
-    for (side in [-1, 1]) for (row in [0.0, HobberSkeleton.reference().zBlockSpacing])
+    for (side in [-1, 1]) for (row in [0.0, skeleton.zBlockSpacing])
       HobberRecording.datum(b, blockId(side, row), BoltedFace.frameOf({x: 148.0, y: side * 145.0, z: row}, {x: -1.0, y: 0, z: 0}, {x: 0.0, y: 1, z: 0}));
-    HobberRecording.datum(b, "erob", erobFrame());
+    HobberRecording.datum(b, "erob", erobFrame(skeleton));
     // Where the other parts mate with it: the Z nut block (and its dowels) and the Z bellows' moving ends.
-    for (face in matingFaces()) HobberRecording.datum(b, "face:" + face.id, face.frame);
-    HobberRecording.datum(b, "pins:nut-block", nutPins().frame);
+    for (face in matingFaces(skeleton)) HobberRecording.datum(b, "face:" + face.id, face.frame);
+    HobberRecording.datum(b, "pins:nut-block", nutPins(skeleton).frame);
     return seat;
   }
 
   static function blockId(side:Int, row:Float):String return "block" + (side < 0 ? "L" : "R") + (row == 0 ? "1" : "2");
-  static function erobFrame():AssemblyFrame return BoltedFace.frameOf({x: HobberSkeleton.reference().swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z, y: 0.0, z: 0.0},
+  static function erobFrame(skeleton:HobberSkeleton):AssemblyFrame return BoltedFace.frameOf({x: skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z, y: 0.0, z: 0.0},
     {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0});
   override public function machinable():Bool return true;
   override public function pinnedFaces():Array<PinnedFace> return {
-    [nutPins().at(recordedDatum("pins:nut-block"))];
+    [nutPins(skeleton).at(recordedDatum("pins:nut-block"))];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {
-    derivedRouteHoles().concat(erobPilotBore());
+    derivedRouteHoles().concat(erobPilotBore(skeleton));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
 
@@ -112,27 +115,27 @@ class HobberZSaddle extends HobberMadePart {
       {name: "eRob seat: output bore, front face web and pocket", tolerance: 0.05, roughnessRa: 1.6}
     ], 350);
   };
-  static function nutPins():PinnedFace return HobberDriveBar.nutBlockPins(HobberDrives.z(), [0.0, 0, zSaddleOriginZ()]);
+  static function nutPins(skeleton:HobberSkeleton):PinnedFace return HobberDriveBar.nutBlockPins(HobberDrives.z(skeleton), [0.0, 0, zSaddleOriginZ(skeleton)]);
 
   /** The Z nut block's base face; flush heads keep the fixed Z chip shield clear throughout saddle travel. */
-  static function nutFace():BoltedFace return HobberDriveBar.nutBlockFace(HobberDrives.z(), 6.5, [0.0, 0, zSaddleOriginZ()], {diameter: 12.0, depth: 6.5});
+  static function nutFace(skeleton:HobberSkeleton):BoltedFace return HobberDriveBar.nutBlockFace(HobberDrives.z(skeleton), 6.5, [0.0, 0, zSaddleOriginZ(skeleton)], {diameter: 12.0, depth: 6.5});
 
   /** The faces other parts bolt to the saddle (the Z bellows' moving ends, then the Z nut block), in its frame. */
-  static function matingFaces():Array<BoltedFace> return HobberSkeleton.reference().zBellowsSaddleReceivers().concat([nutFace()]);
+  static function matingFaces(skeleton:HobberSkeleton):Array<BoltedFace> return skeleton.zBellowsSaddleReceivers().concat([nutFace(skeleton)]);
 
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace>=[for (face in HobberSkeleton.reference().zBellowsSaddleReceivers()) face.at(recordedDatum("face:" + face.id))];
+    var faces:Array<BoltedFace>=[for (face in skeleton.zBellowsSaddleReceivers()) face.at(recordedDatum("face:" + face.id))];
         var block = machinekit.motion.LinearRailBlock.metric("HGH15CA", machinekit.motion.LinearRailBlock.SUPPLIER);
-        for (side in [-1, 1]) for (row in [0.0, HobberSkeleton.reference().zBlockSpacing])
+        for (side in [-1, 1]) for (row in [0.0, skeleton.zBlockSpacing])
           faces.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 13, PLATE_BLOCK_SOLE));
-        faces.push(nutFace().at(recordedDatum("face:" + nutFace().id)));
+        faces.push(nutFace(skeleton).at(recordedDatum("face:" + nutFace(skeleton).id)));
         // The eRob housing's 16 M4 into its front face, passed through the 5 mm web from the front (x 135): the plane is the housing's front face.
         faces.push(BoltedFace.clamped("erob", recordedDatum("erob"),
           [for (i in 0...machinekit.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
             var b = machinekit.motion.ErobActuatorPart.fixedBolt(i);
             {x: b.x, y: b.y};
           }], machinekit.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
-          HobberSkeleton.reference().swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT, "M4", null, false));
+          skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT, "M4", null, false));
     return faces;
   }
 }

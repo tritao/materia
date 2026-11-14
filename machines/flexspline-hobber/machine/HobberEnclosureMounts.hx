@@ -7,10 +7,10 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Four dry-side mounting envelopes. Fastener sizing and insert retention are fabrication work. */
 class HobberEnclosureMounts {
-  public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure):Void {
+  public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure, skeleton:HobberSkeleton):Void {
     assembly.group(HobberCell.shellGroup("frame/Base outriggers"));
     var poses = assembly.solvedPoses(), l = shell.layout, root = "enclosure/frame/post00", index = 0;
-    for (seat in HobberSkeleton.reference().enclosureSeats()) {
+    for (seat in skeleton.enclosureSeats()) {
       var parent = "machine/bed/" + seat.id, pad = poses.get(parent);
       if (pad == null) throw "Missing enclosure foundation insert " + parent;
       var face = F.compose(pad, assembly.memberConnectorFrame(parent, "top")), side = face.x < l.centreX() ? -1 : 1;

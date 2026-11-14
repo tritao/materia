@@ -123,16 +123,16 @@ class HobberUnit extends MachineAssembly {
   public function drive(hd:HobberDriveAxis, fixedPad:String, floatingPad:String, blockHost:String, initial:Float):Void {
     group("Drive");
     var id = hd.id, dr = hd.drive, d = hd.axis.direction, s = hd.axis.start;
-    var at = [for (name => pose in HobberDrives.poses(hd)) name => HobberFrame.sourcePose(pose)];
+    var at = [for (name => pose in HobberDrives.poses(hd)) name => layout.inMachine(pose)];
     var motor = dr.motor, screw = new HzMotionDrawingScrew(hd.length, dr.endProfile), nut = new BallNut();
     fixedPart(HobberDrives.member(id,"mount"), dr.fixed, at.get("mount"), fixedPad);
     fixedPart(HobberDrives.member(id,"motor"), motor, at.get("motor"), HobberDrives.member(id,"mount"));
     addComponent(HobberDrives.member(id,"screw"), screw, at.get("screw"));
-    var f = F.alongY(-s[1], s[0], HobberFrame.PART_DATUM_Z + s[2], -d[1], d[0], d[2]);
+    var f = F.alongY(-s[1], s[0], layout.workDatumZ + s[2], -d[1], d[0], d[2]);
     // The screw turns in the mount's bearings: the mount is the joint's parent (the motor is bolted to it).
     addMemberConnector(HobberDrives.member(id,"mount"), id + "turnParent", F.compose(F.inverse(constructionPose(HobberDrives.member(id,"mount"))), f));
     addMemberConnector(HobberDrives.member(id,"screw"), id + "turnChild", F.compose(F.inverse(constructionPose(HobberDrives.member(id,"screw"))), f));
-    var block = HobberDrives.nutBlock(hd, nut), blockPose = HobberFrame.sourcePose(HobberDrives.nutBlockPose(hd, nut));
+    var block = HobberDrives.nutBlock(hd, nut), blockPose = layout.inMachine(HobberDrives.nutBlockPose(hd, nut));
     fixedPart(HobberDrives.member(id,"nutCarrier"), block, blockPose, blockHost, F.compose(blockPose, F.translation(0, -block.centreHeight, block.thickness / 2)));
     fixedPart(HobberDrives.member(id,"nut"), nut, at.get("nut"), HobberDrives.member(id,"nutCarrier"), blockPose);
     var ratio = addTransmission(HobberDrives.member(id,"lead"), id, HobberDrives.member(id,"screw-turn"), Transmission.LeadScrew(HobberDrives.member(id,"screw"), HobberDrives.member(id,"nut")), id == "Z" ? Opposite : id == "X" ? Opposite : Same);
@@ -151,14 +151,14 @@ class HobberUnit extends MachineAssembly {
     var b = a.seatBar;
     if (b == null) throw "scale has no seat bar";
     // The bar's contact face is one bar thickness behind the housing's mounting face; the bar is 20 wide across the travel.
-    return F.alongY(-(face[1] + t[1] * bar), face[0] + t[0] * bar, HobberFrame.PART_DATUM_Z + face[2] + t[2] * bar, -t[1], t[0], t[2]);
+    return F.alongY(-(face[1] + t[1] * bar), face[0] + t[0] * bar, layout.workDatumZ + face[2] + t[2] * bar, -t[1], t[0], t[2]);
   }
   /** One axis's sealed scale: the housing on its seat, the head on its carrier, and the head as the axis's position encoder. */
   public function scale(a:HobberScaleAxis, seatHost:String, headHost:String):Void {
     group("Scale");
     var housing = HobberScales.member(a.id), head = HobberScales.member(a.id,true);
-    fixedPart(housing, a.housing, HobberFrame.sourcePose(a.housingPose), seatHost, F.compose(HobberFrame.sourcePose(a.housingPose), a.housing.connector("mount").frame));
-    fixedPart(head, a.head, HobberFrame.sourcePose(a.headPose), headHost, F.compose(HobberFrame.sourcePose(a.headPose), a.head.connector("mount").frame));
+    fixedPart(housing, a.housing, layout.inMachine(a.housingPose), seatHost, F.compose(layout.inMachine(a.housingPose), a.housing.connector("mount").frame));
+    fixedPart(head, a.head, layout.inMachine(a.headPose), headHost, F.compose(layout.inMachine(a.headPose), a.head.connector("mount").frame));
     addEncoder(a.id + "position", a.id, head);
     exposePort(a.id + ".biss", head, "biss");
   }

@@ -414,8 +414,8 @@ class FoundationDesignTests {
     }
     if (Sys.args().indexOf("--export-approved-hobber") >= 0) {
       var sources:Array<{id:String, part:machinekit.structural.MineralFoundation}> = [
-        {id: "hobber-bed", part: new hobber.MineralCastBed()},
-        {id: "hobber-column", part: new hobber.MineralCastColumn()}
+        {id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())},
+        {id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())}
       ];
       for (row in sources) {
         var part = row.part.body.geometry();
@@ -452,8 +452,8 @@ class FoundationDesignTests {
       {id: "mill-column", part: frame.column}
     ];
     if (!millOnly) {
-      foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed()});
-      foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn()});
+      foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
+      foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }
     var baseline:Dynamic = haxe.Json.parse(sys.io.File.getContent(root
       + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));

@@ -53,7 +53,7 @@ class HobberXAssembly {
   static function headAccess(machine:FlexsplineHobber):Int {
     var derived=machine.derivedFasteners(); if (derived==null) throw "Missing X head joints";
     var poses=machine.solvedPoses(), members=machine.components(), cache=new machinekit.assembly.PosedParts(), count=0;
-    var guards=hobber.HobberChipCover.fixedMembers().concat(["Xskirt"]);
+    var guards=hobber.HobberChipCover.fixedMembers(HobberSkeleton.reference()).concat(["Xskirt"]);
     for (joint in derived.joints) if (joint.clampedMember=="XscaleHead") {
       var host=members.filter(p->p.id==joint.receivingMember)[0];
       var face=host.component.fasteningFaces().filter(f->f.id==joint.receivingFace)[0];
@@ -87,7 +87,7 @@ class HobberXAssembly {
   static function bayNutAccess(machine:FlexsplineHobber):Int {
     var derived=machine.derivedFasteners(); if (derived==null) throw "Missing bay lid joints";
     var poses=machine.solvedPoses(), members=machine.components(), cache=new machinekit.assembly.PosedParts(), count=0;
-    var back=materia.assembly.AssemblyFrames.inverse(hobber.HobberFrame.workToMachine());
+    var back=materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame());
     for (joint in derived.joints) if (joint.clampedMember=="XrearCover") {
       var host=members.filter(p->p.id==joint.receivingMember)[0];
       var face=host.component.fasteningFaces().filter(f->f.id==joint.receivingFace)[0];
@@ -101,7 +101,7 @@ class HobberXAssembly {
         function envelope(x0:Float,x1:Float,y0:Float,y1:Float):cadkit.modeling.Part {
           var raw=cadkit.modeling.Part.box(x1-x0,y1-y0,2);
           var out=machinekit.assembly.PosedParts.moved(raw,materia.assembly.AssemblyFrames.compose(
-            hobber.HobberFrame.workToMachine(),materia.assembly.AssemblyFrames.translation((x0+x1)/2,(y0+y1)/2,point.z-1)));
+            hobber.HobberSkeleton.reference().workFrame(),materia.assembly.AssemblyFrames.translation((x0+x1)/2,(y0+y1)/2,point.z-1)));
           raw.close();return out;
         }
         var tools=[envelope(x0,point.x+5,point.y-5,point.y+5),
@@ -146,7 +146,7 @@ class HobberXAssembly {
   static function guardFootAccess(machine:FlexsplineHobber):Int {
     var derived=machine.derivedFasteners();if(derived==null)throw "Missing guard joints";
     var members=machine.components(),cache=new machinekit.assembly.PosedParts(),count=0;
-    var plugs=[for(p in hobber.HobberChipCover.plugs())p.id];
+    var plugs=[for(p in hobber.HobberChipCover.plugs(HobberSkeleton.reference()))p.id];
     var travel=machine.travel.filter(t->t.id=="X")[0];
     for(front in [true,false]) {
       var state=new cadkit.modeling.AssemblyState(machine.definition());
@@ -191,7 +191,7 @@ class HobberXAssembly {
   /** Friction-only VQ/I screen. Charge the full X mass to the beam shear,
    * with 2x uneven sharing ASSUMED; no bond or assembly-dowel capacity. */
   static function ribSlip(machine:FlexsplineHobber):Int {
-    var bottom=HobberXCarriage.xCarriageBottom(), thickness=HobberXCarriage.X_CARRIAGE_THICKNESS;
+    var bottom=HobberXCarriage.xCarriageBottom(HobberSkeleton.reference()), thickness=HobberXCarriage.X_CARRIAGE_THICKNESS;
     var sections=[{width:2*HobberXCarriage.xCarriageHalfWidth(machine.skeleton),height:thickness,z:bottom+thickness/2}];
     var ribs=[for (p in machine.components()) if (StringTools.startsWith(p.id,"Xrib-")) p];
     for (entry in ribs) {

@@ -5,9 +5,9 @@ import HobberMoldSetup.HobberMoldCasting;
 class HobberMoldPreview {
   static function foundation(casting:HobberMoldCasting):machinekit.structural.MineralFoundation return switch casting {
     case HobberMoldCasting.Plinth:
-      new hobber.MineralCastBed();
+      new hobber.MineralCastBed(HobberSkeleton.reference());
     case HobberMoldCasting.Column:
-      new hobber.MineralCastColumn();
+      new hobber.MineralCastColumn(HobberSkeleton.reference());
     default:
       throw "Unknown hobber mold casting: " + casting;
   };

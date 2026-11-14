@@ -183,8 +183,8 @@ class CastingTests {
       near(member.component.massProperties().mass, original.massProperties().mass, 1e-9, "assembly roundtrip mass");
     }
     var references:Array<MineralFoundation> = [
-      new hobber.MineralCastBed(),
-      new hobber.MineralCastColumn()
+      new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
+      new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())
     ];
     for (reference in references) {
       check(!FoundationIntegrity.check(reference).hasErrors(), "hobber insert alignment");

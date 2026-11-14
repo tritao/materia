@@ -63,8 +63,8 @@ class MineralCastBed extends machinekit.structural.MineralFoundation {
   public static inline final TRAY_SOCKET_END_INSET:Float = machinekit.enclosure.TraySeat.WIDTH + (MineralCastBed.TRAY_SOCKET_TAIL_WIDTH
     > MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER ? MineralCastBed.TRAY_SOCKET_TAIL_WIDTH : MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER) / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM;
 
-  public function new() {
-    var source = HobberFoundationSizing.resolve("bed");
+  public function new(skeleton:HobberSkeleton) {
+    var source = HobberFoundationSizing.resolve(skeleton, "bed");
     super(source.body, source.placements, null, null, source.liftingPoints);
   }
 }

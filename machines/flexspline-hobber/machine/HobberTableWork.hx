@@ -38,12 +38,12 @@ class HobberTableWork extends HobberUnit {
           "adapterOutside",
           tableSpec.number("housingDiameter")
         )),
-        HobberFrame.partAt(0, 0, HobberFrame.PART_DATUM_Z + seat),
+        layout.alignedAt(0, 0, layout.workDatumZ + seat),
         "foundation", "bed-tablePlate", null, true
       );
       tableParent = "tableAdapter";
     }
-    include("table", table, HobberFrame.partAt(0, 0, HobberFrame.PART_DATUM_Z + tableBase));
+    include("table", table, layout.alignedAt(0, 0, layout.workDatumZ + tableBase));
     if (tableParent == "tableAdapter") fixed("table-mount", tableParent, "top", "table/" + tableSpec.mountPart, "mount");
     else externalNativeMate("table-mount", "table/" + tableSpec.mountPart, "mount", "foundation", "bed-tablePlate", true);
     for (name in table.portNames()) {
@@ -100,9 +100,9 @@ class HobberTableWork extends HobberUnit {
     fixedPart(
       "mandrel",
       mandrel,
-      HobberFrame.partAt(0, 0, HobberFrame.PART_DATUM_Z + layout.nativeTableFace),
+      layout.alignedAt(0, 0, layout.workDatumZ + layout.nativeTableFace),
       "table/" + tableSpec.workPart,
-      F.alongY(-20, 0, HobberFrame.PART_DATUM_Z + layout.nativeTableFace, 0, 0, 1)
+      F.alongY(-20, 0, layout.workDatumZ + layout.nativeTableFace, 0, 0, 1)
     );
     fixedPart(
       "mandrelSleeve",
@@ -113,10 +113,10 @@ class HobberTableWork extends HobberUnit {
         "height",
         mandrel.parameterNumber("sleeveLength")
       )),
-      HobberFrame.partAt(0, 0, HobberFrame.PART_DATUM_Z + (layout.nativeTableFace + mandrel.parameterNumber("sleeveStart"))),
+      layout.alignedAt(0, 0, layout.workDatumZ + (layout.nativeTableFace + mandrel.parameterNumber("sleeveStart"))),
       "mandrel"
     );
-    workOrigin = HobberFrame.partAt(0, 0, heights.hobCentreZ);
+    workOrigin = layout.alignedAt(0, 0, heights.hobCentreZ);
     var blank = new FlexsplineCupBlank(new ComponentValues().setNumber("outside", 2 * spec.tipRadius()).setNumber(
       "bore",
       diameter
@@ -127,7 +127,7 @@ class HobberTableWork extends HobberUnit {
       "bandWidth",
       spec.faceWidth
     ));
-    fixedPart("blank", blank, HobberFrame.partAt(0, 0, heights.hobCentreZ), "mandrel");
+    fixedPart("blank", blank, layout.alignedAt(0, 0, heights.hobCentreZ), "mandrel");
       externalPart(
         "chipTray",
         new HobberChipTray(new ComponentValues().setNumber("tableFaceDiameter", tableSpec.number("faceDiameter")).setNumber(
@@ -141,7 +141,7 @@ class HobberTableWork extends HobberUnit {
             tableBase
           )
         ),
-        HobberFrame.sourcePose(HobberChipTray.frameFor(tableBase)),
+        layout.inMachine(HobberChipTray.frameFor(tableBase)),
         "foundation", "bed-tablePlate"
       );
     exposeConnector("work", "mandrel", "work");

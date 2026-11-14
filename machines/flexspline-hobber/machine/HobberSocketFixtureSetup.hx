@@ -15,9 +15,9 @@ import materia.tooling.casting.InsertFixturePlanner.InsertPlateOptions;
 
 /** Declared coupon/setup choices. The library derives the carrier from this source. */
 class HobberSocketFixtureSetup {
-  public static function document():ToolingDocument {
+  public static function document(skeleton:HobberSkeleton):ToolingDocument {
     var placements:Array<CastInsertPlacement> = [for (i in 0...2) {
-      id:"socket" + i, purpose:materia.casting.InsertSpec.InsertRole.TrayClampMount, part:HobberSkeleton.reference().traySocket(),
+      id:"socket" + i, purpose:materia.casting.InsertSpec.InsertRole.TrayClampMount, part:skeleton.traySocket(),
         pose:F.translation(i == 0 ? -80 : 80, 0, 30), openings : [CastingPatterns.face("body.z-max")]
     }
     ];
@@ -148,8 +148,8 @@ class HobberSocketFixtureSetup {
     };
   }
 
-  public static function plan():InsertPlatePlan {
-    var source = document();
+  public static function plan(skeleton:HobberSkeleton):InsertPlatePlan {
+    var source = document(skeleton);
     return InsertFixturePlanner.plate(source, options(source, [25, 30, 35]));
   }
 }

@@ -666,6 +666,16 @@ error and keeps the last geometry, skeleton inputs the same); FP9 as the made-pa
 MachineKit (`Solids`, `PosedParts.moved` for part geometry) removed where made parts used it, and the CadKit docs
 updated. Fix or remove the projects listed broken in FP8's log.
 
+Done so far: no hobber part reads `HobberSkeleton.reference()` itself. Each part takes the skeleton it is made for
+(its recipe passes the reference machine's; a unit passes its layout), and the shared derivations (`HobberDrives`,
+`HobberScales`, spindle relief, foundation sizing, mounting holes, chip covers, cradle, seat, saddle) take it as an
+argument, caching per `skeleton.key()`; a drive axis carries the skeleton it was placed in. `reference()` is left in
+recipes, `FlexsplineHobber`'s default, and entry points (tests, reports, studies, exports). FP6's native frame is
+gone: `HobberFrame` is deleted, and the work frame is a skeleton datum (`workDatumZ`, `workFrame()`, `inMachine(pose)`,
+`alignedAt(...)`), numerically identical (equivalence 1188 records). FP9's made-part side holds (the made-part check
+reads zero); `Solids` and `PosedParts.moved` stay for bought geometry, tests and collision hulls, counted by the
+immediate-geometry check.
+
 ## Open decisions
 
 - **D1. Overrides.** Settled 2026-11-12, revised 2026-11-13: yes, but only of recipe and skeleton inputs, through a
@@ -700,4 +710,5 @@ updated. Fix or remove the projects listed broken in FP8's log.
 - 2026-11-14: F1i2 done; F1j and F1k written together.
 - 2026-11-14: F1j and F1k landed. F2 landed: every made part records and the made-part check reads zero (it reads
   recipe procurement too); spheres are an analytic primitive feature (a revolved arc broke tangent fuses in the cobot
-  links); immediate geometry is down to 1311 call sites. Next F3.
+  links); immediate geometry is down to 1311 call sites.
+- 2026-11-14: F3 hidden globals and native frame done (above). Next FP7 overrides.

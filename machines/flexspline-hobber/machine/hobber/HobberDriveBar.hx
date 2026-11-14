@@ -27,9 +27,9 @@ class HobberDriveBar extends HobberMadePart {
   /** Its own recipe: which axis and which end; every dimension follows from the drive and its support. */
   public static function barType():ComponentType return barRecipe.get(() -> new ComponentType("machinekit.hobbing.drive-bar",
     [P.choice("axis", ["X", "Z"], "X"), P.choice("support", ["fixed", "floating"], "fixed")],
-    v -> new HobberDriveBar(v.token("axis"), v.token("support")), false, false, null, false).versioned(1)
+    v -> new HobberDriveBar(HobberSkeleton.reference(), v.token("axis"), v.token("support")), false, false, null, false).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-${v.token("support").toUpperCase()}-DRIVE-BAR')
-    .procured(_ -> Make("steel fabrication and machining")).requiring(v -> route(v.token("axis") == "X" ? HobberDrives.x() : HobberDrives.z()).requirements()));
+    .procured(_ -> Make("steel fabrication and machining")).requiring(v -> route(v.token("axis") == "X" ? HobberDrives.x(HobberSkeleton.reference()) : HobberDrives.z(HobberSkeleton.reference())).requirements()));
 
   /** The bar's own frame in the part datum frame: its pad face against the casting. */
   public static function frameFor(axis:HobberDriveAxis, support:String):materia.assembly.AssemblyRecord.AssemblyFrame
@@ -86,17 +86,20 @@ class HobberDriveBar extends HobberMadePart {
     }
     return faces;
   }
-  public static function barAxis(design:String):HobberDriveAxis return design.indexOf("GE-X-")==0?HobberDrives.x():HobberDrives.z();
+  public static function barAxis(skeleton:HobberSkeleton, design:String):HobberDriveAxis return design.indexOf("GE-X-")==0?HobberDrives.x(skeleton):HobberDrives.z(skeleton);
   public static function barSupport(design:String):String return design.indexOf("-fixed-")>=0?"fixed":"floating";
-  public function new(axis:String="X", support:String="fixed") {
+  /** The layout this bar is made for. */
+  public final skeleton:HobberSkeleton;
+  public function new(skeleton:HobberSkeleton, axis:String="X", support:String="fixed") {
     if((axis!="X"&&axis!="Z")||(support!="fixed"&&support!="floating"))throw "Unknown drive bar";
     super("GE-"+axis+"-"+support+"-drive-bar", new ComponentValues().setToken("axis", axis).setToken("support", support));
+    this.skeleton = skeleton;
     finish(true);
   }
   override public function componentType():Null<ComponentType> return barType();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var axis = barAxis(designId), support = barSupport(designId), bounds = HobberDrives.barBounds(axis, support);
+    var axis = barAxis(skeleton, designId), support = barSupport(designId), bounds = HobberDrives.barBounds(axis, support);
     var ni = 0, ai = 0;
     for (i in 0...3) {
       if (Math.abs(axis.axis.normal[i]) > 0.5) ni = i;
@@ -128,7 +131,7 @@ class HobberDriveBar extends HobberMadePart {
 
   /** The swivel head's swept envelope over Z's stroke and overtravel, with its running gap, as tools in this bar's frame. */
   function runningClearance(axis:HobberDriveAxis, support:String, b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
-    var skeleton = HobberSkeleton.reference(), range = HobberScales.stroke("Z"), over = HobberScales.overtravel();
+    var range = HobberScales.stroke(skeleton, "Z"), over = skeleton.overtravel;
     var toOwn = F.inverse(frameFor(axis, support));
     var zLow = skeleton.nativeHobCentreZ + range.lower - over, zHigh = skeleton.nativeHobCentreZ + range.upper + over;
     var tools:Array<cadkit.parametric.Feature> = [];
@@ -147,13 +150,13 @@ class HobberDriveBar extends HobberMadePart {
   override public function machinable():Bool return true;
   /** The supports' dowels, at the seat datum. */
   override public function pinnedFaces():Array<PinnedFace> return {
-    var axis=barAxis(designId),support=barSupport(designId);
+    var axis=barAxis(skeleton, designId),support=barSupport(designId);
     [for (pins in padPins(axis,[support],HobberDrives.barThickness(axis),HobberDrives.barBounds(axis,support))) pins.at(recordedDatum("seat"))];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {
     derivedRouteHoles();
   };
-  override public function manufacturingRoute():Null<ManufacturingRoute> return route(barAxis(designId));
+  override public function manufacturingRoute():Null<ManufacturingRoute> return route(barAxis(skeleton, designId));
 
   static function route(axis:HobberDriveAxis):ManufacturingRoute return {
     ManufacturingRoute.groundStock(GroundStock.bar(80,HobberDrives.barThickness(axis)),[
@@ -163,7 +166,7 @@ class HobberDriveBar extends HobberMadePart {
   };
   override public function fasteningFaces():Array<BoltedFace> {
     var faces:Array<BoltedFace>=[];
-    var axis=barAxis(designId),support=barSupport(designId);
+    var axis=barAxis(skeleton, designId),support=barSupport(designId);
     // The faces' holes and roles come from the drive; the recording's datums place them.
     faces.push(seatFace(axis,support,HobberDrives.barThickness(axis),HobberDrives.barBounds(axis,support)).at(recordedDatum("seat")));
     faces.push(HobberPadBolts.face(axis,support).at(recordedDatum("pad")));

@@ -22,8 +22,8 @@ class HobberCell {
       }), assembly = new MachineAssembly();
     assembly.includeAsGroup("Machine", "machine", machine);
     assembly.includeAsGroup(ENCLOSURE_GROUP, SHELL_ID, shell);
-    HobberEnclosureMounts.install(assembly, shell);
-    HobberTrayMounts.install(assembly, shell);
+    HobberEnclosureMounts.install(assembly, shell, machine.skeleton);
+    HobberTrayMounts.install(assembly, shell, machine.skeleton);
     for (name in machine.portNames()) {
       var port = machine.port(name, "machine");
       assembly.exposePort(name, port.instanceId, port.portName);

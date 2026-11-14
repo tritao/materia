@@ -24,17 +24,17 @@ class HobberSpindleSeat extends HobberMadePart {
   static final seatRecipe = new machinekit.cache.Once<ComponentType>();
 
   public static function spindleSeatType():ComponentType return seatRecipe.get(() -> new ComponentType("machinekit.hobbing.spindle-seat", [],
-    _ -> new HobberSpindleSeat(), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-SPINDLE-SEAT")
+    _ -> new HobberSpindleSeat(HobberSkeleton.reference()), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-SPINDLE-SEAT")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
-  static function backFrame():AssemblyFrame return BoltedFace.frameOf({x: SEAT_X1, y: (seatY0() + SEAT_Y1) / 2, z: (SEAT_LOW + SEAT_HALF) / 2},
+  static function backFrame(skeleton:HobberSkeleton):AssemblyFrame return BoltedFace.frameOf({x: SEAT_X1, y: (seatY0(skeleton) + SEAT_Y1) / 2, z: (SEAT_LOW + SEAT_HALF) / 2},
     {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0});
   static function topFrontFrame():AssemblyFrame return BoltedFace.frameOf({x: -1.5, y: 132.5, z: SEAT_HALF}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0});
   static function topRearFrame():AssemblyFrame return BoltedFace.frameOf({x: (SEAT_X0 + SEAT_TONGUE_X1) / 2, y: 223.0, z: SEAT_HALF},
     {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0});
   static function topPinsFrame():AssemblyFrame return BoltedFace.frameOf({x: 0.0, y: HobberMotorCradle.CRADLE_PIN_Y, z: SEAT_HALF},
     {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0});
-  public static function seatY0():Float return HobberSkeleton.reference().spindleNativeY - Bt30SpindleData.CLAMP_TO;
+  public static function seatY0(skeleton:HobberSkeleton):Float return skeleton.spindleNativeY - Bt30SpindleData.CLAMP_TO;
   /** Derive every X stack plane from the fixed bed seat and catalogue guide.
    * Replicated block pads occupy relieved plate material, adding no axis height. */
   public static function headFaceX():Float return SEAT_X1;
@@ -76,30 +76,33 @@ class HobberSpindleSeat extends HobberMadePart {
   public static function seatBolts():Array<machinekit.component.BoltedFace.BoltHole> return [for (y in [95.0, 115.0]) for (z in [-38.0, 46.0])
     {x: y, y: z}];
   /** The spindle seat's extent along the spindle axis (work y) and the y of its three clamp screws. */
-  public static function spindleSeatRange():{y0:Float, y1:Float, clampYs:Array<Float>} return {y0: seatY0(), y1: SEAT_Y1, clampYs: [100.0, 150.0, 200.0]};
+  public static function spindleSeatRange(skeleton:HobberSkeleton):{y0:Float, y1:Float, clampYs:Array<Float>} return {y0: seatY0(skeleton), y1: SEAT_Y1, clampYs: [100.0, 150.0, 200.0]};
 
   // ---- B motor cradle (FRAME_PLAN head redesign) -------------------------------------------------------------------------------
-  public function new() {
+  /** The layout this seat is made for. */
+  public final skeleton:HobberSkeleton;
+  public function new(skeleton:HobberSkeleton) {
     super("GE-spindle-seat", new ComponentValues());
+    this.skeleton = skeleton;
     finish(false);
   }
   override public function componentType():Null<ComponentType> return spindleSeatType();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var block = b.label(b.boxBetween(SEAT_X0, SEAT_X1, seatY0(), SEAT_Y1, SEAT_LOW, SEAT_HALF), "Clamp block");
+    var block = b.label(b.boxBetween(SEAT_X0, SEAT_X1, seatY0(skeleton), SEAT_Y1, SEAT_LOW, SEAT_HALF), "Clamp block");
     var tongue = b.label(b.boxBetween(SEAT_X0, SEAT_TONGUE_X1, SEAT_Y1 - 1, SEAT_TONGUE_Y1, SEAT_TONGUE_Z0, SEAT_HALF), "Cradle tongue");
     var body = b.label(b.unionAll([block, tongue]), "Block");
-    var bore = b.cylinderAlong(new Vector(0, 0, 0), Vector.Y(), SEAT_BORE / 2, seatY0() - 0.1, SEAT_Y1 + 0.1);
-    var slit = b.boxBetween(-SEAT_SLIT / 2, SEAT_SLIT / 2, seatY0() - 0.1, HobberMotorCradle.cradleFaceY() - HobberMotorCradle.CRADLE_SLIT_END, 0, SEAT_HALF + 0.1);
+    var bore = b.cylinderAlong(new Vector(0, 0, 0), Vector.Y(), SEAT_BORE / 2, seatY0(skeleton) - 0.1, SEAT_Y1 + 0.1);
+    var slit = b.boxBetween(-SEAT_SLIT / 2, SEAT_SLIT / 2, seatY0(skeleton) - 0.1, HobberMotorCradle.cradleFaceY(skeleton) - HobberMotorCradle.CRADLE_SLIT_END, 0, SEAT_HALF + 0.1);
     var bored = b.label(b.cutAll(body, [bore, slit], ["spindle bore", "clamp slit"]), "Bore and slit");
     // The swivel head turns about the spindle by +-swivelRange: keep the side of the inclined plane that clears the X rail.
-    var skeleton = HobberSkeleton.reference(), a = skeleton.swivelRange, c = skeleton.railClearance(), sn = Math.sin(a), cs = Math.cos(a);
+    var a = skeleton.swivelRange, c = skeleton.railClearance(), sn = Math.sin(a), cs = Math.cos(a);
     var profile = b.polygon([new Vector(-1000, (c + 1000 * sn) / cs, 0), new Vector(0, c / cs, 0), new Vector(1000, (c + 1000 * sn) / cs, 0),
       new Vector(1000, 1000, 0), new Vector(-1000, 1000, 0)], new Plane(new Vector(0, 0, 0), Vector.Y(), Vector.X()));
     var keep = b.extrude(profile, 2000, null, false, true);
     var trimmed = b.label(b.intersect(bored, keep), "Swivel clearance");
     var drilled = b.label(b.holes(trimmed, [for (hole in seatHoles(false)) RouteHoles.spec(hole, F.identity())]), "Clamp screw holes");
-    HobberRecording.datum(b, "back", backFrame());
+    HobberRecording.datum(b, "back", backFrame(skeleton));
     HobberRecording.datum(b, "top-front", topFrontFrame());
     HobberRecording.datum(b, "top-rear", topRearFrame());
     HobberRecording.datum(b, "top-pins", topPinsFrame());
@@ -107,13 +110,13 @@ class HobberSpindleSeat extends HobberMadePart {
   }
   override public function machinable():Bool return true;
   override public function pinnedFaces():Array<PinnedFace> return {
-    [PinnedFace.atPoints("back-pins", backFrame(), [for (z in [-SEAT_PIN_Z, SEAT_PIN_Z]) {x: SEAT_X1, y: SEAT_PIN_Y, z: z}], 4.0, 6.0, false)
+    [PinnedFace.atPoints("back-pins", backFrame(skeleton), [for (z in [-SEAT_PIN_Z, SEAT_PIN_Z]) {x: SEAT_X1, y: SEAT_PIN_Y, z: z}], 4.0, 6.0, false)
         .at(recordedDatum("back")),
       PinnedFace.atPoints("top-pins", topPinsFrame(), [for (x in HobberMotorCradle.CRADLE_PIN_X) {x: x, y: HobberMotorCradle.CRADLE_PIN_Y, z: SEAT_HALF}], 8.0,
         12.0, false).at(recordedDatum("top-pins"))];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {
-    derivedRouteHoles().concat(seatHoles(false)).concat(HobberMotorCradle.cradleHoles(true));
+    derivedRouteHoles().concat(seatHoles(false)).concat(HobberMotorCradle.cradleHoles(skeleton, true));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
 
@@ -132,7 +135,7 @@ class HobberSpindleSeat extends HobberMadePart {
         faces.push(BoltedFace.drilledToSuit("topRear", recordedDatum("top-rear"),
           SEAT_TONGUE_X1 - SEAT_X0, 56, 14, SEAT_HALF - SEAT_TONGUE_Z0, BoltedFace.ThreadMaterial.Steel, null, true));
         faces.push(BoltedFace.drilledToSuit("back", recordedDatum("back"),
-          SEAT_Y1 - seatY0(), SEAT_HALF - SEAT_LOW, 16, SEAT_X1 - SEAT_X0, BoltedFace.ThreadMaterial.Steel));
+          SEAT_Y1 - seatY0(skeleton), SEAT_HALF - SEAT_LOW, 16, SEAT_X1 - SEAT_X0, BoltedFace.ThreadMaterial.Steel));
     return faces;
   }
 }

@@ -18,29 +18,31 @@ class HobberYPart extends MachineComponent {
   static final recipe=new machinekit.cache.Once<ComponentType>();
   public final role:String;
   public final spec:ScrewLinearModuleSpec;
+  /** The layout this part is made for. */
+  public final skeleton:HobberSkeleton;
   public static function parameters():Array<ComponentParameter> return [P.choice("role",["base","carriage"],"base")];
-  public static function recipeType():ComponentType return recipe.get(()->new ComponentType("machinekit.hobbing.y-module-part",parameters(),v->new HobberYPart(v),false,false,null,false).versioned(22).numbered(v->"HOBBER-Y-MODULE-"+v.token("role").toUpperCase()).procured(v->Make("ground plate, joint drilling")).requiring(v->routeFor(v.token("role")).requirements()));
+  public static function recipeType():ComponentType return recipe.get(()->new ComponentType("machinekit.hobbing.y-module-part",parameters(),v->new HobberYPart(HobberSkeleton.reference(),v),false,false,null,false).versioned(22).numbered(v->"HOBBER-Y-MODULE-"+v.token("role").toUpperCase()).procured(v->Make("ground plate, joint drilling")).requiring(v->routeFor(HobberSkeleton.reference(), v.token("role")).requirements()));
   /** Ground stock for the role, inspected on receipt; small faces the supplier misses are finished. */
-  static function routeFor(role:String):ManufacturingRoute {
-    var spec=HobberSkeleton.reference().moduleSpec();
+  static function routeFor(skeleton:HobberSkeleton, role:String):ManufacturingRoute {
+    var spec=skeleton.moduleSpec();
     return ManufacturingRoute.groundStock(GroundStock.plate(role=="base"?GroundStock.STEEL:GroundStock.ALUMINIUM,role=="base"?spec.baseThickness:spec.carriageThickness),
       [{name:"inspect ground stock; supplier-finish failing small faces",tolerance:0.01,roughnessRa:0.8}]);
   }
-  public function new(?overrides:ComponentValues) {
-    var v=P.resolve(parameters(),overrides);role=v.token("role");spec=HobberSkeleton.reference().moduleSpec();
+  public function new(skeleton:HobberSkeleton, ?overrides:ComponentValues) {
+    var v=P.resolve(parameters(),overrides);role=v.token("role");spec=skeleton.moduleSpec();this.skeleton=skeleton;
     super("HOBBER-Y-MODULE-"+role.toUpperCase(),"Y module "+role,role=="base"?"steel":"aluminium 6061",false,v);
-    addFacet(routeFor(role));
+    addFacet(routeFor(skeleton, role));
     addFacet(EngineeringMetadata.assumed("Bought ground stock acceptance and small-face finishing remain unqualified"));
     addConnector("mount",Mount,F.identity());addConnector("interface",Mount,F.translation(spec.carriageCentre,0,spec.carriageBottom()+spec.carriageThickness));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function machinable():Bool return true;
   function body():MachineComponent return new ScrewLinearModulePart(spec.values().setToken("role",role));
-  public static function actuatorPoint():{x:Float,y:Float,z:Float} return F.transformPoint(F.inverse(HobberSkeleton.reference().modulePose()),HobberSkeleton.reference().swivelNativeX,0,HobberSkeleton.reference().nativeHobCentreZ);
+  public static function actuatorPoint(skeleton:HobberSkeleton):{x:Float,y:Float,z:Float} return F.transformPoint(F.inverse(skeleton.modulePose()),skeleton.swivelNativeX,0,skeleton.nativeHobCentreZ);
   override public function fasteningFaces():Array<BoltedFace> {
     var out=body().fasteningFaces().filter(face->face.id!="host");
     if(role=="base") {
-      var at=actuatorPoint(),bolt=machinekit.standard.SocketHeadCapScrew.catalog().get("M4");
+      var at=actuatorPoint(skeleton),bolt=machinekit.standard.SocketHeadCapScrew.catalog().get("M4");
       var length=machinekit.standard.SocketHeadCapScrew.standardLengthAtLeast(spec.baseThickness-at.z-bolt.headHeight+1.25*bolt.diameter);if(length==null)throw "No actuator screw";
       var grip=length-1.25*bolt.diameter;
       out.push(BoltedFace.clamped("actuator-output",ScrewLinearModulePart.plane(at.x,at.y,at.z,1),[for(i in 0...ErobActuatorData.OUTPUT_BOLT_COUNT){x:ErobActuatorPart.outputBolt(i).x,y:-ErobActuatorPart.outputBolt(i).y}],ErobActuatorData.OUTPUT_CLEARANCE_HOLE,grip,"M4",{diameter:bolt.counterboreDiameter,depth:spec.baseThickness-at.z-grip},false));
@@ -48,21 +50,20 @@ class HobberYPart extends MachineComponent {
     if(role=="carriage")for(face in HobberYPart.yHeadFaces())switch face.role {
       case Clamped(size,clearance,grip,recess):
         var holes=face.holes;if(holes==null)throw "Head interface needs its pattern";
-        out.push(BoltedFace.clamped(face.id,F.compose(HobberSkeleton.reference().headInModule(),face.frame),holes,clearance,spec.carriageThickness,size,recess,false,true));
+        out.push(BoltedFace.clamped(face.id,F.compose(skeleton.headInModule(),face.frame),holes,clearance,spec.carriageThickness,size,recess,false,true));
       case _:throw "Unexpected head interface";
     }
     return out;
   }
   override public function pinnedFaces():Array<PinnedFace> {
     var out:Array<PinnedFace>=body().pinnedFaces();
-    if(role=="carriage")for(face in HobberYPart.yHeadPins())out.push(new PinnedFace(face.id,F.compose(HobberSkeleton.reference().headInModule(),face.frame),face.holes,face.diameter,face.through?spec.carriageThickness:face.depth,face.through,false,face.fit));
+    if(role=="carriage")for(face in HobberYPart.yHeadPins())out.push(new PinnedFace(face.id,F.compose(skeleton.headInModule(),face.frame),face.holes,face.diameter,face.through?spec.carriageThickness:face.depth,face.through,false,face.fit));
     return out;
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var skeleton = HobberSkeleton.reference();
     if (role == "base") {
       // The rail and drive floor is the broad face of ONE ground blank; the actuator lobe overlaps it, no adapter.
-      var at = actuatorPoint(), half = spec.wallY(1) + spec.wallWidth / 2 + 16;
+      var at = actuatorPoint(skeleton), half = spec.wallY(1) + spec.wallWidth / 2 + 16;
       var plate = b.label(b.boxBetween(spec.baseMin, spec.baseMax, -half, half, 0, spec.baseThickness), "Ground plate");
       var lobe = b.label(b.cylinderAlong(new Vector(at.x, at.y, 0), Vector.Z(), ErobActuatorData.BODY_DIAMETER / 2, 0, spec.baseThickness), "Actuator lobe");
       var blank = b.label(b.unionAll([plate, lobe]), "Base plate");
@@ -86,11 +87,11 @@ class HobberYPart extends MachineComponent {
    * in the module frame: what the base must clear. One keep-out body, placed at each swivel angle, fused.
    */
   function sweptDeckRelief(b:cadkit.parametric.recording.DocumentBuilder, skeleton:HobberSkeleton):cadkit.parametric.Feature {
-    var drop = skeleton.zTravelMax - skeleton.zTravelMin + 2 * HobberScales.overtravel(), gap = ScrewLinearModuleSpec.GAP;
-    var skirt = new HobberChipCover(new ComponentValues().setToken("role", "Xskirt")).geometry(), sb = PosedParts.boxOf(skirt);
+    var drop = skeleton.zTravelMax - skeleton.zTravelMin + 2 * skeleton.overtravel, gap = ScrewLinearModuleSpec.GAP;
+    var skirt = new HobberChipCover(skeleton, new ComponentValues().setToken("role", "Xskirt")).geometry(), sb = PosedParts.boxOf(skirt);
     skirt.close();
-    var low = skeleton.nativeHobCentreZ + skeleton.zTravelMin - HobberScales.overtravel();
-    var hw = HobberXCarriage.xCarriageHalfWidth(skeleton), bottom = HobberXCarriage.xCarriageBottom() - low, top = HobberXCarriage.xCarriageTop() - low;
+    var low = skeleton.nativeHobCentreZ + skeleton.zTravelMin - skeleton.overtravel;
+    var hw = HobberXCarriage.xCarriageHalfWidth(skeleton), bottom = HobberXCarriage.xCarriageBottom(skeleton) - low, top = HobberXCarriage.xCarriageTop(skeleton) - low;
     var deck = b.boxBetween(60 - gap, 386 + gap, -hw - gap, hw + gap, bottom - gap - drop, top + gap);
     var window = b.boxBetween(55 + gap, 140 - gap, -150 + gap, 150 - gap, bottom - gap - drop - 1, top + gap + 1);
     var skirtKeep = b.boxBetween(sb.minX - gap, sb.maxX + gap, sb.minY - gap, sb.maxY + gap, sb.minZ - gap - drop - low, sb.maxZ + gap - low);

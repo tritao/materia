@@ -133,7 +133,7 @@ class HobberInterferenceChecks {
               sb.close();
               var local = PosedParts.moved(
                 common,
-                materia.assembly.AssemblyFrames.inverse(hobber.HobberFrame.workToMachine())
+                materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame())
               );
               common.close();
               var bb = PosedParts.boxOf(local);

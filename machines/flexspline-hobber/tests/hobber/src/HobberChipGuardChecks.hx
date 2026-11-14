@@ -13,8 +13,8 @@ class HobberChipGuardChecks {
     var definition = model.definition("chip-coverage");
     for (j in definition.joints) if (j.id == "X") { j.limits.lower=20; j.limits.upper=115; }
     var state = new cadkit.modeling.AssemblyState(definition), cache=new PosedParts();
-    var members = machine.components(), back=F.inverse(hobber.HobberFrame.workToMachine()), count=0;
-    var ids=[for (r in HobberChipCover.installations()) r.id].concat([for(p in HobberChipCover.plugs())p.id]).concat(["Xbridge","XnutBlock"]);
+    var members = machine.components(), back=F.inverse(hobber.HobberSkeleton.reference().workFrame()), count=0;
+    var ids=[for (r in HobberChipCover.installations(HobberSkeleton.reference())) r.id].concat([for(p in HobberChipCover.plugs(HobberSkeleton.reference()))p.id]).concat(["Xbridge","XnutBlock"]);
     for (x in [20.0,45.0,110.0,115.0]) {
       state.setJoint("X",x); state.forwardKinematics();
       var shields=[for (m in members) if(ids.indexOf(m.id)>=0) cache.posed(m.component,F.compose(back,state.worldPose(m.id)))];
@@ -33,6 +33,6 @@ class HobberChipGuardChecks {
       ray.close();count++;if(!hit)throw 'Unshielded Z channel at Y$y Z${320+k*20}';
     }
     for(p in zguards)p.close(); cache.close();
-    return HobberChipCover.coverage().concat(['Chip protection: $count actual-solid ingress samples passed; four closed tool ports.']);
+    return HobberChipCover.coverage(HobberSkeleton.reference()).concat(['Chip protection: $count actual-solid ingress samples passed; four closed tool ports.']);
   }
 }

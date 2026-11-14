@@ -17,14 +17,14 @@ class HobberCastingPockets {
   static inline final SOCKET_BOSS_DEPTH = 60.0;
   static inline final DECK_RIB_WIDTH = 50.0;
 
-  public static function plinth(width:Float, depth:Float, height:Float):Array<CastingFeature> {
-    var layout = HobberSkeleton.reference().xNominal();
+  public static function plinth(skeleton:HobberSkeleton, width:Float, depth:Float, height:Float):Array<CastingFeature> {
+    var layout = skeleton.xNominal();
     var wall = WALL;
     var footInset = 120.0, footBossHalf = MineralCastBed.FOOT_BOSS_WIDTH / 2;
     var tableHalf = MineralCastBed.TABLE_INSERT_WIDTH / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM,
       ribHalf = MineralCastBed.PLINTH_CORE_WEB / 2;
     var driveRibHalf = MineralCastBed.DRIVE_RIB_HALF_WIDTH;
-    var railCentre = HobberSkeleton.reference().bedRailCentre, railBeamHalf = MineralCastBed.BED_RAIL_BEAM_WIDTH / 2;
+    var railCentre = skeleton.bedRailCentre, railBeamHalf = MineralCastBed.BED_RAIL_BEAM_WIDTH / 2;
     var capHalf = 150.0, webCentre = 112.5;
     var frontDeckRibX = 100.0, middleDeckRibX = 160.0, rearDeckRibX = 220.0, deckRibY = 80.0;
     var deckRibHalf = DECK_RIB_WIDTH / 2;

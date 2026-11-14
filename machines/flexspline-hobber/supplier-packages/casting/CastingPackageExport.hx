@@ -122,7 +122,7 @@ class CastingPackageExport {
     sys.FileSystem.createDirectory(dir);
     sys.FileSystem.createDirectory(dir + "/inserts");
     var began = Sys.time();
-    var foundation:MineralFoundation = kind == "bed" ? new MineralCastBed() : new MineralCastColumn();
+    var foundation:MineralFoundation = kind == "bed" ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
     var sized = Sys.time() - began;
     var body = foundation.body, cache = new PosedParts(), closers:Array<cadkit.modeling.Part> = [];
     var dims = HobberSkeleton.reference().foundationDimensions(kind);

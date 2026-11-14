@@ -32,11 +32,11 @@ class CastingAggregateReview {
       }
     ];
     if (only == null || only == "plinth") {
-      var source = new hobber.MineralCastBed(), document = HobberMoldSetup.document(source);
+      var source = new hobber.MineralCastBed(HobberSkeleton.reference()), document = HobberMoldSetup.document(source);
       entries.push({id: "plinth", document: document, options: HobberMoldSetup.options(document.input)});
     }
     if (only == null || only == "hobber-column") {
-      var source = new hobber.MineralCastColumn(), document = HobberMoldSetup.document(
+      var source = new hobber.MineralCastColumn(HobberSkeleton.reference()), document = HobberMoldSetup.document(
         source,
         HobberMoldSetup.HobberMoldCasting.Column
       );

@@ -43,7 +43,7 @@ class HobberSocketFixture {
     }
     var out = root + "/machines/flexspline-hobber/build/socket-fixture";
     sys.FileSystem.createDirectory(out);
-    var plan = HobberSocketFixtureSetup.plan(), document = HobberSocketFixtureSetup.document();
+    var plan = HobberSocketFixtureSetup.plan(hobber.HobberSkeleton.reference()), document = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
     check(
       plan.sites.length == 2 && plan.masks.length == 0,
       "Both coupon sockets use their source fixing threads without masks"
@@ -338,7 +338,7 @@ class HobberSocketFixture {
       failed.evidence == "Failed" && failed.visibility.get(plan.assembly.members[1].panel.id) == Shown,
       "Retained screw heads show a visible Failed plate withdrawal"
     );
-    var thicker = HobberSocketFixtureSetup.document();
+    var thicker = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
     thicker.recipe.panel.measuredThickness += 0.5;
     thicker.recipe.revision++;
     var changedPlan = InsertFixturePlanner.plate(thicker, HobberSocketFixtureSetup.options(thicker, [25, 30, 35]));

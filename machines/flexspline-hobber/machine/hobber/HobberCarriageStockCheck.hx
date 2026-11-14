@@ -14,18 +14,18 @@ class HobberCarriageStockCheck {
   /** HIWIN G99TE22-2008 table 2-1-3, HG25 normal-class matched-set height variation. */
   public static inline final BLOCK_HEIGHT_VARIATION_MM = 0.020;
   public static inline final PAD_COPLANARITY_MM = 0.01;
-  public static function result():{stockFlatnessMm:Float, hiwinMountHeightMm:Float,
+  public static function result(skeleton:HobberSkeleton):{stockFlatnessMm:Float, hiwinMountHeightMm:Float,
     blockHeightVariationMm:Float, requiredMm:Float, finishingRequired:Bool, assumedStock:Bool} {
     var stock = GroundStock.plate(GroundStock.STEEL, HobberXCarriage.X_CARRIAGE_THICKNESS);
-    var spacing = 2 * HobberSkeleton.reference().bedRailCentre;
+    var spacing = 2 * skeleton.bedRailCentre;
     var allowance = 0.085 * spacing / 500;
     var flatness = stock.flatness * spacing / 100;
     var required = Math.min(allowance, Math.min(BLOCK_HEIGHT_VARIATION_MM, PAD_COPLANARITY_MM));
     return {stockFlatnessMm: flatness, hiwinMountHeightMm: allowance, blockHeightVariationMm: BLOCK_HEIGHT_VARIATION_MM, requiredMm: required,
       finishingRequired: flatness > required, assumedStock: stock.assumed};
   }
-  public static function report():String {
-    var r = result();
+  public static function report(skeleton:HobberSkeleton):String {
+    var r = result(skeleton);
     return 'X plate stock flatness ${r.stockFlatnessMm} mm (ASSUMED stock) versus HIWIN mounting S1 ${r.hiwinMountHeightMm} mm '
       + 'and class $ACCURACY_CLASS block height variation ${r.blockHeightVariationMm} mm; all-pad target ${r.requiredMm} mm; preload $PRELOAD; '
       + (r.finishingRequired ? "stock acceptance OPEN: inspect/select stock or supplier finish-grind four lands in one setup; no small replicated pads" : "stock meets requirement")

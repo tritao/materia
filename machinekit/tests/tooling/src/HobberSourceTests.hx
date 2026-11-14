@@ -74,7 +74,7 @@ import materia.assembly.AssemblyFrames as F;
       ];
     for (kind in selections) {
       var foundation:machinekit.structural.MineralFoundation = kind
-        == Plinth ? new hobber.MineralCastBed() : new hobber.MineralCastColumn();
+        == Plinth ? new hobber.MineralCastBed(hobber.HobberSkeleton.reference()) : new hobber.MineralCastColumn(hobber.HobberSkeleton.reference());
       var document = HobberMoldSetup.document(foundation, kind), input = document.input;
       var axis = kind == Plinth ? F.transformVector(document.setup.sourceToMold, 0, 0, 1) : F.transformVector(
         document.setup.sourceToMold,

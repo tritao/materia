@@ -96,7 +96,7 @@ class HobberMotorCradle extends HobberMadePart {
   /** The rest block's footprint and top, mm (seat frame): the FE couples its top to the servo group through the shim pack. */
   public static function cradleRest():{x0:Float, x1:Float, y0:Float, y1:Float, top:Float} return {x0: CRADLE_REST_X0, x1: CRADLE_REST_X1, y0: CRADLE_REST_Y0, y1: CRADLE_REST_Y1, top: cradleRestTop()};
   /** Work y of the wall's front face (the motor flange face). */
-  public static function cradleFaceY():Float return HobberSkeleton.reference().spindleNativeY - HobSpindle.MOTOR_FACE_Z;
+  public static function cradleFaceY(skeleton:HobberSkeleton):Float return skeleton.spindleNativeY - HobSpindle.MOTOR_FACE_Z;
   /** The servo's axis in work x (the cradle's authored frame). */
   public static inline function cradleMotorX():Float return CRADLE_MOTOR_X;
   /**
@@ -109,28 +109,28 @@ class HobberMotorCradle extends HobberMadePart {
       + ", rest x " + r1(rest.x0) + ".." + r1(rest.x1) + " y " + r1(rest.y0) + ".." + r1(rest.y1) + " top " + r1(rest.top) + ", x " + r1(CRADLE_X0) + ".." + r1(CRADLE_X1);
   }
   /** Work y of the wall's rear face. */
-  public static function cradleRearY():Float return cradleFaceY() + CRADLE_WALL;
+  public static function cradleRearY(skeleton:HobberSkeleton):Float return cradleFaceY(skeleton) + CRADLE_WALL;
   /**
    * The cradle's section for the drive-mode estimate: wall thickness and width, height above the floor, the rib's thickness, x and depth ahead of the
    * wall's rear face, the floor bolts, mm.
    */
-  public static function cradleSection():{wall:Float, width:Float, x0:Float, height:Float, ribThickness:Float, ribDepth:Float, ribX:Float, floorTop:Float, bolts:Array<{x:Float, y:Float}>} {
+  public static function cradleSection(skeleton:HobberSkeleton):{wall:Float, width:Float, x0:Float, height:Float, ribThickness:Float, ribDepth:Float, ribX:Float, floorTop:Float, bolts:Array<{x:Float, y:Float}>} {
     return {wall: CRADLE_WALL, width: CRADLE_X1 - CRADLE_X0, x0: CRADLE_X0, ribX: CRADLE_X0 - 2.0, height: HobSpindle.motorHeight() + 47 - (HobberSpindleSeat.SEAT_HALF + CRADLE_FOOT), ribThickness: CRADLE_RIB,
-      ribDepth: cradleRearY() - CRADLE_RIB_Y0, floorTop: HobberSpindleSeat.SEAT_HALF + CRADLE_FOOT, bolts: cradleFloorBolts()};
+      ribDepth: cradleRearY(skeleton) - CRADLE_RIB_Y0, floorTop: HobberSpindleSeat.SEAT_HALF + CRADLE_FOOT, bolts: cradleFloorBolts()};
   }
   /**
    * The cradle's wall section at height `z` (seat frame) as x slabs `{x0, x1, y0, y1}` (mm): the wall at full thickness (the pilot recess, the shaft slot and the bolt slots are bypassed by the
    * load, which flows along the strips between them: FE of the cradle alone, `fem/`), and with `withRib` the rib beside the wall, whose window leaves its front post (from the rib's front
    * edge to the window) and its rear post between z `CRADLE_RIB_WINDOW_Z0` and `Z1`. Overlapping slabs are merged by x into one y extent each.
    */
-  public static function cradleSlabs(z:Float, withRib:Bool):Array<{x0:Float, x1:Float, y0:Float, y1:Float}> {
-    var rects = [{x0: CRADLE_X0, x1: CRADLE_X1, y0: cradleFaceY(), y1: cradleRearY()}];
+  public static function cradleSlabs(skeleton:HobberSkeleton, z:Float, withRib:Bool):Array<{x0:Float, x1:Float, y0:Float, y1:Float}> {
+    var rects = [{x0: CRADLE_X0, x1: CRADLE_X1, y0: cradleFaceY(skeleton), y1: cradleRearY(skeleton)}];
     if (withRib) {
       var rx0 = CRADLE_X0 - 5.0, rx1 = CRADLE_X0 + 1.0;
       if (z >= CRADLE_RIB_WINDOW_Z0 && z <= CRADLE_RIB_WINDOW_Z1) {
         rects.push({x0: rx0, x1: rx1, y0: CRADLE_RIB_Y0, y1: CRADLE_RIB_WINDOW_Y0});
-        rects.push({x0: rx0, x1: rx1, y0: CRADLE_RIB_WINDOW_Y1, y1: cradleRearY()});
-      } else rects.push({x0: rx0, x1: rx1, y0: CRADLE_RIB_Y0, y1: cradleRearY()});
+        rects.push({x0: rx0, x1: rx1, y0: CRADLE_RIB_WINDOW_Y1, y1: cradleRearY(skeleton)});
+      } else rects.push({x0: rx0, x1: rx1, y0: CRADLE_RIB_Y0, y1: cradleRearY(skeleton)});
     }
     var xs:Array<Float> = [];
     for (r in rects) for (x in [r.x0, r.x1]) if (xs.indexOf(x) < 0) xs.push(x);
@@ -147,8 +147,8 @@ class HobberMotorCradle extends HobberMadePart {
     return slabs;
   }
   /** The thicknesses the drive check reports: wall, thick floor, thin floor, jack lug height above the floor, slot travel (each way), slot width. */
-  public static function cradleDimensions():{wall:Float, floor:Float, floorThin:Float, foot:Float, lug:Float, travel:Float, slot:Float, jackY:Float} {
-    return {wall: CRADLE_WALL, floor: CRADLE_FLOOR, floorThin: CRADLE_FLOOR_THIN, foot: CRADLE_FOOT, lug: CRADLE_LUG, travel: HobSpindle.TENSION_TRAVEL, slot: CRADLE_SLOT, jackY: cradleFaceY() - 4.0};
+  public static function cradleDimensions(skeleton:HobberSkeleton):{wall:Float, floor:Float, floorThin:Float, foot:Float, lug:Float, travel:Float, slot:Float, jackY:Float} {
+    return {wall: CRADLE_WALL, floor: CRADLE_FLOOR, floorThin: CRADLE_FLOOR_THIN, foot: CRADLE_FOOT, lug: CRADLE_LUG, travel: HobSpindle.TENSION_TRAVEL, slot: CRADLE_SLOT, jackY: cradleFaceY(skeleton) - 4.0};
   }
   public static function cradleMotor():machinekit.motion.ServoMotor return machinekit.motion.LeadshineServo.driven(HobSpindle.MOTOR);
   /**
@@ -156,7 +156,7 @@ class HobberMotorCradle extends HobberMadePart {
    * floor's four M8 and two dowels into the seat's top, and in the cradle the motor's pilot register, four flange bolts and the
    * shaft's through bore, all three vertical slots (listed as their two round ends), and the jack screw's tapped M8 in the lug.
    */
-  public static function cradleHoles(inSeat:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
+  public static function cradleHoles(skeleton:HobberSkeleton, inSeat:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
     var list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [], m8 = machinekit.standard.SocketHeadCapScrew.catalog().get("M8").tapDrill;
     var n = 0;
     // The floor's four M8 (clearance, the rear row's counterbore, the seat's thread) are derived (`fasteningFaces`).
@@ -166,36 +166,39 @@ class HobberMotorCradle extends HobberMadePart {
     var c = HobSpindle.motorHeight(), t = HobSpindle.TENSION_TRAVEL, k = 0;
     // The pilot register and the shaft bore are slots too (the servo slides on its flange bolts, the pilot has the travel to spare).
     list.push({id: "P1", kind: "bore", thread: null, diameter: flange.pilotDiameter + 0.2, nominal: flange.pilotDiameter, fit: "H7",
-      depth: flange.pilotHeight, position: [CRADLE_MOTOR_X, cradleFaceY(), c], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
+      depth: flange.pilotHeight, position: [CRADLE_MOTOR_X, cradleFaceY(skeleton), c], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
     list.push({id: "P2", kind: "bore", thread: null, diameter: motor.rating.shaftDiameter + 8, nominal: motor.rating.shaftDiameter + 8, fit: null,
-      depth: CRADLE_WALL, position: [CRADLE_MOTOR_X, cradleFaceY(), c], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
+      depth: CRADLE_WALL, position: [CRADLE_MOTOR_X, cradleFaceY(skeleton), c], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
     // The flange bolts: M6 from the motor side through the slot and a washer and nut on the wall's rear face.
     for (h in flange.holes) {
       k++;
       list.push({id: "M" + k, kind: "clearance", thread: "M" + Std.int(flange.holeDiameter - 0.5), diameter: CRADLE_SLOT, nominal: flange.holeDiameter - 0.5, fit: null,
-        depth: CRADLE_WALL, position: [CRADLE_MOTOR_X + h.x, cradleFaceY(), c + h.y], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
+        depth: CRADLE_WALL, position: [CRADLE_MOTOR_X + h.x, cradleFaceY(skeleton), c + h.y], direction: [0.0, 1, 0], slotLength: 2 * t, slotAxis: [0.0, 0, 1]});
     }
     // The jack screw: M8 up through the lug, its tip on the flange's underside.
     list.push({id: "J1", kind: "tapped", thread: "M8", diameter: m8, nominal: 8, fit: null, depth: CRADLE_LUG + 12.0,
-      position: [CRADLE_MOTOR_X, cradleFaceY() - 4.0, cradleFloorTop(cradleFaceY()) + CRADLE_LUG], direction: [0.0, 0, -1]});
+      position: [CRADLE_MOTOR_X, cradleFaceY(skeleton) - 4.0, cradleFloorTop(cradleFaceY(skeleton)) + CRADLE_LUG], direction: [0.0, 0, -1]});
     return list;
   }
   static final cradleRecipe = new machinekit.cache.Once<ComponentType>();
 
   public static function cradleType():ComponentType return cradleRecipe.get(() -> new ComponentType("machinekit.hobbing.motor-cradle", [],
-    _ -> new HobberMotorCradle(), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-MOTOR-CRADLE")
+    _ -> new HobberMotorCradle(HobberSkeleton.reference()), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-MOTOR-CRADLE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   static function floorFrame(row:Float):AssemblyFrame return BoltedFace.frameOf({x: 0.0, y: row, z: HobberSpindleSeat.SEAT_HALF}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0});
-  static function motorFrame():AssemblyFrame return BoltedFace.frameOf({x: CRADLE_MOTOR_X, y: cradleFaceY(), z: HobSpindle.motorHeight()}, {x: 0, y: 1, z: 0},
+  static function motorFrame(skeleton:HobberSkeleton):AssemblyFrame return BoltedFace.frameOf({x: CRADLE_MOTOR_X, y: cradleFaceY(skeleton), z: HobSpindle.motorHeight()}, {x: 0, y: 1, z: 0},
     {x: 1, y: 0, z: 0});
   static function servoFlange():machinekit.motion.MotorFlange {
     var flange = cradleMotor().mounting();
     return flange == null ? machinekit.motion.ServoMotor.assumedMounting(cradleMotor().rating.designation) : flange;
   }
 
-  public function new() {
+  /** The layout this cradle is made for. */
+  public final skeleton:HobberSkeleton;
+  public function new(skeleton:HobberSkeleton) {
     super("GE-motor-cradle", new ComponentValues());
+    this.skeleton = skeleton;
     finish(true);
   }
   override public function componentType():Null<ComponentType> return cradleType();
@@ -205,38 +208,38 @@ class HobberMotorCradle extends HobberMadePart {
    * a wall carrying the servo's slotted flange register, a jack lug, one windowed rib and the rest block under the servo body.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var c = HobSpindle.motorHeight(), top = c + 47, rear = cradleRearY(), low = HobberSpindleSeat.SEAT_HALF, floor = low + CRADLE_FLOOR;
+    var c = HobSpindle.motorHeight(), top = c + 47, rear = cradleRearY(skeleton), low = HobberSpindleSeat.SEAT_HALF, floor = low + CRADLE_FLOOR;
     var thin = low + CRADLE_FLOOR_THIN, foot = low + CRADLE_FOOT;
     var body = b.label(b.unionAll([
       b.label(b.boxBetween(CRADLE_FLOOR_THIN_X0, CRADLE_FLOOR_X1, CRADLE_FLOOR_Y0, CRADLE_FLOOR_STEP, low, thin), "Thin floor"),
       b.label(b.boxBetween(CRADLE_X0, CRADLE_FLOOR_X1, CRADLE_FLOOR_STEP, HobberSpindleSeat.SEAT_Y1, low, floor), "Floor"),
       b.label(b.boxBetween(CRADLE_X0, CRADLE_FLOOR_X1, HobberSpindleSeat.SEAT_Y1, rear, low, foot), "Foot"),
       b.label(b.boxBetween(CRADLE_REST_X0, CRADLE_REST_X1, CRADLE_REST_Y0, CRADLE_REST_Y1, low, cradleRestTop()), "Rest block"),
-      b.label(b.boxBetween(CRADLE_X0, CRADLE_X1, cradleFaceY(), rear, foot, top), "Wall"),
+      b.label(b.boxBetween(CRADLE_X0, CRADLE_X1, cradleFaceY(skeleton), rear, foot, top), "Wall"),
       b.label(b.boxBetween(CRADLE_X0 - 5, CRADLE_X0 + 1, CRADLE_RIB_Y0, rear, low, top), "Rib"),
-      b.label(b.boxBetween(CRADLE_MOTOR_X - CRADLE_LUG_HALF, CRADLE_MOTOR_X + CRADLE_LUG_HALF, CRADLE_LUG_Y0, cradleFaceY() + 0.5, foot, foot + CRADLE_LUG), "Jack lug")
+      b.label(b.boxBetween(CRADLE_MOTOR_X - CRADLE_LUG_HALF, CRADLE_MOTOR_X + CRADLE_LUG_HALF, CRADLE_LUG_Y0, cradleFaceY(skeleton) + 0.5, foot, foot + CRADLE_LUG), "Jack lug")
     ]), "Cradle body");
-    var slit = b.boxBetween(-CRADLE_SLIT / 2, CRADLE_SLIT / 2, CRADLE_FLOOR_Y0 - 1, cradleFaceY() - CRADLE_SLIT_END, low - 1, Math.max(foot, cradleRestTop()) + 1);
+    var slit = b.boxBetween(-CRADLE_SLIT / 2, CRADLE_SLIT / 2, CRADLE_FLOOR_Y0 - 1, cradleFaceY(skeleton) - CRADLE_SLIT_END, low - 1, Math.max(foot, cradleRestTop()) + 1);
     var window = b.boxBetween(CRADLE_X0 - 6, CRADLE_X0 + 2, CRADLE_RIB_WINDOW_Y0, CRADLE_RIB_WINDOW_Y1, CRADLE_RIB_WINDOW_Z0, CRADLE_RIB_WINDOW_Z1);
     var opened = b.label(b.cutAll(body, [slit, window], ["clamp slit", "rib window"]), "Slit and rib window");
     // The servo slides on its flange bolts by the tension travel: its pilot register, shaft bore and bolt holes are slots.
     var flange = servoFlange(), t = HobSpindle.TENSION_TRAVEL, slots:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function slot(x:Float, zc:Float, width:Float, depth:Float, label:String):Void {
       for (z in [zc - t, zc + t]) {
-        slots.push(b.cylinderAlong(new Vector(x, cradleFaceY(), z), Vector.Y(), width / 2, -1, depth));
+        slots.push(b.cylinderAlong(new Vector(x, cradleFaceY(skeleton), z), Vector.Y(), width / 2, -1, depth));
         labels.push(label + " end");
       }
-      slots.push(b.boxBetween(x - width / 2, x + width / 2, cradleFaceY() - 1, cradleFaceY() + depth, zc - t, zc + t));
+      slots.push(b.boxBetween(x - width / 2, x + width / 2, cradleFaceY(skeleton) - 1, cradleFaceY(skeleton) + depth, zc - t, zc + t));
       labels.push(label);
     }
     slot(CRADLE_MOTOR_X, c, flange.pilotDiameter + 0.2, flange.pilotHeight, "pilot register");
     slot(CRADLE_MOTOR_X, c, cradleMotor().rating.shaftDiameter + 8, CRADLE_WALL, "shaft slot");
     for (h in flange.holes) slot(CRADLE_MOTOR_X + h.x, c + h.y, CRADLE_SLOT, CRADLE_WALL, "flange bolt slot");
     var slotted = b.label(b.cutAll(opened, slots, labels), "Servo register and slots");
-    var plain = [for (h in cradleHoles(false)) if (h.slotLength == null) RouteHoles.spec(h, F.identity())];
+    var plain = [for (h in cradleHoles(skeleton, false)) if (h.slotLength == null) RouteHoles.spec(h, F.identity())];
     var drilled = b.label(b.holes(slotted, plain), "Jack screw");
     for (row in [CRADLE_FRONT_BOLT_Y, CRADLE_REAR_BOLT_Y]) HobberRecording.datum(b, row >= HobberSpindleSeat.SEAT_Y1 ? "floor-rear" : "floor-front", floorFrame(row));
-    HobberRecording.datum(b, "motor", motorFrame());
+    HobberRecording.datum(b, "motor", motorFrame(skeleton));
     HobberRecording.datum(b, "floor-pins", floorFrame(CRADLE_PIN_Y));
     return drilled;
   }
@@ -247,7 +250,7 @@ class HobberMotorCradle extends HobberMadePart {
       .at(recordedDatum("floor-pins"))];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {
-    derivedRouteHoles().concat(cradleHoles(false));
+    derivedRouteHoles().concat(cradleHoles(skeleton, false));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
 

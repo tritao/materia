@@ -52,7 +52,7 @@ typedef HobberScaleAxis = {
  */
 class HobberScales {
   /** Top of the bed beam beside the X guide (work z), mm, measured on the casting. */
-  static function bedBeamTop():Float return HobberSkeleton.reference().heights().bedTopZ - HobberFrame.PART_DATUM_Z;
+  static function bedBeamTop(skeleton:HobberSkeleton):Float return skeleton.heights().bedTopZ - skeleton.workDatumZ;
   /**
    * Thickness of the ground bar the housing stands on, mm: the two M8 (DIN 7984 low head, the JFT-40's 5.75 mm counterbores) through the 12.25 mm left under the head need
    * 8 mm of thread in the seat, which takes the 25 mm screw, and its 12.75 mm of engagement is tapped through 15 mm.
@@ -69,7 +69,7 @@ class HobberScales {
   public static inline final COLUMN_WALL_Y = 120.0;
 
   /** Which channel wall the Z scale stands on: the one away from the Z screw's pads (+1 is the +y wall). */
-  public static function zWallSign():Float return HobberSkeleton.reference().zAxisY() < 0 ? 1.0 : -1.0;
+  public static function zWallSign(skeleton:HobberSkeleton):Float return skeleton.zAxisY() < 0 ? 1.0 : -1.0;
   /**
    * Where the Z scale's hole line runs along x, mm. The head stands deeper in the channel than the housing (away from the open front, `across` +x): the housing's bar (32 wide,
    * centred on it) then covers x 184.6..216.6 on the wall, just inside the casting's front edge at x 186 (the bottom face is 13.5 from the hole line), and the head (13 wide)
@@ -86,60 +86,60 @@ class HobberScales {
   /** How far the head can overhang the carrier that holds it, mm (it is wider than the holes' span). */
   public static inline final HEAD_CARRIER_MARGIN = 6.0;
 
-  /** Each axis' scale, derived once per axis and shared: no caller changes it. */
+  /** Each axis' scale, derived once per skeleton and axis and shared: no caller changes it. */
   static final cache = new machinekit.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
 
-  static function overtravel():Float return HobberSkeleton.reference().overtravel;
+  static function overtravel(skeleton:HobberSkeleton):Float return skeleton.overtravel;
 
   /** Axis travel the scale must cover (lower, upper joint values), conservative: the design stroke, not the cut-dependent one. */
-  public static function stroke(id:String):{lower:Float, upper:Float} return switch id {
-    case "X": {lower: HobberSkeleton.reference().xMin, upper: HobberSkeleton.reference().xRetract};
-    case "Y": {lower: -HobberSkeleton.reference().moduleSpec().stroke / 2, upper: HobberSkeleton.reference().moduleSpec().stroke / 2};
-    case "Z": {lower: HobberSkeleton.reference().zTravelMin, upper: HobberSkeleton.reference().zTravelMax};
+  public static function stroke(skeleton:HobberSkeleton, id:String):{lower:Float, upper:Float} return switch id {
+    case "X": {lower: skeleton.xMin, upper: skeleton.xRetract};
+    case "Y": {lower: -skeleton.moduleSpec().stroke / 2, upper: skeleton.moduleSpec().stroke / 2};
+    case "Z": {lower: skeleton.zTravelMin, upper: skeleton.zTravelMax};
     default: throw 'No scale for axis $id';
   };
 
-  public static function x():HobberScaleAxis return axis("X");
-  public static function y():HobberScaleAxis return cache.get("Y",()->{
-    var s=HobberSkeleton.reference().moduleSpec(),mount=HobberSkeleton.reference().modulePose();
+  public static function x(skeleton:HobberSkeleton):HobberScaleAxis return axis(skeleton, "X");
+  public static function y(skeleton:HobberSkeleton):HobberScaleAxis return cache.get(skeleton.key()+"/Y",()->{
+    var s=skeleton.moduleSpec(),mount=skeleton.modulePose();
     var hp=F.compose(mount,s.scalePose()),tp=F.compose(mount,s.scalePose(true));
     var normal=F.transformVector(hp,0,1,0),along=F.transformVector(hp,0,0,1),across=F.transformVector(hp,-1,0,0);
     var body=new machinekit.motion.ScrewLinearModulePart(s.values().setToken("role","wallLeft")).geometry(),b=machinekit.assembly.PosedParts.boxOf(body);body.close();
     return {id:"Y",housing:s.scaleHousing,head:s.scaleHead,housingPose:hp,headPose:tp,toSeat:[normal.x,normal.y,normal.z],along:[along.x,along.y,along.z],across:[across.x,across.y,across.z],seatBar:worldBox(mount,[b.minX,b.maxX,b.minY,b.maxY,b.minZ,b.maxZ])};
   });
   public static function member(id:String,head:Bool=false):String return id=="Y"?"Ymodule/"+(head?"scaleHead":"scaleHousing"):id+(head?"scaleHead":"scale");
-  public static function z():HobberScaleAxis return axis("Z");
-  public static function all():Array<HobberScaleAxis> return [x(), y(), z()];
+  public static function z(skeleton:HobberSkeleton):HobberScaleAxis return axis(skeleton, "Z");
+  public static function all(skeleton:HobberSkeleton):Array<HobberScaleAxis> return [x(skeleton), y(skeleton), z(skeleton)];
 
   /** Which side of the housing the head stands (the part's `headSide`), where the hole line runs, and where the head's reading finger sits at joint zero. */
-  static function layout(id:String, startFor:Float, len:Float):{toSeat:Array<Float>, along:Array<Float>, start:Array<Float>, side:Float, plate:Bool, headCentre:Float, air:String, bend:String} {
+  static function layout(skeleton:HobberSkeleton, id:String, startFor:Float, len:Float):{toSeat:Array<Float>, along:Array<Float>, start:Array<Float>, side:Float, plate:Bool, headCentre:Float, air:String, bend:String} {
     return switch id {
       case "X":
         // The head centre is at x 262 at joint zero; the housing starts so the head's travel sits in the window.
-        var at = HobberSkeleton.reference().xScaleHeadStation - startFor;
-        {toSeat: [0.0, 0, -1], along: [1.0, 0, 0], start: [at, HobberSkeleton.reference().nativeXScaleHoleY, bedBeamTop() + SEAT_BAR], side: 1.0, plate: false, headCentre: startFor, air: "end", bend: "none"};
+        var at = skeleton.xScaleHeadStation - startFor;
+        {toSeat: [0.0, 0, -1], along: [1.0, 0, 0], start: [at, skeleton.nativeXScaleHoleY, bedBeamTop(skeleton) + SEAT_BAR], side: 1.0, plate: false, headCentre: startFor, air: "end", bend: "none"};
       case "Z":
-        var at = HobberSkeleton.reference().nativeHobCentreZ + HobberSkeleton.reference().zScaleHeadOffset - startFor, w = zWallSign();
-        {toSeat: [0.0, w, 0], along: [0.0, 0, 1], start: [HobberSkeleton.reference().nativeZScaleHoleX, w * (COLUMN_WALL_Y - SEAT_BAR), at], side: w, plate: false, headCentre: startFor, air: "end", bend: "none"};
+        var at = skeleton.nativeHobCentreZ + skeleton.zScaleHeadOffset - startFor, w = zWallSign(skeleton);
+        {toSeat: [0.0, w, 0], along: [0.0, 0, 1], start: [skeleton.nativeZScaleHoleX, w * (COLUMN_WALL_Y - SEAT_BAR), at], side: w, plate: false, headCentre: startFor, air: "end", bend: "none"};
       default:
         throw 'No scale for axis $id';
     };
   }
 
-  static function axis(id:String):HobberScaleAxis return cache.get(id, () -> derive(id));
+  static function axis(skeleton:HobberSkeleton, id:String):HobberScaleAxis return cache.get(skeleton.key() + "/" + id, () -> derive(skeleton, id));
 
   static function cross(a:Array<Float>, b:Array<Float>):Array<Float> return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  static function derive(id:String):HobberScaleAxis {
-    var s = stroke(id), accuracy = id == "X" ? "3" : "5";
-    var span = s.upper - s.lower + 2 * overtravel();
+  static function derive(skeleton:HobberSkeleton, id:String):HobberScaleAxis {
+    var s = stroke(skeleton, id), accuracy = id == "X" ? "3" : "5";
+    var span = s.upper - s.lower + 2 * overtravel(skeleton);
     var probe = SealedScalePart.pair("JFT-40", span, accuracy);
     var h0 = probe.housing, len = h0.overallLength(), ml = h0.measuringLength;
     // The head's centre at the lowest reachable joint value sits `margin` inside the window's start; the same margin is left at the far end.
     var margin = (ml - span) / 2;
     // The head centre's distance from the housing start at joint zero: window start + margin - (lower - overtravel).
-    var headFromStart = h0.startOffset() + margin - (s.lower - overtravel());
-    var place = layout(id, headFromStart, len);
+    var headFromStart = h0.startOffset() + margin - (s.lower - overtravel(skeleton));
+    var place = layout(skeleton, id, headFromStart, len);
     var values = new machinekit.component.ComponentValues().setToken("headSide", place.side > 0 ? "+x" : "-x").setToken("airPort", place.air).setToken("cableBend", place.bend);
     var pair = SealedScalePart.pair("JFT-40", span, accuracy, "5", false, values);
     var h = pair.housing, t = h.series.housingThickness, up = place.toSeat, along = place.along, p = place.start;

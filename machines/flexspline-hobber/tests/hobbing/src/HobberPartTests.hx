@@ -50,7 +50,7 @@ class HobberPartTests {
     rejects(() -> ManufacturingRoute.foldedSheet(0, 1, 2), "formed sheet rejects zero thickness");
     rejects(() -> ManufacturingRoute.foldedSheet(2, 0, 2), "formed sheet needs bends");
     for (role in HobberChipCover.MADE) {
-      var guard = new HobberChipCover(new ComponentValues().setToken("role", role)), shape = guard.geometry();
+      var guard = new HobberChipCover(HobberSkeleton.reference(), new ComponentValues().setToken("role", role)), shape = guard.geometry();
       check(shape.solidCount() == 1 && shape.volume() > 0, "one connected sheet " + role);
       var sheetRoute:ManufacturingRoute = ManufacturingRoute.of(guard);
       check(sheetRoute != null && sheetRoute.setups == 0, "sheet production does not invent machining setups " + role);
@@ -68,8 +68,8 @@ class HobberPartTests {
     var plugMetadata = EngineeringMetadata.of(plug);
     check(plugMetadata != null && plugMetadata.ratingsBasis == Assumed, "panel plug procurement envelope is assumed");
     check(plug.fastensByForm() && plug.mountingFace() != null, "panel plug has a retained port interface");
-    check(HobberChipCover.plugs().length == 4, "all four foot tool ports close with plugs");
-    check(HobberChipCover.coverage().length > 0, "end overlaps checked at overtravel");
+    check(HobberChipCover.plugs(HobberSkeleton.reference()).length == 4, "all four foot tool ports close with plugs");
+    check(HobberChipCover.coverage(HobberSkeleton.reference()).length > 0, "end overlaps checked at overtravel");
     var supportBearing = new SpindleBearing();
     near(supportBearing.row.bore, 15, 0, "SKF 7002 journal size");
     near(supportBearing.row.outside, 32, 0, "SKF 7002 housing size");
@@ -133,14 +133,14 @@ class HobberPartTests {
         'error bounds roundtrip ${p.designation}'
       );
     }
-    near(new MineralCastBed().body.parameterNumber("depth"), 800, 0, "current bed uses moving-column footprint");
+    near(new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("depth"), 800, 0, "current bed uses moving-column footprint");
     near(
-      new MineralCastBed().body.parameterNumber("width"),
+      new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("width"),
       hobber.HobberSkeleton.reference().xNominal().bedLength,
       0,
       "bed radial length covers loading retract"
     );
-    var column = new MineralCastColumn();
+    var column = new MineralCastColumn(HobberSkeleton.reference());
     near(column.body.parameterNumber("height"), 500, 0, "moving column height");
     check(column.components().filter(entry -> entry.id == "basePlate").length == 0,
       "column sole uses separate supported corners, without the replaced rear strip");
@@ -276,7 +276,7 @@ class HobberPartTests {
       "pulley bores are the motor shaft and the Ø20 stub");
     check(HobSpindle.pulleyFront(spindle.motor.rating.shaftLength) - HobSpindle.PULLEY_WIDTH >= HobSpindle.SHAFT_REAR,
       "the cartridge stub reaches past the pulley");
-    var cradle = new HobberMotorCradle(), cradleHoles = cradle.holes();
+    var cradle = new HobberMotorCradle(HobberSkeleton.reference()), cradleHoles = cradle.holes();
     check(machinekit.component.ManufacturingRoute.of(cradle) != null && cradleHoles.filter(h -> h.kind == "tapped").length == 1
       && cradleHoles.filter(h -> h.kind == "dowel").length == 0 && cradleHoles.filter(h -> h.kind == "clearance" && h.thread == "M8").length == 0
       && cradleHoles.filter(h -> h.kind == "clearance" && h.thread == "M6" && h.slotLength == 2 * HobSpindle.TENSION_TRAVEL).length == 4,
@@ -389,7 +389,7 @@ class HobberPartTests {
     }, "negative error bounds rejected");
     rejects(() -> {new TorqueMotor(new ComponentValues().setToken("ratingsBasis", "Catalog"));
     }, "catalogue claim requires source");
-    var foundations:Array<MineralFoundation> = [new MineralCastBed(), new MineralCastColumn()];
+    var foundations:Array<MineralFoundation> = [new MineralCastBed(HobberSkeleton.reference()), new MineralCastColumn(HobberSkeleton.reference())];
     for (foundation in foundations) {
       foundation.validate();
       check(!FoundationIntegrity.check(foundation).hasErrors(), "insert positions and face planes conform");

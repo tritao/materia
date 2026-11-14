@@ -19,8 +19,8 @@ class HobberFoundation extends HobberUnit {
   public function new(skeleton:HobberSkeleton) {
     super("foundation", skeleton);
     // The bed and the column size independently (each its own anchors, lifting trials and casting): side by side.
-    function sizedBed():machinekit.structural.MineralFoundation return new MineralCastBed();
-    function sizedColumn():machinekit.structural.MineralFoundation return new MineralCastColumn();
+    function sizedBed():machinekit.structural.MineralFoundation return new MineralCastBed(layout);
+    function sizedColumn():machinekit.structural.MineralFoundation return new MineralCastColumn(layout);
     var foundations = machinekit.cache.Parallel.all([sizedBed, sizedColumn]);
     bed = cast foundations[0];
     column = cast foundations[1];
@@ -37,22 +37,22 @@ class HobberFoundation extends HobberUnit {
         MineralCastBed.FOOT_PLATE_THICKNESS,
         26
       ));
-      fixedPart("footSeat" + i, plate, HobberFrame.partAt(-(y), x, HobberFrame.PART_DATUM_Z + plateBottom), "bed/casting", F.alongY(-(y), x, HobberFrame.PART_DATUM_Z + roof, 0, 0, 1));
+      fixedPart("footSeat" + i, plate, layout.alignedAt(-(y), x, layout.workDatumZ + plateBottom), "bed/casting", F.alongY(-(y), x, layout.workDatumZ + roof, 0, 0, 1));
       var footThread = machinekit.standard.FastenerThreads.metric(24, 3);
       var nut = machinekit.structural.LevelingFoot.of(Nut(Hexagon(36), 19, footThread));
       fixedPart(
         "footNut" + i,
         nut,
-        HobberFrame.partAt(-(y), x, HobberFrame.PART_DATUM_Z + plateBottom - 19),
+        layout.alignedAt(-(y), x, layout.workDatumZ + plateBottom - 19),
         "footSeat" + i,
-        F.alongY(-(y), x, HobberFrame.PART_DATUM_Z + plateBottom, 0, 0, 1)
+        F.alongY(-(y), x, layout.workDatumZ + plateBottom, 0, 0, 1)
       );
       fixedPart(
         "footLocknut" + i,
         nut,
-        HobberFrame.partAt(-(y), x, HobberFrame.PART_DATUM_Z + plateBottom - 38),
+        layout.alignedAt(-(y), x, layout.workDatumZ + plateBottom - 38),
         "footNut" + i,
-        F.alongY(-(y), x, HobberFrame.PART_DATUM_Z + plateBottom - 19, 0, 0, 1)
+        F.alongY(-(y), x, layout.workDatumZ + plateBottom - 19, 0, 0, 1)
       );
       var foot = machinekit.structural.LevelingFoot.of(Foot(
         100,
@@ -64,7 +64,7 @@ class HobberFoundation extends HobberUnit {
         Nominal,
         NoCollar
       ));
-      fixedPart("foot" + i, foot, HobberFrame.partAt(-(y), x, 0), "footNut" + i);
+      fixedPart("foot" + i, foot, layout.alignedAt(-(y), x, 0), "footNut" + i);
     }
     group("Ungrouped");
     include("column", column, heights.foundationColumn);

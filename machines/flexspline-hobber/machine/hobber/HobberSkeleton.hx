@@ -115,6 +115,7 @@ class HobberSkeleton {
   public function key():String return "reference";
 
   function new() {
+    workDatumZ = 637.0;
     nativeTableFace = 228.0;
     xNutBlockHeight = 80.0;
     nativeXScaleHoleY = 180.0;
@@ -173,7 +174,7 @@ class HobberSkeleton {
   public function heights():HobberHeightStack return heightsCache.get(() -> {
     var guide = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
     if (guide == null) throw "Missing X guide";
-    var rail = HobberFrame.PART_DATUM_Z + bedRailSeatTop();
+    var rail = workDatumZ + bedRailSeatTop();
     var bottom = rail + guide.blockHeight;
     var top = bottom + HobberXCarriage.X_CARRIAGE_THICKNESS;
     var zGuide = machinekit.motion.LinearRailSystem.catalog().get("HGH15CA");
@@ -181,26 +182,58 @@ class HobberSkeleton {
     var zSeat = zSeatFaceNativeX + zSpineFrontColumnY - MineralCastColumn.RAIL_NATIVE_Y - MineralCastColumn.RAIL_INSERT_THICKNESS;
     var zRailStart = top + MineralCastColumn.COLUMN_SOLE_THICKNESS / 2 + MineralCastColumn.RAIL_CENTRE_Z - zRailLength / 2;
     return {
-      floorZ:floorZ, bedBottomZ:HobberFrame.PART_DATUM_Z + nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT,
-      bedTopZ:HobberFrame.PART_DATUM_Z + nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT + MineralCastBed.PLINTH_HEIGHT,
+      floorZ:floorZ, bedBottomZ:workDatumZ + nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT,
+      bedTopZ:workDatumZ + nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT + MineralCastBed.PLINTH_HEIGHT,
       xRailPlaneZ:rail, xGuideOriginZ:rail + guide.railHeight,
       xCarriageBottomZ:bottom, xCarriageTopZ:top,
       columnSoleTopZ:top + MineralCastColumn.COLUMN_SOLE_THICKNESS,
       zRailStartZ:zRailStart, zRailEndZ:zRailStart + zRailLength,
       zRailSeatY:zSeat, zGuideOriginY:zSeat - zGuide.railHeight, zBlockFaceY:zSeat - zGuide.blockHeight,
-      hobCentreZ:HobberFrame.PART_DATUM_Z + nativeHobCentreZ,
-      tableFaceZ:HobberFrame.PART_DATUM_Z + nativeTableFace,
-      tableSeatZ:HobberFrame.PART_DATUM_Z + nativeTableSeat,
-      foundationBed:HobberFrame.sourcePose(foundationDatum("bed")),
-      foundationColumn:HobberFrame.sourcePose(F.fromRotationMatrix(
+      hobCentreZ:workDatumZ + nativeHobCentreZ,
+      tableFaceZ:workDatumZ + nativeTableFace,
+      tableSeatZ:workDatumZ + nativeTableSeat,
+      foundationBed:inMachine(foundationDatum("bed")),
+      foundationColumn:inMachine(F.fromRotationMatrix(
         zSeatFaceNativeX + zSpineFrontColumnY, 0,
-        top - HobberFrame.PART_DATUM_Z + MineralCastColumn.COLUMN_SOLE_THICKNESS / 2,
+        top - workDatumZ + MineralCastColumn.COLUMN_SOLE_THICKNESS / 2,
         [0.0,-1,0,1,0,0,0,0,1])),
-      swivel:HobberFrame.sourcePose(swivelDatum()),
-      yModule:HobberFrame.sourcePose(modulePose()),
-      spindle:HobberFrame.sourcePose(spindleDatum())
+      swivel:inMachine(swivelDatum()),
+      yModule:inMachine(modulePose()),
+      spindle:inMachine(spindleDatum())
     };
   });
+
+  /**
+   * Height above the floor of the work frame's origin: the datum the steel parts and castings are authored from (and the
+   * `native*` inputs measured from).
+   */
+  public final workDatumZ:Float;
+
+  /**
+   * A machine frame at machine (`x`, `y`, `z`) with the work frame's axes, turned by `rotation` (a row-major matrix in the
+   * work frame) if given. The work frame runs its radial travel along the machine's +Y and the spindle along +X; the floor is
+   * machine z = 0.
+   */
+  public function alignedAt(x:Float, y:Float, z:Float, ?rotation:Array<Float>):AssemblyFrame {
+    var basis = F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]);
+    var pose = rotation == null ? basis : F.compose(basis, F.fromRotationMatrix(0, 0, 0, rotation));
+    pose.x = x;
+    pose.y = y;
+    pose.z = z;
+    return pose;
+  }
+
+  /** The work frame in the machine frame: what the skeleton's work-frame poses are composed with to place parts. */
+  public function workFrame():AssemblyFrame return alignedAt(0, 0, workDatumZ);
+
+  /** A pose given in the work frame (a part's datum, a fixture), in the machine frame: `workFrame` composed with it. */
+  public function inMachine(pose:AssemblyFrame):AssemblyFrame {
+    var at = F.compose(alignedAt(0, 0, 0), pose);
+    at.x = -pose.y;
+    at.y = pose.x;
+    at.z = workDatumZ + pose.z;
+    return at;
+  }
 
   public final nativeTableFace:Float;
   public final xNutBlockHeight:Float;
@@ -212,7 +245,7 @@ class HobberSkeleton {
 
   public function xDriveAxis():machinekit.motion.SupportedScrewDrive.ScrewDriveAxis return xAxisCache.get(() -> {
     var source = xNominal();
-    return {start:[source.screwStart, 0.0, heights().xCarriageBottomZ - HobberFrame.PART_DATUM_Z - xNutBlockHeight],
+    return {start:[source.screwStart, 0.0, heights().xCarriageBottomZ - workDatumZ - xNutBlockHeight],
       direction:[-1.0,0,0], normal:[0.0,0,1]};
   });
 
@@ -223,7 +256,7 @@ class HobberSkeleton {
   public function bedRailSeatTop():Float return nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT
     + MineralCastBed.RAIL_SEAT_HEIGHT + MineralCastBed.BED_RAIL_INSERT_THICKNESS;
 
-  public function columnSoleTop():Float return HobberXCarriage.xCarriageTop() + MineralCastColumn.COLUMN_SOLE_THICKNESS;
+  public function columnSoleTop():Float return HobberXCarriage.xCarriageTop(this) + MineralCastColumn.COLUMN_SOLE_THICKNESS;
 
   public final columnRailCentre:Float;
 
@@ -444,7 +477,7 @@ class HobberSkeleton {
 
   public function foundationBodyValues(kind:String):ComponentValues {
     var d = foundationDimensions(kind);
-    var cores:Array<CastingFeature> = kind == "bed" ? HobberCastingPockets.plinth(d[0], d[1], d[2]) : [];
+    var cores:Array<CastingFeature> = kind == "bed" ? HobberCastingPockets.plinth(this, d[0], d[1], d[2]) : [];
     if (kind == "bed") {
       var layout = xNominal(), centre = layout.bedCentre;
       var footCentres = feet();
@@ -546,7 +579,7 @@ class HobberSkeleton {
       cable.draft.axis = {x: 1, y: 0, z: 0};
       cores.push(cable);
       // The hob spindle's servo passes close to the side beam's top at the Z lower limit: the relief is derived from its swept envelope.
-      cores = cores.concat(HobberSpindleRelief.features());
+      cores = cores.concat(HobberSpindleRelief.features(this));
     } else {
       // The spine continues into the head opening. Three direct spans
       // describe its U-shaped recess without cutting it and retaining a boss.
@@ -762,7 +795,7 @@ class HobberSkeleton {
    * between the X rails and along the deck, axes as the datum frame (+X along X travel, +Z up).
    */
   public function xCarriageSeat():AssemblyFrame
-    return F.translation((xDeckFront + columnRear) / 2, 0, heights().xCarriageBottomZ - HobberFrame.PART_DATUM_Z);
+    return F.translation((xDeckFront + columnRear) / 2, 0, heights().xCarriageBottomZ - workDatumZ);
 
   public final bedFront:Float;
 
@@ -872,9 +905,9 @@ class HobberSkeleton {
   /** The Y module's clearance above the X rails at the swivel range, mm (the inclined plane the head must stay above). */
   public function railClearance():Float {
     var rail=machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");if(rail==null)throw "Missing X guide";
-    var stroke=HobberScales.stroke("Y"),half=(stroke.upper-stroke.lower)/2+HobberScales.overtravel();
+    var stroke=HobberScales.stroke(this, "Y"),half=(stroke.upper-stroke.lower)/2+overtravel;
     return bedRailSeatTop()+rail.railHeight+machinekit.motion.ScrewLinearModuleSpec.GAP
-      +half*Math.sin(swivelRange)-nativeHobCentreZ-zTravelMin+HobberScales.overtravel();
+      +half*Math.sin(swivelRange)-nativeHobCentreZ-zTravelMin+overtravel;
   }
 
   /** Conservative floor above either X rail through Y/Z overtravel and A.
@@ -1002,14 +1035,14 @@ class HobberSkeleton {
 
   /** The relief the floating pad needs: the housing's envelope over the Z travel grown by the running gap. */
   public function relief():Part {
-    var s = HobberScales.stroke("Z");
+    var s = HobberScales.stroke(this, "Z");
     return envelope(s.lower, s.upper, zRunningGap);
   }
 
 
   function deriveZOffset():ZOffsetResult {
-    var s = HobberScales.stroke("Z");
-    var drive = HobberDrives.zAt(0.0);
+    var s = HobberScales.stroke(this, "Z");
+    var drive = HobberDrives.zAt(this, 0.0);
     var nut = new BallNut(), poses = HobberDrives.poses(drive);
     var swept = envelope(s.lower, s.upper, 0), here = envelope(0, 0, 0), grown = relief();
     var fixedMount = PosedParts.moved(drive.drive.fixed.geometry(), poses.get("mount"));
@@ -1205,8 +1238,8 @@ class HobberSkeleton {
   final zBellowsRailCache=new machinekit.cache.Once<HobberSkeleton.HobberPlacedRail>();
   function zBellowsRail():HobberSkeleton.HobberPlacedRail return zBellowsRailCache.get(()->rails("column",foundationPlacements("column"))[0]);
   public function zBellowsSurfaceX():Float return zBellowsRail().contact.x;
-  public function zBellowsLowerLimit():Float return zTravelMin-HobberScales.overtravel();
-  public function zBellowsUpperLimit():Float return zTravelMax+HobberScales.overtravel();
+  public function zBellowsLowerLimit():Float return zTravelMin-overtravel;
+  public function zBellowsUpperLimit():Float return zTravelMax+overtravel;
   final zBellowsPlanCache = new machinekit.cache.Once<WayCoverPlan>();
   public function zBellowsPlan():WayCoverPlan return zBellowsPlanCache.get(() -> deriveZBellowsPlan());
   function deriveZBellowsPlan():WayCoverPlan {
@@ -1219,8 +1252,8 @@ class HobberSkeleton {
   }
   public function zBellowsMovingZ(upper:Bool):Float return upper
     ?nativeHobCentreZ+zBlockSpacing+zBellowsGuide().blockLength/2+ScrewLinearModuleSpec.GAP+zBellowsPlan().row.flangeThickness
-    :HobberXCarriage.xCarriageTop()+zBellowsPlan().space-zBellowsLowerLimit();
-  public function zBellowsFixedZ(upper:Bool):Float return upper?zBellowsMovingZ(true)+zBellowsUpperLimit()+zBellowsPlan().space:HobberXCarriage.xCarriageTop();
+    :HobberXCarriage.xCarriageTop(this)+zBellowsPlan().space-zBellowsLowerLimit();
+  public function zBellowsFixedZ(upper:Bool):Float return upper?zBellowsMovingZ(true)+zBellowsUpperLimit()+zBellowsPlan().space:HobberXCarriage.xCarriageTop(this);
   public function zBellowsPose(side:Int,upper:Bool,fixed:Bool):AssemblyFrame return AxisBuilder.orient(zBellowsSurfaceX(),side*columnRailCentre,fixed?zBellowsFixedZ(upper):zBellowsMovingZ(upper),[-1.0,0,0],[0.0,0,(upper?1.0:-1.0)*(fixed?-1:1)]);
   public function zBellowsMovingMount():WayCoverMount {
     var p=zBellowsPlan(),half=p.fullPlateHalf(),offset=zBellowsSurfaceX()-HobberZSaddle.SWIVEL_PLATE_BACK;

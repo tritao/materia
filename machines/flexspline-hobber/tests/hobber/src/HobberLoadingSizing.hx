@@ -72,7 +72,7 @@ class HobberLoadingSizing {
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState(),
-      cache = new PosedParts(), canonical = F.inverse(hobber.HobberFrame.workToMachine());
+      cache = new PosedParts(), canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     state.setJoint("X", machine.travel[0].upper);
     state.setJoint(FlexsplineHobber.Y, 0);
     state.setJoint("Z", 0);

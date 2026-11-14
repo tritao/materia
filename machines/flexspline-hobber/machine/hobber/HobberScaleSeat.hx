@@ -26,9 +26,9 @@ class HobberScaleSeat extends HobberMadePart {
 
   /** Its own recipe: which axis; the bar follows from the scale and its housing. */
   public static function seatType():ComponentType return seatRecipe.get(() -> new ComponentType("machinekit.hobbing.scale-seat",
-    [P.choice("axis", ["X", "Z"], "X")], v -> new HobberScaleSeat(v.token("axis")), false, false, null, false).versioned(1)
+    [P.choice("axis", ["X", "Z"], "X")], v -> new HobberScaleSeat(HobberSkeleton.reference(), v.token("axis")), false, false, null, false).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-SCALE-SEAT').procured(_ -> Make("steel fabrication and machining"))
-    .requiring(_ -> route().requirements()));
+    .requiring(_ -> route(HobberSkeleton.reference()).requirements()));
 
   /** The housing face in the part datum frame, +Z into the bar. */
   static function housingFrame(axis:HobberScaleAxis):AssemblyFrame return HobberScales.seatFace(axis, [0.0, 0, 0], HobberScales.SEAT_BAR).frame;
@@ -57,9 +57,12 @@ class HobberScaleSeat extends HobberMadePart {
     if (b == null) throw "Scale " + axis.id + " has no seat bar";
     return [b[0], b[2], b[4], b[1], b[3], b[5]];
   }
-  public function new(axis:String="X") {
+  /** The layout this seat is made for. */
+  public final skeleton:HobberSkeleton;
+  public function new(skeleton:HobberSkeleton, axis:String="X") {
     if(axis!="X"&&axis!="Z")throw "Unknown scale seat";
     super("GE-"+axis+"-scale-seat",new ComponentValues().setToken("axis",axis));
+    this.skeleton = skeleton;
     finish(true);
   }
   override public function componentType():Null<ComponentType> return seatType();
@@ -83,16 +86,16 @@ class HobberScaleSeat extends HobberMadePart {
     b.datum("housing", new Plane(new Vector(housing.x, housing.y, housing.z), Vector.X(), Vector.Z()));
     return b.label(b.holes(bar, housingHoles()), "Housing holes");
   }
-  function scaleAxis():HobberScaleAxis return designId=="GE-X-scale-seat"?HobberScales.x():HobberScales.z();
+  function scaleAxis():HobberScaleAxis return designId=="GE-X-scale-seat"?HobberScales.x(skeleton):HobberScales.z(skeleton);
   override public function machinable():Bool return false;
   /** The hole table: the recorded housing holes. */
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return [for (hole in housingHoles()) RouteHoles.route(hole, hole.name)];
-  override public function manufacturingRoute():Null<ManufacturingRoute> return route();
+  override public function manufacturingRoute():Null<ManufacturingRoute> return route(skeleton);
 
-  static function route():ManufacturingRoute return {
+  static function route(skeleton:HobberSkeleton):ManufacturingRoute return {
     // Ground bar: the housing's mounting face parallelism comes from the datasheet (0.1 over the length), the grinding gives 0.01.
     ManufacturingRoute.groundStock(GroundStock.bar(HobberScales.SEAT_BAR_WIDTH, HobberScales.SEAT_BAR),
-      [{name: "housing seat, tapped holes (ground after cutting)", tolerance: HobberScales.x().housing.mounting().housingParallelism, roughnessRa: null}]);
+      [{name: "housing seat, tapped holes (ground after cutting)", tolerance: HobberScales.x(skeleton).housing.mounting().housingParallelism, roughnessRa: null}]);
   };
   override public function fasteningFaces():Array<BoltedFace> {
     var faces:Array<BoltedFace>=[];

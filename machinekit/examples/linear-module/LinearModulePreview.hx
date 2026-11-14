@@ -32,8 +32,8 @@ class LinearModulePreview {
 
   public static function hobberY():Bytes {
     HobberComponents.install();
-    var module = new ScrewLinearModule(HobberSkeleton.reference().moduleSpec(), new HobberYPart(new ComponentValues().setToken("role", "base")),
-      new HobberYPart(new ComponentValues().setToken("role", "carriage")));
+    var module = new ScrewLinearModule(HobberSkeleton.reference().moduleSpec(), new HobberYPart(HobberSkeleton.reference(), new ComponentValues().setToken("role", "base")),
+      new HobberYPart(HobberSkeleton.reference(), new ComponentValues().setToken("role", "carriage")));
     return preview(module, "Hobber Y module v2 (30 mm)");
   }
 

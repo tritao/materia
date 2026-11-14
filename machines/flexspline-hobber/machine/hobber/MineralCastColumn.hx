@@ -20,9 +20,9 @@ class MineralCastColumn extends machinekit.structural.MineralFoundation {
   public static inline final RAIL_NATIVE_Y = 90.0;
   public static inline final RAIL_CENTRE_Z = 245.0;
 
-  public function new() {
-    var source = HobberFoundationSizing.resolve("column");
-    super(source.body, source.placements, HobberSkeleton.reference().columnSolePads()[0].id, null, source.liftingPoints);
+  public function new(skeleton:HobberSkeleton) {
+    var source = HobberFoundationSizing.resolve(skeleton, "column");
+    super(source.body, source.placements, skeleton.columnSolePads()[0].id, null, source.liftingPoints);
     // Keep the insert at its purpose datum; split a large anchor pattern by
     // its physical sides so the scene does not bury twenty parts in one folder.
     for(row in insertLocations())if(row.purpose=="lifting-mount") {
