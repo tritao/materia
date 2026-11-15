@@ -388,13 +388,13 @@ class MotionSystem {
     if (homingCycle != null && homingCycle.isActive()) throw "Ordinary motion cannot interrupt homing";
     if (!isMotionInProgress()) {
       clearBufferedMotion();
-      beginImmediate(planned);
-      session.jogAxis = switch request {
+      var jogAxis = switch request {
         case Jog(axisId, _, _, _):
           axisId;
         case _:
           null;
       };
+      beginImmediate(planned, jogAxis);
       return planned;
     }
     discardNativeTrajectory(planned);
@@ -465,8 +465,7 @@ class MotionSystem {
           acceleration
         ).trajectory;
         jogTrajectories.set(plannedJog, true);
-        beginImmediate(plannedJog);
-        session.jogAxis = axisId;
+        beginImmediate(plannedJog, axisId);
       case Queued(command):
         switch command {
           case Axes(targets, options):
@@ -648,8 +647,7 @@ class MotionSystem {
       jogAxis == null ? robotkit.execution.ExecutionPlanPurpose.Program : robotkit.execution.ExecutionPlanPurpose.Jog
     );
     if (jogAxis != null) jogTrajectories.set(planned, true);
-    setActive(planned);
-    session.jogAxis = jogAxis;
+    setActive(planned, jogAxis);
     bufferedTotalSeconds = planned.durationSeconds();
     bufferedCompletedSeconds = 0.0;
     plannedEndPositions = trajectoryEnd(planned);
@@ -708,7 +706,7 @@ class MotionSystem {
   }
 
   /** Starts executing `trajectoryValue` as a fresh, un-retimed plan. */
-  function setActive(trajectoryValue:Trajectory):Void {
+  function setActive(trajectoryValue:Trajectory, ?jogAxis:String):Void {
     // Pre-timed/sample trajectories still belong to this machine's motion session.
     if (trajectoryValue.controlAcceleration == null) {
       var caps = [for (_ in trajectoryValue.evaluate(0.0).positions) 0.0];
@@ -719,7 +717,7 @@ class MotionSystem {
     activeTrajectory = trajectoryValue;
     var segments = trajectoryValue.segments();
     activeStationary = stationarySegments(segments);
-    session.begin();
+    session.begin(jogAxis);
     stream.begin(segments, trajectoryValue.durationSeconds());
   }
 
@@ -734,8 +732,8 @@ class MotionSystem {
     return robot.snapshot().positions.toArray();
   }
 
-  function beginImmediate(trajectoryValue:Trajectory):Void {
-    setActive(trajectoryValue);
+  function beginImmediate(trajectoryValue:Trajectory, ?jogAxis:String):Void {
+    setActive(trajectoryValue, jogAxis);
     bufferedTotalSeconds = trajectoryValue.durationSeconds();
     bufferedCompletedSeconds = 0.0;
     plannedEndPositions = trajectoryEnd(trajectoryValue);
