@@ -109,7 +109,7 @@ class FormerManufacturingTests {
   }
 
   public static function main():Void {
-    materia.tooling.casting.CastingMoldPlanner.geometry = new machinekit.tooling.NativeCastingMoldKernel();
+    materia.tooling.casting.CastingMoldPlanner.setGeometry(new machinekit.tooling.NativeCastingMoldKernel());
     var recipe = SinglePocketSetup.document().recipe;
     var small = FormerManufacturing.plan(box("shallow", 40, 30, 8), recipe);
     check(switch small.build {

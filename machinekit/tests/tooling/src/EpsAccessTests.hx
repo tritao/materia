@@ -41,7 +41,7 @@ import machinekit.tooling.NativeCastingMoldKernel;
 
   static function fixture(stepped:Bool):Void {
     var kernel = new NativeCastingMoldKernel();
-    materia.tooling.casting.CastingMoldPlanner.geometry = kernel;
+    materia.tooling.casting.CastingMoldPlanner.setGeometry(kernel);
     var recipe = SinglePocketSetup.document().recipe;
     recipe.core.width = 1000;
     recipe.core.depth = 500;
