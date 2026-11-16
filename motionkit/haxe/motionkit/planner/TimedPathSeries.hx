@@ -89,6 +89,7 @@ class TimedPathSeries {
     live();
     while (ranges.length > 1 && Int64.compare(ranges[0].end, tick) < 0) {
       var range = ranges.shift();
+      if (range == null) throw "Missing timed path range";
       range.timed.releaseDistanceMap();
       range.timed.trajectory.dispose();
     }
@@ -98,7 +99,9 @@ class TimedPathSeries {
   public function finish():TimedPath {
     live();
     if (ranges.length == 1) {
-      var result = ranges.shift().timed;
+      var range = ranges.shift();
+      if (range == null) throw "Missing timed path range";
+      var result = range.timed;
       disposed = true;
       return result;
     }
