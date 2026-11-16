@@ -689,13 +689,13 @@ class MateriaProjectRunner {
       control
     );
     var process:Process;
-    try process = Process.run(command, arguments) catch (error:Dynamic) throw description + ": " + Std.string(error);
+    try process = new Process(command, arguments) catch (error:Dynamic) throw description + ": " + Std.string(error);
     if (control != null) control.attach(process);
     var mutex = new Mutex();
     var stdout = "", stderr = "", stdoutDone = false, stderrDone = false, processError:Dynamic = null;
     Thread.create(function() {
       var error:Dynamic = null;
-      try stdout = process.readStdout() catch (caught:Dynamic) error = caught;
+      try stdout = process.stdout.readAll().toString() catch (caught:Dynamic) error = caught;
       mutex.acquire();
       if (error != null) processError = error;
       stdoutDone = true;
@@ -704,7 +704,7 @@ class MateriaProjectRunner {
     );
     Thread.create(function() {
       var error:Dynamic = null;
-      try stderr = process.readStderr() catch (caught:Dynamic) error = caught;
+      try stderr = process.stderr.readAll().toString() catch (caught:Dynamic) error = caught;
       mutex.acquire();
       if (error != null && processError == null) processError = error;
       stderrDone = true;
@@ -725,6 +725,7 @@ class MateriaProjectRunner {
       control.throwIfCancelled();
     }
     if (processError != null) throw description + ": " + Std.string(processError);
+    if (status == null) throw description + ": process did not finish";
     if (status != 0) {
       var details = StringTools.trim(stderr + "\n" + stdout);
       if (details.length > 6000) details = details.substr(details.length - 6000);
@@ -743,7 +744,7 @@ class MateriaProjectRunner {
     description:String,
     ?control:ProjectLoadControl
   ):String {
-    var process = Process.spawn(command, arguments);
+    var process = sys.io.ChildProcess.spawn(command, arguments);
     if (control != null) control.attachChild(process);
     var stdout = new haxe.io.BytesBuffer(), stderr = new haxe.io.BytesBuffer();
     var buffer = Bytes.alloc(16384), outDone = false, errDone = false;
