@@ -31,7 +31,9 @@ class HobSolid {
     keep.set(points.length - 2, true);
     var stack = [{a: 0, b: points.length - 2}];
     while (stack.length > 0) {
-      var segment = stack.pop(), a = points[segment.a], b = points[segment.b];
+      var segment = stack.pop();
+      if (segment == null) throw "Missing hob curve segment";
+      var a = points[segment.a], b = points[segment.b];
       var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, den = dx * dx + dy * dy + dz * dz, worst = 0.0, chosen = -1;
       for (i in segment.a + 1...segment.b) {
         var p = points[i];
