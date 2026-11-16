@@ -1795,6 +1795,7 @@ class Document implements Observable {
     if (undoStack.length == 0) return false;
 
     var changes = undoStack.pop();
+    if (changes == null) return false;
     for (index in 0...changes.documentChanges.length) {
       var reverse = changes.documentChanges.length - index - 1;
       changes.documentChanges[reverse].undo();
@@ -1812,6 +1813,7 @@ class Document implements Observable {
     if (redoStack.length == 0) return false;
 
     var changes = redoStack.pop();
+    if (changes == null) return false;
     for (change in changes.changes) change.parameter.restore(change.newValue);
     for (change in changes.documentChanges) change.redo();
     undoStack.push(changes);
