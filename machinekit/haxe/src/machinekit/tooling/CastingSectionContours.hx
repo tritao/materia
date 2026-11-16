@@ -123,7 +123,9 @@ class CastingSectionContours {
     edges.sort(compare);
     var result:Array<Array<CastingSegment>> = [];
     while (edges.length > 0) {
-      var first = edges.shift(), loop = [first], end = first.end;
+      var first = edges.shift();
+      if (first == null) throw "Missing section segment";
+      var loop = [first], end = first.end;
       while (P.distance(end, first.start) > EPS) {
         var next = -1, backward = false;
         for (index in 0...edges.length) {
