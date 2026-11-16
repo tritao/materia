@@ -117,6 +117,8 @@ import haxeon.ui.widgets.text.TextField;
       app.inspectorSelectionRevision = scene.selectionRevision;
     }
     var inspector = app.sceneInspector;
+    if (inspector == null) throw "Missing retained scene inspector";
+    var retainedInspector = inspector;
     var propertyStyle = style.copy();
     propertyStyle.height = LayoutAxis.fit();
     inspector.setStyle(propertyStyle);
@@ -438,9 +440,9 @@ import haxeon.ui.widgets.text.TextField;
     // A clean selected-object inspector can be restored after visiting another object. Changed detached state
     // is rebuilt in a fresh scope, preserving the previous reset-on-selection behavior for edited controls.
     rows.push(new KeyedView("properties", new RetainedVariants("scene-properties", Std.string(app.inspectorModelId),
-      function(_) return inspector,
-      function() return inspector.labelWidth + ":" +
-        inspector.enabled + ":" + inspector.stackedRows + ":" + inspector.scrollable + ":" + inspector.searchQuery,
+      function(_) return retainedInspector,
+      function() return retainedInspector.labelWidth + ":" +
+        retainedInspector.enabled + ":" + retainedInspector.stackedRows + ":" + retainedInspector.scrollable + ":" + retainedInspector.searchQuery,
       4, true)));
     var sheetWorkflow = SheetWorkflowPanel.build(app);
     var projectPanel = app.projectUiPanel();
