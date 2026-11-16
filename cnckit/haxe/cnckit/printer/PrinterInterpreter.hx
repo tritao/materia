@@ -168,12 +168,13 @@ class PrinterInterpreter {
         absolute = false;
       case 92:
         var extruder = values.get("E");
-        if (extruder == null || values.exists("X") || values.exists("Y") || values.exists("Z")) fail(
+        if (extruder != null && !values.exists("X") && !values.exists("Y") && !values.exists("Z"))
+          e = extruder.value * unitScale();
+        else fail(
           line,
           word.column,
           "G92 can only set the extruder position (E): the axes are referenced by homing"
         );
-        e = extruder.value * unitScale();
       case _:
         fail(line, word.column, 'unsupported G$number');
     }
