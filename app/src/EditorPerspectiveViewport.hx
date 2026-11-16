@@ -2036,8 +2036,9 @@ class EditorPerspectiveViewport implements View implements Observable {
           * mountRotation[3] - qx * mountRotation[0] - qy * mountRotation[1] - qz * mountRotation[2];
         if (showMount && visibleMount) paintAnnotationFrame(canvas, projection, [originX, originY, originZ],
           [rx, ry, rz, rw], width, height, occlusionView);
-        if (!showReadings || sensor.kind != "lidar" || sensor.reading == null || sensor.reading.values.length == 0 || !visibleMount) continue;
-        var values = sensor.reading.values;
+        var reading = sensor.reading;
+        if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0 || !visibleMount) continue;
+        var values = reading.values;
         for (index in 0...values.length) {
           var angle = index * 6.283185307179586 / values.length;
           var vx = Math.cos(angle), vy = Math.sin(angle);
