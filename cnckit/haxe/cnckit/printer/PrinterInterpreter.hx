@@ -221,9 +221,10 @@ class PrinterInterpreter {
         ops.push(ToolpathOp.Fan(fanName(p == null ? 0 : Std.int(p.value)), duty, block.span));
       case 220, 221:
         var s = values.get("S");
-        if (s == null || !(s.value > 0.0)) fail(line, word.column, 'M$number needs S, a percentage above 0');
-        if (number == 220) speedFactor = s.value / 100.0;
-        else flowFactor = s.value / 100.0;
+        if (s != null && s.value > 0.0) {
+          if (number == 220) speedFactor = s.value / 100.0;
+          else flowFactor = s.value / 100.0;
+        } else fail(line, word.column, 'M$number needs S, a percentage above 0');
       case 486:
         object(values, word, block);
       case 17, 18, 73, 75, 76, 77, 84, 108, 117, 118, 155, 300, 413:
