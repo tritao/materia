@@ -229,16 +229,18 @@ class PendantTests {
     );
     // The switches click: each knob joint is limited between end stops and has a detent at every position, 30 degrees apart.
     var detentCounts:Map<String, Int> = [];
-    for (j in joints) if (j.limits.detents != null && StringTools.endsWith(j.id, "/position")) {
-      detentCounts.set(j.id, j.limits.detents.length);
-      var list:Array<Float> = cast j.limits.detents;
-      var upper = j.limits.upper, lower = j.limits.lower;
-      check(
-        upper != null && lower != null && materia.assembly.JointDetents.valid(j.limits.detents,
-        lower, upper) && Math.abs(list[1] - list[0] - Math.PI / 6) < 1e-9
-        && lower == 0.0 && Math.abs(upper - list[list.length - 1]) < 1e-9,
-        "Knob detents: " + j.id
-      );
+    for (j in joints) {
+      var detents = j.limits.detents;
+      if (detents != null && StringTools.endsWith(j.id, "/position")) {
+        detentCounts.set(j.id, detents.length);
+        var upper = j.limits.upper, lower = j.limits.lower;
+        check(
+          upper != null && lower != null && materia.assembly.JointDetents.valid(detents,
+          lower, upper) && Math.abs(detents[1] - detents[0] - Math.PI / 6) < 1e-9
+          && lower == 0.0 && Math.abs(upper - detents[detents.length - 1]) < 1e-9,
+          "Knob detents: " + j.id
+        );
+      }
     }
     check(
       detentCounts.get("selectors/axis/position") == 12 && detentCounts.get("selectors/step/position") == 3,
