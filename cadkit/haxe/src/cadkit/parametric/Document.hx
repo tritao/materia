@@ -1914,6 +1914,7 @@ class Document implements Observable {
     for (index in 0...start) for (dependency in features[index].dependencies()) if (dependency.toInt() > start) return;
     while (features.length > start) {
       var feature = features.pop();
+      if (feature == null) throw new ParametricError("missing cancelled feature");
       byId.remove(feature.id.toInt());
       feature.close();
     }
