@@ -338,10 +338,11 @@ typedef SceneRecordChange = {
 
   static function estimateSceneRecord(record:Null<SceneObjectData>):Int {
     if (record == null) return 0;
+    var worker = record.worker;
     return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label) + estimatedStringBytes(record
       .type) + estimatedStringBytes(record.cadGraph) + estimatedStringBytes(record.sketchDraft)
-      + estimatedMaskBytes(record.hiddenBy) + (record.worker == null ? 0 : estimatedStringBytes(record.worker.asset)
-      + estimatedStringBytes(record.worker.job) + record.worker.zones.length * 32);
+      + estimatedMaskBytes(record.hiddenBy) + (worker == null ? 0 : estimatedStringBytes(worker.asset)
+      + estimatedStringBytes(worker.job) + worker.zones.length * 32);
   }
 
   static function estimatedMaskBytes(masks:Null<Array<String>>):Int {
