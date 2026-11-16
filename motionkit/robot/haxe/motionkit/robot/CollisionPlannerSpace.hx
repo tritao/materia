@@ -7,6 +7,13 @@ import collisionkit.kinematics.ModelBodies;
 import kinematicskit.MotionReach;
 import motionkit.planner.BoxClearanceSpace;
 
+private typedef PendingCollisionEdge = {
+  edge:Int,
+  a:Array<Float>,
+  b:Array<Float>,
+  depth:Int
+};
+
 /**
  * A `PlannerSpace` over a collisionkit world (COLLISION.md CL-D5, CL-D7):
  * a model's bodies in a built description, checked against the world with
@@ -112,7 +119,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var n = dimension();
     var result = [for (_ in 0...count) true];
     // Pending halves: edge index, start, end, depth.
-    var pending:Array<{edge:Int, a:Array<Float>, b:Array<Float>, depth:Int}> = [];
+    var pending:Array<PendingCollisionEdge> = [];
     for (e in 0...count) pending.push({
       edge: e,
       a: edges.slice(2 * e * n, (2 * e + 1) * n),
@@ -124,9 +131,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     // Respect the native per-array limit even for unusually large worlds.
     var batchLimit = Std.int(Math.max(1, Math.min(EDGE_BATCH_STATES, MAX_BATCH_POSES / (7 * worldBodies))));
     while (pending.length > 0) {
-      var live = [];
+      var live:Array<PendingCollisionEdge> = [];
       while (pending.length > 0 && live.length < batchLimit) {
         var p = pending.pop();
+        if (p == null) throw "Missing pending collision edge";
         if (result[p.edge]) live.push(p);
       }
       if (live.length == 0) break;
