@@ -72,7 +72,9 @@ class ProcessTests {
         var b = region[i], z = Math.max(height, b.z), top = b.z + b.height;
         if (top > z) cells.push({id: i, box: {x: b.x, y: b.y, z: z, width: b.width, depth: b.depth, height: top - z}});
       } while (cells.length > 0) {
-        var group = [cells.shift()], cursor = 0;
+        var first = cells.shift();
+        if (first == null) throw "Cannot group a missing sampled cell";
+        var group = [first], cursor = 0;
         while (cursor < group.length) {
           var a = group[cursor++].box, j = cells.length - 1;
           while (j >= 0) {

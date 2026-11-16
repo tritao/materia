@@ -155,7 +155,9 @@ class CamExactBoundary {
 	 */
   static function connect(edges:Array<PathGeometry>):Array<PathGeometry> {
     if (edges.length == 0) throw "CAM exact offset has no edges";
-    var remaining = edges.copy(), result = [remaining.shift()];
+    var remaining = edges.copy(), first = remaining.shift();
+    if (first == null) throw "CAM exact offset has no edges";
+    var result:Array<PathGeometry> = [first];
     function point(edge:PathGeometry, end:Bool):Point3 return toolpathkit.geometry.GeometryTools.pointAt(
       edge,
       end ? toolpathkit.geometry.GeometryTools.length(edge) : 0

@@ -79,7 +79,9 @@ class BoxAlgebra {
       return x >= -1e-7
         && y >= -1e-7 && z >= -1e-7 && ((x > 1e-7 ? 1 : 0) + (y > 1e-7 ? 1 : 0) + (z > 1e-7 ? 1 : 0) >= 2);
     } while (remaining.length > 0) {
-      var group = [remaining.shift()], changed = true;
+      var first = remaining.shift();
+      if (first == null) throw "Cannot group a missing box";
+      var group = [first], changed = true;
       while (changed) {
         changed = false;
         var i = remaining.length - 1;

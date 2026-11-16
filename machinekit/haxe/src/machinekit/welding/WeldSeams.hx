@@ -471,7 +471,9 @@ class WeldSeams {
     var left = seams.copy();
     var result:Array<SeamChain> = [];
     while (left.length > 0) {
-      var chain = [left.shift()];
+      var first = left.shift();
+      if (first == null) throw "Cannot chain a missing weld seam";
+      var chain = [first];
       var extended = true;
       while (extended) {
         extended = false;
