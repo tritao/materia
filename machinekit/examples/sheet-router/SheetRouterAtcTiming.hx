@@ -57,7 +57,7 @@ class SheetRouterAtcTiming {
     }
     // The retained sampler has its own native-library RUNPATH. The host's
     // HashLink provider path must not override it with another ABI.
-    var process = Process.run(
+    var process = new Process(
       "/usr/bin/env",
       [
         "-u",
@@ -71,7 +71,7 @@ class SheetRouterAtcTiming {
         "0.005"
       ]
     );
-    var output = process.readStdout(), errors = process.readStderr(), code = process.exitCode();
+    var output = process.stdout.readAll().toString(), errors = process.stderr.readAll().toString(), code = process.exitCode();
     process.close();
     if (code != 0) throw 'Native ATC planner failed: $errors';
     var duration = Math.NaN;
