@@ -111,9 +111,10 @@ class DesignInterfaces implements ComponentFacet {
           || h.counterbore != null || r.diameter <= h.thread.spec.majorDiameter || r.start >= h.depth
           || Math.abs(r.start - h.thread.usableDepth) > 1e-8) throw "Invalid interface thread relief";
       }
-      if (h.approach != null) {
-        positive(h.approach.radius);
-        positive(h.approach.length);
+      var approach = h.approach;
+      if (approach != null) {
+        positive(approach.radius);
+        positive(approach.length);
       }
     }
     for (d in datums) {
