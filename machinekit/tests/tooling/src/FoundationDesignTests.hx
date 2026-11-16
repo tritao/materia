@@ -466,8 +466,8 @@ class FoundationDesignTests {
       assertions++;
       if (row.part.body.castingFeatures().filter(feature -> feature.id.indexOf("-fragment-")
         >= 0).length != 0) throw "Foundation pockets must be directly authored at named design stations: " + row.id;
-      var process = sys.io.Process.run("gzip", ["-dc", root + "/" + row.id + "-simplified.step.gz"]);
-      var text = process.readStdout(), status = process.exitCode();
+      var process = new sys.io.Process("gzip", ["-dc", root + "/" + row.id + "-simplified.step.gz"]);
+      var text = process.stdout.readAll().toString(), status = process.exitCode();
       process.close();
       if (status != 0) throw "Cannot decode frozen migration CAD fixture";
       var records:Array<Dynamic> = cast(StringTools.startsWith(row.id,

@@ -29,8 +29,8 @@ class TendingGeometryCache {
       // file. Resolve "self" in this process before the streaming reader starts.
       var mapsPath = FileSystem.fullPath("/proc/self/maps");
       if (mapsPath.indexOf("/proc/self/") >= 0) throw "Cannot resolve process identity";
-      var reader = sys.io.Process.run("cat", [mapsPath]);
-      var maps = reader.readStdout();
+      var reader = new sys.io.Process("cat", [mapsPath]);
+      var maps = reader.stdout.readAll().toString();
       var readStatus = reader.exitCode();
       reader.close();
       if (readStatus != 0) throw "Cannot read loaded native libraries";
@@ -60,8 +60,8 @@ class TendingGeometryCache {
   }
 
   static function contentKey(paths:Array<String>):String {
-    var hash = sys.io.Process.run("sha256sum", paths);
-    var identity = hash.readStdout();
+    var hash = new sys.io.Process("sha256sum", paths);
+    var identity = hash.stdout.readAll().toString();
     var status = hash.exitCode();
     hash.close();
     if (status != 0 || identity.split("\n").length != paths.length + 1) throw "Cannot hash loaded code";

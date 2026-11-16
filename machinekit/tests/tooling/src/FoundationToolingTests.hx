@@ -455,8 +455,8 @@ class FoundationToolingTests {
     var folder = (sys.FileSystem.exists(cwd + "/machinekit")
       ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
     var reference:Dynamic = haxe.Json.parse(sys.io.File.getContent(folder + "/reference.json"));
-    var process = sys.io.Process.run("gzip", ["-dc", folder + "/nominal-crimped-exterior.step.gz"]);
-    var text = process.readStdout(), status = process.exitCode();
+    var process = new sys.io.Process("gzip", ["-dc", folder + "/nominal-crimped-exterior.step.gz"]);
+    var text = process.stdout.readAll().toString(), status = process.exitCode();
     process.close();
     check(
       status == 0 && reference.version == 1 && haxe.crypto.Sha256.encode(text) == reference.stepSha256

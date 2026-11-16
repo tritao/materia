@@ -95,8 +95,8 @@ class MillFemExport {
   }
 
   static function command(root:String, args:Array<String>):String {
-    var process = sys.io.Process.run("git", ["-C", root].concat(args));
-    var output = process.readStdout(), code = process.exitCode();
+    var process = new sys.io.Process("git", ["-C", root].concat(args));
+    var output = process.stdout.readAll().toString(), code = process.exitCode();
     process.close();
     if (code != 0) throw 'Cannot obtain FEM source provenance: git ${args[0]}';
     return output;
@@ -111,8 +111,8 @@ class MillFemExport {
   static function sourceBuildProvenance(repository:String, folder:String):Dynamic {
     ensure(folder + "/provenance");
     var paths = [FileSystem.fullPath(Sys.programPath()), FileSystem.fullPath(Sys.executablePath())];
-    var reader = sys.io.Process.run("cat", [FileSystem.fullPath("/proc/self/maps")]);
-    var mappings = reader.readStdout(), status = reader.exitCode();
+    var reader = new sys.io.Process("cat", [FileSystem.fullPath("/proc/self/maps")]);
+    var mappings = reader.stdout.readAll().toString(), status = reader.exitCode();
     reader.close();
     if (status != 0) throw "Cannot read loaded geometry-generation build identities";
     for (line in mappings.split("\n")) {
@@ -123,11 +123,11 @@ class MillFemExport {
     }
     var runtime = folder + "/provenance/runtime.json", file = folder + "/provenance/source-build.json";
     File.saveContent(runtime, haxe.Json.stringify(paths));
-    var process = sys.io.Process.run(
+    var process = new sys.io.Process(
       "python3",
       [repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]
     );
-    var output = process.readStdout(), code = process.exitCode();
+    var output = process.stdout.readAll().toString(), code = process.exitCode();
     process.close();
     if (code != 0) throw 'Cannot capture source/build provenance: $output';
     return haxe.Json.parse(File.getContent(file));

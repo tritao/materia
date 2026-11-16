@@ -11,8 +11,8 @@ class TendingElectricPhysicsPlayback {
     return out.toString();
   }
   static function fileDigest(path:String):String {
-    var process = sys.io.Process.run("sha256sum", [path]);
-    var output = process.readStdout(), status = process.exitCode();
+    var process = new sys.io.Process("sha256sum", [path]);
+    var output = process.stdout.readAll().toString(), status = process.exitCode();
     process.close();
     if (status != 0 || output.length < 64) throw "Cannot hash simulation input";
     return output.substr(0, 64);
@@ -49,7 +49,7 @@ class TendingElectricPhysicsPlayback {
       if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
-    var reader = sys.io.Process.run(
+    var reader = new sys.io.Process(
       "python3",
       [
         "-c",
@@ -57,7 +57,7 @@ class TendingElectricPhysicsPlayback {
         Std.string(sources[0].path)
       ]
     );
-    var proposalText = reader.readStdout(), readStatus = reader.exitCode();
+    var proposalText = reader.stdout.readAll().toString(), readStatus = reader.exitCode();
     reader.close();
     if (readStatus != 0) throw "Cannot read reviewed placement metadata";
     var proposal:Dynamic = haxe.Json.parse(proposalText);
