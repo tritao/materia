@@ -87,7 +87,7 @@ class PreparedSceneCodec {
     ];
     var metadata = Bytes.ofString(Json.stringify(entries));
     var output = new BytesOutput();
-    output.setBigEndian(false);
+    output.bigEndian = false;
     output.writeInt32(0x5052544d);
     output.writeInt32(metadata.length);
     output.write(metadata);
