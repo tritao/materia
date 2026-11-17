@@ -44,5 +44,5 @@ class BodyState {
   }
 
   @:allow(nativekit.sim.SimWorld,
-    nativekit.sim.SimSnapshot, nativekit.sim.SimFrame) static function fromNative(value:nksim_body_state):BodyState return new BodyState(value);
+    nativekit.sim.SimSnapshot, nativekit.sim.SimFrame, nativekit.sim.Body) static function fromNative(value:nksim_body_state):BodyState return new BodyState(value);
 }
