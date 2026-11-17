@@ -698,7 +698,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   function get_scene():EditorScene return session.scene;
   final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
+  @:allow(app.editor.HierarchyPanel) @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
   final missionPanel = new app.editor.MissionPanel();
   public var missionController(default, null):MissionController;
@@ -715,7 +715,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   final consoleDocument:TextDocument = new TextDocument("");
   final logLengths:Array<Int> = [];
   var gridVisible:Bool;
-  var cosmeticThreadsVisible:Bool = true;
+  @:allow(app.editor.SceneViewCommands) var cosmeticThreadsVisible:Bool = true;
   var simulationOverlaysVisible:Bool = true;
   /** COLLISION.md CL8b: the scene's collision world, its settings, and the toolbar's summary of what it found. */
   var collisionsVisible:Bool = true;
@@ -723,12 +723,12 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var sceneCollision:Null<SceneCollision> = null;
   public var collisionSummary(default, null):Null<String> = null;
   var gridSnapEnabled:Bool;
-  var gridSpacing:Float;
+  @:allow(app.editor.SceneViewCommands) var gridSpacing:Float;
   /** The viewport's lighting preset number, from the saved setting. */
-  var lightingPreset:Int = 0;
+  @:allow(app.editor.SceneViewCommands) var lightingPreset:Int = 0;
   var paletteVisible:Bool;
   var toolbarMenuVisible:Bool;
-  var viewportWidth:Float = Main.DEFAULT_WINDOW_WIDTH;
+  @:allow(app.editor.SensorPanel) var viewportWidth:Float = Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
   public var mode(default, null):EditorMode = EditorMode.Design;
@@ -743,7 +743,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   /** Samples per pixel the 3D viewport asks for; one is off. Kept when the viewport is replaced. */
   public var antialiasing(default, null):Int = AppPreferences.DEFAULT_ANTIALIASING;
   // Start page example that is queued to open; it runs a few frames later so "Opening..." is visible first.
-  var startLoading:Null<ExampleEntry> = null;
+  @:allow(app.editor.StartPanel) var startLoading:Null<ExampleEntry> = null;
   var projectOpenStartedAt:Float = 0.0;
   var projectFrameControl:Null<ProjectLoadControl> = null;
   var startLoadDelay:Int = 0;
@@ -783,7 +783,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var contextMenuY:Float;
   var componentLab:Null<ComponentLab>;
   var characterPreview:Null<CharacterPreview> = null;
-  @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
+  @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<DesktopUiHostContext>;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
@@ -799,7 +799,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   @:unobservable var sensorInspectorModel:Dynamic = null;
   /** Companion sheet-manufacturing record for projects that include one. */
   @:allow(app.editor.SheetWorkflowPanel) var sheetInventory:Null<SheetInventory> = null;
-  var sheetInventoryPath:Null<String> = null;
+  @:allow(app.editor.SheetWorkflowPanel) var sheetInventoryPath:Null<String> = null;
   var sheetPlanSelection:String = "";
   var sheetPieceSelection:String = "";
   var sheetOperationsExpanded:Bool = false;
@@ -810,7 +810,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var activeFramePresentation:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
 
-  function currentFramePresentation():Null<ApplicationPresentationSnapshot>
+  @:allow(app.editor.InspectionCameraPanel) function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simulation.isActive() ? activeFramePresentation : idleFramePresentation;
   @:unobservable var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
@@ -1569,7 +1569,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   }
 
   /** Queues a bundled example; the unsaved-change prompt runs first. */
-  function requestExample(entry:ExampleEntry):Void {
+  @:allow(app.editor.StartPanel) function requestExample(entry:ExampleEntry):Void {
     startFailure = null;
     documents.requestRun(function() {
       projectOpenStartedAt = Sys.time();
@@ -1597,7 +1597,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     invalidateView();
   }
 
-  function projectLoadingStatus():Null<app.ProjectLoadingStatus> {
+  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<app.ProjectLoadingStatus> {
     var entry = startLoading;
     if (entry == null) return projectVariants.loadingStatus();
     return {
@@ -1643,7 +1643,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     documents.requestOpenPath(path);
   }
 
-  @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function invalidateView():Void {
+  @:allow(app.editor.SimulationCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor.HobberScenePanel) @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function invalidateView():Void {
     if (hostContext != null) hostContext.requestFrame();
   }
 
@@ -2952,7 +2952,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     return new Column("console-panel", rows, style);
   }
 
-  @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String):Text {
+  @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String):Text {
     return new Text(label, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(11.0, 0.8));
   }
 
@@ -2960,7 +2960,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
    * Runs an edit that may fail on its CAD document: a rejected parameter, a feature that does not recompute, or
    * a kernel error (in the browser, also a kit with no web build). The failure is logged and the edit dropped.
    */
-  function runSceneEdit(label:String, action:Void -> Bool):Void {
+  @:allow(app.editor.SceneObjectCommands) function runSceneEdit(label:String, action:Void -> Bool):Void {
     try {
       action();
     } catch (error:ParametricError) {
@@ -3025,7 +3025,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
   }
 
-  @:allow(app.editor.ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function documentChanged():Void {
+  @:allow(app.editor.MachineControlPanel) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function documentChanged():Void {
     startFailure = null;
     if (preferences != null && session.path != null && session.path != lastRecordedPath) {
       lastRecordedPath = session.path;
@@ -3101,7 +3101,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
 
   }
 
-  @:allow(app.editor.SceneObjectCommands) @:allow(app.editor.SceneViewCommands) function canEditObjects():Bool return session.scriptOwnership == null && !documents.blocked()
+  @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor.SceneViewCommands) function canEditObjects():Bool return session.scriptOwnership == null && !documents.blocked()
     && !simulation.isActive() && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   function commitActiveDrag():Void {
@@ -3349,7 +3349,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     catch (error:Dynamic) log("Workspace save failed: " + Std.string(error));
   }
 
-  @:allow(app.editor.AssemblyCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor.SceneViewCommands) @:allow(app.editor.SheetWorkflowPanel) @:allow(app.editor.SimulationCommands) function log(message:String):Void {
+  @:allow(app.editor.ExampleCatalog) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor.SceneViewCommands) @:allow(app.editor.SheetWorkflowPanel) @:allow(app.editor.SimulationCommands) function log(message:String):Void {
     if (logLines == null) return;
     logLines.push(message);
     var before = consoleDocument.codepointCount;

@@ -218,7 +218,7 @@ class SceneControlsCard {
   }
 
   @:allow(app.editor.SceneCardLayer)
-  function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float, cardOriginY:Float):Void {
+  @:allow(app.editor.DragRegion) function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float, cardOriginY:Float):Void {
     pressed = true;
     pressPointer = pointerId;
     downX = x;
