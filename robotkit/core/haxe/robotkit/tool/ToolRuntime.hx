@@ -92,7 +92,7 @@ class ToolRuntime {
     ));
   }
 
-  @:allow(robotkit.tool.ToolRuntimeSelection) function unsafeChannels():Array<String> {
+  @:allow(robotkit.tool.ToolRuntimeSelection, robotkit.tool.ToolChangeTransaction) function unsafeChannels():Array<String> {
     var result:Array<String> = [];
     for (channel in declaredChannels) {
       var value = channelValues.get(channel.id);
