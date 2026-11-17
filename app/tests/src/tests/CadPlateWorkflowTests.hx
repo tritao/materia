@@ -1589,7 +1589,7 @@ class CadPlateWorkflowTests {
     );
   }
 
-  static function main():Int {
+  @:allow(tests.AppTests) static function main():Int {
     try {
       emptyCadPartWorkflow();
       sketchCreationWorkflow();

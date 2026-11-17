@@ -182,7 +182,7 @@ class EditorScene implements Observable {
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
   final generatedGeometry:Map<String, GeometryData>;
   public var cadEdgeMode(default, null):CadEdgeMode = Feature;
-  final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
+  @:allow(tests.DepthCapture) final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
 
   function setGeometryData(geometry:Geometry, data:GeometryData):Void {
     var cad = prepareCadDisplayGeometry(data);

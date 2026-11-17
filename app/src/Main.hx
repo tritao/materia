@@ -680,6 +680,13 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.SceneCollisionTests)
 @:allow(tests.SceneEditingTests)
 @:allow(tests.StartPageTests)
+@:allow(SceneAddMenuDiagnostics)
+@:allow(InspectorResizeTests)
+@:allow(SceneTreeHoverTests)
+@:allow(tests.HeadlessEditorProfile)
+@:allow(tests.MissionRetention)
+@:allow(tests.MachineControlRetention)
+@:allow(tests.CncRetention)
 class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";

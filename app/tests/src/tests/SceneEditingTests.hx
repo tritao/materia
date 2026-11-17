@@ -1791,7 +1791,7 @@ import materia.project.MaterialLibrary;
 		scene.dispose();
 	}
 
-	static function main():Int {
+	@:allow(tests.AppTests) static function main():Int {
 		packedPoseEditing();
 		var emptyApp = new ReferenceEditorApp();
 		check(emptyApp.scene.items().length == 0, "default launch starts with an empty scene");
