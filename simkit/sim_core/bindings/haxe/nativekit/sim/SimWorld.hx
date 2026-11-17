@@ -66,7 +66,7 @@ class SimWorld {
     );
 
   @:allow(nativekit.sim.MujocoSimWorld,
-    nativekit.sim.SimSession, nativekit.sim.SimObject, nativekit.sim.SimActor, nativekit.sim.SimFrame) static function check(status:Int, operation:String):Void {
+    nativekit.sim.SimSession, nativekit.sim.SimObject, nativekit.sim.SimActor, nativekit.sim.SimFrame, nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.SimFixedJoint, nativekit.sim.SimSnapshot) static function check(status:Int, operation:String):Void {
     if (status != NativeKitSimConstants.NKSIM_OK) throw '$operation failed with NativeKit simulation status $status';
   }
 

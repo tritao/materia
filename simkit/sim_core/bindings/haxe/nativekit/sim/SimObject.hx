@@ -4,7 +4,7 @@ import NativeKitSim;
 
 /** One environment body owned by a session. */
 class SimObject {
-  final session:SimSession;
+  @:allow(nativekit.sim.SimSession) final session:SimSession;
   public final handle:nksim_object;
   public final motion:MotionType;
   /** The collision shape the object was created with. */
