@@ -664,7 +664,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var statusCopiedAt:Float = -100.0;
 
   public final ui:UiContext;
-  var appearance:EditorAppearance;
+  @:allow(app.editor.HobberScenePanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SensorPanel) @:allow(app.editor.StartPanel) var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
   var workspacePanelContents:Array<DockPanelContent>;
@@ -681,7 +681,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var bimEditor:BimModelEditor;
 
   final storage:FileDockWorkspacePersistence;
-  final workspaceSaves:WorkspaceSaveWorker;
+  @:allow(tests.HeadlessEditorProfile) final workspaceSaves:WorkspaceSaveWorker;
   public final session:ProjectDocumentSession;
   /** The link to a real printer, and whether the project's printer model follows it. */
   public final printerLink:PrinterLink;
@@ -698,13 +698,13 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   function get_scene():EditorScene return session.scene;
   final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  var treeModel:EditorSceneTree;
+  @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
   final missionPanel = new app.editor.MissionPanel();
   public var missionController(default, null):MissionController;
   public var projectVariants(default, null):ProjectVariantController;
   final cncPanel = new app.editor.CncPanel();
-  final machineControlPanel = new app.editor.MachineControlPanel();
+  @:allow(app.editor.EditorDocumentCommands) final machineControlPanel = new app.editor.MachineControlPanel();
   final inspectionCamera = new app.editor.InspectionCameraPanel();
   final sceneCard = new app.editor.SceneControlsCard();
   var inspectionCameraRequested = false;
@@ -762,7 +762,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var modeBeforePlay:Null<EditorMode> = null;
   var contextMenuVisible:Bool;
   var hierarchyAddVisible:Bool = false;
-  var hierarchySearch:String = "";
+  @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;
@@ -783,8 +783,8 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var contextMenuY:Float;
   var componentLab:Null<ComponentLab>;
   var characterPreview:Null<CharacterPreview> = null;
-  var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
-  final hostContext:Null<DesktopUiHostContext>;
+  @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
+  @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<DesktopUiHostContext>;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
   /** Bounded models for pristine selections whose retained presentation can safely be restored. */
@@ -798,7 +798,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   @:unobservable var sensorInspectorSensor:Dynamic = null;
   @:unobservable var sensorInspectorModel:Dynamic = null;
   /** Companion sheet-manufacturing record for projects that include one. */
-  var sheetInventory:Null<SheetInventory> = null;
+  @:allow(app.editor.SheetWorkflowPanel) var sheetInventory:Null<SheetInventory> = null;
   var sheetInventoryPath:Null<String> = null;
   var sheetPlanSelection:String = "";
   var sheetPieceSelection:String = "";
@@ -1643,7 +1643,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     documents.requestOpenPath(path);
   }
 
-  function invalidateView():Void {
+  @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function invalidateView():Void {
     if (hostContext != null) hostContext.requestFrame();
   }
 
@@ -2478,7 +2478,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     [for (index in 0...lines.length) new KeyedView("line:" + index, new Text(lines[index]))]
   );
 
-  static function actionRowStyle():LayoutStyle {
+  @:allow(app.editor.ProjectUiExtension) static function actionRowStyle():LayoutStyle {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 4.0;
@@ -2952,7 +2952,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     return new Column("console-panel", rows, style);
   }
 
-  function sectionHeading(label:String):Text {
+  @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String):Text {
     return new Text(label, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(11.0, 0.8));
   }
 
@@ -3025,7 +3025,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
   }
 
-  function documentChanged():Void {
+  @:allow(app.editor.ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function documentChanged():Void {
     startFailure = null;
     if (preferences != null && session.path != null && session.path != lastRecordedPath) {
       lastRecordedPath = session.path;
@@ -3101,7 +3101,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
 
   }
 
-  function canEditObjects():Bool return session.scriptOwnership == null && !documents.blocked()
+  @:allow(app.editor.SceneObjectCommands) @:allow(app.editor.SceneViewCommands) function canEditObjects():Bool return session.scriptOwnership == null && !documents.blocked()
     && !simulation.isActive() && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   function commitActiveDrag():Void {
@@ -3349,7 +3349,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     catch (error:Dynamic) log("Workspace save failed: " + Std.string(error));
   }
 
-  function log(message:String):Void {
+  @:allow(app.editor.AssemblyCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor.SceneViewCommands) @:allow(app.editor.SheetWorkflowPanel) @:allow(app.editor.SimulationCommands) function log(message:String):Void {
     if (logLines == null) return;
     logLines.push(message);
     var before = consoleDocument.codepointCount;
@@ -3361,7 +3361,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
   }
 
-  static function fillStyle():LayoutStyle {
+  @:allow(app.editor.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();

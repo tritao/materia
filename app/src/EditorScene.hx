@@ -3370,7 +3370,7 @@ class EditorScene implements Observable {
     }, options);
   }
 
-  function requiredObject(id:String):EditorSceneObject {
+  @:allow(app.EditorPerspectiveViewport) function requiredObject(id:String):EditorSceneObject {
     var item = object(id);
     if (item == null) throw "Unknown scene object: " + id;
     return item;
