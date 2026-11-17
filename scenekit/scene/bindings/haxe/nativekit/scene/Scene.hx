@@ -169,7 +169,7 @@ class Scene {
     resources.push(release);
   }
 
-  static function check(status:Int, operation:String):Void {
+  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene.Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int, operation:String):Void {
     if (status != NativeKitSceneConstants.NKS_OK) throw '$operation failed with NativeKit scene status $status';
   }
 }
