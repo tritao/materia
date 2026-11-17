@@ -651,6 +651,35 @@ private class ReferenceEditorLaunchOptions {
 }
 
 /** Shared/app integration object passed to a platform frame loop. */
+@:allow(app.ProjectSourceTests)
+@:allow(app.editor.AssemblyCommands)
+@:allow(app.editor.EditorDocumentCommands)
+@:allow(app.editor.ExampleCatalog)
+@:allow(app.editor.HierarchyPanel)
+@:allow(app.editor.HobberScenePanel)
+@:allow(app.editor.InspectionCameraPanel)
+@:allow(app.editor.InspectorPanel)
+@:allow(app.editor.MachineControlPanel)
+@:allow(app.editor.ObservableInspectorHeading)
+@:allow(app.editor.PrinterCommands)
+@:allow(app.editor.SceneObjectCommands)
+@:allow(app.editor.SceneViewCommands)
+@:allow(app.editor.SensorPanel)
+@:allow(app.editor.SheetWorkflowPanel)
+@:allow(app.editor.SimulationCommands)
+@:allow(app.editor.StartPanel)
+@:allow(tests.DepthCapture)
+@:allow(tests.DocumentPathTests)
+@:allow(tests.EditorSettingsDialogTests)
+@:allow(tests.MachineControlTests)
+@:allow(tests.MissionJobsTests)
+@:allow(tests.ObjectNameTests)
+@:allow(tests.PresentationCapture)
+@:allow(tests.ProjectUiFrameTests)
+@:allow(tests.ProjectVariantsTests)
+@:allow(tests.SceneCollisionTests)
+@:allow(tests.SceneEditingTests)
+@:allow(tests.StartPageTests)
 class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";

@@ -229,7 +229,7 @@ class SceneControlsCard {
   }
 
   @:allow(app.editor.SceneCardLayer)
-  function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float, w:Float, h:Float):Bool {
+  @:allow(app.editor.DragRegion) function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float, w:Float, h:Float):Bool {
     if (!pressed || pointerId != pressPointer) return false;
     var dx = x - downX, dy = y - downY;
     if (!model.dragging && dx * dx + dy * dy < 36.0) return false;
@@ -244,7 +244,7 @@ class SceneControlsCard {
 
   /** Returns true when the release ended a drag. */
   @:allow(app.editor.SceneCardLayer)
-  function release(pointerId:Int, canceled:Bool, event:haxeon.ui.core.UiEvent):Bool {
+  @:allow(app.editor.DragRegion) function release(pointerId:Int, canceled:Bool, event:haxeon.ui.core.UiEvent):Bool {
     if (!pressed || pointerId != pressPointer) return false;
     pressed = false;
     var wasDragging = model.dragging;
