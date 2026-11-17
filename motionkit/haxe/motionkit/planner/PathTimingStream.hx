@@ -142,7 +142,7 @@ enum TimingStreamStep {
     }
   }
 
-  function commit(token:mk_path_timing_preview_handle):Void {
+  @:allow(motionkit.planner.PathTimingStream.PathTimingPreview) function commit(token:mk_path_timing_preview_handle):Void {
     if (disposed) throw "Path timing stream has been disposed";
     var status = MotionKitNative.mk_path_timing_stream_commit(owner.borrow(), token);
     if (status != TrajectoryCoreConstants.MK_OK) throw 'path.timing.stream.commit failed with MotionKit error $status';
