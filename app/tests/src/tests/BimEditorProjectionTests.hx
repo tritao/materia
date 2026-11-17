@@ -40,7 +40,7 @@ class BimEditorProjectionTests {
     return property.value;
   }
 
-  static function main():Int {
+  @:allow(tests.AppTests) static function main():Int {
     var model = new BimDocument();
     var project = model.createProject("Project");
     var site = model.createSite("Site", project.id);

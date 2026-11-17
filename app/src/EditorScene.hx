@@ -148,7 +148,7 @@ class EditorScene implements Observable {
   public final document:EditorDocument;
   var pendingChoice:Null<PendingReferenceChoice> = null;
   final presentation:ScenePresentation;
-  var bridge(get, set):SceneBridge;
+  @:allow(tests.SceneAtomicityTests) var bridge(get, set):SceneBridge;
   function get_bridge():SceneBridge return presentation.bridge;
   function set_bridge(value:SceneBridge):SceneBridge return presentation.bridge = value;
   var scene(get, never):Scene;
@@ -2005,7 +2005,7 @@ class EditorScene implements Observable {
     return objectIndex.get(id);
   }
 
-  function runtimeFor(id:String):EditorSceneRuntimeObject {
+  @:allow(tests.DepthCapture) function runtimeFor(id:String):EditorSceneRuntimeObject {
     var value = bridge.runtime(id);
     if (value == null) throw "Missing runtime scene node: " + id;
     return value;

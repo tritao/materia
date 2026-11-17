@@ -693,7 +693,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var statusCopiedAt:Float = -100.0;
 
   public final ui:UiContext;
-  @:allow(app.editor.HobberScenePanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SensorPanel) @:allow(app.editor.StartPanel) var appearance:EditorAppearance;
+  @:allow(tests.MillMissionTests) @:allow(tests.MissionRetention) @:allow(app.editor.HobberScenePanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SensorPanel) @:allow(app.editor.StartPanel) var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
   var workspacePanelContents:Array<DockPanelContent>;
@@ -727,14 +727,14 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   function get_scene():EditorScene return session.scene;
   @:allow(app.editor.SceneObjectCommands) final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  @:allow(app.editor.HierarchyPanel) @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
+  @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
   final missionPanel = new app.editor.MissionPanel();
   public var missionController(default, null):MissionController;
   public var projectVariants(default, null):ProjectVariantController;
-  final cncPanel = new app.editor.CncPanel();
-  @:allow(app.editor.EditorDocumentCommands) final machineControlPanel = new app.editor.MachineControlPanel();
-  final inspectionCamera = new app.editor.InspectionCameraPanel();
+  @:allow(tests.CncRetention) final cncPanel = new app.editor.CncPanel();
+  @:allow(tests.MachineControlRetention) @:allow(app.editor.EditorDocumentCommands) final machineControlPanel = new app.editor.MachineControlPanel();
+  @:allow(tests.HeadlessEditorProfile) final inspectionCamera = new app.editor.InspectionCameraPanel();
   final sceneCard = new app.editor.SceneControlsCard();
   var inspectionCameraRequested = false;
   static inline var MAX_LOG_LINES:Int = 1000;
@@ -790,7 +790,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   // Mode to return to when the simulation stops after Play switched into Simulate.
   var modeBeforePlay:Null<EditorMode> = null;
   var contextMenuVisible:Bool;
-  @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
+  @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;

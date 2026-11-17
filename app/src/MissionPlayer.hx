@@ -392,7 +392,7 @@ class MissionPlayer implements SessionMember implements Observable {
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
 
-  final robot:AssemblyRobot;
+  @:allow(app.PickPlaceFastenTests) final robot:AssemblyRobot;
   var homing:Null<MotionSystem> = null;
   var homingStarted:Bool = false;
   var homingComplete:Bool = false;
@@ -421,7 +421,7 @@ class MissionPlayer implements SessionMember implements Observable {
   /** Runtime weld metal in world coordinates, read before each pass is planned. */
   public var depositedWeldHulls:Void -> Array<{name:String, vertices:Array<Float>}> = () -> [];
   final robotIndex:Int;
-  final simulation:Simulation;
+  @:allow(app.PickPlaceFastenTests) final simulation:Simulation;
   final weldAcceleration:Float;
   final objects:Array<GripObject>;
   final project:ProjectDocumentSession;
