@@ -300,7 +300,7 @@ private typedef InputProbe = {
 				actions.resize(0);
 				retained.resize(0);
 				hl.Gc.major();
-				hl.Gc.dump(heapDumpPath);
+				hl.Gc.dumpMemory(heapDumpPath);
 			}
 		} catch (error:Dynamic) {
 			unregisterCensusEditor(editor);
