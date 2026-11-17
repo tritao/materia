@@ -1518,7 +1518,7 @@ typedef MachineAssemblyMassProperties = {
 	 * The flattened view with every transmission and belt worked out from its parts as they are now.
 	 * Parts can change in place (a driver's rating, say), so this always derives afresh.
 	 */
-  function derived():FlatAssembly {
+  @:allow(machinekit.pendant.PendantMachine) function derived():FlatAssembly {
     changed();
     var result = flat();
     DriveSystem.derive(result);

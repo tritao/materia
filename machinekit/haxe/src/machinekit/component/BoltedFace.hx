@@ -85,7 +85,7 @@ class BoltedFace {
   public final lowHead:Bool;
   public final slot:Null<BoltSlot>;
 
-  function new(id:String, frame:AssemblyFrame, role:BoltedRole, holes:Null<Array<BoltHole>>, width:Float, height:Float,
+  @:allow(machinekit.cover.WayCoverMount) function new(id:String, frame:AssemblyFrame, role:BoltedRole, holes:Null<Array<BoltHole>>, width:Float, height:Float,
       ?thicknessAt:(Float, Float) -> Float, drawn:Bool = true, washer:Bool = false, ?alternative:String, rated:Bool = false, lowHead:Bool = false, ?slot:BoltSlot) {
     this.slot = slot;
     this.lowHead = lowHead;
