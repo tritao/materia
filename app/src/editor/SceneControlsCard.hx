@@ -174,7 +174,7 @@ class SceneControlsCard {
   @:allow(app.editor.SceneCardLayer) var viewHeight:Float = 0.0;
   // Nodes of the latest build, read by pointer handlers for bounds; not tracked state.
   @:allow(app.editor.SceneCardLayer) var layerNode:Null<RenderNode> = null;
-  @:allow(app.editor.SceneCardLayer, app.editor.SceneControlsCard.DragRegion) var cardNode:Null<RenderNode> = null;
+  @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var cardNode:Null<RenderNode> = null;
   var grabX:Float = 0.0;
   var grabY:Float = 0.0;
   var downX:Float = 0.0;
