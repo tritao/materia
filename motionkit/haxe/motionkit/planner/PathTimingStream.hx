@@ -82,7 +82,7 @@ enum TimingStreamStep {
  * their results independently of the source path and this stream's lifetime.
  */
 @:allow(motionkit.path.NativeJointPath) @:allow(motionkit
-  .planner.ToppraPathTiming) @:allow(motionkit.planner.PathTimingStream.PathTimingPreview) class PathTimingStream {
+  .planner.ToppraPathTiming) @:allow(motionkit.planner.PathTimingPreview) class PathTimingStream {
   final owner:Ownedmk_path_timing_stream_handle;
   final requireFeasible:Bool;
   var windowObserver:Null<Int -> Void> = null;
@@ -142,7 +142,7 @@ enum TimingStreamStep {
     }
   }
 
-  @:allow(motionkit.planner.PathTimingStream.PathTimingPreview) function commit(token:mk_path_timing_preview_handle):Void {
+  @:allow(motionkit.planner.PathTimingPreview) function commit(token:mk_path_timing_preview_handle):Void {
     if (disposed) throw "Path timing stream has been disposed";
     var status = MotionKitNative.mk_path_timing_stream_commit(owner.borrow(), token);
     if (status != TrajectoryCoreConstants.MK_OK) throw 'path.timing.stream.commit failed with MotionKit error $status';
