@@ -175,9 +175,10 @@ import materia.project.MaterialLibrary;
 			}]
 		});
 		var part = SceneArtifact.decode(encoded).parts[0], steel = Appearances.machinedSteel();
-		check(part.appearance != null && part.appearance.finish == "machined-steel"
-			&& nearValue(part.appearance.metallic,
-			steel.metallic) && nearValue(part.appearance.roughness,
+		var appearance = part.appearance;
+		check(appearance != null && appearance.finish == "machined-steel"
+			&& nearValue(appearance.metallic,
+			steel.metallic) && nearValue(appearance.roughness,
 			steel.roughness),
 			"generated artifact retains surface finish");
 	}
