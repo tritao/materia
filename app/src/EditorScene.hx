@@ -295,7 +295,7 @@ class EditorScene implements Observable {
   function get_selectedCadFaceFingerprint():Null<TopologyFingerprint> return selection.selectedCadFaceFingerprint;
   var selectedCadFace(get, never):Null<Shape>;
   function get_selectedCadFace():Null<Shape> return selection.selectedCadFace;
-  var selectedFeatureKey(get, never):Null<String>;
+  @:allow(app.editor.InspectorPanel) var selectedFeatureKey(get, never):Null<String>;
   function get_selectedFeatureKey():Null<String> return selection.selectedFeatureKey;
   final sketchController:SketchEditController;
   var activeSketchEdit(get, set):Null<CadSketchEditSession>;
