@@ -689,14 +689,14 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var reportedPrinterSummary:String = "";
 
   /** The name a print goes to the printer under: the printer assembly's own. */
-  function printFileName():String {
+  @:allow(app.editor.PrinterCommands) function printFileName():String {
     var definition = session.projectAssemblyDefinition;
     return (definition == null ? "materia" : definition.id) + ".gcode";
   }
   public final documents:SceneDocumentController;
   public var scene(get, never):EditorScene;
   function get_scene():EditorScene return session.scene;
-  final files:Null<SceneFileDialogs>;
+  @:allow(app.editor.SceneObjectCommands) final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
   @:allow(app.editor.HierarchyPanel) @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
@@ -714,7 +714,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   // selectable and copyable. logLengths holds each entry's code-point length for trimming old lines.
   final consoleDocument:TextDocument = new TextDocument("");
   final logLengths:Array<Int> = [];
-  var gridVisible:Bool;
+  @:allow(app.editor.SceneViewCommands) var gridVisible:Bool;
   @:allow(app.editor.SceneViewCommands) var cosmeticThreadsVisible:Bool = true;
   var simulationOverlaysVisible:Bool = true;
   /** COLLISION.md CL8b: the scene's collision world, its settings, and the toolbar's summary of what it found. */
@@ -725,10 +725,10 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var gridSnapEnabled:Bool;
   @:allow(app.editor.SceneViewCommands) var gridSpacing:Float;
   /** The viewport's lighting preset number, from the saved setting. */
-  @:allow(app.editor.SceneViewCommands) var lightingPreset:Int = 0;
+  @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.SceneViewCommands) var lightingPreset:Int = 0;
   var paletteVisible:Bool;
   var toolbarMenuVisible:Bool;
-  @:allow(app.editor.SensorPanel) var viewportWidth:Float = Main.DEFAULT_WINDOW_WIDTH;
+  @:allow(app.editor.HobberScenePanel) @:allow(app.editor.SensorPanel) var viewportWidth:Float = Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
   public var mode(default, null):EditorMode = EditorMode.Design;
@@ -749,7 +749,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var startLoadDelay:Int = 0;
   // The worker-thread build behind startLoading, when the example is a project.
   var startJob:Null<ExampleLoadJob> = null;
-  var startFailure:Null<String> = null;
+  @:allow(app.editor.StartPanel) var startFailure:Null<String> = null;
   var startLoadingPhase:String = "Starting";
   var startLoadingElapsedSeconds:Int = 0;
   var startLoadingCancelling:Bool = false;
@@ -761,7 +761,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   // Mode to return to when the simulation stops after Play switched into Simulate.
   var modeBeforePlay:Null<EditorMode> = null;
   var contextMenuVisible:Bool;
-  var hierarchyAddVisible:Bool = false;
+  @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
@@ -783,7 +783,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   var contextMenuY:Float;
   var componentLab:Null<ComponentLab>;
   var characterPreview:Null<CharacterPreview> = null;
-  @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
+  @:allow(app.editor.MachineControlPanel) @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<DesktopUiHostContext>;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
@@ -800,7 +800,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   /** Companion sheet-manufacturing record for projects that include one. */
   @:allow(app.editor.SheetWorkflowPanel) var sheetInventory:Null<SheetInventory> = null;
   @:allow(app.editor.SheetWorkflowPanel) var sheetInventoryPath:Null<String> = null;
-  var sheetPlanSelection:String = "";
+  @:allow(app.editor.SheetWorkflowPanel) var sheetPlanSelection:String = "";
   var sheetPieceSelection:String = "";
   var sheetOperationsExpanded:Bool = false;
   var projectUiExtension:Null<ProjectUiExtension> = null;
@@ -1583,7 +1583,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
   }
 
   /** Stops a project build that is running for the Start page. */
-  function cancelExampleLoad():Void {
+  @:allow(app.editor.StartPanel) function cancelExampleLoad():Void {
     var job = startJob;
     if (job == null) {
       startLoading = null;
@@ -2960,7 +2960,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
    * Runs an edit that may fail on its CAD document: a rejected parameter, a feature that does not recompute, or
    * a kernel error (in the browser, also a kit with no web build). The failure is logged and the edit dropped.
    */
-  @:allow(app.editor.SceneObjectCommands) function runSceneEdit(label:String, action:Void -> Bool):Void {
+  @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor.SceneObjectCommands) function runSceneEdit(label:String, action:Void -> Bool):Void {
     try {
       action();
     } catch (error:ParametricError) {
@@ -3361,7 +3361,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
   }
 
-  @:allow(app.editor.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
+  @:allow(app.editor.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
