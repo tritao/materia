@@ -19,5 +19,5 @@ class NodeId {
   public function equals(other:NodeId):Bool return stableValue() == other.stableValue();
 
   @:allow(nativekit.scene.Transaction, nativekit.scene.SceneView,
-    nativekit.scene.VisibilityFilter, nativekit.scene.SelectionSet, nativekit.scene.SceneRenderer, nativekit.scene.SceneSnapshot) function nativeValue():nkscene_node_id return value;
+    nativekit.scene.VisibilityFilter, nativekit.scene.SelectionSet, nativekit.scene.SceneRenderer, nativekit.scene.SceneSnapshot, nativekit.scene.TransformUpdate, nativekit.scene.SpatialIndex) function nativeValue():nkscene_node_id return value;
 }

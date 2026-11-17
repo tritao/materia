@@ -35,5 +35,5 @@ class CameraData {
     return this;
   }
 
-  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_camera_data return value;
+  @:allow(nativekit.scene.Scene, nativekit.scene.Camera) function nativeValue():nkscene_camera_data return value;
 }
