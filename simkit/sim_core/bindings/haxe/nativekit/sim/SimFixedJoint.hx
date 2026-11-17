@@ -7,7 +7,7 @@ class SimFixedJoint {
   final session:SimSession;
   final handle:nksim_joint;
 
-  @:allow(SimSession) private function new(session:SimSession, handle:nksim_joint) {
+  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, handle:nksim_joint) {
     this.session = session;
     this.handle = handle;
   }

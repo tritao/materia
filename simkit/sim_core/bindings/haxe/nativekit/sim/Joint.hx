@@ -8,7 +8,7 @@ class Joint {
   final value:nksim_joint;
   var disposed:Bool = false;
 
-  @:allow(SimWorld) private function new(world:SimWorld, value:nksim_joint) {
+  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_joint) {
     this.world = world;
     this.value = value;
   }

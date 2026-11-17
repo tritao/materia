@@ -10,7 +10,7 @@ class SimObject {
   /** The collision shape the object was created with. */
   public final shape:SimShape;
 
-  @:allow(SimSession) private function new(session:SimSession, handle:nksim_object, motion:MotionType, shape:SimShape) {
+  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, handle:nksim_object, motion:MotionType, shape:SimShape) {
     this.session = session;
     this.handle = handle;
     this.motion = motion;

@@ -12,7 +12,7 @@ class SimActor {
   public final partCount:Int;
   var pushScratch:Null<Array<nksim_pose>>;
 
-  @:allow(SimSession) private function new(session:SimSession, handle:nksim_actor, partCount:Int) {
+  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, handle:nksim_actor, partCount:Int) {
     this.session = session;
     this.handle = handle;
     this.partCount = partCount;

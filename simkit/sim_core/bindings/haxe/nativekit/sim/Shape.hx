@@ -8,7 +8,7 @@ class Shape {
   final value:nksim_shape;
   var disposed:Bool = false;
 
-  @:allow(SimWorld) private function new(world:SimWorld, value:nksim_shape) {
+  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_shape) {
     this.world = world;
     this.value = value;
   }

@@ -9,7 +9,7 @@ class Body {
   final value:nksim_body;
   var disposed:Bool = false;
 
-  @:allow(SimWorld) private function new(world:SimWorld, value:nksim_body) {
+  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_body) {
     this.world = world;
     this.value = value;
   }

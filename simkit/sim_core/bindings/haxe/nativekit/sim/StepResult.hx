@@ -9,7 +9,7 @@ class StepResult {
   public final physicsSubsteps:Int;
   public final sceneChanges:SceneChanges;
 
-  @:allow(SimWorld) private function new(value:nksim_step_result) {
+  @:allow(nativekit.sim.SimWorld) private function new(value:nksim_step_result) {
     stepIndex = value.get_step_index();
     simulationTime = value.get_simulation_time();
     physicsSubsteps = value.get_physics_substeps();

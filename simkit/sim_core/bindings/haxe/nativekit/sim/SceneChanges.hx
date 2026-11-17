@@ -7,7 +7,7 @@ class SceneChanges {
   final value:nkscene_change_set;
   var disposed:Bool = false;
 
-  @:allow(StepResult) private function new(value:nkscene_change_set) {
+  @:allow(nativekit.sim.StepResult) private function new(value:nkscene_change_set) {
     this.value = value;
   }
 

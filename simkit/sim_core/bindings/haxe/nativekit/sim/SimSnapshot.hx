@@ -7,7 +7,7 @@ class SimSnapshot {
   final owner:Ownednksim_snapshot;
   var disposed:Bool = false;
 
-  @:allow(SimWorld) private function new(owner:Ownednksim_snapshot) {
+  @:allow(nativekit.sim.SimWorld) private function new(owner:Ownednksim_snapshot) {
     this.owner = owner;
   }
 

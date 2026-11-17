@@ -7,7 +7,7 @@ class SimFrame {
   final owner:Ownednksim_frame;
   var disposed:Bool = false;
 
-  @:allow(SimSession) private function new(owner:Ownednksim_frame) {
+  @:allow(nativekit.sim.SimSession) private function new(owner:Ownednksim_frame) {
     this.owner = owner;
   }
 

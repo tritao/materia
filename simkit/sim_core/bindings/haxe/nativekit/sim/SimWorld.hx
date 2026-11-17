@@ -33,7 +33,7 @@ class SimWorld {
     owner = result.out_world;
   }
 
-  @:allow(MujocoSimWorld) static function makeDescription(scene:Scene, options:SimWorldOptions):nksim_world_desc {
+  @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene, options:SimWorldOptions):nksim_world_desc {
     var desc = new nksim_world_desc();
     desc.set_struct_size(nksim_world_desc.size());
     desc.set_scene(scene.nativeHandle());
@@ -58,15 +58,15 @@ class SimWorld {
     return desc;
   }
 
-  @:allow(MujocoSimWorld) static function fromNativeOwner(scene:Scene,
+  @:allow(nativekit.sim.MujocoSimWorld) static function fromNativeOwner(scene:Scene,
     owner:Ownednksim_world):SimWorld return new SimWorld(
       scene,
       null,
       owner
     );
 
-  @:allow(MujocoSimWorld,
-    SimSession, SimObject, SimActor, SimFrame) static function check(status:Int, operation:String):Void {
+  @:allow(nativekit.sim.MujocoSimWorld,
+    nativekit.sim.SimSession, nativekit.sim.SimObject, nativekit.sim.SimActor, nativekit.sim.SimFrame) static function check(status:Int, operation:String):Void {
     if (status != NativeKitSimConstants.NKSIM_OK) throw '$operation failed with NativeKit simulation status $status';
   }
 
@@ -191,11 +191,11 @@ class SimWorld {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(Body, Joint, Shape, SimSnapshot) function ensureLive():Void {
+  @:allow(nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.Shape, nativekit.sim.SimSnapshot) function ensureLive():Void {
     if (disposed) throw "Simulation world has been disposed";
   }
 
-  @:allow(Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float, maxForce:Float):Void {
+  @:allow(nativekit.sim.Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float, maxForce:Float):Void {
     ensureLive();
     var value = new nksim_joint_target();
     value.set_struct_size(nksim_joint_target.size());

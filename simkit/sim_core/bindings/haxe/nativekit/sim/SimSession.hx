@@ -220,7 +220,7 @@ class SimSession {
   }
 
   /** Tests one free dynamic object against an oriented query box. */
-  @:allow(SimObject) private function objectOverlapsVolume(object:SimObject,
+  @:allow(nativekit.sim.SimObject) private function objectOverlapsVolume(object:SimObject,
     pose:SimPose, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
@@ -238,7 +238,7 @@ class SimSession {
   }
 
   /** Updates a dynamic object's mass while preserving its current state. */
-  @:allow(SimObject) private function setObjectMass(object:SimObject, mass:Float):Void {
+  @:allow(nativekit.sim.SimObject) private function setObjectMass(object:SimObject, mass:Float):Void {
     ensureLive();
     if (object.session != this || object.motion != MotionType.Dynamic || !Math.isFinite(mass)
       || mass <= 0.0) throw "Object mass update needs this session's dynamic object and a positive finite mass";
@@ -330,7 +330,7 @@ class SimSession {
      * Places a free dynamic object at the start of the next physics tick and clears its velocity.
      * Unlike teleport(), this is safe while the session is hosted and does not change the reset pose.
      */
-  @:allow(SimObject) private function setObjectPoseForNextTick(object:SimObject, pose:SimPose):Void {
+  @:allow(nativekit.sim.SimObject) private function setObjectPoseForNextTick(object:SimObject, pose:SimPose):Void {
     ensureLive();
     if (object.session != this || object.motion
       != MotionType.Dynamic) throw "Only this session's dynamic objects can be placed for the next tick";
@@ -463,7 +463,7 @@ class SimSession {
     return value;
   }
 
-  @:allow(SimObject, SimActor) function ensureLive():Void {
+  @:allow(nativekit.sim.SimObject, nativekit.sim.SimActor) function ensureLive():Void {
     if (disposed) throw "Simulation session has been disposed";
   }
 }
