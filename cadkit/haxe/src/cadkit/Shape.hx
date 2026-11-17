@@ -7,7 +7,7 @@ import cadkit.threads.Threads;
 
 /** Owning, headless CAD shape façade for Haxeon applications. */
 class Shape {
-  private var threadAttributes:Array<ThreadedFace>;
+  @:allow(cadkit.modeling.Part) private var threadAttributes:Array<ThreadedFace>;
   /** Hash of the exact bytes of `threadAttributes` ("" when there are none): the part of the key that names the attributes. */
   private var attributeDigest:String;
   private var native:CadKit.OwnedShapeHandle;
@@ -24,7 +24,7 @@ class Shape {
   private var faceAliases:Null<Array<Array<String>>>;
   private var solidAliases:Null<Array<Array<String>>>;
 
-  private function new(native:CadKit.OwnedShapeHandle) {
+  @:allow(cadkit.modeling.Part) private function new(native:CadKit.OwnedShapeHandle) {
     this.native = native;
     key = null;
     gap = "native-handle";
