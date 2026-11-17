@@ -59,23 +59,23 @@ class HobbingReportData implements Observable {
 
 /** Reusable live readings, separate from the immutable inspection result. */
 struct HobbingTelemetry implements Hashable implements Diffable {
-  public var status = "Cutting";
-  public var complete = false;
+  public var status:String = "Cutting";
+  public var complete:Bool = false;
   public var failure:Null<String>;
   public var inspectionFailure:Null<String>;
-  public var seconds = 0.0;
-  public var syncArcsec = 0.0;
-  public var contacts = 0;
-  public var windows = 0;
-  public var poses = 0;
-  public var buffered = 0;
-  public var stockKiB = 0;
-  public var cutting = 0.0;
-  public var radial = 0.0;
-  public var power = 0.0;
-  public var hobTorque = 0.0;
-  public var tableTorque = 0.0;
-  public var materialBasis = "";
+  public var seconds:Float = 0.0;
+  public var syncArcsec:Float = 0.0;
+  public var contacts:Int = 0;
+  public var windows:Int = 0;
+  public var poses:Int = 0;
+  public var buffered:Int = 0;
+  public var stockKiB:Int = 0;
+  public var cutting:Float = 0.0;
+  public var radial:Float = 0.0;
+  public var power:Float = 0.0;
+  public var hobTorque:Float = 0.0;
+  public var tableTorque:Float = 0.0;
+  public var materialBasis:String = "";
   public function new() {
     status = "Cutting";
     complete = false;
