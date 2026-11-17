@@ -40,7 +40,7 @@ import haxeon.ui.widgets.layout.Spacer;
     style.height = LayoutAxis.grow();
     return style;
   }
-  static function sectionInspection():Void {
+  static function sectionInspection(events:EventPump):Void {
     var scene = new EditorScene([{
       id: "part",
       label: "Part",
@@ -59,7 +59,7 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = new UiHostContext(null, new EventPump(), function() {
+    var host = new UiHostContext(null, events, function() {
     }, function() {
     }
     );
@@ -140,6 +140,10 @@ import haxeon.ui.widgets.layout.Spacer;
     }
   }
   public static function main():Int {
+    return TestEventRuntime.withEvents(events -> mainWithEvents(events));
+  }
+
+  static function mainWithEvents(events:haxeon.platform.event.EventPump):Int {
     var scene = new EditorScene([{
       id: "target",
       label: "Target",
@@ -158,7 +162,7 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = new UiHostContext(null, new EventPump(), function() {
+    var host = new UiHostContext(null, events, function() {
     }, function() {
     }
     );
@@ -304,7 +308,7 @@ import haxeon.ui.widgets.layout.Spacer;
     ui.dispose();
     viewport.dispose();
     scene.dispose();
-    sectionInspection();
+    sectionInspection(events);
     SceneEditingTests.perspectiveHoverInput();
     SceneEditingTests.dockedNavigationInput();
     Sys.println('Viewport coordinates: $assertions assertions passed, plus hover and docked navigation regressions');

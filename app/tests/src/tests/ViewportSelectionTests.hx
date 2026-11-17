@@ -21,6 +21,10 @@ import haxeon.ui.widgets.collections.TreeView;
     return SceneVisibilityTests.main();
   }
   public static function run():Void {
+    TestEventRuntime.withEvents(events -> runWithEvents(events));
+  }
+
+  static function runWithEvents(events:haxeon.platform.event.EventPump):Void {
     var data = SceneVisibilityTests.data();
     for (item in data) {
       item.x = item.id == "project:tool" ? 0 : 10;
@@ -28,7 +32,7 @@ import haxeon.ui.widgets.collections.TreeView;
     var definition = SceneVisibilityTests.definition();
     for (occurrence in definition.occurrences) occurrence.includePath = "machine/axes/tooling";
     var scene = new EditorScene(data), tree = new EditorSceneTree(scene, definition);
-    var host = new UiHostContext(null, new EventPump(), function() {
+    var host = new UiHostContext(null, events, function() {
     }, function() {
     }
     );

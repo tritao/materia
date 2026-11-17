@@ -511,6 +511,20 @@ private typedef InputProbe = {
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
+		var host = renderHost;
+		if (host != null)
+			runPanelFlowsScenarioWithEvents(editor, frame, output, cycles, frames, actions, host.eventPump());
+		else
+			TestEventRuntime.withEvents(events -> runPanelFlowsScenarioWithEvents(editor, frame, output, cycles, frames, actions, events));
+	}
+
+	static function runPanelFlowsScenarioWithEvents(editor:ReferenceEditorApp,
+			frame:LayoutFrame,
+			output:String,
+			cycles:Int,
+			frames:Array<String>,
+			actions:Array<String>,
+			events:haxeon.platform.event.EventPump):Void {
 		CncRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
 		MissionRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
 		MachineControlRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
@@ -551,7 +565,7 @@ private typedef InputProbe = {
 		// The host services can be exercised without creating a window or submitting GPU work.
 		var fonts = editor.ui.buildContext.fonts;
 		var host = @:privateAccess new haxeon.ui.host.DesktopUiHostContext(fonts,
-			new haxeon.platform.event.EventPump(),
+			events,
 			nativekit.ffi.NativeKitTypes.WindowHandle.invalid(),
 			nativekit.ffi.NativeKitTypes.SurfaceHandle.invalid(),
 			() -> {},

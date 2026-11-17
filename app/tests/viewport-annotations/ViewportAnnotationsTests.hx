@@ -33,6 +33,19 @@ class ViewportAnnotationsTests {
   }
 
   public static function main():Int {
+    var runtime = haxeon.platform.Runtime.start();
+    var result:Int;
+    try {
+      result = run(runtime.events);
+    } catch (error:Dynamic) {
+      runtime.dispose();
+      throw error;
+    }
+    runtime.dispose();
+    return result;
+  }
+
+  static function run(events:EventPump):Int {
     var scene = new EditorScene([
       {
         id: "occluder",
@@ -53,7 +66,7 @@ class ViewportAnnotationsTests {
         visible: true
       }
     ]);
-    var host = new UiHostContext(null, new EventPump(), function() {}, function() {});
+    var host = new UiHostContext(null, events, function() {}, function() {});
     var viewport = new EditorPerspectiveViewport("annotations-test", scene, host);
     viewport.viewportWidth = 800;
     viewport.viewportHeight = 600;

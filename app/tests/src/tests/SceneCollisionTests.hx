@@ -103,6 +103,10 @@ import nativekit.scene.Transform;
 
   /** CL8b: red and amber tints in the render view, the summary line, and the viewport's repaint key. */
   static function shown():Void {
+    TestEventRuntime.withEvents(events -> shownWithEvents(events));
+  }
+
+  static function shownWithEvents(events:haxeon.platform.event.EventPump):Void {
     var scene = new EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
     var collision = new SceneCollision(() -> new NativeCollisionWorld());
     var pairs = collision.query(scene, null, 0.01);
@@ -138,7 +142,7 @@ import nativekit.scene.Transform;
     check(tinted(pairs) == 4, "Diagnostic tints stay below the independent selection layer");
     check(tinted() == 0, "without pairs nothing is tinted");
 
-    var host = new UiHostContext(null, new EventPump(), function() {
+    var host = new UiHostContext(null, events, function() {
     }, function() {
     }
     );

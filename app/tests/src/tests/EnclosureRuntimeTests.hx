@@ -21,7 +21,14 @@ class EnclosureRuntimeTests {
   }
   public static function main():Int {
     try {
-      run();
+      var runtime = haxeon.platform.Runtime.start();
+      try {
+        run(runtime.events);
+      } catch (error:Dynamic) {
+        runtime.dispose();
+        throw error;
+      }
+      runtime.dispose();
       Sys.println('Live enclosure runtime: $checks checks passed');
       return 0;
     } catch (e:Dynamic) {
@@ -29,7 +36,7 @@ class EnclosureRuntimeTests {
       return 1;
     }
   }
-  static function run():Void {
+  static function run(events:haxeon.platform.event.EventPump):Void {
     EnclosureGuardStatusTests.run();
     Sys.println("Building fitted guarded hobber");
     Sys.stdout().flush();
@@ -308,7 +315,7 @@ class EnclosureRuntimeTests {
         "Returning to Simulate restores the inspection dock"
       );
       editor.switchMode(app.EditorMode.Design);
-      var cameraHost = new haxeon.ui.host.UiHostContext(fonts, new haxeon.platform.event.EventPump(), function() {
+      var cameraHost = new haxeon.ui.host.UiHostContext(fonts, events, function() {
       }, function() {
       }
       );

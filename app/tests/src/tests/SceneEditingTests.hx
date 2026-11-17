@@ -1393,13 +1393,17 @@ import materia.project.MaterialLibrary;
 	}
 
 	static function dockedNavigationInput():Void {
+	  TestEventRuntime.withEvents(events -> dockedNavigationInputWithEvents(events));
+	}
+
+	static function dockedNavigationInputWithEvents(events:haxeon.platform.event.EventPump):Void {
 		var fonts = haxeon.ui.FontCollection.create();
 		fonts.add(TestPaths.font());
 		var directory = "build/navigation-input-test-" + Std.string(Std.int(Sys.time()));
 		FileSystem.createDirectory(directory);
 		var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
 		var requests = 0;
-		var host = new UiHostContext(fonts, new EventPump(), function() {}, function() requests++);
+		var host = new UiHostContext(fonts, events, function() {}, function() requests++);
 		var viewport = new EditorPerspectiveViewport("scene-perspective", app.scene, host);
 		app.perspectiveViewport = viewport;
 		app.workspace.activate("perspective");
@@ -1512,9 +1516,13 @@ import materia.project.MaterialLibrary;
 	}
 
 	static function perspectiveHoverInput():Void {
+	  TestEventRuntime.withEvents(events -> perspectiveHoverInputWithEvents(events));
+	}
+
+	static function perspectiveHoverInputWithEvents(events:haxeon.platform.event.EventPump):Void {
 		var scene = new EditorScene();
 		var frameRequests = 0;
-		var host = new UiHostContext(null, new EventPump(), function() {}, function() {
+		var host = new UiHostContext(null, events, function() {}, function() {
 			frameRequests++;
 		});
 		var viewport = new EditorPerspectiveViewport("hover-test", scene, host);

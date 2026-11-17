@@ -19,11 +19,15 @@ import nativekit.scene.SceneRenderer;
     if (!value) throw message;
   }
   static function viewportBounds():Void {
+    TestEventRuntime.withEvents(events -> viewportBoundsWithEvents(events));
+  }
+
+  static function viewportBoundsWithEvents(events:haxeon.platform.event.EventPump):Void {
     var scene = new app.EditorScene([]);
     scene.createRectangle();
     var id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
-    var host = new haxeon.ui.host.UiHostContext(null, new haxeon.platform.event.EventPump(), () -> {}, () -> {});
+    var host = new haxeon.ui.host.UiHostContext(null, events, () -> {}, () -> {});
     var viewport = new app.EditorPerspectiveViewport("clip-bounds-test", scene, host);
     try {
       viewport.updateViewportSize(800, 600);

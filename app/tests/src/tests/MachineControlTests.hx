@@ -501,6 +501,10 @@ import materia.assembly.AssemblyFrames;
     return [for (i in 0...16) transform.element(i)];
   }
   static function spindleView(path:String):Void {
+    TestEventRuntime.withEvents(events -> spindleViewWithEvents(path, events));
+  }
+
+  static function spindleViewWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
@@ -511,7 +515,7 @@ import materia.assembly.AssemblyFrames;
     try {
       session.openGeneratedProject(app.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
-      var host = new haxeon.ui.host.UiHostContext(fonts, new haxeon.platform.event.EventPump(), function() {
+      var host = new haxeon.ui.host.UiHostContext(fonts, events, function() {
       }, function() {
       }
       );

@@ -86,6 +86,8 @@ class UiRenderProfileHost {
     }
   }
 
+  public function eventPump():haxeon.platform.event.EventPump return runtime.events;
+
   public function render(ui:UiContext, frame:LayoutFrame):Void {
     var metrics = ui.frameMetrics;
     rendered = metrics != null && (!metrics.reusedSubmission || metrics.hoverPaintUpdatedNodes > 0);
