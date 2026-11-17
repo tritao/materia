@@ -192,7 +192,7 @@ class FixedMesh {
 
   /** Clearance of the point (x, y) turned by -psi, i.e. the flexspline turned by psi in the drive direction, to the tooth
       on `side` (see `CircularSpline.sideClearance`). */
-  @:allow(gearkit.FixedMesh.PointSet) static function at(spline:CircularSpline, x:Float, y:Float, psi:Float, side:Int):Float {
+  @:allow(gearkit.PointSet) static function at(spline:CircularSpline, x:Float, y:Float, psi:Float, side:Int):Float {
     var c = Math.cos(psi), s = Math.sin(psi);
     return spline.sideClearance(new Point2(x * c + y * s, -x * s + y * c), side);
   }
