@@ -243,7 +243,7 @@ class GeometryData {
     return this;
   }
 
-  @:allow(Scene) function nativeValue():nkscene_geometry_data {
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_geometry_data {
     if (vertices.length != 0) value.set_vertices(vertices);
     if (packedIndices != null) {
       indices = packedIndices;

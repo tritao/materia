@@ -37,7 +37,7 @@ class SelectionSet {
 
   public function count():Int return entries.length;
 
-  @:allow(SceneView) function apply(view:SceneView, material:Material):Void {
+  @:allow(nativekit.scene.SceneView) function apply(view:SceneView, material:Material):Void {
     for (entry in entries) view.setSelectionMaterial(entry.node, entry.material == null ? material : entry.material);
   }
 }

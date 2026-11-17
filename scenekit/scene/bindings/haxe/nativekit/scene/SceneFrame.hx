@@ -13,7 +13,7 @@ class SceneFrame {
   final changesValue:Null<ChangeSet>;
   var disposed:Bool = false;
 
-  @:allow(Scene, Transaction) private function new(snapshot:SceneSnapshot, changes:Null<ChangeSet>) {
+  @:allow(nativekit.scene.Scene, nativekit.scene.Transaction) private function new(snapshot:SceneSnapshot, changes:Null<ChangeSet>) {
     snapshotValue = snapshot;
     changesValue = changes;
   }

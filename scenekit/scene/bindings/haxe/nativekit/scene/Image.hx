@@ -8,7 +8,7 @@ class Image {
   final value:nkscene_image_id;
   var disposed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, value:nkscene_image_id) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_image_id) {
     this.scene = scene;
     this.value = value;
     scene.registerResource(dispose);
@@ -27,7 +27,7 @@ class Image {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(Scene) function setData(data:ImageData):Void {
+  @:allow(nativekit.scene.Scene) function setData(data:ImageData):Void {
     ensureLive();
     Scene.check(
       NativeKitScene.nkscene_image_set_data(scene.nativeHandle(), value, data.nativeValue()),

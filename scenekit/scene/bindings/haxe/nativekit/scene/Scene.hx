@@ -159,12 +159,12 @@ class Scene {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(Transaction, Geometry, Material, Image, Texture, Sampler, Camera, Light) function ensureLive():Void {
+  @:allow(nativekit.scene.Transaction, nativekit.scene.Geometry, nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera, nativekit.scene.Light) function ensureLive():Void {
     if (disposed) throw "Scene has been disposed";
   }
 
-  @:allow(Geometry,
-    Material, Image, Texture, Sampler, Camera, Light) function registerResource(release:Void -> Void):Void {
+  @:allow(nativekit.scene.Geometry,
+    nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:Void -> Void):Void {
     ensureLive();
     resources.push(release);
   }

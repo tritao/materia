@@ -8,7 +8,7 @@ class Texture {
   final value:nkscene_texture_id;
   var disposed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, value:nkscene_texture_id) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_texture_id) {
     this.scene = scene;
     this.value = value;
     scene.registerResource(dispose);
@@ -27,7 +27,7 @@ class Texture {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(Scene) function setData(data:TextureData):Void {
+  @:allow(nativekit.scene.Scene) function setData(data:TextureData):Void {
     ensureLive();
     Scene.check(
       NativeKitScene.nkscene_texture_set_data(scene.nativeHandle(), value, data.nativeValue()),

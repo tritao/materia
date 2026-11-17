@@ -304,7 +304,7 @@ class SceneRenderer {
     return new PickRequest(this, started.out_request);
   }
 
-  @:allow(PickRequest) function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
+  @:allow(nativekit.scene.PickRequest) function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
     ensureLive();
     if (planOwner == null) throw "sceneRenderer.pollPick requires a compiled render plan";
     var polled = NativeKitSceneRender.nkscene_render_executor_pick_pixel_poll(
@@ -326,12 +326,12 @@ class SceneRenderer {
     };
   }
 
-  @:allow(SceneInteraction) function nativeExecutor():nkscene_render_executor {
+  @:allow(nativekit.scene.SceneInteraction) function nativeExecutor():nkscene_render_executor {
     ensureLive();
     return executor.borrow();
   }
 
-  @:allow(SceneInteraction) function nativePlan():nkscene_render_plan {
+  @:allow(nativekit.scene.SceneInteraction) function nativePlan():nkscene_render_plan {
     ensureLive();
     if (planOwner == null) throw "sceneInteraction requires a compiled render plan";
     return planOwner.borrow();

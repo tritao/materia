@@ -8,7 +8,7 @@ class Material {
   final value:nkscene_material_id;
   var disposed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, value:nkscene_material_id) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_material_id) {
     this.scene = scene;
     this.value = value;
     scene.registerResource(dispose);

@@ -45,5 +45,5 @@ class LightData {
     return this;
   }
 
-  @:allow(Scene) function nativeValue():nkscene_light_data return value;
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_light_data return value;
 }

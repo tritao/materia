@@ -9,7 +9,7 @@ class PickRequest {
   final owner:Ownednkscene_render_pick_request;
   var disposed:Bool = false;
 
-  @:allow(SceneRenderer) private function new(renderer:SceneRenderer, owner:Ownednkscene_render_pick_request) {
+  @:allow(nativekit.scene.SceneRenderer) private function new(renderer:SceneRenderer, owner:Ownednkscene_render_pick_request) {
     this.renderer = renderer;
     this.owner = owner;
   }
@@ -28,7 +28,7 @@ class PickRequest {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(SceneRenderer) function nativeHandle():nkscene_render_pick_request return owner.borrow();
+  @:allow(nativekit.scene.SceneRenderer) function nativeHandle():nkscene_render_pick_request return owner.borrow();
 
   function ensureLive():Void {
     if (disposed) throw "Pick request has been disposed";

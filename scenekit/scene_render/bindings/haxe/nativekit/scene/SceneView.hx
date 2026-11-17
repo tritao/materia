@@ -287,13 +287,13 @@ class SceneView {
 
   public function diagnosticTintValues():Array<nkscene_render_material_override> return diagnosticOverrides.copy();
 
-  @:allow(SelectionSet) function setSelectionMaterial(node:NodeId, material:Material):SceneView {
+  @:allow(nativekit.scene.SelectionSet) function setSelectionMaterial(node:NodeId, material:Material):SceneView {
     setMaterialOverride(selectionOverrides, node, material);
     value.set_selection_overrides(selectionOverrides);
     return this;
   }
 
-  @:allow(SceneInteraction) function setHoverMaterial(node:NodeId, material:Material):SceneView {
+  @:allow(nativekit.scene.SceneInteraction) function setHoverMaterial(node:NodeId, material:Material):SceneView {
     setMaterialOverride(hoverOverrides, node, material);
     value.set_hover_overrides(hoverOverrides);
     return this;
@@ -484,7 +484,7 @@ class SceneView {
   /** Whether the view carries a studio environment (setStudioEnvironment). */
   public function studioEnvironmentEnabled():Bool return value.get_studio_environment_enabled() != 0;
 
-  @:allow(SceneRenderer, SpatialIndex) function nativeValue():nkscene_render_view return value;
+  @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SpatialIndex) function nativeValue():nkscene_render_view return value;
 
   function setMaterialOverride(overrides:Array<nkscene_render_material_override>, node:NodeId, material:Material):Void {
     var stable = node.stableValue(), materialValue = material.id();

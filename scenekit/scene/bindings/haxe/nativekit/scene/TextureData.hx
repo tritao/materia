@@ -13,5 +13,5 @@ class TextureData {
     value.set_image(image.id());
   }
 
-  @:allow(Scene) function nativeValue():nkscene_texture_data return value;
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_texture_data return value;
 }

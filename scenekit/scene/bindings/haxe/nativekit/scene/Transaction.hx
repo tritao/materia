@@ -8,7 +8,7 @@ class Transaction {
   var owner:Ownednkscene_transaction;
   var closed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, owner:Ownednkscene_transaction) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, owner:Ownednkscene_transaction) {
     this.scene = scene;
     this.owner = owner;
   }

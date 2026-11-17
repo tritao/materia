@@ -7,7 +7,7 @@ class ChangeSet {
   final owner:Ownednkscene_change_set;
   var disposed:Bool = false;
 
-  @:allow(Transaction) private function new(owner:Ownednkscene_change_set) {
+  @:allow(nativekit.scene.Transaction) private function new(owner:Ownednkscene_change_set) {
     this.owner = owner;
   }
 

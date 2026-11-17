@@ -8,7 +8,7 @@ class Geometry {
   final value:nkscene_geometry_id;
   var disposed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, value:nkscene_geometry_id) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_geometry_id) {
     this.scene = scene;
     this.value = value;
     scene.registerResource(dispose);

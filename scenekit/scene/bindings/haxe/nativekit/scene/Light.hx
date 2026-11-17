@@ -8,7 +8,7 @@ class Light {
   final value:nkscene_light_id;
   var disposed:Bool = false;
 
-  @:allow(Scene) private function new(scene:Scene, value:nkscene_light_id) {
+  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_light_id) {
     this.scene = scene;
     this.value = value;
     scene.registerResource(dispose);
@@ -27,7 +27,7 @@ class Light {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(Scene) function setData(data:LightData):Void {
+  @:allow(nativekit.scene.Scene) function setData(data:LightData):Void {
     ensureLive();
     Scene.check(
       NativeKitScene.nkscene_light_set_data(scene.nativeHandle(), value, data.nativeValue()),

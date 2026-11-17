@@ -17,7 +17,7 @@ class SceneNode {
   final worldTransformRevisionValue:haxe.Int64;
   final boundsValue:Bounds;
 
-  @:allow(SceneSnapshot) private function new(value:nkscene_snapshot_node) {
+  @:allow(nativekit.scene.SceneSnapshot) private function new(value:nkscene_snapshot_node) {
     nodeValue = NodeId.fromNative(value.get_node());
     var parent = value.get_parent();
     parentValue = haxe.Int64.toInt(parent.get_value()) == 0 ? null : NodeId.fromNative(parent);

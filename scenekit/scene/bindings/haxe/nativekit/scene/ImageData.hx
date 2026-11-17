@@ -31,7 +31,7 @@ class ImageData {
     return this;
   }
 
-  @:allow(Scene) function nativeValue():nkscene_image_data {
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_image_data {
     value.set_data_bytes(pixels);
     value.set_data_size(pixels.length);
     return value;

@@ -13,7 +13,7 @@ class Transform {
 
   public static function identity():Transform return new Transform();
 
-  @:allow(SceneNode) static function fromNative(value:nkscene_transform):Transform {
+  @:allow(nativekit.scene.SceneNode) static function fromNative(value:nkscene_transform):Transform {
     var result = new Transform();
     for (index in 0...16) result.value.set_matrix(index, value.get_matrix(index));
     return result;
@@ -53,7 +53,7 @@ class Transform {
     return value.get_matrix(index);
   }
 
-  @:allow(Transaction, SceneView) function nativeValue():nkscene_transform return value;
+  @:allow(nativekit.scene.Transaction, nativekit.scene.SceneView) function nativeValue():nkscene_transform return value;
 
   private function resetIdentity():Void identityInPlace();
 }

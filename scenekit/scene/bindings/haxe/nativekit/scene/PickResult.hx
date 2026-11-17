@@ -7,7 +7,7 @@ class PickResult {
   final picked:nkscene_render_pick_result;
   final pickedNode:NodeId;
 
-  @:allow(SceneRenderer, SceneInteraction, SpatialIndex) private function new(picked:nkscene_render_pick_result) {
+  @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SceneInteraction, nativekit.scene.SpatialIndex) private function new(picked:nkscene_render_pick_result) {
     this.picked = picked;
     pickedNode = NodeId.fromNative(picked.get_node());
   }
@@ -34,5 +34,5 @@ class PickResult {
 
   public function depth():Float return picked.get_depth();
 
-  @:allow(SceneInteraction) function nativeValue():nkscene_render_pick_result return picked;
+  @:allow(nativekit.scene.SceneInteraction) function nativeValue():nkscene_render_pick_result return picked;
 }

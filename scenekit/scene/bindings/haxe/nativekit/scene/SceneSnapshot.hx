@@ -13,7 +13,7 @@ class SceneSnapshot {
   var geometryNodeIndex:Null<Map<String, Array<NodeId>>> = null;
   var materialNodeIndex:Null<Map<String, Array<NodeId>>> = null;
 
-  @:allow(Scene) private function new(owner:Ownednkscene_snapshot) {
+  @:allow(nativekit.scene.Scene) private function new(owner:Ownednkscene_snapshot) {
     this.owner = owner;
   }
 

@@ -36,5 +36,5 @@ class SamplerData {
     return this;
   }
 
-  @:allow(Scene) function nativeValue():nkscene_sampler_data return value;
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_sampler_data return value;
 }

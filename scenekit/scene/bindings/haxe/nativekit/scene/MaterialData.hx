@@ -99,5 +99,5 @@ class MaterialData {
     return this;
   }
 
-  @:allow(Scene) function nativeValue():nkscene_material_data return value;
+  @:allow(nativekit.scene.Scene) function nativeValue():nkscene_material_data return value;
 }

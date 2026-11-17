@@ -30,7 +30,7 @@ class VisibilityFilter {
 
   public function count():Int return entries.length;
 
-  @:allow(SceneView) function apply(view:SceneView):Void {
+  @:allow(nativekit.scene.SceneView) function apply(view:SceneView):Void {
     for (entry in entries) view.setVisibility(entry.node, entry.visible);
   }
 }
