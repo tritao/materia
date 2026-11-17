@@ -99,7 +99,7 @@ class RobotSnapshot {
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */
-  @:allow(RobotRuntime) static function fromNative(
+  @:allow(robotkit.runtime.RobotRuntime) static function fromNative(
     value:rk_robot_snapshot,
     layout:Array<RobotRuntimeSensorBlueprint>,
     sourceClockId:String

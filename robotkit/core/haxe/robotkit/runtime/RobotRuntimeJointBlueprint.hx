@@ -89,7 +89,7 @@ class RobotRuntimeJointBlueprint {
     return value;
   }
 
-  @:allow(RobotRuntimeBlueprint) function nativeValue():rk_robot_runtime_joint {
+  @:allow(robotkit.runtime.RobotRuntimeBlueprint) function nativeValue():rk_robot_runtime_joint {
     var value = new rk_robot_runtime_joint();
     value.set_joint(joint);
     value.set_type(type);
