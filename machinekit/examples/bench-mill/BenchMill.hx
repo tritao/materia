@@ -1243,7 +1243,7 @@ private class MillNutBracket extends MachineComponent {
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
     [drawingNumber, materialSpec(), axis, machinekit.component.ComponentNumberKey.encode(mountRise),
-      machinekit.motion.BallNut.recipeType().key(nut.values())].join("|"), 1);
+      machinekit.motion.LeadScrewNut.recipeType().key(nut.values())].join("|"), 1);
   /**
 	 * The plate the nut flange's back face seats on: clearance holes for the flange bolts, which pass through it and are held by
 	 * a washer and nut on the far side.

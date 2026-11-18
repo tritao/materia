@@ -107,7 +107,7 @@ class DeepGrooveBearing extends MachineComponent {
       )) throw 'Invalid deep groove bearing "${spec.designation}"';
     var designation = spec.designation + (shielded ? "-2Z" : "");
     super(
-      codeOnly ? customDesignation("BEARING-" + spec.designation, {spec:spec, shielded:shielded}) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("BEARING-" + spec.designation, {spec:spec, shielded:shielded}) : designation,
       'Deep groove ball bearing ${spec.designation}${shielded ? " shielded" : ""} '
       + '${Dimension.format(spec.bore)}x${Dimension.format(spec.outside)}x${Dimension.format(spec.width)}',
       "bearing steel",

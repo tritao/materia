@@ -224,7 +224,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     var materialSuffix = propertyClass == Steel129 ? "" : '-' + PropertyClasses.token(propertyClass);
     var designation = 'ISO4762-$name$materialSuffix';
     super(
-      codeOnly ? customDesignation("SOCKET-SCREW-" + spec.size, {spec:spec, length:length, propertyClass:PropertyClasses.token(propertyClass)}) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("SOCKET-SCREW-" + spec.size, {spec:spec, length:length, propertyClass:PropertyClasses.token(propertyClass)}) : designation,
       'Socket head cap screw $name$materialSuffix',
       material,
       codeOnly

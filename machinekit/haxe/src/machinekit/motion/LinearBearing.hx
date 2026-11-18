@@ -63,7 +63,7 @@ class LinearBearing extends MachineComponent {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter)
       || !(spec.length > 0)) throw 'Linear bearing ${spec.designation} has inconsistent dimensions';
     super(
-      codeOnly ? customDesignation("LINEAR-BEARING", spec) : spec.designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-BEARING", spec) : spec.designation,
       'Linear ball bearing ${spec.designation}',
       "steel",
       codeOnly

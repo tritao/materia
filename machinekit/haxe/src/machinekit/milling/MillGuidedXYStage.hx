@@ -71,13 +71,13 @@ class MillGuidedXYStage extends AxisBuilder {
     var saddleBottom = l.yRailPlane + g.blockHeight;
     var xRailPlane = saddleBottom + l.saddleHeight;
     var tableBottom = xRailPlane + g.blockHeight + l.riserHeight;
-    function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX ? orient(
+    function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX ? machinekit.assembly.AxisBuilder.orient(
       x,
       y,
       z,
       [0, 0, 1],
       [1, 0, 0]
-    ) : orient(
+    ) : machinekit.assembly.AxisBuilder.orient(
       x,
       y,
       z,

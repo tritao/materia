@@ -73,7 +73,7 @@ class DowelPin extends MachineComponent {
       throw "Dowel pin specification has inconsistent ISO 8734 dimensions";
     var designation = 'ISO8734-${spec.size}x${Dimension.format(length)}';
     super(
-      codeOnly ? customDesignation("DOWEL", {spec:spec, length:length}) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("DOWEL", {spec:spec, length:length}) : designation,
       'Dowel pin ${Dimension.format(spec.diameter)} m6 x ${Dimension.format(length)} mm',
       "steel",
       codeOnly

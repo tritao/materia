@@ -222,7 +222,7 @@ class PillowBlock extends MachineComponent {
     if (Math.abs(bearing.bore - spec.boreDiameter)
       > 1e-9) throw 'Pillow block bearing "${spec.bearingDesignation}" bore does not match ${spec.boreDiameter} mm';
     super(
-      codeOnly ? customDesignation("PILLOW-BLOCK", spec) : spec.designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("PILLOW-BLOCK", spec) : spec.designation,
       '${spec.family} base-mounted pillow block unit',
       "cast iron",
       codeOnly

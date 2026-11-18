@@ -44,7 +44,7 @@ class BallScrew extends LeadScrew {
   override public function axialRigidityAt(position:Float):Float {
     if (position >= inputJournalLength
       && position <= totalLength - outputJournalLength) return super.axialRigidityAt(position);
-    return YOUNGS_MODULUS / 1e6 * Math.PI * JOURNAL_DIAMETER * JOURNAL_DIAMETER / 4.0;
+    return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * JOURNAL_DIAMETER * JOURNAL_DIAMETER / 4.0;
   }
 
   override public function axialComplianceBetween(from:Float, to:Float):Float {

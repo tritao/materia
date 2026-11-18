@@ -261,7 +261,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       && variant.housingProfile != StepperOnline23Geometry.PROFILE) throw "Unknown motor housing profile";
     SocketHeadCapScrew.catalog().get(variant.mountScrew);
     super(
-      codeOnly ? customDesignation("STEPPER", {spec:spec, variant:variant}) : variant.designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("STEPPER", {spec:spec, variant:variant}) : variant.designation,
       '${variant.designation} NEMA ${spec.frame} stepper motor',
       null,
       codeOnly

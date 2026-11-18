@@ -61,7 +61,7 @@ class LinearRail extends MachineComponent {
     if (drawing == MEASURED && !hasMeasuredSection(spec)) throw 'No measured section for rail ${spec.rail}';
     var lengthText = Dimension.format(length);
     super(
-      codeOnly ? customDesignation("LINEAR-RAIL", {spec:spec, length:length}) : '${spec.family}-${spec.rail}-L$lengthText',
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-RAIL", {spec:spec, length:length}) : '${spec.family}-${spec.rail}-L$lengthText',
       '${spec.family} ${spec.rail} profile rail, $lengthText mm long',
       "steel",
       codeOnly

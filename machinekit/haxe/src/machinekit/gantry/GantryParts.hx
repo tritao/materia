@@ -152,7 +152,7 @@ class GantryStiffenedPlate extends GantryPlate {
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();
     if (parent == null) return null;
-    return machinekit.component.BomRevision.fingerprint([parent, number(ribDepth), number(ribWidth), number(ribWall)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([parent, GantryPlate.number(ribDepth), GantryPlate.number(ribWidth), GantryPlate.number(ribWall)].join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var parts:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate")], hollows:Array<Feature> = [];
@@ -295,8 +295,8 @@ class GantryBoredBracket extends GantryPlate {
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();
     if (parent == null) return null;
-    var inputs = [parent, frameKey(boreFace), number(clearanceDiameter)];
-    for (section in sections) for (value in section) inputs.push(number(value));
+    var inputs = [parent, GantryPlate.frameKey(boreFace), GantryPlate.number(clearanceDiameter)];
+    for (section in sections) for (value in section) inputs.push(GantryPlate.number(value));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

@@ -22,7 +22,7 @@ class MillXYStage extends MillGuidedXYStage {
     group("Y axis/Drive");
     this.layout = layout;
     var l = layout;
-    var y = orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
+    var y = machinekit.assembly.AxisBuilder.orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     if (l.supplierY) supplierYDrive(y);
     else drive("Y", y, l.yScrew, l.yScrewStart - l.yFixedY, l.yScrewStart - l.yFloatingY, 100, 40, "railYLeft");
     var yFace = l.centreY - l.saddleDepth / 2;
@@ -53,7 +53,7 @@ class MillXYStage extends MillGuidedXYStage {
       "nutBracketY"
     );
     group("X axis/Drive");
-    var x = orient(l.xScrewStart, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]);
+    var x = machinekit.assembly.AxisBuilder.orient(l.xScrewStart, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]);
     foldedXDrive(x);
     movingNut("X", x, -l.xScrewStart, "table", true);
     for (a in ["X", "Y"]) {
@@ -89,7 +89,7 @@ class MillXYStage extends MillGuidedXYStage {
     for (side in [-1, 1]) for (height in [10, 70]) attach(
       'motorPlateBoltX$side$height',
       SocketHeadCapScrew.metric("M6", 25),
-      orient(MillXYStageLayout.X_MOTOR_FACE - 12,
+      machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE - 12,
       l.centreY + side * 32, l.saddleBottom + height, [0, 0, 1], [-1, 0, 0]),
       "motorMountX"
     );
@@ -103,7 +103,7 @@ class MillXYStage extends MillGuidedXYStage {
     for (side in [-1, 1]) for (row in [{name: "Lower", z: l.yHatchLowerZ}, {name: "Upper", z: l.yHatchUpperZ}]) attach(
       'rearCoverBoltY$side${row.name}',
       SocketHeadCapScrew.metric("M4", 10),
-      orient(side * 75, l.yServiceRear + 4, row.z, [0, 0, 1], [0, 1, 0]),
+      machinekit.assembly.AxisBuilder.orient(side * 75, l.yServiceRear + 4, row.z, [0, 0, 1], [0, 1, 0]),
       "motorCoverY"
     );
     group("X axis/Protection");
@@ -172,9 +172,9 @@ class MillXYStage extends MillGuidedXYStage {
       F.translation(0, l.yFloatingY, l.yMountPlane),
       "fixedPedestalY"
     );
-    var mountPose = orient(0, l.yMotorFace, l.yScrewZ - mount.spec.shaftHeight, [0, 0, 1], [0, -1, 0]);
+    var mountPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ - mount.spec.shaftHeight, [0, 0, 1], [0, -1, 0]);
     attach("motorMountY", mount, mountPose, "fixedPedestalY");
-    var motorPose = orient(0, l.yMotorFace, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
+    var motorPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     attach("motorY", l.yMotor, motorPose, "motorMountY");
     hang("screwY", l.yDriveScrew, shaft, "motorMountY");
     addMateOnAxis(
@@ -189,7 +189,7 @@ class MillXYStage extends MillGuidedXYStage {
     attach("motorShaftY", l.yMotor.shaft(), motorPose, "screwY");
     attach("couplingY", d.coupling, F.compose(motorPose, F.translation(0, 0, d.couplingSeat)), "screwY");
     var floatingPose = F.compose(
-      orient(0, l.yFloatingY + d.floatingBoltZ, l.yScrewZ - support.spec.shaftHeight, [0, 0, 1], [0, -1, 0]),
+      machinekit.assembly.AxisBuilder.orient(0, l.yFloatingY + d.floatingBoltZ, l.yScrewZ - support.spec.shaftHeight, [0, 0, 1], [0, -1, 0]),
       support.supportInFootFrame()
     );
     attach("floatingBearingY", support, floatingPose, "floatingPedestalY");
@@ -243,7 +243,7 @@ class MillXYStage extends MillGuidedXYStage {
         F.fromRotationMatrix(x, l.centreY, l.xRailPlane, [0, -1, 0, 1, 0, 0, 0, 0, 1]),
         "saddle"
       );
-      attach('${end}BearingX', bearing, orient(x, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]), '${end}PedestalX');
+      attach('${end}BearingX', bearing, machinekit.assembly.AxisBuilder.orient(x, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]), '${end}PedestalX');
     }
     attach(
       "motorMountX",
@@ -251,7 +251,7 @@ class MillXYStage extends MillGuidedXYStage {
       F.fromRotationMatrix(MillXYStageLayout.X_MOTOR_FACE - 6, l.centreY, l.saddleBottom, [0, -1, 0, 1, 0, 0, 0, 0, 1]),
       "saddle"
     );
-    var motor = orient(MillXYStageLayout.X_MOTOR_FACE, l.centreY, l.xMotorZ, [0, -1, 0], [-1, 0, 0]);
+    var motor = machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE, l.centreY, l.xMotorZ, [0, -1, 0], [-1, 0, 0]);
     attach("motorX", l.motor, motor, "motorMountX");
     var mounting = l.motor.mounting();
     if (mounting == null) throw "X motor needs mounting data";
@@ -259,13 +259,13 @@ class MillXYStage extends MillGuidedXYStage {
       attach(
         'motorBoltX${i + 1}',
         SocketHeadCapScrew.metric("M5", 25),
-        orient(MillXYStageLayout.X_MOTOR_FACE - 12, l.centreY + p.x, l.xMotorZ + p.y, [0, 0, 1], [-1, 0, 0]),
+        machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE - 12, l.centreY + p.x, l.xMotorZ + p.y, [0, 0, 1], [-1, 0, 0]),
         "motorMountX"
       );
       attach(
         'motorNutX${i + 1}',
         machinekit.standard.HexNut.metric("M5"),
-        orient(
+        machinekit.assembly.AxisBuilder.orient(
           MillXYStageLayout.X_MOTOR_FACE + mounting.flangeThickness,
           l.centreY + p.x,
           l.xMotorZ + p.y,
@@ -295,13 +295,13 @@ class MillXYStage extends MillGuidedXYStage {
     attach(
       "screwPulleyX",
       screwPulley,
-      orient(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]),
+      machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]),
       "screwX"
     );
     hang(
       "motorPulleyX",
       motorPulley,
-      orient(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xMotorZ, [0, 0, 1], [1, 0, 0]),
+      machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xMotorZ, [0, 0, 1], [1, 0, 0]),
       "motorX"
     );
     addMateOnAxis(

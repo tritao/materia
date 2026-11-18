@@ -72,7 +72,7 @@ class RetainingRing extends MachineComponent {
     var shaft = Dimension.format(spec.shaftDiameter);
     var designation = 'DIN471-$shaft';
     super(
-      codeOnly ? customDesignation("RETAINING-RING", spec) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
       'External retaining ring for $shaft mm shaft',
       "spring steel",
       codeOnly

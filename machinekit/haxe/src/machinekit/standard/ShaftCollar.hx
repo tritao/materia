@@ -67,7 +67,7 @@ class ShaftCollar extends MachineComponent {
     var bore = Dimension.format(spec.boreDiameter);
     var designation = 'COLLAR-$bore';
     super(
-      codeOnly ? customDesignation("SHAFT-COLLAR", spec) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
       'Shaft collar for $bore mm shaft, ${spec.setScrew} set screw',
       "steel",
       codeOnly

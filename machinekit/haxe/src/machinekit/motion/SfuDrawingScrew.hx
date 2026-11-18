@@ -77,7 +77,7 @@ class SfuDrawingScrew extends LeadScrew {
     var d = z < couplingLength ? couplingDiameter : z < journalStart - 2 ? journalDiameter - 1.2 : z < journalStart
       ? journalDiameter - 2 : z < fixedEnd ? journalDiameter : z < totalLength - floatingEnd ? thread.rootDiameter() : z
       >= grooveStart && z <= grooveStart + 1.15 ? floatingJournalDiameter - 2 * grooveDepth : floatingJournalDiameter;
-    return YOUNGS_MODULUS / 1e6 * Math.PI * d * d / 4;
+    return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * d * d / 4;
   }
   override public function axialComplianceBetween(from:Float, to:Float):Float {
     if (!Math.isFinite(from + to) || Math.min(from,

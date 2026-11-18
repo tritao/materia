@@ -83,7 +83,7 @@ class ParallelKey extends MachineComponent {
     var size = '${Dimension.format(spec.width)}x${Dimension.format(spec.height)}';
     var designation = 'DIN6885-B-${size}x${Dimension.format(length)}';
     super(
-      codeOnly ? customDesignation("PARALLEL-KEY", {spec:spec, length:length}) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("PARALLEL-KEY", {spec:spec, length:length}) : designation,
       'Form B parallel key $size, ${Dimension.format(length)} mm long',
       "steel C45",
       codeOnly

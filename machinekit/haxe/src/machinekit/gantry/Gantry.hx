@@ -226,11 +226,11 @@ class Gantry extends AxisBuilder {
         attach(
           id,
           LinearRail.metric(spec.railProfile, railLength),
-          orient(-xGuideMargin - layout.xBlockSpacing / 2, railY, z, [0.0, -1, 0], alongX),
+          machinekit.assembly.AxisBuilder.orient(-xGuideMargin - layout.xBlockSpacing / 2, railY, z, [0.0, -1, 0], alongX),
           "beam"
         );
       }
-      var first = orient(-layout.xBlockSpacing / 2, railY, beamZ + layout.xRailSpacing / 2, [0.0, -1, 0], alongX);
+      var first = machinekit.assembly.AxisBuilder.orient(-layout.xBlockSpacing / 2, railY, beamZ + layout.xRailSpacing / 2, [0.0, -1, 0], alongX);
       slide(
         axes[0],
         "railX",
@@ -238,7 +238,7 @@ class Gantry extends AxisBuilder {
         LinearRailBlock.metric(spec.railProfile),
         first,
         {x: 1.0, y: 0.0, z: 0.0},
-        [orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]
+        [machinekit.assembly.AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]
       );
       var plateWidth = Math.max(
         layout.xBlockSpacing + guide.blockLength + 30,
@@ -258,7 +258,7 @@ class Gantry extends AxisBuilder {
       attach(
         "xCarriage",
         new GantryPlate(drawing("xCarriage"), "X carriage", plateWidth, top - bottom, layout.carriageThickness),
-        orient(0, plateY, (bottom + top) / 2, [0.0, 0, 1], [0.0, -1, 0]),
+        machinekit.assembly.AxisBuilder.orient(0, plateY, (bottom + top) / 2, [0.0, 0, 1], [0.0, -1, 0]),
         "blockX"
       );
       for (row in 0...2) for (side in 0...2) if (row != 0 || side != 0) {
@@ -266,7 +266,7 @@ class Gantry extends AxisBuilder {
         attach(
           id,
           LinearRailBlock.metric(spec.railProfile),
-          orient(
+          machinekit.assembly.AxisBuilder.orient(
             (side == 0 ? -1 : 1) * layout.xBlockSpacing / 2,
             railY,
             beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2,
@@ -283,7 +283,7 @@ class Gantry extends AxisBuilder {
       columnLength = spec.travelZ + layout.zBlockSpacing + 2 * margin;
       var fixedBlocks:Array<AssemblyFrame> = [];
       for (side in 0...2) for (row in 0...2) {
-        var pose = orient(
+        var pose = machinekit.assembly.AxisBuilder.orient(
           (side == 0 ? -1 : 1) * layout.zRailSpacing / 2,
           zRailY,
           row == 0 ? lowerZ : upperZ,
@@ -299,7 +299,7 @@ class Gantry extends AxisBuilder {
         "xCarriage",
         "railZ",
         LinearRail.metric(spec.railProfile, columnLength),
-        orient(-layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
+        machinekit.assembly.AxisBuilder.orient(-layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
         {x: 0.0, y: 0.0, z: -1.0},
         fixedBlocks
       );
@@ -320,17 +320,17 @@ class Gantry extends AxisBuilder {
         cast layout.zRibWall
       );
       attach("zCarriage",
-        zPlate, orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [0.0, -1, 0]), "railZ");
+        zPlate, machinekit.assembly.AxisBuilder.orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [0.0, -1, 0]), "railZ");
       attach(
         "railZRight",
         LinearRail.metric(spec.railProfile, columnLength),
-        orient(layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
+        machinekit.assembly.AxisBuilder.orient(layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
         "zCarriage"
       );
       var shelfY = movingY - layout.movingThickness - 60, shelfZ = railBottom + 220;
       // Front-guide carriages expose a mounting datum on the vertical plate.
       // Router saddles mount here directly, without an open horizontal shelf.
-      mountZero = orient(0, movingY - layout.movingThickness, shelfZ - flange.thickness, [0.0, 1, 0], [0.0, 0, -1]);
+      mountZero = machinekit.assembly.AxisBuilder.orient(0, movingY - layout.movingThickness, shelfZ - flange.thickness, [0.0, 1, 0], [0.0, 0, -1]);
       xPlateZ = top;
       zPlateY = shelfY;
     } else {

@@ -118,7 +118,7 @@ class RotaryHead extends AxisBuilder {
       AssemblyFrames.translation(0, 0, C_OUTPUT),
       "cShaft"
     );
-    var axisFrame = orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
+    var axisFrame = machinekit.assembly.AxisBuilder.orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
     var bearing = DeepGrooveBearing.metric("6000");
     for (side in [-1, 1]) attach(
       side < 0 ? "forkLeft" : "forkRight",
@@ -127,14 +127,14 @@ class RotaryHead extends AxisBuilder {
       "forkBase"
     );
     attach("aMotor",
-      ServoMotor.model(SERVO_DESIGNATION), orient(-126, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]), "forkLeft");
+      ServoMotor.model(SERVO_DESIGNATION), machinekit.assembly.AxisBuilder.orient(-126, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]), "forkLeft");
     attach(
       "aGearbox",
       new Gearbox(130, 0.85, 60, 40, 10, true),
-      orient(-114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+      machinekit.assembly.AxisBuilder.orient(-114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       "forkLeft"
     );
-    attach("aBearing", bearing, orient(114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]), "forkRight");
+    attach("aBearing", bearing, machinekit.assembly.AxisBuilder.orient(114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]), "forkRight");
     // The outer flange rim reaches a stop bar before the fork's lower bridge.
     var radius = flange.flangeDiameter / 2;
     var hardStop = Math.acos((A_STOP_TOP - A_AXIS) / Math.sqrt(A_REACH * A_REACH + radius * radius)) - Math.atan2(
@@ -152,7 +152,7 @@ class RotaryHead extends AxisBuilder {
       "aGearbox",
       "aShaft",
       new GantryIdlerPin(drawing("aShaft"), 10, 208),
-      orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+      machinekit.assembly.AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       {x: 1, y: 0, z: 0},
       cableWrap,
       hardStop,
@@ -167,7 +167,7 @@ class RotaryHead extends AxisBuilder {
         40,
         20,
         A_REACH - flange.thickness + 6,
-        orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]),
+        machinekit.assembly.AxisBuilder.orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]),
         10.2
       ),
       AssemblyFrames.translation(0, 0, A_AXIS - 6),

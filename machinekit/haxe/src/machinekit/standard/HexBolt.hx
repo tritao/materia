@@ -170,7 +170,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     var classSuffix = propertyClass == Steel88 ? "" : '-' + PropertyClasses.token(propertyClass);
     var designation = 'ISO4017-$name$classSuffix';
     super(
-      codeOnly ? customDesignation("HEX-BOLT-" + spec.size, {spec:spec, length:length, propertyClass:PropertyClasses.token(propertyClass)}) : designation,
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("HEX-BOLT-" + spec.size, {spec:spec, length:length, propertyClass:PropertyClasses.token(propertyClass)}) : designation,
       'Hex bolt $name$classSuffix',
       PropertyClasses.material(propertyClass),
       codeOnly

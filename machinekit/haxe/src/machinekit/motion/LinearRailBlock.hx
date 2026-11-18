@@ -55,7 +55,7 @@ class LinearRailBlock extends MachineComponent {
     if (drawing != NOMINAL && drawing != SUPPLIER) throw 'Unknown carriage drawing "$drawing"';
     if (drawing == SUPPLIER && !hasSupplierCad(spec)) throw 'No pinned supplier CAD for carriage ${spec.designation}';
     super(
-      codeOnly ? customDesignation("RAIL-BLOCK", spec) : '${spec.family}-${spec.designation}',
+      codeOnly ? machinekit.component.MachineComponent.customDesignation("RAIL-BLOCK", spec) : '${spec.family}-${spec.designation}',
       '${spec.family} ${spec.designation} carriage block',
       "steel",
       codeOnly
