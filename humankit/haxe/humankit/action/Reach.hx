@@ -56,7 +56,7 @@ class Reach extends HumanActionBase {
   override public function advance(seconds:Float):Void {
     elapsed += seconds;
     var progress = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / seconds);
-    setWeight(smooth(progress));
+    setWeight(HumanActionBase.smooth(progress));
     if (progress >= 1.0) done = true;
   }
 

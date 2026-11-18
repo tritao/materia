@@ -50,7 +50,7 @@ class Press extends HumanActionBase {
     elapsed += seconds;
     if (stage == 0) {
       var progress = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / reachSeconds);
-      worker.setReachWorld(limb, point, smooth(progress));
+      worker.setReachWorld(limb, point, HumanActionBase.smooth(progress));
       if (progress >= 1.0) {
         stage = 1;
         elapsed = 0.0;
@@ -68,7 +68,7 @@ class Press extends HumanActionBase {
       if (progress >= 1.0) {
         worker.clearReach(limb);
         done = true;
-      } else worker.setReachWorld(limb, point, 1.0 - smooth(progress));
+      } else worker.setReachWorld(limb, point, 1.0 - HumanActionBase.smooth(progress));
     }
   }
 }

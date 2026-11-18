@@ -60,7 +60,7 @@ class ReleaseLimb extends HumanActionBase {
     }
     elapsed += seconds;
     var progress = Math.min(1.0, elapsed / duration);
-    var weight = fromWeight * (1.0 - smooth(progress));
+    var weight = fromWeight * (1.0 - HumanActionBase.smooth(progress));
     if (progress >= 1.0) {
       worker.clearReach(limb);
       done = true;
