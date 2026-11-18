@@ -390,7 +390,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (item == null) throw "Missing view anchor";
     var pose = presentationPoseById.get(item.id);
     var center = pose == null ? [item.x, item.y, item.z] : pose.position;
-    var factor = 0.5 / Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect());
+    var factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect());
     var value = new PresentationView(
       id, label, Anchored(
         {occurrence: anchor, subtree: false},
@@ -580,7 +580,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         point[2],
         Math.max(
           0.0001,
-          span * 0.5 / Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect())
+          span * 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect())
         )
       );
       presentationCameraDirty = false;
@@ -598,8 +598,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
   function inspectionLensScale():Float {
     if (!readOnly) return 1;
-    var fov = Math.max(5, Math.min(110, PerspectiveCamera.FOV_Y * inspectionZoom));
-    return Math.tan(fov * Math.PI / 360) / Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360);
+    var fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
+    return Math.tan(fov * Math.PI / 360) / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
   }
   function inspectionScroll(event:UiEvent):Void {
     if (Math.isFinite(event.deltaY) && event.deltaY != 0) {
@@ -797,7 +797,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           aspect(),
           -1,
           -1,
-          !readOnly ? 0 : Math.max(5, Math.min(110, PerspectiveCamera.FOV_Y * inspectionZoom))
+          !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))
       ));
 
       // Keep the scene image transparent so the UI gradient shows through
@@ -1037,7 +1037,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function configureView(view:SceneView):Void {
     view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
     if (gridVisible && gridStep > 0.0) {
-      var scale = Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360.0);
+      var scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
       view.setWorkplaneGrid(
         camera.eyePosition(),
         camera.studioDirection(0.0, 0.0, -1.0),
@@ -1643,7 +1643,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       clipBounds,
       new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, centreFocusDepth()),
       aspect(),
-      !readOnly ? 0.0 : Math.max(5, Math.min(110, PerspectiveCamera.FOV_Y * inspectionZoom))
+      !readOnly ? 0.0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))
     );
   }
 
@@ -1719,7 +1719,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (target == null) throw "The viewport has no renderer to capture depth with";
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, PerspectiveCamera.FOV_Y * inspectionZoom));
+    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var result:app.editor.ViewportDepth;
     try {
       fitCameraClipRange();
@@ -1751,7 +1751,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (target == null) throw "The viewport has no renderer to capture a frame with";
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, PerspectiveCamera.FOV_Y * inspectionZoom));
+    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var pixels:haxe.io.Bytes;
     try {
       fitCameraClipRange();
