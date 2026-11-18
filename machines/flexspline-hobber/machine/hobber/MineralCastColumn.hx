@@ -28,7 +28,7 @@ class MineralCastColumn extends machinekit.structural.MineralFoundation {
     for(row in insertLocations())if(row.purpose=="lifting-mount") {
       var anchors=machinekit.tooling.InsertAnchorGeometry.components(row.part.insertSpec());
       if(anchors.length>15)for(anchor in anchors)assignGroup(row.id+"-"+anchor.role,
-        purposeGroup(row.purpose)+"/"+row.id+"/"+(anchor.pose.x<0?"Left anchors":"Right anchors"));
+        machinekit.structural.MineralFoundation.purposeGroup(row.purpose)+"/"+row.id+"/"+(anchor.pose.x<0?"Left anchors":"Right anchors"));
     }
   }
 }
