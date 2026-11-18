@@ -56,7 +56,7 @@ class FourRollerCam extends ShapedCam {
 
   /** Physical (mean-unremoved) profile point at phi, for checking arc contact. */
   public function profilePoint(phi:Float):Point2 {
-    var r = rho(fold(phi).x);
+    var r = rho(ShapedCam.fold(phi).x);
     return new Point2(r * Math.cos(phi), r * Math.sin(phi));
   }
 }
