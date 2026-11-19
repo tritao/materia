@@ -6,7 +6,9 @@ import motionkit.trajectory.Trajectory;
 /** Deterministic reference timer using conservative trapezoids in path distance. */
 class SimplePathTiming implements PathTimingBackend {
   public final samplePeriodSeconds:Float;
+  @:allow(motionkit.planner.SimpleTimingSpan, motionkit.planner.SimpleTimingProfile)
   static inline var EPSILON:Float = 1e-12;
+  @:allow(motionkit.planner.SimpleTimingSpan, motionkit.planner.SimpleTimingProfile)
   static inline var LARGE_LIMIT:Float = 1e100;
 
   public function new(?samplePeriodSeconds:Float = 0.01) {
