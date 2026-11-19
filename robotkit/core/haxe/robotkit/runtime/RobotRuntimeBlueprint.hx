@@ -235,7 +235,15 @@ class RobotRuntimeBlueprint {
     return null;
   }
 
-  @:allow(robotkit.runtime.RobotRuntime, robotkit.runtime.Simulation, robotkit.runtime.RuntimeEndpoints) function nativeValue():rk_robot_runtime_blueprint {
+  @:allow(
+    robotkit.runtime.RobotRuntime,
+    robotkit.runtime.Simulation,
+    robotkit.runtime.RuntimeEndpoints,
+    robotkit.serial.SerialRuntimeEndpoint,
+    tests.RobotWorldTests,
+    tests.RuntimeEndpointTests
+  )
+  function nativeValue():rk_robot_runtime_blueprint {
     if (joints.length != jointCount) throw "RobotKit runtime blueprint is missing joints";
     var value = new rk_robot_runtime_blueprint();
     value.set_struct_size(rk_robot_runtime_blueprint.size());
