@@ -3,7 +3,7 @@
   "compat": ["haxe"],
   "nullSafety": "warn",
   "package": {
-    "name": "scene-editing-tests"
+    "name": "viewport-coordinate-tests"
   },
   "entry": "tests.ViewportCoordinatesTests",
   "sourceRoots": [

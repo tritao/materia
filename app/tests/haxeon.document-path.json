@@ -3,7 +3,7 @@
   "compat": ["haxe"],
   "nullSafety": "warn",
   "package": {
-    "name": "scene-editing-tests"
+    "name": "document-path-tests"
   },
   "entry": "tests.DocumentPathTests",
   "sourceRoots": [

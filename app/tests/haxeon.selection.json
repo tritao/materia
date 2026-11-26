@@ -3,7 +3,7 @@
   "compat": ["haxe"],
   "nullSafety": "warn",
   "package": {
-    "name": "scene-editing-tests"
+    "name": "selection-tests"
   },
   "entry": "tests.SceneTreeSelectionTests",
   "sourceRoots": [
