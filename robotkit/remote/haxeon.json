@@ -15,7 +15,8 @@
     },
     "haxeon-platform": {
       "path": "../../haxeon/packages/platform"
-    }
+    },
+    "trajectorykit": {"path": "../../trajectorykit"}
   },
   "target": "host"
 }
