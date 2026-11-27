@@ -6,7 +6,9 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "humankit": { "path": ".." },
-    "materia-automation": { "path": "../../automationkit" }
+    "materia-automation": { "path": "../../automationkit" },
+    "robotkit-autonomy": {"path": "../../robotkit/autonomy"},
+    "robotkit-core": {"path": "../../robotkit/core"}
   },
   "target": "host"
 }
