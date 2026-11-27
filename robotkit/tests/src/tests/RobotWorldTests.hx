@@ -153,7 +153,7 @@ import robotkit.safety.SafetyRestriction;
 import robotkit.safety.SafetyState;
 import robotkit.safety.StoppingEnvelope;
 import robotkit.safety.LoadSafetyConfiguration;
-import robotkit.safety.LoadSafetyPolicy;
+import robotkit.autonomy.safety.LoadSafetyPolicy;
 import robotkit.power.BatteryState;
 import robotkit.power.Power;
 import robotkit.skill.Charge;

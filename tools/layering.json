@@ -38,7 +38,6 @@
       "robotkit.manipulation",
       "robotkit.mobile",
       "robotkit.runtime",
-      "robotkit.safety",
       "robotkit.skill"
     ]
   }

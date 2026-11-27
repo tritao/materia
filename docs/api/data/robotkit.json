@@ -1164,6 +1164,57 @@
    ]
   },
   {
+   "name": "robotkit.autonomy.safety",
+   "types": [
+    {
+     "name": "LoadSafetyPolicy",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/safety/LoadSafetyPolicy.hx",
+     "implements": [
+      "Safety"
+     ],
+     "doc": "Applies load- and fork-height-dependent soft limits to one mobile forklift.",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":MobileBase",
+       "final": true
+      },
+      {
+       "name": "forks",
+       "kind": "var",
+       "signature": ":Forks",
+       "final": true
+      },
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":LoadSafetyConfiguration",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(base:MobileBase, forks:Forks, ?configuration:LoadSafetyConfiguration)"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():SafetyState",
+       "doc": "Reads the latest fork and load state, updates MobileBase caps, and returns a snapshot."
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():SafetyState",
+       "doc": "Returns the last policy result; call refresh at the application's control frequency."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "robotkit.behavior",
    "types": [
     {
@@ -22985,52 +23036,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(payloadSpeedReduction:Float = 0.4, payloadAccelerationReduction:Float = 0.5, raisedForkSpeedReduction:Float = 0.5, raisedForkAccelerationReduction:Float = 0.5, unknownLoadSpeedScale:Float = 0.35, unknownLoadAccelerationScale:Float = 0.35, raisedForkThresholdMeters:Float = 0.4, reactionTimeSeconds:Float = 0.25, unknownPayloadMarginMeters:Float = 0.25)"
-      }
-     ]
-    },
-    {
-     "name": "LoadSafetyPolicy",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/safety/LoadSafetyPolicy.hx",
-     "implements": [
-      "Safety"
-     ],
-     "doc": "Applies load- and fork-height-dependent soft limits to one mobile forklift.",
-     "fields": [
-      {
-       "name": "base",
-       "kind": "var",
-       "signature": ":MobileBase",
-       "final": true
-      },
-      {
-       "name": "forks",
-       "kind": "var",
-       "signature": ":Forks",
-       "final": true
-      },
-      {
-       "name": "configuration",
-       "kind": "var",
-       "signature": ":LoadSafetyConfiguration",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(base:MobileBase, forks:Forks, ?configuration:LoadSafetyConfiguration)"
-      },
-      {
-       "name": "refresh",
-       "kind": "method",
-       "signature": "():SafetyState",
-       "doc": "Reads the latest fork and load state, updates MobileBase caps, and returns a snapshot."
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():SafetyState",
-       "doc": "Returns the last policy result; call refresh at the application's control frequency."
       }
      ]
     },

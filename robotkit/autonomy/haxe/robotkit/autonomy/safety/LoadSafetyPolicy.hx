@@ -1,4 +1,4 @@
-package robotkit.safety;
+package robotkit.autonomy.safety;
 
 import robotkit.material.ForkState;
 import robotkit.material.Forks;
@@ -10,6 +10,10 @@ import robotkit.mobile.MotionLimits;
 import robotkit.safety.SafetyRestriction;
 import robotkit.safety.SafetyPhase;
 import robotkit.core.StopMode;
+import robotkit.safety.LoadSafetyConfiguration;
+import robotkit.safety.Safety;
+import robotkit.safety.SafetyState;
+import robotkit.safety.StoppingEnvelope;
 
 /** Applies load- and fork-height-dependent soft limits to one mobile forklift. */
 class LoadSafetyPolicy implements Safety {
