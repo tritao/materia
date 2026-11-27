@@ -20,7 +20,8 @@
     },
     "robotkit-remote": {
       "path": "../remote"
-    }
+    },
+    "visionkit": {"path": "../../visionkit"}
   },
   "target": "host",
   "ffi": {
