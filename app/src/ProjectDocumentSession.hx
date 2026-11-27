@@ -1,6 +1,7 @@
 package app;
 
 import materia.project.AtomicWrite;
+import processkit.session.RobotMotionTrack;
 import std.Observable;
 
 import materia.presentation.AssemblyPresentation;

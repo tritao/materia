@@ -293,7 +293,7 @@ class WorkerDemoTests {
     2));
 
   static function motionCodec():Void {
-    var tracks = app.RobotMotionTrack.decode([{
+    var tracks = processkit.session.RobotMotionTrack.decode([{
       version: 1,
       robotId: "arm",
       joint: 0,
@@ -301,10 +301,10 @@ class WorkerDemoTests {
       keys: [{time: 0.0, position: 0.0}, {time: 1.0, position: 0.6}, {time: 2.0, position: 0.0}]
     }]);
     if (tracks.length != 1 || Math.abs(tracks[0].sample(0.5) - 0.3) > 1e-9
-      || Math.abs(tracks[0].sample(2.5) - 0.3) > 1e-9 || app.RobotMotionTrack.decode([tracks[0].record()]).length
+      || Math.abs(tracks[0].sample(2.5) - 0.3) > 1e-9 || processkit.session.RobotMotionTrack.decode([tracks[0].record()]).length
       != 1) throw "Robot motion interpolation or codec failed";
     var rejected = false;
-    try app.RobotMotionTrack.decode([{
+    try processkit.session.RobotMotionTrack.decode([{
       version: 1,
       robotId: "arm",
       joint: 0,

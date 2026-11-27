@@ -1,4 +1,4 @@
-package app;
+package processkit.session;
 
 /** A document-owned, time-based position track for one simulated robot joint. */
 class RobotMotionTrack {

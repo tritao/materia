@@ -4,6 +4,8 @@
   "package": { "name": "processkit-session" },
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
-  "dependencies": {},
+  "dependencies": {
+    "processkit": { "path": ".." }
+  },
   "target": "host"
 }
