@@ -90,8 +90,8 @@ import materia.project.SceneArtifact;
     std.fs.Files.createDirectory(dir).unwrap();
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");
-    check(small.projectVariant == "small" && small.projectJob == null && small.missions == null,
-      "configuration load invents neither jobs nor missions");
+    check(small.projectVariant == "small" && small.missions == null,
+      "configuration load invents no missions");
     var links:Array<materia.project.SceneSourceMap.SceneNavigation> = [{
       occurrence: "machine",
       label: "Open mold",
@@ -157,32 +157,19 @@ import materia.project.SceneArtifact;
     var saved = dir + "/selected.materia";
     editor.session.save(saved);
     var record:Null<app.ProjectSceneRecord> = SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
-    check(record != null && record.version == 2 && record.variantId == "large" && record.jobId == null,
-      "configuration uses variantId, not jobId");
+    check(record != null && record.version == 2 && record.variantId == "large",
+      "configuration saves its variantId");
     editor.session.newDocument();
     editor.session.open(saved);
     editor.documentChanged();
-    check(editor.session.projectVariant == "large" && editor.session.projectJob == null,
+    check(editor.session.projectVariant == "large",
       "saved configuration regenerates selected geometry");
-    var legacy:Dynamic = Json.parse(std.fs.Files.readText(saved).unwrap());
-    legacy.project.version = 1;
-    legacy.project.jobId = "large";
-    Reflect.deleteField(legacy.project, "variantId");
-    std.fs.Files.writeText(saved, Json.stringify(legacy)).unwrap();
-    editor.session.newDocument();
-    editor.session.open(saved);
-    editor.documentChanged();
-    check(editor.session.projectVariant == "large", "old mill jobId migrates to a real configuration");
-    editor.session.save(saved);
-    record = SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
-    check(record != null && record.variantId == "large" && record.jobId == null,
-      "migrated document saves only the new identifier");
-    legacy.project.variantId = "large";
-    legacy.project.version = 2;
-    rejects(() -> SceneCodec.decodeProjectRoot(legacy), "conflicting saved selections rejected");
+    var removed:Dynamic = Json.parse(std.fs.Files.readText(saved).unwrap());
+    removed.project.jobId = "large";
+    rejects(() -> SceneCodec.decodeProjectRoot(removed), "a saved jobId is refused");
     var artifact = MateriaProjectRunner.exportArtifact(source, "large"), decoded = SceneArtifact.decodeView(artifact);
     var portable:Null<materia.project.SceneArtifact.SceneArtifactProject> = decoded.project;
-    check(portable != null && portable.variant == "large" && portable.job == null,
+    check(portable != null && portable.variant == "large",
       "portable artifact retains variant semantics");
     if (portable == null) throw "Missing portable project metadata";
     var sources = portable.sources, navigation = portable.navigation;

@@ -37,7 +37,7 @@ class WebExampleExport {
       var source = "";
       switch entry.kind {
         case Project(path):
-          var record = asset(MateriaProjectRunner.exportArtifact(path, entry.jobId), "", ".mtrg");
+          var record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
           files.push(record);
           source = record.path;
         case Script(_):

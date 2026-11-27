@@ -30,7 +30,7 @@ typedef ExampleEntry = {
   final description:Array<String>;
   final tag:String;
   final kind:ExampleKind;
-  @:optional final jobId:String;
+  @:optional final variantId:String;
 }
 
 /** One catalog for desktop files and browser resources published by the examples build. */
@@ -223,7 +223,7 @@ typedef ExampleEntry = {
       title: "Robot welder",
       description: ["A generated MIG welding cell: arm,", "torch, power source and a weldment"],
       tag: "Editable project",
-      jobId: "complete",
+      variantId: "complete",
       kind: Project("machinekit/examples/robot-welder/materia.project.json")
     },
     {
@@ -231,7 +231,7 @@ typedef ExampleEntry = {
       title: "Robot welder: one seam",
       description: ["A focused MIG welding mission", "along a plate T-joint"],
       tag: "Editable project",
-      jobId: "single-seam",
+      variantId: "single-seam",
       kind: Project("machinekit/examples/robot-welder/materia.project.json")
     },
     {
@@ -239,7 +239,7 @@ typedef ExampleEntry = {
       title: "Robot welder: tube post",
       description: ["Weld four sides of a tube post", "as one continuous path"],
       tag: "Editable project",
-      jobId: "tube-post",
+      variantId: "tube-post",
       kind: Project("machinekit/examples/robot-welder/materia.project.json")
     },
     {
@@ -247,7 +247,7 @@ typedef ExampleEntry = {
       title: "Robot welder: woven seam",
       description: ["A 7 mm seam deposited", "with a weaving torch path"],
       tag: "Editable project",
-      jobId: "woven-seam",
+      variantId: "woven-seam",
       kind: Project("machinekit/examples/robot-welder/materia.project.json")
     },
     {
@@ -255,7 +255,7 @@ typedef ExampleEntry = {
       title: "Robot welder: three passes",
       description: ["A 10 mm seam built up", "over three welding passes"],
       tag: "Editable project",
-      jobId: "multipass",
+      variantId: "multipass",
       kind: Project("machinekit/examples/robot-welder/materia.project.json")
     },
     {
@@ -419,7 +419,7 @@ typedef ExampleEntry = {
   public static function open(app:ReferenceEditorApp, entry:ExampleEntry):Void {
     switch (entry.kind) {
       case Project(path):
-        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.jobId));
+        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.variantId));
         return;
       case Script(reference):
         var scripted = app.session.openScript(reference);

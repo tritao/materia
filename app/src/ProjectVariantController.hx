@@ -82,7 +82,7 @@ class ProjectVariantController implements Observable {
       ProjectVariants.read(path) catch (error:Dynamic) failure = Std.string(error);
   }
   public function snapshot():ProjectVariantState {
-    var selected = session.projectVariant ?? session.projectJob, summary = "";
+    var selected = session.projectVariant, summary = "";
     for (variant in variants) if (variant.id == selected) summary = variant.summary;
     return {
       variants: variants.copy(),

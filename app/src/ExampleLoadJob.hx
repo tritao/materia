@@ -34,7 +34,7 @@ class ExampleLoadJob {
         var source = BrowserExamples.has(entry.id) ? BrowserExamples.source(entry.id) : path;
         project = new ProjectLoadJob(source, null, control);
         #else
-        project = new ProjectLoadJob(RepositoryFiles.resolve(path), entry.jobId, control);
+        project = new ProjectLoadJob(RepositoryFiles.resolve(path), entry.variantId, control);
         #end
       default:
         ready = true;

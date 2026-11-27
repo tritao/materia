@@ -168,7 +168,7 @@ class ReferenceArmsApplicationTests {
         expectedVisuals += visuals.length;
         if (visuals.length > 0) expectedMass += link.massKg;
       }
-      check(generated.objects.length == expectedVisuals && generated.projectJob == id,
+      check(generated.objects.length == expectedVisuals && generated.projectVariant == id,
         "Source job must retain every visual material region");
       var mass = 0.0;
       for (object in generated.objects) mass += object.mass;
@@ -229,7 +229,7 @@ class ReferenceArmsApplicationTests {
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
       var generated = ProjectSourceLoader.load(root + "/comparison.project.json", null, null, mounting);
-      check(generated.objects.length == 137 && generated.projectJob == mounting,
+      check(generated.objects.length == 137 && generated.projectVariant == mounting,
         "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");
       check(saved.objects.length == 137, "Combined saved artifact must load every occurrence");

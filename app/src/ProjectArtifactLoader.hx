@@ -192,7 +192,6 @@ class ProjectArtifactLoader {
       presentation: artifact.presentation,
       presentationGeometryFingerprint: materia.presentation.PresentationGeometry.fingerprint(artifact),
       projectVariant: project == null ? null : project.variant,
-      projectJob: project == null ? null : project.job,
       robotMotions: motions,
       geometryBySnapshot: geometryBySnapshot,
       assemblyDefinition: artifact.assemblyDefinition,

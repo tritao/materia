@@ -75,10 +75,8 @@ class ProjectDocumentSession implements Observable {
   public var generation(default, null):Int = 0;
   public var scriptOwnership(default, null):Null<ScriptOwnership> = null;
   public var projectReference(default, null):Null<String> = null;
-  /** Selected configuration, study or demo in the source project. */
+  /** Selected configuration or study in the source project. */
   public var projectVariant(default, null):Null<String> = null;
-  /** Legacy source-job ID; new variants use projectVariant. */
-  public var projectJob(default, null):Null<String> = null;
   var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
@@ -351,7 +349,6 @@ class ProjectDocumentSession implements Observable {
       generated.signals,
       generated.printJob);
     projectVariant = generated.projectVariant;
-    projectJob = generated.projectJob;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
     scene.sourceMap = generated.sourceMap;
@@ -468,11 +465,11 @@ class ProjectDocumentSession implements Observable {
     reference = std.fs.Files.canonical(reference).unwrap().toString();
     var savedRecipe:Null<String> = Reflect.field(root, "recipeDocument");
     var diagnostics:Array<String> = [];
-    var projectRequirement = ProjectSourceLoader.executionRequirement(reference, (project.variantId ?? project.jobId));
+    var projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId);
     var generated = ProjectSourceLoader.load(reference,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
-      (project.variantId ?? project.jobId));
+      project.variantId);
     if (projectRequirement.reconcilesSavedRecipe) {
       if (generated.recipeDiagnostics
         != null) for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
@@ -481,7 +478,7 @@ class ProjectDocumentSession implements Observable {
       if (reconciled.changed) generated = ProjectSourceLoader.load(reference,
         reconciled.text,
         null,
-        (project.variantId ?? project.jobId));
+        project.variantId);
       else generated.recipeDocument = reconciled.text;
     }
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
@@ -542,7 +539,6 @@ class ProjectDocumentSession implements Observable {
     projectReference = reference;
     projectBaseline = baseline;
     projectVariant = generated.projectVariant;
-    projectJob = generated.projectJob;
     authoredPresentation = savedPresentation;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
@@ -1494,7 +1490,6 @@ class ProjectDocumentSession implements Observable {
     scriptOwnership = nextOwnership;
     projectReference = null;
     projectVariant = null;
-    projectJob = null;
     scene.sourceMap = null;
     scene.histories.clear();
     navigation = null;
@@ -1677,7 +1672,6 @@ class ProjectDocumentSession implements Observable {
       assemblyDependentJoints: savedDependentJoints()
     };
     if (projectVariant != null) record.variantId = projectVariant;
-    else if (projectJob != null) record.jobId = projectJob;
     if (!assemblyMates.isEmpty()) record.assemblyMates = assemblyMates.encode();
     if (authoredPresentation != null) record.presentation = PresentationEdits.encode(authoredPresentation);
     return {record: record, authored: authored};

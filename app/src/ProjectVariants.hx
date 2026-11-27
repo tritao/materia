@@ -7,7 +7,7 @@ typedef ProjectVariant = {
   var label:String;
   var summary:String;
   var entrypoint:String;
-  /** Configuration and study replace a project scene; job is the legacy schema. */
+  /** Configuration or study; each replaces the project scene. */
   var kind:String;
 }
 
@@ -18,10 +18,8 @@ class ProjectVariants {
 
   public static function decode(root:Dynamic):Array<ProjectVariant> {
     var raw:Dynamic = Reflect.field(root, "variants");
-    if (raw == null) return [for (job in ProjectJobs.decode(root)) {
-      id: job.id, label: job.label, summary: job.summary, entrypoint: job.entrypoint, kind: "job"
-    }];
-    if (Reflect.field(root, "jobs") != null) throw "A project cannot define both variants and legacy jobs";
+    if (Reflect.field(root, "jobs") != null) throw 'Removed project field "jobs"; declare "variants"';
+    if (raw == null) return [];
     if (!Std.isOfType(raw, Array)) throw "Project variants must be a list";
     var result:Array<ProjectVariant> = [], seen:Map<String, Bool> = [];
     var entries:Dynamic = Reflect.field(root, "entrypoints");
@@ -48,8 +46,7 @@ class ProjectVariants {
       if (requested != null) throw "This project does not define variants";
       return null;
     }
-    var id = requested == null ? text(root,
-      Reflect.field(root, "variants") == null ? "defaultJob" : "defaultVariant") : requested;
+    var id = requested == null ? text(root, "defaultVariant") : requested;
     for (variant in variants) if (variant.id == id) return variant;
     throw 'Unknown project variant "$id"';
   }

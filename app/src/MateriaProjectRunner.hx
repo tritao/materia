@@ -68,8 +68,7 @@ class MateriaProjectRunner {
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId);
     var manifestPath = LaunchPaths.existing(projectPath);
     var selected = ProjectVariants.selected(Json.parse(std.fs.Files.readText(manifestPath).unwrap()), variantId);
-    scene.projectVariant = selected == null || selected.kind == "job" ? null : selected.id;
-    scene.projectJob = selected == null || selected.kind != "job" ? null : selected.id;
+    scene.projectVariant = selected == null ? null : selected.id;
     var motion = motionDocument(manifestPath);
     scene.robotMotions = projectMotions(motion, scene);
     applyDynamicParts(manifestPath, scene);
@@ -360,8 +359,7 @@ class MateriaProjectRunner {
     var parts:Array<Dynamic> = dynamicParts == null ? [] : cast dynamicParts;
     var tracks:Array<Dynamic> = motion == null ? [] : cast Reflect.field(motion, "tracks");
     var resolved = SceneArtifact.decodeProject({
-      variant: selected == null || selected.kind == "job" ? null : selected.id,
-      job: selected == null || selected.kind != "job" ? null : selected.id,
+      variant: selected == null ? null : selected.id,
       dynamicParts: parts,
       motions: tracks
     });
@@ -369,7 +367,6 @@ class MateriaProjectRunner {
     if (settings == null) artifact.project = resolved;
     else {
       settings.variant = resolved.variant;
-      settings.job = resolved.job;
       settings.dynamicParts = resolved.dynamicParts;
       settings.motions = resolved.motions;
     }
@@ -596,7 +593,6 @@ class MateriaProjectRunner {
       presentation: generated.presentation,
       presentationGeometryFingerprint: generated.presentationGeometryFingerprint,
       projectVariant: generated.projectVariant,
-      projectJob: generated.projectJob,
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: state.definition,
       assemblyState: state.record(),

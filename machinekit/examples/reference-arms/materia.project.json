@@ -3,138 +3,160 @@
   "version": 1,
   "name": "UR and FAIRINO reference arms",
   "defaultEntrypoint": "ur5e",
-  "defaultJob": "ur5e",
-  "jobs": [
+  "defaultVariant": "ur5e",
+  "variants": [
     {
       "id": "FR5WML",
       "label": "FR5WML",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "FR5WML"
     },
     {
       "id": "fairino10_v6",
       "label": "fairino10_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino10_v6"
     },
     {
       "id": "fairino16_v6",
       "label": "fairino16_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino16_v6"
     },
     {
       "id": "fairino20_v6",
       "label": "fairino20_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino20_v6"
     },
     {
       "id": "fairino30_v6",
       "label": "fairino30_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino30_v6"
     },
     {
       "id": "fairino3_mt_v6",
       "label": "fairino3_mt_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino3_mt_v6"
     },
     {
       "id": "fairino3_v6",
       "label": "fairino3_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino3_v6"
     },
     {
       "id": "fairino5_v6",
       "label": "fairino5_v6",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "fairino5_v6"
     },
     {
       "id": "ur10",
       "label": "ur10",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur10"
     },
     {
       "id": "ur10e",
       "label": "ur10e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur10e"
     },
     {
       "id": "ur12e",
       "label": "ur12e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur12e"
     },
     {
       "id": "ur15",
       "label": "ur15",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur15"
     },
     {
       "id": "ur16e",
       "label": "ur16e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur16e"
     },
     {
       "id": "ur18",
       "label": "ur18",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur18"
     },
     {
       "id": "ur20",
       "label": "ur20",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur20"
     },
     {
       "id": "ur3",
       "label": "ur3",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur3"
     },
     {
       "id": "ur30",
       "label": "ur30",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur30"
     },
     {
       "id": "ur3e",
       "label": "ur3e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur3e"
     },
     {
       "id": "ur5",
       "label": "ur5",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur5"
     },
     {
       "id": "ur5e",
       "label": "ur5e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur5e"
     },
     {
       "id": "ur7e",
       "label": "ur7e",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur7e"
     },
     {
       "id": "ur8long",
       "label": "ur8long",
       "summary": "Official imported reference geometry; dynamics unqualified",
+      "kind": "configuration",
       "entrypoint": "ur8long"
     }
   ],

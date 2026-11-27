@@ -138,7 +138,6 @@ typedef SceneArtifactProject = {
   @:optional var navigation:Array<materia.project.SceneSourceMap.SceneNavigation>;
   /** Source configuration selected by the generated project. */
   @:optional var variant:String;
-  @:optional var job:String;
   var dynamicParts:Array<String>;
   var motions:Array<SceneArtifactProjectMotion>;
 }
@@ -1228,7 +1227,6 @@ class SceneArtifact {
   /** Decode the portable project settings without retaining dynamic JSON object graphs. */
   public static function decodeProject(raw:Dynamic):SceneArtifactProject {
     var parts:Dynamic = Reflect.field(raw, "dynamicParts"), motions:Dynamic = Reflect.field(raw, "motions");
-    var job:Dynamic = Reflect.field(raw, "job");
     var variant:Dynamic = Reflect.field(raw, "variant");
     if (variant != null && (!Std.isOfType(variant, String)
       || StringTools.trim(variant).length == 0 || variant.length > 500)) throw "Invalid artifact project variant";
@@ -1236,9 +1234,7 @@ class SceneArtifact {
       var variantText:String = variant;
       for (i in 0...variantText.length) if (variantText.charCodeAt(i) == 0) throw "Invalid artifact project variant";
     }
-    if (variant != null && job != null) throw "Artifact project cannot select both a variant and a legacy job";
-    if (!Std.isOfType(parts, Array) || !Std.isOfType(motions, Array) || (job != null && (!Std.isOfType(job,
-      String) || job.length == 0 || job.length > 500))) throw "Invalid artifact project settings";
+    if (!Std.isOfType(parts, Array) || !Std.isOfType(motions, Array)) throw "Invalid artifact project settings";
     var dynamicParts:Array<String> = [];
     for (id in (cast parts:Array<Dynamic>)) {
       if (!Std.isOfType(id, String)) throw "Invalid project dynamic part";
@@ -1283,7 +1279,6 @@ class SceneArtifact {
     }
     return {
       variant: variant,
-      job: job,
       dynamicParts: dynamicParts,
       motions: tracks,
       sources: sources,

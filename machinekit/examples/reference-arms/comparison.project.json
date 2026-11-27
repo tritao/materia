@@ -3,24 +3,27 @@
   "version": 1,
   "name": "ZeroErr, UR5e and FR5 comparison",
   "defaultEntrypoint": "floor",
-  "defaultJob": "floor",
-  "jobs": [
+  "defaultVariant": "floor",
+  "variants": [
     {
       "id": "floor",
       "label": "Floor mounting",
       "summary": "Three arms at actual scale with common tool and task",
+      "kind": "configuration",
       "entrypoint": "floor"
     },
     {
       "id": "wall",
       "label": "Wall mounting",
       "summary": "Three arms at actual scale with common tool and task",
+      "kind": "configuration",
       "entrypoint": "wall"
     },
     {
       "id": "ceiling",
       "label": "Ceiling mounting",
       "summary": "Three arms at actual scale with common tool and task",
+      "kind": "configuration",
       "entrypoint": "ceiling"
     }
   ],

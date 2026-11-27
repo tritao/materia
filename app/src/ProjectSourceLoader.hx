@@ -52,7 +52,7 @@ class ProjectSourceLoader {
       || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
     var bytes = std.fs.Files.read(path).unwrap();
     var generated = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
-    if (variantId != null && (generated.projectVariant ?? generated.projectJob)
+    if (variantId != null && generated.projectVariant
       != variantId) throw "A prebuilt artifact cannot select a different source project variant";
     return generated;
   }

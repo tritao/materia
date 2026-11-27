@@ -12,8 +12,6 @@ typedef GeneratedAssemblyScene = {
   /** The recorded steps of parts a viewer can roll back; the part's scene object keeps its static geometry otherwise. */
   @:optional var histories:Array<materia.project.SceneArtifact.SceneArtifactHistory>;
   @:optional var projectVariant:String;
-  /** Legacy source jobs retain their original saved identifier. */
-  @:optional var projectJob:String;
   @:optional var presentationGeometryFingerprint:String;
   @:optional var presentation:materia.presentation.AssemblyPresentation;
   /** Source part numbers keyed by scene object id; independent of editable role labels. */

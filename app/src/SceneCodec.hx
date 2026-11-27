@@ -130,10 +130,8 @@ class SceneCodec {
     var variantId = optionalText(value, "variantId");
     if (variantId != null && (StringTools.trim(variantId).length == 0
       || variantId.length > 500 || containsNul(variantId))) throw "Invalid project variant ID";
-    var jobId = optionalText(value, "jobId");
     if (variantId != null && version != 2) throw "Project variant selection requires record version 2";
-    if (variantId != null && jobId != null) throw "A project selection cannot contain both variantId and jobId";
-    if (jobId != null && (jobId.length == 0 || jobId.length > 500)) throw "Invalid project job ID";
+    if (Reflect.hasField(value, "jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
     for (name in ["initialView", "inspectionCameras",
       "hiddenPrefixes"]) if (Reflect.hasField(value, name)) throw 'Removed project presentation field "$name"';
     var presentation = optionalText(value, "presentation");
@@ -216,7 +214,6 @@ class SceneCodec {
       assemblyDependentJoints: assemblyDependentJoints
     };
     if (variantId != null) record.variantId = variantId;
-    if (jobId != null) record.jobId = jobId;
     if (assemblyMates != null) record.assemblyMates = assemblyMates;
     if (presentation != null) record.presentation = presentation;
     return record;

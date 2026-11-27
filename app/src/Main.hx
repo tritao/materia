@@ -1248,7 +1248,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (hierarchyMenuVisible && documentDialog == null) {
       var sceneLink = projectVariants.navigation(treeModel.selectionKey());
       var copiedItem = app.editor.SceneTreeReference.capture(treeModel, treeModel.selectionKey(),
-        session.projectReference ?? session.path, session.projectVariant ?? session.projectJob);
+        session.projectReference ?? session.path, session.projectVariant);
       var objectItems = app.editor.SceneTreeReference.copyItems(copiedItem, text -> {
         ui.clipboard.writeText(text);
         hierarchyMenuVisible = false;
@@ -2155,7 +2155,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var key = treeModel.selectionKey();
     if (key == null) return null;
     var reference = app.editor.SceneTreeReference.capture(treeModel, key, session.projectReference ?? session.path,
-      session.projectVariant ?? session.projectJob);
+      session.projectVariant);
     return app.editor.SelectionReference.copyText(reference.text(), scene.pickedFace);
   }
 

@@ -841,10 +841,10 @@ class ProjectKitTests {
     SceneScrewTests.namedFace(data, thread);
     data.parts[0].threads = new Array<materia.project.ThreadRenderData>();
     data.parts[0].faceRanges.truncate(0);
-    data.project = {job: "fixture", dynamicParts: ["part"], motions: []};
+    data.project = {variant: "fixture", dynamicParts: ["part"], motions: []};
     var bundled = SceneArtifact.decode(SceneArtifact.encode(data));
-    check(bundled.project != null && bundled.project.job == "fixture" && bundled.project.dynamicParts[0] == "part",
-      "published project job and dynamic parts round trip");
+    check(bundled.project != null && bundled.project.variant == "fixture" && bundled.project.dynamicParts[0] == "part",
+      "published project variant and dynamic parts round trip");
     var project = data.project;
     if (project == null) throw "The fixture has no project settings";
     project.dynamicParts = ["missing"];

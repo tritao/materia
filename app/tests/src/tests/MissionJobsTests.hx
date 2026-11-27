@@ -2,7 +2,7 @@ package tests;
 
 import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
-import app.ProjectJobs;
+import app.ProjectVariants;
 import app.ProjectSourceLoader;
 import app.SceneCodec;
 import app.editor.ExampleCatalog;
@@ -36,9 +36,9 @@ import haxeon.ui.widgets.text.Text;
   static function run():Void {
     var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.json");
     var root:Dynamic = Json.parse(std.fs.Files.readText(manifest).unwrap());
-    var jobs = ProjectJobs.decode(root);
+    var jobs = ProjectVariants.decode(root);
     check(jobs.length == 5, "one welding project exposes five jobs");
-    check(ProjectJobs.entrypoint(root, null) == "cell", "default job preserves the full weldment");
+    check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
     for (id in [
       "robot-welder",
       "robot-welder-seam",
@@ -47,7 +47,7 @@ import haxeon.ui.widgets.text.Text;
       "robot-welder-multipass"
     ]) {
       var entry:app.editor.ExampleCatalog.ExampleEntry = cast ExampleCatalog.find(id);
-      check(entry != null && entry.jobId != null, "Start preset identifies a job");
+      check(entry != null && entry.variantId != null, "Start preset identifies a job");
       var source = switch entry.kind {
         case Project(path):
           path;
@@ -55,17 +55,18 @@ import haxeon.ui.widgets.text.Text;
           throw "Not a project";
       };
       check(source == "machinekit/examples/robot-welder/materia.project.json", "presets share one source");
-      var requirement = ProjectSourceLoader.executionRequirement(source, entry.jobId);
-      check(requirement.entrypoint == ProjectJobs.entrypoint(root, entry.jobId),
+      var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
+      check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
         "loader selects the requested entrypoint");
     }
-    refuses(() -> ProjectJobs.selected(root, "missing"));
+    refuses(() -> ProjectVariants.selected(root, "missing"));
     var duplicate:Dynamic = Json.parse(Json.stringify(root));
-    var duplicateJobs:Array<Dynamic> = duplicate.jobs;
+    var duplicateJobs:Array<Dynamic> = duplicate.variants;
     duplicateJobs.push(duplicateJobs[0]);
-    refuses(() -> ProjectJobs.decode(duplicate));
-    check(ProjectJobs.decode({}).length == 0, "existing projects need no jobs metadata");
-    check(ProjectJobs.entrypoint({defaultEntrypoint: "legacy"}, null) == "legacy", "legacy entrypoints still work");
+    refuses(() -> ProjectVariants.decode(duplicate));
+    check(ProjectVariants.decode({}).length == 0, "projects need no variants");
+    check(ProjectVariants.entrypoint({defaultEntrypoint: "plain"}, null) == "plain",
+      "a project without variants opens its default entrypoint");
 
     var directory = "build/mission-jobs-" + Std.random(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
@@ -85,7 +86,7 @@ import haxeon.ui.widgets.text.Text;
       metresPerUnit: 1.0,
       physical: null,
       recipeDocument: null,
-      projectJob: "single-seam",
+      projectVariant: "single-seam",
       missions: null
     };
     editor.session.openGeneratedProject(generated, source);
@@ -97,23 +98,23 @@ import haxeon.ui.widgets.text.Text;
     var saved = directory + "/selected.materia";
     editor.session.save(saved);
     var record = SceneCodec.decodeProjectRoot(Json.parse(std.fs.Files.readText(saved).unwrap()));
-    check(record != null && record.jobId == "single-seam", "saved documents retain job selection");
+    check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
     var frame = new LayoutFrame(800, 600);
     var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
       frame);
-    check(UiQuery.find(panel, "Scene preset") == null, "mission panel does not select project scenes");
+    check(UiQuery.find(panel, "Configuration") == null, "mission panel does not select project scenes");
     var overlay =
       editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
       frame);
-    check(UiQuery.find(overlay, "Scene preset") != null
+    check(UiQuery.find(overlay, "Configuration") != null
       && UiQuery.find(overlay, "Show mission", AccessibilityRole.Button) == null
       && UiQuery.find(overlay, "Show steps", AccessibilityRole.Button) == null,
-      "project overlay selects legacy scene presets without inventing a mission");
+      "project overlay selects welding configurations without inventing a mission");
 
     var originalDocument = editor.session.document;
     controller.select("multipass");
     check(controller.isLoading() && !controller.snapshot().switchAllowed, "job preparation locks switching");
-    check(editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
+    check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "loading retains the installed scene");
     var deadline = Sys.time() + 10.0;
     while (controller.isLoading() && Sys.time() < deadline) {
@@ -121,7 +122,7 @@ import haxeon.ui.widgets.text.Text;
       Sys.sleep(0.005);
     }
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
-    check(editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
+    check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "failed job preserves document and selection");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
       "simulation fixture builds: " + editor.simulation.error);
@@ -146,7 +147,7 @@ import haxeon.ui.widgets.text.Text;
     var first = ProjectSourceLoader.load(manifest, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
-    check(editor.session.projectJob == "single-seam" && editor.session.missions != null, "real seam job installs");
+    check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");
     var original = editor.session.document;
     var originalMission = Json.stringify(editor.session.missions[0]);
     editor.projectVariants.select("multipass");
@@ -158,7 +159,7 @@ import haxeon.ui.widgets.text.Text;
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
-    check(editor.session.projectJob == "multipass"
+    check(editor.session.projectVariant == "multipass"
       && editor.session.document != original && Json.stringify(editor.session.missions[0]) != originalMission,
       "replacement installs selected process and mission");
     var file = directory + "/real-job.materia";
@@ -166,7 +167,7 @@ import haxeon.ui.widgets.text.Text;
     editor.session.newDocument();
     editor.session.open(file);
     editor.documentChanged();
-    check(editor.session.projectJob == "multipass" && editor.session.missions != null,
+    check(editor.session.projectVariant == "multipass" && editor.session.missions != null,
       "reopening saved document regenerates the selected job");
     editor.dispose();
     std.fs.Files.delete(file).unwrap();

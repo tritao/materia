@@ -149,7 +149,7 @@ is code in the app itself, which depends on the kits directly.
 | Piece | Where |
 |---|---|
 | Project manifest reading, compile and run | `app/src/MateriaProjectRunner.hx` |
-| Variants and legacy jobs | `ProjectVariants`, `ProjectJobs`, `ProjectVariantController` |
+| Variants | `ProjectVariants`, `ProjectVariantController` |
 | Source vs. prebuilt `.mtrg` | `ProjectSourceLoader` |
 | Generator projects and how haxeon runs them | `MateriaProjectRunner.buildGenerator`, `HaxeonLaunchPlan` |
 | Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../projectkit/README.md)) |
@@ -212,12 +212,8 @@ those. See [Web vs. native](web-and-native.md).
   `MateriaProjectRunner.projectMotions` throws "no longer supported".
 - **There is no Demo selector.** `app/README.md:152,171` lists `demo` as a
   third variant kind with its own selector; `ProjectVariants.decode` folds
-  `demo` into `configuration`, and the view shows Configuration, Study or
-  Scene preset (`ProjectVariantView.hx:26`).
-- **Two schemas for scene choices.** Legacy `jobs`/`defaultJob` manifests
-  (the robot welder, the reference arms) and `jobId` in saved documents are
-  still read beside `variants`/`variantId` (`ProjectJobs.hx`,
-  `ProjectSceneRecord.hx:8`), against the one-schema rule.
+  `demo` into `configuration`, and the view shows Configuration or Study
+  (`ProjectVariantView.hx`).
 - **The catalog lives in the app.** Examples cannot register themselves;
   `editor/ExampleCatalog.hx` hard-codes about forty repository paths, which
   also decide what the browser build publishes.

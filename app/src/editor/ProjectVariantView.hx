@@ -21,16 +21,14 @@ import haxeon.ui.widgets.text.Text;
 class ProjectVariantView {
   public static function build(controller:ProjectVariantController, tokens:ThemeTokens):View {
     var state = controller.snapshot(), rows:Array<Keyed> = [];
-    for (group in ["configuration", "study", "job"]) {
+    for (group in ["configuration", "study"]) {
       var variants = state.variants.filter(v -> v.kind == group);
       if (variants.length == 0) continue;
       var label = switch (group) {
         case "configuration":
           "Configuration";
-        case "study":
-          "Study";
         default:
-          "Scene preset";
+          "Study";
       };
       var active = variants.filter(v -> v.id == state.selected).length == 1;
       var options = [new SelectOption<String>("choose", "Choose " + label.toLowerCase() + "…", "")];

@@ -39,36 +39,41 @@
 			"cache": {}
 		}
 	},
-	"defaultJob": "complete",
-	"jobs": [
+	"defaultVariant": "complete",
+	"variants": [
 		{
 			"id": "complete",
 			"label": "Complete weldment",
 			"summary": "All declared weldment seams",
+			"kind": "configuration",
 			"entrypoint": "cell"
 		},
 		{
 			"id": "single-seam",
 			"label": "Single seam",
 			"summary": "Plate T-joint \u00b7 straight seam",
+			"kind": "configuration",
 			"entrypoint": "single-seam"
 		},
 		{
 			"id": "tube-post",
 			"label": "Tube post",
 			"summary": "First post \u00b7 perimeter weld",
+			"kind": "configuration",
 			"entrypoint": "tube-post"
 		},
 		{
 			"id": "woven-seam",
 			"label": "Woven seam \u00b7 7 mm",
 			"summary": "Plate T-joint \u00b7 7 mm fillet",
+			"kind": "configuration",
 			"entrypoint": "woven-seam"
 		},
 		{
 			"id": "multipass",
 			"label": "Three-pass seam \u00b7 10 mm",
 			"summary": "Plate T-joint \u00b7 10 mm fillet",
+			"kind": "configuration",
 			"entrypoint": "multipass"
 		}
 	]

@@ -151,11 +151,11 @@ def main():
     browse('woven seam')
     page.evaluate('delete materia.projectOpenProfile; 0')
     editor.click(key='start-open-example:robot-welder-weave')
-    while editor.report()['projectJob'] != 'woven-seam':
+    while editor.report()['projectVariant'] != 'woven-seam':
         wait('materia.frames > 10')
         if time.monotonic() >= deadline: raise RuntimeError('Welding variant did not open')
         time.sleep(.05)
-    assert editor.report()['projectJob'] == 'woven-seam', 'Published welding variant lost its selected job'
+    assert editor.report()['projectVariant'] == 'woven-seam', 'Published welding variant lost its selected configuration'
 
     print('job variant', flush=True)
     # COLLISION.md CL8d: a downloaded example's assembly in the browser's collision world. As designed the
