@@ -180,7 +180,7 @@ class ScrewdriverProcessTests {
     });
     var cell = new ScrewdrivingCell();
     rejects(() -> {
-      var p = machinekit.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
+      var p = machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -202,7 +202,7 @@ class ScrewdriverProcessTests {
       fastening.thread,
       fastening.tightening,
       {minimum: 0.4, maximum: 0.6});
-    var derived = machinekit.screwdriving.TighteningPrograms.fromFastening(qualified,
+    var derived = machinekit.process.screwdriving.TighteningPrograms.fromFastening(qualified,
       {
         runDownSpeed: 20,
         finalSpeed: 2,

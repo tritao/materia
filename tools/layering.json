@@ -34,7 +34,6 @@
     "units": [],
     "split_packages": [
       "machinekit.operator",
-      "machinekit.screwdriving",
       "robotkit.manipulation",
       "robotkit.mobile",
       "robotkit.runtime",

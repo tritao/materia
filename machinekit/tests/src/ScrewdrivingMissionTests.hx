@@ -1,10 +1,10 @@
-import machinekit.screwdriving.ScrewdrivingMission;
-import machinekit.screwdriving.ScrewdrivingMission.ScrewAccess;
+import machinekit.process.screwdriving.ScrewdrivingMission;
+import machinekit.process.screwdriving.ScrewdrivingMission.ScrewAccess;
 import machinekit.screwdriving.Fastening;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.screwdriving.ScrewdrivingScene;
+import machinekit.process.screwdriving.ScrewdrivingScene;
 import materia.project.SceneScrewDefinition.SceneScrew;
 
 private class BlockedScrewAccess implements ScrewAccess {

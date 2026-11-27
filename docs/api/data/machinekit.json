@@ -45564,6 +45564,141 @@
    ]
   },
   {
+   "name": "machinekit.process.screwdriving",
+   "types": [
+    {
+     "name": "ScrewAccess",
+     "kind": "interface",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/ScrewdrivingMission.hx",
+     "doc": "The cell owns reach and clearance; the generator asks about every named connection.",
+     "fields": [
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(fastening:Fastening):Null<String>",
+       "doc": "Why the bit and arm cannot approach, drive and retract at this connection, or null."
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingMission",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/ScrewdrivingMission.hx",
+     "doc": "Fresh connections become presenter trips; a proved bolt circle is driven in cross order.",
+     "fields": [
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionStep>",
+       "final": true
+      },
+      {
+       "name": "fastenings",
+       "kind": "var",
+       "signature": ":Array<Fastening>",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Diagnostics",
+       "final": true
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactMissionStep>"
+      },
+      {
+       "name": "generate",
+       "kind": "method",
+       "signature": "(found:FasteningsResult, job:(Fastening) -> SceneScrew, ?access:ScrewAccess, ?snugSlot:(Fastening) -> Int):ScrewdrivingMission",
+       "static": true,
+       "doc": "The cell derives each qualified job and binds its actual supply; access failures prevent partial missions."
+      },
+      {
+       "name": "order",
+       "kind": "method",
+       "signature": "(found:Array<Fastening>):Array<Fastening>",
+       "static": true,
+       "doc": "Stable source order outside circles; group only common members, direction and seat plane."
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingScene",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/ScrewdrivingScene.hx",
+     "doc": "Fresh mission geometry from a qualified connection and the exported named thread packet.",
+     "fields": [
+      {
+       "name": "fromFastening",
+       "kind": "method",
+       "signature": "(source:FastenedAssembly, fastening:Fastening, prefix:String, scene:SceneArtifactData, presenter:String, presentedScrew:String, presentSensor:String, slot:Int, policy:TighteningPolicy, simulation:ScrewSimulationSettings, approach:Float = 0.04):SceneScrew",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "TighteningPolicy",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/TighteningPrograms.hx",
+     "fields": [
+      {
+       "name": "finalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "finalTorqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunDownAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "runDownSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "runDownTorqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit process settings; target torque and angle qualification belong to the CAD fastening."
+    },
+    {
+     "name": "TighteningPrograms",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/TighteningPrograms.hx",
+     "doc": "Builds a fresh process program from the current fastening, refusing absent qualification.",
+     "fields": [
+      {
+       "name": "fromFastening",
+       "kind": "method",
+       "signature": "(fastening:Fastening, policy:TighteningPolicy):TighteningProgram",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.process.welding",
    "types": [
     {
@@ -51239,20 +51374,6 @@
      ]
     },
     {
-     "name": "ScrewAccess",
-     "kind": "interface",
-     "file": "machinekit/process/haxe/machinekit/screwdriving/ScrewdrivingMission.hx",
-     "doc": "The cell owns reach and clearance; the generator asks about every named connection.",
-     "fields": [
-      {
-       "name": "problem",
-       "kind": "method",
-       "signature": "(fastening:Fastening):Null<String>",
-       "doc": "Why the bit and arm cannot approach, drive and retract at this connection, or null."
-      }
-     ]
-    },
-    {
      "name": "ScrewBowlFeeder",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/screwdriving/ScrewBowlFeeder.hx",
@@ -51642,65 +51763,6 @@
      ]
     },
     {
-     "name": "ScrewdrivingMission",
-     "kind": "class",
-     "file": "machinekit/process/haxe/machinekit/screwdriving/ScrewdrivingMission.hx",
-     "doc": "Fresh connections become presenter trips; a proved bolt circle is driven in cross order.",
-     "fields": [
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionStep>",
-       "final": true
-      },
-      {
-       "name": "fastenings",
-       "kind": "var",
-       "signature": ":Array<Fastening>",
-       "final": true
-      },
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Diagnostics",
-       "final": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "():Array<SceneArtifactMissionStep>"
-      },
-      {
-       "name": "generate",
-       "kind": "method",
-       "signature": "(found:FasteningsResult, job:(Fastening) -> SceneScrew, ?access:ScrewAccess, ?snugSlot:(Fastening) -> Int):ScrewdrivingMission",
-       "static": true,
-       "doc": "The cell derives each qualified job and binds its actual supply; access failures prevent partial missions."
-      },
-      {
-       "name": "order",
-       "kind": "method",
-       "signature": "(found:Array<Fastening>):Array<Fastening>",
-       "static": true,
-       "doc": "Stable source order outside circles; group only common members, direction and seat plane."
-      }
-     ]
-    },
-    {
-     "name": "ScrewdrivingScene",
-     "kind": "class",
-     "file": "machinekit/process/haxe/machinekit/screwdriving/ScrewdrivingScene.hx",
-     "doc": "Fresh mission geometry from a qualified connection and the exported named thread packet.",
-     "fields": [
-      {
-       "name": "fromFastening",
-       "kind": "method",
-       "signature": "(source:FastenedAssembly, fastening:Fastening, prefix:String, scene:SceneArtifactData, presenter:String, presentedScrew:String, presentSensor:String, slot:Int, policy:TighteningPolicy, simulation:ScrewSimulationSettings, approach:Float = 0.04):SceneScrew",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "TighteningAngleWindow",
      "kind": "typedef",
      "file": "machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
@@ -51766,63 +51828,6 @@
        "kind": "method",
        "signature": "(detail:ComponentDetail = Preview):Part",
        "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      }
-     ]
-    },
-    {
-     "name": "TighteningPolicy",
-     "kind": "typedef",
-     "file": "machinekit/process/haxe/machinekit/screwdriving/TighteningPrograms.hx",
-     "fields": [
-      {
-       "name": "finalSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "finalTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumRunDownAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumStroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownTorqueLimit",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Explicit process settings; target torque and angle qualification belong to the CAD fastening."
-    },
-    {
-     "name": "TighteningPrograms",
-     "kind": "class",
-     "file": "machinekit/process/haxe/machinekit/screwdriving/TighteningPrograms.hx",
-     "doc": "Builds a fresh process program from the current fastening, refusing absent qualification.",
-     "fields": [
-      {
-       "name": "fromFastening",
-       "kind": "method",
-       "signature": "(fastening:Fastening, policy:TighteningPolicy):TighteningProgram",
-       "static": true
       }
      ]
     },

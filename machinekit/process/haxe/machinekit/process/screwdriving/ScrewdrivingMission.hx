@@ -1,7 +1,9 @@
-package machinekit.screwdriving;
+package machinekit.process.screwdriving;
 
 import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
+import machinekit.screwdriving.Fastening;
+import machinekit.screwdriving.Fastenings;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneScrewDefinition.SceneScrew;

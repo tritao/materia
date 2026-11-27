@@ -1,4 +1,4 @@
-package machinekit.screwdriving;
+package machinekit.process.screwdriving;
 
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
@@ -10,7 +10,9 @@ import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition.ScrewSimulationSettings;
 import materia.project.ThreadRenderData;
 import machinekit.standard.ScrewFastener;
-import machinekit.screwdriving.TighteningPrograms.TighteningPolicy;
+import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
+import machinekit.screwdriving.FastenedAssembly;
+import machinekit.screwdriving.Fastening;
 
 /** Fresh mission geometry from a qualified connection and the exported named thread packet. */
 class ScrewdrivingScene {

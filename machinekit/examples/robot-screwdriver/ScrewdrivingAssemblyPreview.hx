@@ -6,10 +6,10 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import machinekit.process.screwdriving.ScrewdrivingMission;
+import machinekit.process.screwdriving.ScrewdrivingScene;
 import machinekit.robot.RobotScene;
 import machinekit.screwdriving.ScrewPresenter;
-import machinekit.screwdriving.ScrewdrivingMission;
-import machinekit.screwdriving.ScrewdrivingScene;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
@@ -188,7 +188,7 @@ class ScrewdrivingAssemblyPreview {
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
     var parts = new machinekit.assembly.PosedParts();
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
-    var mission:machinekit.screwdriving.ScrewdrivingMission;
+    var mission:machinekit.process.screwdriving.ScrewdrivingMission;
     try mission = ScrewdrivingMission.generate(found,
       (fastening) -> {
         var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];

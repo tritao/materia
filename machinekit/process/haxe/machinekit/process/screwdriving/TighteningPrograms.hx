@@ -1,4 +1,4 @@
-package machinekit.screwdriving;
+package machinekit.process.screwdriving;
 
 import machinekit.screwdriving.Fastening;
 import processkit.screwdriving.TighteningProgram;

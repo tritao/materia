@@ -1,7 +1,7 @@
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.screwdriving.Fastening;
-import machinekit.screwdriving.ScrewdrivingMission.ScrewAccess;
+import machinekit.process.screwdriving.ScrewdrivingMission.ScrewAccess;
 import machinekit.standard.ScrewFastener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
