@@ -1,10 +1,10 @@
 package app;
 
-import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import nativekit.sim.SimPose;
 import processkit.screwdriving.*;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup;
 import processkit.simulation.SimulatedScrewdriver;
 import robotkit.execution.ProcessEventValue;

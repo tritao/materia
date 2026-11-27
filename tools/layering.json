@@ -1,7 +1,8 @@
 {
   "comment": "Kit layering read by tools/check-layering.py. A kit is a top-level directory; `groups` gives a unit directory its own layer. `allowed` lists the kits each kit's library code may reference; kits in `top` may reference any kit. `known_violations` are edges still to remove: delete an entry when its cause is fixed (the check fails on stale entries).",
   "groups": {
-    "toolpathkit/motion": "toolpathkit-motion"
+    "toolpathkit/motion": "toolpathkit-motion",
+    "processkit/session": "processkit-session"
   },
   "top": ["app", "docs", "machines", "tools"],
   "umbrellas": ["robotkit"],
@@ -27,8 +28,9 @@
     "stockkit": ["cadkit", "gearkit", "toolpathkit"],
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "toolpathkit"],
     "cnckit": ["toolpathkit"],
-    "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit"],
-    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "projectkit", "robotkit", "simkit", "toolpathkit"]
+    "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit"],
+    "processkit-session": ["collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit"],
+    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "simkit", "toolpathkit"]
   },
   "known_violations": {
     "kits": [],

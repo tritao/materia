@@ -129,7 +129,7 @@ class PendingReferenceChoice {
   }
 }
 
-class EditorScene implements Observable {
+class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry {
   static function sameFinish(left:Null<Appearance>, right:Null<Appearance>):Bool {
     return Appearances.same(left, right);
   }

@@ -1,4 +1,4 @@
-package app;
+package processkit.session;
 
 import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotContactOtherKind;

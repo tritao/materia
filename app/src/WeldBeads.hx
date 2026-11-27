@@ -2,11 +2,11 @@ package app;
 
 import NativeKitScene;
 
-import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldPathBead;

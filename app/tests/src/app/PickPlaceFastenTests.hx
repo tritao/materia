@@ -2,6 +2,7 @@ package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
 import materia.assembly.AssemblyFrames;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.world.RobotWorld;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
@@ -294,7 +295,7 @@ class PickPlaceFastenTests {
       var seat = @:privateAccess mission.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
       var plate = mission.assemblyParts.get("project:work/plate"),
         housing = mission.assemblyParts.get("project:work/flange/housing");
-      function stage(part:SimulationAssemblyParts.SimulationAssemblyPart,
+      function stage(part:SimulationAssemblyPart,
           origin:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
         var body = AssemblyFrames.compose(origin,
           AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]));

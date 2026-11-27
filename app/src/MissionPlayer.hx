@@ -4,6 +4,9 @@ import std.Observable;
 
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
+import processkit.session.SimulatedBlowFeed;
+import processkit.session.SimulatedScrewFeeder;
+import processkit.session.SimulationAssemblyParts;
 import robotkit.collision.CollisionSceneBuilder;
 import cadbridge.CellCollisionSnapshot;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
@@ -15,7 +18,7 @@ import collisionkit.CollisionPairStatus;
 import motionkit.robot.ManipulatorPlannerSpace;
 import motionkit.planner.MotionPlanner;
 import motionkit.planner.RrtConnect;
-import app.SimulatedTools.GripObject;
+import processkit.session.SimulatedTools.GripObject;
 import cadkit.modeling.AssemblyState;
 import std.Int64;
 import materia.assembly.AssemblyDefinition;
@@ -540,7 +543,7 @@ class MissionPlayer implements SessionMember implements Observable {
         capacity.feedJoint,
         capacity.spindleJoint);
     }
-    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project);
+    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, new ProjectSessionBuildContext(project));
     var physical = project.projectPhysical;
     metres = physical == null ? 1.0 : physical.metresPerUnit;
     var definition = project.projectAssemblyDefinition;

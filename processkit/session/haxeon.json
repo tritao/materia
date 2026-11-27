@@ -5,7 +5,8 @@
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
-    "processkit": { "path": ".." }
+    "processkit": { "path": ".." },
+    "scenekit": { "path": "../../scenekit" }
   },
   "target": "host"
 }

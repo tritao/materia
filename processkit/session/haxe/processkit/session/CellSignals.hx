@@ -2,7 +2,6 @@ package processkit.session;
 
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import motionkit.event.EventValue;
-import processkit.session.SessionMember;
 import std.Int64;
 
 /** Carries cabinet outputs to the other controller on the next simulation tick. */

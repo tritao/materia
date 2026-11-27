@@ -1,13 +1,11 @@
-package app;
+package processkit.session;
 
-import app.AssemblyRobot.AssemblyPart;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.sim.SimObject;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.GroundedWork;
 import robotkit.simulation.SimulatedPneumaticGripper;
@@ -66,13 +64,13 @@ class SimulatedTools implements SessionMember {
       robot:AssemblyRobot,
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
-      project:ProjectDocumentSession):SimulatedWelder {
+      project:SessionBuildContext):SimulatedWelder {
     var welding = tool.torch;
     var sensor = tool.sensor;
     if (welding == null || sensor == null) throw 'Robot tool "${tool.channel}" is not a torch with a weld sensor';
-    var physical = project.projectPhysical;
+    var physical = project.physical();
     var metres = physical == null ? 1.0 : physical.metresPerUnit;
-    var definition = project.projectAssemblyDefinition;
+    var definition = project.assemblyDefinition();
     if (definition == null) throw "A torch needs the project's assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
     var contact:Null<AssemblyFrame> = null;
@@ -130,12 +128,12 @@ class SimulatedTools implements SessionMember {
       robot:AssemblyRobot,
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
-      project:ProjectDocumentSession):processkit.simulation.SimulatedScrewdriver {
-    var driver = tool.screwdriver, sensor = tool.sensor, definition = project.projectAssemblyDefinition;
+      project:SessionBuildContext):processkit.simulation.SimulatedScrewdriver {
+    var driver = tool.screwdriver, sensor = tool.sensor, definition = project.assemblyDefinition();
     if (driver == null
       || sensor == null || definition == null) throw "A screwdriver needs its capability, sensor and assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var physical = project.projectPhysical;
+    var physical = project.physical();
     var metres = physical == null ? 1.0 : physical.metresPerUnit;
     var contact:Null<AssemblyFrame> = null;
     for (occurrence in flat.occurrences) if (occurrence.id
@@ -177,7 +175,7 @@ class SimulatedTools implements SessionMember {
     var toolAxisWorld = toolRotation.rotate(Vec3.fromArray(toolAxisLocal));
     var spindleAxisAlignment = spindleAxisWorld.dot(toolAxisWorld);
     var tcpFrame = new Transform3(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw));
-    var contactSensors = [for (candidate in project.robotSensors) if (candidate.kind == "tool_contact"
+    var contactSensors = [for (candidate in project.robotSensors()) if (candidate.kind == "tool_contact"
       && candidate.mount.occurrence == tool.contact.occurrence
       && candidate.mount.connector == tool.contact.connector) candidate];
     for (candidate in contactSensors) {
@@ -190,7 +188,7 @@ class SimulatedTools implements SessionMember {
       contactProbes.push(probe);
       simulation.addStepObserver(probe);
     }
-    if (simulation.supportsContactWrenches()) for (candidate in project.robotSensors) {
+    if (simulation.supportsContactWrenches()) for (candidate in project.robotSensors()) {
       if (candidate.kind != "force_torque") continue;
       var sensorOccurrence = [for (occurrence in flat.occurrences) if (occurrence.id
         == candidate.mount.occurrence) occurrence];

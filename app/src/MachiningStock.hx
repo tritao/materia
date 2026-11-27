@@ -1,7 +1,7 @@
 package app;
 
-import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import nativekit.scene.GeometryData;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;

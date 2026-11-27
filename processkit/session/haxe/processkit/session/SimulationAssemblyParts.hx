@@ -1,13 +1,12 @@
-package app;
+package processkit.session;
 
 import NativeKitSim;
-import app.SimulatedTools.GripObject;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import processkit.session.AssemblyRobot.AssemblyPart;
-import processkit.session.AssemblyRobot;
+import processkit.session.SimulatedTools.GripObject;
 import robotkit.simulation.Simulation;
 
 /** A CAD occurrence's live frame and collision pieces, whether carried by a robot or a scene object. */
@@ -163,7 +162,7 @@ class SimulationAssemblyParts {
   final simulation:Simulation;
   final robots:Array<AssemblyRobot>;
   final objects:Array<GripObject>;
-  final project:ProjectDocumentSession;
+  final project:SessionBuildContext;
   final definitions:Map<String, String> = new Map();
   final components:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = new Map();
   final cache:Map<String, SimulationAssemblyPart> = new Map();
@@ -171,12 +170,12 @@ class SimulationAssemblyParts {
   public function new(simulation:Simulation,
       robots:Array<AssemblyRobot>,
       objects:Array<GripObject>,
-      project:ProjectDocumentSession) {
+      project:SessionBuildContext) {
     this.simulation = simulation;
     this.robots = robots.copy();
     this.objects = objects;
     this.project = project;
-    var assembly = project.projectAssemblyDefinition;
+    var assembly = project.assemblyDefinition();
     if (assembly == null) throw "Simulated assembly parts require an assembly";
     var flat = AssemblyDefinitionFlattener.flatten(assembly);
     for (occurrence in flat.occurrences) definitions.set("project:" + occurrence.id, occurrence.definition);
@@ -186,7 +185,7 @@ class SimulationAssemblyParts {
   /** Resolve a named CAD connector in metres from the current rebuilt component definition. */
   public function connectorFrame(id:String, name:String):materia.assembly.AssemblyRecord.AssemblyFrame {
     var key = definitions.get(id), component = key == null ? null : components.get(key);
-    var physical = project.projectPhysical;
+    var physical = project.physical();
     if (component == null || physical == null) throw 'No CAD connector definition for "$id/$name"';
     var found = [for (connector in component.connectors) if (connector.name == name) connector.frame];
     if (found.length != 1) throw 'No unique named CAD connector "$id/$name"';
@@ -206,12 +205,11 @@ class SimulationAssemblyParts {
     var cached = cache.get(id);
     if (cached != null) return cached;
     var definition = definitions.get(id);
-    var physical = project.projectPhysical;
+    var physical = project.physical();
     if (definition == null || physical == null) throw 'No CAD physical data for "$id"';
     var centre = project.assemblyPreviewCenter(definition);
     if (centre == null) throw 'No CAD preview centre for "$id"';
-    var record = project.scene.object(id);
-    if (record == null) throw 'No scene occurrence "$id"';
+    if (!project.hasSceneObject(id)) throw 'No scene occurrence "$id"';
     var found = [for (body in physical.parts) if (body.id == definition) body];
     var component = components.get(definition);
     if (found.length != 1 || component == null) throw 'No CAD physical part for "$id"';

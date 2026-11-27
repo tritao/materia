@@ -1,7 +1,6 @@
 package processkit.session;
 
 import nativekit.sim.SimSession;
-import processkit.session.SessionMember;
 import robotkit.core.JointTarget;
 import robotkit.core.RobotCommand;
 import robotkit.model.RobotModel;

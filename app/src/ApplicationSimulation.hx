@@ -7,11 +7,15 @@ import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.RobotMotionPlayer;
 import processkit.session.SessionMember;
+import processkit.session.SimulatedBlowFeed;
+import processkit.session.SimulatedScrewFeeder;
+import processkit.session.SimulatedTools;
+import processkit.session.SimulationAssemblyParts;
 import std.Observable;
 import toolpathkit.motion.ToolpathPlayer;
 
 import RobotKitRuntime;
-import app.AssemblyRobot.AssemblyPart;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import app.CncProgramPlayer.CncJob;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
@@ -275,6 +279,7 @@ class ApplicationSimulation implements Observable {
         break;
       }
       var assembly = session == null ? null : session.projectAssemblyDefinition;
+      var buildContext = session == null ? null : new ProjectSessionBuildContext(session);
       var restContactGroup = std.Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0
         && assembly == null && participants.length == 0 && !hasWorkers) throw "Nothing to simulate";
@@ -543,7 +548,7 @@ class ApplicationSimulation implements Observable {
         var cncParts = new SimulationAssemblyParts(candidate,
           [cncToBuild.robot],
           candidateTools.objectsByScene(),
-          session);
+          buildContext);
         candidateCnc = new CncProgramPlayer(cncToBuild.job,
           cncToBuild.robot,
           candidate,
@@ -618,7 +623,7 @@ class ApplicationSimulation implements Observable {
           }
         }
         if (tool.kind == "screwdriver") {
-          var driver = candidateTools.screwdriverFor(candidate, toolRobot, toolIndex, tool, session);
+          var driver = candidateTools.screwdriverFor(candidate, toolRobot, toolIndex, tool, buildContext);
           if (virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(candidate,
             toolRobot.runtime,
             toolIndex,
@@ -632,7 +637,7 @@ class ApplicationSimulation implements Observable {
           continue;
         }
         if (tool.kind == "torch") {
-          var welder = candidateTools.welderFor(candidate, toolRobot, toolIndex, tool, session);
+          var welder = candidateTools.welderFor(candidate, toolRobot, toolIndex, tool, buildContext);
           if (virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(candidate,
             toolRobot.runtime,
             toolIndex,
@@ -689,7 +694,7 @@ class ApplicationSimulation implements Observable {
           var feederParts = new SimulationAssemblyParts(candidate,
             [programRobot],
             candidateTools.objectsByScene(),
-            session);
+            buildContext);
           for (definition in work.screwFeeders) {
             var feeder = new SimulatedScrewFeeder(definition, candidate, programRobot.runtime, feederParts, drivers[0]);
             candidateTools.screwFeeders.push(feeder);
@@ -699,7 +704,7 @@ class ApplicationSimulation implements Observable {
         }
         if (work.blowFeeds != null) {
           if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-          var parts = new SimulationAssemblyParts(candidate, [programRobot], candidateTools.objectsByScene(), session);
+          var parts = new SimulationAssemblyParts(candidate, [programRobot], candidateTools.objectsByScene(), buildContext);
           for (definition in work.blowFeeds) {
             var delivery = new SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
             candidateTools.blowFeeds.push(delivery);
