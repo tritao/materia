@@ -2,7 +2,8 @@
   "comment": "Kit layering read by tools/check-layering.py. A kit is a top-level directory; `groups` gives a unit directory its own layer. `allowed` lists the kits each kit's library code may reference; kits in `top` may reference any kit. `known_violations` are edges still to remove: delete an entry when its cause is fixed (the check fails on stale entries).",
   "groups": {
     "toolpathkit/motion": "toolpathkit-motion",
-    "processkit/session": "processkit-session"
+    "processkit/session": "processkit-session",
+    "humankit/sim": "humankit-sim"
   },
   "top": ["app", "docs", "machines", "tools"],
   "umbrellas": ["robotkit"],
@@ -22,6 +23,7 @@
     "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "simkit"],
     "automationkit": ["robotkit"],
     "humankit": ["animkit", "automationkit", "robotkit", "scenekit", "simkit"],
+    "humankit-sim": ["animkit", "automationkit", "collisionkit", "humankit", "processkit-session", "robotkit", "scenekit", "simkit"],
     "manufacturingkit": ["projectkit"],
     "cadkit": ["kinematicskit", "manufacturingkit", "projectkit"],
     "bimkit": ["cadkit"],

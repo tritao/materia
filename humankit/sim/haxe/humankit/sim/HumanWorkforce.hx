@@ -1,7 +1,5 @@
-package app;
+package humankit.sim;
 
-import app.editor.RobotLinkBounds;
-import app.editor.WorkerSceneTargets;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanBodyProxy;
@@ -10,9 +8,8 @@ import humankit.HumanDescription;
 import humankit.action.Wait;
 import humankit.job.HumanJob;
 import humankit.job.HumanJobSpec;
-import humankit.sim.HumanWorker;
-import humankit.sim.HumanWorkerSignals;
-import humankit.sim.HumanZone;
+import humankit.job.HumanJobTargets;
+import humankit.sim.WorkforceScene.WorkforceWorker;
 import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
@@ -41,13 +38,13 @@ class WorkforceEntry {
  * the scene once per frame, and reset with the session.
  */
 class HumanWorkforce implements SessionMember {
-  public final scene:EditorScene;
+  public final scene:WorkforceScene;
   /** One line per problem, tagged with its worker, for the simulation's warning list. */
   public final warnings:Array<String> = [];
   final entries:Array<WorkforceEntry> = [];
   final warningsById:Map<String, Array<String>> = new Map();
 
-  function new(scene:EditorScene) {
+  function new(scene:WorkforceScene) {
     this.scene = scene;
   }
 
@@ -57,15 +54,16 @@ class HumanWorkforce implements SessionMember {
 	 * made for the workers outlives a throw.
 	 */
   public static function build(session:SimSession,
-      scene:EditorScene,
-      environment:Array<SceneObjectData>,
+      scene:WorkforceScene,
+      workers:Array<WorkforceWorker>,
+      targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
       robotIds:Array<String>,
       robotModels:Array<RobotModel>,
       simulation:Simulation):HumanWorkforce {
     var workforce = new HumanWorkforce(scene);
     try workforce.populate(session,
-      environment, objectsById, robotIds, robotModels, simulation) catch (failure:Dynamic) {
+      workers, targets, objectsById, robotIds, robotModels, simulation) catch (failure:Dynamic) {
       workforce.dispose();
       throw failure;
     }
@@ -73,16 +71,15 @@ class HumanWorkforce implements SessionMember {
   }
 
   function populate(session:SimSession,
-      environment:Array<SceneObjectData>,
+      workers:Array<WorkforceWorker>,
+      targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
       robotIds:Array<String>,
       robotModels:Array<RobotModel>,
       simulation:Simulation):Void {
-    var targets = new WorkerSceneTargets(environment, scene);
-    for (record in scene.records()) if (record.type == "human-worker") {
-      var data = record.worker;
-      if (data == null) throw 'Worker "${record.id}" has no worker data';
-      var asset = AnimationAsset.load(RepositoryFiles.resolve(data.asset));
+    for (record in workers) {
+      var data = record;
+      var asset = AnimationAsset.load(record.assetPath);
       var character:HumanCharacter;
       try {
         var rig = HumanoidRig.detect(asset);

@@ -5,6 +5,7 @@ import app.CncProgramPlayer.CncJob;
 import hobber.session.HobbingProgramPlayer;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
+import humankit.sim.HumanWorkforce;
 import machinekit.process.guard.EnclosureGuardPlayer;
 import machinekit.process.pressbrake.PressBrakeControllerPlayer;
 import machinekit.process.program.MachineDigitalProgramPlayer;
@@ -130,6 +131,8 @@ class ApplicationSimulation implements Observable {
   /** The weld metal the mission's welds lay, when it welds. */
   var beads:Null<WeldBeads> = null;
   var workforce:Null<HumanWorkforce> = null;
+  /** The editor scene the workforce draws into, whose worker objects it hides while it runs. */
+  var workforceScene:Null<EditorScene> = null;
   /** Everything that follows the session's lifecycle, in the order it is fed. */
   var members:Array<SessionMember> = [];
   var assemblyParts:Array<AssemblyVisual> = [];
@@ -707,7 +710,8 @@ class ApplicationSimulation implements Observable {
         }
         if (work.blowFeeds != null) {
           if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-          var parts = new SimulationAssemblyParts(candidate, [programRobot], candidateTools.objectsByScene(), buildContext);
+          var parts = new SimulationAssemblyParts(candidate, [programRobot], candidateTools.objectsByScene(),
+            buildContext);
           for (definition in work.blowFeeds) {
             var delivery = new SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
             candidateTools.blowFeeds.push(delivery);
@@ -786,11 +790,24 @@ class ApplicationSimulation implements Observable {
       for (entry in candidateObjects) objectsById.set(entry.id, entry.object);
       candidateWorkforce = HumanWorkforce.build(createdSpace.session,
         scene,
-        environmentRecords,
-        objectsById,
-        [for (robot in candidateRobots) robot.id()],
-        candidateRobotModels,
-        candidate);
+        [for (record in scene.records()) if (record.type == "human-worker") {
+          var data = record.worker;
+          if (data == null) throw 'Worker "${record.id}" has no worker data';
+          {
+            id:record.id,
+              x:record.x,
+              y:record.y,
+              rotation:record.rotation,
+              assetPath:RepositoryFiles.resolve(data.asset),
+              job:data.job,
+              zones:data.zones
+          };
+        }],
+          new app.editor.WorkerSceneTargets(environmentRecords, scene),
+          objectsById,
+          [for (robot in candidateRobots) robot.id()],
+          candidateRobotModels,
+          candidate);
       for (warning in candidateWorkforce.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
@@ -832,6 +849,7 @@ class ApplicationSimulation implements Observable {
       tools = candidateTools;
       power = candidatePower;
       workforce = candidateWorkforce;
+      workforceScene = candidateWorkforce == null ? null : scene;
       if (cnc != null) cnc.dispose();
       if (enclosureGuard != null) {
         enclosureGuard.beforeReset();
@@ -958,6 +976,7 @@ class ApplicationSimulation implements Observable {
     cellSignals = prepared.cellSignals;
     beads = prepared.beads;
     workforce = prepared.workforce;
+    workforceScene = prepared.workforce == null ? null : scene;
     assemblyParts = prepared.assemblyParts;
     appliedRevision = prepared.appliedRevision;
     appliedDocumentRevision = prepared.appliedDocumentRevision;
@@ -1557,9 +1576,10 @@ class ApplicationSimulation implements Observable {
     var retired = workforce;
     if (retired != null) {
       retired.dispose();
-      retired.scene.setWorkerVisualsVisible(true);
+      if (workforceScene != null) workforceScene.setWorkerVisualsVisible(true);
     }
     workforce = null;
+    workforceScene = null;
     motions = null;
     tools = null;
     power = null;

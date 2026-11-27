@@ -316,7 +316,7 @@ class WorkerDemoTests {
 
   static function linkBounds():Void {
     var quarter = Math.sqrt(0.5);
-    var center = app.editor.RobotLinkBounds.worldCenter([1.0,
+    var center = humankit.sim.RobotLinkBounds.worldCenter([1.0,
       2.0, 1.3], [0.0, 0.0, quarter, quarter], [0.45, 0.0, 0.0]);
     if (Math.abs(center.x - 1.0) > 0.000000001
       || Math.abs(center.y - 2.45) > 0.000000001) throw "Link bound centre did not follow its rotation";

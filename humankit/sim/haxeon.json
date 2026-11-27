@@ -6,7 +6,9 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "humankit": { "path": ".." },
-    "simkit": { "path": "../../simkit" }
+    "simkit": { "path": "../../simkit" },
+    "robotkit-sim": { "path": "../../robotkit/sim" },
+    "processkit-session": { "path": "../../processkit/session" }
   },
   "target": "host"
 }

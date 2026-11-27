@@ -1,4 +1,4 @@
-package app.editor;
+package humankit.sim;
 
 import nativekit.sim.SimPose;
 import robotkit.model.CollisionShape;
