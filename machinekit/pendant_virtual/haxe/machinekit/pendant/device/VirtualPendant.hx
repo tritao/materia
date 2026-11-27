@@ -1,4 +1,4 @@
-package machinekit.operator;
+package machinekit.pendant.device;
 
 import MachineKitPendant;
 import std.bytes.Bytes;

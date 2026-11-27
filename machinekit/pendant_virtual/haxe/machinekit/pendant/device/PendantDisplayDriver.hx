@@ -1,5 +1,6 @@
-package machinekit.operator;
+package machinekit.pendant.device;
 
+import machinekit.operator.PendantDisplaySignals;
 import materia.project.LiveDisplay;
 import std.bytes.Bytes;
 

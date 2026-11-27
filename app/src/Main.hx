@@ -920,8 +920,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     root = new TrackedScope("editor", view);
     #if !wasm
     // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
-    machinekit.operator.PendantDisplayDriver.register();
-    machinekit.operator.PendantLedDriver.register();
+    machinekit.pendant.device.PendantDisplayDriver.register();
+    machinekit.pendant.device.PendantLedDriver.register();
     #end
     printerLink = new PrinterLink(hostContext == null ? null : hostContext.events);
     semanticRecordPath = recordPath;

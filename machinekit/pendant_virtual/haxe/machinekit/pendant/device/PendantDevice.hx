@@ -1,5 +1,10 @@
-package machinekit.operator;
+package machinekit.pendant.device;
 
+import machinekit.operator.OperatorProfile;
+import machinekit.operator.OperatorProfileCodec;
+import machinekit.operator.PendantCompiler;
+import machinekit.operator.PendantDisplaySignals;
+import machinekit.operator.PendantJogDriver;
 import materia.project.LiveDisplay;
 import std.bytes.Bytes;
 

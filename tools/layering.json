@@ -33,7 +33,6 @@
     "kits": [],
     "units": [],
     "split_packages": [
-      "machinekit.operator",
       "robotkit.manipulation",
       "robotkit.mobile",
       "robotkit.runtime",

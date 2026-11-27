@@ -1,5 +1,5 @@
 import machinekit.operator.PendantDisplaySignals;
-import machinekit.operator.VirtualPendant;
+import machinekit.pendant.device.VirtualPendant;
 import std.bytes.Bytes;
 
 class VirtualPendantTests {
@@ -80,7 +80,7 @@ class VirtualPendantTests {
     var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var driver = new machinekit.operator.PendantDisplayDriver(config);
+    var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
     var inputs = restingInputs();
     var first = driver.advance(0, inputs);
     check(first != null && first.length == 128 * 64 * 4, "the driver draws a first picture");
@@ -110,19 +110,19 @@ class VirtualPendantTests {
     var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var before = machinekit.operator.PendantDevice.active();
-    var a = new machinekit.operator.PendantDisplayDriver(config);
-    var b = new machinekit.operator.PendantDisplayDriver(config);
-    check(machinekit.operator.PendantDevice.active() == before + 1, "two outputs of one pendant run one simulation");
+    var before = machinekit.pendant.device.PendantDevice.active();
+    var a = new machinekit.pendant.device.PendantDisplayDriver(config);
+    var b = new machinekit.pendant.device.PendantDisplayDriver(config);
+    check(machinekit.pendant.device.PendantDevice.active() == before + 1, "two outputs of one pendant run one simulation");
     var inputs = restingInputs();
     var pa = a.advance(100, inputs);
     var pb = b.advance(100, inputs);
     check(pa != null && pb != null && pa.compare(pb) == 0, "both see the same picture");
     a.release();
-    check(machinekit.operator.PendantDevice.active() == before + 1, "it keeps running for the one left");
+    check(machinekit.pendant.device.PendantDevice.active() == before + 1, "it keeps running for the one left");
     b.release();
     b.release();
-    check(machinekit.operator.PendantDevice.active() == before,
+    check(machinekit.pendant.device.PendantDevice.active() == before,
       "it stops with its last user, and a repeated release counts once");
   }
 
@@ -134,7 +134,7 @@ class VirtualPendantTests {
       machinekit.pendant.PendantMachine.reference().profile,
       bindings,
       PendantDisplaySignals.STOP);
-    var led = new machinekit.operator.PendantLedDriver(config);
+    var led = new machinekit.pendant.device.PendantLedDriver(config);
     var inputs = restingInputs();
     var now = 0;
     var picture = led.advance(now, inputs);
@@ -164,7 +164,7 @@ class VirtualPendantTests {
     var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var driver = new machinekit.operator.PendantDisplayDriver(config);
+    var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
     var wheel = new WheelInputs(bindings);
     var now = 0;
     while (now < 2000) {
