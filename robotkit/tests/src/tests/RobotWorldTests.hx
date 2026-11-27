@@ -166,7 +166,7 @@ import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
 import robotkit.skill.SkillRunner;
 
-class RobotWorldTests {
+@:access(robotkit.remote.RemoteRobot) class RobotWorldTests {
   static var assertions = 0;
 
   /** Rewrite authored current models/layouts through their codecs; unsupported versions stay rejection fixtures. */

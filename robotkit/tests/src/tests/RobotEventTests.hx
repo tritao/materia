@@ -35,7 +35,7 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
   }
 }
 
-class RobotEventTests {
+@:access(robotkit.remote.RemoteRobot) class RobotEventTests {
   static var assertions = 0;
   static function check(value:Bool, message:String):Void {
     assertions++;

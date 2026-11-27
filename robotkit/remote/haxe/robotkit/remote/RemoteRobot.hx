@@ -167,7 +167,7 @@ class RemoteRobot implements Robot {
     return event;
   }
 
-  @:allow(tests.RobotEventTests) function onImageDetection(value:robotkit.protocol.ImageDetectionObservationMsg):Void {
+  function onImageDetection(value:robotkit.protocol.ImageDetectionObservationMsg):Void {
     var welcome = client.welcome;
     if (welcome != null && Int64.compare(value.robotId, welcome.robotId) != 0) return;
     try {
@@ -267,7 +267,7 @@ class RemoteRobot implements Robot {
     updateSensor(frame, value.receivedTimestampNs);
   }
 
-  @:allow(tests.RobotWorldTests) function onCamera(value:CameraFrameData):Void {
+  function onCamera(value:CameraFrameData):Void {
     var metadata = value.frame;
     var welcome = client.welcome;
     if (welcome != null && Int64.compare(metadata.robotId, welcome.robotId) != 0) return;
