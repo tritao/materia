@@ -56,8 +56,9 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint {
   public function submit(command:rk_robot_command):Int return RobotKitRuntime.rk_robot_runtime_submit(nativeHandle(),
     command);
   public function sourceClockId():String return sourceClock.id();
-  /** Simulation's factory reports a successful owner reset before any new observations. */
-  @:allow(robotkit.runtime.SimulationEndpoints) function beginSourceEpoch():Void sourceClock.beginEpoch();
+  /** Starts a new source-clock epoch. Only the owner of the native runtime (the simulation) calls it, after it has
+      reset that runtime and before any new observation. */
+  public function beginSourceEpoch():Void sourceClock.beginEpoch();
   public function observe(snapshot:rk_robot_snapshot):Int {
     var result = RobotKitRuntime.rk_robot_runtime_snapshot_full(nativeHandle(), snapshot).status;
     if (result == RobotKitRuntimeConstants.RK_OK) sourceClock.observe(snapshot.get_source_timestamp_ns());

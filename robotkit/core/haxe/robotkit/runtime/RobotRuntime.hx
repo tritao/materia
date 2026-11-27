@@ -457,8 +457,9 @@ class RobotRuntime {
     check(endpoint.submit(command), "runtime.resetSafety");
   }
 
-  /** Synchronize host reference metadata after the stopped simulation's native reset. */
-  @:allow(robotkit.runtime.Simulation) function afterNativeReset():Void {
+  /** Synchronize host reference metadata after the stopped simulation's native reset. Only the owner of the
+      native runtime calls it, once per reset. */
+  public function afterNativeReset():Void {
     referenceMutex.acquire();
     references.invalidate();
     referenceMutex.release();
