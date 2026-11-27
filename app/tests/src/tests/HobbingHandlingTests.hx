@@ -1,5 +1,5 @@
 package tests;
-import app.HobbingHandling;
+import hobber.session.HobbingHandling;
 class HobbingHandlingTests {
   public static function run():Void {
     var h = new HobbingHandling(), previous = 120.0;

@@ -106,6 +106,9 @@
     },
     "processkit-session": {
       "path": "../processkit/session"
+    },
+    "flexspline-hobber-session": {
+      "path": "../machines/flexspline-hobber/session"
     }
   },
   "native": {

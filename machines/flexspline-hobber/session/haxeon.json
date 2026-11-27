@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": { "name": "flexspline-hobber-session" },
+  "sourceRoots": ["haxe"],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "processkit-session": { "path": "../../../processkit/session" },
+    "machinekit-process": { "path": "../../../machinekit/process" },
+    "toolpathkit-motion": { "path": "../../../toolpathkit/motion" },
+    "camkit": { "path": "../../../camkit" },
+    "gearkit": { "path": "../../../gearkit" },
+    "stockkit": { "path": "../../../stockkit" }
+  },
+  "target": "host"
+}

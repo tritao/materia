@@ -2,6 +2,7 @@ package app;
 
 import RobotKitRuntime;
 import app.CncProgramPlayer.CncJob;
+import hobber.session.HobbingProgramPlayer;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import machinekit.process.guard.EnclosureGuardPlayer;
@@ -573,7 +574,7 @@ class ApplicationSimulation implements Observable {
           candidateAssembly,
           candidate,
           createdSpace.session,
-          session);
+          buildContext);
       }
       var guardConfig = session == null || session.machineMotion == null ? null : session.machineMotion.enclosureGuard;
       if (guardConfig != null) {

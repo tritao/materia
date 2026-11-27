@@ -1,6 +1,6 @@
 package tests;
 
-import app.HobbingStock;
+import hobber.session.HobbingStock;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
 import stockkit.hobbing.HobbingAxes;
 

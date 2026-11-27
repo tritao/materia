@@ -1,4 +1,4 @@
-package app;
+package hobber.session;
 
 import std.Observable;
 

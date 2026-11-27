@@ -55,7 +55,7 @@ class CncPanel implements Observable {
   final report = new HobbingReportData();
   final nextReport = new HobbingReportData();
   var player:Null<toolpathkit.motion.ToolpathPlayer>;
-  var hobbing:Null<app.HobbingProgramPlayer>;
+  var hobbing:Null<hobber.session.HobbingProgramPlayer>;
   /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
   var reportRevision = 0;
 
@@ -228,7 +228,7 @@ class CncPanel implements Observable {
     return list;
   }
 
-  static function reportData(player:app.HobbingProgramPlayer, data:HobbingReportData):Void {
+  static function reportData(player:hobber.session.HobbingProgramPlayer, data:HobbingReportData):Void {
     var stock = player.stock;
     var telemetry = data.telemetry;
     telemetry.complete = player.completed;

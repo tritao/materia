@@ -1,4 +1,4 @@
-package app;
+package hobber.session;
 
 import camkit.*;
 import gearkit.*;
@@ -10,6 +10,7 @@ import motionkit.event.EventValue;
 import motionkit.robot.*;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
+import processkit.session.SessionBuildContext;
 import processkit.session.SessionMember;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
@@ -47,7 +48,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
   final robot:AssemblyRobot;
   final simulation:Simulation;
   final session:SimSession;
-  final project:ProjectDocumentSession;
+  final project:SessionBuildContext;
   final centerMetres:Array<Float>;
   final frontDirection:Array<Float>;
   var physicalPresentation = false;
@@ -85,7 +86,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
       robot:AssemblyRobot,
       simulation:Simulation,
       session:SimSession,
-      project:ProjectDocumentSession) {
+      project:SessionBuildContext) {
     var configHandling = config.handling;
     handling = configHandling == null
       ? null : new HobbingHandling(configHandling.frontApproachMm == null ? 0 : cast configHandling.frontApproachMm,
@@ -97,9 +98,9 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     this.project = project;
     indices = [for (id in config.axes)[for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id
       == id) j][0]];
-    var definition = project.projectAssemblyDefinition;
+    var definition = project.assemblyDefinition();
     if (definition == null) throw "Hobbing needs assembly placement";
-    var placement = new cadkit.modeling.AssemblyState(definition, project.projectAssemblyState);
+    var placement = project.placement();
     offsets = [for (i in 0...6) placement.joint(config.axes[i]) * (i < 3 ? project.assemblyUnitMetres() : 1.0)];
     var frame = placement.worldPose(config.stock);
     frontDirection = AssemblyRobot.rotate([frame.qx, frame.qy, frame.qz, frame.qw],
@@ -148,7 +149,8 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     }];
     var bp = new MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
     var held = [config.axes[4]];
-    var guardConfig = project.machineMotion == null ? null : project.machineMotion.enclosureGuard;
+    var motionConfig = project.machineMotion();
+    var guardConfig = motionConfig == null ? null : motionConfig.enclosureGuard;
     if (guardConfig != null) {
       // A process actuator may carry mechanically coupled door leaves or shafts.
       var owned = robot.blueprint.processJoints();
@@ -185,7 +187,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     motion = newMotion();
     stock = new HobbingStock(config, centerMetres);
     observerId = simulation.addStepObserver(this);
-    selectScenario(project.hobbingScenario == null ? config.scenario : project.hobbingScenario);
+    selectScenario(project.hobbingScenario() == null ? config.scenario : project.hobbingScenario());
   }
   public function selectScenario(id:Null<String>):Void {
     if (id != null && ["idle", "cutting", "loading"].indexOf(id) < 0) throw "Unknown hobbing scenario";
@@ -471,9 +473,9 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     var lift = handling == null ? 0 : handling.displayedLift(),
       blank = handling != null && (handling.inspection == "blank" || handling.inspection == "clamped");
     var front = handling == null ? 0 : handling.displayedFront();
-    var object = project.scene.object("project:" + config.stock);
-    if (object == null || object.rotation == null) throw "Cup presentation frame is absent";
-    var q = object.rotation, c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
+    var q = project.sceneObjectRotation("project:" + config.stock);
+    if (q == null) throw "Cup presentation frame is absent";
+    var c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
     // Sensors are safe to read on the UI owner while physics runs in the background.
     // The cup rotates only about C; paused inspection uses the authored scene frame.
     var local = physicalPresentation ? [-front * Math.cos(c), front * Math.sin(c), 0.0] : AssemblyRobot.rotate([
@@ -484,8 +486,8 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     ],
       [for (v in frontDirection) v * front]);
     var stockId = "project:" + config.stock, geometry = stock.geometry(blank);
-    if (geometry != null) project.scene.setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
-    project.scene.setRuntimeGeometryPartTransform(stockId,
+    if (geometry != null) project.runtimeGeometry().setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
+    project.runtimeGeometry().setRuntimeGeometryPartTransform(stockId,
       0,
       nativekit.scene.Transform.identity().translated(local[0] / 1000, local[1] / 1000, lift / 1000));
     if (handling != null) {
@@ -504,14 +506,14 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
           ],
             (x, y, z) -> [x / 1000 - sleeveCenter[0], y / 1000 - sleeveCenter[1], z / 1000 - sleeveCenter[2]],
             (x, y, z) -> [x, y, z]);
-          project.scene.setRuntimeGeometryParts("project:" + h.sleeve, 1, [0 => sleeve]);
+          project.runtimeGeometry().setRuntimeGeometryParts("project:" + h.sleeve, 1, [0 => sleeve]);
           sleeveInstalled = true;
           sleeveMeshUploads++;
         }
         // Illustrative outer-radius fit take-up, affine radial scaling about the bore axis.
         // This is display-only; hydraulic strain/contact and wall thickness are not qualified.
         var scale = 1 + clamp * h.radialTravel / (h.outside / 2);
-        project.scene.setRuntimeGeometryPartTransform("project:" + h.sleeve,
+        project.runtimeGeometry().setRuntimeGeometryPartTransform("project:" + h.sleeve,
           0,
           nativekit.scene.Transform.identity().set(0, scale).set(5, scale).translated((scale - 1) * sleeveCenter[0],
           (scale - 1) * sleeveCenter[1],
