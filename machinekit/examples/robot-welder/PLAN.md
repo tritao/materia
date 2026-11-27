@@ -296,7 +296,7 @@ smoke's `checkTorchTool` (grounded work is the weldment).
 
 **Verification (done with W3).** W2 was first only compile-checked where it touches a physics backend. It has
 since been run for real, in the repo's own test projects: `robotkit/tests/tool-capabilities` (the tool, process
-and weld tests), `processkit/tests`, `projectkit/tests`, `robotkit/cadbridge/tests` (147 assertions, including
+and weld tests), `processkit/tests`, `projectkit/tests`, `machinekit/cadbridge/tests` (147 assertions, including
 `testTorchBindings`) and the MachineKit smoke all pass. `SimulatedWelder` runs against the real simulation, on
 MuJoCo and on the deterministic test backend, through the app's project-source suite: the robot-welder project
 opens, the torch tool is created with its grounded work from the collision hulls, a program moves the wire tip to

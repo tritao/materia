@@ -15,7 +15,7 @@
       "path": "../../../projectkit"
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../cadbridge"
     },
     "motionkit-robot": {
       "path": "../../../motionkit/robot"

@@ -190,7 +190,7 @@ resonance import for printers.
   `robotkit/core/haxe/robotkit/tool/`; `WeldChannels` and `WeldContract` are in
   `processkit/haxe/processkit/tool/`.
 - **RobotKit's tests depend on ProcessKit** (`robotkit/tests/haxeon.json:23`),
-  and so do `robotkit/cadbridge/tests`. The package rule holds; the test rule
+  and so do `machinekit/cadbridge/tests`. The package rule holds; the test rule
   in R7e does not yet.
 - **`processkit.cadbridge` uses undeclared dependencies.** `FaceBridge.hx` and
   `WallBridge.hx` import `cadkit` and `bimkit`, which `processkit/haxeon.json`
@@ -202,7 +202,7 @@ resonance import for printers.
   still describes `robotkit.process` and `runtime.SimulatedWelder`.
 - **The README names a class ProcessKit does not have.**
   `processkit/README.md:93` presents `cadbridge.BeltResonanceCalibration`; it
-  is in `robotkit/cadbridge/haxe/cadbridge/`.
+  is in `machinekit/cadbridge/haxe/cadbridge/`.
 - **Two toolpaths and two weld seams.** `processkit.path.Toolpath` and
   toolpathkit's `ToolpathProgram` are both "toolpaths", and
   `toolpathkit/motion` depends on ProcessKit for `ProcessPathSlice`.

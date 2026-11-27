@@ -1288,9 +1288,9 @@ excluded-total independent of cells that are simply outside the
 boundary — so it is a direct test of whether the process ever touched an
 excluded region, not of the raster's ordinary edge margin.
 
-## CAD/BIM bridge (`robotkit/cadbridge`, separate project)
+## CAD/BIM bridge (`machinekit/cadbridge`, separate project)
 
-`robotkit/cadbridge` is its own haxeon project (`robotkit/cadbridge/haxeon.json`),
+`machinekit/cadbridge` is its own haxeon project (`machinekit/cadbridge/haxeon.json`),
 depending on `robotkit`, `cadkit`, and `bimkit`. Generic assembly and frame
 conversion remain here. ProcessKit owns the CAD face and BIM wall bridges that
 produce work surfaces; the generic CAD bridge does not depend on ProcessKit.
@@ -1333,7 +1333,7 @@ classified CadKit objects with no geometry of their own, so their edges are
 identity; a storey with a base `Level` gets a Z-only translation from that
 level's elevation (BimKit millimeters -> RobotKit meters).
 
-`robotkit/cadbridge/tests` is its own nested haxeon project (entry
+`machinekit/cadbridge/tests` is its own nested haxeon project (entry
 `tests.CadBridgeTests`), mirroring `robotkit/tests/haxeon.json`'s
 `native.cmake` block (for RobotKit's own native runtime) and declaring
 `cadkit`/`bimkit`/`projectkit`/`nativekit` alongside `robotkit`/`cadbridge`
@@ -1478,10 +1478,10 @@ navigate/execute/coverage -> verification, records the run to MCAP via
 `RecordingRobot`, and replays it against a `ReplayRobot`.
 
 The "BIM wall" is a `WorkSurface` built directly in the test, not through
-`robotkit/cadbridge`: `robotkit/tests/haxeon.json` depends only on
+`machinekit/cadbridge`: `robotkit/tests/haxeon.json` depends only on
 `nativekit`/`robotkit`, and importing `cadbridge` there would pull CadKit
 into the CAD-agnostic core's own test project. Per the plan's own fallback,
-`robotkit/cadbridge/tests` carries a separate end-to-end check instead
+`machinekit/cadbridge/tests` carries a separate end-to-end check instead
 (`testBimWallToPatchPlanEndToEnd`): a `BimSchema.Wall` with a hosted opening,
 through `WallBridge.wallToWorkSurface`, into `WorkPatchPlanner` against a UR5
 fixture built directly in that test project (cadbridge cannot depend on

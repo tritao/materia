@@ -118,8 +118,8 @@ hand-edit `.hxi` files.
 Haxe suites: `./haxeon/scripts/haxeon run --project <dir>/haxeon.json` for
 `humankit/tests`, `animkit/tests`, `automationkit/tests`, `robotkit/tests`,
 `robotkit/tests/mujoco`, `app/tests`; `haxeon build --project app/haxeon.json`
-for the app. The cadbridge suites (`robotkit/cadbridge/tests`,
-`robotkit/cadbridge/tests/mujoco`) need `LD_LIBRARY_PATH` pointing at a
+for the app. The cadbridge suites (`machinekit/cadbridge/tests`,
+`machinekit/cadbridge/tests/mujoco`) need `LD_LIBRARY_PATH` pointing at a
 directory containing **only** a symlink to your app build's
 `app/build/host/native/app/libcadkit-core.so` (pointing it at the whole app
 native dir loads a stale MuJoCo and segfaults).

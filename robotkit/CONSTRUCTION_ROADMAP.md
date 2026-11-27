@@ -211,7 +211,7 @@ simulated execution matches the planned coverage.
 
 ### M6 — CAD/BIM → WorkSurface bridge (separate project)
 
-Create `robotkit/cadbridge/` as its own haxeon project depending on
+Create `machinekit/cadbridge/` as its own haxeon project depending on
 `robotkit`, `cadkit`, and `bimkit` (see `bimkit/haxeon.json` for the
 dependency syntax). It converts:
 - a CadKit planar `Face` (`surfaceKind`, `center`, `normal`, outer and inner
@@ -518,9 +518,9 @@ documents the workaround (a coarse `sampleInterval` collapses a segment to
 its single final sample) rather than changing the sampler, since M5's
 raster-generated toolpaths keep points close together by construction.
 
-**M6**: added `robotkit/cadbridge/` as its own haxeon project
+**M6**: added `machinekit/cadbridge/` as its own haxeon project
 (`FaceBridge`, `WallBridge`, `BimFrameBridge`) plus
-`robotkit/cadbridge/tests/` (entry `tests.CadBridgeTests`). No CadKit
+`machinekit/cadbridge/tests/` (entry `tests.CadBridgeTests`). No CadKit
 change was needed: the plan anticipated possibly adding a face-boundary
 accessor, but `cadkit.Face.cloneShape()` already returns a full `Shape`
 scoped to just that face, and `Shape`'s existing generic
@@ -548,7 +548,7 @@ confirmed via `haxeon/src/tools/HaxeonCli.hx`'s `configureRuntimeLibraryPath`,
 which preserves and extends the caller's existing value) and a `native.cmake`
 block mirroring `robotkit/tests/haxeon.json`'s for RobotKit's own runtime;
 haxeon's `dependencies` are not transitive for source resolution, so
-`robotkit/cadbridge/tests/haxeon.json` explicitly lists `nativekit`,
+`machinekit/cadbridge/tests/haxeon.json` explicitly lists `nativekit`,
 `projectkit`, `robotkit`, `cadkit`, `bimkit`, and `cadbridge`, matching the
 same redundant-but-required pattern already used by
 `robotkit/tests/haxeon.json` and `cadkit/examples/modeling/haxeon.json`.
@@ -859,10 +859,10 @@ navigate (`Navigator`/`GoTo`) -> execute (`CartesianTrajectory`/
 `ToolpathExecutor`) -> `CoverageMap` from the *observed* TCP pose -> final
 verification, records to MCAP via `RecordingRobot`, and replays it. As the
 plan's own fallback anticipated, the design `WorkSurface` is built directly
-in the test rather than through `robotkit/cadbridge` (keeping
+in the test rather than through `machinekit/cadbridge` (keeping
 `robotkit/tests`' own CAD-agnostic-core dependency on `nativekit`/`robotkit`
 only), and a separate BIM-wall-to-patch-plan end-to-end test
-(`testBimWallToPatchPlanEndToEnd`) was added to `robotkit/cadbridge/tests`
+(`testBimWallToPatchPlanEndToEnd`) was added to `machinekit/cadbridge/tests`
 instead, starting from an actual `BimSchema.Wall` with a hosted opening
 through `WallBridge`. Both choices, and the reasoning behind them, are
 logged in `ARCHITECTURE.md`'s "Simulated wall-finishing robot (M9)" section
@@ -914,7 +914,7 @@ sanity check, not the plan's own FK cross-check) max `0.0092` rad. Haxe suite
 703 assertions (674 M0-M8.5 baseline + 7 from a small `HolonomicDrive`/
 `HolonomicDrivePlant` unit test added to `RobotWorldTests.hx` alongside the
 drive model itself = 681, + 22 from `WallFinishingScenarioTests` = 703);
-`robotkit/cadbridge/tests` (`testBimWallToPatchPlanEndToEnd`): 27 assertions
+`machinekit/cadbridge/tests` (`testBimWallToPatchPlanEndToEnd`): 27 assertions
 (12 M6 baseline + 15 new); native `ctest -L sim` and the MuJoCo-enabled
 robotd native build stay green.
 
@@ -974,7 +974,7 @@ not just `Paint`, was replayed); `cmake -S
 robotkit -B robotkit/build && ctest`: 9/9; the MuJoCo-enabled native build
 (`/tmp/materia-mujoco`, per `robotkit/README.md`): 12/12; `ctest -L sim`
 (simkit): 4/4; `robotkit/tests/mujoco` (the M9 MuJoCo scenario): 22
-assertions, coverage 99.27%; `robotkit/cadbridge/tests`: 27 assertions
+assertions, coverage 99.27%; `machinekit/cadbridge/tests`: 27 assertions
 (12 M6 baseline + 15 from M9's `testBimWallToPatchPlanEndToEnd`);
 `robotkit/tests/world-tcp.sh` plain and with `ROBOTKIT_TEST_LEASE_TIMEOUT=1`:
 both pass. This closes the milestone list through M10; M11 (terrain height
@@ -1109,7 +1109,7 @@ directory was the workaround.) `robotkit/tests/haxeon.json`: 770 assertions (737
 baseline + 33 new `ExcavatorTests`); native `ctest --test-dir robotkit/build`:
 9/9. End-of-milestone full-suite confirmation: `robotkit/tests/mujoco` (M9's
 MuJoCo scenario, unaffected by M11/M12): 22 assertions, coverage 99.27%;
-`robotkit/cadbridge/tests`: 27 assertions; `robotkit/tests/world-tcp.sh` plain
+`machinekit/cadbridge/tests`: 27 assertions; `robotkit/tests/world-tcp.sh` plain
 and with `ROBOTKIT_TEST_LEASE_TIMEOUT=1`: both pass. No native code changed in
 M11/M12, so `ctest -L sim` and the MuJoCo native build were not re-run beyond
 what M8.5/M9 already established (per the plan's own "if you touch native
@@ -1120,7 +1120,7 @@ is done, reviewed, and committed on `robotkit-construction`: M0 (lease
 timeout, verified, no code), M1 (3D spatial types), M2 (kinematic chains and
 damped-least-squares IK), M3 (tools/TCP), M4 (toolpaths and Cartesian
 trajectories), M5 (work geometry: raster generation, coverage), M6
-(CAD/BIM to `WorkSurface` bridge, `robotkit/cadbridge`), M7 (as-built
+(CAD/BIM to `WorkSurface` bridge, `machinekit/cadbridge`), M7 (as-built
 registration: plane fitting, RANSAC, deviation maps), M8 (base placement and
 reachability search), M8.5 (four authorized simulator articulation fixes,
 F1-F4, plus a cross-backend acceptance test and two pre-M9 MuJoCo fixes), M9

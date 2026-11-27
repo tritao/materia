@@ -6,7 +6,7 @@
     "name": "cadbridge-tests"
   },
   "entry": "tests.CadBridgeTests",
-  "sourceRoots": ["src", "../../../machinekit/examples", "../../../machinekit/examples/mobile-base", "../../../machinekit/examples/robot-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],
+  "sourceRoots": ["src", "../../examples", "../../examples/mobile-base", "../../examples/robot-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],
   "dependencies": {
     "haxeon-platform": {
       "path": "../../../haxeon/packages/platform"
@@ -15,13 +15,13 @@
       "path": "../../../projectkit"
     },
     "robotkit": {
-      "path": "../.."
+      "path": "../../../robotkit"
     },
     "cadkit": {
       "path": "../../../cadkit"
     },
     "machinekit": {
-      "path": "../../../machinekit"
+      "path": "../.."
     },
     "bimkit": {
       "path": "../../../bimkit"
@@ -35,15 +35,15 @@
   },
   "native": {
     "cmake": {
-      "source": "../../robotd/native",
+      "source": "../../../robotkit/robotd/native",
       "target": "robotd_native",
       "libraries": ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"],
       "inputs": [
-        "../../robotd/native/CMakeLists.txt",
-        "../../CMakeLists.txt",
-        "../../runtime/CMakeLists.txt",
-        "../../runtime/include/robotkit_runtime.h",
-        "../../runtime/include/robotkit_simkit.h",
+        "../../../robotkit/robotd/native/CMakeLists.txt",
+        "../../../robotkit/CMakeLists.txt",
+        "../../../robotkit/runtime/CMakeLists.txt",
+        "../../../robotkit/runtime/include/robotkit_runtime.h",
+        "../../../robotkit/runtime/include/robotkit_simkit.h",
         "../../../trajectorykit/native/src/trajectory.cpp",
         "../../../trajectorykit/native/src/validation.cpp",
         "../../../trajectorykit/native/CMakeLists.txt",
@@ -51,12 +51,12 @@
         "../../../trajectorykit/native/include/trajectory_core.hpp",
         "../../../haxeon/vendor/nativekit/CMakeLists.txt",
         "../../../simkit/CMakeLists.txt",
-        "../../inference/CMakeLists.txt",
-        "../../inference/src/inference.cpp",
-        "../../inference/include/robotkit_inference.h",
-        "../../policy/CMakeLists.txt",
-        "../../policy/src/policy.cpp",
-        "../../policy/include/robotkit_policy.h"
+        "../../../robotkit/inference/CMakeLists.txt",
+        "../../../robotkit/inference/src/inference.cpp",
+        "../../../robotkit/inference/include/robotkit_inference.h",
+        "../../../robotkit/policy/CMakeLists.txt",
+        "../../../robotkit/policy/src/policy.cpp",
+        "../../../robotkit/policy/include/robotkit_policy.h"
       ]
     }
   },

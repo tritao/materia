@@ -33,7 +33,7 @@
       "path": "../../../cnckit"
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../cadbridge"
     }
   },
   "target": "host",

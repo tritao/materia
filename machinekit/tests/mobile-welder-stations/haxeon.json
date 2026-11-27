@@ -6,7 +6,7 @@
   "sourceRoots": [".", "../../examples/robot-welder", "../../examples/robot-arm", "../../examples/mobile-base"],
   "dependencies": {
     "collisionkit-native": {"path": "../../../collisionkit/native"},
-    "cadbridge": {"path": "../../../robotkit/cadbridge"},
+    "cadbridge": {"path": "../../cadbridge"},
     "cadkit": {"path": "../../../cadkit"},
     "machinekit": {"path": "../.."},
     "machinekit-process": {"path": "../../process"},

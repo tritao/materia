@@ -315,7 +315,7 @@
       "path": "../../cnckit"
     },
     "cadbridge": {
-      "path": "../../robotkit/cadbridge"
+      "path": "../cadbridge"
     },
     "robotkit-autonomy": {
       "path": "../../robotkit/autonomy"

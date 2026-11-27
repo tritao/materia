@@ -176,7 +176,7 @@ fixed-base arm.
 
 - **Robot models drop closures.** `RobotKinematics.compile` adds no closures,
   and `AssemblySimulationBridge.toRobotModel` hands assembly closures to the
-  simulation as geometry instead (`robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx`,
+  simulation as geometry instead (`machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx`,
   around line 462). Robot-side IK on a closed linkage cannot keep it closed.
 - **"Two compilers" in *The life of a machine*.** Step 5 names the simulation
   bridge as the robot-model compiler (`docs/concepts/start/life-of-a-machine.md:144`);

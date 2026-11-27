@@ -12,7 +12,7 @@
       "path": "../.."
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../cadbridge"
     },
     "collisionkit-native": {
       "path": "../../../collisionkit/native"

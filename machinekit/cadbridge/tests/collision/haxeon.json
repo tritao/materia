@@ -7,9 +7,9 @@
   "entry": "CellCollisionTests",
   "sourceRoots": [
     "src",
-    "../../../../machinekit/examples/track-arm",
-    "../../../../machinekit/examples/robot-arm",
-    "../../../../machinekit/examples/robot-welder"
+    "../../../examples/track-arm",
+    "../../../examples/robot-arm",
+    "../../../examples/robot-welder"
   ],
   "dependencies": {
     "haxeon-platform": {
@@ -19,13 +19,13 @@
       "path": "../../../../projectkit"
     },
     "robotkit": {
-      "path": "../../.."
+      "path": "../../../../robotkit"
     },
     "cadkit": {
       "path": "../../../../cadkit"
     },
     "machinekit": {
-      "path": "../../../../machinekit"
+      "path": "../../.."
     },
     "bimkit": {
       "path": "../../../../bimkit"

@@ -76,7 +76,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
 import std.bytes.Bytes;
-/** M6 acceptance tests for robotkit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
+/** M6 acceptance tests for machinekit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
 class CadBridgeTests {
   static var assertions = 0;
 

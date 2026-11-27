@@ -14,7 +14,7 @@
   "dependencies": {
     "collisionkit-native": {"path": "../../collisionkit/native"},
     "cadbridge": {
-      "path": "../../robotkit/cadbridge"
+      "path": "../../machinekit/cadbridge"
     },
     "machinekit": {
       "path": "../../machinekit"

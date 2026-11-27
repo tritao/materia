@@ -92,7 +92,7 @@
 		"machinekit-robot": { "path": "../robot" },
 		"machinekit-picking-station-example": { "path": "../examples/picking-station" },
 		"robotkit": { "path": "../../robotkit" },
-		"cadbridge": { "path": "../../robotkit/cadbridge" },
+		"cadbridge": { "path": "../cadbridge" },
 		"toolpathkit": { "path": "../../toolpathkit" },
 		"toolpathkit-motion": { "path": "../../toolpathkit/motion" },
 		"camkit": { "path": "../../camkit" },

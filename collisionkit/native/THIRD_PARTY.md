@@ -62,4 +62,4 @@ bump the submodule and this file, and rerun the standalone C++ tests and
 
 Updating: bump the submodule to a new tag, update this file, and rerun the
 standalone C++ tests (`ck_decomposition`) and the cell tests
-(`robotkit/cadbridge/tests/collision`).
+(`machinekit/cadbridge/tests/collision`).

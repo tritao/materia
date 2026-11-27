@@ -12,7 +12,7 @@
 		"toolpathkit": { "path": "../../../toolpathkit" },
 		"camkit": { "path": "../../../camkit" },
 		"cnckit": { "path": "../../../cnckit" },
-		"cadbridge": { "path": "../../../robotkit/cadbridge" },
+		"cadbridge": { "path": "../../cadbridge" },
 		"motionkit": { "path": "../../../motionkit" }
 	},
 	"target": "host",

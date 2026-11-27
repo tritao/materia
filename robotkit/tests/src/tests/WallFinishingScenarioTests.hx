@@ -68,11 +68,11 @@ import std.Int64;
  * to MCAP and replayed.
  *
  * The "BIM wall" is built directly as a WorkSurface here rather than through
- * `robotkit/cadbridge` (see ARCHITECTURE.md "Simulated wall-finishing robot
+ * `machinekit/cadbridge` (see ARCHITECTURE.md "Simulated wall-finishing robot
  * (M9)"): robotkit/tests stays part of the CAD-agnostic core, matching
  * `robotkit/haxeon.json`'s own nativekit-only dependency. A separate
  * BIM-wall-to-patch-plan end-to-end check lives in
- * `robotkit/cadbridge/tests`.
+ * `machinekit/cadbridge/tests`.
  *
  * `runScenario` also drives the same scenario against the MuJoCo backend
  * (`runMuJoCo`/`testSimulatedWallFinishingScenarioMuJoCo`, backend = 1),

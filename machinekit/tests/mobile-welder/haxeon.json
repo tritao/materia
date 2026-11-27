@@ -19,7 +19,7 @@
       "path": "../../robot"
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../cadbridge"
     },
     "processkit": {
       "path": "../../../processkit"

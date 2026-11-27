@@ -7,7 +7,7 @@
   "dependencies": {
     "machinekit": {"path": "../.."},
     "machinekit-robot": {"path": "../../robot"},
-    "cadbridge": {"path": "../../../robotkit/cadbridge"},
+    "cadbridge": {"path": "../../cadbridge"},
     "processkit": {"path": "../../../processkit"},
     "machinekit-process": {"path": "../../process"}
   },

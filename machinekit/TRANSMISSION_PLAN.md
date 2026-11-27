@@ -751,7 +751,7 @@ Decisions:
   `addDrive`/`applyDrive`.
 - Keep today's values exactly, `DriveDefaults` and the fixed efficiencies included. This step is a
   pure move.
-- **Gate:** MachineKit, MotionKit, robotkit/cadbridge and the app's project-source suite pass, with
+- **Gate:** MachineKit, MotionKit, machinekit/cadbridge and the app's project-source suite pass, with
   the same printed numbers: screw router plate 220.2 s, belt router 201.6 s with 1.9 mm worst
   deviation, CoreXY motors 204.1 rad/s with axes to 649.6 mm/s, 71.6 (x) and 34 (y) m/s².
 

@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.21)
 # and has no mechanism to pass extra -D defines per package. robotd/native's
 # own CMakeLists.txt declares `option(NKSIM_BUILD_MUJOCO ... OFF)` so every
 # other Haxe consumer of the `robotd_native` target (robotkit/tests,
-# robotkit/cadbridge/tests, worldd) keeps MuJoCo's extra build time and
+# machinekit/cadbridge/tests, worldd) keeps MuJoCo's extra build time and
 # dependency out of its default build. Since CMake's `option()` only sets a
 # cache variable when it is not already defined, pre-seeding
 # NKSIM_BUILD_MUJOCO in the cache here — before including the real

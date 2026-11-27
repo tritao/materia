@@ -1752,7 +1752,7 @@ Validation on the final behavior:
 - MachineKit compiler focus: 74 assertions, including the previously failing compiled XYZ gantry.
 - Normal full MotionKit runtime: 1,220,521 assertions, exit zero (`process-path-pp7-entry-exit-full-v2-haxe.log`). The preceding failed run is retained separately and is not a passing gate.
 - Native CTest: 16/16 pass.
-- Compiler-only: MotionKit tests, app, robotkit/cadbridge/tests and toolpathkit/motion/tests pass.
+- Compiler-only: MotionKit tests, app, machinekit/cadbridge/tests and toolpathkit/motion/tests pass.
 
 PP6 remains incomplete: joined authored approach/retreat lines, remaining compiled-group defaults and process preferences still need integration. The final timed process trajectory also needs the configured world's clearance check; current structured refinement checks its sampled joint curve, while generated entry and exit motions now receive their actual trajectory checks. PP8–PP11 migration, authored benchmarks and final downstream runtime gates remain outstanding. No production speedup is claimed by this increment.
 

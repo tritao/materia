@@ -1531,7 +1531,7 @@ Done as planned, with these choices:
     L-shaped prism splits into 4 pieces; inflated by 12.8 mm, every one of
     random surface samples lies inside them (checked through the world's
     distances); a box is one piece; arguments.
-  - `robotkit/cadbridge/tests/collision` (new, 30 assertions): one world
+  - `machinekit/cadbridge/tests/collision` (new, 30 assertions): one world
     with a robot (primitives, a hull, finger pads, a box tool), a CAD
     slider posed from its own model and terrain from a height map, with
     distances following both models and a dig; a fixture through the

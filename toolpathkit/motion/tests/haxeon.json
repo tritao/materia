@@ -21,7 +21,7 @@
       "path": "../../../camkit"
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../../machinekit/cadbridge"
     },
     "machinekit": {
       "path": "../../../machinekit"

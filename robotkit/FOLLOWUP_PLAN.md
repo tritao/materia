@@ -149,7 +149,7 @@ and ≥ 98% of the allowed area covered.
 
 ## F7 — Non-convex outlines in the CAD bridge
 
-Symptom: `robotkit/cadbridge/haxe/cadbridge/*` orders wire vertices by angle
+Symptom: `machinekit/cadbridge/haxe/cadbridge/*` orders wire vertices by angle
 around the centroid, which is only correct for convex outlines.
 
 Do: order vertices by following the wire's edges (walk edge endpoints from a

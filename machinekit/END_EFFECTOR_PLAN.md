@@ -89,7 +89,7 @@ manifold and generator to the cup, and two selectable tools. Its smoke test
 builds both configurations and checks BOM, mass, TCPs, and upstream paths. The
 example contains no vendor-specific component.
 
-## E4: RobotKit bridge (`robotkit/cadbridge`)
+## E4: RobotKit bridge (`machinekit/cadbridge`)
 
 `EndEffectorBridge.toTool(endEffector, frameName, ?state)` returns a
 `robotkit.tool.Tool` with `flangeTTcp` from `mountTFrame`, mass from

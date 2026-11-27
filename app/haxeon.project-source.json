@@ -60,7 +60,7 @@
       "path": "../simkit"
     },
     "cadbridge": {
-      "path": "../robotkit/cadbridge"
+      "path": "../machinekit/cadbridge"
     },
     "scenekit": {
       "path": "../scenekit"

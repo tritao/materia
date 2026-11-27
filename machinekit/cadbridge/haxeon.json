@@ -16,16 +16,16 @@
       "path": "../../projectkit"
     },
     "robotkit": {
-      "path": ".."
+      "path": "../../robotkit"
     },
     "cadkit": {
       "path": "../../cadkit"
     },
     "machinekit": {
-      "path": "../../machinekit"
+      "path": ".."
     },
     "machinekit-robot": {
-      "path": "../../machinekit/robot"
+      "path": "../robot"
     },
     "bimkit": {
       "path": "../../bimkit"

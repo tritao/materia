@@ -8,7 +8,7 @@
 	"sourceRoots": [".", "../robot-arm", "../mobile-base"],
 	"dependencies": {
 		"collisionkit-native": {"path": "../../../collisionkit/native"},
-		"cadbridge": { "path": "../../../robotkit/cadbridge" },
+		"cadbridge": { "path": "../../cadbridge" },
 		"machinekit-process": { "path": "../../process" },
 		"processkit": { "path": "../../../processkit" },
 		"projectkit": { "path": "../../../projectkit" },

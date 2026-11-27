@@ -7,7 +7,7 @@
     {
      "name": "AssemblyJointInterface",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "first",
@@ -25,7 +25,7 @@
     {
      "name": "AssemblyPartLink",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "link",
@@ -43,7 +43,7 @@
     {
      "name": "AssemblyPhysicalData",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "metresPerUnit",
@@ -60,7 +60,7 @@
     {
      "name": "AssemblyPhysicalPart",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "centerOfMass",
@@ -133,7 +133,7 @@
     {
      "name": "AssemblyPhysicalPartView",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblyPhysicalPartView.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblyPhysicalPartView.hx",
      "doc": "One physical-part view shared by simulation and future collision planning.",
      "fields": [
       {
@@ -154,7 +154,7 @@
     {
      "name": "AssemblySimulationBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "doc": "Converts an assembly's tree joints and physical parts to a RobotKit model.",
      "fields": [
       {
@@ -219,7 +219,7 @@
     {
      "name": "AssemblySimulationClosure",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "anchorParent",
@@ -256,7 +256,7 @@
     {
      "name": "AssemblySimulationFloatingModel",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "converted",
@@ -273,7 +273,7 @@
     {
      "name": "AssemblySimulationModel",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "closureIds",
@@ -311,7 +311,7 @@
     {
      "name": "AssemblySimulationSubtree",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
      "fields": [
       {
        "name": "definition",
@@ -349,7 +349,7 @@
     {
      "name": "BeltResonanceCalibration",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/BeltResonanceCalibration.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/BeltResonanceCalibration.hx",
      "doc": "Reviewable, stale-checked update. One measurement identifies one common rigidity correction for an explicit belt group;\nit cannot identify the individual CoreXY belts. Mass/inertia and mode attribution remain model inputs.",
      "fields": [
       {
@@ -410,7 +410,7 @@
     {
      "name": "BimFrameBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/BimFrameBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/BimFrameBridge.hx",
      "doc": "Registers a BimKit document's spatial aggregation hierarchy\n(project -> site -> building -> storey, `bimkit.BimSchema.Aggregates`\nedges) as `FrameTree3` edges, named `\"bim:\" + elementId.value`. Project/\nsite/building objects carry no geometry of their own (they are generic\nclassified CadKit objects, not features), so their edges are identity; a\nstorey with a base Level gets a Z-only translation from that level's\nelevation, converted from BimKit's millimeters into RobotKit's meters.",
      "fields": [
       {
@@ -430,7 +430,7 @@
     {
      "name": "CadCollision",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CadCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
      "doc": "CAD geometry in a collision description (COLLISION.md CL3a): mechanisms\nas articulations posed from their own model (through RobotKit, from\n`AssemblySimulationBridge.toRobotModel`), and parts and fixtures at their\nworld pose as hulls, surface meshes or decomposed solids.",
      "fields": [
       {
@@ -452,7 +452,7 @@
     {
      "name": "CadCollisionMesh",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CadCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
      "doc": "A tessellation as flat arrays, in metres.",
      "fields": [
       {
@@ -495,7 +495,7 @@
     {
      "name": "CadDecompositionCache",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CadCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
      "doc": "Decompositions per part, kept with the parts so a part is decomposed again only when it changes (CL-D11).",
      "fields": [
       {
@@ -519,7 +519,7 @@
     {
      "name": "CadPartCollision",
      "kind": "enum",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CadCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
      "doc": "How a CAD part enters a collision description (CL-D8: solids are convex, meshes are surfaces).",
      "fields": [
       {
@@ -545,7 +545,7 @@
     {
      "name": "CellCadObservation",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
      "fields": [
       {
        "name": "collision",
@@ -579,7 +579,7 @@
     {
      "name": "CellCollisionSnapshot",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
      "doc": "Geometry and live poses collected once, before choosing a collision consumer.",
      "fields": [
       {
@@ -676,7 +676,7 @@
     {
      "name": "CellHullObservation",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
      "fields": [
       {
        "name": "id",
@@ -714,7 +714,7 @@
     {
      "name": "CollisionDiagnostic",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
        "name": "errorRatio",
@@ -736,7 +736,7 @@
     {
      "name": "CollisionPiece",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
        "name": "memberIds",
@@ -753,7 +753,7 @@
     {
      "name": "EndEffectorBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorBridge.hx",
      "doc": "Convert one end-effector working frame into a RobotKit tool.",
      "fields": [
       {
@@ -767,7 +767,7 @@
     {
      "name": "EndEffectorChangerRuntimeBundle",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
      "fields": [
       {
        "name": "lock",
@@ -800,7 +800,7 @@
     {
      "name": "EndEffectorCollision",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "doc": "Conservative per-member convex pieces in the robot flange frame.",
      "fields": [
       {
@@ -814,7 +814,7 @@
     {
      "name": "EndEffectorCollisionOptions",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "doc": "Geometry policy, in millimetres except for the piece limit. Small members\nmerge only when within minFeature of another piece; maxPieces forces merges.",
      "fields": [
       {
@@ -845,7 +845,7 @@
     {
      "name": "EndEffectorCollisionResult",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
      "fields": [
       {
        "name": "diagnostics",
@@ -877,7 +877,7 @@
     {
      "name": "EndEffectorControlBinding",
      "kind": "enum",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorControlBinding.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorControlBinding.hx",
      "doc": "Digital process channel bound to an actuator inlet in a coupled configuration.",
      "fields": [
       {
@@ -911,7 +911,7 @@
     {
      "name": "EndEffectorRuntimeBindings",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
      "fields": [
       {
        "name": "controls",
@@ -933,7 +933,7 @@
     {
      "name": "EndEffectorRuntimeBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
      "doc": "Build the mounted runtime and its output channels for one coupled EOAT.",
      "fields": [
       {
@@ -982,7 +982,7 @@
     {
      "name": "EndEffectorRuntimeBundle",
      "kind": "typedef",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
      "fields": [
       {
        "name": "bindings",
@@ -999,7 +999,7 @@
     {
      "name": "EndEffectorVacuumFeedback",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/EndEffectorVacuumFeedback.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorVacuumFeedback.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -1037,7 +1037,7 @@
     {
      "name": "MachineAssemblyMassBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/MachineAssemblyMassBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/MachineAssemblyMassBridge.hx",
      "doc": "Maps a complete MachineKit mass rollup into RobotKit's SI conventions.",
      "fields": [
       {
@@ -1059,7 +1059,7 @@
     {
      "name": "SuctionCapacityBridge",
      "kind": "class",
-     "file": "robotkit/cadbridge/haxe/cadbridge/SuctionCapacityBridge.hx",
+     "file": "machinekit/cadbridge/haxe/cadbridge/SuctionCapacityBridge.hx",
      "doc": "Turn a connected MachineKit cup into a RobotKit holding-force check.",
      "fields": [
       {

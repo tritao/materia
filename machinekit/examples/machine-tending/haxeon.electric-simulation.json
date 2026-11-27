@@ -55,7 +55,7 @@
       "path": "../../../cadkit"
     },
     "cadbridge": {
-      "path": "../../../robotkit/cadbridge"
+      "path": "../../cadbridge"
     },
     "robotkit": {
       "path": "../../../robotkit"

@@ -7,7 +7,7 @@
   "sourceRoots": [".", "build/assets"],
   "dependencies": {
     "projectkit": {"path": "../../../projectkit"},
-    "cadbridge": {"path": "../../../robotkit/cadbridge"},
+    "cadbridge": {"path": "../../cadbridge"},
     "motionkit-robot": {"path": "../../../motionkit/robot"}
   },
   "target": "host",

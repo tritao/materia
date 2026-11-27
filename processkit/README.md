@@ -127,7 +127,7 @@ reapplication to an already calibrated or changed model. Use
 transmission override.
 
 Build the focused check programs with:
-`./haxeon/scripts/haxeon build --project robotkit/cadbridge/tests/haxeon.resonance.json` and
+`./haxeon/scripts/haxeon build --project machinekit/cadbridge/tests/haxeon.resonance.json` and
 `./haxeon/scripts/haxeon build --project processkit/tests/moonraker/haxeon.json`.
 
 Upstream formats and assumptions:
