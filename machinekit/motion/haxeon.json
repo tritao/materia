@@ -29,7 +29,9 @@
     },
     "motionkit-robot": {
       "path": "../../motionkit/robot"
-    }
+    },
+    "motionkit": {"path": "../../motionkit"},
+    "robotkit-serial": {"path": "../../robotkit/serial"}
   },
   "target": "host"
 }
