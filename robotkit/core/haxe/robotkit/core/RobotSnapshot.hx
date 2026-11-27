@@ -45,9 +45,6 @@ class RobotSnapshot {
    */
   public final setpointPositions:ImmutableFloatArray;
 
-  /** Compatibility alias; new code should name the clock explicitly. */
-  public var timestampNs(get, never):Int64;
-
   public function new(id:RobotId,
       sourceSequence:Int64,
       sourceTimestampNs:Int64,
@@ -106,6 +103,4 @@ class RobotSnapshot {
   }
 
   function get_streamSequences():Array<robotkit.streams.StreamSequence> return sequences.copy();
-
-  inline function get_timestampNs():Int64 return sourceTimestampNs;
 }

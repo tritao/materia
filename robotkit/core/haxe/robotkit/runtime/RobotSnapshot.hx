@@ -41,9 +41,6 @@ class RobotSnapshot {
   /** Where the runtime holds each joint and anchors the next plan (the last commanded position). */
   public final setpoint:ImmutableFloatArray;
 
-  /** Compatibility alias; source time is the runtime's primary observation clock. */
-  public var timestampNs(get, never):Int64;
-
   public function new(robotId:Int64,
       sequence:Int64,
       sourceTimestampNs:Int64,
@@ -204,6 +201,4 @@ class RobotSnapshot {
     committedUntilNs,
     queueEndTimeNs,
     setpoint.toArray());
-
-  inline function get_timestampNs():Int64 return sourceTimestampNs;
 }

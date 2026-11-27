@@ -1834,7 +1834,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         state: state == null ? null : {
           robotId: state.id,
           sequence: Std.string(state.sourceSequence),
-          timestampNs: Std.string(state.timestampNs),
+          timestampNs: Std.string(state.sourceTimestampNs),
           q: state.positions.toArray(),
           dq: state.velocities.toArray(),
           effort: state.efforts.toArray(),
@@ -1853,7 +1853,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       status: Std.string(currentWorld.status()),
       sequence: snapshot.sequence,
       topologyRevision: snapshot.topologyRevision,
-      timestampNs: Std.string(snapshot.timestampNs),
+      timestampNs: Std.string(snapshot.sourceTimestampNs),
       robots: robots
     };
   }

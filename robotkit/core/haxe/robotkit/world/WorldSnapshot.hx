@@ -13,9 +13,6 @@ class WorldSnapshot {
   public final receivedTimestampNs:Int64;
   final robotMap:Map<RobotId, RobotSnapshot>;
 
-  /** Compatibility alias for callers that used the old single timestamp. */
-  public var timestampNs(get, never):Int64;
-
   public function new(sequence:Int,
       topologyRevision:Int,
       sourceTimestampNs:Int64,
@@ -73,6 +70,4 @@ class WorldSnapshot {
     for (id in robotIds()) result.push(robotMap.get(id));
     return result;
   }
-
-  inline function get_timestampNs():Int64 return sourceTimestampNs;
 }
