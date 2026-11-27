@@ -1045,7 +1045,7 @@
        "kind": "method",
        "signature": "(assembly:MachineAssembly, link:Link, ?state:AssemblyState):Void",
        "static": true,
-       "doc": "Set a RobotKit link's mass, centre and centroidal inertia; mm and kg mm² become SI."
+       "doc": "Set a RobotKit link's mass, centre and centroidal inertia; mm and kg mm\u00b2 become SI."
       },
       {
        "name": "payloadViolation",
@@ -4750,7 +4750,7 @@
      "name": "RobotKinematics",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/kinematics/RobotKinematics.hx",
-     "doc": "Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent · parentFrame · motion · childFrame⁻¹`.",
+     "doc": "Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent \u00b7 parentFrame \u00b7 motion \u00b7 childFrame\u207b\u00b9`.",
      "fields": [
       {
        "name": "compile",
@@ -5136,7 +5136,7 @@
      "name": "PoseCovariance2",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/localization/PoseCovariance2.hx",
-     "doc": "Symmetric 3×3 covariance for planar x, y, and yaw.",
+     "doc": "Symmetric 3\u00d73 covariance for planar x, y, and yaw.",
      "fields": [
       {
        "name": "xx",
@@ -5321,61 +5321,6 @@
        "signature": "(model:RobotModel, blueprint:RobotRuntimeBlueprint, snapshot:RobotSnapshot, bodyLinkId:String):FrameTree2",
        "static": true,
        "doc": "Resolves model links and frames from one robot snapshot. The model and\nblueprint must describe the same revision. Nonplanar link/frame poses are\nomitted because FrameTree2 cannot represent roll or pitch."
-      }
-     ]
-    },
-    {
-     "name": "SimulationTruthLocalization",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/localization/SimulationTruthLocalization.hx",
-     "implements": [
-      "Localization"
-     ],
-     "doc": "Projects an owned Simulation robot base pose into a map-frame estimate.",
-     "fields": [
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation",
-       "final": true
-      },
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "referenceFrame",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bodyFrame",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(simulation:Simulation, robotIndex:Int, referenceFrame:String = \"map\", bodyFrame:String = \"base\")"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot):LocalizationState"
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():Null<LocalizationState>"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(?pose:Pose2):Void"
       }
      ]
     },
@@ -6352,7 +6297,7 @@
        "name": "swivelJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>, ?data:KinematicGroupData):Null<Array<Float>>",
-       "doc": "The swivel angle's gradient at `q`, one value per group DOF (dψ = G · dq), or null without a\nswivel or where the angle is undefined."
+       "doc": "The swivel angle's gradient at `q`, one value per group DOF (d\u03c8 = G \u00b7 dq), or null without a\nswivel or where the angle is undefined."
       },
       {
        "name": "numericSolveCount",
@@ -8026,7 +7971,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Inertia of the rotor, kg m²."
+       "doc": "Inertia of the rotor, kg m\u00b2."
       },
       {
        "name": "curve",
@@ -8101,14 +8046,14 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "True for a sliding axis, whose force is in N and acceleration in m/s²."
+       "doc": "True for a sliding axis, whose force is in N and acceleration in m/s\u00b2."
       },
       {
        "name": "mass",
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "What accelerating the axis moves, in kg (kg m² for a turning axis): the mass the joint carries\nplus the turning inertia of every coupled joint that is not a motor (idlers and the like),\nreflected through the couplings."
+       "doc": "What accelerating the axis moves, in kg (kg m\u00b2 for a turning axis): the mass the joint carries\nplus the turning inertia of every coupled joint that is not a motor (idlers and the like),\nreflected through the couplings."
       },
       {
        "name": "gravityForce",
@@ -9250,7 +9195,7 @@
      "name": "JointCoupling",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/JointCoupling.hx",
-     "doc": "One term of a follower joint's coordinate, in SI units: the follower is the sum of its couplings,\n`Σ (ratio * leader + offset)`. Most followers have one coupling (a lead screw follows its axis); a\nfollower with several, such as a CoreXY motor that follows both axes, has one coupling per leader,\neach with its own efficiency, stiffness, backlash and drag. A leader appears once per follower, and\nthe couplings never form a cycle (see `cycleThrough`).",
+     "doc": "One term of a follower joint's coordinate, in SI units: the follower is the sum of its couplings,\n`\u03a3 (ratio * leader + offset)`. Most followers have one coupling (a lead screw follows its axis); a\nfollower with several, such as a CoreXY motor that follows both axes, has one coupling per leader,\neach with its own efficiency, stiffness, backlash and drag. A leader appears once per follower, and\nthe couplings never form a cycle (see `cycleThrough`).",
      "fields": [
       {
        "name": "assumptions",
@@ -9613,7 +9558,7 @@
        "name": "inertiaTensor",
        "kind": "var",
        "signature": ":Array<Float>",
-       "doc": "Row-major symmetric inertia tensor in kg m², relative to center of mass."
+       "doc": "Row-major symmetric inertia tensor in kg m\u00b2, relative to center of mass."
       },
       {
        "name": "visualGeometry",
@@ -9683,7 +9628,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Inertia that turns with the motor alone: its rotor and the body it is on, kg m²."
+       "doc": "Inertia that turns with the motor alone: its rotor and the body it is on, kg m\u00b2."
       },
       {
        "name": "drag",
@@ -10310,7 +10255,7 @@
        "name": "gravity",
        "kind": "var",
        "signature": ":Float",
-       "doc": "Acceleration of gravity along the model's -Z, m/s²."
+       "doc": "Acceleration of gravity along the model's -Z, m/s\u00b2."
       },
       {
        "name": "new",
@@ -23410,6 +23355,61 @@
        "signature": "(id:RobotId, runtime:RobotRuntime, name:String, links:Array<String>, joints:Array<String>)"
       }
      ]
+    },
+    {
+     "name": "SimulationTruthLocalization",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationTruthLocalization.hx",
+     "implements": [
+      "Localization"
+     ],
+     "doc": "Projects an owned Simulation robot base pose into a map-frame estimate.",
+     "fields": [
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation",
+       "final": true
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "referenceFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bodyFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, robotIndex:Int, referenceFrame:String = \"map\", bodyFrame:String = \"base\")"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):LocalizationState"
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():Null<LocalizationState>"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(?pose:Pose2):Void"
+      }
+     ]
     }
    ]
   },
@@ -24313,7 +24313,7 @@
      "name": "Inertia3",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/spatial/Inertia3.hx",
-     "doc": "Symmetric centroidal inertia tensor in kg m².",
+     "doc": "Symmetric centroidal inertia tensor in kg m\u00b2.",
      "fields": [
       {
        "name": "xx",

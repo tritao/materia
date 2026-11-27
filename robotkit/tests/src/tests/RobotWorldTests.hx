@@ -96,7 +96,7 @@ import robotkit.mobile.DifferentialOdometry;
 import robotkit.mobile.HolonomicOdometry;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.localization.WheelImuLocalization;
-import robotkit.localization.SimulationTruthLocalization;
+import robotkit.simulation.SimulationTruthLocalization;
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
 import robotkit.localization.PoseCovariance2;

@@ -93,7 +93,7 @@ import robotkit.model.SteadyLoads;
 import robotkit.skill.HandlePart;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
-import robotkit.localization.SimulationTruthLocalization;
+import robotkit.simulation.SimulationTruthLocalization;
 import robotkit.localization.Localization;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.mobile.Pose2;

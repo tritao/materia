@@ -1,6 +1,10 @@
-package robotkit.localization;
+package robotkit.simulation;
 
 import robotkit.core.RobotSnapshot;
+import robotkit.localization.Localization;
+import robotkit.localization.LocalizationQuality;
+import robotkit.localization.LocalizationState;
+import robotkit.localization.PoseCovariance2;
 import robotkit.mobile.PlanarMath;
 import robotkit.mobile.Pose2;
 import robotkit.runtime.Simulation;

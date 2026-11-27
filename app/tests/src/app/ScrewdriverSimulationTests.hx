@@ -648,7 +648,7 @@ class ScrewdriverSimulationTests {
         [for (link in model.links) Std.string(link.id)],
         [for (joint in model.joints) Std.string(joint.id)]);
       var state = adapter.snapshot();
-      var localization = new robotkit.localization.SimulationTruthLocalization(harness.simulation, 0);
+      var localization = new robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
       var located = localization.update(state);
       var checked = new ScrewdrivingRunner(new DriverMotionFixture(), new DriverDeviceFixture(), () -> true);
       var samplePlan = new ScrewPlan("sensor-freshness",
