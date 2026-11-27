@@ -456,12 +456,12 @@ The policy:
 - **Licence.** BSD-3-Clause, Copyright Unitree Robotics. It permits
   redistribution in binary form with the notice, so the ONNX export
   (127 KB) and the imported 12-joint G1 model (19 KB, no meshes) are checked in
-  with the licence text (`tools/humanoid/policies/unitree-g1/LICENSE`,
+  with the licence text (`policy/models/unitree-g1/LICENSE`,
   `tests/fixtures/humanoid/README.md`). The repository does not say in so
   many words that the weights are covered; we treat them as part of it. STL
   meshes and the original TorchScript are not vendored:
   `tools/humanoid/fetch-unitree-g1.sh` fetches the model at the pinned commit.
-- **ONNX export.** `policies/export_unitree_g1.py` makes the LSTM's state an
+- **ONNX export.** `robotkit/policy/models/export_unitree_g1.py` makes the LSTM's state an
   explicit input and output (`obs, h_in, c_in` to `action, h_out, c_out`),
   because ONNX Runtime sessions are stateless. It checks the export against the
   TorchScript module over 200 random steps (1e-5 max difference).

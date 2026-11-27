@@ -381,7 +381,7 @@ Tests:
 
 Generate a tiny YOLO-style fixture model, with a known box and score for a known
 input, using a script next to
-`robotkit/tools/humanoid/policies/make_test_fixtures.py`. Commit both the script
+`robotkit/policy/models/make_test_fixtures.py`. Commit both the script
 and the `.onnx`.
 
 ### 4b. Observation types (`haxe/robotkit/perception/`)

@@ -14,7 +14,7 @@ import robotkit.core.JointTargetMode;
  * 1 m/s for 30 s, turns, survives pushes, and records to MCAP and replays.
  *
  * The bounds are what the policy does in Unitree's own plain-MuJoCo run
- * (tools/humanoid/policies/reference_unitree_g1.py), which agrees with these
+ * (policy/models/reference_unitree_g1.py), which agrees with these
  * runs to a few percent; they are not tighter than the policy itself.
  */
 class WalkTests {
@@ -29,7 +29,7 @@ class WalkTests {
 
   static function scenario(seconds:Float, vx:Float, vy:Float, wz:Float, ?record:String):WalkScenario return {
     model: Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json"),
-    spec: Files.robotkit("tools/humanoid/policies/unitree-g1/policy.json"),
+    spec: Files.robotkit("policy/models/unitree-g1/policy.json"),
     seconds: seconds,
     commands: [{from: 0.0, vx: vx, vy: vy, wz: wz}],
     pushes: [],

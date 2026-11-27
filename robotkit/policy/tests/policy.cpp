@@ -80,7 +80,7 @@ static void bad_arguments_and_models() {
     CHECK(rk_policy_run(1234, &small) == RK_ERROR_INVALID_ARGUMENT);
 }
 
-// Golden values from onnxruntime 1.30.0 in Python (tools/humanoid/policies/make_test_fixtures.py) on
+// Golden values from onnxruntime 1.30.0 in Python (policy/models/make_test_fixtures.py) on
 // obs_k[i] = 0.5 * sin(0.1 * (47 k + i)), with the LSTM state fed back each step.
 static void unitree_g1_policy_matches_python() {
     rk_policy policy = RK_INVALID_POLICY;

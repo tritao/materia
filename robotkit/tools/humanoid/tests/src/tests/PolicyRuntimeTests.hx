@@ -24,7 +24,7 @@ class PolicyRuntimeTests {
   static function ns(seconds:Float):Int64 return Int64.fromFloat(seconds * 1e9 + 0.5);
   static function near(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
 
-  static function specPath():String return Files.robotkit("tools/humanoid/policies/unitree-g1/policy.json");
+  static function specPath():String return Files.robotkit("policy/models/unitree-g1/policy.json");
   static function g1Spec():PolicySpec return PolicySpec.load(specPath());
 
   static function expectThrow(action:() -> Void, what:String):Void {
@@ -212,7 +212,7 @@ class PolicyRuntimeTests {
     var spec = g1Spec();
     var model = RobotModelCodec.decode(std.fs.Files
       .read(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")).unwrap());
-    var policy = robotkit.policy.OnnxPolicy.load(Files.robotkit("tools/humanoid/policies/unitree-g1/policy.onnx"));
+    var policy = robotkit.policy.OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
     expectThrow(() -> new PolicyController(spec, policy, model), "a model with no IMU");
     PolicyController.prepareModel(model, spec);
     PolicyController.prepareModel(model, spec); // idempotent

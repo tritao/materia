@@ -47,9 +47,9 @@ class OnnxPolicyTests {
     if (!threw) throw 'expected $what to be rejected';
   }
 
-  /** Golden values from onnxruntime in Python (tools/humanoid/policies/make_test_fixtures.py). */
+  /** Golden values from onnxruntime in Python (policy/models/make_test_fixtures.py). */
   static function unitreeG1MatchesPython():Void {
-    var policy = OnnxPolicy.load(Files.robotkit("tools/humanoid/policies/unitree-g1/policy.onnx"));
+    var policy = OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
     var first = [
       2.70954037,
       -0.696337819,

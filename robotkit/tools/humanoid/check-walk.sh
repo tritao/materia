@@ -17,7 +17,7 @@ haxeon="$repo_dir/haxeon/scripts/haxeon"
 "$haxeon" run --project "$script_dir/tests/haxeon.json"
 
 if [[ -n "$g1" ]]; then
-  spec="$script_dir/policies/unitree-g1/policy-menagerie.json"
+  spec="$repo_dir/robotkit/policy/models/unitree-g1/policy-menagerie.json"
   model="$g1/model/robot.json"
   for scenario in "10 0 0 0" "10 0.5 0 0" "30 1.0 0 0"; do
     echo "Menagerie G1: seconds vx vy wz = $scenario"

@@ -36,7 +36,7 @@ if(RK_BUILD_TESTS)
     target_link_libraries(robotkit_policy_tests PRIVATE robotkit_policy)
     target_compile_definitions(robotkit_policy_tests PRIVATE
         RK_POLICY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
-        RK_POLICY_G1_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/../tools/humanoid/policies/unitree-g1/policy.onnx")
+        RK_POLICY_G1_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/models/unitree-g1/policy.onnx")
     set_target_properties(robotkit_policy_tests PROPERTIES BUILD_RPATH "$ORIGIN")
     add_custom_command(TARGET robotkit_policy_tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RK_ONNXRUNTIME_RUNTIME_FILES}

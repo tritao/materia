@@ -2,7 +2,7 @@
 # Fetches Unitree's own G1 description (12 leg joints, upper body fixed) from
 # unitree_rl_gym at a pinned commit and imports its MuJoCo scene into a
 # RobotModel. This is the model the pretrained G1 walking policy in
-# policies/unitree-g1 was trained on and that Unitree's sim-to-sim script
+# robotkit/policy/models/unitree-g1 was trained on and that Unitree's sim-to-sim script
 # (deploy/deploy_mujoco) runs it in, so it is the fair model to judge the
 # policy on. The larger Menagerie G1 (fetch-g1.sh) has 29 joints and other
 # inertias.

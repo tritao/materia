@@ -34,7 +34,7 @@ def make(path: Path, layout: str, size: int = 4, uint8: bool = False, dynamic: b
 
 
 if __name__ == "__main__":
-    root = Path(__file__).resolve().parents[3] / "inference/tests/fixtures"
+    root = Path(__file__).resolve().parents[2] / "inference/tests/fixtures"
     make(root / "detector.onnx", "nchw")
     make(root / "detector_nhwc.onnx", "nhwc")
     make(root / "detector_large.onnx", "nchw", 512)
