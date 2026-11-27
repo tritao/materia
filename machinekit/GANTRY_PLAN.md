@@ -54,7 +54,7 @@ saved-data compatibility.
     path beside the app's `AssemblySimulationBridge`.
 
 **Robots and missions.**
-- Any `MachineAssembly` becomes the scene's single implicit robot (`app/src/AssemblyRobot.hx`).
+- Any `MachineAssembly` becomes the scene's single implicit robot (`app/src/AssemblyRobotBuilder.hx`).
 - `MissionPlayer` builds `new Manipulator(model, model.links[0].id, tcp)` from the root to the tool
   contact, so nothing there requires an arm.
 - Pick/place keeps the home orientation (`HandlingPlanRunner.hx:89-101`), so a fixed-orientation XYZ

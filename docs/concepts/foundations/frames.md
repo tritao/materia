@@ -181,7 +181,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   turns a MachineKit +Y connector into a RobotKit +Z tool frame
   (`EndEffectorFrames.approachYToZ`,
   `machinekit/haxe/src/machinekit/robotics/EndEffectorFrames.hx:11`); the
-  editor's `AssemblyRobot.mountFrame` (`app/src/AssemblyRobot.hx:441`) uses the
+  editor's `AssemblyRobotBuilder.add`'s `mountFrame` (`app/src/AssemblyRobotBuilder.hx:366`) uses the
   contact connector's frame unchanged.
 - **Hard-coded millimetres at some frame seams.** `EndEffectorFrames.toMetres`
   multiplies by 0.001 (`EndEffectorFrames.hx:22`) and `MissionPlayer.graspPoint`
