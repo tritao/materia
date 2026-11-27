@@ -527,7 +527,7 @@ in the Haxeon repo). "Workspace" means a test project in
 | simkit | unstable | 142 commits; native ctest; MuJoCo backend used by every Play; fidelity levels planned. |
 | stockkit | experimental | 55 commits; workspace tests; phase 7 (multi-axis) and tiling open. |
 | toolpathkit | experimental | 79 commits; workspace tests; NATIVE_PROGRAM_PLAN NP-D2 would change tool identity in the format. |
-| trajectorykit | experimental | 13 commits; new split from MotionKit/RobotKit; tested through RobotKit native. |
+| trajectorykit | experimental | 13 commits; new split from MotionKit/RobotKit; native tests in `trajectorykit/native/tests`. |
 | visionkit | experimental | 11 commits; only RobotKit autonomy uses it; plan status stale. |
 | haxeon-platform | unstable | 14 commits; every native app depends on it. |
 | haxeon-ui | unstable | 101 commits; 71 test files; the editor UI; moved from Materia's uikit recently. |
