@@ -14,7 +14,8 @@
     },
     "robotkit-remote": {
       "path": "../remote"
-    }
+    },
+    "trajectorykit": {"path": "../../trajectorykit"}
   },
   "target": "host"
 }
