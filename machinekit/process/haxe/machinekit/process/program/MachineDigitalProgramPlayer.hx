@@ -1,4 +1,4 @@
-package app;
+package machinekit.process.program;
 
 import RobotKitRuntime;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;

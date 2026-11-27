@@ -1,6 +1,8 @@
 package app;
 
 import haxeon.ui.Path;
+import machinekit.process.program.MachineDigitalProgramPlayer;
+import machinekit.process.program.MachineProgramPlayer;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.RobotMotionTrack;

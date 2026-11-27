@@ -1,4 +1,4 @@
-package app;
+package machinekit.process.program;
 
 import materia.project.SceneArtifact.SceneArtifactAxisProgram;
 import motionkit.MotionOptions;
