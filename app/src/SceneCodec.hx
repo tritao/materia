@@ -125,12 +125,11 @@ class SceneCodec {
     if (value == null) return null;
     if (Reflect.field(root, "script") != null) throw "A scene cannot have both script and project owners";
     var version = numberField(value, "version");
-    if (version != 1 && version != 2) throw "Unsupported generated project record version";
+    if (version != 2) throw "Unsupported generated project record version";
     var reference = stringField(value, "reference");
     var variantId = optionalText(value, "variantId");
     if (variantId != null && (StringTools.trim(variantId).length == 0
       || variantId.length > 500 || containsNul(variantId))) throw "Invalid project variant ID";
-    if (variantId != null && version != 2) throw "Project variant selection requires record version 2";
     if (Reflect.hasField(value, "jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
     for (name in ["initialView", "inspectionCameras",
       "hiddenPrefixes"]) if (Reflect.hasField(value, name)) throw 'Removed project presentation field "$name"';

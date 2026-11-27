@@ -296,7 +296,6 @@ class ProjectDocumentSession implements Observable {
       return;
     }
     var data = SceneCodec.decodeRoot(root);
-    rejectLegacyHumans(SceneCodec.decodeSensorsRoot(root));
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument);
     var nextSensors:SensorConfiguration = null;
@@ -506,7 +505,6 @@ class ProjectDocumentSession implements Observable {
       stateRecord);
     var baseline = generated.objects;
     var data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
-    rejectLegacyHumans(SceneCodec.decodeSensorsRoot(root));
     var nextDocument = createDocument();
     var next:EditorScene = null, nextSensors:SensorConfiguration = null, nextBim:BimDocument = null;
     try {
@@ -1414,17 +1412,6 @@ class ProjectDocumentSession implements Observable {
     return {scene: scene, sensors: sensors, backend: materialized.backend, timestep: materialized.timestep};
   }
 
-  /**
-   * Scenes from before workers were scene objects kept their people in the sensors section. That
-   * section is no longer read, and dropping it silently would lose the workers, so say so.
-   */
-  static function rejectLegacyHumans(sensors:Dynamic):Void {
-    if (sensors == null || !Reflect.hasField(sensors, "humans")) return;
-    var raw:Dynamic = Reflect.field(sensors, "humans");
-    if (Std.isOfType(raw, Array) && (cast raw:Array<Dynamic>).length == 0) return;
-    throw 'This scene keeps its people in a "humans" section, which is no longer supported; workers are scene objects now';
-  }
-
   public function save(?file:String):Void {
     var destination = file == null ? path : file;
     if (destination == null) throw "Choose a filename for this scene";
@@ -1663,7 +1650,7 @@ class ProjectDocumentSession implements Observable {
       || assemblyRuntime == null ? null : AssemblyDefinitionCodec.encodeState(projectAssemblyDefinition,
       initialAssemblyState == null ? assemblyRuntime.record() : initialAssemblyState);
     var record:ProjectSceneRecord = {
-      version: projectVariant == null ? 1 : 2,
+      version: 2,
       reference: relativeReference(destination, reference),
       overrides: overrides,
       removed: removed,

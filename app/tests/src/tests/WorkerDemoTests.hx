@@ -19,7 +19,6 @@ class WorkerDemoTests {
   static function run():Void {
     linkBounds();
     motionCodec();
-    legacyHumansRefused();
     var editor = new ReferenceEditorApp();
     editor.enableWorkerDemo();
     if (editor.sensors.model.links[1].collisionShapes.length
@@ -185,24 +184,6 @@ class WorkerDemoTests {
       snapshot.dispose();
       if (after != failedPreviewNodes) throw 'Bad asset leaked scene nodes: $failedPreviewNodes -> $after';
     }
-    editor.dispose();
-  }
-
-  /** A scene that keeps its people in the retired sensors section is refused, not silently emptied. */
-  static function legacyHumansRefused():Void {
-    var editor = new ReferenceEditorApp();
-    var fixture = TestPaths.of("app/tests/fixtures/worker-legacy.materia");
-    if (!std.fs.Files.metadata(fixture).isOk())
-      throw 'Cannot test legacy worker refusal: fixture "$fixture" does not exist (cwd=${Sys.getCwd()})';
-    try std.fs.Files.readText(fixture).unwrap() catch (error:Dynamic)
-      throw 'Cannot read legacy worker refusal fixture "$fixture": ${Std.string(error)}';
-    var refused:Null<String> = null;
-    try editor.session.open(fixture) catch (error:Dynamic) refused = Std.string(error);
-    if (refused == null) throw "A scene with the retired humans section opened";
-    if (refused.indexOf("humans") < 0 || refused.indexOf("no longer supported")
-      < 0) throw 'Opening legacy worker fixture "$fixture" did not explain the retired humans section: $refused';
-    if ([for (item in editor.scene.records()) if (item.type
-      == "human-worker") item].length != 0) throw "A refused scene left workers behind";
     editor.dispose();
   }
 

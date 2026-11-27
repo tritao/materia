@@ -204,7 +204,7 @@ class SceneDocumentTests {
       near(session.scene.info("box").localTransform().element(12), 1.25, "Open loads chosen scene");
       check(!controller.blocked() && !session.scene.document.isDirty, "Open resets workflow and dirty state");
       std.fs.Files.writeText(codeOwned,
-        '{"project":{"version":1,"reference":"missing-project.py",'
+        '{"project":{"version":2,"reference":"missing-project.py",'
         + '"overrides":[],"removed":[],"instances":[]}}').unwrap();
       chosen = codeOwned;
       var beforeTrust = session.scene;
