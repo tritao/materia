@@ -1,12 +1,8 @@
-package app;
+package processkit.session;
 
 import NativeKitScene;
-import processkit.session.MissionPlayer;
-
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;
@@ -78,7 +74,7 @@ class WeldBeads implements SessionMember {
   final mission:MissionPlayer;
   final welder:SimulatedWelder;
   final simulation:Simulation;
-  final scene:EditorScene;
+  final scene:SessionRuntimeGeometry;
   final timestep:Float;
   final hosts:Array<BeadHost> = [];
   var elapsed:Float = 0.0;
@@ -91,7 +87,7 @@ class WeldBeads implements SessionMember {
   public function new(mission:MissionPlayer,
       welder:SimulatedWelder,
       simulation:Simulation,
-      scene:EditorScene,
+      scene:SessionRuntimeGeometry,
       timestep:Float,
       wireDiameterMm:Float,
       depositionEfficiency:Float) {

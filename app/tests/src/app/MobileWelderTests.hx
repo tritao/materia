@@ -2,6 +2,7 @@ package app;
 
 import processkit.session.AssemblyRobot;
 import processkit.session.MissionPlayer;
+import processkit.session.WeldBeads;
 import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
