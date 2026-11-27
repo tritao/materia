@@ -84,7 +84,7 @@ STRINGS = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"")
 COMMENTS = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 DIRECTIVES = re.compile(r"^\s*(?:package|import|using)[^\n]*", re.M)
 IMPORTS = re.compile(r"^\s*(?:import|using)\s+([\w.*]+)", re.M)
-ALLOWS = re.compile(r"@:(?:allow|access)\(\s*([\w.]+)\s*\)")
+ALLOWS = re.compile(r"@:(?:allow|access)\(([\w.,\s]+)\)")
 QUALIFIED = re.compile(r"(?<![\w.\"])((?:[a-z]\w*\.)*[a-z]\w*)\.([A-Z]\w*)")
 PACKAGE = re.compile(r"^\s*package\s+([\w.]*)\s*;", re.M)
 
@@ -122,7 +122,9 @@ def main():
         if units[key]['library'] and pkg:
             packages[pkg][key] += 1
         body = COMMENTS.sub('', src)
-        refs = IMPORTS.findall(body) + ALLOWS.findall(body)
+        refs = IMPORTS.findall(body)
+        for grant in ALLOWS.findall(body):  # a bare name in @:allow/@:access is in the file's own package
+            refs += [n if '.' in n or not pkg else pkg + '.' + n for n in (x.strip() for x in grant.split(',')) if n]
         refs += ['.'.join(x) for x in QUALIFIED.findall(DIRECTIVES.sub('', STRINGS.sub('', body)))]
         references[f] = refs
 
