@@ -30,7 +30,7 @@ import processkit.ProbeMotionPlanner;
 import processkit.ProbeWire;
 import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.perception.ContactMeasurement;
-import machinekit.welding.WeldContactSelection;
+import machinekit.process.welding.WeldContactSelection;
 import machinekit.welding.WeldProbeGeometry;
 import robotkit.manipulation.Manipulator;
 import robotkit.collision.CollisionClearance;

@@ -35,7 +35,6 @@
     "split_packages": [
       "machinekit.operator",
       "machinekit.screwdriving",
-      "machinekit.welding",
       "robotkit.localization",
       "robotkit.manipulation",
       "robotkit.mobile",

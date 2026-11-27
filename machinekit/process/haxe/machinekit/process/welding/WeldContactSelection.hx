@@ -1,24 +1,25 @@
-package machinekit.welding;
+package machinekit.process.welding;
 
 import cadkit.modeling.Vector;
 import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
-import machinekit.welding.WeldProbePatterns;
-import materia.project.SceneContactRegistration.SceneContactWork;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
+import machinekit.welding.WeldProbePatterns;
+import machinekit.welding.WeldProbePatterns.WeldProbeStage;
+import machinekit.welding.WeldProbeUncertainty;
 import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
+import materia.project.SceneContactRegistration.SceneContactWork;
+import processkit.ContactProbeRunner;
+import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.ProbeMotionPlanner;
 import processkit.ProbePosePlanner;
-import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.ContactProbeRunner;
-import processkit.perception.ContactRegistrationPrecision;
 import processkit.perception.ContactPoseEnvelope;
+import processkit.perception.ContactRegistrationPrecision;
 import processkit.perception.ContactRegistrationSequence;
 import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import std.bytes.BytesBuffer;
-import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 
 /** Bridge saved nominal CAD patches to measured registration and checked arm probe preparation. */
 class WeldContactSelection {

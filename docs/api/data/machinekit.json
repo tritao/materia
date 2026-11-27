@@ -45564,6 +45564,29 @@
    ]
   },
   {
+   "name": "machinekit.process.welding",
+   "types": [
+    {
+     "name": "WeldContactSelection",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/welding/WeldContactSelection.hx",
+     "doc": "Bridge saved nominal CAD patches to measured registration and checked arm probe preparation.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>, ?contactToolOccurrence:String, ?contactToolMember:String)"
+      },
+      {
+       "name": "sequence",
+       "kind": "method",
+       "signature": "(nominalRootWork:Transform3):ContactRegistrationSequence"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.robot",
    "types": [
     {
@@ -64444,24 +64467,6 @@
        "kind": "method",
        "signature": "(seam:WeldSeam):Null<String>",
        "doc": "Why `seam` (welded in the direction it is given) cannot be welded, or null when it can."
-      }
-     ]
-    },
-    {
-     "name": "WeldContactSelection",
-     "kind": "class",
-     "file": "machinekit/process/haxe/machinekit/welding/WeldContactSelection.hx",
-     "doc": "Bridge saved nominal CAD patches to measured registration and checked arm probe preparation.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>, ?contactToolOccurrence:String, ?contactToolMember:String)"
-      },
-      {
-       "name": "sequence",
-       "kind": "method",
-       "signature": "(nominalRootWork:Transform3):ContactRegistrationSequence"
       }
      ]
     },

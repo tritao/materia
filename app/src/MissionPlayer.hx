@@ -739,7 +739,7 @@ class MissionPlayer implements SessionMember implements Observable {
           () -> robot.runtime.pollEvents(),
           indices);
         var probes = new processkit.ProbeMotionPlanner(arm, planning.compiler, planned, wire);
-        var selection = new machinekit.welding.WeldContactSelection(job,
+        var selection = new machinekit.process.welding.WeldContactSelection(job,
           probes, () -> {
             var snapshot = robot.robot.snapshot();
             return [for (index in indices) snapshot.positions.get(index)];
@@ -888,7 +888,7 @@ class MissionPlayer implements SessionMember implements Observable {
           () -> robot.runtime.pollEvents(),
           indices);
         var probes = new processkit.ProbeMotionPlanner(probeArm, planning.compiler, planned, wire);
-        var selection = new machinekit.welding.WeldContactSelection(job,
+        var selection = new machinekit.process.welding.WeldContactSelection(job,
           probes, () -> {
             var snapshot = robot.robot.snapshot();
             return [for (index in indices) snapshot.positions.get(index)];
