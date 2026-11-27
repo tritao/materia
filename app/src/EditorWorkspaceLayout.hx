@@ -2,20 +2,9 @@ package app;
 
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
-import haxeon.ui.docking.DockNode.DockDropZone;
-import haxeon.ui.docking.DockWorkspaceModel;
 
 /** Default editor dock layout. */
 class EditorWorkspaceLayout {
-  /** Replace the retired XY panel while preserving its place in saved layouts. */
-  public static function migrateLegacyViewport(workspace:DockWorkspaceModel):Void {
-    if (workspace.isOpen("viewport")
-      && (!workspace.isOpen("perspective") || workspace.activePanelId == "viewport")) workspace.dock("perspective",
-      "viewport",
-      DockDropZone.Center);
-    workspace.unregister("viewport");
-  }
-
   public static function defaultLayout():DockNode {
     var upper = DockNode.Split(DockSplitAxis.Horizontal,
       0.725,

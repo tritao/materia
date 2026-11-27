@@ -3,8 +3,6 @@ package tests;
 import app.EditorWorkspaceLayout;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
-import haxeon.ui.docking.DockNode.DockPanelDescriptor;
-import haxeon.ui.docking.DockWorkspaceModel;
 
 class EditorWorkspaceLayoutTests {
   public static function main():Int {
@@ -39,26 +37,6 @@ class EditorWorkspaceLayoutTests {
       }
     }
 
-    for (active in ["viewport", "perspective"]) {
-      var workspace = new DockWorkspaceModel();
-      for (id in ["viewport", "perspective", "inspector"]) workspace.register(new DockPanelDescriptor(id, id));
-      workspace.setDefaultLayout(DockNode.Split(DockSplitAxis.Horizontal,
-        0.75,
-        DockNode.Tabs(["viewport", "perspective"], active),
-        DockNode.Panel("inspector")));
-      workspace.activate(active);
-      EditorWorkspaceLayout.migrateLegacyViewport(workspace);
-      if (workspace.isOpen("viewport") || !workspace.isOpen("perspective")
-        || workspace.get("viewport") != null || workspace.activePanelId != "perspective") return 1;
-    }
-    var oldWorkspace = new DockWorkspaceModel();
-    for (id in ["viewport", "perspective", "inspector"]) oldWorkspace.register(new DockPanelDescriptor(id, id));
-    oldWorkspace.setDefaultLayout(DockNode.Split(DockSplitAxis.Horizontal,
-      0.75,
-      DockNode.Panel("viewport"),
-      DockNode.Panel("inspector")));
-    EditorWorkspaceLayout.migrateLegacyViewport(oldWorkspace);
-    return oldWorkspace.isOpen("perspective")
-      && !oldWorkspace.isOpen("viewport") && oldWorkspace.activePanelId == "perspective" ? 0 : 1;
+    return 0;
   }
 }

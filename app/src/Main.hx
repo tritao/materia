@@ -1052,7 +1052,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     workspace = makeWorkspace();
     DockWorkspaceStorage.restoreOrDefault(workspace, storage, WORKSPACE_KEY);
-    EditorWorkspaceLayout.migrateLegacyViewport(workspace);
     if (mode != EditorMode.Simulate) workspace.close("inspection-camera");
     // Layouts saved before transient panels existed can still contain them; they open only on request.
     for (id in TRANSIENT_PANELS) if (workspace.isOpen(id)) workspace.close(id);
@@ -2209,8 +2208,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     result.register(new DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
     result.register(new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building));
-    // Recognize legacy saved layouts; this panel is removed before the UI builds.
-    result.register(new DockPanelDescriptor("viewport", "Viewport", false, true, IconName.Grid));
     result.register(new DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
     result.register(new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect));
     result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Sliders));
