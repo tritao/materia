@@ -27,7 +27,8 @@
     },
     "collisionkit": {
       "path": "../../collisionkit"
-    }
+    },
+    "kinematicskit": {"path": "../../kinematicskit"}
   },
   "target": "host"
 }
