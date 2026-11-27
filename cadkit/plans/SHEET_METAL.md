@@ -2218,7 +2218,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   focused successes do not clear the previously recorded upstream whole-MuJoCo
   posed-static-contact fixture or app collision-description iterator failures.
 
-- SM12 physical adapter: `machinekit.pressbrake.SimulatedSheet` lives in the process overlay;
+- SM12 physical adapter: `machinekit.process.pressbrake.SimulatedSheet` lives in the process overlay;
   physical contact inversion ignores planner depth corrections, preserves prior manufactured
   angles and uses native wall normals for springback. Exact developed mass/inertia accompany
   bounded convex patches, including authored holes. Density and actual lot data are explicit.

@@ -1,4 +1,4 @@
-package machinekit.pressbrake;
+package machinekit.process.pressbrake;
 
 import NativeKitSim;
 import cadkit.modeling.Location;

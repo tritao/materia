@@ -100,7 +100,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Default contact area for a fixed mate that carries other members, mm² (25 x 25)."
+       "doc": "Default contact area for a fixed mate that carries other members, mm\u00b2 (25 x 25)."
       },
       {
        "name": "check",
@@ -3325,7 +3325,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(motorFrame:Int = 23, screwDiameter:Float = 10, stroke:Float = 200, ?bearingDesignation:String, margin:Float = 30, ?thread:LeadScrewThread, ?railProfile:String)",
-       "doc": "`bearingDesignation` defaults to the first catalog deep groove bearing whose bore equals\n`screwDiameter` (6000 for 10 mm); a given bearing must match the screw diameter. `margin` is\nthe clearance between the carriage at either travel limit and the adjacent flange bearing.\nThe default screw is right-hand Tr10 × 2, single-start. Other diameters require `thread`."
+       "doc": "`bearingDesignation` defaults to the first catalog deep groove bearing whose bore equals\n`screwDiameter` (6000 for 10 mm); a given bearing must match the screw diameter. `margin` is\nthe clearance between the carriage at either travel limit and the adjacent flange bearing.\nThe default screw is right-hand Tr10 \u00d7 2, single-start. Other diameters require `thread`."
       },
       {
        "name": "forRailProfile",
@@ -4774,7 +4774,7 @@
        "name": "overlap",
        "kind": "method",
        "signature": "(a:MachineComponent, poseA:AssemblyFrame, b:MachineComponent, poseB:AssemblyFrame, detail:ComponentDetail = Preview):Float",
-       "doc": "The volume (mm³) `a` at `poseA` shares with `b` at `poseB`. Pairs whose posed boxes are `apart` share none, which is\nsettled without moving either part."
+       "doc": "The volume (mm\u00b3) `a` at `poseA` shares with `b` at `poseB`. Pairs whose posed boxes are `apart` share none, which is\nsettled without moving either part."
       },
       {
        "name": "member",
@@ -4786,13 +4786,13 @@
        "name": "volume",
        "kind": "method",
        "signature": "(assembly:MachineAssembly, state:AssemblyState, label:String, a:String, b:String):Float",
-       "doc": "The volume (mm³) members `a` and `b` of `assembly` share at the poses in `state`."
+       "doc": "The volume (mm\u00b3) members `a` and `b` of `assembly` share at the poses in `state`."
       },
       {
        "name": "checkClear",
        "kind": "method",
        "signature": "(assembly:MachineAssembly, state:AssemblyState, label:String, moving:Array<String>, others:Array<String>, describe:(String, String, Float) -> String, limit:Float = 1e-3):Void",
-       "doc": "Throws, worded by `describe(moving, other, volume)`, for the first member of `moving` that shares more than `limit` mm³\nwith a member of `others`, trying pairs in order. Each member is posed at most once for all its pairs, and only when a\npair's boxes are not apart."
+       "doc": "Throws, worded by `describe(moving, other, volume)`, for the first member of `moving` that shares more than `limit` mm\u00b3\nwith a member of `others`, trying pairs in order. Each member is posed at most once for all its pairs, and only when a\npair's boxes are not apart."
       },
       {
        "name": "scope",
@@ -7417,7 +7417,7 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "A clamped face whose counterbore is shallower than an ISO 4762 head (a maker's Ø15 x 5.75 spot face for an M8): the screw is the low-head cap screw (DIN 7984,\n`SocketHeadCapScrew.lowHead`), which the derivation uses in place of the ISO 4762 one."
+       "doc": "A clamped face whose counterbore is shallower than an ISO 4762 head (a maker's \u00d815 x 5.75 spot face for an M8): the screw is the low-head cap screw (DIN 7984,\n`SocketHeadCapScrew.lowHead`), which the derivation uses in place of the ISO 4762 one."
       },
       {
        "name": "slot",
@@ -9052,49 +9052,49 @@
      "name": "EffectiveDensities",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/EffectiveDensities.hx",
-     "doc": "Assumed effective densities (kg/m³) of purchased parts whose envelope is a housing around air, electronics and\nterminals: datasheet mass over envelope volume for reference products of the class (2026-10-21). They replace\nthe mass of a solid block of the housing material, which overstates such parts five to ten times. A catalogue\nrow's datasheet mass, where one is known, overrides them (`MachineComponent.declareMass`).",
+     "doc": "Assumed effective densities (kg/m\u00b3) of purchased parts whose envelope is a housing around air, electronics and\nterminals: datasheet mass over envelope volume for reference products of the class (2026-10-21). They replace\nthe mass of a solid block of the housing material, which overstates such parts five to ten times. A catalogue\nrow's datasheet mass, where one is known, overrides them (`MachineComponent.declareMass`).",
      "fields": [
       {
        "name": "DinRailSwitchgear",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "DIN-rail contactors and miniature circuit breakers, 1040–1460: Schneider TeSys D LC1D09 (45×77×95 mm, 0.48 kg,\nhttps://www.farnell.com/datasheets/3449660.pdf), Schneider Acti9 iC60N 3P (54×85×78.5 mm, 0.375 kg,\nhttps://123elec.com/media/wysiwyg/telechargement/document/Fiche-technique-disjoncteur-Schneider-Acti9-iC60-A9F74316.pdf),\nABB S203 (52.5×88×69 mm, 0.375 kg)."
+       "doc": "DIN-rail contactors and miniature circuit breakers, 1040\u20131460: Schneider TeSys D LC1D09 (45\u00d777\u00d795 mm, 0.48 kg,\nhttps://www.farnell.com/datasheets/3449660.pdf), Schneider Acti9 iC60N 3P (54\u00d785\u00d778.5 mm, 0.375 kg,\nhttps://123elec.com/media/wysiwyg/telechargement/document/Fiche-technique-disjoncteur-Schneider-Acti9-iC60-A9F74316.pdf),\nABB S203 (52.5\u00d788\u00d769 mm, 0.375 kg)."
       },
       {
        "name": "DinRailElectronics",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "DIN-rail electronic modules such as safety relays: Pilz PNOZ s4 (22.5×98×120 mm, 185 g,\nhttps://www.pilz.com/download/open/OM_PNOZ_s4_21396-EN-23.pdf), about 700."
+       "doc": "DIN-rail electronic modules such as safety relays: Pilz PNOZ s4 (22.5\u00d798\u00d7120 mm, 185 g,\nhttps://www.pilz.com/download/open/OM_PNOZ_s4_21396-EN-23.pdf), about 700."
       },
       {
        "name": "PowerSupply",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Enclosed switch-mode DC power supplies and rectifiers, 910–1150: Mean Well LRS-150-24, LRS-350-24 and SDR-240-24\n(https://www.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF and the LRS-150 and SDR-240 sheets)."
+       "doc": "Enclosed switch-mode DC power supplies and rectifiers, 910\u20131150: Mean Well LRS-150-24, LRS-350-24 and SDR-240-24\n(https://www.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF and the LRS-150 and SDR-240 sheets)."
       },
       {
        "name": "Drive",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Variable-frequency drives of 1.5–5.5 kW, 490–810: Delta MS300 frames B3 to D2\n(https://www.farnell.com/datasheets/3171459.pdf), ABB ACS580-01 frames R1 and R2 (hardware manual\n3AXD50000044794). Book-style drives sit near 750, wall-mount drives with cable boxes near 500."
+       "doc": "Variable-frequency drives of 1.5\u20135.5 kW, 490\u2013810: Delta MS300 frames B3 to D2\n(https://www.farnell.com/datasheets/3171459.pdf), ABB ACS580-01 frames R1 and R2 (hardware manual\n3AXD50000044794). Book-style drives sit near 750, wall-mount drives with cable boxes near 500."
       },
       {
        "name": "BrakeResistor",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Aluminium-housed braking resistors, 1400–1950: Delta BR080W200 to BR1K0W020\n(https://www.mouser.lt/datasheet/3/1208/1/Delta_Brake_Resistors_Data_Sheet.pdf)."
+       "doc": "Aluminium-housed braking resistors, 1400\u20131950: Delta BR080W200 to BR1K0W020\n(https://www.mouser.lt/datasheet/3/1208/1/Delta_Brake_Resistors_Data_Sheet.pdf)."
       },
       {
        "name": "ControlCabinet",
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Equipped robot and machine controller cabinets, 230–750: ABB IRC5 single cabinet and IRC5 Compact\n(https://library.e.abb.com/public/c13e1c5490c61230c125796000515137/IRC5%20datasheet%20PR10258%20EN_R13.pdf),\nYaskawa YRC1000micro, Universal Robots UR5e control box. Floor cabinets near 300, compact controllers near 450."
+       "doc": "Equipped robot and machine controller cabinets, 230\u2013750: ABB IRC5 single cabinet and IRC5 Compact\n(https://library.e.abb.com/public/c13e1c5490c61230c125796000515137/IRC5%20datasheet%20PR10258%20EN_R13.pdf),\nYaskawa YRC1000micro, Universal Robots UR5e control box. Floor cabinets near 300, compact controllers near 450."
       }
      ]
     },
@@ -9645,7 +9645,7 @@
        "name": "massProperties",
        "kind": "method",
        "signature": "():MassProperties",
-       "doc": "The preview shape supplies volume and centroid; its density is kg/m³."
+       "doc": "The preview shape supplies volume and centroid; its density is kg/m\u00b3."
       },
       {
        "name": "toolSpecs",
@@ -10007,7 +10007,7 @@
      "name": "MassProperties",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/MassProperties.hx",
-     "doc": "Mass in kg, centre in mm, and centroidal inertia in kg mm² in the component frame.",
+     "doc": "Mass in kg, centre in mm, and centroidal inertia in kg mm\u00b2 in the component frame.",
      "fields": [
       {
        "name": "mass",
@@ -10061,7 +10061,7 @@
        "name": "EffectiveDensity",
        "kind": "case",
        "signature": "(kgPerCubicMetre:Float)",
-       "doc": "A purchased part's mass: its envelope's volume at an assumed effective density (kg/m³) for its product class\n(`EffectiveDensities`), not its drawn housing. An authored value, like `Declared`."
+       "doc": "A purchased part's mass: its envelope's volume at an assumed effective density (kg/m\u00b3) for its product class\n(`EffectiveDensities`), not its drawn housing. An authored value, like `Declared`."
       },
       {
        "name": "Modelled",
@@ -11284,7 +11284,7 @@
      "name": "VolumeProperties",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/VolumeProperties.hx",
-     "doc": "Volume in mm³, centroid in mm, and centroidal inertia at unit density (mm⁵) of a solid in its own frame.",
+     "doc": "Volume in mm\u00b3, centroid in mm, and centroidal inertia at unit density (mm\u2075) of a solid in its own frame.",
      "fields": [
       {
        "name": "volume",
@@ -19104,7 +19104,7 @@
        "signature": ":Float",
        "static": true,
        "final": true,
-       "doc": "Hollow bore: the Ø20 stub with 2 mm round it."
+       "doc": "Hollow bore: the \u00d820 stub with 2 mm round it."
       },
       {
        "name": "ENCODER_COUNTS",
@@ -19112,7 +19112,7 @@
        "signature": ":Float",
        "static": true,
        "final": true,
-       "doc": "19-bit absolute BiSS-C ring encoder on the rear shaft: assumed (class of a Ø52-80 ring encoder), no catalogue row yet."
+       "doc": "19-bit absolute BiSS-C ring encoder on the rear shaft: assumed (class of a \u00d852-80 ring encoder), no catalogue row yet."
       },
       {
        "name": "MOTOR_TEETH",
@@ -19134,7 +19134,7 @@
        "signature": ":Float",
        "static": true,
        "final": true,
-       "doc": "Nominal centre distance before the whole-tooth belt: the 80 flange clears the cradle foot (top 78) and the seat block (top 58) from above.\nTwo 40T HTD5M pulleys (pitch Ø63.66) on 125 mm centres take the catalogue 450-5M belt (90 teeth) exactly."
+       "doc": "Nominal centre distance before the whole-tooth belt: the 80 flange clears the cradle foot (top 78) and the seat block (top 58) from above.\nTwo 40T HTD5M pulleys (pitch \u00d863.66) on 125 mm centres take the catalogue 450-5M belt (90 teeth) exactly."
       },
       {
        "name": "TENSION_TRAVEL",
@@ -20274,7 +20274,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "BT30 packaging study. Ø90 body and Ø125 flange follow the DAIYA BT30SP\nenvelope; axial interfaces, bearing/shaft internals and mounting holes are\nexplicit project assumptions, not a supplier interchangeable cartridge.",
+     "doc": "BT30 packaging study. \u00d890 body and \u00d8125 flange follow the DAIYA BT30SP\nenvelope; axial interfaces, bearing/shaft internals and mounting holes are\nexplicit project assumptions, not a supplier interchangeable cartridge.",
      "fields": [
       {
        "name": "DIAMETER",
@@ -24545,7 +24545,7 @@
      "extends": [
       "MachineAssembly"
      ],
-     "doc": "RÖHM RKE92 / 178411 external drawing reference, not imported supplier CAD.\nNominal screw/slide reconstruction is kinematic only: the manufacturer's\nmechanical-hydraulic force multiplier is not simulated or assigned a rating.\nX across jaws, Y from front of body toward drive, Z from mounting plane.",
+     "doc": "R\u00d6HM RKE92 / 178411 external drawing reference, not imported supplier CAD.\nNominal screw/slide reconstruction is kinematic only: the manufacturer's\nmechanical-hydraulic force multiplier is not simulated or assigned a rating.\nX across jaws, Y from front of body toward drive, Z from mounting plane.",
      "fields": [
       {
        "name": "JAW_WIDTH",
@@ -26122,7 +26122,7 @@
        "signature": ":Float",
        "static": true,
        "final": true,
-       "doc": "Output pilot height above the housing's front face, and the rear boss: measured on the maker's STEP (pinned above, 2026-11-04), which the\ndrawing does not dimension. In the STEP's frame (axis along its Y) the output face is the top at y = 38.0, the housing's front face with its\nM4 holes is at y = 22.0 (16.0 below), the Ø110 body ends at y = -38.2 (76.2 behind the output face), the Ø85 rear boss at y = -42.2 (the\n80.2 of `BODY_LENGTH`) and the rear connectors at y = -45.6 (`OVERALL_LENGTH`). An earlier estimate of 6 and 2 mm was wrong."
+       "doc": "Output pilot height above the housing's front face, and the rear boss: measured on the maker's STEP (pinned above, 2026-11-04), which the\ndrawing does not dimension. In the STEP's frame (axis along its Y) the output face is the top at y = 38.0, the housing's front face with its\nM4 holes is at y = 22.0 (16.0 below), the \u00d8110 body ends at y = -38.2 (76.2 behind the output face), the \u00d885 rear boss at y = -42.2 (the\n80.2 of `BODY_LENGTH`) and the rear connectors at y = -45.6 (`OVERALL_LENGTH`). An earlier estimate of 6 and 2 mm was wrong."
       },
       {
        "name": "REAR_SPIGOT_HEIGHT",
@@ -26357,7 +26357,7 @@
       "EncoderPart",
       "DcBusConsumer"
      ],
-     "doc": "One physical side of an eRob 110 actuator, which is one purchase: the fixed `housing` (stator, amplifier, front\nseat) or the turning `output` (the harmonic output flange). `ErobActuator` puts the two together with their\nrevolute joint. Rated values come from the maker's drawing (`ErobActuatorData`) and are `Catalog`; what it does\nnot publish (bearing moment rating and stiffness, brake holding torque) is `Assumed` and only present once an\nassumption is entered as an input.\n\nCAD frame: axis along +Z, output mounting face at z=0, facing +Z. The pilot disc (Ø85) stands 16 mm above the\nhousing's front face (z=-16, measured on the maker's STEP), which is where the housing's `seat` connector is. The Ø110 housing runs\nback to z=-76.2 and the Ø85 rear boss to z=-80.2.\nConnectors: `axis` and `seat` (housing, Ø110 front face), `fixedBolt1..16` (housing, M4 on Ø102), `face` and\n`outputBolt1..12` (output, M4 on Ø77), all at their faces with +Y along +Z. Bolt 1 of each pattern is on +X; the\ndrawing does not dimension the pattern phase.\n\nElectrical: a `power` port (48 V DC bus, `DcBusConsumer`) and a `bus` port (EtherCAT or CANopen), both on the\nhousing. The output encoder is an absolute multi-turn-free encoder read at the output flange, so it sees the load.",
+     "doc": "One physical side of an eRob 110 actuator, which is one purchase: the fixed `housing` (stator, amplifier, front\nseat) or the turning `output` (the harmonic output flange). `ErobActuator` puts the two together with their\nrevolute joint. Rated values come from the maker's drawing (`ErobActuatorData`) and are `Catalog`; what it does\nnot publish (bearing moment rating and stiffness, brake holding torque) is `Assumed` and only present once an\nassumption is entered as an input.\n\nCAD frame: axis along +Z, output mounting face at z=0, facing +Z. The pilot disc (\u00d885) stands 16 mm above the\nhousing's front face (z=-16, measured on the maker's STEP), which is where the housing's `seat` connector is. The \u00d8110 housing runs\nback to z=-76.2 and the \u00d885 rear boss to z=-80.2.\nConnectors: `axis` and `seat` (housing, \u00d8110 front face), `fixedBolt1..16` (housing, M4 on \u00d8102), `face` and\n`outputBolt1..12` (output, M4 on \u00d877), all at their faces with +Y along +Z. Bolt 1 of each pattern is on +X; the\ndrawing does not dimension the pattern phase.\n\nElectrical: a `power` port (48 V DC bus, `DcBusConsumer`) and a `bus` port (EtherCAT or CANopen), both on the\nhousing. The output encoder is an absolute multi-turn-free encoder read at the output flange, so it sees the load.",
      "fields": [
       {
        "name": "HOUSING",
@@ -26879,7 +26879,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Equivalent rotating inertia at the input shaft, kg m²."
+       "doc": "Equivalent rotating inertia at the input shaft, kg m\u00b2."
       },
       {
        "name": "inertiaAssumed",
@@ -27366,7 +27366,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "Density of steel, kg/m³."
+       "doc": "Density of steel, kg/m\u00b3."
       },
       {
        "name": "presentationView",
@@ -27807,7 +27807,7 @@
        "name": "efficiency",
        "kind": "method",
        "signature": "(friction:Float = 0.1):Float",
-       "doc": "Share of the motor's work that reaches the nut when the screw drives it: tan λ / tan(λ + φ'),\nwith λ the lead angle at the pitch diameter and φ' the friction angle on the 15° flanks of a\ntrapezoidal or Acme thread. `friction` is the nut's sliding friction coefficient; 0.1 is\ntypical of a greased bronze or plastic nut on steel."
+       "doc": "Share of the motor's work that reaches the nut when the screw drives it: tan \u03bb / tan(\u03bb + \u03c6'),\nwith \u03bb the lead angle at the pitch diameter and \u03c6' the friction angle on the 15\u00b0 flanks of a\ntrapezoidal or Acme thread. `friction` is the nut's sliding friction coefficient; 0.1 is\ntypical of a greased bronze or plastic nut on steel."
       },
       {
        "name": "rootDiameter",
@@ -27879,7 +27879,7 @@
      "extends": [
       "ServoMotor"
      ],
-     "doc": "50–7500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.\nInterfaces follow datasheet pp. 3–16; extrusion, rear cover and connector shapes are approximations.\nE = brake, F = no brake. ELM1 uses magnetic feedback, ELM2 optical; both are 23 bit.",
+     "doc": "50\u20137500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.\nInterfaces follow datasheet pp. 3\u201316; extrusion, rear cover and connector shapes are approximations.\nE = brake, F = no brake. ELM1 uses magnetic feedback, ELM2 optical; both are 23 bit.",
      "fields": [
       {
        "name": "SOURCE",
@@ -28032,7 +28032,7 @@
      "name": "LeadshineServoLargeCatalog",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/motion/LeadshineServoLargeCatalog.hx",
-     "doc": "Larger ELM2 rows transcribed from LeadshineServo.SOURCE pp. 7–16.\nKeep winding, inertia class and connector suffix in each designation.",
+     "doc": "Larger ELM2 rows transcribed from LeadshineServo.SOURCE pp. 7\u201316.\nKeep winding, inertia class and connector suffix in each designation.",
      "fields": [
       {
        "name": "rows",
@@ -29127,7 +29127,7 @@
        "optional": true
       }
      ],
-     "doc": "One published load rating of a carriage, as its source states it: basic dynamic (C) and static (C0) load ratings\nin N, and static rated moments in N·m where the source gives them. Sizing applies its own static safety factor\nto `staticLoad`; no derating is folded in here."
+     "doc": "One published load rating of a carriage, as its source states it: basic dynamic (C) and static (C0) load ratings\nin N, and static rated moments in N\u00b7m where the source gives them. Sizing applies its own static safety factor\nto `staticLoad`; no derating is folded in here."
     },
     {
      "name": "LinearRailSystem",
@@ -29445,7 +29445,7 @@
      "name": "MotorBody",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/motion/MotorBody.hx",
-     "doc": "A square-flanged motor housing as servo and spindle motors are built: a flange of side `face` and thickness\n`flange` with bolt holes, a housing with chamfered corners, a rear (encoder) cap, and a connector boss on the\nhousing's +Y side. Motor CAD frame: mounting face at z = 0, body towards -Z over `length`; the shaft is its own\npart. Everything lies inside the box `face` × `face` × `length` behind the face, the motor's envelope. With a `relief`\ndiameter the housing and cap are relieved round each bolt axis, as a servo's corners are behind its flange.",
+     "doc": "A square-flanged motor housing as servo and spindle motors are built: a flange of side `face` and thickness\n`flange` with bolt holes, a housing with chamfered corners, a rear (encoder) cap, and a connector boss on the\nhousing's +Y side. Motor CAD frame: mounting face at z = 0, body towards -Z over `length`; the shaft is its own\npart. Everything lies inside the box `face` \u00d7 `face` \u00d7 `length` behind the face, the motor's envelope. With a `relief`\ndiameter the housing and cap are relieved round each bolt axis, as a servo's corners are behind its flange.",
      "fields": [
       {
        "name": "record",
@@ -29928,7 +29928,7 @@
        "name": "massProperties",
        "kind": "method",
        "signature": "():MassProperties",
-       "doc": "The preview shape supplies volume and centroid; its density is kg/m³."
+       "doc": "The preview shape supplies volume and centroid; its density is kg/m\u00b3."
       },
       {
        "name": "axialStiffness",
@@ -30556,7 +30556,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
-       "doc": "The dowels of a pinned block (`pinned`): two Ø6 H7 on the base end, 10 mm either side of the screw axis, `PIN_DEPTH` deep in the block (one diameter\nof engagement plus the 1 mm relief of a blind hole). They carry the thrust the screws' friction cannot (a crash), so the block is located against it."
+       "doc": "The dowels of a pinned block (`pinned`): two \u00d86 H7 on the base end, 10 mm either side of the screw axis, `PIN_DEPTH` deep in the block (one diameter\nof engagement plus the 1 mm relief of a blind hole). They carry the thrust the screws' friction cannot (a crash), so the block is located against it."
       },
       {
        "name": "PIN_OFFSET",
@@ -30868,7 +30868,7 @@
        "kind": "method",
        "signature": "():Catalog<PillowBlockSpec>",
        "static": true,
-       "doc": "Koyo/JTEKT UCP204–UCP213 product dimensions, with the generated solids treated as nominal envelopes."
+       "doc": "Koyo/JTEKT UCP204\u2013UCP213 product dimensions, with the generated solids treated as nominal envelopes."
       },
       {
        "name": "metric",
@@ -33117,7 +33117,7 @@
        "signature": ":Float",
        "static": true,
        "final": true,
-       "doc": "Smallest cable bend radius: the cable datasheet's flexing life (more than 10 million cycles) holds from 75 mm (YH-DL, Ø6.7 PUR); no static radius is given."
+       "doc": "Smallest cable bend radius: the cable datasheet's flexing life (more than 10 million cycles) holds from 75 mm (YH-DL, \u00d86.7 PUR); no static radius is given."
       },
       {
        "name": "all",
@@ -33136,7 +33136,7 @@
        "kind": "method",
        "signature": "():SealedScaleSeries",
        "static": true,
-       "doc": "JFT-40: 70 to 820 in 50 mm steps, then 920, 1020, 1140 and each 100 to 1840, 2040. Dimensions from the maker's STEP models (ML 70, 120, 220; the\nthree agree on everything but the length) unless marked: housing 18 thick (end caps 18.25) x 32.2 across, ML + 138 long, fixing holes Ø9.6 along the\nthickness 11.5 from each end and 13.5 above the bottom face with a Ø15 counterbore 6 deep from each face (5.75 from the extrusion's), a groove in the\nreading face (8 x 3.2) that the head's finger runs in; head 97.5 long and 13 high above a 1 mm gap, two Ø4.6 x 2.4 slots 56 apart with Ø7.6\ncounterbores 5 deep from each face, a 13 mm square strain relief 17.5 beyond the body and a Ø6 cable stub 54.5 from the body's end.\nThe drawing's \"13.5\" is the hole axis height, not the housing's height (it is 32.2), and its 97.5 is the head body, with 115.3 its length with the boot.\nASSUMED: the reading finger's centre (the finger is the 25 mm nub in the groove; the maker gives no datum) and the measuring line at the groove floor."
+       "doc": "JFT-40: 70 to 820 in 50 mm steps, then 920, 1020, 1140 and each 100 to 1840, 2040. Dimensions from the maker's STEP models (ML 70, 120, 220; the\nthree agree on everything but the length) unless marked: housing 18 thick (end caps 18.25) x 32.2 across, ML + 138 long, fixing holes \u00d89.6 along the\nthickness 11.5 from each end and 13.5 above the bottom face with a \u00d815 counterbore 6 deep from each face (5.75 from the extrusion's), a groove in the\nreading face (8 x 3.2) that the head's finger runs in; head 97.5 long and 13 high above a 1 mm gap, two \u00d84.6 x 2.4 slots 56 apart with \u00d87.6\ncounterbores 5 deep from each face, a 13 mm square strain relief 17.5 beyond the body and a \u00d86 cable stub 54.5 from the body's end.\nThe drawing's \"13.5\" is the hole axis height, not the housing's height (it is 32.2), and its 97.5 is the head body, with 115.3 its length with the boot.\nASSUMED: the reading finger's centre (the finger is the 25 mm nub in the groove; the maker gives no datum) and the measuring line at the groove floor."
       },
       {
        "name": "full",
@@ -33381,7 +33381,7 @@
        "name": "fasteningFaces",
        "kind": "method",
        "signature": "():Array<BoltedFace>",
-       "doc": "The housing is clamped to its seat by two M8 through the end holes, which run through the thickness; the head of each sits in the counterbore from the\nfree face (face frame: origin on the mounting face on the hole axis, +Z into the housing, x along the travel); the seat-side counterbore is a relief.\nThe reading head's two M4 pass its slots from the seat side (counterbore Ø7.6 there) into the carrier on the free side (face frame: origin on the carrier\nface on the slot axis, +Z into the head); the carrier is tapped to suit."
+       "doc": "The housing is clamped to its seat by two M8 through the end holes, which run through the thickness; the head of each sits in the counterbore from the\nfree face (face frame: origin on the mounting face on the hole axis, +Z into the housing, x along the travel); the seat-side counterbore is a relief.\nThe reading head's two M4 pass its slots from the seat side (counterbore \u00d87.6 there) into the carrier on the free side (face frame: origin on the carrier\nface on the slot axis, +Z into the head); the carrier is tapped to suit."
       },
       {
        "name": "hasGeometry",
@@ -33994,7 +33994,7 @@
        "signature": ":Float"
       }
      ],
-     "doc": "What a servo motor can deliver, in SI units: torques in N m, speeds in rad/s, inertia in kg m²."
+     "doc": "What a servo motor can deliver, in SI units: torques in N m, speeds in rad/s, inertia in kg m\u00b2."
     },
     {
      "name": "SfuDrawingScrew",
@@ -35153,7 +35153,7 @@
        "signature": ":Float"
       }
      ],
-     "doc": "Electrical and mechanical ratings of a stepper motor model, by designation, in SI units:\nholding torque in N m, rated phase current in A, phase inductance in H, rotor inertia in\nkg m², full-step angle in degrees."
+     "doc": "Electrical and mechanical ratings of a stepper motor model, by designation, in SI units:\nholding torque in N m, rated phase current in A, phase inductance in H, rotor inertia in\nkg m\u00b2, full-step angle in degrees."
     },
     {
      "name": "StepperMotorVariant",
@@ -35444,7 +35444,7 @@
        "kind": "method",
        "signature": "(driven:Bool = false):SupportedScrewDrive",
        "static": true,
-       "doc": "Small mill Y: M60D-BK12-C / BF12, ELM2H-0400 servo, 25 × 32 clamp coupling."
+       "doc": "Small mill Y: M60D-BK12-C / BF12, ELM2H-0400 servo, 25 \u00d7 32 clamp coupling."
       },
       {
        "name": "m60dBk12Braked",
@@ -38864,7 +38864,7 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "Measured or vendor-rated sealed area in mm²; null until specified."
+       "doc": "Measured or vendor-rated sealed area in mm\u00b2; null until specified."
       },
       {
        "name": "ratedMomentNm",
@@ -39000,7 +39000,7 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "Sealed area in mm², when known."
+       "doc": "Sealed area in mm\u00b2, when known."
       },
       {
        "name": "ratedMomentNm",
@@ -41335,84 +41335,6 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "The positive-Y contact tangent; the opposite tangent is its reflection."
-      }
-     ]
-    },
-    {
-     "name": "SimulatedSheet",
-     "kind": "class",
-     "file": "machinekit/process/haxe/machinekit/pressbrake/SimulatedSheet.hx",
-     "doc": "Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it.",
-     "fields": [
-      {
-       "name": "root",
-       "kind": "var",
-       "signature": ":SimObject",
-       "final": true
-      },
-      {
-       "name": "mass",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "atContact",
-       "kind": "method",
-       "signature": "(session:SimSession, sheet:Sheet, initial:ManufacturedSheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical):SimulatedSheet",
-       "static": true,
-       "doc": "Prepare stock at first tool contact using the canonical CAD-to-physics placement."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(session:SimSession, sheet:Sheet, initial:SheetAngles, placement:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical)",
-       "doc": "Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank."
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():ManufacturedSheetState"
-      },
-      {
-       "name": "wallObject",
-       "kind": "method",
-       "signature": "(id:Int):SimObject"
-      },
-      {
-       "name": "wallFrame",
-       "kind": "method",
-       "signature": "(id:Int):Transform3",
-       "doc": "Measured world placement of the authored wall origin, in metres."
-      },
-      {
-       "name": "beginStroke",
-       "kind": "method",
-       "signature": "(bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, carrier:nksim_body):Void",
-       "doc": "The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier."
-      },
-      {
-       "name": "driveAtDepth",
-       "kind": "method",
-       "signature": "(depth:Float):Void",
-       "doc": "Sample measured ram depth before the next shared physics tick; no elapsed-time trajectory is used."
-      },
-      {
-       "name": "measuredAngle",
-       "kind": "method",
-       "signature": "(id:Int):Float",
-       "doc": "Signed angle from native wall normals and the measured wall-A bend axis."
-      },
-      {
-       "name": "release",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Spring back the measured loaded angle, rebuild child reference frames once, then release the free part."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -45559,6 +45481,89 @@
    ]
   },
   {
+   "name": "machinekit.process.pressbrake",
+   "types": [
+    {
+     "name": "SimulatedSheet",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheet.hx",
+     "doc": "Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it.",
+     "fields": [
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":SimObject",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "atContact",
+       "kind": "method",
+       "signature": "(session:SimSession, sheet:Sheet, initial:ManufacturedSheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical):SimulatedSheet",
+       "static": true,
+       "doc": "Prepare stock at first tool contact using the canonical CAD-to-physics placement."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:SimSession, sheet:Sheet, initial:SheetAngles, placement:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical)",
+       "doc": "Density is explicit kg/m\u00b3. The optional actual lot changes recovery, never the authored blank."
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():ManufacturedSheetState"
+      },
+      {
+       "name": "wallObject",
+       "kind": "method",
+       "signature": "(id:Int):SimObject"
+      },
+      {
+       "name": "wallFrame",
+       "kind": "method",
+       "signature": "(id:Int):Transform3",
+       "doc": "Measured world placement of the authored wall origin, in metres."
+      },
+      {
+       "name": "beginStroke",
+       "kind": "method",
+       "signature": "(bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, carrier:nksim_body):Void",
+       "doc": "The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier."
+      },
+      {
+       "name": "driveAtDepth",
+       "kind": "method",
+       "signature": "(depth:Float):Void",
+       "doc": "Sample measured ram depth before the next shared physics tick; no elapsed-time trajectory is used."
+      },
+      {
+       "name": "measuredAngle",
+       "kind": "method",
+       "signature": "(id:Int):Float",
+       "doc": "Signed angle from native wall normals and the measured wall-A bend axis."
+      },
+      {
+       "name": "release",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Spring back the measured loaded angle, rebuild child reference frames once, then release the free part."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.robot",
    "types": [
     {
@@ -47860,7 +47865,7 @@
        "name": "massPropertiesAtMount",
        "kind": "method",
        "signature": "(?state:AssemblyState, ?solved:EndEffectorSolvedContext):MachineAssemblyMassProperties",
-       "doc": "Centre in mm and centroidal inertia in kg mm², both in the mount frame."
+       "doc": "Centre in mm and centroidal inertia in kg mm\u00b2, both in the mount frame."
       },
       {
        "name": "solve",
@@ -52221,7 +52226,7 @@
        "kind": "method",
        "signature": "(radiusM:Float, drivenRadiusM:Float, spanM:Float, axialRigidityN:Float):Float",
        "static": true,
-       "doc": "Two equally loaded straight belt spans: k_theta = 2 EA R_driven² / span.\nEA is N, span and driven pitch radius are metres; result is travel m/N."
+       "doc": "Two equally loaded straight belt spans: k_theta = 2 EA R_driven\u00b2 / span.\nEA is N, span and driven pitch radius are metres; result is travel m/N."
       },
       {
        "name": "strength",
@@ -54274,7 +54279,7 @@
        "kind": "method",
        "signature": "(size:String):MetricScrewSpec",
        "static": true,
-       "doc": "DIN 7984 low-head cap screw (ISO 4762's dimensions with a lower head: M8 is Ø13 x 5, hex 6): for a spot face too shallow for the full head, such as\nthe Yuheng JFT-40 housing's Ø15 x 5.75 end counterbores. Only M8 is tabulated, from the standard's nominal dimensions (unverified against a maker's sheet); it\nis a code-only part until the catalogue carries the low-head series."
+       "doc": "DIN 7984 low-head cap screw (ISO 4762's dimensions with a lower head: M8 is \u00d813 x 5, hex 6): for a spot face too shallow for the full head, such as\nthe Yuheng JFT-40 housing's \u00d815 x 5.75 end counterbores. Only M8 is tabulated, from the standard's nominal dimensions (unverified against a maker's sheet); it\nis a code-only part until the catalogue carries the low-head series."
       },
       {
        "name": "lowHead",
@@ -56271,7 +56276,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "Machined C45 angle cleat, not a welded overlap or virtual connection.\nLocal base spans X=0..28, Y=±32 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering\ninputs. Two recessed M6 base clearances and two recessed M6 web clearances have real connectors.",
+     "doc": "Machined C45 angle cleat, not a welded overlap or virtual connection.\nLocal base spans X=0..28, Y=\u00b132 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering\ninputs. Two recessed M6 base clearances and two recessed M6 web clearances have real connectors.",
      "fields": [
       {
        "name": "height",
@@ -61967,7 +61972,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "One catalogue section; the host mount derives its holes from mount1…N.\nNominal tooth drawing; supplier mass/holes/ratings. No rack seat is generated.\nCAD axes match HelicalRack: length +Z, teeth +Y, face width +X.",
+     "doc": "One catalogue section; the host mount derives its holes from mount1\u2026N.\nNominal tooth drawing; supplier mass/holes/ratings. No rack seat is generated.\nCAD axes match HelicalRack: length +Z, teeth +Y, face width +X.",
      "fields": [
       {
        "name": "spec",
@@ -64799,7 +64804,7 @@
      "name": "WeldProbeStage",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/welding/WeldProbePatterns.hx",
-     "doc": "A CAD-derived stage of a 3–2–1 registration sequence, before arm-motion feasibility checks.",
+     "doc": "A CAD-derived stage of a 3\u20132\u20131 registration sequence, before arm-motion feasibility checks.",
      "fields": [
       {
        "name": "face",
@@ -65185,7 +65190,7 @@
        "kind": "method",
        "signature": "():PortInterface",
        "static": true,
-       "doc": "Weld current on a 35 mm² cable, from a power source socket or through a feeder to the torch."
+       "doc": "Weld current on a 35 mm\u00b2 cable, from a power source socket or through a feeder to the torch."
       },
       {
        "name": "gas",
@@ -65424,7 +65429,7 @@
      "name": "WeldingRecipe",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/welding/WeldingRecipe.hx",
-     "doc": "How a weld is run, derived from the seam and the wire: the settings of a MIG fillet in solid steel wire that lay a leg\nof the size the weldment asks for. Nothing in it is a seam's geometry; that comes from the CAD (`WeldSeam`). The\nrecipe is the generator's inverse of what the simulated welder does: it picks a wire speed for the leg, the voltage\nthat goes with it, and the travel speed at which that wire speed deposits the cross-section of an equal-leg fillet,\n`area = leg² / 2`. It assumes the wire's deposition efficiency, which the CAD gives with the wire. The leg the weld then\nreaches is measured, not derived: the player compares the bead the welder laid with the leg asked for, so a wrong\nefficiency, a wire that is not the one assumed, or a torch that does not hold the speed shows as a leg that is off.\n\n- The wire speed grows with the leg (`1.5 · leg + 0.5` metres per minute, clamped), and must be one the feeder can\nfeed: a leg that needs more is refused.\n- The voltage follows the wire speed on a synergic line, `15 + 1.1 · wire speed` volts, rounded to half a volt.\n- The travel speed is `wire speed · wire area · efficiency / area`.",
+     "doc": "How a weld is run, derived from the seam and the wire: the settings of a MIG fillet in solid steel wire that lay a leg\nof the size the weldment asks for. Nothing in it is a seam's geometry; that comes from the CAD (`WeldSeam`). The\nrecipe is the generator's inverse of what the simulated welder does: it picks a wire speed for the leg, the voltage\nthat goes with it, and the travel speed at which that wire speed deposits the cross-section of an equal-leg fillet,\n`area = leg\u00b2 / 2`. It assumes the wire's deposition efficiency, which the CAD gives with the wire. The leg the weld then\nreaches is measured, not derived: the player compares the bead the welder laid with the leg asked for, so a wrong\nefficiency, a wire that is not the one assumed, or a torch that does not hold the speed shows as a leg that is off.\n\n- The wire speed grows with the leg (`1.5 \u00b7 leg + 0.5` metres per minute, clamped), and must be one the feeder can\nfeed: a leg that needs more is refused.\n- The voltage follows the wire speed on a synergic line, `15 + 1.1 \u00b7 wire speed` volts, rounded to half a volt.\n- The travel speed is `wire speed \u00b7 wire area \u00b7 efficiency / area`.",
      "fields": [
       {
        "name": "wireSpeed",

@@ -34,7 +34,6 @@
     "units": [],
     "split_packages": [
       "machinekit.operator",
-      "machinekit.pressbrake",
       "machinekit.screwdriving",
       "machinekit.welding",
       "robotkit.localization",
