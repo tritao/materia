@@ -319,7 +319,7 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
   running simulation step between them). Project examples build on a worker thread: the Start page shows a spinner, the current
   phase and elapsed time with a Cancel button, the rest of the editor stays responsive, and later
   opens reuse the cached build. "Show this page at startup" and the recent-file list are
-  stored in `preferences.json` beside the workspace layout.
+  stored in `settings.json` beside the workspace layout.
   Start is a transient panel: it opens at launch (when enabled) or from **Show Start page**, and is never
   saved in a mode's layout or the workspace file, so switching modes or restarting does not bring it back.
 - The Console is a read-only text area over a 1000-line log: select with the mouse, copy with
@@ -728,7 +728,7 @@ capture the visual, structural, application, event, and performance state:
 
 The 3D viewport smooths geometry edges with multisampling, four samples per
 pixel by default or as many as the GPU supports. Choose Off, 2x or 4x in the
-viewport options menu; the choice is saved in `preferences.json`. For a run that
+viewport options menu; the choice is saved in `settings.json`. For a run that
 should not touch the saved choice, such as a capture, pass `--msaa=SAMPLES`
 (`--msaa=1` turns it off). The `sampleCount` in `app-state.json` is the count the
 last render used.

@@ -12,8 +12,7 @@ import std.json.JsonValue;
  * Per-user settings kept beside the workspace layout, plus the recent-files list.
  *
  * The values live in a SettingsStore (see AppSettings for the definitions), so the
- * settings dialog edits the same values. A preferences.json written by earlier builds
- * is imported once, when no settings file exists yet, and left in place for them.
+ * settings dialog edits the same values.
  */
 class AppPreferences implements Observable {
   public static inline var MAX_RECENT:Int = 10;
@@ -28,11 +27,8 @@ class AppPreferences implements Observable {
   public var recent:Array<String> = [];
   final recentAvailability:Map<String, RecentAvailability> = new Map();
 
-  public function new(file:String, ?legacyFile:String) {
-    var imported = !std.fs.Files.metadata(file).isOk() && legacyFile != null
-      && std.fs.Files.metadata(legacyFile).isOk();
+  public function new(file:String) {
     store = new SettingsStore(AppSettings.registry(), file);
-    if (imported) importLegacy(legacyFile);
     showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
     store.onChanged(AppSettings.SHOW_START_PAGE, _ -> {
       showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
@@ -44,8 +40,7 @@ class AppPreferences implements Observable {
     var directory = ({var _p = std.fs.Path.of(workspacePath).parent();
     _p == null ? "" : _p.toString();
     });
-    return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString(),
-      std.fs.Path.of(directory).join("preferences.json").toString());
+    return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
   }
 
   function get_antialiasing():Int return store.getInt(AppSettings.ANTIALIASING);
@@ -105,27 +100,6 @@ class AppPreferences implements Observable {
   /** The recent list as the settings store keeps it. */
   static function recentState(paths:Array<String>):JsonValue
     return JsonValue.List([for (path in paths) JsonValue.Text(path)]);
-
-  /** Copies the values earlier builds kept in preferences.json; unusable values are skipped. */
-  function importLegacy(legacyFile:String):Void {
-    var text:Null<String> = null;
-    try text = std.fs.Files.readText(legacyFile).unwrap() catch (_:Dynamic) return;
-    var data = text == null ? null : switch std.json.Json.parse(text) {
-      case Ok(value): value.asObject();
-      case Err(_): null;
-    };
-    if (data == null) return;
-    store.batch(() -> {
-      if (data.bool("showStartPage") == false) setShowStartPage(false);
-      // An earlier build wrote a whole number; anything else is skipped.
-      var antialiasing = data.number("antialiasing");
-      if (antialiasing != null && antialiasing == Math.ffloor(antialiasing) && Math.abs(antialiasing) < 1e9)
-        setAntialiasing(Std.int(antialiasing));
-      var paths:Array<String> = [];
-      readRecent(data.field("recent"), paths);
-      if (paths.length > 0) store.setState(RECENT_STATE, recentState(paths));
-    });
-  }
 }
 
 private class RecentAvailability implements Observable {
