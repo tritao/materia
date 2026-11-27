@@ -190,16 +190,13 @@ configuration. Empty inactive selectors make that distinction visible.
 
 The project controller builds replacements in the background with Cancel. Failure,
 cancellation, document changes and simulation locks preserve the installed scene
-and selection. Saved `.materia` documents store `variantId` in project-record version
-2; older applications reject that version instead of silently loading the default
-geometry. Portable artifact metadata also retains the selected variant.
+and selection. Saved `.materia` documents store the project record as version 2,
+with `variantId` when a variant is selected; version 1 records are refused. Portable
+artifact metadata also retains the selected variant.
 
-Existing `jobs`/`defaultJob` manifests, including the robot welder's seam presets,
-remain supported and appear as **Scene preset** in the Project UI. Runtime mission
-steps stay in Mission. Legacy `jobId` documents retain their format; if their source
-has migrated to variants, reopening regenerates the matching variant and the next
-save writes version 2. A manifest must not mix `variants` and legacy `jobs` lists.
-Projects with neither keep their `defaultEntrypoint`.
+The robot welder's seam presets and the reference arms are `configuration` variants.
+Runtime mission steps stay in Mission. A manifest with a `jobs` list, or a document
+with a `jobId`, is refused. Projects without variants keep their `defaultEntrypoint`.
 
 
 ## Workers in scene documents
@@ -218,9 +215,8 @@ Open [`examples/worker-rack-to-table.materia`](examples/worker-rack-to-table.mat
 for a complete floor, rack, table, part, robot, and worker. From a built app,
 `./app/run-built.sh --worker-demo=rack-to-table` opens this document and starts
 the simulation with the arm joint cycling. The demo opens an untitled copy, so
-Save asks for a new filename. Older documents with sensor `humans` load those people as
-workers with empty jobs; the Inspector shows the former job name so it can be
-authored as steps before saving in the new format.
+Save asks for a new filename. Workers are scene objects; a `humans` list in a
+document's sensors section is not read.
 
 The example's arm cycle is a document `robotMotions` track. Version 1 tracks
 name a robot and joint, use increasing `{time, position}` keys starting at zero,
