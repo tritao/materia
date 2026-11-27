@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.CellSignals;
 import processkit.session.RobotMotionPlayer;
 import processkit.session.SessionMember;
 import std.Observable;
