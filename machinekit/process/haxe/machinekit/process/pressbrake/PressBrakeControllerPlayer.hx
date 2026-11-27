@@ -1,4 +1,4 @@
-package app;
+package machinekit.process.pressbrake;
 
 import RobotKitRuntime;
 import machinekit.process.program.MachineProgramPlayer;
