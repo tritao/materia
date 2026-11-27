@@ -51,8 +51,7 @@ class McapRecordingReader {
       var encoded = schema.schema.toString();
       var separator = encoded.indexOf("\n");
       var data = separator < 0 ? "" : encoded.substr(separator + 1);
-      var compatible = data == channel.schemaData || (name == "command" && data == RecordingSchemas.legacyCommand());
-      if (separator < 0 || encoded.substr(0, separator) != channel.wireClass || !compatible) {
+      if (separator < 0 || encoded.substr(0, separator) != channel.wireClass || data != channel.schemaData) {
         if (strict) throw 'Recording schema mismatch for channel $name';
         skippedUnknown++;
         continue;
