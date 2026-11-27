@@ -333,25 +333,6 @@ rk_result copy_segments(const int64_t *starts_ns, const int64_t *durations_ns,
 }
 }
 
-rk_result RK_CALL rk_robot_runtime_submit_segments(rk_robot_runtime runtime,
-    const rk_robot_command *command, uint64_t tag, const int64_t *starts_ns,
-    const int64_t *durations_ns, const int32_t *degrees, uint32_t segment_count,
-    const double *coefficients, uint32_t coefficient_count) {
-    if (!command) return RK_ERROR_INVALID_ARGUMENT;
-    const auto value = robotkit::internal::resolve_runtime(runtime);
-    if (!value) return RK_ERROR_INVALID_HANDLE;
-    try {
-        robotkit::SegmentBatch batch;
-        batch.tag = tag;
-        const auto joints = value->blueprint().joint_count;
-        const auto copied = copy_segments(starts_ns, durations_ns, degrees, segment_count,
-            coefficients, coefficient_count, nullptr, joints, joints, nullptr, nullptr, batch);
-        return copied == RK_OK ? value->submit_segments(*command, std::move(batch)) : copied;
-    } catch (const std::bad_alloc &) {
-        return RK_ERROR_OUT_OF_MEMORY;
-    }
-}
-
 rk_result RK_CALL rk_robot_runtime_submit_plan(rk_robot_runtime runtime,
     const rk_plan_header *header, const int64_t *starts_ns, const int64_t *durations_ns,
     const int32_t *degrees, uint32_t segment_count, const double *coefficients,

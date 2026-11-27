@@ -45,22 +45,6 @@ int main(void) {
     assert(rk_robot_runtime_create(&old_blueprint, &old_runtime) == RK_ERROR_INVALID_ARGUMENT);
     assert(old_runtime == RK_INVALID_ROBOT_RUNTIME);
 
-    rk_robot_runtime segment_runtime = RK_INVALID_ROBOT_RUNTIME;
-    assert(rk_robot_runtime_create(&blueprint, &segment_runtime) == RK_OK);
-    rk_robot_command segment_command = {0};
-    segment_command.struct_size = sizeof(segment_command);
-    segment_command.sequence = 1;
-    segment_command.kind = RK_COMMAND_TRAJECTORY_SEGMENTS;
-    const int64_t one_start[] = {0};
-    const int64_t short_duration[] = {100000000};
-    const int32_t linear[] = {1};
-    const double ramp[] = {0.0, 0.5, 0.0, 0.0, 0.0, 0.0};
-    assert(rk_robot_runtime_submit_segments(segment_runtime, &segment_command, 7, one_start,
-        short_duration, linear, 1, ramp, 5) == RK_ERROR_INVALID_ARGUMENT);
-    assert(rk_robot_runtime_submit_segments(segment_runtime, &segment_command, 7, one_start,
-        short_duration, linear, 1, ramp, 6) == RK_OK);
-    rk_robot_runtime_destroy(segment_runtime);
-
     /* A plan from segment arrays, as a MotionKit plan holds them, starting mid-plan. */
     rk_robot_runtime plan_runtime = RK_INVALID_ROBOT_RUNTIME;
     assert(rk_robot_runtime_create(&blueprint, &plan_runtime) == RK_OK);
@@ -185,11 +169,7 @@ int main(void) {
     trajectory_command.struct_size = sizeof(trajectory_command);
     trajectory_command.sequence = 2;
     trajectory_command.kind = RK_COMMAND_TRAJECTORY_SEGMENTS;
-    const double toward_half[] = {state.position[0], (0.5 - state.position[0]) * 10.0,
-        0.0, 0.0, 0.0, 0.0};
     assert(rk_robot_runtime_submit(runtime, &trajectory_command) == RK_ERROR_INVALID_ARGUMENT);
-    assert(rk_robot_runtime_submit_segments(runtime, &trajectory_command, 0, one_start,
-        short_duration, linear, 1, toward_half, 6) == RK_OK);
     assert(rk_robot_runtime_start(runtime) == RK_OK);
     nanosleep(&delay, NULL);
     assert(rk_robot_runtime_stop(runtime) == RK_OK);

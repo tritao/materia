@@ -91,7 +91,7 @@ enum {
     RK_PROCESS_CHANNEL_ID_BYTES = 48,
     RK_PROCESS_COMMAND_BYTES = 48,
     RK_MAX_JOINT_COUPLINGS = 512,
-    RK_API_VERSION = 36 /**< Explicit peripheral input kinds and position-dependent simulation coupling laws. */
+    RK_API_VERSION = 37 /**< Execution plans are the only way to queue trajectory segments through the C API. */
 };
 
 /** Result returned by RobotKit C ABI functions. */
@@ -915,17 +915,6 @@ RK_API rk_result RK_CALL rk_robot_runtime_submit(rk_robot_runtime runtime,
  * coefficients[(i * joint_count + j) * RK_TRAJECTORY_COEFFICIENT_STRIDE + p] for joint j and
  * power p, zero above its degree. Segments are contiguous.
  */
-
-/**
- * Queues segments over every robot joint (joint_count is the blueprint's), tagged with tag.
- * The command's kind is RK_COMMAND_TRAJECTORY_SEGMENTS.
- */
-RK_API rk_result RK_CALL rk_robot_runtime_submit_segments(rk_robot_runtime runtime,
-    const rk_robot_command *command, uint64_t tag,
-    const int64_t *starts_ns RK_IN_ARRAY(segment_count),
-    const int64_t *durations_ns RK_IN_ARRAY(segment_count),
-    const int32_t *degrees RK_IN_ARRAY(segment_count), uint32_t segment_count,
-    const double *coefficients RK_IN_ARRAY(coefficient_count), uint32_t coefficient_count);
 
 /**
  * Atomically validates and accepts a plan or committed-horizon replacement. A replacement before
