@@ -171,7 +171,7 @@ its own, and the ones in the tests handle `Transport` only.
   cell's list of steps, run by the app's `MissionPlayer`. The glossary defines
   only the second.
 - **`Charge` is both a task and a skill.** `materia.automation.task.Charge` and
-  `robotkit.skill.Charge` share a name, which forces qualified imports when a
+  `robotkit.autonomy.skill.Charge` share a name, which forces qualified imports when a
   factory maps one to the other.
 - **The README calls lanes directed**, but `Lane` is two-way unless it is
   created with `bidirectional = false`.

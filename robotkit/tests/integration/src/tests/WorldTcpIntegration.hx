@@ -41,8 +41,8 @@ import robotkit.navigation.Costmap2;
 import robotkit.navigation.AStarPlanner;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
-import robotkit.skill.FollowPath;
-import robotkit.skill.GoTo;
+import robotkit.autonomy.skill.FollowPath;
+import robotkit.autonomy.skill.GoTo;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
 

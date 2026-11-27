@@ -1715,6 +1715,632 @@
    ]
   },
   {
+   "name": "robotkit.autonomy.skill",
+   "types": [
+    {
+     "name": "Charge",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/Charge.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Docks at a detected charging target and waits for the requested battery charge.",
+     "fields": [
+      {
+       "name": "dock",
+       "kind": "var",
+       "signature": ":Dock",
+       "final": true
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "targetChargeFraction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, target:DockingTarget, power:Power, targetChargeFraction:Float, observePerception:(RobotSnapshot) -> PerceptionSnapshot, minimumConfidence:Float = 0.5, blockedTimeoutSeconds:Float = 10.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "Dock",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/Dock.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Plans and navigates to the approach pose of a detected docking target.",
+     "fields": [
+      {
+       "name": "DEFAULT_POSITION_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_HEADING_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":DockingTarget",
+       "final": true
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
+       "final": true
+      },
+      {
+       "name": "minimumConfidence",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "blockedTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, target:DockingTarget, observePerception:(RobotSnapshot) -> PerceptionSnapshot, minimumConfidence:Float = 0.5, positionTolerance:Float = DEFAULT_POSITION_TOLERANCE, headingTolerance:Float = DEFAULT_HEADING_TOLERANCE, blockedTimeoutSeconds:Float = 10.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "FollowPath",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/FollowPath.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Tracks a caller-supplied path without planning or replanning it.",
+     "fields": [
+      {
+       "name": "navigation",
+       "kind": "var",
+       "signature": ":Navigation",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Path",
+       "final": true
+      },
+      {
+       "name": "goal",
+       "kind": "var",
+       "signature": ":Null<NavigationGoal>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigation:Navigation, path:Path, ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "GoTo",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/GoTo.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Plans, follows, and replans a route to a framed goal.",
+     "fields": [
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator",
+       "final": true
+      },
+      {
+       "name": "goal",
+       "kind": "var",
+       "signature": ":NavigationGoal",
+       "final": true
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
+       "final": true,
+       "doc": "Converts one robot observation into obstacles in the Navigator costmap\nframe. The provider should update the Navigator's localization from the\nsame observation before returning."
+      },
+      {
+       "name": "blockedTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Longest continuous time, in update durations, that the Navigator may stay\nBlocked before the skill fails with the blocked reason. The Navigator keeps\nretrying its route plan within this window."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, goal:NavigationGoal, observePerception:(RobotSnapshot) -> PerceptionSnapshot, blockedTimeoutSeconds:Float = 10.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "HandlePart",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/HandlePart.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Picks a part up with a tool, or sets the held part down. `contact` gives, in the map frame,\nwhere the tool meets: the part's grasp point to pick, or where its contact must be for the held part\nto rest on its seat to place. Optional `orientation` gives the tool rotation in the same map frame;\nomission leaves spin free. Both are read when the skill starts, so they follow the part wherever it\nis; the robot's place comes from `localization`, and its base must stand still meanwhile. The arm's\nprogram switches the tool's channel on the robot, as it would a real ejector valve. With the tool's\ngrasp sensor the skill tells the outcome as a real cell does: picking succeeds when the sensor reads\nat least `holdThreshold` afterwards, placing when it reads less; without one it trusts the program.",
+     "fields": [
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": ":HandlingRunner",
+       "final": true
+      },
+      {
+       "name": "hold",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "graspSensor",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "holdThreshold",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(runner:HandlingRunner, localization:Localization, grasp:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
+       "static": true
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, hold:Bool, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "HandlingRunner",
+     "kind": "interface",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/HandlingRunner.hx",
+     "doc": "Arm motion for picking a part up and setting it down. RobotKit names the motion; MotionKit\nimplements it (`motionkit.robot.HandlingPlanRunner`), so RobotKit itself stays free of MotionKit,\nas with `SurfacePlanRunner`.",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void",
+       "doc": "Brings the tool's contact to `contact`, in the arm's base frame, from `approach`;\nswitches the tool's hold channel to `hold` there and rises again. Without an explicit\norientation it returns to the home pose; with one it stays at the raised pose, preserving a\nheld part for the next operation. A missing approach uses the conventional base +Z direction."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dtSeconds:Float):Void"
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "running",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "completed",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "():Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "PickPallet",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/PickPallet.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Plans to a pallet approach, positions forks, and waits for secured-load confirmation.",
+     "fields": [
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator",
+       "final": true
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
+       "final": true
+      },
+      {
+       "name": "forks",
+       "kind": "var",
+       "signature": ":Forks",
+       "final": true
+      },
+      {
+       "name": "pallet",
+       "kind": "var",
+       "signature": ":Pallet",
+       "final": true
+      },
+      {
+       "name": "payload",
+       "kind": "var",
+       "signature": ":Payload",
+       "final": true
+      },
+      {
+       "name": "approachPose",
+       "kind": "var",
+       "signature": ":Pose2",
+       "final": true
+      },
+      {
+       "name": "liftHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tiltRadians",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "spreadMeters",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "blockedTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, pallet:Pallet, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "PlacePallet",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/skill/PlacePallet.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Plans to a placement pose, lowers the forks, and waits for empty-load confirmation.",
+     "fields": [
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator",
+       "final": true
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
+       "final": true
+      },
+      {
+       "name": "forks",
+       "kind": "var",
+       "signature": ":Forks",
+       "final": true
+      },
+      {
+       "name": "payload",
+       "kind": "var",
+       "signature": ":Payload",
+       "final": true
+      },
+      {
+       "name": "approachPose",
+       "kind": "var",
+       "signature": ":Pose2",
+       "final": true
+      },
+      {
+       "name": "liftHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tiltRadians",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "spreadMeters",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "blockedTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "robotkit.behavior",
    "types": [
     {
@@ -23426,627 +24052,6 @@
   {
    "name": "robotkit.skill",
    "types": [
-    {
-     "name": "Charge",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/Charge.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Docks at a detected charging target and waits for the requested battery charge.",
-     "fields": [
-      {
-       "name": "dock",
-       "kind": "var",
-       "signature": ":Dock",
-       "final": true
-      },
-      {
-       "name": "power",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "targetChargeFraction",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigator:Navigator, target:DockingTarget, power:Power, targetChargeFraction:Float, observePerception:(RobotSnapshot) -> PerceptionSnapshot, minimumConfidence:Float = 0.5, blockedTimeoutSeconds:Float = 10.0)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "Dock",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/Dock.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Plans and navigates to the approach pose of a detected docking target.",
-     "fields": [
-      {
-       "name": "DEFAULT_POSITION_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_HEADING_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "navigator",
-       "kind": "var",
-       "signature": ":Navigator",
-       "final": true
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":DockingTarget",
-       "final": true
-      },
-      {
-       "name": "observePerception",
-       "kind": "var",
-       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
-       "final": true
-      },
-      {
-       "name": "minimumConfidence",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headingTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "blockedTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigator:Navigator, target:DockingTarget, observePerception:(RobotSnapshot) -> PerceptionSnapshot, minimumConfidence:Float = 0.5, positionTolerance:Float = DEFAULT_POSITION_TOLERANCE, headingTolerance:Float = DEFAULT_HEADING_TOLERANCE, blockedTimeoutSeconds:Float = 10.0)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "FollowPath",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/FollowPath.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Tracks a caller-supplied path without planning or replanning it.",
-     "fields": [
-      {
-       "name": "navigation",
-       "kind": "var",
-       "signature": ":Navigation",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Path",
-       "final": true
-      },
-      {
-       "name": "goal",
-       "kind": "var",
-       "signature": ":Null<NavigationGoal>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigation:Navigation, path:Path, ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "GoTo",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/GoTo.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Plans, follows, and replans a route to a framed goal.",
-     "fields": [
-      {
-       "name": "navigator",
-       "kind": "var",
-       "signature": ":Navigator",
-       "final": true
-      },
-      {
-       "name": "goal",
-       "kind": "var",
-       "signature": ":NavigationGoal",
-       "final": true
-      },
-      {
-       "name": "observePerception",
-       "kind": "var",
-       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
-       "final": true,
-       "doc": "Converts one robot observation into obstacles in the Navigator costmap\nframe. The provider should update the Navigator's localization from the\nsame observation before returning."
-      },
-      {
-       "name": "blockedTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Longest continuous time, in update durations, that the Navigator may stay\nBlocked before the skill fails with the blocked reason. The Navigator keeps\nretrying its route plan within this window."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigator:Navigator, goal:NavigationGoal, observePerception:(RobotSnapshot) -> PerceptionSnapshot, blockedTimeoutSeconds:Float = 10.0)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "HandlePart",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/HandlePart.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Picks a part up with a tool, or sets the held part down. `contact` gives, in the map frame,\nwhere the tool meets: the part's grasp point to pick, or where its contact must be for the held part\nto rest on its seat to place. Optional `orientation` gives the tool rotation in the same map frame;\nomission leaves spin free. Both are read when the skill starts, so they follow the part wherever it\nis; the robot's place comes from `localization`, and its base must stand still meanwhile. The arm's\nprogram switches the tool's channel on the robot, as it would a real ejector valve. With the tool's\ngrasp sensor the skill tells the outcome as a real cell does: picking succeeds when the sensor reads\nat least `holdThreshold` afterwards, placing when it reads less; without one it trusts the program.",
-     "fields": [
-      {
-       "name": "runner",
-       "kind": "var",
-       "signature": ":HandlingRunner",
-       "final": true
-      },
-      {
-       "name": "hold",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "graspSensor",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "holdThreshold",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pick",
-       "kind": "method",
-       "signature": "(runner:HandlingRunner, localization:Localization, grasp:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
-       "static": true
-      },
-      {
-       "name": "place",
-       "kind": "method",
-       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, hold:Bool, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "HandlingRunner",
-     "kind": "interface",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/HandlingRunner.hx",
-     "doc": "Arm motion for picking a part up and setting it down. RobotKit names the motion; MotionKit\nimplements it (`motionkit.robot.HandlingPlanRunner`), so RobotKit itself stays free of MotionKit,\nas with `SurfacePlanRunner`.",
-     "fields": [
-      {
-       "name": "run",
-       "kind": "method",
-       "signature": "(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void",
-       "doc": "Brings the tool's contact to `contact`, in the arm's base frame, from `approach`;\nswitches the tool's hold channel to `hold` there and rises again. Without an explicit\norientation it returns to the home pose; with one it stays at the raised pose, preserving a\nheld part for the next operation. A missing approach uses the conventional base +Z direction."
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(dtSeconds:Float):Void"
-      },
-      {
-       "name": "abort",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "running",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "completed",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "failure",
-       "kind": "method",
-       "signature": "():Null<String>"
-      }
-     ]
-    },
-    {
-     "name": "PickPallet",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/PickPallet.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Plans to a pallet approach, positions forks, and waits for secured-load confirmation.",
-     "fields": [
-      {
-       "name": "navigator",
-       "kind": "var",
-       "signature": ":Navigator",
-       "final": true
-      },
-      {
-       "name": "observePerception",
-       "kind": "var",
-       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
-       "final": true
-      },
-      {
-       "name": "forks",
-       "kind": "var",
-       "signature": ":Forks",
-       "final": true
-      },
-      {
-       "name": "pallet",
-       "kind": "var",
-       "signature": ":Pallet",
-       "final": true
-      },
-      {
-       "name": "payload",
-       "kind": "var",
-       "signature": ":Payload",
-       "final": true
-      },
-      {
-       "name": "approachPose",
-       "kind": "var",
-       "signature": ":Pose2",
-       "final": true
-      },
-      {
-       "name": "liftHeightMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "tiltRadians",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "spreadMeters",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headingTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "blockedTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, pallet:Pallet, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
-    {
-     "name": "PlacePallet",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/skill/PlacePallet.hx",
-     "implements": [
-      "Skill"
-     ],
-     "doc": "Plans to a placement pose, lowers the forks, and waits for empty-load confirmation.",
-     "fields": [
-      {
-       "name": "navigator",
-       "kind": "var",
-       "signature": ":Navigator",
-       "final": true
-      },
-      {
-       "name": "observePerception",
-       "kind": "var",
-       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
-       "final": true
-      },
-      {
-       "name": "forks",
-       "kind": "var",
-       "signature": ":Forks",
-       "final": true
-      },
-      {
-       "name": "payload",
-       "kind": "var",
-       "signature": ":Payload",
-       "final": true
-      },
-      {
-       "name": "approachPose",
-       "kind": "var",
-       "signature": ":Pose2",
-       "final": true
-      },
-      {
-       "name": "liftHeightMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "tiltRadians",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "spreadMeters",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headingTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "blockedTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():SkillStatus"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():Null<SkillResult>"
-      }
-     ]
-    },
     {
      "name": "ResumableSkill",
      "kind": "interface",

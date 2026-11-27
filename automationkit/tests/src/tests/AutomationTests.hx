@@ -49,7 +49,7 @@ import robotkit.mobile.Pose2;
 import robotkit.navigation.Navigation;
 import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Path;
-import robotkit.skill.FollowPath;
+import robotkit.autonomy.skill.FollowPath;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.core.Robot;

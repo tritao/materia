@@ -1,4 +1,4 @@
-package robotkit.skill;
+package robotkit.autonomy.skill;
 
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;

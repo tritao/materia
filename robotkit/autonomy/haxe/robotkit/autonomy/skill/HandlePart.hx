@@ -1,7 +1,11 @@
-package robotkit.skill;
+package robotkit.autonomy.skill;
 
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;

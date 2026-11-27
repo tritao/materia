@@ -27,7 +27,7 @@ import robotkit.spatial.Vec3;
  * A requested orientation fixes its heading as well. Other joints, such as a mobile base's
  * wheels, hold still while the program runs.
  */
-class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
+class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public static inline var FRAME:String = "arm-base";
   /** Default vertical clearance between the grasp plane and the transport pose. */
   public static inline var DEFAULT_APPROACH_HEIGHT:Float = 0.12;
