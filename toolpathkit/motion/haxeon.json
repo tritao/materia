@@ -32,7 +32,9 @@
     },
     "scenekit": {
       "path": "../../scenekit"
-    }
+    },
+    "robotkit-core": {"path": "../../robotkit/core"},
+    "simkit": {"path": "../../simkit"}
   },
   "target": "host"
 }
