@@ -1,4 +1,4 @@
-package app;
+package processkit.session;
 
 import collisionkit.CollisionWorld;
 import motionkit.kinematics.IkTolerance;

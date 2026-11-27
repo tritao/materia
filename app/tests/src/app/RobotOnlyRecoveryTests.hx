@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.MissionAlarmCode;
 import robotkit.world.RobotWorld;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */

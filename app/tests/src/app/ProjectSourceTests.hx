@@ -5,6 +5,9 @@ import machinekit.process.program.MachineDigitalProgramPlayer;
 import machinekit.process.program.MachineProgramPlayer;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
+import processkit.session.MissionAlarmClassifier;
+import processkit.session.MissionAlarmCode;
+import processkit.session.MissionPlayer;
 import processkit.session.RobotMotionTrack;
 
 import BenchMill;
@@ -109,6 +112,10 @@ typedef CubeRun = {
   .PlanExecutor) @:access(processkit.WeldingPlanRunner) @:access(app.ApplicationSimulation) @:access(app.Main
   .ReferenceEditorApp) @:access(app.CellSignals) @:access(robotkit.runtime
   .RuntimeRobotAdapter) class ProjectSourceTests {
+  /** The CAD bridge snapshot behind a mission's collision capture. */
+  static function heldSnapshot(capture:processkit.session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
+    return (cast capture:CellCollisionSnapshotCapture).snapshot;
+
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -2728,7 +2735,7 @@ typedef CubeRun = {
             false;
         }, "Retained child collision ownership reaches the plate's actual or planned robot link");
       }
-      checkLeaf(mission.cellCollisionSnapshot([], forced));
+      checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([], forced)));
       var parentRelative = carrier.inverse().compose(new robotkit.spatial
         .Transform3(new robotkit.spatial.Vec3(start.x * 0.001 - 0.08, start.y * 0.001, start.z * 0.001),
         robotkit.spatial.Quat.identity()));
@@ -2744,7 +2751,7 @@ typedef CubeRun = {
         parentRelative.rotation.w));
       check(mission.simulation.objectCarrier(object) == mission.simulation.objectBody(parent),
         "The child retains its physical parent instead of being rebound directly to the robot");
-      checkLeaf(mission.cellCollisionSnapshot([]));
+      checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([])));
     } else {
       mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
@@ -6574,7 +6581,7 @@ typedef CubeRun = {
       if (held == null || kinematics == null) throw "The loaded route lost its grasp carrier";
       var tool = mission.handlingTools.get(channel);
       if (tool == null) throw "The loaded route lost its handling tool";
-      var captured = mission.cellCollisionSnapshot([]);
+      var captured = heldSnapshot(mission.cellCollisionSnapshot([]));
       var payload = [for (body in captured.hulls) if (body.member == held.occurrence) body];
       check(payload.length > 0, "Confirmed machining stock has CAD clearance geometry");
       for (piece in payload) {

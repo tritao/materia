@@ -2,8 +2,9 @@ package app;
 
 import std.Observable;
 
-import app.MissionPlayer.MissionProgress;
+import processkit.session.MissionPlayer.MissionProgress;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import processkit.session.MissionPlayer;
 
 typedef MissionViewState = {
   var generation:Int;

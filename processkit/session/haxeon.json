@@ -6,7 +6,9 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "processkit": { "path": ".." },
-    "scenekit": { "path": "../../scenekit" }
+    "scenekit": { "path": "../../scenekit" },
+    "cnckit": { "path": "../../cnckit" },
+    "collisionkit-native": { "path": "../../collisionkit/native" }
   },
   "target": "host"
 }

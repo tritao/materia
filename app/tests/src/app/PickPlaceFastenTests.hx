@@ -2,11 +2,13 @@ package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
 import materia.assembly.AssemblyFrames;
+import processkit.session.MissionAlarmCode;
+import processkit.session.MissionPlayer;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.world.RobotWorld;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
-class PickPlaceFastenTests {
+@:access(processkit.session.MissionPlayer) class PickPlaceFastenTests {
   static function printProgress(message:String):Void {
     Sys.println(message);
     Sys.stdout().flush();

@@ -1,6 +1,7 @@
 package app;
 
 import NativeKitScene;
+import processkit.session.MissionPlayer;
 
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;

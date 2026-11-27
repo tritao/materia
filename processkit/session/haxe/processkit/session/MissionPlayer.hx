@@ -1,26 +1,10 @@
-package app;
+package processkit.session;
 
-import std.Observable;
-
-import processkit.session.AssemblyRobot;
-import processkit.session.SessionMember;
-import processkit.session.SimulatedBlowFeed;
-import processkit.session.SimulatedScrewFeeder;
-import processkit.session.SimulationAssemblyParts;
-import robotkit.collision.CollisionSceneBuilder;
-import cadbridge.CellCollisionSnapshot;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-
-import collisionkit.native.NativeCollisionWorld;
-import motionkit.robot.CollisionPlannerSpace;
+import cnckit.controller.RobotInterfaceAlarm;
+import cnckit.controller.RobotInterfaceChannels;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import motionkit.robot.ManipulatorPlannerSpace;
-import motionkit.planner.MotionPlanner;
-import motionkit.planner.RrtConnect;
-import processkit.session.SimulatedTools.GripObject;
-import cadkit.modeling.AssemblyState;
-import std.Int64;
+import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -35,73 +19,78 @@ import materia.project.SceneArtifact.SceneArtifactScrewEntrySearch;
 import materia.project.SceneArtifact.SceneArtifactTorch;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import processkit.perception.ContactPoseEnvelope;
-import processkit.perception.ContactMeasurement;
-import processkit.screwdriving.ForceGuidedScrewEntry;
-import processkit.screwdriving.ScrewEntryController.ScrewEntryLimits;
-import motionkit.robot.HandlingPlanRunner;
-import motionkit.kinematics.IkTolerance;
-import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.CartesianAdmittance;
-import motionkit.robot.ServoSession;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.robot.MotionProgramSkill;
-import motionkit.event.EventValue;
-import motionkit.trajectory.ValidationLimits;
-import motionkit.program.MotionProgram;
-import motionkit.program.MotionOp;
-import motionkit.program.MoveTarget;
-import motionkit.program.Blend;
-import motionkit.kinematics.Pose3;
-import motionkit.MotionOptions;
-import motionkit.robot.MotionSystem;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.robot.JointMotionPolicy;
-import motionkit.axis.MotionAxisBlueprint;
-import motionkit.robot.StepperSlip;
-import robotkit.runtime.EncoderMonitor;
-import motionkit.robot.PlanningLimits;
-import processkit.WeldingPlanRunner;
-import processkit.screwdriving.ScrewScenePlan;
-import processkit.screwdriving.ScrewdrivingRunner;
-import processkit.screwdriving.ScrewPlan;
-import processkit.screwdriving.ScrewEntrySearch;
-import processkit.screwdriving.ScrewdrivingArmMotion;
-import processkit.screwdriving.ScrewdriverArmKinematics;
-import processkit.screwdriving.ChannelScrewdriverOutputs;
-import processkit.screwdriving.TighteningProgram;
-import processkit.screwdriving.ScrewdrivingRunner.TighteningResult;
-import processkit.simulation.SimulatedScrewdriver;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition;
+import materia.project.SceneScrewInvocation.ScrewInvocation;
+import motionkit.MotionOptions;
+import motionkit.axis.MotionAxisBlueprint;
+import motionkit.event.EventValue;
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
+import motionkit.planner.MotionPlanner;
+import motionkit.planner.RrtConnect;
+import motionkit.program.Blend;
+import motionkit.program.MotionOp;
+import motionkit.program.MotionProgram;
+import motionkit.program.MoveTarget;
+import motionkit.robot.CartesianAdmittance;
+import motionkit.robot.CollisionPlannerSpace;
+import motionkit.robot.HandlingPlanRunner;
+import motionkit.robot.JointMotionPolicy;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.ManipulatorPlannerSpace;
+import motionkit.robot.MotionProgramSkill;
+import motionkit.robot.MotionSystem;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.PlanningLimits;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.ServoSession;
+import motionkit.robot.StartTolerances;
+import motionkit.robot.StepperSlip;
+import motionkit.trajectory.ValidationLimits;
+import processkit.WeldStowPlanner;
+import processkit.WeldingPlanRunner;
+import processkit.perception.ContactMeasurement;
+import processkit.perception.ContactPoseEnvelope;
+import processkit.screwdriving.ChannelScrewdriverOutputs;
+import processkit.screwdriving.FasteningRunReport.FasteningPass;
+import processkit.screwdriving.FasteningRunReport;
+import processkit.screwdriving.ForceGuidedScrewEntry;
+import processkit.screwdriving.ScrewEntryController.ScrewEntryLimits;
+import processkit.screwdriving.ScrewEntrySearch;
+import processkit.screwdriving.ScrewPlan;
+import processkit.screwdriving.ScrewScenePlan;
+import processkit.screwdriving.ScrewdriverArmKinematics;
+import processkit.screwdriving.ScrewdrivingArmMotion;
+import processkit.screwdriving.ScrewdrivingRunner.TighteningResult;
+import processkit.screwdriving.ScrewdrivingRunner;
+import processkit.screwdriving.TighteningProgram;
+import processkit.session.MissionCellServices.MissionContactSelection;
+import processkit.session.MissionCellServices.MissionPower;
+import processkit.session.SimulatedTools.GripObject;
+import processkit.simulation.SimulatedScrewdriver;
 import processkit.skill.DriveFastening;
 import processkit.skill.FasteningExecution;
-import processkit.screwdriving.FasteningRunReport.FasteningPass;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
-import processkit.screwdriving.FasteningRunReport;
-import processkit.WeldStowPlanner;
 import processkit.skill.WeldPlan;
 import processkit.skill.WeldSeam;
 import processkit.tool.WeldArcModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.ClearanceViolation;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.Grasp;
-import robotkit.manipulation.Grasp.GraspFrame;
-import robotkit.manipulation.Grasp.GraspPlane;
-import robotkit.model.Frame;
-import robotkit.model.SteadyLoads;
+import robotkit.autonomy.skill.GoTo;
 import robotkit.autonomy.skill.HandlePart;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Wrench3;
-import robotkit.simulation.SimulationTruthLocalization;
+import robotkit.collision.CollisionClearance;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
+import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
 import robotkit.localization.WheelOdometryLocalization;
+import robotkit.manipulation.ClearanceViolation;
+import robotkit.manipulation.Grasp.GraspFrame;
+import robotkit.manipulation.Grasp.GraspPlane;
+import robotkit.manipulation.Grasp;
+import robotkit.manipulation.Manipulator;
 import robotkit.mobile.Pose2;
+import robotkit.model.Frame;
+import robotkit.model.SteadyLoads;
 import robotkit.navigation.AStarPlanner;
 import robotkit.navigation.Costmap2;
 import robotkit.navigation.MotionGuard;
@@ -117,18 +106,20 @@ import robotkit.perception.LidarMapFilter;
 import robotkit.perception.LidarObstaclePerception;
 import robotkit.perception.Obstacle;
 import robotkit.perception.PerceptionSnapshot;
+import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;
-import robotkit.autonomy.skill.GoTo;
+import robotkit.simulation.SimulationTruthLocalization;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
-import robotkit.skill.SkillResult;
-import robotkit.core.RobotSnapshot;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceChannels;
-import app.SimulationAssemblyParts.SimulationAssemblyPart;
-import RobotKitRuntime;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.spatial.Wrench3;
+import std.Int64;
+import std.Observable;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
@@ -398,7 +389,7 @@ class MissionPlayer implements SessionMember implements Observable {
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
 
-  @:allow(app.PickPlaceFastenTests) final robot:AssemblyRobot;
+  final robot:AssemblyRobot;
   var homing:Null<MotionSystem> = null;
   var homingStarted:Bool = false;
   var homingComplete:Bool = false;
@@ -427,14 +418,15 @@ class MissionPlayer implements SessionMember implements Observable {
   /** Runtime weld metal in world coordinates, read before each pass is planned. */
   public var depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}> = () -> [];
   final robotIndex:Int;
-  @:allow(app.PickPlaceFastenTests) final simulation:Simulation;
+  final simulation:Simulation;
   final weldAcceleration:Float;
   final objects:Array<GripObject>;
-  final project:ProjectDocumentSession;
+  final project:SessionBuildContext;
+  final services:MissionCellServices;
   /** The tools this program's controller carries; other controllers' tools belong to their own programs. */
   final ownTools:Array<SceneArtifactRobotTool>;
   final assembly:Null<AssemblyDefinition>;
-  final placement:Null<AssemblyState>;
+  final placement:Null<SessionAssemblyPlacement>;
   final metres:Float;
   /** Each jaw keeps its own workpiece and measured pickup transform during overlap. */
   final heldParts:Map<String, SceneArtifactPlace> = new Map();
@@ -467,7 +459,7 @@ class MissionPlayer implements SessionMember implements Observable {
   var recoveryStep:Int = -1;
   final jointMotionPolicy:JointMotionPolicy;
   final idle = new PerceptionSnapshot();
-  final energyPower:Null<SimulatedMobilePower>;
+  final energyPower:Null<MissionPower>;
   var energyStage:EnergyTransferStage = NoEnergyTransfer;
   var energyRunner:Null<SkillRunner> = null;
   var energyReturnPose:Null<Pose2> = null;
@@ -486,13 +478,14 @@ class MissionPlayer implements SessionMember implements Observable {
       timestep:Float,
       obstacles:Array<FloorObstacle>,
       objects:Array<GripObject>,
-      project:ProjectDocumentSession,
+      project:SessionBuildContext,
       cellRobots:Array<AssemblyRobot>,
+      services:MissionCellServices,
       ?cellInput:String->Null<EventValue>,
       ?cellOutput:String->Bool->Void,
       ?jointMotionPolicy:JointMotionPolicy,
       weldAcceleration:Float = ARM_ACCELERATION,
-      ?energyPower:SimulatedMobilePower,
+      ?energyPower:MissionPower,
       ?screwdrivers:Array<SimulatedScrewdriver>,
       ?screwFeeders:Array<SimulatedScrewFeeder>,
       ?blowFeeds:Array<SimulatedBlowFeed>) {
@@ -514,7 +507,8 @@ class MissionPlayer implements SessionMember implements Observable {
     this.objects = objects;
     this.robotIndex = robotIndex;
     this.project = project;
-    ownTools = [for (tool in project.robotTools) if (tool.controller == mission.controllerId) tool];
+    this.services = services;
+    ownTools = [for (tool in project.robotTools()) if (tool.controller == mission.controllerId) tool];
     this.screwdrivers = screwdrivers == null ? new Array<SimulatedScrewdriver>() : screwdrivers.copy();
     this.screwFeeders = screwFeeders == null ? new Array<SimulatedScrewFeeder>() : screwFeeders.copy();
     this.blowFeeds = blowFeeds == null ? new Array<SimulatedBlowFeed>() : blowFeeds.copy();
@@ -543,12 +537,12 @@ class MissionPlayer implements SessionMember implements Observable {
         capacity.feedJoint,
         capacity.spindleJoint);
     }
-    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, new ProjectSessionBuildContext(project));
-    var physical = project.projectPhysical;
+    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project);
+    var physical = project.physical();
     metres = physical == null ? 1.0 : physical.metresPerUnit;
-    var definition = project.projectAssemblyDefinition;
+    var definition = project.assemblyDefinition();
     assembly = definition == null ? null : AssemblyDefinitionFlattener.flatten(definition);
-    placement = definition == null ? null : new AssemblyState(definition, project.projectAssemblyState);
+    placement = project.placement();
     localization = new SimulationTruthLocalization(simulation, robotIndex, FRAME, robot.rootLink);
     var drives = [for (step in mission.steps) if (step.kind == "goTo") step];
     var base = robot.mobile;
@@ -570,7 +564,7 @@ class MissionPlayer implements SessionMember implements Observable {
       var margin = robotkit.navigation.FloorMap.navigationMargin(footprint.radius, 0.3, RESOLUTION);
       var map = new Costmap2(floorPlan(obstacles, poses, margin), footprint.radius, true, 0.3, 1.5, MEMORY_SECONDS);
       costmap = map;
-      var lidars = [for (sensor in project.robotSensors) if (sensor.kind == "lidar") sensor];
+      var lidars = [for (sensor in project.robotSensors()) if (sensor.kind == "lidar") sensor];
       if (lidars.length > 1) throw 'A mission reads one lidar, the robot has ${lidars.length}';
       // SceneArtifact lidar sensors scan the full circle. That coverage permits a guarded
       // reverse correction at a path end; without it the mission remains forward-only.
@@ -744,7 +738,7 @@ class MissionPlayer implements SessionMember implements Observable {
           () -> robot.runtime.pollEvents(),
           indices);
         var probes = new processkit.ProbeMotionPlanner(arm, planning.compiler, planned, wire);
-        var selection = new machinekit.process.welding.WeldContactSelection(job,
+        var selection = new MissionContactSelection(services, job,
           probes, () -> {
             var snapshot = robot.robot.snapshot();
             return [for (index in indices) snapshot.positions.get(index)];
@@ -782,7 +776,7 @@ class MissionPlayer implements SessionMember implements Observable {
       } else {
         var capability = tool.screwdriver;
         if (capability == null) throw "Contact registration lost its screwdriver capability";
-        var contacts = [for (sensor in project.robotSensors) if (sensor.kind == "tool_contact"
+        var contacts = [for (sensor in project.robotSensors()) if (sensor.kind == "tool_contact"
           && sensor.mount.occurrence == at.occurrence && sensor.mount.connector == at.connector) sensor];
         if (contacts.length
           != 1) throw "Contact registration needs one fresh digital contact sensor at the screwdriver TCP";
@@ -893,7 +887,7 @@ class MissionPlayer implements SessionMember implements Observable {
           () -> robot.runtime.pollEvents(),
           indices);
         var probes = new processkit.ProbeMotionPlanner(probeArm, planning.compiler, planned, wire);
-        var selection = new machinekit.process.welding.WeldContactSelection(job,
+        var selection = new MissionContactSelection(services, job,
           probes, () -> {
             var snapshot = robot.robot.snapshot();
             return [for (index in indices) snapshot.positions.get(index)];
@@ -946,12 +940,12 @@ class MissionPlayer implements SessionMember implements Observable {
   }
 
   /** Read live poses and carrier facts; CadBridge owns the collision geometry collection. */
-  function cellCollisionSnapshot(ignored:Array<String>, ?forcedCarriers:Map<String, String>):CellCollisionSnapshot {
+  function cellCollisionSnapshot(ignored:Array<String>, ?forcedCarriers:Map<String, String>):CellCollisionCapture {
     function linkPose(index:Int, link:Int):Transform3 {
       var pose = simulation.linkPose(index, link);
       return Transform3.fromArrays(pose.position, pose.rotation);
     }
-    var captured = new CellCollisionSnapshot(robot.robot.id(), linkPose(robotIndex, 0), ignored);
+    var captured = services.cellCollision(robot.robot.id(), linkPose(robotIndex, 0), ignored);
     var toolMembers:Array<String> = [];
     for (tool in ownTools) for (member in tool.members) if (toolMembers.indexOf(member) < 0) toolMembers.push(member);
     captured.mechanism(robot.robot.id(),
@@ -1284,7 +1278,7 @@ class MissionPlayer implements SessionMember implements Observable {
   /** Reserve one complete weld and the two navigation legs needed to dock, charge and resume. */
   function beginEnergyTransfer(snapshot:RobotSnapshot):Bool {
     var energy = energyPower;
-    var mobile = project.mobileBase;
+    var mobile = project.mobileBase();
     if (energy == null
       || mobile == null || mobile.energy == null || mission.steps[stepIndex].kind != "weld") return false;
     if (energyReadyStep == stepIndex) return false;
@@ -1377,7 +1371,7 @@ class MissionPlayer implements SessionMember implements Observable {
           return true;
         case Succeeded:
           energyRunner = null;
-          var mobile = project.mobileBase;
+          var mobile = project.mobileBase();
           var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
           if (energy == null) {
             failure = "Energy transfer lost the CAD charging dock profile after stow";
@@ -1418,7 +1412,7 @@ class MissionPlayer implements SessionMember implements Observable {
           energyStage = NoEnergyTransfer;
           return true;
         }
-        var mobile = project.mobileBase;
+        var mobile = project.mobileBase();
         if (mobile == null || mobile.energy == null) {
           failure = "CAD charging dock lost its mobile energy profile";
           energyStage = NoEnergyTransfer;
@@ -1507,7 +1501,7 @@ class MissionPlayer implements SessionMember implements Observable {
   }
 
   function energyDriveStopped(snapshot:RobotSnapshot):Bool {
-    var mobile = project.mobileBase;
+    var mobile = project.mobileBase();
     if (mobile == null) return false;
     var names = robot.robot.description().joints;
     var left = names.indexOf(mobile.leftWheel), right = names.indexOf(mobile.rightWheel);
@@ -1591,7 +1585,7 @@ class MissionPlayer implements SessionMember implements Observable {
   function startEnergyNavigation(pose:Pose2):Void {
     var activeNavigator = navigator;
     if (activeNavigator == null) throw "Energy docking requires a Navigator";
-    var mobile = project.mobileBase;
+    var mobile = project.mobileBase();
     var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
     if (energy == null) throw "Energy docking requires the CAD dock alignment profile";
     var atDock = energyStage == ToChargingDock;
@@ -1651,7 +1645,7 @@ class MissionPlayer implements SessionMember implements Observable {
       var a = segment.start.position, b = segment.stop.position;
       length += Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2) + Math.pow(b[2] - a[2], 2));
     }
-    var maxArmMechanicalWatts = maximumJointPower(false, project.mobileBase);
+    var maxArmMechanicalWatts = maximumJointPower(false, project.mobileBase());
     var armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
     var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     var wattHours = 0.0;
@@ -1682,7 +1676,7 @@ class MissionPlayer implements SessionMember implements Observable {
     });
     var peakPackWatts = 0.0;
     var armWatts = maximumJointPower(false,
-      project.mobileBase) / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
+      project.mobileBase()) / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
     var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     for (pass in weld.passes) {
       var arcWatts = arc.currentFor(pass.process.wireSpeed) * WeldArcModel.arcVoltage(pass.process.voltage,
@@ -1877,7 +1871,7 @@ class MissionPlayer implements SessionMember implements Observable {
     // Defer the machine reset pulse until a later tick observes a ready robot.
     // A robot-only assembly cell has no CNC fault-reset wire. Reset a machine only when this
     // controller actually owns its declared reset output; local robot safety is reset by the caller.
-    recoveryOutputPending = [for (wire in project.signals) if (wire.name == RobotInterfaceChannels.FAULT_RESET
+    recoveryOutputPending = [for (wire in project.signals()) if (wire.name == RobotInterfaceChannels.FAULT_RESET
       && wire.from.controller == mission.controllerId) wire].length > 0;
     recoveryPulsePending = false;
     recoveryElapsed = 0.0;
@@ -2231,9 +2225,9 @@ class MissionPlayer implements SessionMember implements Observable {
       arm:Manipulator, tool:SceneArtifactRobotTool):Null<ScrewPlan->Null<ScrewEntrySearch>> {
         var profile:Null<SceneArtifactScrewEntrySearch> = mission.screwEntrySearch;
         if (profile == null) return null;
-        if (project.robotSensors == null)
+        if (project.robotSensors() == null)
           throw 'Fastening "${job.fastening}" force search has no declared robot sensors';
-        var declarations = [for (sensor in project.robotSensors) if (sensor.id == profile.sensor
+        var declarations = [for (sensor in project.robotSensors()) if (sensor.id == profile.sensor
           && sensor.kind == "force_torque") sensor];
         if (declarations.length != 1 || declarations[0].mount.occurrence != tool.contact
           .occurrence)
@@ -2765,7 +2759,7 @@ class MissionPlayer implements SessionMember implements Observable {
 
   function missionMotionPlanner(arm:Manipulator,
       reference:Array<Float>,
-      snapshot:CellCollisionSnapshot,
+      snapshot:CellCollisionCapture,
       ?escape:{screw:String, link:String, contacts:Array<String>},
       ?contactScrew:String):{
         planner:MotionPlanner,
@@ -3254,8 +3248,8 @@ class MissionPlayer implements SessionMember implements Observable {
     var limit = tool.gripper;
     if (limit == null) throw "Mission gripper has no physical jaw limits";
     var definitionId = definitionOf(at.occurrence);
-    var measuredFaces = project.assemblyPlanarFacesFor(definitionId);
-    var physical = project.projectPhysical;
+    var measuredFaces = project.assemblyPlanarFaces(definitionId);
+    var physical = project.physical();
     if (measuredFaces == null || physical
       == null) throw 'Part "${at.occurrence}" has no saved planar-face and collision-hull data for grasp planning';
     var parts = [for (part in physical.parts) if (part.id == definitionId) part];

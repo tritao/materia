@@ -11,6 +11,7 @@ import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.AssemblyRobot;
+import processkit.session.MissionPlayer;
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;

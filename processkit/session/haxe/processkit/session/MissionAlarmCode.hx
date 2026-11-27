@@ -1,4 +1,4 @@
-package app;
+package processkit.session;
 
 /** Stable application alarms raised by a failed robot tending mission. */
 enum abstract MissionAlarmCode(Int) from Int to Int {

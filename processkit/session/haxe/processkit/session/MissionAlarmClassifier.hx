@@ -1,4 +1,4 @@
-package app;
+package processkit.session;
 
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;

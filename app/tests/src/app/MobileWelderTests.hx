@@ -1,6 +1,7 @@
 package app;
 
 import processkit.session.AssemblyRobot;
+import processkit.session.MissionPlayer;
 import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
@@ -153,7 +154,7 @@ import robotkit.world.RobotWorld;
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
         var mission:MissionPlayer = cast simulation.missionPlayer();
-        var torches = [for (tool in mission.project.robotTools) if (tool.kind == "torch") tool];
+        var torches = [for (tool in mission.project.robotTools()) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
         var torchChannel = torches[0].channel;
         var physics:robotkit.simulation.Simulation = cast simulation.simulation;

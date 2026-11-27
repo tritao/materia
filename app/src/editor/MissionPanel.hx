@@ -139,12 +139,12 @@ class MissionPanel implements Observable {
 
 private class MissionListModel implements ListViewModel {
   var mission:SceneArtifactMission;
-  var progress:Null<app.MissionPlayer.MissionProgress>;
+  var progress:Null<processkit.session.MissionPlayer.MissionProgress>;
   var tokens:ThemeTokens;
   var stateKey = "";
   public function new() {}
   public function show(mission:SceneArtifactMission,
-      progress:Null<app.MissionPlayer.MissionProgress>,
+      progress:Null<processkit.session.MissionPlayer.MissionProgress>,
       tokens:ThemeTokens):Void {
     var nextKey = progress
       == null ? "ready" : progress.phase + ":" + progress.stepIndex + ":" + progress.completedInLoop;

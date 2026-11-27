@@ -5,13 +5,15 @@ import machinekit.power.BatteryStorage;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
 import processkit.session.AssemblyRobot;
+import processkit.session.MissionCellServices.MissionPower;
+import processkit.session.MissionPlayer;
 import processkit.session.SessionMember;
 import processkit.simulation.SimulatedWelder;
 import robotkit.power.BatteryState;
 import robotkit.power.Power;
 
 /** Integrates measured mobile-welder loads into the CAD pack's simulated state. */
-class SimulatedMobilePower implements SessionMember implements Power {
+class SimulatedMobilePower implements SessionMember implements Power implements MissionPower {
   public final profile:SceneArtifactMobileEnergy;
   final mobileBase:SceneArtifactMobileBase;
   public final battery:BatterySimulator;

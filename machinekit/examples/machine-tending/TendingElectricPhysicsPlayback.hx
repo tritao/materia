@@ -1,5 +1,6 @@
 import TendingSeatPolicy.TendingSeatOrientation;
 import materia.project.SceneArtifact;
+import processkit.session.MissionPlayer;
 import robotkit.runtime.*;
 import std.text.StringBuilder;
 

@@ -5,6 +5,7 @@ import machinekit.process.program.MachineDigitalProgramPlayer;
 import machinekit.process.program.MachineProgramPlayer;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
+import processkit.session.MissionPlayer;
 import processkit.session.RobotMotionPlayer;
 import processkit.session.SessionMember;
 import processkit.session.SimulatedBlowFeed;
@@ -751,8 +752,9 @@ class ApplicationSimulation implements Observable {
           timestep,
           heldBoxes,
           candidateTools.objectsByScene(),
-          session,
+          buildContext,
           [for (id in candidateByController.keys()) candidateByController.get(id)],
+          MissionCellAdapters.services,
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.inputFor(work.controllerId),
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId),
           null,
