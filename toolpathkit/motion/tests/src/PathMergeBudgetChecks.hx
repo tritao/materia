@@ -1,3 +1,4 @@
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
@@ -6,7 +7,6 @@ import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.robot.CouplingProjection;
-import motionkit.robot.MachineKitRobotCompiler;
 import motionkit.robot.PathMergeBudget;
 import motionkit.robot.ProgramCompiler.PendingMotion;
 import toolpathkit.motion.MachineBinding;

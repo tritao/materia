@@ -1,4 +1,4 @@
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import std.Int64;
 import std.text.StringBuilder;
 

@@ -16,14 +16,8 @@
     "robotkit": {
       "path": "../../robotkit"
     },
-    "machinekit": {
-      "path": "../../machinekit"
-    },
     "kinematicskit-native": {
       "path": "../../kinematicskit/native"
-    },
-    "cadbridge": {
-      "path": "../../machinekit/cadbridge"
     },
     "robotkit-policy": {
       "path": "../../robotkit/policy"

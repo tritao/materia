@@ -3,7 +3,7 @@ import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ExecutionPlan;

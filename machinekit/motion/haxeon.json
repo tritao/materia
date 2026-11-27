@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-motion"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "haxeon-platform": {
+      "path": "../../haxeon/packages/platform"
+    },
+    "projectkit": {
+      "path": "../../projectkit"
+    },
+    "cadkit": {
+      "path": "../../cadkit"
+    },
+    "machinekit": {
+      "path": ".."
+    },
+    "cadbridge": {
+      "path": "../cadbridge"
+    },
+    "robotkit-core": {
+      "path": "../../robotkit/core"
+    },
+    "motionkit-robot": {
+      "path": "../../motionkit/robot"
+    }
+  },
+  "target": "host"
+}

@@ -30,11 +30,7 @@
     "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "projectkit", "robotkit", "toolpathkit"]
   },
   "known_violations": {
-    "kits": [
-      "motionkit -> cadkit",
-      "motionkit -> machinekit",
-      "motionkit -> projectkit"
-    ],
+    "kits": [],
     "units": [
       "motionkit -> motionkit-robot",
       "robotkit-core -> robotkit-serial",

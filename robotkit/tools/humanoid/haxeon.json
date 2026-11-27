@@ -19,6 +19,9 @@
     "motionkit-robot": {
       "path": "../../../motionkit/robot"
     },
+    "machinekit-motion": {
+      "path": "../../../machinekit/motion"
+    },
     "robotkit-policy": {
       "path": "../../policy"
     }

@@ -4,7 +4,7 @@ import std.Int64;
 import motionkit.event.EventValue;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.SessionState;
 import robotkit.runtime.SimulationHarness;

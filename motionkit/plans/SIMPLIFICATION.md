@@ -278,8 +278,8 @@ Also:
 **Dependencies.**
 - `motionkit-robot` drops `robotkit-policy` (ONNX). `CommandRejection` moves to robotkit core, and
   `ServoSession` reuses `VelocityReference`'s stale/deadline logic.
-- It drops `machinekit` and `cadbridge`. `MachineKitRobotCompiler` moves to MachineKit test support,
-  or to cadbridge if a production user appears:
+- It drops `machinekit` and `cadbridge`: done, `MachineKitRobotCompiler` is now the `machinekit-motion` unit
+  (`machinekit/motion`, package `machinekit.motionbridge`). Still to do there:
   - its second screw-ratio equation and re-check go;
   - it calls `DriveLoads` for step resolution;
   - the drive (currently hard-coded 24 V / 0.5 A / DM542 / 16 µsteps) is supplied by the caller.

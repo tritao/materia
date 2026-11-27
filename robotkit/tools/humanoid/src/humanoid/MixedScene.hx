@@ -3,7 +3,7 @@ package humanoid;
 import RobotKitRuntime;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;

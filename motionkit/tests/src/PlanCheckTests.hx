@@ -14,7 +14,7 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.AxisKinematics;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.PlanCheck;

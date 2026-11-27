@@ -19,9 +19,10 @@ RobotKit execution. The bootstrap package currently provides:
   queue, including bounded streaming for trajectories longer than one chunk.
 
 The pure `motionkit` package contains paths, planners, trajectories and logical
-axes. `motionkit-robot` provides `motionkit.robot.MotionSystem`,
-`motionkit.robot.MotionSystemBlueprint` and
-`motionkit.robot.MachineKitRobotCompiler` for RobotKit integration.
+axes. `motionkit-robot` provides `motionkit.robot.MotionSystem` and
+`motionkit.robot.MotionSystemBlueprint` for RobotKit integration. Compiling a
+MachineKit assembly into a blueprint is `machinekit.motionbridge.MachineKitRobotCompiler`
+in the `machinekit-motion` unit (`machinekit/motion`), above both kits.
 
 ## Native C API
 
@@ -101,7 +102,7 @@ right-hand nut toward -Z.
 The first end-to-end path is intentionally small:
 
 ```haxe
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 
 var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x");

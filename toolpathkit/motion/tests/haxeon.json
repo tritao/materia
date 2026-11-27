@@ -23,6 +23,9 @@
     "cadbridge": {
       "path": "../../../machinekit/cadbridge"
     },
+    "machinekit-motion": {
+      "path": "../../../machinekit/motion"
+    },
     "machinekit": {
       "path": "../../../machinekit"
     },

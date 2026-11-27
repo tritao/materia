@@ -16,7 +16,7 @@ import motionkit.kinematics.Pose3;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.path.GeometricPath;
 import motionkit.path.PathPoint;

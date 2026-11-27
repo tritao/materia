@@ -1938,7 +1938,7 @@
      "name": "PoseDerivatives",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PoseDerivatives.hx",
-     "doc": "First and second derivatives of a pose with respect to path distance, in the\nbase frame: linear in m/m and 1/m, angular in rad/m and rad/m².",
+     "doc": "First and second derivatives of a pose with respect to path distance, in the\nbase frame: linear in m/m and 1/m, angular in rad/m and rad/m\u00b2.",
      "fields": [
       {
        "name": "linear",
@@ -2747,7 +2747,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
       }
      ]
     },
@@ -2883,14 +2883,14 @@
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "d²q/ds² leaving each sample."
+       "doc": "d\u00b2q/ds\u00b2 leaving each sample."
       },
       {
        "name": "qDoublePrimeBefore",
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "d²q/ds² arriving at each sample: the same as `qDoublePrime` unless the\npath's curvature jumps there, as where a line meets an arc."
+       "doc": "d\u00b2q/ds\u00b2 arriving at each sample: the same as `qDoublePrime` unless the\npath's curvature jumps there, as where a line meets an arc."
       },
       {
        "name": "jointCount",
@@ -4708,7 +4708,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
       }
      ]
     },
@@ -5238,7 +5238,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
       },
       {
        "name": "solveAt",
@@ -5262,7 +5262,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
       },
       {
        "name": "costFactors",
@@ -6562,56 +6562,6 @@
      ]
     },
     {
-     "name": "MachineKitRobotCompiler",
-     "kind": "class",
-     "file": "motionkit/robot/haxe/motionkit/robot/MachineKitRobotCompiler.hx",
-     "doc": "MachineKit mechanical-design to RobotKit execution-model bridge.",
-     "fields": [
-      {
-       "name": "MILLIMETRES_TO_METRES",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_MAX_VELOCITY",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_MAX_ACCELERATION",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "compileGantry",
-       "kind": "method",
-       "signature": "(gantry:Gantry, maxVelocity:Float = DEFAULT_MAX_VELOCITY, maxAcceleration:Float = DEFAULT_MAX_ACCELERATION):MotionSystemBlueprint",
-       "static": true,
-       "doc": "Compile the authored gantry, including its drives, through the app's bridge.\nLogical ceilings restrict a job; they do not replace physical drive ratings."
-      },
-      {
-       "name": "compileLinearAxis",
-       "kind": "method",
-       "signature": "(axis:LinearAxis, axisId:String, maxVelocity:Float = DEFAULT_MAX_VELOCITY, maxAcceleration:Float = DEFAULT_MAX_ACCELERATION):MotionSystemBlueprint",
-       "static": true,
-       "doc": "Compiles one MachineKit LinearAxis and its logical axis mapping. The\nreturned blueprint exposes the RobotModel used to create the runtime, so\ndesign, simulation, and deployment all share one compiled description."
-      },
-      {
-       "name": "compileLinearAxisModel",
-       "kind": "method",
-       "signature": "(axis:LinearAxis, axisId:String, maxVelocity:Float = DEFAULT_MAX_VELOCITY, maxAcceleration:Float = DEFAULT_MAX_ACCELERATION):RobotModel",
-       "static": true,
-       "doc": "Compiles the same part-level assembly used by the complete motion blueprint."
-      }
-     ]
-    },
-    {
      "name": "ManipulatorKinematics",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorKinematics.hx",
@@ -6938,7 +6888,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
       },
       {
        "name": "dispose",
@@ -6994,7 +6944,7 @@
      "name": "ManipulatorServo",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
-     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖J·Δ − twist·dt‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
+     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize \u00bd\u2016J\u00b7\u0394 \u2212 twist\u00b7dt\u2016\u00b2 + \u00bd\u03bb\u00b2\u2016\u0394\u2016\u00b2   subject to `StepLimits`\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
      "fields": [
       {
        "name": "manipulator",
@@ -8482,7 +8432,7 @@
        "name": "processAccelerations",
        "kind": "var",
        "signature": ":Map<String, Float>",
-       "doc": "Declared signed acceleration (rad/s²) of a geared process spindle during this plan.\nPrograms must ramp to steady speed before engaging, or supply the actual envelope."
+       "doc": "Declared signed acceleration (rad/s\u00b2) of a geared process spindle during this plan.\nPrograms must ramp to steady speed before engaging, or supply the actual envelope."
       },
       {
        "name": "margin",
@@ -9650,7 +9600,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
       },
       {
        "name": "ratesPerMetre",
@@ -9662,7 +9612,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
       },
       {
        "name": "costFactors",
@@ -10192,7 +10142,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(robot:Robot, manipulator:Manipulator, controlPeriod:Float = 0.01, damping:Float = 1e-3, restVelocity:Float = 1e-4, ?plans:ServoPlanOptions)",
-       "doc": "`controlPeriod` is the interval `update` is meant to run at (the robot's\ncontrol period). The runtime applies a velocity target at once, so each\nupdate may change a joint's velocity by at most a·controlPeriod even if\nupdates were missed: a stalled host ramps back up instead of jumping.\n`restVelocity`: below this joint speed (rad/s or m/s) a braking arm counts\nas at rest."
+       "doc": "`controlPeriod` is the interval `update` is meant to run at (the robot's\ncontrol period). The runtime applies a velocity target at once, so each\nupdate may change a joint's velocity by at most a\u00b7controlPeriod even if\nupdates were missed: a stalled host ramps back up instead of jumping.\n`restVelocity`: below this joint speed (rad/s or m/s) a braking arm counts\nas at rest."
       },
       {
        "name": "nowNs",
@@ -10757,7 +10707,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
       },
       {
        "name": "solveAt",
@@ -10781,7 +10731,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
       },
       {
        "name": "costFactors",

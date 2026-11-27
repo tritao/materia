@@ -15,7 +15,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.ProgramPlanner;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.SessionState;
 import motionkit.robot.StopDisposition;
 import motionkit.path.PosePath;

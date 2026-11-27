@@ -211,8 +211,9 @@ Do:
   `motionkit-robot`) with source root `haxe`. Its dependencies are `motionkit`,
   `robotkit` and `machinekit`.
 - Move the three files into it under the Haxe package `motionkit.robot`
-  (`motionkit.robot.MotionSystem`, `motionkit.robot.MotionSystemBlueprint`,
-  `motionkit.robot.MachineKitRobotCompiler`). Use `git mv` so history follows.
+  (`motionkit.robot.MotionSystem`, `motionkit.robot.MotionSystemBlueprint` and
+  the compiler, which has since moved to `machinekit.motionbridge` in `machinekit/motion`).
+  Use `git mv` so history follows.
 - Remove `robotkit` and `machinekit` from `motionkit/haxeon.json`.
 - Point `motionkit/tests/haxeon.json` at the new project and fix imports.
 - Update the README examples and the gap map's §1.

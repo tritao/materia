@@ -4,7 +4,7 @@ import motionkit.event.EventValue;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.program.MotionProgram;

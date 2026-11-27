@@ -7,7 +7,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import motionkit.event.EventValue;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.execution.ProcessChannelDeclaration;

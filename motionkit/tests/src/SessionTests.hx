@@ -3,7 +3,7 @@ import std.Int64;
 import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
-import motionkit.robot.MachineKitRobotCompiler;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.SessionState;
 import motionkit.robot.StopDisposition;

@@ -1,4 +1,4 @@
-package motionkit.robot;
+package machinekit.motionbridge;
 
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyModel;
@@ -6,6 +6,7 @@ import machinekit.assembly.LinearAxis;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import motionkit.axis.MotionAxisBlueprint;
+import motionkit.robot.MotionSystemBlueprint;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.StepperDrive;
 import robotkit.model.Joint;
