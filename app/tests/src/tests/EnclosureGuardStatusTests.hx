@@ -1,8 +1,8 @@
 package tests;
 
-import app.EnclosureGuardStatus;
-import app.EnclosureGuardStatus.EnclosureGuardObservation;
-import app.EnclosureGuardStatus.EnclosureRuntimeState;
+import machinekit.process.guard.EnclosureGuardStatus;
+import machinekit.process.guard.EnclosureGuardStatus.EnclosureGuardObservation;
+import machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState;
 
 class EnclosureGuardStatusTests {
   static var checks = 0;

@@ -1,4 +1,4 @@
-package app;
+package machinekit.process.guard;
 
 /** Transport and initialization are separate from the guard's mechanical phase. */
 enum abstract EnclosureRuntimeState(String) {

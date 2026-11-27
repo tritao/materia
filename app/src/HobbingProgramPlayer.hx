@@ -1,23 +1,25 @@
 package app;
 
-import std.Observable;
-
-import std.Int64;
 import camkit.*;
 import gearkit.*;
+import machinekit.process.guard.EnclosureGuardPlayer;
+import machinekit.process.guard.GuardedProcess.GuardedProcessState;
+import machinekit.process.guard.GuardedProcess;
+import materia.project.SceneArtifact.SceneArtifactHobbing;
+import motionkit.event.EventValue;
+import motionkit.robot.*;
+import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
-import stockkit.hobbing.HobbingAxes;
-import materia.project.SceneArtifact.SceneArtifactHobbing;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
-import nativekit.sim.SimSession;
-import motionkit.robot.*;
-import motionkit.event.EventValue;
+import std.Int64;
+import std.Observable;
+import stockkit.hobbing.HobbingAxes;
 import toolpathkit.motion.*;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */
-class HobbingProgramPlayer implements SessionMember implements SimulationStepObserver implements Observable {
+class HobbingProgramPlayer implements SessionMember implements SimulationStepObserver implements Observable implements GuardedProcess {
   public var scenario(default, null):Null<String>;
   public var scenarioStage(default, null) = "waiting";
   var scenarioAccess = false;
@@ -198,6 +200,14 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     }
   }
   /** Runs on the guard's playback owner after a measured feedback image is published. */
+  public function guardedState():GuardedProcessState return {
+    idle: scenario == "idle",
+    failed: failure != null,
+    interrupted: guardInterrupted,
+    completed: completed,
+    started: cutStarted
+  };
+
   public function advanceScenario(guard:EnclosureGuardPlayer):Void {
     if (scenario == null || scenario == "idle" || completed) return;
     var s = guard.status();

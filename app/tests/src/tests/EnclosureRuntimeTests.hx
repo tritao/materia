@@ -135,7 +135,7 @@ class EnclosureRuntimeTests {
       Sys.stdout().flush();
       var guard = simulation.enclosureController(), cut = simulation.hobbingPlayer();
       if (guard == null || cut == null) throw "Guarded cutting player missing";
-      check(guard.status().state == app.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+      check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && !guard.status().feedbackSampled && !guard.status().initialized,
         "Prepared controller publishes paused, unsampled status");
       var observedRobot = @:privateAccess guard.robot;
@@ -158,18 +158,18 @@ class EnclosureRuntimeTests {
       until(() -> guard.status().canStart, 2000, "Measured closed and lock feedback make runtime ready");
       check(!cut.cutStarted && !guard.status().allowCut, "Play/stepping alone cannot start cutting");
       until(() -> guard.status().initialized, 3000, "Controller confirms startup feedback and standstill");
-      check(guard.status().state == app.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+      check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && !guard.status().canStartCut,
         "Stepping while paused does not enable playback actions");
       simulation.start();
       var runningStatus = guard.status();
-      check(runningStatus.state == app.EnclosureGuardStatus.EnclosureRuntimeState.Ready && runningStatus.canOpen,
+      check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready && runningStatus.canOpen,
         "Transport start publishes ready actions immediately");
       simulation.stop();
-      check(guard.status().state == app.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+      check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && guard.status().canResume && !guard.status().canOpen,
         "Transport pause publishes disabled actions immediately");
-      check(runningStatus.state == app.EnclosureGuardStatus.EnclosureRuntimeState.Ready,
+      check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready,
         "Previously published status remains immutable after pausing");
       guard.requestOpen();
       until(() -> guard.status().open, 50000, "Actual native door joint reaches open feedback");
@@ -208,7 +208,7 @@ class EnclosureRuntimeTests {
       check(!guard.status().allowCut, "Interrupted stock requires explicit simulation reset before another cut");
       check(simulation.reset(), "Explicit reset restores the guarded runtime");
       check(!guard.status().initialized && !guard.status().feedbackSampled
-        && guard.status().state == app.EnclosureGuardStatus.EnclosureRuntimeState.Paused,
+        && guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused,
         "Reset clears initialization and stale feedback");
       until(() -> guard.status().canStart, 2000, "Reset waits for fresh lock feedback");
       check(!cut.cutStarted && !guard.status().allowCut, "Reset cannot automatically restart cutting");

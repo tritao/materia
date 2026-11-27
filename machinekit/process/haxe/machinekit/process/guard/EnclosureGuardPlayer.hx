@@ -1,4 +1,4 @@
-package app;
+package machinekit.process.guard;
 
 import RobotKitRuntime;
 import materia.project.SceneArtifact.SceneArtifactEnclosureGuard;
@@ -10,6 +10,7 @@ import processkit.guard.EnclosureGuard.GuardInput;
 import processkit.guard.EnclosureGuard.GuardOutput;
 import processkit.guard.EnclosureGuard;
 import processkit.session.AssemblyRobot;
+import processkit.session.SessionBuildContext;
 import processkit.session.SessionMember;
 import robotkit.core.RobotSnapshot;
 import robotkit.simulation.Simulation;
@@ -24,7 +25,7 @@ class EnclosureGuardPlayer implements SessionMember {
   final robotIndex:Int;
   final doorSpeed:Float;
   final doorAcceleration:Float;
-  final cutting:Null<HobbingProgramPlayer>;
+  final cutting:Null<GuardedProcess>;
   final doorIndex:Int;
   final offset:Float;
   final spindleIndices:Array<Int>;
@@ -55,9 +56,9 @@ class EnclosureGuardPlayer implements SessionMember {
   public function new(config:SceneArtifactEnclosureGuard,
       robot:AssemblyRobot,
       session:SimSession,
-      project:ProjectDocumentSession,
+      project:SessionBuildContext,
       simulation:Simulation,
-      ?cutting:HobbingProgramPlayer) {
+      ?cutting:GuardedProcess) {
     this.config = config;
     this.robot = robot;
     this.session = session;
@@ -96,10 +97,9 @@ class EnclosureGuardPlayer implements SessionMember {
         && s.kind == "joint_switch" && s.joint == doorIndex) s];
       if (sensors.length != 1) throw 'Enclosure guard needs measured door switch "$id"';
     }
-    var definition = project.projectAssemblyDefinition;
+    var definition = project.assemblyDefinition();
     if (definition == null) throw "Enclosure guard needs assembly placement";
-    offset = new cadkit.modeling.AssemblyState(definition,
-      project.projectAssemblyState).joint(config.doorJoint) * project.assemblyUnitMetres();
+    offset = project.placement().joint(config.doorJoint) * project.assemblyUnitMetres();
     var limits = robot.model.joints[doorIndex].limits;
     if (-offset < limits.lower - 1e-8
       || config.stroke - offset > limits.upper + 1e-8) throw "Guard door stroke exceeds mechanical travel";
@@ -186,7 +186,8 @@ class EnclosureGuardPlayer implements SessionMember {
     // A requested controlled access stop reports STOPPING through its held state.
     // Emergency-stop/fault states still trip the safety chain immediately.
     input.safetyReady = s.faultCode == 0 && (s.safety == RobotKitRuntimeConstants.RK_SAFETY_READY
-      || cutting != null && cutting.guardInterrupted && s.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING);
+      || cutting != null && cutting.guardedState().interrupted
+      && s.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING);
     input.boundaryClear = boundaryClear;
     input.cutActive = cutting != null && cutting.guardMotionActive();
     // The lock has its own simulated actuator and delayed feedback. A command is not confirmation.
@@ -275,7 +276,7 @@ class EnclosureGuardPlayer implements SessionMember {
   }
 
   function makeObservation(message:String,
-      position:Float, velocity:Float):app.EnclosureGuardStatus.EnclosureGuardObservation {
+      position:Float, velocity:Float):EnclosureGuardStatus.EnclosureGuardObservation {
     var fault = output != null && output.fault != None;
     return {
       phase: Std.string(logic.phase),
@@ -289,7 +290,7 @@ class EnclosureGuardPlayer implements SessionMember {
       canStart: !fault && logic.phase == Secured && cutting != null && cutting.canStartGuardedCut(),
       allowCut: output != null && output.allowCut,
       fault: fault,
-      interrupted: cutting != null && cutting.guardInterrupted,
+      interrupted: cutting != null && cutting.guardedState().interrupted,
       feedbackSampled: feedbackSampled,
       initialized: initialized,
       doorMoving: Math.abs(velocity) > config.linearStandstillTolerance
@@ -312,11 +313,12 @@ class EnclosureGuardPlayer implements SessionMember {
     }
       : switch logic.phase {
       case Secured:
-        cutting != null && cutting.scenario
-          == "idle" ? "Idle. Door controls available; no cutting program runs." : cutting != null && cutting.failure
-          != null ? "Cut stopped. Reset the simulation before retrying." : cutting != null && cutting.guardInterrupted
+        cutting != null && cutting.guardedState().idle
+          ? "Idle. Door controls available; no cutting program runs." : cutting != null && cutting.guardedState().failed
+          ? "Cut stopped. Reset the simulation before retrying." : cutting != null && cutting.guardedState().interrupted
           ? "Door secured. Reset the simulation before restarting the interrupted cut." : cutting != null
-          && cutting.completed ? "Cut completed. Door closed and locked." : cutting != null && cutting.cutStarted
+          && cutting.guardedState().completed ? "Cut completed. Door closed and locked." : cutting != null
+          && cutting.guardedState().started
           ? "Cut running. Door closed and locked." : "Door closed and locked. Ready for Start cut.";
       case Stopping:
         input.locked ? "Stopping the machine. Door stays locked until spindle and axes stop."

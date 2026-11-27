@@ -4,6 +4,7 @@ import RobotKitRuntime;
 import app.CncProgramPlayer.CncJob;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
+import machinekit.process.guard.EnclosureGuardPlayer;
 import machinekit.process.pressbrake.PressBrakeControllerPlayer;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import machinekit.process.program.MachineProgramPlayer;
@@ -580,7 +581,7 @@ class ApplicationSimulation implements Observable {
         candidateGuard = new EnclosureGuardPlayer(guardConfig,
           candidateAssembly,
           createdSpace.session,
-          session,
+          buildContext,
           candidate,
           candidateHobbing);
       }
