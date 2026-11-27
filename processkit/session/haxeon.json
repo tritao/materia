@@ -8,7 +8,16 @@
     "processkit": { "path": ".." },
     "scenekit": { "path": "../../scenekit" },
     "cnckit": { "path": "../../cnckit" },
-    "collisionkit-native": { "path": "../../collisionkit/native" }
+    "collisionkit-native": { "path": "../../collisionkit/native" },
+    "collisionkit": {"path": "../../collisionkit"},
+    "kinematicskit": {"path": "../../kinematicskit"},
+    "motionkit": {"path": "../../motionkit"},
+    "motionkit-robot": {"path": "../../motionkit/robot"},
+    "projectkit": {"path": "../../projectkit"},
+    "robotkit-autonomy": {"path": "../../robotkit/autonomy"},
+    "robotkit-core": {"path": "../../robotkit/core"},
+    "robotkit-sim": {"path": "../../robotkit/sim"},
+    "simkit": {"path": "../../simkit"}
   },
   "target": "host"
 }
