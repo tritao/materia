@@ -162,88 +162,37 @@ void NKS_CALL release_render_image_step(void *data) {
 nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &output) {
     if (!input)
         return NKS_OK;
-    constexpr auto legacy_size = offsetof(nkscene_render_view, selection_overrides);
-    if (input->struct_size < legacy_size)
+    if (input->struct_size < sizeof(nkscene_render_view))
         return NKS_ERROR_INVALID_ARGUMENT;
-    const bool has_diagnostic_overrides =
-        input->struct_size >= offsetof(nkscene_render_view, diagnostic_override_count) +
-                                  sizeof(input->diagnostic_override_count);
-    const bool has_selection_overrides =
-        input->struct_size >= offsetof(nkscene_render_view, selection_override_count) +
-                                  sizeof(input->selection_override_count);
-    const bool has_hover_overrides =
-        input->struct_size >=
-        offsetof(nkscene_render_view, hover_override_count) + sizeof(input->hover_override_count);
-    const bool has_isolated_sources =
-        input->struct_size >=
-        offsetof(nkscene_render_view, isolated_source_count) + sizeof(input->isolated_source_count);
-    const bool has_source_visibility_overrides =
-        input->struct_size >= offsetof(nkscene_render_view, source_visibility_override_count) +
-                                  sizeof(input->source_visibility_override_count);
-    const bool has_source_material_overrides =
-        input->struct_size >= offsetof(nkscene_render_view, source_material_override_count) +
-                                  sizeof(input->source_material_override_count);
-    const bool has_isolated_nodes =
-        input->struct_size >= offsetof(nkscene_render_view, isolated_node_count) +
-                                  sizeof(input->isolated_node_count);
-    const bool has_camera_node =
-        input->struct_size >=
-        offsetof(nkscene_render_view, camera_node) + sizeof(input->camera_node);
-    const bool has_pose_overrides =
-        input->struct_size >= offsetof(nkscene_render_view, pose_override_count) +
-                                  sizeof(input->pose_override_count);
-    const bool has_studio_lighting =
-        input->struct_size >= offsetof(nkscene_render_view, studio_ambient_ground) +
-                                  sizeof(input->studio_ambient_ground);
-    const bool has_studio_colors =
-        input->struct_size >= offsetof(nkscene_render_view, studio_light_colors) +
-                                  sizeof(input->studio_light_colors);
-    const bool has_camera_view_pose =
-        input->struct_size >= offsetof(nkscene_render_view, camera_orthographic) +
-                                  sizeof(input->camera_orthographic);
-    const bool has_workplane_grid =
-        input->struct_size >= offsetof(nkscene_render_view, workplane_grid_up) +
-                                  sizeof(input->workplane_grid_up);
-    const bool has_studio_environment =
-        input->struct_size >= offsetof(nkscene_render_view, studio_environment) +
-                                  sizeof(input->studio_environment);
-    const bool has_studio_edges =
-        input->struct_size >= offsetof(nkscene_render_view, studio_edges_on_dark) +
-                                  sizeof(input->studio_edges_on_dark);
-    const bool has_full_detail = input->struct_size >=
-        offsetof(nkscene_render_view, full_detail) + sizeof(input->full_detail);
-    if ((has_diagnostic_overrides && input->diagnostic_override_count != 0 && !input->diagnostic_overrides) ||
+    if ((input->diagnostic_override_count != 0 && !input->diagnostic_overrides) ||
         (input->visibility_override_count != 0 && !input->visibility_overrides) ||
         (input->material_override_count != 0 && !input->material_overrides) ||
         (input->clip_plane_count != 0 && !input->clip_planes) ||
-        (has_selection_overrides && input->selection_override_count != 0 &&
+        (input->selection_override_count != 0 &&
          !input->selection_overrides) ||
-        (has_hover_overrides && input->hover_override_count != 0 && !input->hover_overrides) ||
-        (has_isolated_sources && input->isolated_source_count != 0 && !input->isolated_sources) ||
-        (has_source_visibility_overrides && input->source_visibility_override_count != 0 &&
+        (input->hover_override_count != 0 && !input->hover_overrides) ||
+        (input->isolated_source_count != 0 && !input->isolated_sources) ||
+        (input->source_visibility_override_count != 0 &&
          !input->source_visibility_overrides) ||
-        (has_source_material_overrides && input->source_material_override_count != 0 &&
+        (input->source_material_override_count != 0 &&
          !input->source_material_overrides) ||
-        (has_isolated_nodes && input->isolated_node_count != 0 &&
+        (input->isolated_node_count != 0 &&
          !input->isolated_nodes) ||
-        (has_pose_overrides && input->pose_override_count != 0 && !input->pose_overrides))
+        (input->pose_override_count != 0 && !input->pose_overrides))
         return NKS_ERROR_INVALID_ARGUMENT;
 
     output.root = {input->root.value};
     output.include_invisible = input->include_invisible != 0;
-    output.full_detail = has_full_detail && input->full_detail != 0;
-    if (has_camera_node)
-        output.camera_node = {input->camera_node.value};
-    if (has_pose_overrides) {
-        output.pose_overrides.reserve(input->pose_override_count);
-        for (uint32_t index = 0; index < input->pose_override_count; ++index) {
-            const auto &value = input->pose_overrides[index];
-            nkscene::PoseOverride pose;
-            pose.node = {value.node.value};
-            for (uint32_t axis = 0; axis < 16; ++axis)
-                pose.world_transform.matrix[axis] = value.world_transform.matrix[axis];
-            output.pose_overrides.push_back(pose);
-        }
+    output.full_detail = input->full_detail != 0;
+    output.camera_node = {input->camera_node.value};
+    output.pose_overrides.reserve(input->pose_override_count);
+    for (uint32_t index = 0; index < input->pose_override_count; ++index) {
+        const auto &value = input->pose_overrides[index];
+        nkscene::PoseOverride pose;
+        pose.node = {value.node.value};
+        for (uint32_t axis = 0; axis < 16; ++axis)
+            pose.world_transform.matrix[axis] = value.world_transform.matrix[axis];
+        output.pose_overrides.push_back(pose);
     }
     output.visibility_overrides.reserve(input->visibility_override_count);
     for (uint32_t index = 0; index < input->visibility_override_count; ++index) {
@@ -255,56 +204,42 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
         const auto &value = input->material_overrides[index];
         output.material_overrides.push_back({{value.node.value}, {value.material.value}});
     }
-    if (has_diagnostic_overrides) {
-        output.diagnostic_material_overrides.reserve(input->diagnostic_override_count);
-        for (uint32_t index = 0; index < input->diagnostic_override_count; ++index) {
-            const auto &value = input->diagnostic_overrides[index];
-            output.diagnostic_material_overrides.push_back({{value.node.value}, {value.material.value}});
-        }
+    output.diagnostic_material_overrides.reserve(input->diagnostic_override_count);
+    for (uint32_t index = 0; index < input->diagnostic_override_count; ++index) {
+        const auto &value = input->diagnostic_overrides[index];
+        output.diagnostic_material_overrides.push_back({{value.node.value}, {value.material.value}});
     }
-    if (has_selection_overrides) {
-        output.selection_material_overrides.reserve(input->selection_override_count);
-        for (uint32_t index = 0; index < input->selection_override_count; ++index) {
-            const auto &value = input->selection_overrides[index];
-            output.selection_material_overrides.push_back(
-                {{value.node.value}, {value.material.value}});
-        }
+    output.selection_material_overrides.reserve(input->selection_override_count);
+    for (uint32_t index = 0; index < input->selection_override_count; ++index) {
+        const auto &value = input->selection_overrides[index];
+        output.selection_material_overrides.push_back(
+            {{value.node.value}, {value.material.value}});
     }
-    if (has_hover_overrides) {
-        output.hover_material_overrides.reserve(input->hover_override_count);
-        for (uint32_t index = 0; index < input->hover_override_count; ++index) {
-            const auto &value = input->hover_overrides[index];
-            output.hover_material_overrides.push_back(
-                {{value.node.value}, {value.material.value}});
-        }
+    output.hover_material_overrides.reserve(input->hover_override_count);
+    for (uint32_t index = 0; index < input->hover_override_count; ++index) {
+        const auto &value = input->hover_overrides[index];
+        output.hover_material_overrides.push_back(
+            {{value.node.value}, {value.material.value}});
     }
-    if (has_isolated_sources) {
-        output.filter.isolated_sources.reserve(input->isolated_source_count);
-        for (uint32_t index = 0; index < input->isolated_source_count; ++index)
-            output.filter.isolated_sources.push_back({input->isolated_sources[index].value});
+    output.filter.isolated_sources.reserve(input->isolated_source_count);
+    for (uint32_t index = 0; index < input->isolated_source_count; ++index)
+        output.filter.isolated_sources.push_back({input->isolated_sources[index].value});
+    output.filter.source_visibility_overrides.reserve(input->source_visibility_override_count);
+    for (uint32_t index = 0; index < input->source_visibility_override_count; ++index) {
+        const auto &value = input->source_visibility_overrides[index];
+        output.filter.source_visibility_overrides.push_back(
+            {{value.source.value}, value.visible != 0});
     }
-    if (has_source_visibility_overrides) {
-        output.filter.source_visibility_overrides.reserve(input->source_visibility_override_count);
-        for (uint32_t index = 0; index < input->source_visibility_override_count; ++index) {
-            const auto &value = input->source_visibility_overrides[index];
-            output.filter.source_visibility_overrides.push_back(
-                {{value.source.value}, value.visible != 0});
-        }
+    output.filter.source_material_overrides.reserve(input->source_material_override_count);
+    for (uint32_t index = 0; index < input->source_material_override_count; ++index) {
+        const auto &value = input->source_material_overrides[index];
+        output.filter.source_material_overrides.push_back(
+            {{value.source.value}, {value.material.value}});
     }
-    if (has_source_material_overrides) {
-        output.filter.source_material_overrides.reserve(input->source_material_override_count);
-        for (uint32_t index = 0; index < input->source_material_override_count; ++index) {
-            const auto &value = input->source_material_overrides[index];
-            output.filter.source_material_overrides.push_back(
-                {{value.source.value}, {value.material.value}});
-        }
-    }
-    if (has_isolated_nodes) {
-        output.filter.isolated_nodes.reserve(input->isolated_node_count);
-        for (uint32_t index = 0; index < input->isolated_node_count; ++index)
-            output.filter.isolated_nodes.push_back(
-                {input->isolated_nodes[index].value});
-    }
+    output.filter.isolated_nodes.reserve(input->isolated_node_count);
+    for (uint32_t index = 0; index < input->isolated_node_count; ++index)
+        output.filter.isolated_nodes.push_back(
+            {input->isolated_nodes[index].value});
     output.clip_planes.reserve(input->clip_plane_count);
     for (uint32_t index = 0; index < input->clip_plane_count; ++index) {
         const auto &value = input->clip_planes[index];
@@ -318,7 +253,7 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
     output.camera.enabled = input->camera.enabled != 0;
     for (uint32_t index = 0; index < 16; ++index)
         output.camera.view_projection[index] = input->camera.view_projection.matrix[index];
-    if (has_camera_view_pose && input->camera_view_pose_enabled) {
+    if (input->camera_view_pose_enabled) {
         float direction_length_squared = 0.0f;
         for (uint32_t index = 0; index < 3; ++index) {
             if (!std::isfinite(input->camera_world_position[index]) ||
@@ -336,7 +271,7 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
             output.camera.view_direction[index] = input->camera_view_direction[index];
         }
     }
-    if (has_studio_lighting && input->studio_lighting_enabled) {
+    if (input->studio_lighting_enabled) {
         output.studio_lighting.enabled = true;
         for (uint32_t light = 0; light < 3; ++light)
             for (uint32_t axis = 0; axis < 4; ++axis)
@@ -346,12 +281,11 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
             output.studio_lighting.ambient_sky[axis] = input->studio_ambient_sky[axis];
             output.studio_lighting.ambient_ground[axis] = input->studio_ambient_ground[axis];
         }
-        if (has_studio_colors)
-            for (uint32_t light = 0; light < 3; ++light)
-                for (uint32_t axis = 0; axis < 4; ++axis)
-                    output.studio_lighting.colors[light][axis] =
-                        input->studio_light_colors[light * 4 + axis];
-        if (has_studio_environment && input->studio_environment_enabled) {
+        for (uint32_t light = 0; light < 3; ++light)
+            for (uint32_t axis = 0; axis < 4; ++axis)
+                output.studio_lighting.colors[light][axis] =
+                    input->studio_light_colors[light * 4 + axis];
+        if (input->studio_environment_enabled) {
             for (uint32_t light = 0; light < 3; ++light) {
                 const auto radius = input->studio_light_radii[light];
                 if (!std::isfinite(radius) || radius < 0.0f || radius > 1.5f)
@@ -366,30 +300,26 @@ nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &o
             output.studio_lighting.environment = true;
             output.studio_lighting.reflection = reflection;
             output.studio_lighting.exposure = exposure;
-            if (has_studio_edges) {
-                for (uint32_t axis = 0; axis < 4; ++axis)
-                    if (!std::isfinite(input->studio_edges_on_light[axis]) || input->studio_edges_on_light[axis] < 0.0f ||
-                        input->studio_edges_on_light[axis] > 1.0f || !std::isfinite(input->studio_edges_on_dark[axis]) ||
-                        input->studio_edges_on_dark[axis] < 0.0f || input->studio_edges_on_dark[axis] > 1.0f)
-                        return NKS_ERROR_INVALID_ARGUMENT;
-                if (input->studio_edges_on_dark[3] > 0.0f)
-                    for (uint32_t axis = 0; axis < 3; ++axis) {
-                        output.studio_lighting.edges_on_light[axis] = input->studio_edges_on_light[axis];
-                        output.studio_lighting.edges_on_dark[axis] = input->studio_edges_on_dark[axis];
-                    }
-                output.studio_lighting.edge_contrast_luminance = input->studio_edges_on_dark[3];
-            }
+            for (uint32_t axis = 0; axis < 4; ++axis)
+                if (!std::isfinite(input->studio_edges_on_light[axis]) || input->studio_edges_on_light[axis] < 0.0f ||
+                    input->studio_edges_on_light[axis] > 1.0f || !std::isfinite(input->studio_edges_on_dark[axis]) ||
+                    input->studio_edges_on_dark[axis] < 0.0f || input->studio_edges_on_dark[axis] > 1.0f)
+                    return NKS_ERROR_INVALID_ARGUMENT;
+            if (input->studio_edges_on_dark[3] > 0.0f)
+                for (uint32_t axis = 0; axis < 3; ++axis) {
+                    output.studio_lighting.edges_on_light[axis] = input->studio_edges_on_light[axis];
+                    output.studio_lighting.edges_on_dark[axis] = input->studio_edges_on_dark[axis];
+                }
+            output.studio_lighting.edge_contrast_luminance = input->studio_edges_on_dark[3];
         }
     }
-    if (input->struct_size >= offsetof(nkscene_render_view, studio_surface_detail) + sizeof(input->studio_surface_detail)) {
-        for (uint32_t axis = 0; axis < 4; ++axis) {
-            const auto value = input->studio_surface_detail[axis];
-            if (!std::isfinite(value) || value < 0.0f || (axis > 0 && value > 1.0f))
-                return NKS_ERROR_INVALID_ARGUMENT;
-            output.studio_lighting.surface_detail[axis] = value;
-        }
+    for (uint32_t axis = 0; axis < 4; ++axis) {
+        const auto value = input->studio_surface_detail[axis];
+        if (!std::isfinite(value) || value < 0.0f || (axis > 0 && value > 1.0f))
+            return NKS_ERROR_INVALID_ARGUMENT;
+        output.studio_lighting.surface_detail[axis] = value;
     }
-    if (has_workplane_grid && input->workplane_grid_enabled) {
+    if (input->workplane_grid_enabled) {
         output.workplane_grid.enabled = true;
         for (uint32_t axis = 0; axis < 4; ++axis) {
             const auto eye = input->workplane_grid_eye_spacing[axis];
