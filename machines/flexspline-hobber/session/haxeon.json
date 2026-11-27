@@ -10,7 +10,15 @@
     "toolpathkit-motion": { "path": "../../../toolpathkit/motion" },
     "camkit": { "path": "../../../camkit" },
     "gearkit": { "path": "../../../gearkit" },
-    "stockkit": { "path": "../../../stockkit" }
+    "stockkit": { "path": "../../../stockkit" },
+    "motionkit": {"path": "../../../motionkit"},
+    "motionkit-robot": {"path": "../../../motionkit/robot"},
+    "projectkit": {"path": "../../../projectkit"},
+    "robotkit-core": {"path": "../../../robotkit/core"},
+    "robotkit-sim": {"path": "../../../robotkit/sim"},
+    "scenekit": {"path": "../../../scenekit"},
+    "simkit": {"path": "../../../simkit"},
+    "toolpathkit": {"path": "../../../toolpathkit"}
   },
   "target": "host"
 }
