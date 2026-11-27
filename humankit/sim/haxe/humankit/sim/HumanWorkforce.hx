@@ -14,6 +14,7 @@ import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
+import processkit.session.SessionCapabilities.SessionOwnerThread;
 import processkit.session.SessionMember;
 import robotkit.model.RobotModel;
 import robotkit.simulation.Simulation;
@@ -37,7 +38,10 @@ class WorkforceEntry {
  * worker objects together with the session, fed before each tick, presented to
  * the scene once per frame, and reset with the session.
  */
-class HumanWorkforce implements SessionMember {
+class HumanWorkforce implements SessionMember implements SessionOwnerThread {
+  /** Workers draw into the owner's scene, so a workforce with workers keeps playback on the owner's thread. */
+  public function needsOwnerThread():Bool return ids().length > 0;
+
   public final scene:WorkforceScene;
   /** One line per problem, tagged with its worker, for the simulation's warning list. */
   public final warnings:Array<String> = [];
@@ -189,7 +193,7 @@ class HumanWorkforce implements SessionMember {
   }
 
   /** Releases every worker and removes its character from the scene. */
-  public function dispose(?releases:Array<Void -> Void>):Void {
+  public function dispose(?releases:Array<Void->Void>):Void {
     if (entries.length == 0) return;
     for (entry in entries) if (entry.worker != null) entry.worker.dispose();
     var transaction = scene.runtimeContentScene().beginTransaction();

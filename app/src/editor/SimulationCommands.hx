@@ -68,9 +68,9 @@ import haxeon.ui.core.UiKey;
       null,
       () -> available() && simulation.isActive()));
     app.commands.register(new Command("sim.retry-mission",
-      "Simulation: Reset Fault and Retry Mission", transport(() -> app.log(simulation.retryMission()
+      "Simulation: Reset Fault and Retry Mission", transport(() -> app.log(simulation.retryFailedStep()
       ? "Mission recovery requested" : "No recoverable mission fault")), null, () -> {
-        var mission = simulation.missionPlayer();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
         return available() && mission != null && mission.failure != null;
       }));
     app.commands.register(new Command("sim.stop",

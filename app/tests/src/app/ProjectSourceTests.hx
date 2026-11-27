@@ -885,7 +885,7 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(world);
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
-    var player = simulation.printPlayer(), job = session.printJob;
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
     if (player == null || job == null) throw "the printer has no print player";
     player.showPrint = false;
     player.stockSpacing = 0.00005;
@@ -1058,7 +1058,7 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(world);
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
-    var player = simulation.printPlayer(), job = session.printJob;
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
     if (player == null || job == null) throw "the cube printer has no print player";
     player.showPrint = false;
     // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
@@ -1250,7 +1250,7 @@ typedef CubeRun = {
       // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
       simulation.setTimestep(0.001);
       check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
-      var player = simulation.printPlayer();
+      var player = PrintSessionProvider.player(simulation);
       if (player == null) throw "the printer has no print player";
       var x = -1;
       for (index in 0...model.joints.length) if (model.joints[index].id == "x") x = index;
@@ -1466,7 +1466,7 @@ typedef CubeRun = {
       simulation:ApplicationSimulation,
       world:RobotWorld,
       model:RobotModel):Void {
-    var player = simulation.printPlayer(), job = session.printJob;
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
     if (player == null || job == null) throw "the printer has no print player";
     function joint(id:String):Int {
       for (index in 0...model.joints.length) if (model.joints[index].id == id) return index;
@@ -1794,7 +1794,7 @@ typedef CubeRun = {
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'mobile base cell builds on the $label backend: ${simulation.error}');
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw 'mobile base cell has no mission on the $label backend';
       check(mission.obstacles.length == 8, '$label: the map has the four walls, two tables, pillar and dock');
       var log:Array<String> = [];
@@ -1833,10 +1833,11 @@ typedef CubeRun = {
             var turn = Math.abs(Math.atan2(Math.sin(heading - goal.yaw), Math.cos(heading - goal.yaw)));
             check(error < 0.08 && turn < 0.08, '$label: step $lastDone (goTo) ends ${error} m and ${turn} rad off');
           case "pick":
-            check(simulation.heldObjectIds().join(",") == "project:workpiece",
+            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).join(",") == "project:workpiece",
               '$label: step $lastDone picks the workpiece up');
           case "place":
-            check(simulation.heldObjectIds().length == 0, '$label: step $lastDone lets the workpiece go');
+            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+              '$label: step $lastDone lets the workpiece go');
             // Let it settle, then it should rest centred on the seat.
             for (_ in 0...50) simulation.step();
             var at:materia.project.SceneArtifact.SceneArtifactPlace = cast step.at;
@@ -1885,7 +1886,7 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "mobile base cell has no mission";
     check(mission.guard != null, "a mission with a lidar guards the base's motion");
     var active = simulation.activeSession();
@@ -2066,7 +2067,7 @@ typedef CubeRun = {
       var simulation = new ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(session.sensors, session.scene, session), "cobot builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "The cobot preview has no looping mission";
       var indexes:Array<Int> = [];
       for (name in joints) {
@@ -2128,7 +2129,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "gantry picker builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "gantry picker has no mission";
       var handlingChannel = singleHandlingChannel(mission);
       var initialHandling = handlingRunner(mission, handlingChannel);
@@ -2286,7 +2287,7 @@ typedef CubeRun = {
             + contact.distance + ", point=" + contact.position.x + "," + contact.position.y + "," + contact.position.z
             + "; time=" + simulation.activeSession().simulationTime() + "; completed=" + mission.completed);
         }
-        var held = simulation.heldObjectIds();
+        var held = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation);
         check(held.length <= 1, "picker holds at most one carton");
         if (mission.completed == lastDone) continue;
         check(mission.completed == lastDone + 1, "picker completes each step individually");
@@ -2394,7 +2395,7 @@ typedef CubeRun = {
       try {
         check(simulation.rebuild(session.sensors, session.scene, session),
           "analytic gantry model builds: " + simulation.error);
-        var mission = simulation.missionPlayer();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
         if (mission == null) throw "analytic gantry has no mission group";
         var motion:motionkit.robot.ManipulatorMotion;
         if (fixture.example == "gantry-welder") {
@@ -2469,7 +2470,7 @@ typedef CubeRun = {
       try {
         check(simulation.rebuild(session.sensors,
           session.scene, session), "analytic cobot builds: " + simulation.error);
-        var mission = simulation.missionPlayer();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
         if (mission == null) throw "analytic cobot has no mission";
         var arm:Null<robotkit.manipulation.Manipulator> = null;
         for (frame in mission.robot.missionFrames) {
@@ -2541,7 +2542,7 @@ typedef CubeRun = {
     try {
       check(simulation.rebuild(session.sensors, session.scene, session),
         "analytic arm model builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "analytic arm fixture has no mission group";
       var handling = handlingRunner(mission, singleHandlingChannel(mission));
       var numeric:motionkit.robot.ManipulatorKinematics = cast handling.motion.compiler.solver;
@@ -2629,7 +2630,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "scene-clearance fixture builds: " + simulation.error);
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "Scene-clearance fixture needs its joint mission";
     var ticks = 0;
     while (mission.failure == null && ticks < 300) {
@@ -2708,7 +2709,8 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "held-clearance fixture builds: " + simulation.error);
-    var mission = simulation.missionPlayer(), object = simulation.environmentObject("held-clearance-probe");
+    var mission = processkit.session.MissionSessionProvider.player(simulation),
+      object = simulation.environmentObject("held-clearance-probe");
     if (mission == null || object == null) throw "Held-clearance fixture needs its robot and loose object";
     var flange = [for (hull in mission.robot.shapes) if (hull.shape.name == "toolFlange") hull];
     if (flange.length != 1) throw "Held-clearance fixture needs one flange hull";
@@ -2798,7 +2800,8 @@ typedef CubeRun = {
         try {
           check(simulation.rebuild(session.sensors, session.scene, session),
             'Screwdriver equipment builds on backend $backend: ${simulation.error}');
-          check(simulation.missionPlayer() == null, "The equipment has no driving mission before SD6");
+          check(processkit.session.MissionSessionProvider.player(simulation) == null,
+            "The equipment has no driving mission before SD6");
           simulation.step();
           var driverFrame = false;
           for (robot in simulation.snapshot().robots()) for (frame in robot.sensors.toArray()) if (frame.kind
@@ -2836,7 +2839,7 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Transport-loss cell builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         var original = simulation.environmentObject("project:" + job.screw);
         if (mission == null || clock == null || original == null) throw "Transport-loss cell lost its original body";
         var injected = false, observedStop = false;
@@ -2856,7 +2859,7 @@ typedef CubeRun = {
               ...positions.length) if (Math.abs(positions[index] - previousArm[index]) > 0.000001) moving = true;
             if (!injected && phase == (pickup ? "PickupRetract" : "WorkApproach")) {
               if (moving) {
-                var tools = @:privateAccess simulation.tools;
+                var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
                 if (tools == null || tools.screwdrivers.length != 1) throw "Transport-loss cell lost its observer";
                 var driver = tools.screwdrivers[0];
                 if (driver.carried() != original) throw "Vacuum-loss injection has no original body held";
@@ -2883,7 +2886,8 @@ typedef CubeRun = {
         if (installed == null) throw "Transport-loss replacement has no installed identity";
         var body = simulation.environmentObject("project:" + installed);
         check(installed != job.screw && body != null
-          && mission.assemblyParts.get("project:" + job.frame).carries(body) && simulation.heldObjectIds().length == 0,
+          && mission.assemblyParts.get("project:" + job.frame).carries(body)
+          && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
           "The exact replacement is installed after the controlled stop");
         var robot = @:privateAccess mission.robot;
         check(robot.runtime.snapshot().faultCode == 0,
@@ -2926,7 +2930,7 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Whole screw cell builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         var original = simulation.environmentObject("project:" + jobs[0].screw);
         if (mission == null || clock == null || original == null) throw "Whole cell lost its identified first screw";
         var injected = false, observedStep = -1;
@@ -2938,7 +2942,7 @@ typedef CubeRun = {
           }
           simulation.step();
           if (damaged && !injected) {
-            var tools = @:privateAccess simulation.tools;
+            var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Whole cell lost its mounted observer";
             var driver = tools.screwdrivers[0];
             var setup = @:privateAccess driver.setups.get(jobs[0].slot);
@@ -3014,7 +3018,8 @@ typedef CubeRun = {
             && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
             'The actual failed screw rests inside the physical reject bin: ${haxe.Json.stringify(dropped)}');
         }
-        check(simulation.heldObjectIds().length == 0, "Whole assembly leaves no body on the bit");
+        check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+          "Whole assembly leaves no body on the bit");
         simulation.clear();
         session.dispose();
       } catch (error:Dynamic) {
@@ -3061,12 +3066,12 @@ typedef CubeRun = {
       session.openGeneratedProject(generated, manifest);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Physical-thread screw cell builds: ${simulation.error}');
-      var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+      var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Physical-thread cell lost its mission or session";
       var engaged = 0, wasAttached = false, traceAt = 0.0;
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
         simulation.step();
-        var tools = @:privateAccess simulation.tools;
+        var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
         var attached = tools != null
           && tools.screwdrivers.length == 1 && tools.screwdrivers[0].physicalThreadAttached();
         if (attached && !wasAttached) engaged++;
@@ -3198,7 +3203,7 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Displaced touch-registration cell builds on backend $backend: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Touch-registration cell has no live mission";
         var touched = false;
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 900) {
@@ -3271,9 +3276,9 @@ typedef CubeRun = {
       try {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Fed flange builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(),
+        var mission = processkit.session.MissionSessionProvider.player(simulation),
           clock = simulation.activeSession(),
-          tools = @:privateAccess simulation.tools;
+          tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
         if (mission == null
           || clock == null || tools == null || tools.screwFeeders.length != 1) throw "Fed flange lost its live device";
         var feeder = tools.screwFeeders[0];
@@ -3306,7 +3311,8 @@ typedef CubeRun = {
           for (result in results) check(result.outcome == robotkit.tool.ScrewdriverContract.OK
             && Math.abs(result.torqueNm - 16.5) < 1e-8,
             "Feeding preserves the published M6 tightening target");
-          check(simulation.heldObjectIds().length == 0, "Fed flange releases the final screw");
+          check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+            "Fed flange releases the final screw");
           check(simulation.reset() && feeder.model.deliveries == 0 && feeder.model.bulk() == 4,
             "Reset restores physical stock and its authored feeder inventory");
           for (_ in 0...10) simulation.step();
@@ -3359,9 +3365,9 @@ typedef CubeRun = {
       try {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Blown flange builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(),
+        var mission = processkit.session.MissionSessionProvider.player(simulation),
           clock = simulation.activeSession(),
-          tools = @:privateAccess simulation.tools;
+          tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
         if (mission == null
           || clock == null || tools == null || tools.blowFeeds.length != 1) throw "Blown flange lost its live device";
         var feeder = tools.blowFeeds[0];
@@ -3419,7 +3425,8 @@ typedef CubeRun = {
             && Math.abs(result.torqueNm - 16.5) < 1e-8,
             "Blow feed preserves the published M6 tightening target");
           check([for (id in witnessed.keys()) id].length == 4, "Every actual received body is witnessed at the tool");
-          check(simulation.heldObjectIds().length == 0 && simulation.reset() && feeder.model.transport.bulk() == 4,
+          check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0 && simulation.reset()
+            && feeder.model.transport.bulk() == 4,
             "Blown inventory and physical poses reset together");
         } else if (failure == "damaged") {
           check(damaged && mission.finished
@@ -3431,7 +3438,8 @@ typedef CubeRun = {
             == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected
             && mission.screwRuns[0].installed() != firstJob.screw,
             "CAD reject-bin confirmation releases the exact delivered identity and installs its declared reserve");
-          check([for (id in witnessed.keys()) id].length == 4 && simulation.heldObjectIds().length == 0,
+          check([for (id in witnessed.keys()) id].length == 4
+            && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
             "All four primary screws have measured receipt and the recovered cell releases the tool");
         } else if (failure == "stop") check(stopped, "Stop case reaches actual metering before explicit recovery");
         else check(mission.failure != null
@@ -3526,7 +3534,7 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, registrationManifest);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Force-search cell lost its live mission or session";
         var shifted = offsetMeters == 0.0, searchPrepared = false;
         var observed:Null<processkit.screwdriving.ForceGuidedScrewEntry> = null;
@@ -3560,7 +3568,7 @@ typedef CubeRun = {
             searchPrepared = true;
           }
           try simulation.step() catch (error:Dynamic) {
-            var tools = @:privateAccess simulation.tools;
+            var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null && tools.screwdrivers.length == 1) {
               var driver = tools.screwdrivers[0], supply = driver.supply;
               var selected = @:privateAccess driver.selected;
@@ -3622,7 +3630,7 @@ typedef CubeRun = {
                 var tcp = search.servo.manipulator
                   .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
                 var moved = tcp.translation.sub(origin.translation);
-                var tools = @:privateAccess simulation.tools;
+                var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
                 var driver:Null<processkit.simulation.SimulatedScrewdriver> = null;
                 if (tools != null && tools.screwdrivers.length == 1) driver = tools.screwdrivers[0];
                 var screwText = "none", welded = false, feed = 0.0;
@@ -3739,7 +3747,7 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Staged CAD cell builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Staged CAD cell lost its live mission";
         var injected:Array<String> = [], observedStep = -1;
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 800) {
@@ -3751,7 +3759,7 @@ typedef CubeRun = {
           }
           simulation.step();
           if (scenario == 1 || scenario == 3 || scenario == 4) {
-            var tools = @:privateAccess simulation.tools;
+            var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Staged CAD cell lost its observer";
             var setup = @:privateAccess tools.screwdrivers[0].setups.get(2);
             var identities = scenario == 4 ? [first.screw, recovery.replacement.screw] : [first.screw];
@@ -3840,7 +3848,8 @@ typedef CubeRun = {
             }
           }
         }
-        check(simulation.heldObjectIds().length == 0, "Staged completion leaves no screw on the bit");
+        check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+          "Staged completion leaves no screw on the bit");
         if (scenario > 0) {
           for (_ in 0...100) simulation.step();
           var bin = mission.assemblyParts.get("project:reject/floor").pose();
@@ -3901,7 +3910,7 @@ typedef CubeRun = {
       try {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Drive-one CAD builds: ${simulation.error}');
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         var body = simulation.environmentObject("project:" + job.screw);
         if (mission == null
           || clock == null || body == null) throw "Drive-one CAD lost its mission or identified free screw";
@@ -3953,7 +3962,7 @@ typedef CubeRun = {
         if (virtualNutrunner) {
           check(haxe.Json.stringify(work) == authoredMission,
             "The RKD6 nutrunner executes the unchanged authored SD6 mission");
-          var tools = @:privateAccess simulation.tools;
+          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
           var driver = tools.screwdrivers[0];
           check(Std.isOfType(driver.supply, processkit.simulation.VirtualNutrunnerSupply),
@@ -4016,7 +4025,8 @@ typedef CubeRun = {
             job.seat);
           var offsetX = socket.x - seat.x, offsetY = socket.y - seat.y;
           check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
-            && Math.abs(socket.z - seat.z) < 0.00015 && fixture.carries(body) && simulation.heldObjectIds().length == 0,
+            && Math.abs(socket.z - seat.z) < 0.00015 && fixture.carries(body)
+            && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
             'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${haxe.Json.stringify(socket)}, seat ${haxe.Json.stringify(seat)}');
           var visible = [for (pose in simulation.capturePresentationSnapshot().environment) if (pose.id
             == "project:" + job.screw) pose];
@@ -4029,7 +4039,7 @@ typedef CubeRun = {
             "The screw's runtime presentation carries the actual rotated body pose for its cosmetic-thread children");
         }
         if (virtualNutrunner) {
-          var tools = @:privateAccess simulation.tools;
+          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Shared process proof lost its actual CAD tool";
           var driver = tools.screwdrivers[0];
           var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
@@ -4109,7 +4119,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "robot arm builds in the shared simulation: " + simulation.error);
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
     function pose(id:String):app.ApplicationSimulation.SimulationPoseVisual {
@@ -4128,7 +4138,7 @@ typedef CubeRun = {
       simulation.step();
       var failure = mission.failure;
       if (failure != null) throw 'the arm mission failed after ${mission.completed} steps: $failure';
-      var held = simulation.heldObjectIds();
+      var held = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation);
       check(held.length == 0 || held.join(",") == "project:workpiece",
         "only the workpiece is ever held (" + held.join(",") + ")");
       lift = Math.max(lift, pose("project:workpiece").position[2] - startWork[2]);
@@ -4176,7 +4186,7 @@ typedef CubeRun = {
     }));
     // A reset puts the workpiece back and starts the mission over.
     check(simulation.reset(), "the arm simulation resets");
-    check(simulation.heldObjectIds().length == 0, "a reset holds nothing");
+    check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0, "a reset holds nothing");
     simulation.step();
     var restored = pose("project:workpiece").position;
     check(Math.abs(restored[0] - startWork[0]) < 0.002 && Math.abs(restored[2] - startWork[2]) < 0.002,
@@ -4185,12 +4195,13 @@ typedef CubeRun = {
     var until = simulation.activeSession().simulationTime() + 30;
     while (!again && simulation.activeSession().simulationTime() < until) {
       simulation.step();
-      again = simulation.heldObjectIds().length > 0;
+      again = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
     check(again, 'the mission picks again after a reset (${mission.failure})');
     // A reset in the middle of a step cancels that step through the robot's runtime, still answering, and the
     // mission starts over without a fault.
-    check(simulation.heldObjectIds().length > 0, "the workpiece is held when the reset comes");
+    check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0,
+      "the workpiece is held when the reset comes");
     check(simulation.reset(), "the arm simulation resets with a step running");
     check(mission.failure == null && mission.stepIndex == 0 && mission.completed == 0,
       'a reset mid-step starts the mission over without a failure (${mission.failure})');
@@ -4198,7 +4209,7 @@ typedef CubeRun = {
     until = simulation.activeSession().simulationTime() + 30;
     while (!thrice && simulation.activeSession().simulationTime() < until) {
       simulation.step();
-      thrice = simulation.heldObjectIds().length > 0;
+      thrice = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
     check(thrice && mission.failure == null, 'the mission picks again after a reset mid-step (${mission.failure})');
     session.dispose();
@@ -4221,7 +4232,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "track arm builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";
       var handlingChannel = singleHandlingChannel(mission);
       var indices = handlingRunner(mission, handlingChannel).motion.jointIndices;
@@ -4646,7 +4657,9 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend == null ? ApplicationSimulation.MUJOCO : backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
-    var mission = simulation.missionPlayer(), welder = simulation.welder(), beads = simulation.weldBeads();
+    var mission = processkit.session.MissionSessionProvider.player(simulation),
+      welder = simulation.welder(),
+      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     if (example == "gantry-welder") {
@@ -4855,7 +4868,9 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
-    var mission = simulation.missionPlayer(), welder = simulation.welder(), beads = simulation.weldBeads();
+    var mission = processkit.session.MissionSessionProvider.player(simulation),
+      welder = simulation.welder(),
+      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     var faults = 0, previous = 0;
@@ -4892,7 +4907,9 @@ typedef CubeRun = {
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the welding cell builds in the simulation: " + simulation.error);
-    var mission = simulation.missionPlayer(), welder = simulation.welder(), beads = simulation.weldBeads();
+    var mission = processkit.session.MissionSessionProvider.player(simulation),
+      welder = simulation.welder(),
+      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     simulation.step();
@@ -5404,13 +5421,13 @@ typedef CubeRun = {
     simulation.setTimestep(dt);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "mill builds: " + simulation.error);
-      var player = simulation.cncPlayer();
+      var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Mill has no CNC player";
       simulation.step(); // Compile and initialise before counting steady runtime allocations, as on the router.
       var allocated = hl.Gc.totalAllocated(), ticks = 0;
       while (player.passes == 0 && simulation.activeSession().simulationTime() < 600 && ticks++ < 1000000) {
         simulation.step();
-        var failure = simulation.cncFailure();
+        var failure = CncSessionProvider.failure(simulation);
         if (failure != null) {
           var observed = simulation.snapshot().robots()[0];
           throw 'Mill CNC fault at ${simulation.activeSession().simulationTime()} s: $failure; joints '
@@ -5423,7 +5440,7 @@ typedef CubeRun = {
         'mill completes one pass at ${simulation.activeSession().simulationTime()} s; velocities ' + [for (i in 0
         ...model.joints.length) '${model.joints[i].id}=${finishedState.velocities.get(i)}'].join(", ") + "; sensors "
         + [for (sensor in finishedState.sensors.toArray()) '${sensor.sensorId}=${sensor.values.toArray()}'].join(", "));
-      var stock = simulation.machiningStock();
+      var stock = CncSessionProvider.stock(simulation);
       if (stock == null) throw "Mill has no stock";
       var removal = (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
       var deviation = stock.deviation();
@@ -5529,17 +5546,17 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "enclosed mill builds: " + simulation.error);
-      var player = simulation.cncPlayer();
+      var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Enclosed mill lost its CNC player";
       var ticks = 0;
       while (player.passes == 0 && simulation.activeSession().simulationTime() < 600 && ticks++ < 1000000) {
         simulation.step();
-        var failure = simulation.cncFailure();
+        var failure = CncSessionProvider.failure(simulation);
         if (failure
           != null) throw 'Enclosed mill CNC fault at ${simulation.activeSession().simulationTime()} s: $failure';
       }
       check(player.passes == 1, "enclosed mill completes one bearing-block pass");
-      var stock = simulation.machiningStock();
+      var stock = CncSessionProvider.stock(simulation);
       if (stock == null) throw "Enclosed mill lost its machining stock";
       var removal = (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
       check(Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
@@ -5829,7 +5846,7 @@ typedef CubeRun = {
       }
       check(received, "the other controller receives a digital sensor frame on the shared tick");
       var source = simulation.world.robot("assembly:tending-controllers:" + first.from.controller);
-      var signals = simulation.cellSignals;
+      var signals = simulation.signalBus();
       if (source == null || signals == null) throw "Tending signal has no source runtime or bus";
       // Plans anchor to commanded state; servo tracking samples are observations.
       var pose = source.snapshot().setpointPositions.toArray();
@@ -5883,7 +5900,7 @@ typedef CubeRun = {
         if (frame.sensorId == first.name && frame.values.length == 1 && frame.values.get(0) == 1.0) high = true;
       }
       check(high, "the receiving runtime publishes the real high digital input");
-      check(simulation.cncPlayer() == null, "the controller-only cell has no CNC job player");
+      check(CncSessionProvider.player(simulation) == null, "the controller-only cell has no CNC job player");
       simulation.capturePresentationSnapshot();
       var beltUpdates = simulation.beltDisplayUpdates();
       var spindleChannels = new toolpathkit.motion.ToolpathChannels("mill/mill");
@@ -5952,7 +5969,7 @@ typedef CubeRun = {
     try {
       check(simulation.rebuild(session.sensors, session.scene, session),
         "physical-gripper fixture builds: " + simulation.error);
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       var blank = simulation.environmentObject("project:arm/workpiece");
       if (mission == null || blank == null) throw "Physical-gripper mission lost its player or dynamic blank";
       var handlingChannel = singleHandlingChannel(mission);
@@ -6270,8 +6287,8 @@ typedef CubeRun = {
     try {
       check(simulation.rebuild(session.sensors,
         session.scene, session), "tending CNC cell builds: " + simulation.error);
-      var player = simulation.cncPlayer();
-      var signals = simulation.cellSignals;
+      var player = CncSessionProvider.player(simulation);
+      var signals = simulation.signalBus();
       if (player == null || signals == null) throw "Tending CNC cell lost its interface runtime";
       var physicalSimulation:Simulation = @:privateAccess simulation.simulation;
       var machineRuntime = (@:privateAccess player.robot).runtime;
@@ -6391,7 +6408,7 @@ typedef CubeRun = {
               + 'spindleStopped=$spindleStopped (v=$actualSpindleVelocity, command=$commandedSpeed, direction=$commandedDirection), '
               + 'axesAtLoad=$axesAtLoad, ' + 'sensors=${sensorImage()})';
           }
-          var failure = simulation.cncFailure();
+          var failure = CncSessionProvider.failure(simulation);
           if (failure != null) throw 'CNC failed while waiting for $name: $failure';
         }
         var detail = name
@@ -6453,7 +6470,7 @@ typedef CubeRun = {
                 + 'target=${state.setpointPositions.get(joint)}, v=${state.velocities.get(joint)}, e=${state.efforts.get(joint)}');
             }
             'line=${player.currentLine} "$line", progress=${progress.op}/${progress.pathDistance}, '
-              + 'passes=${player.passes}, CNC failure=${player.failure}, simulation failure=${simulation.cncFailure()}, '
+              + 'passes=${player.passes}, CNC failure=${player.failure}, simulation failure=${CncSessionProvider.failure(simulation)}, '
               + 'spindle-command-rpm=$spindleCommand, direction=$spindleDirection, drive=${spindleDrive.join("; ")}, '
               + 'signals=${sensorImage()}, spindle-contacts=${watchedContacts.join("; ")}, '
               + 'joints=${motionState.join("; ")}';
@@ -6820,7 +6837,8 @@ typedef CubeRun = {
       check(simulation.rebuild(session.sensors, session.scene, session),
         "the playable tending cell builds: " + simulation.error);
       var buildSeconds = Sys.time() - buildStarted;
-      var mission = simulation.missionPlayer(), cnc = simulation.cncPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation),
+        cnc = CncSessionProvider.player(simulation);
       if (mission == null || cnc == null) throw "Playable tending project lost its mission or CNC player";
       if (scope == TendingCheck.Performance) {
         var feedSeconds = 0.0, physicsSeconds = 0.0, presentationSeconds = 0.0;
@@ -6957,7 +6975,7 @@ typedef CubeRun = {
           routeTicks++;
           if (!checkedPayloadCarrier && checkTendingPayloadCarriers(mission) > 0) checkedPayloadCarrier = true;
         }
-        var signals = simulation.cellSignals;
+        var signals = simulation.signalBus();
         var doorOpen = false;
         if (signals != null) doorOpen = switch signals.input("robotController", RobotInterfaceChannels.DOOR_OPEN) {
           case Digital(value):
@@ -7003,7 +7021,8 @@ typedef CubeRun = {
               false;
           };
         check(mission.stepIndex == cycleCommand && mission.failure == null
-          && doorClosed && simulation.heldObjectIds().length == 0 && cnc.completedStocks.length == 0,
+          && doorClosed && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0
+          && cnc.completedStocks.length == 0,
           "The startup route reaches machining readiness with the door closed and the gripper empty");
         var placed = mission.partFrame("infeed/blank-0-0");
         var stockAxis = new robotkit.spatial.Quat(placed.qx,
@@ -7027,7 +7046,7 @@ typedef CubeRun = {
       check(mission.failure != null && mission.alarmCode == MissionAlarmCode.EmergencyStop,
         "an emergency stop fails the active mission with the stable emergency alarm code");
       var completedBeforeRecovery = mission.completed;
-      check(simulation.retryMission(),
+      check(simulation.retryFailedStep(),
         "after the stop is acknowledged, the mission can request safety reset and retry");
       for (_ in 0...5) {
         if (mission.failure == null) break;
@@ -7043,7 +7062,7 @@ typedef CubeRun = {
         && mission.alarmCode == MissionAlarmCode.EmptyInfeed && mission.completed == completedBeforeRecovery,
         "an empty infeed pocket stops before grasp with the stable empty-infeed alarm");
       blank.setPoseForNextTick(originalBlank);
-      check(simulation.retryMission(), "restocking the empty pocket makes its failed presence wait recoverable");
+      check(simulation.retryFailedStep(), "restocking the empty pocket makes its failed presence wait recoverable");
       // Restocking reaches physics at the next step; the presence adapter samples
       // after that step, and the controller consumes the fresh frame on the one after.
       for (_ in 0...12) simulation.step();
@@ -7103,7 +7122,7 @@ typedef CubeRun = {
         'a blank lost at physical closure faults the pick with the stable missed-grasp alarm '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode})');
       blank.setPoseForNextTick(originalBlank);
-      check(simulation.retryMission(),
+      check(simulation.retryFailedStep(),
         "restoring the missing workpiece makes the failed pick recoverable without clearing other controllers");
       var retryTicks = 0, retryOpened = false;
       while ((mission.failure != null || mission.stepIndex <= firstPick) && retryTicks < retryLimit) {
@@ -7151,7 +7170,8 @@ typedef CubeRun = {
       }
       check(mission.failure != null && mission.alarmCode == MissionAlarmCode.PartDropped,
         "a physical jaw opening while carrying latches the stable part-dropped alarm");
-      check(simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") < 0,
+      check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).indexOf("project:infeed/blank-0-0")
+        < 0,
         "open jaws do not report the dropped blank as physically held");
       check(Std.string(mission.runner.status()) != "Running",
         "a mission fault cancels the active arm plan instead of leaving motion running");
@@ -7211,9 +7231,10 @@ typedef CubeRun = {
         if (gripRestored) break;
       }
       check(gripRestored, "the recovered blank is supported by both settled physical jaws after operator support ends");
-      check(simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") >= 0,
+      check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).indexOf("project:infeed/blank-0-0")
+        >= 0,
         "both jaw contacts report the recovered dynamic blank as physically held");
-      check(simulation.retryMission(), "the recovered jaw and blank allow the failed carry to resume");
+      check(simulation.retryFailedStep(), "the recovered jaw and blank allow the failed carry to resume");
       for (_ in 0...8) {
         simulation.step();
         if (mission.failure == null) break;
@@ -7222,7 +7243,7 @@ typedef CubeRun = {
         "part-drop recovery preserves the held part and resumes the interrupted carry step");
       Sys.println('tending recovery: dropped-part regrasp passed at ${simulation.activeSession().simulationTime()} s');
       function cellSignal(name:String):Bool {
-        var bus = simulation.cellSignals;
+        var bus = simulation.signalBus();
         if (bus == null) return false;
         return switch bus.input("robotController", name) {
           case Digital(value):
@@ -7232,7 +7253,7 @@ typedef CubeRun = {
         };
       }
       function cncRequest(name:String):Bool {
-        var bus = simulation.cellSignals;
+        var bus = simulation.signalBus();
         if (bus == null) return false;
         return switch bus.input("mill/cncController", name) {
           case Digital(value):
@@ -7297,7 +7318,7 @@ typedef CubeRun = {
       jammedSession.stop();
       doorStop.dispose();
       var beforeDoorRetry = mission.completed;
-      check(simulation.retryMission(), "removing the door jam makes its timed-out request recoverable");
+      check(simulation.retryFailedStep(), "removing the door jam makes its timed-out request recoverable");
       simulation.step();
       simulation.step();
       check(cncRequest(RobotInterfaceChannels.FAULT_RESET),
@@ -7356,7 +7377,7 @@ typedef CubeRun = {
       check(mission.failure != null && mission.alarmCode == MissionAlarmCode.CncAlarm,
         "a physical cycle interlock arrives as a coded CNC alarm at the robot mission");
       var beforeCycleRetry = mission.completed;
-      check(simulation.retryMission(), "clearing the invalid cycle request makes the failed step recoverable");
+      check(simulation.retryFailedStep(), "clearing the invalid cycle request makes the failed step recoverable");
       for (_ in 0...20) {
         simulation.step();
         if (mission.failure == null) break;
@@ -7426,7 +7447,7 @@ typedef CubeRun = {
         "a physical clamp request without a sensed blank raises the stable clamp alarm");
       blank.setPoseForNextTick(seatedPose);
       var beforeClampRetry = mission.completed;
-      check(simulation.retryMission(), "reseating the missing blank makes the clamp alarm recoverable");
+      check(simulation.retryFailedStep(), "reseating the missing blank makes the clamp alarm recoverable");
       var clampRetryTicks = 0;
       while ((mission.failure != null || mission.stepIndex <= clampWait) && clampRetryTicks < 500) {
         simulation.step();
@@ -7514,9 +7535,9 @@ typedef CubeRun = {
       while (!mission.finished && simulation.activeSession().simulationTime() < productionDeadline) {
         try simulation.step() catch (error:Dynamic)
           throw 'Tending production step ${mission.stepIndex}/${mission.mission.steps.length}: $error';
-        var heldNow = simulation.heldObjectIds().length;
+        var heldNow = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length;
         if (heldNow > maxSimultaneousHeld) maxSimultaneousHeld = heldNow;
-        var signalBus = simulation.cellSignals;
+        var signalBus = simulation.signalBus();
         if (mission.failure
           != null) throw 'Tending mission failed at step ${mission.stepIndex}/${mission.mission.steps.length} after '
           + '${simulation.activeSession().simulationTime()} s: ${mission.failure} '
@@ -7593,7 +7614,7 @@ typedef CubeRun = {
         + '${mission.statusLabel(true)}, time=${simulation.activeSession().simulationTime()}, deadline=$productionDeadline)');
       check(cnc.completedStocks.length == 4,
         'four loose infeed blanks are machined and reported, got ${cnc.completedStocks.length}');
-      check(cnc.interfaceAlarm == RobotInterfaceAlarm.None && simulation.cncFailure() == null,
+      check(cnc.interfaceAlarm == RobotInterfaceAlarm.None && CncSessionProvider.failure(simulation) == null,
         'four tending cycles finish without an interlock or CNC alarm');
       var outfeedCount = sensedOutfeeds();
       check(outfeedCount == 4, 'four finished blanks occupy their sensed outfeed seats, got $outfeedCount');
@@ -8081,7 +8102,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the router builds in the shared simulation: " + simulation.error);
-    var player = simulation.cncPlayer();
+    var player = CncSessionProvider.player(simulation);
     if (player == null) throw "the router has no CNC player";
     function toolPosition():Array<Float> {
       var tool = [for (pose in simulation.capturePresentationSnapshot().environment) if (pose.id
@@ -8108,7 +8129,8 @@ typedef CubeRun = {
       var before = Sys.time();
       simulation.step();
       stepping += Sys.time() - before;
-      check(simulation.cncFailure() == null, 'the router program runs: ${simulation.cncFailure()}');
+      check(CncSessionProvider.failure(simulation) == null,
+        'the router program runs: ${CncSessionProvider.failure(simulation)}');
       if (machiningReference && steps % 10 == 0) lowest = Math.min(lowest, toolPosition()[2] - start[2]);
       if (player.loadedTool != tools[tools.length - 1]) tools.push(player.loadedTool);
       if (!machiningReference && lastHomingSeconds > 0 && player.homingSeconds == lastHomingSeconds) {
@@ -8163,7 +8185,7 @@ typedef CubeRun = {
     // From 54 mm above the stock the 40 mm drill, 10 mm longer than the end mill, goes through the
     // 20 mm plate and its 1.65 mm point and 0.5 mm more into the spoilboard.
     check(Math.abs(lowest + 0.06615) < 0.0005, 'the drill goes through the plate, lowest $lowest m');
-    var stock = simulation.machiningStock();
+    var stock = CncSessionProvider.stock(simulation);
     if (stock == null) throw "the router cuts no stock";
     // The plate's recesses: a 38.3 mm pilot recess 6 mm deep, four 10 mm counterbores 5.4 mm deep, and
     // under them four 5.5 mm clearance holes through the rest of the 20 mm plate.
@@ -8191,7 +8213,8 @@ typedef CubeRun = {
     var secondPass = simulation.activeSession().simulationTime() + 5.0;
     while (simulation.activeSession().simulationTime() < secondPass && steps++ < 1000000) {
       simulation.step();
-      check(simulation.cncFailure() == null, 'the looping program starts its next pass: ${simulation.cncFailure()}');
+      check(CncSessionProvider.failure(simulation) == null,
+        'the looping program starts its next pass: ${CncSessionProvider.failure(simulation)}');
     }
     session.dispose();
     Sys.println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
@@ -8260,13 +8283,14 @@ typedef CubeRun = {
       generated.cncJob);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the router builds: " + simulation.error);
-    var player = simulation.cncPlayer();
+    var player = CncSessionProvider.player(simulation);
     if (player == null) throw "the router has no CNC player";
     function run(seconds:Float, ?until:Void->Bool):Bool {
       var end = simulation.activeSession().simulationTime() + seconds;
       while (simulation.activeSession().simulationTime() < end) {
         simulation.step();
-        check(simulation.cncFailure() == null, 'the router keeps running: ${simulation.cncFailure()}');
+        check(CncSessionProvider.failure(simulation) == null,
+          'the router keeps running: ${CncSessionProvider.failure(simulation)}');
         if (until != null && until()) return true;
       }
       return until == null;
@@ -8322,7 +8346,7 @@ typedef CubeRun = {
     check(picked > heldLine, 'clicking a line picks it to restart at, line $picked');
     press(button(submit(), "Restart at line"), "its restart button");
     check(run(30.0, () -> player.currentLine >= picked),
-      'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${simulation.cncFailure()}');
+      'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${CncSessionProvider.failure(simulation)}');
     // Restart where the drill starts work: the first motion after the drill is loaded.
     var drillChange = -1;
     for (index in 0...lines.length) if (lines[index].indexOf("T2 M6") >= 0) drillChange = index + 1;

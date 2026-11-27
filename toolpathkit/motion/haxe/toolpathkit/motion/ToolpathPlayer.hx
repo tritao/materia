@@ -10,6 +10,7 @@ import motionkit.robot.SessionState;
 import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
+import processkit.session.SessionCapabilities.SessionPlanAhead;
 import processkit.session.SessionMember;
 import robotkit.runtime.EncoderMonitor;
 import toolpathkit.geometry.Point3;
@@ -25,7 +26,7 @@ import toolpathkit.path.ToolpathProgram;
  * motion (`newMotion`, `newHoming`, `compileFrom`, the solver and its axis joints) and says what happens around each
  * step through the hooks.
  */
-class ToolpathPlayer implements SessionMember {
+class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   final session:SimSession;
   @:allow(app.ProjectSourceTests) final robot:AssemblyRobot;
   final source:String;
@@ -75,6 +76,8 @@ class ToolpathPlayer implements SessionMember {
 	 * long planning takes. Set by whoever drives the simulation.
 	 */
   public var planAhead:Bool = false;
+
+  public function setPlanAhead(realtime:Bool):Void planAhead = realtime;
   public var runSeconds(default, null):Float = 0.0;
   public var slowestUpdate(default, null):Float = 0.0;
   /** The G-code line the machine is executing; 0 between lines. */

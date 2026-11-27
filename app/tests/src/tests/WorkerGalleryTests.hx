@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.WorkforceSessionProvider;
 
 /**
  * The worker gallery: every case the worker is built for, one lane each, run to the end in the application's shared
@@ -51,21 +52,21 @@ class WorkerGalleryTests {
     var editor = new ReferenceEditorApp();
     editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
     measureCost(editor);
-    var ids = editor.simulation.humanWorkerIds();
+    var ids = WorkforceSessionProvider.workerIds(editor.simulation);
     if (ids.length != LANES) throw 'The gallery has ${ids.length} workers, not $LANES';
     var tick = 0;
     while (tick++ < LIMIT) {
       editor.simulation.step();
       var all = true;
       for (id in ids) {
-        var worker = editor.simulation.humanWorker(id);
+        var worker = WorkforceSessionProvider.worker(editor.simulation, id);
         if (worker == null) throw 'Worker $id was not created';
         if (worker.currentJobFailure() != null) throw '$id failed: ${worker.currentJobFailure()}';
         if (!worker.currentJobDone()) all = false;
       }
       if (all) break;
     }
-    for (id in ids) if (!editor.simulation.humanWorker(id).currentJobDone())
+    for (id in ids) if (!WorkforceSessionProvider.worker(editor.simulation, id).currentJobDone())
       throw '$id had not finished after $LIMIT ticks';
     var state = editor.simulation.environmentVisualState();
     var find = function(wanted:String):Array<Float> {

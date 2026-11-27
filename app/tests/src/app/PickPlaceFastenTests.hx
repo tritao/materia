@@ -78,8 +78,8 @@ import robotkit.world.RobotWorld;
         session.openGeneratedProject(generated, manifest);
         if (!simulation.rebuild(session.sensors,
           session.scene, session)) throw 'Assembly cell rebuild: ${simulation.error}';
-        var handling = simulation.missionPlayer("handlingController"),
-          fastening = simulation.missionPlayer("fasteningController");
+        var handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
+          fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
         var clock = simulation.activeSession();
         if (handling == null || fastening == null || clock == null) throw "Assembly cell lost its controller programs";
         if (supplyFailure) {
@@ -108,7 +108,7 @@ import robotkit.world.RobotWorld;
         while ((!handling.finished || !fastening.finished)
           && handling.failure == null && fastening.failure == null && clock.simulationTime() < 600) {
           if (interruption && !fasteningInterrupted && fastening.stepIndex == 1) {
-            var tools = @:privateAccess simulation.tools;
+            var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Fastening interruption lost its tool observer";
             var measured = tools.screwdrivers[0].reading();
             if (measured.angle > 0.2 && measured.result == 0) {
@@ -121,7 +121,7 @@ import robotkit.world.RobotWorld;
               if (fastening.failure == null
                 || fastening.alarmCode != MissionAlarmCode.EmergencyStop || fastening.completed != 1 || handling.failure
                 != null) throw "Interrupted fastening must stop only its controller before completing the screw";
-              if (!simulation.retryMission()) throw "Interrupted fastening must accept local retry";
+              if (!simulation.retryFailedStep()) throw "Interrupted fastening must accept local retry";
               for (_ in 0...20) {
                 simulation.step();
                 if (fastening.failure == null) break;
@@ -133,7 +133,8 @@ import robotkit.world.RobotWorld;
             }
           }
           if (fixtureFailure && !fixtureFaultInjected
-            && handling.stepIndex == 3 && simulation.heldObjectIds().indexOf("project:work/plate") < 0) {
+            && handling.stepIndex == 3
+            && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).indexOf("project:work/plate") < 0) {
             var plate = simulation.environmentObject("project:work/plate");
             var presence = @:privateAccess handling.missionInput("fixture-present");
             var detected = presence != null && (switch presence {
@@ -158,7 +159,7 @@ import robotkit.world.RobotWorld;
               printProgress('Assembly transition body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
           }
           simulation.step();
-          var physicalTools = @:privateAccess simulation.tools;
+          var physicalTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           var attached = physicalTools != null
             && physicalTools.screwdrivers.length == 1 && physicalTools.screwdrivers[0].physicalThreadAttached();
           if (attached && !threadAttached) physicalThreadStarts++;
@@ -168,7 +169,7 @@ import robotkit.world.RobotWorld;
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
               "work/flange/housing"])
               printProgress('Assembly running body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
-            var tools = @:privateAccess simulation.tools;
+            var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null) for (driver in tools.screwdrivers)
               printProgress('Assembly tool feedback: ${haxe.Json.stringify(driver.reading())}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") {
@@ -209,7 +210,7 @@ import robotkit.world.RobotWorld;
           continue;
         }
         if (!handling.finished || !fastening.finished || handling.failure != null || fastening.failure != null) {
-          var tools = @:privateAccess simulation.tools;
+          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools != null) for (driver in tools.screwdrivers)
             printProgress('Assembly failure screwdriver: ${haxe.Json.stringify(driver.reading())}');
           for (name in ["work/plate",
@@ -291,7 +292,8 @@ import robotkit.world.RobotWorld;
     try {
       session.openGeneratedProject(generated, manifest);
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
-      var mission = simulation.missionPlayer("handlingController"), clock = simulation.activeSession();
+      var mission = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
+        clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
       simulation.stop();
       var seat = @:privateAccess mission.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
@@ -318,7 +320,7 @@ import robotkit.world.RobotWorld;
       printProgress('Unload diagnostic begins backend $backend at ${haxe.Json.stringify(plate.pose())}');
       var tracing = Sys.getEnv("PICK_PLACE_TRACE") == "1";
       if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
-      var diagnosticTools = @:privateAccess simulation.tools;
+      var diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
       if (tracing && diagnosticTools != null) for (entry in diagnosticTools.objectsByScene())
         printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
       var nextTrace = 0.25;
@@ -334,7 +336,7 @@ import robotkit.world.RobotWorld;
           var bits = [for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId, "gripperB")) {
             name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
           }];
-          var tools = @:privateAccess simulation.tools;
+          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(gripper.commandChannel,
             "gripperB")) {
             var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
@@ -380,8 +382,8 @@ import robotkit.world.RobotWorld;
       session.openGeneratedProject(generated, manifest);
       if (!simulation.rebuild(session.sensors,
         session.scene, session)) throw 'Housing recovery rebuild: ${simulation.error}';
-      var handling = simulation.missionPlayer("handlingController"),
-        fastening = simulation.missionPlayer("fasteningController");
+      var handling = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
+        fastening = processkit.session.MissionSessionProvider.player(simulation, "fasteningController");
       var clock = simulation.activeSession(), housing = simulation.environmentObject("project:work/flange/housing");
       if (handling == null || fastening == null
         || clock == null || housing == null) throw "Housing recovery lost its controllers or identified housing";
@@ -396,7 +398,7 @@ import robotkit.world.RobotWorld;
       if (handling.failure == null || handling.alarmCode != MissionAlarmCode.EmergencyStop
         || fastening.failure != null) throw "Targeted handling stop must fail only its own program";
       var completed = handling.completed;
-      if (!simulation.retryMission()) throw "Robot-only handling stop must accept local retry";
+      if (!simulation.retryFailedStep()) throw "Robot-only handling stop must accept local retry";
       for (_ in 0...20) {
         simulation.step();
         if (handling.failure == null) break;
@@ -409,7 +411,7 @@ import robotkit.world.RobotWorld;
         != 0)
         throw 'Missing housing must stop at its measured pocket wait: ${handling.failure}, step ${handling.stepIndex}';
       housing.setPoseForNextTick(original);
-      if (!simulation.retryMission()) throw "Restocked housing wait must accept retry";
+      if (!simulation.retryFailedStep()) throw "Restocked housing wait must accept retry";
       until = clock.simulationTime() + 2;
       while ((handling.failure != null || handling.stepIndex < 2) && clock.simulationTime() < until) simulation.step();
       if (handling.failure != null || handling.stepIndex != 2 || fastening.failure != null || fastening.completed

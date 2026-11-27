@@ -20,7 +20,7 @@ class RobotOnlyRecoveryTests {
         session.openGeneratedProject(generated, manifest);
         if (!simulation.rebuild(session.sensors,
           session.scene, session)) throw 'Robot recovery rebuild: ${simulation.error}';
-        var mission = simulation.missionPlayer();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
         if (mission == null) throw "Robot recovery needs its controller program";
         simulation.step();
         if (!simulation.emergencyStopRobot(mission.robotId())) throw "Robot-only controller rejected targeted stop";
@@ -31,7 +31,7 @@ class RobotOnlyRecoveryTests {
         if (mission.failure == null || mission.alarmCode != MissionAlarmCode.EmergencyStop)
           throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
         var completed = mission.completed, step = mission.stepIndex;
-        if (!simulation.retryMission()) throw "Robot-only mission must accept local retry";
+        if (!simulation.retryFailedStep()) throw "Robot-only mission must accept local retry";
         for (_ in 0...20) {
           simulation.step();
           if (mission.failure == null) break;

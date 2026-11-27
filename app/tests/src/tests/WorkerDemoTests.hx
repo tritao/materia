@@ -1,5 +1,6 @@
 package tests;
 
+import app.WorkforceSessionProvider;
 import app.Main.ReferenceEditorApp;
 import humankit.sim.HumanWorkerSignals;
 
@@ -23,7 +24,7 @@ class WorkerDemoTests {
     editor.enableWorkerDemo();
     if (editor.sensors.model.links[1].collisionShapes.length
       != 1) throw "Saved arm collision shape did not survive document loading";
-    var worker = editor.simulation.humanWorker("worker-demo");
+    var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
     var saved =
@@ -132,7 +133,7 @@ class WorkerDemoTests {
     for (_ in 0...2) {
       if (!editor.simulation.rebuild(editor.sensors,
         editor.scene, editor.session)) throw "Malformed job prevented a recoverable simulation rebuild";
-      if (editor.simulation.humanWorker("worker-demo").currentJobFailure()
+      if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo").currentJobFailure()
         == null) throw "Malformed job has no failure signal";
       snapshot = scene.snapshot();
       var after = snapshot.nodeCount();
@@ -143,10 +144,10 @@ class WorkerDemoTests {
     for (_ in 0...2) {
       if (!editor.simulation.rebuild(editor.sensors,
         editor.scene, editor.session)) throw "Unknown worker zone prevented simulation rebuild";
-      if (editor.simulation.humanWorker("worker-demo") == null) throw "Worker was lost with its missing zone";
+      if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo") == null) throw "Worker was lost with its missing zone";
       if (editor.simulation.collisionWarnings.join(" ").indexOf("missing-zone")
         < 0) throw "Missing zone has no warning";
-      if (editor.simulation.humanWarnings("worker-demo").join(" ").indexOf("missing-zone")
+      if (WorkforceSessionProvider.warnings(editor.simulation, "worker-demo").join(" ").indexOf("missing-zone")
         < 0) throw "Missing zone warning is not attached to its worker";
       snapshot = scene.snapshot();
       var after = snapshot.nodeCount();
@@ -194,7 +195,7 @@ class WorkerDemoTests {
   static function resetMidJob():Void {
     var editor = new ReferenceEditorApp();
     editor.enableWorkerDemo();
-    var worker = editor.simulation.humanWorker("worker-demo");
+    var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     var part = editor.simulation.environmentObject("worker-demo-part");
     var session = editor.simulation.activeSession();
     if (worker == null || part == null || session == null) throw "Reset demo is missing its worker or part";
@@ -258,7 +259,7 @@ class WorkerDemoTests {
   static function stalledRealtime():Void {
     var editor = new ReferenceEditorApp();
     editor.enableWorkerDemo(0, true);
-    var worker = editor.simulation.humanWorker("worker-demo");
+    var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (worker == null) throw "Realtime demo created no worker";
     var deadline = Sys.time() + 90.0;
     var frame = 0;

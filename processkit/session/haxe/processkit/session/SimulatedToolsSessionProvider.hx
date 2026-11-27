@@ -1,0 +1,106 @@
+package processkit.session;
+
+import processkit.simulation.SimulatedScrewdriver;
+import processkit.simulation.SimulatedWelder;
+
+/** Mounts the project's tools on the robots that carry them, in the environment's tool registry. */
+class SimulatedToolsSessionProvider implements SessionProvider {
+  public static inline final ID = "tools";
+  /** Each mounted screwdriver and welder by its tool channel, for the programs that drive them. */
+  public static final DRIVERS = new SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers");
+  public static final WELDERS = new SessionKey<Map<String, SimulatedWelder>>("tools.welders");
+
+  public function new() {}
+
+  public function id():String return ID;
+
+  /** The live session's tools, or null without a session. */
+  public static function tools(members:SessionMembers):Null<SimulatedTools> {
+    for (member in members.membersOf(ID)) return cast(member, SimulatedTools);
+    return null;
+  }
+
+  /** Scene ids of the objects the tool links are holding right now. */
+  public static function heldIds(members:SessionMembers):Array<String> {
+    var tools = tools(members);
+    return tools == null ? [] : tools.heldIds();
+  }
+
+  /** The simulated welder on the assembly's torch, or null when it has none. */
+  public static function welder(members:SessionMembers):Null<SimulatedWelder> {
+    var tools = tools(members);
+    return tools == null || tools.welders.length == 0 ? null : tools.welders[0];
+  }
+
+  public function channels(build:SessionBuild, controller:SessionController):Void {}
+
+  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
+
+  public function environmentBuilt(build:SessionBuild):Void {}
+
+  public function sessionBuilt(build:SessionBuild):Void {
+    var tools = build.tools;
+    if (tools == null) throw "Tools need the built environment";
+    var context = build.context, assembly = build.assembly, supplyFactory = build.welderSupplyFactory;
+    var driverByChannel = new Map<String, processkit.simulation.SimulatedScrewdriver>();
+    var welderByChannel = new Map<String, processkit.simulation.SimulatedWelder>();
+    if (context != null && assembly != null) for (tool in context.robotTools()) {
+      var toolRobot = assembly;
+      var toolIndex = build.assemblyIndex;
+      if (context.controllers().length > 0) for (control in context.controllers()) {
+        var bound = build.robotOf(control.id);
+        if (bound != null && bound.toolFrames.exists(tool.contact.occurrence)) {
+          toolRobot = bound;
+          var index = build.indexOf(control.id);
+          if (index == null) throw 'Controller "${control.id}" has no simulated robot';
+          toolIndex = index;
+        }
+      }
+      if (tool.kind == "screwdriver") {
+        var driver = tools.screwdriverFor(build.simulation, toolRobot, toolIndex, tool, context);
+        if (build.virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(build.simulation,
+          toolRobot.runtime,
+          toolIndex,
+          tool.sensor,
+          toolRobot.blueprint,
+          driver.channels,
+          @:privateAccess driver.feedJoint,
+          @:privateAccess driver.spindleJoint);
+        build.simulation.addStepObserver(tools.addScrewdriver(driver));
+        driverByChannel.set(tool.channel, driver);
+        continue;
+      }
+      if (tool.kind == "torch") {
+        var welder = tools.welderFor(build.simulation, toolRobot, toolIndex, tool, context);
+        if (build.virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(build.simulation,
+          toolRobot.runtime,
+          toolIndex,
+          tool.sensor);
+        else if (supplyFactory != null) welder.supply = supplyFactory(welder);
+        build.simulation.addStepObserver(tools.addWelder(welder));
+        welderByChannel.set(tool.channel, welder);
+        continue;
+      }
+      if (tool.kind == "gripper") {
+        if (tool.sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
+        build.simulation
+          .addStepObserver(tools.addGripper(new robotkit.simulation.SimulatedPneumaticGripper(toolRobot.runtime,
+          toolRobot.blueprint,
+          tool.channel,
+          tool.sensor)));
+        continue;
+      }
+      var carrier = toolRobot.part("project:" + tool.contact.occurrence);
+      build.simulation.addStepObserver(tools.add(new robotkit.simulation.SimulatedSuctionTool(build.simulation,
+        toolRobot.runtime,
+        toolIndex,
+        carrier.linkIndex,
+        tool.channel,
+        [for (entry in build.objects) entry.object],
+        tool.sensor)));
+    }
+    build.put(DRIVERS, driverByChannel);
+    build.put(WELDERS, welderByChannel);
+    build.add(ID, tools, SessionOrder.TOOLS);
+  }
+}

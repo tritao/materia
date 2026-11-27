@@ -1,5 +1,6 @@
 package tests;
 
+import app.CncSessionProvider;
 import app.ApplicationSimulation;
 import app.MissionController;
 import app.ProjectDocumentSession;
@@ -38,7 +39,7 @@ class MillMissionTests {
       null,
       true);
     var panel = new app.editor.CncPanel(), frame = new haxeon.ui.LayoutFrame(800, 600);
-    var player = simulation.cncPlayer();
+    var player = CncSessionProvider.player(simulation);
     if (player == null) throw "Missing CNC player";
     function select(scale:Float):Void {
       var tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
@@ -181,7 +182,7 @@ class MillMissionTests {
         session.scene, session), id + " simulation builds: " + simulation.error);
       Sys.println(id + " simulation ready");
       Sys.stdout().flush();
-      var player = simulation.cncPlayer();
+      var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Missing CNC player";
       var conditions = job.setupJoints;
       check(conditions != null && conditions.length == 1, id + " retains vise setup condition");

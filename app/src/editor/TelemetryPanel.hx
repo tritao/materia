@@ -1,24 +1,25 @@
 package app.editor;
 
-import std.Equatable;
 import app.ApplicationPresentationSnapshot;
 import app.ApplicationSimulation;
-import humankit.sim.HumanWorkerSignals;
+import app.WorkforceSessionProvider;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.core.View;
-import haxeon.ui.component.TrackedScope;
 import haxeon.ui.component.LiveText;
-import haxeon.ui.plotting.PlotModel;
+import haxeon.ui.component.TrackedScope;
+import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.View;
 import haxeon.ui.plotting.PlotModel.PlotPoint;
 import haxeon.ui.plotting.PlotModel.PlotSeries;
+import haxeon.ui.plotting.PlotModel;
+import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.text.Text;
-import haxeon.ui.core.TextStyleOverride;
+import humankit.sim.HumanWorkerSignals;
+import std.Equatable;
 
 /** Builds the telemetry dock panel around its retained plot model. */
 class TelemetryPanel {
@@ -59,7 +60,7 @@ class TelemetryPanel {
     }));
     var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
       var groups:Array<Keyed> = [];
-      if (simulation != null) for (workerId in simulation.humanWorkerIds()) {
+      if (simulation != null) for (workerId in WorkforceSessionProvider.workerIds(simulation)) {
         var id = workerId;
         var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
         var cachedSignals:Null<HumanWorkerSignals> = null;
@@ -68,7 +69,7 @@ class TelemetryPanel {
           var next = frame();
           if (!signalsReady || cachedFrame != next) {
             cachedFrame = next;
-            cachedSignals = simulation.humanSignals(id);
+            cachedSignals = WorkforceSessionProvider.signals(simulation, id);
             signalsReady = true;
           }
           return cachedSignals;
@@ -109,10 +110,10 @@ class TelemetryPanel {
   }
 
   static function workerLine(simulation:ApplicationSimulation, id:String):String {
-    var worker = simulation.humanWorker(id);
+    var worker = WorkforceSessionProvider.worker(simulation, id);
     var step = worker == null ? null : worker.currentStep();
     var failure = worker == null ? null : worker.currentJobFailure();
-    var warnings = simulation.humanWarnings(id);
+    var warnings = WorkforceSessionProvider.warnings(simulation, id);
     return id + " · step " + (step == null ? "done" : Std.string(step + 1)) + (failure
       == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
   }

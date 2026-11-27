@@ -1,5 +1,6 @@
 package tests;
 
+import app.CncSessionProvider;
 import app.Main.ReferenceEditorApp;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
@@ -130,7 +131,7 @@ import tests.HeadlessEditorProfile.Target;
         if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
           throw "CNC simulation failed: " + editor.simulation.error;
         step("cnc-prepared", cycle);
-        var player = editor.simulation.toolpathPlayer();
+        var player = CncSessionProvider.toolpath(editor.simulation);
         if (player == null) throw "Missing CNC fixture player";
         if (text("Ready · Play to start") != null) throw "Live CNC kept preview controls";
         var ticks = 0;

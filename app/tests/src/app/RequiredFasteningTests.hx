@@ -23,7 +23,7 @@ class RequiredFasteningTests {
         session.openGeneratedProject(generated, manifest);
         if (!simulation.rebuild(session.sensors,
           session.scene, session)) throw 'Required fastening rebuild: ${simulation.error}';
-        var mission = simulation.missionPlayer(), clock = simulation.activeSession();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Required fastening lost its program";
         var original = simulation.environmentObject("project:" + first.screw);
         var spare = simulation.environmentObject("project:" + recovery.replacement.screw);
@@ -32,7 +32,7 @@ class RequiredFasteningTests {
         var injected:Array<String> = [];
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 400) {
           simulation.step();
-          var tools = @:privateAccess simulation.tools;
+          var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Required fastening lost its process observer";
           var setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
           if (setup != null) {
@@ -60,7 +60,7 @@ class RequiredFasteningTests {
         for (attempt in report.attempts) if (attempt.result.outcome != ScrewdriverContract.CROSS_THREAD
           || attempt.result.angle
           <= 0) throw "Each required-fastening NOK must come from a measured cross-thread cycle";
-        if (simulation.heldObjectIds().length
+        if (processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length
           != 0) throw "Required fastening must finish its qualified rejection before stopping";
         Sys.println('Required fastening passed backend $backend at ${clock.simulationTime()}');
         simulation.dispose();

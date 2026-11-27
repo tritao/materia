@@ -26,7 +26,7 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         check(simulation.rebuild(session.sensors, session.scene, session), "Overhead arm builds: " + simulation.error);
-        var mission = simulation.missionPlayer();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
         if (mission == null) throw "Overhead arm has no mission";
         var channel = ProjectSourceTests.singleHandlingChannel(mission);
         var runner = ProjectSourceTests.handlingRunner(mission, channel);

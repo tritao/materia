@@ -1,5 +1,8 @@
 package processkit.session;
 
+import processkit.session.SessionCapabilities.SessionStopSafety;
+import processkit.session.SessionCapabilities.SessionVirtualDevices;
+
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -23,7 +26,7 @@ typedef GripObject = {id:String, object:SimObject};
  * The simulated tools of a session's robots, as a member of the session: they act after each step
  * on their own, so this only resets them with the session and reports what they hold.
  */
-class SimulatedTools implements SessionMember {
+class SimulatedTools implements SessionMember implements SessionStopSafety implements SessionVirtualDevices {
   public final tools:Array<SimulatedSuctionTool> = [];
   public final grippers:Array<SimulatedPneumaticGripper> = [];
   public final welders:Array<SimulatedWelder> = [];
@@ -303,6 +306,16 @@ class SimulatedTools implements SessionMember {
   public function beforeReset():Void {
     for (driver in screwdrivers) driver.beforeReset();
   }
+
+  /** A stopped session leaves its welders and feeders safe. */
+  public function makeSafe():Void {
+    safeWelders();
+    safeFeeders();
+  }
+
+  public function welderRobot():Int return welders.length == 0 ? -1 : welders[0].robotIndex;
+
+  public function nutrunnerRobot():Int return screwdrivers.length == 0 ? -1 : @:privateAccess screwdrivers[0].robotIndex;
 
   public function safeFeeders():Void {
     for (feeder in screwFeeders) feeder.safe();

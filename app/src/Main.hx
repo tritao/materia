@@ -229,12 +229,12 @@ class Main {
       if (args.indexOf("--worker-demo=gallery") >= 0) {
         // Every worker of the gallery runs its job; the tick each finished at is kept, and the run stops when all have.
         editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
-        var ids = editor.simulation.humanWorkerIds();
+        var ids = WorkforceSessionProvider.workerIds(editor.simulation);
         var finished:Map<String, Int> = new Map();
         for (tick in 0...workerDemoSteps(args)) {
           editor.simulation.step();
           for (id in ids) {
-            var worker = editor.simulation.humanWorker(id);
+            var worker = WorkforceSessionProvider.worker(editor.simulation, id);
             if (!finished.exists(id) && worker != null && worker.currentJobDone()) finished.set(id, tick);
           }
           var all = true;
@@ -244,7 +244,7 @@ class Main {
         var workers:Array<{id:String,
           jobDone:Bool, doneAt:Null<Int>, jobFailure:Null<String>, part:Null<Array<Float>>}> = [];
         for (id in ids) {
-          var worker = editor.simulation.humanWorker(id);
+          var worker = WorkforceSessionProvider.worker(editor.simulation, id);
           var thing = [for (entry in editor.simulation.environmentVisualState()) if (entry.id == StringTools.replace(id,
             "-worker",
             "-part")) entry];
@@ -266,7 +266,7 @@ class Main {
         var trace = args.indexOf("--worker-demo-trace") >= 0;
         var ticks = workerDemoSteps(args);
         editor.enableWorkerDemo(trace ? 0 : ticks, false);
-        var worker = editor.simulation.humanWorker("worker-demo");
+        var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
         var timeline:Array<{tick:Int, seconds:Float, step:Null<Int>, action:String, crouch:Float, walking:Bool}> = [];
         if (trace && worker != null) {
           var last = "";
@@ -286,7 +286,7 @@ class Main {
             });
           }
         }
-        var signals = editor.simulation.humanSignals("worker-demo");
+        var signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
         var environment = editor.simulation.environmentVisualState();
         var part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
         Sys.println(haxe.Json.stringify({
@@ -1098,7 +1098,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         syncedPerspectiveFrame = frame;
         syncedPerspectiveActive = active;
       }
-      var mission = simulation.missionPlayer();
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
       perspectiveViewport.setSimulationOverlays(simulationOverlaysVisible);
       var inspectedSensor = ViewportAnnotations.panelVisible(workspace.root, "sensors") ? sensors.selected() : null;
       var annotationSettings = preferences.store;
@@ -1448,7 +1448,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         invalidateView();
       }
     }
-    var activeMission = simulation.missionPlayer();
+    var activeMission = processkit.session.MissionSessionProvider.player(simulation);
     var missionFailure = activeMission == null ? null : activeMission.failure;
     if (missionFailure != reportedMissionFailure) {
       reportedMissionFailure = missionFailure;
@@ -2059,7 +2059,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function simulationStateChip(context:haxeon.ui.core.BuildContext):View {
     var tokens = appearance.theme.tokens;
     var active = simulation.isActive();
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     var missionFailed = mission != null && mission.failure != null;
     var text = simulationStateLabel();
     var dotColor = missionFailed
@@ -2081,7 +2081,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function simulationStateLabel():String {
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     var text = mission != null && (mission.failure != null || simulation.isRunning())
       ? mission.statusLabel() : simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     return simulation.isActive() && simulation.pending(sensors, scene) ? text + " · rebuild pending" : text;
@@ -2166,7 +2166,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var left = simulation.error
       != null ? "Simulation error: " + simulation.error : selected == null
       ? "Ready" : app.editor.SelectionReference.statusText(selected.label + " selected", scene.pickedFace);
-    var mission = simulation.missionPlayer();
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission != null
       && simulation.isActive() && (simulation.isRunning() || mission.failure != null)) left = mission.statusLabel(true);
     var staleCount = session.staleEdits().length;

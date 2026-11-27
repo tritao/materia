@@ -136,7 +136,7 @@ class WelderDeviceTests {
     try {
       if (!simulation.rebuild(session.sensors,
         session.scene, session)) throw "Virtual welding cell failed: " + simulation.error;
-      var mission = simulation.missionPlayer(), welder = simulation.welder(), beads = simulation.weldBeads();
+      var mission = processkit.session.MissionSessionProvider.player(simulation), welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation), beads = processkit.session.MissionSessionProvider.beads(simulation);
       if (mission == null || welder == null || beads == null) throw "Missing virtual welding mission";
       var active = simulation.activeSession();
       if (active == null) throw "Missing virtual welding session";

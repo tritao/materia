@@ -159,7 +159,8 @@ class MainWeb {
         simulationActive: app.simulation.isActive(),
         simulationError: app.simulation.error,
         collisions: app.collisionSummary,
-        mission: app.simulation.missionPlayer() == null ? null : app.simulation.missionPlayer().progress(),
+        mission: processkit.session.MissionSessionProvider.player(app.simulation) == null
+          ? null : processkit.session.MissionSessionProvider.player(app.simulation).progress(),
         objects: [for (record in app.scene.records()) {
           id: record.id, label: record.label, type: record.type, x: record.x, y: record.y
         }],

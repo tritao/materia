@@ -51,7 +51,7 @@ class MissionController implements Observable {
   public function currentPlayer():Null<MissionPlayer> {
     if (session.missions == null || session.missions.length == 0) return null;
     var chosen = selectedProgram();
-    return chosen == "" ? simulation.missionPlayer() : simulation.missionPlayer(chosen);
+    return chosen == "" ? processkit.session.MissionSessionProvider.player(simulation) : processkit.session.MissionSessionProvider.player(simulation, chosen);
   }
 
   public function currentMission():Null<SceneArtifactMission> {
@@ -91,7 +91,7 @@ class MissionController implements Observable {
     var machining = cncJob == null ? null : cncJob.mission;
     var machiningStatus = "";
     if (machining != null) {
-      var cnc = simulation.cncPlayer();
+      var cnc = CncSessionProvider.player(simulation);
       machiningStatus = cnc == null ? "Ready · Play to start"
         : cnc.failure != null ? "Stopped · " + ProgramErrorMessage.fromFailure(cnc.failure).title : cnc.finished()
         ? "Completed" : !cnc.hasStarted() ? "Ready · Play to start" : !simulation.isRunning() ? "Paused" : cnc.held()

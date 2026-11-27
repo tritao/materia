@@ -25,7 +25,7 @@ import robotkit.world.RobotWorld;
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     try {
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-      var mission:MissionPlayer = cast simulation.missionPlayer();
+      var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
       while (mission.stepIndex == 0 && simulation.activeSession().simulationTime() < 60) {
         simulation.step();
         if (mission.failure != null) throw mission.failure;
@@ -96,7 +96,7 @@ import robotkit.world.RobotWorld;
       var wire = planner.wire;
       if (wire == null) throw "Wire-clearance replay lacks the described CAD wire";
       var tip = planner.arm.tcpPose(q).translation;
-      var welder:processkit.simulation.SimulatedWelder = cast simulation.welder();
+      var welder:processkit.simulation.SimulatedWelder = cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
       var tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
       var actualWorld = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(tool.position),
         robotkit.spatial.Quat.fromArray(tool.rotation))
@@ -154,7 +154,7 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-        var mission:MissionPlayer = cast simulation.missionPlayer();
+        var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
         var torches = [for (tool in mission.project.robotTools()) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
         var torchChannel = torches[0].channel;
@@ -164,7 +164,7 @@ import robotkit.world.RobotWorld;
         var touchEpisodes = 0, touching = false;
         var probeProgress = "";
         var worstTipError = 0.0;
-        var welder:processkit.simulation.SimulatedWelder = cast simulation.welder();
+        var welder:processkit.simulation.SimulatedWelder = cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
         // Calibrated stopping can make near-singular probe branches slower than the requested recipe.
         while (!mission.finished && simulation.activeSession().simulationTime() < 1200
           && (!cutoffInjected || simulation.activeSession().simulationTime() < cutoffAt + 60)) {
@@ -197,7 +197,7 @@ import robotkit.world.RobotWorld;
           var weldStep = mission.weldingStep();
           if (weldStep >= 0 && welder.reading().arc) {
             if (voltageCutoff && !cutoffInjected) {
-              var power = simulation.power;
+              var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
               if (power == null) throw "Voltage-cutoff scenario has no CAD pack model";
               // Inject a pack-state fault after strike. Its open-circuit voltage lies
               // halfway between the CAD empty voltage and cutoff, with energy still stored.
@@ -269,7 +269,7 @@ import robotkit.world.RobotWorld;
           }
         }
         if (voltageCutoff) {
-          var power = simulation.power;
+          var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
           var state = power == null ? null : power.batteryState();
           var failure = mission.failure;
           if (!cutoffInjected || touchEpisodes != 12 || power == null
@@ -310,7 +310,7 @@ import robotkit.world.RobotWorld;
         }
         if (error > 0.0001) throw 'Mobile measured work frame misses the real seam by $error m';
         if (worstTipError > 0.0015) throw 'Registered weld tip misses the real seam by $worstTipError m';
-        var beads:WeldBeads = cast simulation.weldBeads();
+        var beads:WeldBeads = cast processkit.session.MissionSessionProvider.beads(simulation);
         for (entry in beads.beads) if (Math.abs(entry.bead.meanLeg(0.3, 0.7) - entry.weld.legSize) > 0.0005
           || entry.bead.gaps() > 0) throw "Registered mobile weld has a wrong leg or gap";
         Sys.println('mobile contact registration ($backend): $touchEpisodes touch episodes, '
@@ -368,7 +368,7 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-        var mission:MissionPlayer = cast simulation.missionPlayer();
+        var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
         mission.finished = true; // Drive the skills explicitly so the test can insert a second owner.
         execute(simulation, mission, mission.jointMove(first));
         var arm = mission.toolArm(tool);
@@ -445,9 +445,9 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-        var mission = simulation.missionPlayer(), beads = simulation.weldBeads(), welder = simulation.welder();
+        var mission = processkit.session.MissionSessionProvider.player(simulation), beads = processkit.session.MissionSessionProvider.beads(simulation), welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
         if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
-        var power:SimulatedMobilePower = cast simulation.power;
+        var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
         if (power == null) throw "Mobile welding mission has no CAD pack integration";
         var initialBattery:robotkit.power.BatteryState = cast power.batteryState();
         if (initialBattery == null) throw "Mobile pack did not report its initial state";
@@ -765,8 +765,8 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-        var mission = simulation.missionPlayer();
-        var beads = simulation.weldBeads();
+        var mission = processkit.session.MissionSessionProvider.player(simulation);
+        var beads = processkit.session.MissionSessionProvider.beads(simulation);
         if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
         var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
           materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;

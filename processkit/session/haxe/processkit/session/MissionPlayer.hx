@@ -68,6 +68,8 @@ import processkit.screwdriving.ScrewdrivingRunner;
 import processkit.screwdriving.TighteningProgram;
 import processkit.session.MissionCellServices.MissionContactSelection;
 import processkit.session.MissionCellServices.MissionPower;
+import processkit.session.SessionCapabilities.SessionRetry;
+import processkit.session.SessionCapabilities.SessionVirtualDeviceWait;
 import processkit.session.SimulatedTools.GripObject;
 import processkit.simulation.SimulatedScrewdriver;
 import processkit.skill.DriveFastening;
@@ -332,7 +334,9 @@ private enum EnergyTransferStage {
  * dynamic layer, so `Navigator` replans round them, and `MotionGuard` slows the base for them and stops it
  * short, whatever the route says.
  */
-class MissionPlayer implements SessionMember implements Observable {
+class MissionPlayer implements SessionMember implements SessionRetry implements SessionVirtualDeviceWait implements Observable {
+  public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
+
   /** Map cells, in metres: fine enough that a wall a tenth of a metre thick covers whole cells. */
   public static inline var RESOLUTION:Float = robotkit.navigation.FloorMap.DEFAULT_RESOLUTION;
   /** Room left round the obstacles' extent so the robot's own place is always on the map. */
@@ -1721,7 +1725,7 @@ class MissionPlayer implements SessionMember implements Observable {
 
   /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
   public function beforeReset():Void {
     runner.cancel();

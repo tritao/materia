@@ -1,32 +1,32 @@
 package app.editor;
 
-import std.Observable;
-
 import app.ApplicationSimulation;
+import app.CncSessionProvider;
 import app.ProgramErrorMessage;
 import app.ProjectDocumentSession;
-import std.Diffable;
-import std.Equatable;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.component.LiveText;
+import haxeon.ui.component.TrackedScope;
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.component.TrackedScope;
-import haxeon.ui.component.LiveText;
-import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
+import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.Text;
+import std.Diffable;
+import std.Equatable;
+import std.Observable;
 
 /**
  * The CNC dock panel: the running program's G-code with the executing line marked and followed,
@@ -63,7 +63,8 @@ class CncPanel implements Observable {
 
   /** Sample execution and advance following before checking retained dependencies. */
   public function update(simulation:ApplicationSimulation, ?project:ProjectDocumentSession):Void {
-    var nextPlayer = simulation.toolpathPlayer(), nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
+    var nextPlayer = CncSessionProvider.toolpath(simulation),
+      nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
     var cnc = project == null ? null : project.cncJob, print = project == null ? null : project.printJob;
     var text = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
       ? print.source : null;
