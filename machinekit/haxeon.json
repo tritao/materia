@@ -11,7 +11,8 @@
 		"manufacturingkit": { "path": "../manufacturingkit" },
 		"cadkit": { "path": "../cadkit" },
 		"collisionkit-native": { "path": "../collisionkit/native" },
-		"gearkit": { "path": "../gearkit" }
+		"gearkit": { "path": "../gearkit" },
+		"collisionkit": {"path": "../collisionkit"}
 	},
 	"target": "host"
 }
