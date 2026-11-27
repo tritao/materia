@@ -1,8 +1,8 @@
 package app;
 
 import app.PreparedProjectPart;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import haxe.Json;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 import std.crypto.Sha256;

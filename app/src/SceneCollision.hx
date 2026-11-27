@@ -201,14 +201,14 @@ class SceneCollision {
     var designed = new AssemblyState(assembly);
     var components = new Map<String, AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
-    var parts = new Map<String, cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart>();
+    var parts = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) parts.set(part.id, part);
     var bodyOf = new Map<String, Int>();
     for (occurrence in flat.occurrences) {
       var id = "project:" + occurrence.id;
       var item = scene.object(id);
       if (item == null || !item.collisionEnabled) continue;
-      var pieces = AssemblySimulationBridge.collisionPieces(occurrence.id,
+      var pieces = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id,
         components.get(occurrence.definition),
         parts.get(occurrence.definition));
       if (pieces.length == 0) continue;

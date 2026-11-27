@@ -2,20 +2,21 @@ package cadbridge;
 
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyBodies;
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive;
 import robotkit.model.Encoder;
 import robotkit.model.EncoderKind;
-import robotkit.model.Frame;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointCoupling;
@@ -81,50 +82,8 @@ typedef AssemblySimulationFloatingModel = {
   var converted:AssemblySimulationModel;
 }
 
-typedef AssemblyPhysicalPart = {
-  var id:String;
-  var materialId:String;
-  var volume:Float;
-  var centerOfMass:Array<Float>;
-  var inertia:Array<Float>;
-  var density:Float;
-  /** Resolved part mass in kg; absent only for geometry-only callers. */
-  @:optional var physicalMassKg:Float;
-  /** Centroidal inertia in kg m², row-major, when the CAD producer resolved it. */
-  @:optional var physicalInertiaKgM2:Array<Float>;
-  /** Declared component mass must survive later material edits. */
-  @:optional var physicalMassDeclared:Bool;
-  /** Bounded convex support hull, flattened XYZ triples in CAD units. */
-  @:optional var collisionHull:Array<Float>;
-  @:optional var collisionWarning:String;
-  @:optional var collisionErrorRatio:Float;
-}
-
-typedef AssemblyPhysicalData = {
-  var metresPerUnit:Float;
-  var parts:Array<AssemblyPhysicalPart>;
-}
-
 /** Converts an assembly's tree joints and physical parts to a RobotKit model. */
 class AssemblySimulationBridge {
-  /**
-   * An occurrence's convex collision pieces, in CAD units in its component's frame: the component's
-   * authored pieces when it has them, else the part's measured hull, else none. Everything that
-   * collides an assembly's parts (simulation, clearance, the editor) takes them from here.
-   */
-  public static function collisionPieces(occurrence:String,
-      component:AssemblyDefinition.AssemblyComponentDefinition,
-      part:Null<AssemblyPhysicalPart>):Array<Array<Float>> {
-    var pieces = component.collisionHulls != null ? component.collisionHulls : part != null
-      && part.collisionHull != null ? [part.collisionHull] : [];
-    for (hull in pieces) {
-      if (hull.length < 12 || hull.length > 64 * 3
-        || hull.length % 3 != 0) throw 'Assembly occurrence "$occurrence" has an invalid collision hull';
-      for (value in hull) if (!Math.isFinite(value))
-        throw 'Assembly occurrence "$occurrence" has a non-finite collision hull';
-    }
-    return pieces;
-  }
 
   /**
    * Isolate a named occurrence and its tree descendants as an independently simulated CAD body.
@@ -453,7 +412,7 @@ class AssemblySimulationBridge {
         masses[index].push({mass: mass,
           center: [center.x * scale, center.y * scale, center.z * scale], inertia: tensor});
         var component = [for (entry in definition.definitions) if (entry.id == occurrence.definition) entry][0];
-        for (hull in collisionPieces(id, component, part)) {
+        for (hull in materia.assembly.AssemblyPhysical.collisionPieces(id, component, part)) {
           var vertices:Array<Float> = [];
           for (vertex in 0...Std.int(hull.length / 3)) {
             var x = hull[vertex * 3], y = hull[vertex * 3 + 1], z = hull[vertex * 3 + 2];

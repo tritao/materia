@@ -1,4 +1,5 @@
 package cadbridge;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 
 import cadkit.Mesh;
 import cadkit.Shape;

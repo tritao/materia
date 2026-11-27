@@ -18,7 +18,7 @@ class BenchMillGuideLoads {
     if (assemblyDefinition == null) throw "Guide study requires an assembly definition";
     var physicalView = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var model = AssemblySimulationBridge.toRobotModel(assemblyDefinition, physicalView, scene.assemblyState).model;
-    var physicalParts:Map<String, cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart> = [];
+    var physicalParts:Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
     for (part in physicalView.parts) physicalParts.set(part.id, part);
     var definitions:Map<String, String> = [];
     for (occurrence in assemblyDefinition.occurrences) definitions.set(occurrence.id, occurrence.definition);

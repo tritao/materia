@@ -2,10 +2,10 @@ package app;
 
 import app.CncProgramPlayer.CncJob;
 import app.CncProgramPlayer.CncJobStock;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;

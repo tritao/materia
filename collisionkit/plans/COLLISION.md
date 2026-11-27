@@ -1964,7 +1964,7 @@ Done as planned, with these choices:
   re-poses the bodies. `query(scene, project, near)` answers once per scene
   revision: one pair per two scene objects, closest first, with the closest
   points.
-- `AssemblySimulationBridge.collisionPieces` is the one source of an
+- `AssemblyPhysical.collisionPieces` (projectkit) is the one source of an
   occurrence's pieces: the component's authored hulls, else the measured
   hull. `toRobotModel`, `SimulationAssemblyParts` (now `pieces`, not
   `vertices`), the mission clearance (one body per piece), grounded weld

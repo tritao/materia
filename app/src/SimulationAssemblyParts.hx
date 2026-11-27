@@ -15,7 +15,7 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
   public final id:String;
   /** Preview geometry centre in the occurrence's own frame, in metres. */
   public final center:Array<Float>;
-  /** Convex pieces in that same CAD frame, in metres (`AssemblySimulationBridge.collisionPieces`). Contact policy is separate from geometry. */
+  /** Convex pieces in that same CAD frame, in metres (`AssemblyPhysical.collisionPieces`). Contact policy is separate from geometry. */
   public final pieces:Array<Array<Float>>;
   final simulation:Simulation;
   final part:Null<AssemblyPart>;
@@ -215,7 +215,7 @@ class SimulationAssemblyParts {
     var found = [for (body in physical.parts) if (body.id == definition) body];
     var component = components.get(definition);
     if (found.length != 1 || component == null) throw 'No CAD physical part for "$id"';
-    var source = cadbridge.AssemblySimulationBridge.collisionPieces(id, component, found[0]);
+    var source = materia.assembly.AssemblyPhysical.collisionPieces(id, component, found[0]);
     if (source.length == 0) throw 'No CAD collision hull for "$id"';
     var pieces = [for (piece in source)[for (value in piece) value * physical.metresPerUnit]];
     var parts = [for (robot in robots) for (part in robot.parts) if (part.id == id) part];

@@ -126,7 +126,7 @@ class TendingElectricSimCell {
       if (StringTools.startsWith(o.id, "outfeed/blank-")) continue;
       var d = [for (d in definition.definitions) if (d.id == o.definition) d][0];
       var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
-      var pieces = AssemblySimulationBridge.collisionPieces(o.id, d, part);
+      var pieces = materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, part);
       if (d.collisionHulls == null) {
         var rendered = [for (p in fixturesScene.parts) if (p.id == o.definition) p][0];
         pieces = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,

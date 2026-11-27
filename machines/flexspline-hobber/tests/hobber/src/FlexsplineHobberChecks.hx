@@ -1,12 +1,12 @@
-import hobber.*;
-import machinekit.structural.FoundationIntegrity;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames as F;
-import machinekit.assembly.PosedParts;
-import machinekit.hobbing.*;
-import stockkit.hobbing.HobbingAxes;
 import gearkit.GearSpec;
 import gearkit.Involute;
+import hobber.*;
+import machinekit.assembly.PosedParts;
+import machinekit.hobbing.*;
+import machinekit.structural.FoundationIntegrity;
+import materia.assembly.AssemblyFrames as F;
+import stockkit.hobbing.HobbingAxes;
 
 class FlexsplineHobberChecks {
   static var assertions = 0;
@@ -18,7 +18,7 @@ class FlexsplineHobberChecks {
   static function modelForRuntime(machine:FlexsplineHobber):robotkit.model.RobotModel {
     var model = new AssemblyModel("mm");
     machine.addTo(model, "");
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 0.001,
       parts: [for (part in machine.components()) {
         id: part.id, materialId: "steel", volume: 1000.0, centerOfMass: [

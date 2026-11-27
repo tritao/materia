@@ -1,9 +1,9 @@
 package app;
 
 import app.CncProgramPlayer.CncJob;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 

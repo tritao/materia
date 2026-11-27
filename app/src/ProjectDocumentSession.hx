@@ -59,7 +59,7 @@ import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import machinekit.document.MachineKitRecipes;
 import nativekit.scene.GeometryData;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
 class ProjectDocumentSession implements Observable {

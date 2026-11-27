@@ -13,9 +13,9 @@ import machinekit.control.DigitalSensor;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import materia.project.SceneArtifact;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -476,7 +476,7 @@ class TendingElectricAccess {
           pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
-            0.001).vertices] : AssemblySimulationBridge.collisionPieces(o.id,
+            0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id,
             d,
             p);
           hullCache.set("cell:" + o.definition, pieces);
@@ -502,7 +502,7 @@ class TendingElectricAccess {
           pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
-            0.001).vertices] : AssemblySimulationBridge.collisionPieces(o.id,
+            0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id,
             d,
             p);
           hullCache.set("arm:" + o.definition, pieces);

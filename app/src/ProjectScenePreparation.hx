@@ -1,6 +1,6 @@
 package app;
 
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact.SceneArtifactPart;

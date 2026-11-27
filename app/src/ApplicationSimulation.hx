@@ -997,7 +997,7 @@ class ApplicationSimulation implements Observable {
     return null;
   }
 
-  static function cadInertial(part:cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart,
+  static function cadInertial(part:materia.assembly.AssemblyPhysical.AssemblyPhysicalPart,
       centre:Array<Float>,
       metresPerUnit:Float,
       mass:Float):nativekit.sim.SimInertialProperties {
@@ -1510,7 +1510,7 @@ class ApplicationSimulation implements Observable {
     if (component.collisionHulls == null) return null;
     var physical = project.projectPhysical, center = project.assemblyPreviewCenter(occurrence.definition);
     if (physical == null || center == null) throw "Environment body has no CAD collision frame: " + id;
-    var source = cadbridge.AssemblySimulationBridge.collisionPieces(occurrence.id, component, null);
+    var source = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id, component, null);
     var pieces = [for (vertices in source)[for (i in 0...vertices.length)(vertices[i]
       - center[i % 3]) * physical.metresPerUnit]];
     return pieces.length == 1 ? SimShape.convex(pieces[0]) : SimShape.compoundConvex(pieces);

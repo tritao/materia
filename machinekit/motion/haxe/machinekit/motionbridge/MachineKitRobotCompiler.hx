@@ -103,7 +103,7 @@ class MachineKitRobotCompiler {
     var definition = mechanical.definition("machinekit-machine");
     machinekit.assembly.AssemblyPreview.preserveOwnership(definition, assembly.definition());
     var components = assembly.components();
-    var parts:Array<cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart> = [];
+    var parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
     for (entry in definition.definitions) {
       var occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];
       var component = [for (candidate in components) if (candidate.id == occurrence.id) candidate.component][0];
@@ -286,7 +286,7 @@ class MachineKitRobotCompiler {
     var mechanical = new AssemblyModel();
     assembly.addTo(mechanical, "");
     var definition = mechanical.definition("machinekit-axes");
-    var parts:Array<cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart> = [];
+    var parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
     var components = assembly.components();
     for (entry in definition.definitions) {
       var occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];

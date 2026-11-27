@@ -31,7 +31,7 @@ import tests.HeadlessEditorProfile.Target;
       width: 0.01, height: 0.01, depth: 0.01, collisionEnabled: false, dynamicBody: false,
       mass: 0.001, red: 0.5, green: 0.5, blue: 0.5, visible: true
     }];
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 1,
       parts: [for (id in ids) {
         id: id, materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],

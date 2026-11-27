@@ -1,13 +1,13 @@
 package cadbridge;
 
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.collision.CollisionSceneBuilder;
+import cadbridge.CadCollision.CadPartCollision;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.RobotModel;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.spatial.Transform3;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadbridge.CadCollision.CadPartCollision;
 
 /** CAD geometry and its observed world pose remain source facts until description building. */
 typedef CellCadObservation = {
@@ -243,7 +243,7 @@ class CellCollisionSnapshot {
   /** CAD assembly parts use their actual posed hulls and exported mechanism ownership. */
   public static function fromAssembly(controller:String,
       definition:materia.assembly.AssemblyDefinition,
-      physical:AssemblySimulationBridge.AssemblyPhysicalData,
+      physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData,
       state:cadkit.modeling.AssemblyState,
       mechanism:AssemblySimulationBridge.AssemblySimulationModel,
       ignored:Array<String>,
@@ -260,7 +260,7 @@ class CellCollisionSnapshot {
       toolMembers);
     var excluded = ignored.copy();
     for (part in mechanism.partLinks.keys()) if (excluded.indexOf(part) < 0) excluded.push(part);
-    var partData = new Map<String, AssemblySimulationBridge.AssemblyPhysicalPart>();
+    var partData = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) partData.set(part.id, part);
     for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences)
       if (excluded.indexOf(occurrence.id) < 0) {

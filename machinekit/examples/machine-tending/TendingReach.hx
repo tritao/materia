@@ -1,55 +1,55 @@
-import cadbridge.CellCollisionSnapshot;
-import robotkit.collision.CollisionSceneBuilder;
+import CncRouter.RouterPlate;
+import TendingCyclePlan.TendingTransferDoor;
+import TendingCyclePlan.TendingTransferRequest;
+import TendingCyclePlan.TendingTransferRole;
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot.CellHullObservation;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import collisionkit.native.NativeCollisionWorld;
+import cadbridge.CellCollisionSnapshot;
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Part;
+import cadkit.parametric.GeometricConnectors;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import motionkit.robot.CollisionPlannerSpace;
-import motionkit.robot.ManipulatorPlannerSpace;
-import motionkit.robot.JointMotionPolicy;
-import motionkit.robot.JointPathTiming;
-import motionkit.robot.HandlingPlanRunner;
-import motionkit.robot.StructuredJointPathPlanner;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.kinematics.PathRequest;
-import motionkit.path.PosePath;
-import motionkit.path.PoseLine;
-import motionkit.path.PoseWaypoint;
-import motionkit.path.PoseSampling;
-import motionkit.path.OrientationPolicy;
-import motionkit.planner.RrtConnect;
-import TendingCyclePlan.TendingTransferDoor;
-import TendingCyclePlan.TendingTransferRequest;
-import TendingCyclePlan.TendingTransferRole;
+import collisionkit.native.NativeCollisionWorld;
+import machinekit.assembly.MachineAssembly;
+import machinekit.control.DigitalSensor;
+import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import machinekit.robotics.DualArmGripperTool;
-import materia.assembly.AssemblyFrames;
-import materia.project.SceneArtifact;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.assembly.MachineAssembly;
-import machinekit.pneumatic.AirSupply;
-import machinekit.control.DigitalSensor;
-import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.Part;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.GeometricConnectors;
-import CncRouter.RouterPlate;
+import materia.project.SceneArtifact;
+import motionkit.kinematics.PathRequest;
+import motionkit.path.OrientationPolicy;
+import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
+import motionkit.path.PoseSampling;
+import motionkit.path.PoseWaypoint;
+import motionkit.planner.RrtConnect;
+import motionkit.robot.CollisionPlannerSpace;
+import motionkit.robot.HandlingPlanRunner;
+import motionkit.robot.JointMotionPolicy;
+import motionkit.robot.JointPathTiming;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorPlannerSpace;
+import motionkit.robot.StructuredJointPathPlanner;
+import robotkit.collision.CollisionClearance;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
+import robotkit.manipulation.Grasp;
+import robotkit.manipulation.IkOptions;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
 import robotkit.model.JointType;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.IkOptions;
-import robotkit.manipulation.Grasp;
-import robotkit.collision.CollisionClearance;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 typedef TendingReachResult = {
   var cls:CobotClass;
@@ -434,7 +434,7 @@ class TendingReach {
 	 * A radial bound permits any roll without reaching a neighbouring blank or sensor.
 	 */
   static function traySpacing(scene:materia.project.SceneArtifact.SceneArtifactData,
-      physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData,
+      physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData,
       spec:machinekit.robotics.ParallelGripperSpec,
       grasp:AssemblyFrame,
       tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):{

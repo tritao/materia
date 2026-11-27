@@ -131,7 +131,7 @@ class AssemblyRobotBuilder {
     var unowned = unownedOccurrences(session, assembly, free);
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
-    var physicalParts = new Map<String, cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart>();
+    var physicalParts = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) physicalParts.set(part.id, part);
     for (part in physical.parts) if (part.collisionWarning
       != null) warnings.push(part.id + ": " + part.collisionWarning);

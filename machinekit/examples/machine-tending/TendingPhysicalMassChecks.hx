@@ -1,5 +1,5 @@
 import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 
 /** Analytic unit/override checks for the free-stock mass data used by physical tending. */
 class TendingPhysicalMassChecks {

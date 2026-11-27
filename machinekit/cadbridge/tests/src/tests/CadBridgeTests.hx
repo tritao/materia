@@ -850,7 +850,7 @@ class CadBridgeTests {
     outer.addComponent("rootFlange", new machinekit.robotics.RobotFlange(50));
     outer.include("cell", cell);
     var definition = outer.definition();
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 0.001,
       parts: [for (part in outer.components()) {
         id: part.id, materialId: "steel", volume: 1000.0, centerOfMass: [
@@ -981,7 +981,7 @@ class CadBridgeTests {
       "translated assembly is a valid RobotKit runtime model");
     check(translated.model.actuators.length == 1 && translated.model.actuators[0].fullStepsPerRevolution == 200,
       "a stepper's full steps reach the robot actuator");
-    var declaredPhysical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+    var declaredPhysical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 0.001,
       parts: [for (id in [
         "base",
@@ -1365,7 +1365,7 @@ class CadBridgeTests {
     check(subtree.definition.joints.length == 1
       && subtree.definition.joints[0].parent == "toolBase" && subtree.definition.joints[0].child == "jaw",
       "detached tool CAD definition removes only the external attachment edge");
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 0.001,
       parts: [for (id in [
         "arm",
