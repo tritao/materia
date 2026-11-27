@@ -283,7 +283,7 @@ Also:
   - its second screw-ratio equation and re-check go;
   - it calls `DriveLoads` for step resolution;
   - the drive (currently hard-coded 24 V / 0.5 A / DM542 / 16 µsteps) is supplied by the caller.
-- It depends on robotkit core and autonomy instead of the umbrella.
+- It depends on robotkit core and autonomy instead of the umbrella: done.
 
 **Kinematics.**
 - One cached kinematic family per `KinematicGroup` (FK, branches, differential, family tag), owned

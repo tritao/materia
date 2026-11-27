@@ -4,6 +4,7 @@
     "toolpathkit/motion": "toolpathkit-motion"
   },
   "top": ["app", "docs", "machines", "tools"],
+  "umbrellas": ["robotkit"],
   "allowed": {
     "projectkit": [],
     "kinematicskit": [],

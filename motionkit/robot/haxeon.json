@@ -13,8 +13,11 @@
     "motionkit": {
       "path": ".."
     },
-    "robotkit": {
-      "path": "../../robotkit"
+    "robotkit-core": {
+      "path": "../../robotkit/core"
+    },
+    "robotkit-autonomy": {
+      "path": "../../robotkit/autonomy"
     },
     "kinematicskit-native": {
       "path": "../../kinematicskit/native"

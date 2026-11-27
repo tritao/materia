@@ -6,7 +6,8 @@
 	"package": { "name": "materia-automation" },
 	"sourceRoots": ["haxe"],
 	"dependencies": {
-		"robotkit": { "path": "../robotkit" }
+		"robotkit-core": { "path": "../robotkit/core" },
+		"robotkit-autonomy": { "path": "../robotkit/autonomy" }
 	},
 	"target": "host"
 }

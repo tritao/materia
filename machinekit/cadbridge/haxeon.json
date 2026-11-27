@@ -15,8 +15,14 @@
     "projectkit": {
       "path": "../../projectkit"
     },
-    "robotkit": {
-      "path": "../../robotkit"
+    "robotkit-core": {
+      "path": "../../robotkit/core"
+    },
+    "robotkit-autonomy": {
+      "path": "../../robotkit/autonomy"
+    },
+    "robotkit-sim": {
+      "path": "../../robotkit/sim"
     },
     "cadkit": {
       "path": "../../cadkit"

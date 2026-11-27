@@ -12,6 +12,7 @@ source root holds it (library manifests, those without an `entry`, before progra
 2. Unit references. A library unit may reference only itself and units in its declared dependency closure. This catches a
    lower unit naming a higher one, for example in `@:allow`.
 3. Split packages. Each Haxe package is defined by one unit.
+4. Umbrellas. No library unit depends on a manifest listed under `umbrellas` (it declares the units it uses).
 
 Every entry in `known_violations` must still occur, so fixing a violation means deleting its entry.
 No build is needed; the check reads sources only.
@@ -65,7 +66,8 @@ def load_units(groups):
                 except ValueError:
                     pass
         roots = [(path.parent / r).resolve() for r in doc.get('sourceRoots', [])]
-        units[key] = dict(name=name, kit=kit_of(rel, groups), roots=roots, deps=deps, library='entry' not in doc)
+        units[key] = dict(name=name, kit=kit_of(rel, groups), roots=roots, deps=deps, library='entry' not in doc,
+                          dep_names=sorted((doc.get('dependencies') or {}).keys()))
     return units
 
 
@@ -209,6 +211,11 @@ def main():
             errors.append(f'unit {a} references {b}, which is not in its dependency closure, e.g. {ex[0]}')
     for edge in sorted(known_unit - set(unit_edges)):
         errors.append(f'known unit violation "{edge[0]} -> {edge[1]}" no longer occurs: delete it from tools/layering.json')
+
+    for key, unit in sorted(units.items()):
+        for dep in unit['dep_names']:
+            if unit['library'] and dep in config.get('umbrellas', []):
+                errors.append(f'library {unit["name"]} ({key}) depends on umbrella {dep}: declare the units it uses')
 
     split = {pkg: owners for pkg, owners in packages.items() if len(owners) > 1}
     for pkg, owners in sorted(split.items()):

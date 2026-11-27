@@ -6,7 +6,9 @@
 	"sourceRoots": ["src"],
 	"dependencies": {
 		"haxeon-platform": { "path": "../../haxeon/packages/platform" },
-		"materia-automation": { "path": ".." }
+		"materia-automation": { "path": ".." },
+		"robotkit-sim": { "path": "../../robotkit/sim" },
+		"robotkit-recording": { "path": "../../robotkit/recording" }
 	},
 	"native": {
 		"cmake": {
