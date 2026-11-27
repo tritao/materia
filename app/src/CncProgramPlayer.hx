@@ -22,6 +22,7 @@ import robotkit.simulation.Simulation;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
+import toolpathkit.motion.CutterGeometry;
 import toolpathkit.motion.ToolpathPlayer;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;

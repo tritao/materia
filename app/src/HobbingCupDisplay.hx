@@ -1,6 +1,7 @@
 package app;
 
 import NativeKitScene;
+import toolpathkit.motion.CutterGeometry;
 
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;

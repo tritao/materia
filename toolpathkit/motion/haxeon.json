@@ -29,6 +29,9 @@
     },
     "cnckit": {
       "path": "../../cnckit"
+    },
+    "scenekit": {
+      "path": "../../scenekit"
     }
   },
   "target": "host"

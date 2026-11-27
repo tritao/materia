@@ -17,6 +17,7 @@ import std.Int64;
 import std.Observable;
 import stockkit.hobbing.HobbingAxes;
 import toolpathkit.motion.*;
+import toolpathkit.motion.CutterGeometry;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */
 class HobbingProgramPlayer implements SessionMember implements SimulationStepObserver implements Observable implements GuardedProcess {

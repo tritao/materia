@@ -1,4 +1,4 @@
-package app;
+package toolpathkit.motion;
 
 import NativeKitScene;
 
