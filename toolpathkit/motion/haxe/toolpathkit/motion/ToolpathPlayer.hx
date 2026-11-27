@@ -286,6 +286,9 @@ class ToolpathPlayer implements SessionMember {
     speedOverride = scale;
   }
 
+  /** Nothing to retire here; a player that holds stock releases it. */
+  public function dispose(?releases:Array<Void -> Void>):Void {}
+
   public function beforeReset():Void {
     if (homing != null && homing.isMoving()) homing.abort();
   }

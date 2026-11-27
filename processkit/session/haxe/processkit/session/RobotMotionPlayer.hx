@@ -80,4 +80,6 @@ class RobotMotionPlayer implements SessionMember {
   public function reset():Void {}
 
   public function present():Void {}
+  /** Nothing to retire: the session's own release takes what this member holds. */
+  public function dispose(?releases:Array<Void->Void>):Void {}
 }

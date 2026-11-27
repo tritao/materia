@@ -1075,7 +1075,7 @@ class CncProgramPlayer extends ToolpathPlayer {
   }
 
   /** Stops cutting and gives the stock and tool parts their own geometry back. */
-  public function dispose(?releases:Array<Void->Void>):Void {
+  override public function dispose(?releases:Array<Void->Void>):Void {
     for (cut in allStocks) {
       if (releases == null) cut.dispose();
       else releases.push(() -> cut.dispose());

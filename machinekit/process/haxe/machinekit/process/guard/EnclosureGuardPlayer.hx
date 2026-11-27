@@ -356,6 +356,9 @@ class EnclosureGuardPlayer implements SessionMember {
     viewMutex.release();
     return result;
   }
+  /** Retiring stops what runs, as before a reset. */
+  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+
   public function beforeReset():Void {
     disposeDoorTrajectory();
     if (cutting != null) cutting.setGuardPermission(false);

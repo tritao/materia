@@ -2,8 +2,8 @@ package processkit.session;
 
 /**
  * Something that lives in the application simulation's session and follows its
- * lifecycle: it is fed before every tick, presented once per frame, and reset
- * with the session. The simulation drives every member the same way, so a new
+ * lifecycle: it is fed before every tick, presented once per frame, reset
+ * with the session, and retired when the session is replaced or cleared. The simulation drives every member the same way, so a new
  * kind of member needs no special case there.
  */
 interface SessionMember {
@@ -21,4 +21,10 @@ interface SessionMember {
 
   /** Publishes the current state to the scene: once per presented frame, and after a reset. */
   function present():Void;
+
+  /**
+   * Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.
+   * A release that may block (a worker join, a native world) can be pushed to `releases` instead of run now.
+   */
+  function dispose(?releases:Array<Void->Void>):Void;
 }

@@ -1720,6 +1720,9 @@ class MissionPlayer implements SessionMember implements Observable {
   static function roundWh(value:Float):Float return Math.round(value * 10.0) / 10.0;
 
   /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
+  /** Retiring stops what runs, as before a reset. */
+  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+
   public function beforeReset():Void {
     runner.cancel();
     if (energyRunner != null) energyRunner.cancel();

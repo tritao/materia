@@ -111,6 +111,9 @@ class MachineProgramPlayer implements SessionMember {
     }
   }
 
+  /** Retiring stops what runs, as before a reset. */
+  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+
   public function beforeReset():Void {
     if (motion.running) motion.abort();
   }

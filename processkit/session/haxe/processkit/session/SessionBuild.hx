@@ -1,0 +1,166 @@
+package processkit.session;
+
+import nativekit.sim.SimObject;
+import nativekit.sim.SimSession;
+import processkit.session.SessionClaim.SessionClaimConflict;
+import processkit.session.SessionClaim.SessionClaimKind;
+import processkit.session.SessionClaim.SessionClaims;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.model.RobotModel;
+import robotkit.simulation.Simulation;
+import robotkit.world.RobotWorld;
+
+/** A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`. */
+class SessionEntry {
+  public final id:String;
+  public final member:SessionMember;
+  public final order:Int;
+
+  public function new(id:String, member:SessionMember, order:Int) {
+    this.id = id;
+    this.member = member;
+    this.order = order;
+  }
+}
+
+/**
+ * One session being built: what providers read (the project, the simulation and the robots built so far)
+ * and where they put what they build. The session's builder fills it in phase by phase; nothing in it is
+ * live until the builder installs the finished session.
+ */
+class SessionBuild {
+  /** The project the session simulates, or null for a scene without one. */
+  public final context:Null<SessionBuildContext>;
+  /** The world the session's robots join once it is installed. */
+  public final world:RobotWorld;
+  public final simulation:Simulation;
+  public final session:SimSession;
+  public final timestep:Float;
+  /** The scene geometry members present on. */
+  public final geometry:SessionRuntimeGeometry;
+  /** Run the welders and nutrunners as virtual devices. */
+  public final virtualWelder:Bool;
+  public final virtualNutrunner:Bool;
+  public final welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>;
+  /** The cell's wired signals, when it has any. */
+  public final signals:Null<CellSignals>;
+  /** The assembly robot programs without a controller run on, once the controllers are built. */
+  public var assembly(default, null):Null<AssemblyRobot> = null;
+  public var assemblyIndex(default, null):Int = -1;
+  /** Every simulated robot's id and model, in simulation order. */
+  public final robotIds:Array<String> = [];
+  public final robotModels:Array<RobotModel> = [];
+  /** The environment's objects and the tools that act on them, once the environment is built. */
+  public var tools(default, null):Null<SimulatedTools> = null;
+  public var objects(default, null):Array<{id:String, object:SimObject}> = [];
+  /** Static environment boxes a mobile robot plans around. */
+  public var floorObstacles(default, null):Array<MissionPlayer.FloorObstacle> = [];
+  /** Warnings for the user about what was built. */
+  public final warnings:Array<String> = [];
+  final robotsByController = new Map<String, AssemblyRobot>();
+  final indexByController = new Map<String, Int>();
+  final entries:Array<SessionEntry> = [];
+  final claims:Array<{owner:String, kind:SessionClaimKind}> = [];
+  final channelsByRobot = new Map<String, Array<ProcessChannelDeclaration>>();
+  final values = new Map<String, Dynamic>();
+  var preferred:Null<String> = null;
+
+  public function new(context:Null<SessionBuildContext>,
+      world:RobotWorld,
+      simulation:Simulation,
+      session:SimSession,
+      timestep:Float,
+      geometry:SessionRuntimeGeometry,
+      signals:Null<CellSignals>,
+      virtualWelder:Bool,
+      virtualNutrunner:Bool,
+      welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>) {
+    this.context = context;
+    this.world = world;
+    this.simulation = simulation;
+    this.session = session;
+    this.timestep = timestep;
+    this.geometry = geometry;
+    this.signals = signals;
+    this.virtualWelder = virtualWelder;
+    this.virtualNutrunner = virtualNutrunner;
+    this.welderSupplyFactory = welderSupplyFactory;
+  }
+
+  /** Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says. */
+  public function add(id:String, member:SessionMember,
+      order:Int):Void entries.push(new SessionEntry(id, member, order));
+
+  /** Every member added so far, in feed order; members of one kind keep the order they were added in. */
+  public function members():Array<SessionEntry> {
+    var indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];
+    indexed.sort((a, b) -> {
+      var d = a.entry.order - b.entry.order;
+      return d != 0 ? d : a.index - b.index;
+    });
+    return [for (item in indexed) item.entry];
+  }
+
+  /** Claims that `kind` runs on `owner` (a robot id, or `SessionClaims.CELL`); throws the conflict with an earlier claim. */
+  public function claim(owner:String, kind:SessionClaimKind):Void {
+    for (held in claims) if (held.owner == owner
+      && SessionClaims.conflicts(owner, held.kind, kind)) throw new SessionClaimConflict(owner, held.kind, kind);
+    claims.push({owner: owner, kind: kind});
+  }
+
+  /** Whether `kind` was claimed on `owner`. */
+  public function claimed(owner:String, kind:SessionClaimKind):Bool {
+    for (held in claims) if (held.owner == owner && held.kind == kind) return true;
+    return false;
+  }
+
+  /** Declares process channels the controller's robot must expose. */
+  public function declareChannels(controller:SessionController, declarations:Array<ProcessChannelDeclaration>):Void {
+    var declared = channelsByRobot.get(controller.robotId);
+    if (declared == null) channelsByRobot.set(controller.robotId, declarations.copy());
+    else for (declaration in declarations) declared.push(declaration);
+  }
+
+  /** The process channels declared for the controller's robot, or null for none. */
+  public function channelsFor(controller:SessionController):Null<Array<ProcessChannelDeclaration>> return channelsByRobot.get(controller.robotId);
+
+  /** Asks that this controller's robot be the session's assembly robot (the robot of the first program). */
+  public function preferAssembly(controller:SessionController):Void preferred = controller.robotId;
+
+  /** The builder records a built controller's robot. */
+  public function controllerReady(controller:SessionController, robot:AssemblyRobot):Void {
+    var id = controller.id();
+    if (id != null) {
+      robotsByController.set(id, robot);
+      indexByController.set(id, controller.robotIndex);
+    }
+    if (assembly == null || id == null || preferred == controller.robotId) {
+      assembly = robot;
+      assemblyIndex = controller.robotIndex;
+    }
+  }
+
+  /** The robot of controller `id`, or null. */
+  public function robotOf(id:String):Null<AssemblyRobot> return robotsByController.get(id);
+
+  /** The simulation index of controller `id`'s robot, or null. */
+  public function indexOf(id:String):Null<Int> return indexByController.get(id);
+
+  /** Every authored controller's robot. */
+  public function controllerRobots():Array<AssemblyRobot> return [for (id in robotsByController.keys())
+    robotsByController.get(id)];
+
+  /** The builder records the built environment. */
+  public function environmentReady(objects:Array<{id:String, object:SimObject}>, tools:SimulatedTools,
+      floorObstacles:Array<MissionPlayer.FloorObstacle>):Void {
+    this.objects = objects;
+    this.tools = tools;
+    this.floorObstacles = floorObstacles;
+  }
+
+  /** Shares `value` under `key` with later providers. */
+  public function put<T>(key:SessionKey<T>, value:T):Void values.set(key.name, value);
+
+  /** The value shared under `key`, or null. */
+  public function get<T>(key:SessionKey<T>):Null<T> return values.get(key.name);
+}

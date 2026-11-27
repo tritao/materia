@@ -77,7 +77,7 @@ class PressBrakeSimulationChecks {
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(session.sensors,
         session.scene, session), 'controlled press builds: ${simulation.error}');
-      var player = simulation.pressBrakePlayer();
+      var player = machinekit.process.pressbrake.PressBrakeSessionProvider.player(simulation);
       if (player == null) throw "Controlled press lost its controller";
       var robot:AssemblyRobot = @:privateAccess player.robot;
       var gaugeX = -1, gaugeR = -1;

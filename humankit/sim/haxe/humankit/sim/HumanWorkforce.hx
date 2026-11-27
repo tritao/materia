@@ -189,7 +189,7 @@ class HumanWorkforce implements SessionMember {
   }
 
   /** Releases every worker and removes its character from the scene. */
-  public function dispose():Void {
+  public function dispose(?releases:Array<Void -> Void>):Void {
     if (entries.length == 0) return;
     for (entry in entries) if (entry.worker != null) entry.worker.dispose();
     var transaction = scene.runtimeContentScene().beginTransaction();

@@ -7,7 +7,6 @@ import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.HumanWorkforce;
 import machinekit.process.guard.EnclosureGuardPlayer;
-import machinekit.process.pressbrake.PressBrakeControllerPlayer;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import machinekit.process.program.MachineProgramPlayer;
 import materia.assembly.AssemblyFrames;
@@ -24,7 +23,15 @@ import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.MissionPlayer;
 import processkit.session.RobotMotionPlayer;
+import processkit.session.SessionBuild;
+import processkit.session.SessionBuild.SessionEntry;
+import processkit.session.SessionCapabilities.SessionWorldBinding;
+import processkit.session.SessionClaim.SessionClaimKind;
+import processkit.session.SessionController;
 import processkit.session.SessionMember;
+import processkit.session.SessionMembers;
+import processkit.session.SessionOrder;
+import processkit.session.SessionProvider;
 import processkit.session.SimulatedBlowFeed;
 import processkit.session.SimulatedScrewFeeder;
 import processkit.session.SimulatedTools;
@@ -78,7 +85,7 @@ private typedef AssemblyVisual = {
  * world: a SimKit session in which the robots, the environment props, and any
  * people take part.
  */
-class ApplicationSimulation implements Observable {
+class ApplicationSimulation implements Observable implements SessionMembers {
   public static inline var DETERMINISTIC:Int = 0;
   public static inline var MUJOCO:Int = 1;
   public final world:RobotWorld;
@@ -120,7 +127,6 @@ class ApplicationSimulation implements Observable {
   var cableChainVisuals:Array<CableChainVisuals> = [];
   var machineProgram:Null<MachineProgramPlayer> = null;
   var digitalProgram:Null<MachineDigitalProgramPlayer> = null;
-  var pressBrake:Null<PressBrakeControllerPlayer> = null;
   /** Gravity compensation of every simulated robot's servo drives. */
   var gravityFeedforward:Array<ServoGravityFeedforward> = [];
   /** The project's wheeled assembly's drive, when it has one. */
@@ -133,6 +139,10 @@ class ApplicationSimulation implements Observable {
   var workforce:Null<HumanWorkforce> = null;
   /** The editor scene the workforce draws into, whose worker objects it hides while it runs. */
   var workforceScene:Null<EditorScene> = null;
+  /** What builds the session's members, asked in this order at each phase of a rebuild. */
+  final providers:Array<SessionProvider>;
+  /** The members the providers built for the live session, in feed order. */
+  var entries:Array<SessionEntry> = [];
   /** Everything that follows the session's lifecycle, in the order it is fed. */
   var members:Array<SessionMember> = [];
   var assemblyParts:Array<AssemblyVisual> = [];
@@ -162,6 +172,7 @@ class ApplicationSimulation implements Observable {
 
   public function new(world:RobotWorld, ?backend:Int = DETERMINISTIC) {
     this.world = world;
+    this.providers = AppSessionProviders.standard();
     this.backend = DETERMINISTIC;
     setBackend(backend);
   }
@@ -206,23 +217,34 @@ class ApplicationSimulation implements Observable {
 
   /** Rebuilds the list every tick walks, so the tick itself allocates nothing. */
   function refreshMembers():Void {
-    members = [];
-    for (feedforward in gravityFeedforward) members.push(feedforward);
-    if (cellSignals != null) members.push(cellSignals);
-    if (motions != null) members.push(motions);
-    if (tools != null) members.push(tools);
-    if (power != null) members.push(power);
-    if (cnc != null) members.push(cnc);
-    if (enclosureGuard != null) members.push(enclosureGuard);
-    if (hobbing != null) members.push(hobbing);
-    if (print != null) members.push(print);
-    if (machineProgram != null) members.push(machineProgram);
-    if (digitalProgram != null) members.push(digitalProgram);
-    if (pressBrake != null) members.push(pressBrake);
-    for (program in missions) members.push(program);
-    if (beads != null) members.push(beads);
-    if (workforce != null) members.push(workforce);
+    var ordered = entries.copy();
+    for (feedforward in gravityFeedforward) ordered.push(new SessionEntry("gravity", feedforward,
+      SessionOrder.GRAVITY));
+    if (cellSignals != null) ordered.push(new SessionEntry("signals", cellSignals, SessionOrder.SIGNALS));
+    if (motions != null) ordered.push(new SessionEntry("motions", motions, SessionOrder.MOTIONS));
+    if (tools != null) ordered.push(new SessionEntry("tools", tools, SessionOrder.TOOLS));
+    if (power != null) ordered.push(new SessionEntry("power", power, SessionOrder.POWER));
+    if (cnc != null) ordered.push(new SessionEntry("cnc", cnc, SessionOrder.CNC));
+    if (enclosureGuard != null) ordered.push(new SessionEntry("guard", enclosureGuard, SessionOrder.GUARD));
+    if (hobbing != null) ordered.push(new SessionEntry("hobbing", hobbing, SessionOrder.HOBBING));
+    if (print != null) ordered.push(new SessionEntry("print", print, SessionOrder.PRINT));
+    if (machineProgram != null) ordered.push(new SessionEntry("program", machineProgram, SessionOrder.MACHINE_PROGRAM));
+    if (digitalProgram != null) ordered.push(new SessionEntry("digital", digitalProgram, SessionOrder.DIGITAL_PROGRAM));
+    for (program in missions) ordered.push(new SessionEntry("missions", program, SessionOrder.MISSIONS));
+    if (beads != null) ordered.push(new SessionEntry("beads", beads, SessionOrder.BEADS));
+    if (workforce != null) ordered.push(new SessionEntry("workforce", workforce, SessionOrder.WORKFORCE));
+    haxe.ds.ArraySort.sort(ordered, (a, b) -> a.order - b.order);
+    members = [for (entry in ordered) entry.member];
     for (participant in participants) members.push(participant);
+  }
+
+  /** The live session's members provider `id` added, in feed order. */
+  public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id)
+    entry.member];
+
+  /** Retires the members of the kinds in `orders`, kind by kind in that order. */
+  static function retire(retired:Array<SessionEntry>, orders:Array<Int>, ?releases:Array<Void->Void>):Void {
+    for (order in orders) for (entry in retired) if (entry.order == order) entry.member.dispose(releases);
   }
 
   /** Builds the complete candidate before changing any live world adapter. */
@@ -261,7 +283,7 @@ class ApplicationSimulation implements Observable {
     var candidateChains:Array<CableChainVisuals> = [];
     var candidateProgram:Null<MachineProgramPlayer> = null;
     var candidateDigital:Null<MachineDigitalProgramPlayer> = null;
-    var candidatePress:Null<PressBrakeControllerPlayer> = null;
+    var candidateBuild:Null<SessionBuild> = null;
     var candidateGravity:Array<ServoGravityFeedforward> = [];
     var candidateMobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
     var candidatePower:Null<SimulatedMobilePower> = null;
@@ -320,6 +342,17 @@ class ApplicationSimulation implements Observable {
           source.runtime.writeDigitalOutput(channel, on);
         });
       }
+      var build = new SessionBuild(buildContext,
+        world,
+        candidate,
+        createdSpace.session,
+        timestep,
+        scene,
+        candidateSignals,
+        virtualWelder,
+        virtualNutrunner,
+        welderSupplyFactory);
+      candidateBuild = build;
       for (index in 0...models.length) {
         if (control != null) control.throwIfCancelled();
         var editable = models[index];
@@ -345,15 +378,18 @@ class ApplicationSimulation implements Observable {
             control == null || session.controllers.length == 1 ? null : control.id);
           if (world.robot(id) != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
           var robotIndex = candidateRobots.length;
+          var controller = new SessionController(control, id, robotIndex, session.controllers.length);
+          if (session.missions != null && control != null
+            && session.missions[0].controllerId == control.id) build.preferAssembly(controller);
+          for (provider in providers) provider.channels(build, controller);
           var job = session.cncJob;
           var ownsJob = job != null && (control == null || job.controllerId == control.id);
           var interfaceManaged = ownsJob && control != null && control.kind == "cnc" && session.controllers.length > 1;
-          var pressConfig = session.machineMotion == null ? null : session.machineMotion.pressBrake;
-          var ownsPress = pressConfig != null && (control == null || control.id == pressConfig.controllerId);
-          if (ownsPress && ownsJob) throw "One controller cannot own both a press and a CNC job";
-          var processChannels = ownsPress
-            ? processkit.pressbrake.PressBrakeChannels.declarations() : ownsJob ? CncProgramPlayer.processChannels(job,
-            interfaceManaged) : null;
+          if (ownsJob) {
+            build.claim(id, SessionClaimKind.Cnc);
+            build.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
+          }
+          var processChannels = build.channelsFor(controller);
           var built = AssemblyRobotBuilder.add(candidate,
             scene,
             session,
@@ -371,11 +407,6 @@ class ApplicationSimulation implements Observable {
           if (holding != null) candidateGravity.push(holding);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);
-          if (ownsPress) {
-            if (candidatePress != null
-              || pressConfig == null) throw "Press controller execution ownership is ambiguous";
-            candidatePress = new PressBrakeControllerPlayer(pressConfig, built, createdSpace.session);
-          }
           candidateRuntimes.push(built.runtime);
           candidateBlueprints.push(built.blueprint);
           for (part in built.parts) candidateAssemblyParts.push(prepareAssemblyVisual(part));
@@ -385,11 +416,10 @@ class ApplicationSimulation implements Observable {
             indexByController.set(control.id, robotIndex);
           }
           if (built.mobile != null) candidateMobile = built.mobile;
-          if (candidateAssembly == null
-            || control == null || (session.missions != null && session.missions[0].controllerId == control.id)) {
-            candidateAssembly = built;
-            assemblyIndex = robotIndex;
-          }
+          build.controllerReady(controller, built);
+          candidateAssembly = build.assembly;
+          assemblyIndex = build.assemblyIndex;
+          for (provider in providers) provider.controllerBuilt(build, controller, built);
           if (job != null && ownsJob) {
             if (pendingCnc != null) throw "A project simulation can run only one generated CNC job";
             pendingCnc = {
@@ -420,7 +450,7 @@ class ApplicationSimulation implements Observable {
             }
             if (machine.program != null
               && machine.program.axes.length > 0 && jointIds.indexOf(machine.program.axes[0]) >= 0) {
-              if (ownsJob || ownsPress) throw "A controller cannot share CNC or press execution with an axis program";
+              build.claim(id, SessionClaimKind.AxisProgram);
               candidateProgram = new MachineProgramPlayer(machine.program,
                 built,
                 createdSpace.session,
@@ -437,8 +467,6 @@ class ApplicationSimulation implements Observable {
         }
         if (session.machineMotion != null && session.machineMotion.program != null
           && candidateProgram == null) throw "Machine axis program has no controller owning its axes";
-        if (session.machineMotion != null && session.machineMotion.pressBrake != null
-          && candidatePress == null) throw "Press program has no controller owning its axes";
       }
       var resolvedMotions = RobotMotionPlayer.resolve(candidateMotions,
         [for (robot in candidateRobots) robot.id()],
@@ -446,8 +474,7 @@ class ApplicationSimulation implements Observable {
       if (candidateDigital != null
         && candidateAssembly != null) for (track in resolvedMotions) if (track.robotId == candidateAssembly.robot.id())
         throw "Machine digital program cannot share its assembly with a robot motion track";
-      if (candidatePress != null) for (track in resolvedMotions) if (track.robotId
-        == candidatePress.robotId()) throw "Press control cannot share its controller with a robot motion track";
+      for (track in resolvedMotions) build.claim(track.robotId, SessionClaimKind.MotionTrack);
       var environmentRecords = scene.records();
       if (control != null) {
         control.throwIfCancelled();
@@ -545,10 +572,12 @@ class ApplicationSimulation implements Observable {
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {
         id: entry.id, object: entry.object
       }], candidate);
+      build.environmentReady(candidateObjects, candidateTools, heldBoxes);
       if (control != null) {
         control.throwIfCancelled();
         control.phase("Preparing programs and mission");
       }
+      for (provider in providers) provider.environmentBuilt(build);
       var cncToBuild = pendingCnc;
       if (cncToBuild != null) {
         var cncParts = new SimulationAssemblyParts(candidate,
@@ -809,12 +838,16 @@ class ApplicationSimulation implements Observable {
           candidateRobotModels,
           candidate);
       for (warning in candidateWorkforce.warnings) candidateWarnings.push(warning);
+      for (provider in providers) provider.sessionBuilt(build);
+      for (warning in build.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
       if (control != null) control.throwIfCancelled();
       var previousSpace = space;
       // Finish the old mission's planning before retiring its native worlds.
       for (program in missions) program.beforeReset();
+      var previousEntries = entries;
+      retire(previousEntries, SessionOrder.REPLACE_BEFORE_WORLD);
       var previousWorkforce = workforce;
       var previousIds = simulatedIds.copy();
       var previousRobots:Array<Robot> = [];
@@ -865,8 +898,8 @@ class ApplicationSimulation implements Observable {
       machineProgram = candidateProgram;
       if (digitalProgram != null) digitalProgram.beforeReset();
       digitalProgram = candidateDigital;
-      if (pressBrake != null) pressBrake.beforeReset();
-      pressBrake = candidatePress;
+      retire(previousEntries, SessionOrder.REPLACE_AFTER_INSTALL);
+      entries = build.members();
       gravityFeedforward = candidateGravity;
       cnc = candidateCnc;
       enclosureGuard = candidateGuard;
@@ -893,6 +926,7 @@ class ApplicationSimulation implements Observable {
       presentationEpoch++;
       if (publishVisuals) scene.setWorkerVisualsVisible(false);
       if (previousWorkforce != null) previousWorkforce.dispose();
+      retire(previousEntries, SessionOrder.REPLACE_AFTER_VISUALS);
       releaseSpace(previousSpace, previousSimulation);
       for (zone in previousZones) zone.dispose();
       for (robot in previousRobots) robot.close();
@@ -903,6 +937,7 @@ class ApplicationSimulation implements Observable {
         && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
       if (candidateHobbing != null) candidateHobbing.dispose();
       if (candidateWorkforce != null) candidateWorkforce.dispose();
+      if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
       for (zone in candidateZones) zone.dispose();
       return false;
@@ -969,7 +1004,11 @@ class ApplicationSimulation implements Observable {
     cableChainVisuals = prepared.cableChainVisuals;
     machineProgram = prepared.machineProgram;
     digitalProgram = prepared.digitalProgram;
-    pressBrake = prepared.pressBrake;
+    entries = [for (entry in prepared.entries) {
+      Std.isOfType(entry.member, SessionWorldBinding) ? new SessionEntry(entry.id,
+        (cast entry.member:SessionWorldBinding)
+        .inWorld(world), entry.order) : entry;
+    }];
     gravityFeedforward = prepared.gravityFeedforward;
     mobile = prepared.mobile;
     missions = prepared.missions;
@@ -1214,7 +1253,6 @@ class ApplicationSimulation implements Observable {
   }
 
   public function digitalProgramPlayer():Null<MachineDigitalProgramPlayer> return digitalProgram;
-  public function pressBrakePlayer():Null<PressBrakeControllerPlayer> return pressBrake;
   public function beltDisplayUpdates():Int {
     var count = 0;
     for (visual in beltVisuals) count += visual.updates;
@@ -1572,6 +1610,7 @@ class ApplicationSimulation implements Observable {
     }
     stop();
     for (program in missions) program.beforeReset();
+    retire(entries, SessionOrder.CLEAR_FIRST);
     for (participant in participants) participant.leave();
     var retired = workforce;
     if (retired != null) {
@@ -1603,8 +1642,8 @@ class ApplicationSimulation implements Observable {
     machineProgram = null;
     if (digitalProgram != null) digitalProgram.beforeReset();
     digitalProgram = null;
-    if (pressBrake != null) pressBrake.beforeReset();
-    pressBrake = null;
+    retire(entries, SessionOrder.CLEAR_AFTER, releases);
+    entries = [];
     gravityFeedforward = [];
     cnc = null;
     print = null;

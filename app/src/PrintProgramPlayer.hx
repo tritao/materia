@@ -449,7 +449,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
   }
 
   /** Stops printing and gives the printed part's object its own geometry back. */
-  public function dispose(?releases:Array<Void->Void>):Void {
+  override public function dispose(?releases:Array<Void->Void>):Void {
     var retiredStock = stock;
     if (retiredStock != null) {
       if (releases == null) retiredStock.dispose();

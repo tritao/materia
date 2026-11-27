@@ -549,7 +549,12 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     }
     selectScenario(scenario);
   }
-  public function dispose():Void {
+  /** Stops the cut and releases the stock; with `releases`, the whole release waits there. */
+  public function dispose(?releases:Array<Void -> Void>):Void {
+    if (releases != null) {
+      releases.push(() -> dispose());
+      return;
+    }
     if (disposed) return;
     beforeReset();
     disposed = true;
