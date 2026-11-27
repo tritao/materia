@@ -7,7 +7,6 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "gearkit": { "path": "../gearkit" },
-    "cadkit": { "path": "../cadkit" },
     "toolpathkit": { "path": "../toolpathkit" }
   },
   "ffi": {

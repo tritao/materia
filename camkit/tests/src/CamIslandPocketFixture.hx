@@ -297,7 +297,7 @@ class CamIslandPocketFixture {
     for (solid in solids) solid.close();
     // Rays off the part's round coordinates.
     var lattice = new StockLattice(-0.00487, -0.00491, -0.00987, 0.00025, 200, 160, 40);
-    var target = Stock.fromMesh(lattice, mesh);
+    var target = stockkit.cad.CadStock.fromMesh(lattice, mesh);
     var stock = Stock.box(lattice, -0.005, -0.005, -0.01, 0.045, 0.035, 0);
     var report = stock.cut(CutMoves.fromProgram(program));
     check(report.rapidContacts().length == 0, "island pocket never rapids through stock");

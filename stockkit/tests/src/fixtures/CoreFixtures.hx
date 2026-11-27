@@ -219,7 +219,7 @@ class CoreFixtures {
     for (p in [blank, pocketTool, pocket, part]) p.close();
     // Rays off the pocket's round coordinates.
     var lattice = new StockLattice(0.00013, 0.00017, -STOCK_Z + 0.00019, 0.0005, 80, 40, 20);
-    var target = Stock.fromMesh(lattice, mesh);
+    var target = stockkit.cad.CadStock.fromMesh(lattice, mesh);
     var stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
     stock.cut(moves);
     var comparison = stock.compare(target);
@@ -350,7 +350,7 @@ class CoreFixtures {
     var part = Part.box(0.03, 0.015, 0.01, Center, Center, Min);
     var mesh = part.shape.tessellate(1e-5, 0.1);
     part.close();
-    var fromMesh = Stock.fromMesh(lattice, mesh);
+    var fromMesh = stockkit.cad.CadStock.fromMesh(lattice, mesh);
     var box = Stock.box(lattice, -0.015, -0.0075, 0, 0.015, 0.0075, 0.01);
     Assert.near(fromMesh.intervalCount(), box.intervalCount(), "box mesh covers the box's rays", 0);
     Assert.near(fromMesh.volume(), box.volume(), "box mesh volume matches the box", 1e-15);
@@ -366,7 +366,7 @@ class CoreFixtures {
     var cylinder = Part.cylinder(radius, 0.012);
     var cylinderMesh = cylinder.shape.tessellate(1e-6, 0.05);
     cylinder.close();
-    var stock = Stock.fromMesh(lattice, cylinderMesh);
+    var stock = stockkit.cad.CadStock.fromMesh(lattice, cylinderMesh);
     var rays = stock.rays(0, 0, grid.countU, grid.countV);
     var wrong = 0;
     for (j in 0...grid.countV) for (i in 0...grid.countU) {

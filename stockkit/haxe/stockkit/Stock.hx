@@ -74,13 +74,6 @@ class Stock {
     return new Stock(lattice, created.out_stock);
   }
 
-  /** Stock from a CadKit tessellation (vertex and index buffers in native layout). */
-  public static function fromMesh(lattice:StockLattice, mesh:cadkit.Mesh):Stock {
-    var positions = [for (k in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * k)];
-    var indices = [for (k in 0...mesh.indexCount) mesh.indices.getInt32(4 * k)];
-    return fromTriangles(lattice, positions, indices);
-  }
-
   /**
     Threads the core cuts with: 0 (the default) means one per hardware
     thread. The result is bit-identical for any count.
@@ -150,7 +143,7 @@ class Stock {
   /**
     Compares this stock with `target` ray by ray along `axis` (Z by default);
     `target` must use the same lattice, for example
-    `Stock.fromMesh(stock.lattice, part.shape.tessellate(...))`.
+    `CadStock.fromMesh(stock.lattice, part.shape.tessellate(...))` (stockkit-cad).
   **/
   public function compare(target:Stock, ?axis:StockAxis):StockComparison {
     alive();

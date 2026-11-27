@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "package": { "name": "stockkit-cad" },
+  "sourceRoots": ["haxe"],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "stockkit": { "path": ".." },
+    "cadkit": { "path": "../../cadkit" }
+  },
+  "target": "host"
+}

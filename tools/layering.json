@@ -3,7 +3,8 @@
   "groups": {
     "toolpathkit/motion": "toolpathkit-motion",
     "processkit/session": "processkit-session",
-    "humankit/sim": "humankit-sim"
+    "humankit/sim": "humankit-sim",
+    "stockkit/cad": "stockkit-cad"
   },
   "top": ["app", "docs", "machines", "tools"],
   "umbrellas": ["robotkit"],
@@ -27,7 +28,8 @@
     "manufacturingkit": ["projectkit"],
     "cadkit": ["kinematicskit", "manufacturingkit", "projectkit"],
     "bimkit": ["cadkit"],
-    "stockkit": ["cadkit", "gearkit", "toolpathkit"],
+    "stockkit": ["gearkit", "toolpathkit"],
+    "stockkit-cad": ["cadkit", "stockkit"],
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "toolpathkit"],
     "cnckit": ["toolpathkit"],
     "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit"],

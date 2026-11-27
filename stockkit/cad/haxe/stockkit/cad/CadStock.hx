@@ -1,0 +1,14 @@
+package stockkit.cad;
+
+import stockkit.Stock;
+import stockkit.StockLattice;
+
+/** Stock from CadKit geometry; the runtime stock model itself does not depend on CadKit. */
+class CadStock {
+  /** Stock from a CadKit tessellation (vertex and index buffers in native layout). */
+  public static function fromMesh(lattice:StockLattice, mesh:cadkit.Mesh):Stock {
+    var positions = [for (k in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * k)];
+    var indices = [for (k in 0...mesh.indexCount) mesh.indices.getInt32(4 * k)];
+    return Stock.fromTriangles(lattice, positions, indices);
+  }
+}

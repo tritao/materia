@@ -6,7 +6,7 @@
   "entry": "StockKitTests",
   "sourceRoots": ["src", "ring/src", "hobbing/src", "metrology/src"],
   "dependencies": {
-    "stockkit": { "path": ".." },
+    "stockkit": { "path": ".." }, "stockkit-cad": {"path": "../cad"},
     "camkit": { "path": "../../camkit" }
   },
   "target": "host",

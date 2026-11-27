@@ -7,7 +7,7 @@
   "sourceRoots": ["src"],
   "dependencies": {
     "camkit": { "path": ".." },
-    "stockkit": { "path": "../../stockkit" },
+    "stockkit": { "path": "../../stockkit" }, "stockkit-cad": {"path": "../../stockkit/cad"},
     "cnckit": { "path": "../../cnckit" },
     "toolpathkit-motion": { "path": "../../toolpathkit/motion" }
   },

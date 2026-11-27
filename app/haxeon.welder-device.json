@@ -64,7 +64,7 @@
     },
     "stockkit": {
       "path": "../stockkit"
-    },
+    }, "stockkit-cad": {"path": "../stockkit/cad"},
     "camkit": {
       "path": "../camkit"
     },
