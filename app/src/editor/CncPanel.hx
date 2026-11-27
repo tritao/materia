@@ -54,7 +54,7 @@ class CncPanel implements Observable {
   var displayedFailure:Null<String>;
   final report = new HobbingReportData();
   final nextReport = new HobbingReportData();
-  var player:Null<app.ToolpathPlayer>;
+  var player:Null<toolpathkit.motion.ToolpathPlayer>;
   var hobbing:Null<app.HobbingProgramPlayer>;
   /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
   var reportRevision = 0;

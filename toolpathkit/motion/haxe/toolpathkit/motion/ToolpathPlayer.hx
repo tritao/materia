@@ -1,4 +1,4 @@
-package app;
+package toolpathkit.motion;
 
 import motionkit.program.MotionProgram;
 import motionkit.robot.AxisKinematics;

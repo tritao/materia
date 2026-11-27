@@ -8,6 +8,7 @@ import processkit.session.CellSignals;
 import processkit.session.RobotMotionPlayer;
 import processkit.session.SessionMember;
 import std.Observable;
+import toolpathkit.motion.ToolpathPlayer;
 
 import RobotKitRuntime;
 import app.AssemblyRobot.AssemblyPart;

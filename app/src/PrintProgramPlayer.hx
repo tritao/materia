@@ -23,6 +23,7 @@ import toolpathkit.geometry.Point3;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
+import toolpathkit.motion.ToolpathPlayer;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;

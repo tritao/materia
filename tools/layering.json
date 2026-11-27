@@ -28,7 +28,7 @@
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "toolpathkit"],
     "cnckit": ["toolpathkit"],
     "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit"],
-    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "projectkit", "robotkit", "toolpathkit"]
+    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "projectkit", "robotkit", "simkit", "toolpathkit"]
   },
   "known_violations": {
     "kits": [],

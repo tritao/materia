@@ -21,6 +21,7 @@ import robotkit.simulation.Simulation;
 import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
+import toolpathkit.motion.ToolpathPlayer;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
