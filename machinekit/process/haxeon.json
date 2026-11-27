@@ -7,7 +7,15 @@
   "dependencies": {
     "machinekit": {"path": ".."},
     "processkit": {"path": "../../processkit"},
-    "processkit-session": {"path": "../../processkit/session"}
+    "processkit-session": {"path": "../../processkit/session"},
+    "cadkit": {"path": "../../cadkit"},
+    "motionkit": {"path": "../../motionkit"},
+    "motionkit-robot": {"path": "../../motionkit/robot"},
+    "projectkit": {"path": "../../projectkit"},
+    "robotkit-autonomy": {"path": "../../robotkit/autonomy"},
+    "robotkit-core": {"path": "../../robotkit/core"},
+    "robotkit-sim": {"path": "../../robotkit/sim"},
+    "simkit": {"path": "../../simkit"}
   },
   "target": "host"
 }
