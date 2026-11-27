@@ -1,4 +1,4 @@
-package processkit.cadbridge;
+package cadbridge.process;
 
 import cadbridge.*;
 

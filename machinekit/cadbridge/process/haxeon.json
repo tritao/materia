@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "cadbridge-process"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "haxeon-platform": {
+      "path": "../../../haxeon/packages/platform"
+    },
+    "robotkit-core": {
+      "path": "../../../robotkit/core"
+    },
+    "processkit": {
+      "path": "../../../processkit"
+    },
+    "cadkit": {
+      "path": "../../../cadkit"
+    },
+    "bimkit": {
+      "path": "../../../bimkit"
+    },
+    "cadbridge": {
+      "path": ".."
+    }
+  },
+  "target": "host"
+}

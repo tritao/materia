@@ -1270,7 +1270,7 @@
      "name": "WeldCorner",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldCorner.hx",
-     "doc": "How the torch turns where one weld segment meets the next at an angle (a corner of a tube, the sides of a post). The\nturn is part of the travel: the torch turns half of the way on the last stretch of one segment and half on the first\nstretch of the next, at the travel speed, so the wire feed that keeps the deposit per length constant stays right and no\nmetal piles up where the torch would otherwise stand still to turn.\n\nThe length of the turn comes from the arm and the angle, not from a constant. The torch must reorient by the angle `a`\nbetween the two segments' orientations while the tip keeps its travel speed `v`, and the wrist can turn the torch at no\nmore than `HEADROOM` of its angular speed `w` and acceleration `α` (the rest is for the wrist's share of moving the tip).\nA rest-to-rest turn of `a` under those limits takes\n\nT = a / w' + w' / α'   if a ≥ w'² / α'   (the speed limit is reached),\nT = 2 · sqrt(a / α')   otherwise          (it is not),\n\nwith w' = HEADROOM · w and α' = HEADROOM · α, and the tip travels `v · T` while it does, half of it on each side of the\ncorner. A sharper corner is a longer turn; a straight join (no change of orientation) has none. The length is kept within\n`MIN_TURN` and `MAX_TURN` so that a sensible turn is never smeared along a whole seam or shorter than the path can\nfollow, and what a segment gives to a corner is at most `SHARE` of its own length.",
+     "doc": "How the torch turns where one weld segment meets the next at an angle (a corner of a tube, the sides of a post). The\nturn is part of the travel: the torch turns half of the way on the last stretch of one segment and half on the first\nstretch of the next, at the travel speed, so the wire feed that keeps the deposit per length constant stays right and no\nmetal piles up where the torch would otherwise stand still to turn.\n\nThe length of the turn comes from the arm and the angle, not from a constant. The torch must reorient by the angle `a`\nbetween the two segments' orientations while the tip keeps its travel speed `v`, and the wrist can turn the torch at no\nmore than `HEADROOM` of its angular speed `w` and acceleration `\u03b1` (the rest is for the wrist's share of moving the tip).\nA rest-to-rest turn of `a` under those limits takes\n\nT = a / w' + w' / \u03b1'   if a \u2265 w'\u00b2 / \u03b1'   (the speed limit is reached),\nT = 2 \u00b7 sqrt(a / \u03b1')   otherwise          (it is not),\n\nwith w' = HEADROOM \u00b7 w and \u03b1' = HEADROOM \u00b7 \u03b1, and the tip travels `v \u00b7 T` while it does, half of it on each side of the\ncorner. A sharper corner is a longer turn; a straight join (no change of orientation) has none. The length is kept within\n`MIN_TURN` and `MAX_TURN` so that a sensible turn is never smeared along a whole seam or shorter than the path can\nfollow, and what a segment gives to a corner is at most `SHARE` of its own length.",
      "fields": [
       {
        "name": "HEADROOM",
@@ -1344,7 +1344,7 @@
        "kind": "method",
        "signature": "(angle:Float, travelSpeed:Float, limits:WristLimits):Float",
        "static": true,
-       "doc": "How far along each side of a corner the torch turns, for an orientation change of `angle` radians at `travelSpeed`\nmetres per second: zero for a straight join, otherwise `v · T / 2` within `MIN_TURN` and `MAX_TURN`."
+       "doc": "How far along each side of a corner the torch turns, for an orientation change of `angle` radians at `travelSpeed`\nmetres per second: zero for a straight join, otherwise `v \u00b7 T / 2` within `MIN_TURN` and `MAX_TURN`."
       },
       {
        "name": "given",
@@ -2508,39 +2508,6 @@
    ]
   },
   {
-   "name": "processkit.cadbridge",
-   "types": [
-    {
-     "name": "FaceBridge",
-     "kind": "class",
-     "file": "processkit/haxe/processkit/cadbridge/FaceBridge.hx",
-     "doc": "Converts a CadKit planar Face into a design WorkSurface: its outer wire\nbecomes the boundary, its inner wires become exclusions, all expressed\nin a local plane frame built from the face's own center and normal\n(`frame_T_surface`'s rotation columns are `basisU, basisV, normal`, so\nthe surface's local +Z is the face's outward normal, per WorkSurface's\ncontract). `scale` converts the shape's own linear units into meters\n(CadKit itself is unit-agnostic; BimKit's convention is millimeters, so\n`WallBridge` passes `scale = 0.001`).\n\n`cadkit.Face` (haxe/src/cadkit/Face.hx) does not expose wire/vertex\nenumeration, but `Face.cloneShape()` already returns a full `Shape` over\njust that face, and `Shape.subshapeCount`/`subshape` already walk any\n`CadKit.ShapeKind`, including `Wire` and `Vertex` — no CadKit change was\nneeded to read a face's boundary loops.",
-     "fields": [
-      {
-       "name": "toWorkSurface",
-       "kind": "method",
-       "signature": "(face:Face, id:WorkSurfaceId, frameId:String, ?provenance:Provenance, ?surfaceFrameId:String, scale:Float = 1.0):WorkSurface",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "WallBridge",
-     "kind": "class",
-     "file": "processkit/haxe/processkit/cadbridge/WallBridge.hx",
-     "doc": "Converts a BimKit wall's side face into a WorkSurface. Hosted\nwindows/doors already cut through-holes into that face\n(bimkit.BimDocument.rebuildWall boolean-cuts the wall body with every\nhosted opening), so they surface as FaceBridge exclusions automatically:\none inner wire, and so one exclusion, per opening. BimKit's own\nconvention is millimeter dimensions (see bimkit.BimSchema quantities),\nso geometry is scaled by 1/1000 into RobotKit's meters.",
-     "fields": [
-      {
-       "name": "wallToWorkSurface",
-       "kind": "method",
-       "signature": "(bim:BimDocument, wallId:ElementId, id:WorkSurfaceId, frameId:String, ?sideNormal:Vec3):WorkSurface",
-       "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "processkit.calibration",
    "types": [
     {
@@ -3521,7 +3488,7 @@
      "name": "WorkPatchPlanner",
      "kind": "class",
      "file": "processkit/haxe/processkit/manipulation/WorkPatchPlanner.hx",
-     "doc": "Splits a `WorkSurface` into axis-aligned column patches (no wider than\n`maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned\nscope), builds a raster `Toolpath` per patch, and searches a grid of\ncandidate base placements — in front of the wall, in a fixed standoff\nband, facing the wall, at least `clearance` from the authored obstacles — to\nfind one from which the whole patch toolpath is reachable\n(`ReachabilityChecker`). Base motion between the returned patches is the\nexisting planar `Navigator`/`GoTo`, driven by each patch's `basePose`;\nthis planner does no joint base+arm optimization.",
+     "doc": "Splits a `WorkSurface` into axis-aligned column patches (no wider than\n`maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned\nscope), builds a raster `Toolpath` per patch, and searches a grid of\ncandidate base placements \u2014 in front of the wall, in a fixed standoff\nband, facing the wall, at least `clearance` from the authored obstacles \u2014 to\nfind one from which the whole patch toolpath is reachable\n(`ReachabilityChecker`). Base motion between the returned patches is the\nexisting planar `Navigator`/`GoTo`, driven by each patch's `basePose`;\nthis planner does no joint base+arm optimization.",
      "fields": [
       {
        "name": "plan",
@@ -5363,7 +5330,7 @@
      "name": "SurfaceRegistration",
      "kind": "class",
      "file": "processkit/haxe/processkit/perception/SurfaceRegistration.hx",
-     "doc": "Registers a design `WorkSurface` against an observed point cloud: fits a\nplane (seeded RANSAC, robust to outliers), derives the minimal correction\ntransform between the design plane and the fitted plane, and — unless the\ncorrection exceeds the configured limits — derives a corrected `work`\n`WorkSurface` that carries the design surface's boundary/exclusions (their\nin-plane shape is unaffected by an out-of-plane correction) at the\ncorrected pose, with provenance pointing back at the design element.",
+     "doc": "Registers a design `WorkSurface` against an observed point cloud: fits a\nplane (seeded RANSAC, robust to outliers), derives the minimal correction\ntransform between the design plane and the fitted plane, and \u2014 unless the\ncorrection exceeds the configured limits \u2014 derives a corrected `work`\n`WorkSurface` that carries the design surface's boundary/exclusions (their\nin-plane shape is unaffected by an out-of-plane correction) at the\ncorrected pose, with provenance pointing back at the design element.",
      "fields": [
       {
        "name": "register",
@@ -5377,7 +5344,7 @@
      "name": "SurfaceRegistrationResult",
      "kind": "class",
      "file": "processkit/haxe/processkit/perception/SurfaceRegistrationResult.hx",
-     "doc": "Result of `SurfaceRegistration.register`. `correction` is the minimal\nrigid transform (`surface_T_correctedSurface`) that reconciles the design\nplane (`z = 0` in the surface's own frame) with the observed plane: a\nrotation tilting the design's `+Z` onto the fitted normal, about the axis\n`(0, 0, 1) x normal` (identity when they already agree), and a translation\nof `offset` along that normal — i.e. purely out-of-plane. In-plane\nshift/rotation about the normal is not observable from a plane fit alone\nand is left as identity. `registered` is the corrected `work` WorkSurface\n(`null` when `accepted` is false).",
+     "doc": "Result of `SurfaceRegistration.register`. `correction` is the minimal\nrigid transform (`surface_T_correctedSurface`) that reconciles the design\nplane (`z = 0` in the surface's own frame) with the observed plane: a\nrotation tilting the design's `+Z` onto the fitted normal, about the axis\n`(0, 0, 1) x normal` (identity when they already agree), and a translation\nof `offset` along that normal \u2014 i.e. purely out-of-plane. In-plane\nshift/rotation about the normal is not observable from a plane fit alone\nand is left as identity. `registered` is the corrected `work` WorkSurface\n(`null` when `accepted` is false).",
      "fields": [
       {
        "name": "accepted",
@@ -10269,7 +10236,7 @@
      "implements": [
       "Skill"
      ],
-     "doc": "Dwells for a configured number of `update()` calls (a stationary scan\npass takes real time on a real sensor) then captures one `PointCloud` from\nthe supplied `scan` callback. `scan` carries every scanner-specific\nparameter (which surface, sensor pose, noise, seed) as a closure so this\nskill stays independent of any one scanning technique — a real LiDAR scan\naccumulation, `processkit.perception.SimulatedSurfaceScanner.scan`, or a\nreplayed cloud can all be supplied the same way. `scan` must be\ndeterministic given the observations already available to the caller (no\nwall-clock or hidden randomness), so this skill replays identically.",
+     "doc": "Dwells for a configured number of `update()` calls (a stationary scan\npass takes real time on a real sensor) then captures one `PointCloud` from\nthe supplied `scan` callback. `scan` carries every scanner-specific\nparameter (which surface, sensor pose, noise, seed) as a closure so this\nskill stays independent of any one scanning technique \u2014 a real LiDAR scan\naccumulation, `processkit.perception.SimulatedSurfaceScanner.scan`, or a\nreplayed cloud can all be supplied the same way. `scan` must be\ndeterministic given the observations already available to the caller (no\nwall-clock or hidden randomness), so this skill replays identically.",
      "fields": [
       {
        "name": "scan",
@@ -10987,7 +10954,7 @@
      "name": "WeldArcModel",
      "kind": "class",
      "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
-     "doc": "The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire\ntip is from the grounded work and what the controller commands, and says what the circuit does. Time\nadvances by `step`, so the model is deterministic and runs the same under any physics backend.\n\n**Arc.** With the arc commanded on, the supply ready and the wire fed (`MIN_WIRE_SPEED`), the arc strikes when\nthe work is within `STRIKE_REACH` ahead of the wire tip, as the wire advances to scratch it, and is\nestablished after `IGNITION_DELAY` of that. It burns while the arc length stays within `MAX_ARC_LENGTH`. The arc\nlength is the tip's distance from the work plus `NOMINAL_ARC_LENGTH`: a torch held at its tool point, the\nprogrammed wire tip on the joint, burns an arc of nominal length. It goes out when the torch is pulled away\n(arc lost, a fault), when the arc is commanded off, or when the wire stops feeding (burnback).\n\n**Current** follows the wire speed by the burn-off law: the wire melts at a rate\n`MR = α·I·A0/A + β·l·I²·(A0/A)²` (mm/s), the first term the heat at the arc root, the second the resistive\nheating of the stickout `l` (mm) of wire of cross-section `A` (mm²), against the reference 1.2 mm wire's `A0`. α\nand β are calibrated for mild steel solid wire to 250 A at 8 m/min, 1.2 mm wire, 15 mm stickout. The supply\ncannot deliver more than its rating, so the current is capped there. For a given wire speed the current is the\npositive root of that quadratic.\n\n**Voltage** is the setpoint plus `ARC_VOLTAGE_GRADIENT` per millimetre of arc length beyond the nominal, so\nlifting the torch raises it, never below `MIN_ARC_VOLTAGE`. With the arc off it is the sensing voltage\n(`SENSE_VOLTAGE`, open circuit), which collapses to nothing when the wire touches the work.\n\n**Touch** closes while the wire tip touches grounded work (within `TOUCH_TOLERANCE`) with the arc off and the\nsupply ready.\n\n**Faults** latch and clear once the arc is commanded off (a wire stuck in the pool also needs the torch freed).\n- `NoArc`: the arc was commanded for `NO_ARC_TIMEOUT` without striking;\n- `ArcLost`: the arc went out while commanded on, other than by burnback;\n- `WireStuck`: the arc was commanded off while the wire touched the work and was still feeding, so no burnback\nfreed it. A process avoids it by stopping the wire a moment before the arc, or by retracting.\nA fault turns the arc off.\n\n**Power** drawn from the mains is the arc power divided by the supply's efficiency: `I·U/η`.\n\nUnits: metres for distances, m/min for wire speed, volts, amperes, watts, seconds.",
+     "doc": "The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire\ntip is from the grounded work and what the controller commands, and says what the circuit does. Time\nadvances by `step`, so the model is deterministic and runs the same under any physics backend.\n\n**Arc.** With the arc commanded on, the supply ready and the wire fed (`MIN_WIRE_SPEED`), the arc strikes when\nthe work is within `STRIKE_REACH` ahead of the wire tip, as the wire advances to scratch it, and is\nestablished after `IGNITION_DELAY` of that. It burns while the arc length stays within `MAX_ARC_LENGTH`. The arc\nlength is the tip's distance from the work plus `NOMINAL_ARC_LENGTH`: a torch held at its tool point, the\nprogrammed wire tip on the joint, burns an arc of nominal length. It goes out when the torch is pulled away\n(arc lost, a fault), when the arc is commanded off, or when the wire stops feeding (burnback).\n\n**Current** follows the wire speed by the burn-off law: the wire melts at a rate\n`MR = \u03b1\u00b7I\u00b7A0/A + \u03b2\u00b7l\u00b7I\u00b2\u00b7(A0/A)\u00b2` (mm/s), the first term the heat at the arc root, the second the resistive\nheating of the stickout `l` (mm) of wire of cross-section `A` (mm\u00b2), against the reference 1.2 mm wire's `A0`. \u03b1\nand \u03b2 are calibrated for mild steel solid wire to 250 A at 8 m/min, 1.2 mm wire, 15 mm stickout. The supply\ncannot deliver more than its rating, so the current is capped there. For a given wire speed the current is the\npositive root of that quadratic.\n\n**Voltage** is the setpoint plus `ARC_VOLTAGE_GRADIENT` per millimetre of arc length beyond the nominal, so\nlifting the torch raises it, never below `MIN_ARC_VOLTAGE`. With the arc off it is the sensing voltage\n(`SENSE_VOLTAGE`, open circuit), which collapses to nothing when the wire touches the work.\n\n**Touch** closes while the wire tip touches grounded work (within `TOUCH_TOLERANCE`) with the arc off and the\nsupply ready.\n\n**Faults** latch and clear once the arc is commanded off (a wire stuck in the pool also needs the torch freed).\n- `NoArc`: the arc was commanded for `NO_ARC_TIMEOUT` without striking;\n- `ArcLost`: the arc went out while commanded on, other than by burnback;\n- `WireStuck`: the arc was commanded off while the wire touched the work and was still feeding, so no burnback\nfreed it. A process avoids it by stopping the wire a moment before the arc, or by retracting.\nA fault turns the arc off.\n\n**Power** drawn from the mains is the arc power divided by the supply's efficiency: `I\u00b7U/\u03b7`.\n\nUnits: metres for distances, m/min for wire speed, volts, amperes, watts, seconds.",
      "fields": [
       {
        "name": "MIN_WIRE_SPEED",
@@ -11106,7 +11073,7 @@
      "name": "WeldBead",
      "kind": "class",
      "file": "processkit/haxe/processkit/tool/WeldBead.hx",
-     "doc": "The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc\nis established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along\nthe seam. Nothing here is a plan: the bead is what the torch did, so a stop, a slow-down, a restart's overlap or an\narc that went out show in it.\n\n**Deposition.** The wire melts into the joint as it is fed: in `dt` seconds the arc melts `wireSpeed · A · dt` of wire\n(`A` the wire's cross-section), and `depositionEfficiency` of it reaches the bead, the rest being spatter and fume. The\nefficiency is a property of the wire and its gas, given with the wire (the scene's torch block).\nThat metal goes to the station of the seam the wire tip is over. Moving at travel speed `v`, a station receives the\nmetal of the time the tip is over it, so the cross-section is the deposition rate over travel speed:\n`area = wireSpeed · A · efficiency / v`. Standing still piles it into one station, as a crater does.\n\n**Section.** A fillet's section is a triangle against the two faces, an equal-leg one here: legs of\n`sqrt(2 · area)`, a straight face (a concave or convex profile would shift the leg for the same area, by a few\npercent). `leg(i)` is that leg at station `i`, and the achieved leg of a weld is a result compared with the leg the\nweldment asked for.\n\nThe seam is cut into stations of `BIN` metres. The tip counts as welding it when it is within `REACH` of the seam\nline and not more than `OVERRUN` past either end; metal deposited while it is elsewhere (an arc held in the air above\nthe work, say) is `stray`. Lengths are metres, wire speed metres per minute, the wire's diameter millimetres.",
+     "doc": "The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc\nis established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along\nthe seam. Nothing here is a plan: the bead is what the torch did, so a stop, a slow-down, a restart's overlap or an\narc that went out show in it.\n\n**Deposition.** The wire melts into the joint as it is fed: in `dt` seconds the arc melts `wireSpeed \u00b7 A \u00b7 dt` of wire\n(`A` the wire's cross-section), and `depositionEfficiency` of it reaches the bead, the rest being spatter and fume. The\nefficiency is a property of the wire and its gas, given with the wire (the scene's torch block).\nThat metal goes to the station of the seam the wire tip is over. Moving at travel speed `v`, a station receives the\nmetal of the time the tip is over it, so the cross-section is the deposition rate over travel speed:\n`area = wireSpeed \u00b7 A \u00b7 efficiency / v`. Standing still piles it into one station, as a crater does.\n\n**Section.** A fillet's section is a triangle against the two faces, an equal-leg one here: legs of\n`sqrt(2 \u00b7 area)`, a straight face (a concave or convex profile would shift the leg for the same area, by a few\npercent). `leg(i)` is that leg at station `i`, and the achieved leg of a weld is a result compared with the leg the\nweldment asked for.\n\nThe seam is cut into stations of `BIN` metres. The tip counts as welding it when it is within `REACH` of the seam\nline and not more than `OVERRUN` past either end; metal deposited while it is elsewhere (an arc held in the air above\nthe work, say) is `stray`. Lengths are metres, wire speed metres per minute, the wire's diameter millimetres.",
      "fields": [
       {
        "name": "BIN",
@@ -11856,7 +11823,7 @@
      "name": "DeviationMap",
      "kind": "class",
      "file": "processkit/haxe/processkit/work/DeviationMap.hx",
-     "doc": "A regular grid over a `WorkSurface`'s boundary bounding box (mirroring\n`CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation\n(surface-vs-design, meters) reported for each cell. A caller adds samples\nalready expressed in the surface's own local plane (`x, y` in-plane,\n`deviation` the signed distance from the design/registered plane at that\n`x, y` — e.g. a registered point cloud's residual `z` after removing the\nrigid registration correction), so a smooth bow shows up as a spatial\npattern across cells rather than a single scalar.",
+     "doc": "A regular grid over a `WorkSurface`'s boundary bounding box (mirroring\n`CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation\n(surface-vs-design, meters) reported for each cell. A caller adds samples\nalready expressed in the surface's own local plane (`x, y` in-plane,\n`deviation` the signed distance from the design/registered plane at that\n`x, y` \u2014 e.g. a registered point cloud's residual `z` after removing the\nrigid registration correction), so a smooth bow shows up as a spatial\npattern across cells rather than a single scalar.",
      "fields": [
       {
        "name": "surface",

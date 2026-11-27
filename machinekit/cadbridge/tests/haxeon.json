@@ -29,6 +29,9 @@
     "cadbridge": {
       "path": ".."
     },
+    "cadbridge-process": {
+      "path": "../process"
+    },
     "processkit": {
       "path": "../../../processkit"
     }

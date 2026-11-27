@@ -130,7 +130,7 @@ moving an external axis. The planner never imports ProcessKit.
 | Work geometry | `processkit.work`: `WorkSurface`, `SourceKind`, `CoverageMap`, `DeviationMap`, `HeightMap`, `EarthworkRegion`, `RasterToolpathGenerator`, `DigCyclePlanner` |
 | Process paths | `processkit.path`: `Toolpath`, `ToolpathPoint`; `processkit.motion.ToolpathPosePath` lowers them to a MotionKit `PosePath` with events |
 | Placement and reach | `processkit.manipulation`: `WorkPatchPlanner`, `WorkPatch`, `ReachabilityChecker` |
-| CAD and BIM to surfaces | `processkit.cadbridge`: `FaceBridge`, `WallBridge` |
+| CAD and BIM to surfaces | `cadbridge.process` (`machinekit/cadbridge/process`): `FaceBridge`, `WallBridge` |
 | Registration | `processkit.perception`: `SurfaceRegistration`, `ContactRegistration`, `SimulatedSurfaceScanner` |
 | Skills | `processkit.skill`; plan runners behind interfaces (`SurfacePlanRunner`, `ToolpathPlanRunner`, `WeldRunner`) implemented in `processkit.motion` and `WeldingPlanRunner` |
 | Process runs | `ProcessRun`, `ProcessRecipe`, `ProcessEngagement`, `ProcessRunState`, `ProcessPathSlice` |
@@ -192,9 +192,6 @@ resonance import for printers.
 - **RobotKit's tests depend on ProcessKit** (`robotkit/tests/haxeon.json:23`),
   and so do `machinekit/cadbridge/tests`. The package rule holds; the test rule
   in R7e does not yet.
-- **`processkit.cadbridge` uses undeclared dependencies.** `FaceBridge.hx` and
-  `WallBridge.hx` import `cadkit` and `bimkit`, which `processkit/haxeon.json`
-  does not list; they compile only when a consumer brings them in.
 - **Stale RobotKit wording after R3.** `WeldRunner.hx:8` says "RobotKit names
   the work", `WelderProcessDevice.hx:16` says "RobotKit's `SimulatedWelder`"
   (it is `processkit.simulation.SimulatedWelder`), `ToolpathPosePath.hx:17`

@@ -1292,11 +1292,12 @@ excluded region, not of the raster's ordinary edge margin.
 
 `machinekit/cadbridge` is its own haxeon project (`machinekit/cadbridge/haxeon.json`),
 depending on `robotkit`, `cadkit`, and `bimkit`. Generic assembly and frame
-conversion remain here. ProcessKit owns the CAD face and BIM wall bridges that
-produce work surfaces; the generic CAD bridge does not depend on ProcessKit.
+conversion remain here. The CAD face and BIM wall bridges that produce ProcessKit
+work surfaces are the separate unit `machinekit/cadbridge/process` (package
+`cadbridge.process`), so the generic CAD bridge does not depend on ProcessKit.
 RobotKit's core model and runtime remain independent of CAD/BIM.
 
-`processkit.cadbridge.FaceBridge.toWorkSurface(face, id, frameId, ?provenance,
+`cadbridge.process.FaceBridge.toWorkSurface(face, id, frameId, ?provenance,
 ?surfaceFrameId, ?scale)` converts any CadKit planar `Face` into a design
 `WorkSurface`: it walks each wire's edge endpoints to preserve the authored
 connected loop, normalizes the resulting loop to counter-clockwise, and picks
@@ -1315,7 +1316,7 @@ rotation's columns `(basisU, basisV, normal)` make the surface's local +Z
 exactly the face's outward normal. `scale` converts the shape's own linear
 units into meters; CadKit itself is unit-agnostic.
 
-`processkit.cadbridge.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
+`cadbridge.process.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
 ?sideNormal)` finds a `BimSchema.Wall` element's side face (the planar face
 whose normal is closest to `sideNormal`, default `+Y`) on its *cut* shape —
 `bimkit.BimDocument.rebuildWall` already boolean-cuts a wall's body with

@@ -33,10 +33,7 @@
     "kits": [
       "motionkit -> cadkit",
       "motionkit -> machinekit",
-      "motionkit -> projectkit",
-      "processkit -> bimkit",
-      "processkit -> cadkit",
-      "processkit -> machinekit"
+      "motionkit -> projectkit"
     ],
     "units": [
       "motionkit -> motionkit-robot",
