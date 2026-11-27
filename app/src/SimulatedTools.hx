@@ -6,6 +6,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.sim.SimObject;
+import processkit.session.SessionMember;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.GroundedWork;
 import robotkit.simulation.SimulatedPneumaticGripper;

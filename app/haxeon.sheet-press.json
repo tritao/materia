@@ -102,6 +102,9 @@
     },
     "processkit": {
       "path": "../processkit"
+    },
+    "processkit-session": {
+      "path": "../processkit/session"
     }
   },
   "native": {

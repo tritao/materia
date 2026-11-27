@@ -2,6 +2,7 @@ package app;
 
 import std.Observable;
 
+import processkit.session.SessionMember;
 import robotkit.collision.CollisionSceneBuilder;
 import cadbridge.CellCollisionSnapshot;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;

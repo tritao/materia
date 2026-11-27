@@ -17,6 +17,7 @@ import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
+import processkit.session.SessionMember;
 import robotkit.model.RobotModel;
 import robotkit.simulation.Simulation;
 

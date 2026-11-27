@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.SessionMember;
 import std.Observable;
 
 import RobotKitRuntime;

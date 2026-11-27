@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": { "name": "processkit-session" },
+  "sourceRoots": ["haxe"],
+  "scopeSourceRoots": false,
+  "dependencies": {},
+  "target": "host"
+}

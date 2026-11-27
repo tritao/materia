@@ -1,6 +1,7 @@
 package app;
 
 import nativekit.sim.SimSession;
+import processkit.session.SessionMember;
 
 /**
  * A member that outlives any one session and joins each new one, such as a

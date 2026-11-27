@@ -9,6 +9,7 @@ import processkit.guard.EnclosureGuard.GuardFault;
 import processkit.guard.EnclosureGuard.GuardInput;
 import processkit.guard.EnclosureGuard.GuardOutput;
 import processkit.guard.EnclosureGuard;
+import processkit.session.SessionMember;
 import robotkit.core.RobotSnapshot;
 import robotkit.simulation.Simulation;
 import std.thread.Mutex;
