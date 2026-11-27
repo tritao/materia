@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.MobileBase;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.PlanarMath;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;

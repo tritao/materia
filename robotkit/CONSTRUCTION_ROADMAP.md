@@ -951,7 +951,7 @@ representative skill). `ScanSurface`/`RegisterSurface` submit no
 against the `ReplayRobot`'s observations only; `Paint` and `Sand` were
 recorded back to back in one continuous MCAP stream, so their replays share
 one `ReplayRobot` cursor. Replay needed a genuinely new piece,
-`robotkit.mobile.HolonomicOdometry` / `robotkit.localization.HolonomicOdometryLocalization`
+`robotkit.autonomy.mobile.HolonomicOdometry` / `robotkit.localization.HolonomicOdometryLocalization`
 (an `odom`-to-`base` wheel-odometry estimate for a three-wheel omni base,
 mirroring `WheelOdometryLocalization`): the live run's
 `SimulationTruthLocalization` reads a live `Simulation`'s own owned base

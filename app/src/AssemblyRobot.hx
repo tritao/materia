@@ -9,7 +9,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.MaterialLibrary;
-import robotkit.mobile.MobileBase;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.model.CollisionApproximation;
 import robotkit.model.CollisionShape.ContactSurface;
 import robotkit.model.CollisionShape.ShapeContact;

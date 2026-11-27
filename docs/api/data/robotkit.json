@@ -1164,6 +1164,506 @@
    ]
   },
   {
+   "name": "robotkit.autonomy.mobile",
+   "types": [
+    {
+     "name": "AckermannDrive",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/AckermannDrive.hx",
+     "implements": [
+      "DriveModel"
+     ],
+     "doc": "Bicycle-model Ackermann steering plus one driven wheel joint.",
+     "fields": [
+      {
+       "name": "steeringJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "driveWheelJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wheelBase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxSteeringAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(steeringJoint:Int, driveWheelJoint:Int, wheelBase:Float, wheelRadius:Float, maxSteeringAngle:Float)"
+      },
+      {
+       "name": "constrain",
+       "kind": "method",
+       "signature": "(twist:Twist2):Twist2"
+      },
+      {
+       "name": "maxCurvature",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
+      },
+      {
+       "name": "createOdometry",
+       "kind": "method",
+       "signature": "():Null<DifferentialOdometry>"
+      },
+      {
+       "name": "supportsInPlaceRotation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(twist:Twist2):Array<JointTarget>"
+      }
+     ]
+    },
+    {
+     "name": "DifferentialDrive",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/DifferentialDrive.hx",
+     "implements": [
+      "DriveModel"
+     ],
+     "doc": "Differential-drive wheel velocity mapping. A wheel's direction is +1 when a\npositive joint rate rolls it forward and -1 when its joint turns the other\nway, such as a right wheel whose axis follows its outward-facing motor shaft;\nthe compiler derives both from the wheel joints' axes.",
+     "fields": [
+      {
+       "name": "leftWheelJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rightWheelJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "trackWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftDirection",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rightDirection",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, leftDirection:Int = 1, rightDirection:Int = 1)"
+      },
+      {
+       "name": "constrain",
+       "kind": "method",
+       "signature": "(twist:Twist2):Twist2"
+      },
+      {
+       "name": "maxCurvature",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
+      },
+      {
+       "name": "createOdometry",
+       "kind": "method",
+       "signature": "():Null<DifferentialOdometry>"
+      },
+      {
+       "name": "supportsInPlaceRotation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(twist:Twist2):Array<JointTarget>"
+      }
+     ]
+    },
+    {
+     "name": "DifferentialOdometry",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/DifferentialOdometry.hx",
+     "doc": "Wheel-position odometry that resets its integration baseline on source-clock changes.",
+     "fields": [
+      {
+       "name": "leftWheelJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rightWheelJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "trackWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftDirection",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "+1 when a positive joint rate rolls the wheel forward, -1 when it rolls it back."
+      },
+      {
+       "name": "rightDirection",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "lastDistance",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "lastHeadingChange",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, ?initialPose:Pose2, leftDirection:Int = 1, rightDirection:Int = 1)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):Pose2",
+       "doc": "Updates and returns odometry from an immutable RobotSnapshot."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Pose2"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(?newPose:Pose2):Void"
+      }
+     ]
+    },
+    {
+     "name": "DriveModel",
+     "kind": "interface",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/DriveModel.hx",
+     "doc": "Kinematic mapping from a planar body twist to one atomic joint target batch.",
+     "fields": [
+      {
+       "name": "constrain",
+       "kind": "method",
+       "signature": "(twist:Twist2):Twist2"
+      },
+      {
+       "name": "maxCurvature",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(twist:Twist2):Array<JointTarget>"
+      },
+      {
+       "name": "createOdometry",
+       "kind": "method",
+       "signature": "():Null<DifferentialOdometry>"
+      },
+      {
+       "name": "supportsInPlaceRotation",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "HolonomicDrive",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/HolonomicDrive.hx",
+     "implements": [
+      "DriveModel"
+     ],
+     "doc": "Omnidirectional (\"kiwi\") drive: three wheels mounted at 120-degree\nintervals around the base center, each rolling tangentially. `targets`\naccepts the full `Twist2` body velocity. Navigator/GoTo continue to produce\nlateral = 0, while direct callers and work planners can command a strafe.",
+     "fields": [
+      {
+       "name": "wheelJoints",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "baseRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wheelAngles",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Mount angle of each wheel about +Z from the base's x axis, in radians."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float)"
+      },
+      {
+       "name": "constrain",
+       "kind": "method",
+       "signature": "(twist:Twist2):Twist2"
+      },
+      {
+       "name": "maxCurvature",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Every heading is reachable while driving straight, like in-place rotation."
+      },
+      {
+       "name": "createOdometry",
+       "kind": "method",
+       "signature": "():Null<DifferentialOdometry>",
+       "doc": "No two-wheel differential relationship to decode; HolonomicDrivePlant uses wheelAngles."
+      },
+      {
+       "name": "supportsInPlaceRotation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(twist:Twist2):Array<JointTarget>"
+      }
+     ]
+    },
+    {
+     "name": "HolonomicOdometry",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/HolonomicOdometry.hx",
+     "doc": "Wheel-position odometry for a three-wheel omni/kiwi base (see\n`HolonomicDrive`). The three wheel angles are 120 degrees apart, so the\ninverse of the same tangential speed relationship used by\n`HolonomicDrive.targets()` decouples exactly:\n`s_i = -sin(theta_i) * distance + cos(theta_i) * lateralDistance +\nbaseRadius * headingChange`. Forward and lateral displacement are weighted\nsums of the wheel distances, while heading change is their average divided\nby the base radius.",
+     "fields": [
+      {
+       "name": "wheelJoints",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "baseRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lastDistance",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "lastLateralDistance",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "lastHeadingChange",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, ?initialPose:Pose2)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):Pose2",
+       "doc": "Updates and returns odometry from an immutable RobotSnapshot."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Pose2"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(?newPose:Pose2):Void"
+      }
+     ]
+    },
+    {
+     "name": "MobileBase",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/autonomy/mobile/MobileBase.hx",
+     "doc": "Configured mobile-drive view over an ordinary Robot instance.",
+     "fields": [
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
+      },
+      {
+       "name": "driveModel",
+       "kind": "var",
+       "signature": ":DriveModel",
+       "final": true
+      },
+      {
+       "name": "nominalMotionLimits",
+       "kind": "var",
+       "signature": ":MotionLimits",
+       "final": true
+      },
+      {
+       "name": "motionLimits",
+       "kind": "var",
+       "signature": "(default, null):MotionLimits"
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Null<Footprint>",
+       "final": true
+      },
+      {
+       "name": "velocityEnvelope",
+       "kind": "var",
+       "signature": "(default, null):Null<UnicycleEnvelope>"
+      },
+      {
+       "name": "safetyStopRequired",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "fromRobot",
+       "kind": "method",
+       "signature": "(robot:Robot, model:RobotModel, profile:RobotProfile):MobileBase",
+       "static": true,
+       "doc": "Builds the mobile view from roles and dimensions authored on a RobotProfile, resolved against a RobotModel."
+      },
+      {
+       "name": "fromBlueprint",
+       "kind": "method",
+       "signature": "(robot:Robot, blueprint:RobotRuntimeBlueprint):MobileBase",
+       "static": true,
+       "doc": "Builds the mobile view from a previously compiled robot blueprint."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:Robot, driveModel:DriveModel, motionLimits:MotionLimits, ?footprint:Footprint)"
+      },
+      {
+       "name": "applySafetyLimits",
+       "kind": "method",
+       "signature": "(limits:MotionLimits):Void",
+       "doc": "Applies user-level safety setpoints that can only lower authored limits."
+      },
+      {
+       "name": "clearSafetyLimits",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "applySafetyStop",
+       "kind": "method",
+       "signature": "(required:Bool):Void",
+       "doc": "Blocks MobileBase commands while a user-level policy requires a stop."
+      },
+      {
+       "name": "pathSpeed",
+       "kind": "method",
+       "signature": "(curvature:Float):Float",
+       "doc": "Maximum translation speed for a path curvature, including simultaneous wheel motion."
+      },
+      {
+       "name": "currentCommand",
+       "kind": "method",
+       "signature": "():Twist2"
+      },
+      {
+       "name": "command",
+       "kind": "method",
+       "signature": "(twist:Twist2, ?durationSeconds:Float):Twist2",
+       "doc": "Limits a body command and submits all drive joints as one RobotCommand."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "(mode:StopMode = StopMode.Normal):Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "robotkit.autonomy.safety",
    "types": [
     {
@@ -7068,266 +7568,6 @@
    "name": "robotkit.mobile",
    "types": [
     {
-     "name": "AckermannDrive",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/AckermannDrive.hx",
-     "implements": [
-      "DriveModel"
-     ],
-     "doc": "Bicycle-model Ackermann steering plus one driven wheel joint.",
-     "fields": [
-      {
-       "name": "steeringJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "driveWheelJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "wheelBase",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxSteeringAngle",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(steeringJoint:Int, driveWheelJoint:Int, wheelBase:Float, wheelRadius:Float, maxSteeringAngle:Float)"
-      },
-      {
-       "name": "constrain",
-       "kind": "method",
-       "signature": "(twist:Twist2):Twist2"
-      },
-      {
-       "name": "maxCurvature",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
-      },
-      {
-       "name": "createOdometry",
-       "kind": "method",
-       "signature": "():Null<DifferentialOdometry>"
-      },
-      {
-       "name": "supportsInPlaceRotation",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "targets",
-       "kind": "method",
-       "signature": "(twist:Twist2):Array<JointTarget>"
-      }
-     ]
-    },
-    {
-     "name": "DifferentialDrive",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/DifferentialDrive.hx",
-     "implements": [
-      "DriveModel"
-     ],
-     "doc": "Differential-drive wheel velocity mapping. A wheel's direction is +1 when a\npositive joint rate rolls it forward and -1 when its joint turns the other\nway, such as a right wheel whose axis follows its outward-facing motor shaft;\nthe compiler derives both from the wheel joints' axes.",
-     "fields": [
-      {
-       "name": "leftWheelJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rightWheelJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "trackWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "leftDirection",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rightDirection",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, leftDirection:Int = 1, rightDirection:Int = 1)"
-      },
-      {
-       "name": "constrain",
-       "kind": "method",
-       "signature": "(twist:Twist2):Twist2"
-      },
-      {
-       "name": "maxCurvature",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
-      },
-      {
-       "name": "createOdometry",
-       "kind": "method",
-       "signature": "():Null<DifferentialOdometry>"
-      },
-      {
-       "name": "supportsInPlaceRotation",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "targets",
-       "kind": "method",
-       "signature": "(twist:Twist2):Array<JointTarget>"
-      }
-     ]
-    },
-    {
-     "name": "DifferentialOdometry",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/DifferentialOdometry.hx",
-     "doc": "Wheel-position odometry that resets its integration baseline on source-clock changes.",
-     "fields": [
-      {
-       "name": "leftWheelJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rightWheelJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "trackWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "leftDirection",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "+1 when a positive joint rate rolls the wheel forward, -1 when it rolls it back."
-      },
-      {
-       "name": "rightDirection",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "lastDistance",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "lastHeadingChange",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, ?initialPose:Pose2, leftDirection:Int = 1, rightDirection:Int = 1)"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot):Pose2",
-       "doc": "Updates and returns odometry from an immutable RobotSnapshot."
-      },
-      {
-       "name": "current",
-       "kind": "method",
-       "signature": "():Pose2"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(?newPose:Pose2):Void"
-      }
-     ]
-    },
-    {
-     "name": "DriveModel",
-     "kind": "interface",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/DriveModel.hx",
-     "doc": "Kinematic mapping from a planar body twist to one atomic joint target batch.",
-     "fields": [
-      {
-       "name": "constrain",
-       "kind": "method",
-       "signature": "(twist:Twist2):Twist2"
-      },
-      {
-       "name": "maxCurvature",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Largest feasible magnitude of yaw rate divided by signed body speed."
-      },
-      {
-       "name": "targets",
-       "kind": "method",
-       "signature": "(twist:Twist2):Array<JointTarget>"
-      },
-      {
-       "name": "createOdometry",
-       "kind": "method",
-       "signature": "():Null<DifferentialOdometry>"
-      },
-      {
-       "name": "supportsInPlaceRotation",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
      "name": "Footprint",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/mobile/Footprint.hx",
@@ -7379,241 +7619,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(x:Float, y:Float)"
-      }
-     ]
-    },
-    {
-     "name": "HolonomicDrive",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/HolonomicDrive.hx",
-     "implements": [
-      "DriveModel"
-     ],
-     "doc": "Omnidirectional (\"kiwi\") drive: three wheels mounted at 120-degree\nintervals around the base center, each rolling tangentially. `targets`\naccepts the full `Twist2` body velocity. Navigator/GoTo continue to produce\nlateral = 0, while direct callers and work planners can command a strafe.",
-     "fields": [
-      {
-       "name": "wheelJoints",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "baseRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "wheelAngles",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true,
-       "doc": "Mount angle of each wheel about +Z from the base's x axis, in radians."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float)"
-      },
-      {
-       "name": "constrain",
-       "kind": "method",
-       "signature": "(twist:Twist2):Twist2"
-      },
-      {
-       "name": "maxCurvature",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Every heading is reachable while driving straight, like in-place rotation."
-      },
-      {
-       "name": "createOdometry",
-       "kind": "method",
-       "signature": "():Null<DifferentialOdometry>",
-       "doc": "No two-wheel differential relationship to decode; HolonomicDrivePlant uses wheelAngles."
-      },
-      {
-       "name": "supportsInPlaceRotation",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "targets",
-       "kind": "method",
-       "signature": "(twist:Twist2):Array<JointTarget>"
-      }
-     ]
-    },
-    {
-     "name": "HolonomicOdometry",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/HolonomicOdometry.hx",
-     "doc": "Wheel-position odometry for a three-wheel omni/kiwi base (see\n`HolonomicDrive`). The three wheel angles are 120 degrees apart, so the\ninverse of the same tangential speed relationship used by\n`HolonomicDrive.targets()` decouples exactly:\n`s_i = -sin(theta_i) * distance + cos(theta_i) * lateralDistance +\nbaseRadius * headingChange`. Forward and lateral displacement are weighted\nsums of the wheel distances, while heading change is their average divided\nby the base radius.",
-     "fields": [
-      {
-       "name": "wheelJoints",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "baseRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "lastDistance",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "lastLateralDistance",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "lastHeadingChange",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, ?initialPose:Pose2)"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot):Pose2",
-       "doc": "Updates and returns odometry from an immutable RobotSnapshot."
-      },
-      {
-       "name": "current",
-       "kind": "method",
-       "signature": "():Pose2"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(?newPose:Pose2):Void"
-      }
-     ]
-    },
-    {
-     "name": "MobileBase",
-     "kind": "class",
-     "file": "robotkit/autonomy/haxe/robotkit/mobile/MobileBase.hx",
-     "doc": "Configured mobile-drive view over an ordinary Robot instance.",
-     "fields": [
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
-      {
-       "name": "driveModel",
-       "kind": "var",
-       "signature": ":DriveModel",
-       "final": true
-      },
-      {
-       "name": "nominalMotionLimits",
-       "kind": "var",
-       "signature": ":MotionLimits",
-       "final": true
-      },
-      {
-       "name": "motionLimits",
-       "kind": "var",
-       "signature": "(default, null):MotionLimits"
-      },
-      {
-       "name": "footprint",
-       "kind": "var",
-       "signature": ":Null<Footprint>",
-       "final": true
-      },
-      {
-       "name": "velocityEnvelope",
-       "kind": "var",
-       "signature": "(default, null):Null<UnicycleEnvelope>"
-      },
-      {
-       "name": "safetyStopRequired",
-       "kind": "var",
-       "signature": "(default, null):Bool"
-      },
-      {
-       "name": "fromRobot",
-       "kind": "method",
-       "signature": "(robot:Robot, model:RobotModel, profile:RobotProfile):MobileBase",
-       "static": true,
-       "doc": "Builds the mobile view from roles and dimensions authored on a RobotProfile, resolved against a RobotModel."
-      },
-      {
-       "name": "fromBlueprint",
-       "kind": "method",
-       "signature": "(robot:Robot, blueprint:RobotRuntimeBlueprint):MobileBase",
-       "static": true,
-       "doc": "Builds the mobile view from a previously compiled robot blueprint."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(robot:Robot, driveModel:DriveModel, motionLimits:MotionLimits, ?footprint:Footprint)"
-      },
-      {
-       "name": "applySafetyLimits",
-       "kind": "method",
-       "signature": "(limits:MotionLimits):Void",
-       "doc": "Applies user-level safety setpoints that can only lower authored limits."
-      },
-      {
-       "name": "clearSafetyLimits",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "applySafetyStop",
-       "kind": "method",
-       "signature": "(required:Bool):Void",
-       "doc": "Blocks MobileBase commands while a user-level policy requires a stop."
-      },
-      {
-       "name": "pathSpeed",
-       "kind": "method",
-       "signature": "(curvature:Float):Float",
-       "doc": "Maximum translation speed for a path curvature, including simultaneous wheel motion."
-      },
-      {
-       "name": "currentCommand",
-       "kind": "method",
-       "signature": "():Twist2"
-      },
-      {
-       "name": "command",
-       "kind": "method",
-       "signature": "(twist:Twist2, ?durationSeconds:Float):Twist2",
-       "doc": "Limits a body command and submits all drive joints as one RobotCommand."
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "(mode:StopMode = StopMode.Normal):Void"
       }
      ]
     },

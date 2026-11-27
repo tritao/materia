@@ -360,7 +360,7 @@ a trajectory-chunk payload.
 
 ## Mobile kinematics
 
-`robotkit.mobile.MobileBase` composes a `Robot`, `DriveModel`, motion limits,
+`robotkit.autonomy.mobile.MobileBase` composes a `Robot`, `DriveModel`, motion limits,
 and optional footprint. It is a view over the existing robot contract, not a
 new robot subclass. A drive model translates one `Twist2` into a complete joint
 target batch: differential drive emits both wheel rates, while Ackermann drive
@@ -384,7 +384,7 @@ base with three wheels at 120-degree intervals, each rolling tangentially.
 callers can use the full holonomic map. `DriveModel.createOdometry()` is typed to return
 `Null<DifferentialOdometry>` specifically (a pre-existing, differential-drive-
 specific signature), so `HolonomicDrive.createOdometry()` returns `null`
-(matching `AckermannDrive`) and `robotkit.mobile.HolonomicOdometry` /
+(matching `AckermannDrive`) and `robotkit.autonomy.mobile.HolonomicOdometry` /
 `robotkit.localization.HolonomicOdometryLocalization` take the three wheel
 joints and geometry directly instead, mirroring `WheelOdometryLocalization`.
 The three wheel angles being 120 degrees apart make the inverse map decouple

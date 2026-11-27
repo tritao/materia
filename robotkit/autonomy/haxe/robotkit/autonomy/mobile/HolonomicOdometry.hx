@@ -1,7 +1,7 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import robotkit.core.RobotSnapshot;
-import std.Int64;
+import robotkit.mobile.Pose2;
 
 /**
  * Wheel-position odometry for a three-wheel omni/kiwi base (see

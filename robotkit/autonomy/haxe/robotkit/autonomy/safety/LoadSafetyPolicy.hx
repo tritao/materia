@@ -5,7 +5,7 @@ import robotkit.material.Forks;
 import robotkit.material.LoadState;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.FootprintPoint;
-import robotkit.mobile.MobileBase;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.MotionLimits;
 import robotkit.safety.SafetyRestriction;
 import robotkit.safety.SafetyPhase;

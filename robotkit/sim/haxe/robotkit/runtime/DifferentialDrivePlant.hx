@@ -1,7 +1,7 @@
 package robotkit.runtime;
 
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 
 /**

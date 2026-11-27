@@ -1,6 +1,7 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import robotkit.core.JointTarget;
+import robotkit.mobile.Twist2;
 
 /**
  * Differential-drive wheel velocity mapping. A wheel's direction is +1 when a

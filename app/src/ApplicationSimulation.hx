@@ -108,7 +108,7 @@ class ApplicationSimulation implements Observable {
   /** Gravity compensation of every simulated robot's servo drives. */
   var gravityFeedforward:Array<ServoGravityFeedforward> = [];
   /** The project's wheeled assembly's drive, when it has one. */
-  var mobile:Null<robotkit.mobile.MobileBase> = null;
+  var mobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
   /** One program per robot controller, run side by side and coordinated only through the cell's wired signals. */
   var missions:Array<MissionPlayer> = [];
   var cellSignals:Null<CellSignals> = null;
@@ -245,7 +245,7 @@ class ApplicationSimulation implements Observable {
     var candidateDigital:Null<MachineDigitalProgramPlayer> = null;
     var candidatePress:Null<PressBrakeControllerPlayer> = null;
     var candidateGravity:Array<ServoGravityFeedforward> = [];
-    var candidateMobile:Null<robotkit.mobile.MobileBase> = null;
+    var candidateMobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
     var candidatePower:Null<SimulatedMobilePower> = null;
     var candidateMissions:Array<MissionPlayer> = [];
     var candidateSignals:Null<CellSignals> = null;
@@ -1190,7 +1190,7 @@ class ApplicationSimulation implements Observable {
     return count;
   }
   /** The drive of the project's wheeled assembly, for twist commands; null when it has none. */
-  public function mobileBase():Null<robotkit.mobile.MobileBase> return mobile;
+  public function mobileBase():Null<robotkit.autonomy.mobile.MobileBase> return mobile;
   /** The cell's one program, or null when its project ships none; a cell with several programs names one. */
   public function missionPlayer(?controllerId:String):Null<MissionPlayer> {
     if (controllerId != null) {

@@ -44,7 +44,7 @@ import robotkit.localization.LocalizationState;
 import robotkit.localization.PoseCovariance2;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.mobile.Footprint;
-import robotkit.mobile.MobileBase;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 import robotkit.navigation.Navigation;
 import robotkit.navigation.NavigationGoal;

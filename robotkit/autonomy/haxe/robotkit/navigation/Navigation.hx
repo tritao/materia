@@ -5,7 +5,7 @@ import robotkit.core.StopMode;
 import robotkit.localization.Localization;
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
-import robotkit.mobile.MobileBase;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
 

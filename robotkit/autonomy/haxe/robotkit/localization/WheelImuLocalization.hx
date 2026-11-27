@@ -1,9 +1,9 @@
 package robotkit.localization;
 
+import robotkit.autonomy.mobile.DifferentialOdometry;
+import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
-import robotkit.mobile.DifferentialOdometry;
-import robotkit.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
 import std.Int64;

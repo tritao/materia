@@ -1,6 +1,7 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import robotkit.core.JointTarget;
+import robotkit.mobile.Twist2;
 
 /**
  * Omnidirectional ("kiwi") drive: three wheels mounted at 120-degree

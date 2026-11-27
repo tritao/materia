@@ -1,6 +1,8 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import robotkit.core.JointTarget;
+import robotkit.mobile.PlanarMath;
+import robotkit.mobile.Twist2;
 
 /** Bicycle-model Ackermann steering plus one driven wheel joint. */
 class AckermannDrive implements DriveModel {

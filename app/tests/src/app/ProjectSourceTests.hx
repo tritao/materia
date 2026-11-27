@@ -1674,7 +1674,7 @@ typedef CubeRun = {
       var base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
       var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
-      var odometry:robotkit.mobile.DifferentialOdometry = base.driveModel.createOdometry();
+      var odometry:robotkit.autonomy.mobile.DifferentialOdometry = base.driveModel.createOdometry();
       function step(seconds:Float):Void {
         var until = simulation.activeSession().simulationTime() + seconds - 1e-9;
         while (simulation.activeSession().simulationTime() < until) {

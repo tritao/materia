@@ -34,7 +34,6 @@
     "units": [],
     "split_packages": [
       "robotkit.manipulation",
-      "robotkit.mobile",
       "robotkit.runtime",
       "robotkit.skill"
     ]

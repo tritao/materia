@@ -1,6 +1,7 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import robotkit.core.JointTarget;
+import robotkit.mobile.Twist2;
 
 /** Kinematic mapping from a planar body twist to one atomic joint target batch. */
 interface DriveModel {

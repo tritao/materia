@@ -1,4 +1,4 @@
-package robotkit.mobile;
+package robotkit.autonomy.mobile;
 
 import kinematicskit.UnicycleEnvelope;
 
@@ -12,6 +12,9 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeConfiguration;
 import robotkit.runtime.RobotRuntimeDriveConfiguration;
 import robotkit.runtime.RobotRuntimeMobileConfiguration;
+import robotkit.mobile.Footprint;
+import robotkit.mobile.MotionLimits;
+import robotkit.mobile.Twist2;
 
 /** Configured mobile-drive view over an ordinary Robot instance. */
 class MobileBase {
