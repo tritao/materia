@@ -1,4 +1,4 @@
-// Generated from robotkit.tool.ScrewdriverContract; run processkit/tools/generate-screwdriver-contract.py.
+// Generated from robotkit.tool.ScrewdriverContract; run robotkit/device_protocol/tools/generate-screwdriver-contract.py.
 pub const SENSOR_KIND: &str = "tool_screwdriver";
 pub const TORQUE: usize = 0;
 pub const ANGLE: usize = 1;

@@ -10,7 +10,7 @@ if len(values) != 7:
     raise SystemExit('Unexpected canonical welding sensor layout')
 output = '// Generated from processkit.tool.WeldContract; run processkit/tools/generate-weld-contract.py.\n'
 output += ''.join(f'pub const {name}: usize = {value};\n' for name, value in values)
-target = root / 'processkit/schema/weld_contract.rs'
+target = root / 'robotkit/device_protocol/schema/weld_contract.rs'
 if '--check' in sys.argv:
     if not target.exists() or target.read_text() != output:
         raise SystemExit('Device welding contract is stale')
