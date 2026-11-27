@@ -14,7 +14,7 @@ set -euo pipefail
 
 menagerie_commit=c96a32d28fb5da84da38c1da4d749e7a13212855
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-robotkit_dir=$(cd "$script_dir/../.." && pwd)
+robotkit_dir=$(cd "$script_dir/../../robotkit" && pwd)
 output=${1:-"$robotkit_dir/build/humanoid/g1"}
 importer=${2:-robotkit_mjcf_import}
 source_dir="$output/menagerie"

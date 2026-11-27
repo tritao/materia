@@ -43,7 +43,7 @@ fi
 
 if [[ "$stage" == all || "$stage" == consumers ]]; then
 haxeon/scripts/haxeon run --project robotkit/robotd/haxeon.json -- --in-memory
-haxeon/scripts/haxeon run --project robotkit/tools/humanoid/tests/haxeon.json
+haxeon/scripts/haxeon run --project tools/humanoid/tests/haxeon.json
 haxeon/scripts/haxeon run --project machinekit/examples/robot-welder/haxeon.json
 # VisionKit's RobotKit perception tests are in no workspace project.
 haxeon/scripts/haxeon run --project visionkit/tests/haxeon-robotkit.json

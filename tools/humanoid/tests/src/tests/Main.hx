@@ -1,6 +1,6 @@
 package tests;
 
-/** Humanoid policy runtime tests: `haxeon run --project robotkit/tools/humanoid/tests/haxeon.json`. */
+/** Humanoid policy runtime tests: `haxeon run --project tools/humanoid/tests/haxeon.json`. */
 class Main {
   public static function main():Void {
     OnnxPolicyTests.run();

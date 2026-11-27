@@ -1418,7 +1418,7 @@ This review follows X9 on local main `4b952231f` (X9 merged with the robot welde
   - A CoreXY with one motor bound (mid-edit) must give a design diagnostic and per-axis limits
     from what is driven, not a throw.
   - Build loads and the matrix once per model, not once per `forAxis` call.
-- **Humanoid mixed scene arm is frozen.** `robotkit/tools/humanoid/src/humanoid/MixedScene.hx:55`
+- **Humanoid mixed scene arm is frozen.** `tools/humanoid/src/humanoid/MixedScene.hx:55`
   sets `velocity = 0.0`, which X9a made a real cap of 0. Use `null` or a real cap. Make its check
   prove the arm moves, not just that it matches the arm alone.
 - **Sensor documents don't reload.** `app/src/SensorConfiguration.hx` saves missing limits as

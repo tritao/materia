@@ -409,7 +409,7 @@ It moves and renames code this plan touches. Rules:
 - MotionKit tests that used them build a small `Gantry` (or `LinearAxis` on the builder) and go
   through `AssemblySimulationBridge`, as the app does.
 - Numbers that move (the old model had no couplings or drives) are recorded with the reason.
-- Keep `robotkit/tools/humanoid` `MixedScene` working.
+- Keep `tools/humanoid` `MixedScene` working.
 
 ### Phase C — homing and switches (G-D8)
 

@@ -6,8 +6,8 @@ class Files {
   /** Path of a file relative to robotkit/, e.g. "policy/tests/fixtures/affine_state.onnx". */
   public static function robotkit(relative:String):String {
     var cwd = Sys.getCwd();
-    for (prefix in ["/robotkit/", "/", "/../", "/../../", "/../../../", "/../../../../"]) {
-      var candidate = cwd + prefix + relative;
+    for (prefix in ["/", "/../", "/../../", "/../../../"]) {
+      var candidate = cwd + prefix + "robotkit/" + relative;
       if (std.fs.Files.metadata(candidate).isOk()) return candidate;
     }
     throw 'cannot find robotkit/$relative from $cwd';

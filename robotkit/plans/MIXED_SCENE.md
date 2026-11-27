@@ -11,7 +11,7 @@ Tests:
 - `robotkit/runtime/tests/mixed_scene.cpp` (`robotkit_mixed_scene_tests`):
   hand-built arms, an XYZ gantry and a legged floating-base robot in one
   MuJoCo `Simulation`. It runs in seconds and needs no fixtures.
-- `robotkit/tools/humanoid/src/humanoid/MixedScene.hx` (`humanoid.Main mixed
+- `tools/humanoid/src/humanoid/MixedScene.hx` (`humanoid.Main mixed
   <g1 robot.json>`): a UR-class arm, MachineKit's `compileXYZGantry` and the
   real G1 from `tools/humanoid/fetch-g1.sh` (network was available).
 

@@ -7,7 +7,7 @@
 /robotkit/tests/build/
 /robotkit/tests/tool-capabilities/build/
 /robotkit/tests/mujoco/build/
-/robotkit/tools/humanoid/build/
+/tools/humanoid/build/
 /robotkit/tests/excavator/build/
 /robotkit/build/
 /robotkit/device_protocol/target/
@@ -28,7 +28,7 @@
 /app/tests/build/
 /app/tests/start-page/build/
 /build/
-/robotkit/tools/humanoid/tests/build/
+/tools/humanoid/tests/build/
 
 /robotkit/tests/spike/build/
 

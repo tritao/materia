@@ -11,7 +11,7 @@ set -euo pipefail
 
 g1=${1:+$(cd "$1" && pwd)}
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo_dir=$(cd "$script_dir/../../.." && pwd)
+repo_dir=$(cd "$script_dir/../.." && pwd)
 haxeon="$repo_dir/haxeon/scripts/haxeon"
 
 "$haxeon" run --project "$script_dir/tests/haxeon.json"

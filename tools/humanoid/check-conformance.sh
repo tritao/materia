@@ -21,7 +21,7 @@ set -euo pipefail
 build=${1:?usage: check-conformance.sh <native-build-dir> [g1-directory]}
 g1=${2:-}
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-robotkit_dir=$(cd "$script_dir/../.." && pwd)
+robotkit_dir=$(cd "$script_dir/../../robotkit" && pwd)
 repo_dir=$(dirname "$robotkit_dir")
 tools=$(dirname "$(find "$build" -name robotkit_mjcf_reference -type f | head -1)")
 work=$(mktemp -d "${TMPDIR:-/tmp}/robotkit-conformance.XXXXXX")

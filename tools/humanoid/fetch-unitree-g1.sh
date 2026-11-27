@@ -16,7 +16,7 @@ set -euo pipefail
 
 commit=276801e46c5d433564f24658bac64f254b7d2d4b
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-robotkit_dir=$(cd "$script_dir/../.." && pwd)
+robotkit_dir=$(cd "$script_dir/../../robotkit" && pwd)
 output=${1:-"$robotkit_dir/build/humanoid/unitree-g1"}
 importer=${2:-robotkit_mjcf_import}
 source_dir="$output/unitree_rl_gym"

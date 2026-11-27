@@ -221,8 +221,8 @@ Do:
 - A policy spec file: observation layout and scaling, action scaling, default
   pose, kp/kd, control period, history length.
 - Train the G1 joystick policy in MuJoCo Playground, or start from a
-  pretrained unitree_rl_gym policy; export ONNX. Training scripts live in
-  `robotkit/tools/humanoid/` and are not part of the build.
+  pretrained unitree_rl_gym policy; export ONNX. Export scripts live in
+  `robotkit/policy/models/` and are not part of the build.
 - The velocity command enters as a cyclic reference through the execution
   session (Lane D's LD-D3 shape).
 
@@ -434,7 +434,7 @@ RobotKit runtime in MuJoCo on IMU and encoder observations only, stands,
 walks at 1 m/s for 30 s, turns, survives pushes, and its run records to MCAP
 and replays bit for bit. `tools/humanoid/check-walk.sh` is the gate;
 `tools/humanoid/tests` holds the tests (`haxeon run --project
-robotkit/tools/humanoid/tests/haxeon.json`, about 40 s).
+tools/humanoid/tests/haxeon.json`, about 40 s).
 
 Baseline verification, run first in the new worktree at ffcec085:
 - The app tests did not compile: `EditorToolbarLayoutTests` imports both a

@@ -780,8 +780,9 @@ the caller feeds back. Above it, `robotkit.policy` (Haxe) has:
   the policy every control period, so a `RecordingRobot` records it and a
   physics step (2 ms) can be shorter than the control period (20 ms).
 
-`Simulation.applyRobotForce` pushes a robot's base for one tick. The G1 policy,
-its licence and the acceptance tests are under `tools/humanoid`.
+`Simulation.applyRobotForce` pushes a robot's base for one tick. The G1 policy and
+its licence are under `robotkit/policy/models`; the acceptance tests are the
+top-level `tools/humanoid`.
 
 ## Deployment boundary
 
