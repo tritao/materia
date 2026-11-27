@@ -103,7 +103,7 @@ class PlanCertification {
         context.startTolerances.velocity,
         context.startTolerances.acceleration,
         pending.events);
-      completedPlan.endsAtRest = !pending.continues;
+      if (pending.continues) completedPlan.markContinuing();
       plan = completedPlan;
       mark("executionPlanCreation");
       var taskProof:Null<JointCurveTask> = null;

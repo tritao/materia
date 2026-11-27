@@ -32,7 +32,6 @@
   "known_violations": {
     "kits": [],
     "units": [
-      "motionkit -> motionkit-robot",
       "robotkit-core -> robotkit-serial",
       "robotkit-core -> robotkit-sim",
       "robotkit-remote -> robotkit-excavator-plan-tests"

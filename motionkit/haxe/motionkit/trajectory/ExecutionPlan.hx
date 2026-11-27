@@ -22,7 +22,11 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** What a plan check found, set by the compiler that made the plan when it ran one. */
   public var checked:Null<PlanCheckResult> = null;
   /** False only for a certified publication cut inside continuous motion. */
-  @:allow(motionkit.robot.PlanCertification) public var endsAtRest(default, null):Bool = true;
+  public var endsAtRest(default, null):Bool = true;
+
+  /** Marks this plan as a publication cut inside continuous motion: a successor must follow it, so it does not end
+      at rest. Certification calls it once, on the plan it has just created; there is no way back. */
+  public function markContinuing():Void endsAtRest = false;
   /** Validation claims carried with this plan's telemetry. */
   public function guarantees():ValidationGuarantees return report.guarantees();
   public final planId:Int64;
