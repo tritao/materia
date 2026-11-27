@@ -2,8 +2,8 @@ package app;
 
 import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationStepObserver;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationStepObserver;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;

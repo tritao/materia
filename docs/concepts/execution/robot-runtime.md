@@ -118,7 +118,7 @@ controller must reset safety.
 | Building a runtime from a model | `RobotRuntimeCompiler.compile(model, profile)` → runtime blueprint |
 | Model and profile | `RobotModel` (mechanics), `RobotProfile` (roles such as a mobile base) |
 | Endpoints | native `RobotEndpoint`: simulation, `Rkd6Endpoint`, `VirtualDeviceEndpoint`, in-memory |
-| Simulation | `robotkit.runtime.Simulation` as a participant in a SimKit session |
+| Simulation | `robotkit.simulation.Simulation` as a participant in a SimKit session |
 | Snapshots, streams, recording | `RobotSnapshot`, `SensorStreams`, `robotkit/recording` (MCAP) |
 | Daemon | `robotkit/robotd` |
 | Architecture | `robotkit/ARCHITECTURE.md`, `robotkit/RESTRUCTURE_PLAN.md` |

@@ -7,7 +7,6 @@ import robotkit.localization.LocalizationState;
 import robotkit.localization.PoseCovariance2;
 import robotkit.mobile.PlanarMath;
 import robotkit.mobile.Pose2;
-import robotkit.runtime.Simulation;
 
 /** Projects an owned Simulation robot base pose into a map-frame estimate. */
 class SimulationTruthLocalization implements Localization {

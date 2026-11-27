@@ -1,13 +1,13 @@
 package processkit.simulation;
 
-import std.Int64;
-import robotkit.runtime.Simulation;
+import processkit.WelderProcessDevice.WelderChannels;
+import processkit.tool.WeldSensor.WeldReading;
+import processkit.tool.WeldSensor;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
-import processkit.tool.WeldSensor;
-import processkit.tool.WeldSensor.WeldReading;
-import processkit.WelderProcessDevice.WelderChannels;
+import robotkit.simulation.Simulation;
+import std.Int64;
 
 /** ProcessKit owns the board welding profile and maps its numeric samples to the authored sensor. */
 class VirtualWelderSupply implements SimulationWelderSupply {

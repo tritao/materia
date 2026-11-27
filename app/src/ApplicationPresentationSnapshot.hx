@@ -2,7 +2,7 @@ package app;
 
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.ApplicationSimulation.SimulationRobotVisual;
-import robotkit.runtime.SimulationPresentationSnapshot;
+import robotkit.simulation.SimulationPresentationSnapshot;
 
 /** Physics poses and robot stream observations captured together for one UI frame. */
 class ApplicationPresentationSnapshot {

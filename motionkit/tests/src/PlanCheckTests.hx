@@ -31,7 +31,7 @@ import robotkit.model.Actuator;
 import robotkit.model.Encoder;
 import robotkit.model.EncoderKind;
 import robotkit.runtime.EncoderMonitor;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.ActuatorDrive.StepperDrive;

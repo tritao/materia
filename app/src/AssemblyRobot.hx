@@ -6,24 +6,24 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact.SceneArtifactPlace;
-import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.MaterialLibrary;
+import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactPlace;
 import robotkit.autonomy.mobile.MobileBase;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
 import robotkit.model.CollisionApproximation;
 import robotkit.model.CollisionShape.ContactSurface;
 import robotkit.model.CollisionShape.ShapeContact;
 import robotkit.model.RobotModel;
 import robotkit.model.Transmission;
 import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationClosure;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationClosure;
 
 /**
  * A simulated part: it rides link `linkIndex` of robot `robotIndex` at `offset` (metres, in the
@@ -78,7 +78,7 @@ class AssemblyRobot {
   /** Connector frames used as endpoints of planned mission chains. */
   public final missionFrames:Map<String, robotkit.model.Frame>;
   /** The heaters of a printer's virtual device, or null when the assembly has none. */
-  public final heaters:Null<robotkit.runtime.VirtualHeaters>;
+  public final heaters:Null<robotkit.simulation.VirtualHeaters>;
 
   function new(robot:SimulatedRobot,
       runtime:RobotRuntime,
@@ -91,7 +91,7 @@ class AssemblyRobot {
       mobile:Null<MobileBase>,
       toolFrames:Map<String, robotkit.model.Frame>,
       missionFrames:Map<String, robotkit.model.Frame>,
-      heaters:Null<robotkit.runtime.VirtualHeaters>) {
+      heaters:Null<robotkit.simulation.VirtualHeaters>) {
     this.heaters = heaters;
     this.robot = robot;
     this.runtime = runtime;
@@ -548,8 +548,8 @@ class AssemblyRobot {
     }
     var machine = session.machineMotion;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
-    var extruder:Null<robotkit.runtime.VirtualHeaters.HeaterExtruder> = null;
-    if (virtualWelder || virtualNutrunner) device = robotkit.runtime.VirtualServoOptions.fromModel(converted.model);
+    var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
+    if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(converted.model);
     else if (printJob != null) {
       // The printer's heaters run on the device. Its board has no switch inputs for a CoreXY (a switch joint driven by
       // two motors), so the machine is referenced where its initial pose has it, and its home switches are not wired.
@@ -646,11 +646,11 @@ class AssemblyRobot {
         welder.voltageChannel) : tool.kind == "gripper"
         ? new robotkit.tool.GripperChannels(tool.channel) : new robotkit.tool.SuctionChannels(tool.channel));
     }
-    var heaterSetups:Array<robotkit.runtime.VirtualHeaters.HeaterSetup> = [];
+    var heaterSetups:Array<robotkit.simulation.VirtualHeaters.HeaterSetup> = [];
     if (printJob != null && device != null) {
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
-      robotkit.runtime.VirtualHeaters.configure(device, blueprint, heaterSetups);
+      robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (virtualWelder) {
       var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];
@@ -764,7 +764,7 @@ class AssemblyRobot {
         center: [for (coordinate in center) coordinate * physical.metresPerUnit]
       });
     }
-    var heaters = printJob == null ? null : new robotkit.runtime.VirtualHeaters(candidate,
+    var heaters = printJob == null ? null : new robotkit.simulation.VirtualHeaters(candidate,
       runtime,
       robotIndex,
       heaterSetups);

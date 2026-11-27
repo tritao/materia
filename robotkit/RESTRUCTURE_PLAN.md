@@ -271,7 +271,7 @@ need the simulation or vision stack.
 
 - `robotkit-core` (model, core, execution, blueprint compiler, clocks, safety contracts) depends on
   NativeKit and `trajectory_core` only.
-- `robotkit-sim` holds the simulation adapter: `robotkit.runtime.Simulation`, `SimulationSpace`,
+- `robotkit-sim` holds the simulation adapter: `robotkit.simulation.Simulation`, `SimulationSpace`,
   `SimulationHarness`, `SimulationClosure`, the presentation snapshots, `DifferentialDrivePlant`,
   `HolonomicDrivePlant`, `SimulatedRobot`, `SimulatedSuctionTool`. It is the only part that depends
   on SimKit.

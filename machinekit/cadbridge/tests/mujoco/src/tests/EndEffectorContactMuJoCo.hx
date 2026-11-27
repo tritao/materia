@@ -19,7 +19,7 @@ import machinekit.robotics.EndEffectorSet;
 import std.Int64;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.recording.ReplayRobot;

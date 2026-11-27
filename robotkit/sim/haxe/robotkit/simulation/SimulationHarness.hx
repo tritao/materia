@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import RobotKitRuntime;
 import nativekit.sim.MotionType;

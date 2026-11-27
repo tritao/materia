@@ -9,6 +9,8 @@ import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldSensor;
 import processkit.tool.WeldWork;
 import robotkit.execution.ProcessEventValue;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationStepObserver;
 
 /**
  * A MIG/MAG welder on one link of a simulated robot, worked by its channels as a real supply is: the arc

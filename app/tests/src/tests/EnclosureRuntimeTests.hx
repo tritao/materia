@@ -512,14 +512,14 @@ class EnclosureRuntimeTests {
       new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
     var surface = app.SimulationContactSurfaces.robotPart();
     var pairs = [new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
-    var packed = robotkit.runtime.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
+    var packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,
       "Overflow uses an unpaired convex hull slot");
     check(packed.shapeMap[0] == 0 && packed.shapeMap[2] == 1 && packed.shapeMap[3] == 2,
       "Explicit contact pair indices survive packing");
     var rejected = false;
     try {
-      robotkit.runtime.SimulationCollisionPacking.pack(shapes, pairs, 2, 1);
+      robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 2, 1);
     } catch (_:Dynamic) {
       rejected = true;
     }
@@ -528,7 +528,7 @@ class EnclosureRuntimeTests {
     shapes[3].shape.geometry = collisionkit.CollisionGeometry.Sphere(1);
     rejected = false;
     try {
-      robotkit.runtime.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
+      robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     } catch (_:Dynamic) {
       rejected = true;
     }

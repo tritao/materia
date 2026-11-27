@@ -7,7 +7,7 @@ import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import nativekit.sim.SimObject;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 
 /** The authored mill safety field, sampled from physical links and physically gripped stock. */
 class TendingElectricZone {

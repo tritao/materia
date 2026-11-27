@@ -1,6 +1,9 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import robotkit.model.SwitchReading;
+import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.SwitchDriveBinding;
 import std.Int64;
 
 /** Publish mechanical switch observations after each simulation tick.

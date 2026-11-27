@@ -1,5 +1,8 @@
-package robotkit.runtime;
+package robotkit.simulation;
 import RobotKitRuntime;
+import robotkit.runtime.NativeRuntimeEndpoint;
+import robotkit.runtime.RobotContact;
+import robotkit.runtime.RuntimeEndpoint;
 /** Factories for simulation-owned cyclic and virtual scheduled endpoints.
     The shared Simulation constructs and drives their native owners. */
 class SimulationEndpoints {

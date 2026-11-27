@@ -1,16 +1,16 @@
+import RobotKitRuntime;
 import TendingSeatPolicy.TendingSeatOrientation;
-import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactData;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.AssemblyState;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactData;
+import materia.project.SceneArtifact;
 import nativekit.sim.*;
-import robotkit.runtime.*;
 import robotkit.core.JointTarget;
+import robotkit.runtime.*;
 import std.Int64;
-import RobotKitRuntime;
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
 class TendingElectricSimCell {

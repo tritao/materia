@@ -15,7 +15,7 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotSnapshot;
 import robotkit.runtime.RobotSnapshotMailbox;
 import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.behavior.RobotBehavior;
 import robotkit.behavior.RobotBehaviorRunner;
 import robotkit.protocol.ControlHeartbeat;

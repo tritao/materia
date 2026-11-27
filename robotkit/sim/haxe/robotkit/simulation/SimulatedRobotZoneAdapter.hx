@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import NativeKitSim;
 import collisionkit.CollisionGeometry;
@@ -8,7 +8,10 @@ import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import nativekit.sim.SimObject;
 import robotkit.mobile.Pose3;
+import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import std.Int64;
 
 /** Another controller's mechanism whose links a robot zone watches. */

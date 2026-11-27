@@ -27,7 +27,7 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 
 /** The two axes of a Cartesian machine as a two-joint chain: the pose is where the joints are. */

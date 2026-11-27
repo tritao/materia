@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import NativeKitSim;
 import nativekit.scene.Scene;
@@ -6,6 +6,7 @@ import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimWorld;
 import nativekit.sim.SimWorldOptions;
+import robotkit.runtime.RobotRuntimeBlueprint;
 
 /**
  * The scene, physics world, and SimKit session one simulation runs in.

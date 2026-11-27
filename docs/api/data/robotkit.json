@@ -18614,21 +18614,6 @@
    "name": "robotkit.runtime",
    "types": [
     {
-     "name": "BasePlacement",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/BasePlacement.hx",
-     "doc": "Planar base placement shared by the wheeled drive plants.",
-     "fields": [
-      {
-       "name": "place",
-       "kind": "method",
-       "signature": "(simulation:Simulation, robotIndex:Int, pose:Pose2, height:Float):Void",
-       "static": true,
-       "doc": "Jumps a robot's base to a planar pose for the next tick at `height`,\nkeeping its roll and pitch relative to its heading, as the native drive\nplants do while they drive. The jump carries the base's velocity and does\nnot read as motion; see Simulation.placeRobotBase."
-      }
-     ]
-    },
-    {
      "name": "CylinderControl",
      "kind": "enum",
      "file": "robotkit/core/haxe/robotkit/runtime/CylinderControl.hx",
@@ -18698,67 +18683,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(active:Bool, sourceTimestampNs:haxe.Int64, closingCount:haxe.Int64, openingCount:haxe.Int64, capturedSteps:haxe.Int64, capturedTimestampNs:haxe.Int64, capturedPosition:Float)"
-      }
-     ]
-    },
-    {
-     "name": "DifferentialDrivePlant",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/DifferentialDrivePlant.hx",
-     "doc": "Ideal rolling-kinematics plant for a differential-drive robot in SimKit.\n\nCouples the robot's wheel joints to its kinematic base through the native\nsimulation: every tick, after the robot applies its commands and before\nphysics advances, the base rolls by the wheel velocity targets the robot\nactually applied for that tick. Those are the runtime's rate-clamped targets\nwhether they came from MobileBase or were submitted straight to the robot,\nand they are zero after a normal or emergency stop or a safety reset, so the\nchassis follows every stop on the tick it takes effect with no added\nlatency. Articulated joints and sensors still advance through the shared\nsimulation, and the IMU measures the chassis motion.",
-     "fields": [
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation",
-       "final": true
-      },
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "base",
-       "kind": "var",
-       "signature": ":MobileBase",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": "(get, never):Pose2",
-       "doc": "Planar base pose after the latest step or teleport: position on the floor\nand heading (unwrapped). The base keeps its authored roll and pitch."
-      },
-      {
-       "name": "baseHeight",
-       "kind": "var",
-       "signature": "(get, never):Float",
-       "doc": "Base height, preserved while the plant drives the planar pose."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2)"
-      },
-      {
-       "name": "teleport",
-       "kind": "method",
-       "signature": "(pose:Pose2):Void",
-       "doc": "Jumps the chassis for the next tick while keeping wheel targets, sensor\nhistory, and the chassis velocity; the jump itself does not read as motion.\nThe chassis keeps its height and its roll and pitch relative to its\nheading, as the native plant does while it drives."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
-       "doc": "Advances one fixed simulation step and returns the robot's snapshot."
-      },
-      {
-       "name": "appliedWheelRates",
-       "kind": "method",
-       "signature": "():{left:Float, right:Float}",
-       "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
       }
      ]
     },
@@ -18944,276 +18868,6 @@
        "kind": "method",
        "signature": "(positions:Array<Float>):Void",
        "doc": "Forgets what was measured and the faults, and powers the encoders up again at `positions`, as a homing does."
-      }
-     ]
-    },
-    {
-     "name": "HeaterExtruder",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/VirtualHeaters.hx",
-     "doc": "The deployment actuator that drives an extruder, and which way its step count goes when it pushes filament in.",
-     "fields": [
-      {
-       "name": "actuator",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "feed",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "+1 when the actuator's steps count up as filament is pushed in, -1 when they count down (a motor geared the other way round)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(actuator:Int, feed:Int)"
-      },
-      {
-       "name": "onChannel",
-       "kind": "method",
-       "signature": "(channel:Int, ratio:Float):HeaterExtruder",
-       "static": true,
-       "doc": "The extruder on a device channel whose actuator is `ratio` times the extruder joint (pushing filament turns the joint forward)."
-      }
-     ]
-    },
-    {
-     "name": "HeaterSetup",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/VirtualHeaters.hx",
-     "doc": "One heater of the virtual device: where it is wired, and its `HeaterTuning`.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sensorId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The external `tool_heater` sensor the readings are published to, and the board's slot (0 to 7) that feeds it."
-      },
-      {
-       "name": "sensorSlot",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "targetChannel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The analog channel the target (degrees Celsius) is set on, and the fan channel that blows on this heater, if any."
-      },
-      {
-       "name": "fanChannel",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "extruder",
-       "kind": "var",
-       "signature": ":Null<HeaterExtruder>",
-       "doc": "The extruder this heater feeds (pushing filament while cold is a fault), or null."
-      },
-      {
-       "name": "minExtrusionTemperature",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "The material's minimum extrusion temperature; 0 leaves cold extrusion unchecked."
-      },
-      {
-       "name": "tuning",
-       "kind": "var",
-       "signature": ":HeaterTuning",
-       "final": true,
-       "doc": "The thermistor, controller and plant, as the caller stated them."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, sensorId:String, sensorSlot:Int, targetChannel:String, tuning:HeaterTuning)"
-      }
-     ]
-    },
-    {
-     "name": "HeaterTuning",
-     "kind": "typedef",
-     "file": "robotkit/sim/haxe/robotkit/runtime/VirtualHeaters.hx",
-     "fields": [
-      {
-       "name": "ambient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bandCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "beta",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fanLoss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gainMinCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gainWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heatCapacity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kd",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ki",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kp",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDuty",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pidRangeCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "power",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pullupOhm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "r0Ohm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "t0Celsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vRef",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Everything a heater's board and thermal plant are told, none of it defaulted: the thermistor and its front end, the PID\nand its band and watchdog, and the plant (its heat capacity, power, loss to the room and the fan's). The caller states\nevery one, from the part or the job, so a heater cannot run on numbers nobody chose."
-    },
-    {
-     "name": "HolonomicDrivePlant",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/HolonomicDrivePlant.hx",
-     "doc": "Ideal rolling-kinematics plant for an omnidirectional-base robot in\nSimKit, the three-omni-wheel counterpart of `DifferentialDrivePlant`.\n\nCouples the robot's wheel joints to its kinematic base through the native\nsimulation: every tick, after the robot applies its commands and before\nphysics advances, the base moves by the full planar body twist (forward,\nlateral, and yaw rate) decoded from the wheel velocity targets the robot\nactually applied for that tick. Those are the runtime's rate-clamped\ntargets whether they came from MobileBase or were submitted straight to the\nrobot, and they are zero after a normal or emergency stop or a safety\nreset, so the chassis follows every stop with no added latency, and wheels\ndriven directly can strafe through the full `Twist2` command.",
-     "fields": [
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation",
-       "final": true
-      },
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "base",
-       "kind": "var",
-       "signature": ":MobileBase",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": "(get, never):Pose2",
-       "doc": "Planar base pose after the latest step or teleport: position on the floor\nand heading (unwrapped). The base keeps its authored roll and pitch."
-      },
-      {
-       "name": "baseHeight",
-       "kind": "var",
-       "signature": "(get, never):Float",
-       "doc": "Base height, preserved while the plant drives the planar pose."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2)"
-      },
-      {
-       "name": "teleport",
-       "kind": "method",
-       "signature": "(pose:Pose2):Void",
-       "doc": "Jumps the chassis for the next tick while keeping wheel targets, sensor\nhistory, and the chassis velocity; the jump itself does not read as motion.\nThe chassis keeps its height and its roll and pitch relative to its\nheading, as the native plant does while it drives."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
-       "doc": "Advances one fixed simulation step and returns the robot's snapshot."
-      },
-      {
-       "name": "appliedWheelRates",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
       }
      ]
     },
@@ -21582,24 +21236,6 @@
      ]
     },
     {
-     "name": "RobotZoneMechanism",
-     "kind": "typedef",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedRobotZoneAdapter.hx",
-     "fields": [
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "shapes",
-       "kind": "var",
-       "signature": ":Array<RobotRuntimeLinkShape>"
-      }
-     ],
-     "doc": "Another controller's mechanism whose links a robot zone watches."
-    },
-    {
      "name": "RuntimeEndpoint",
      "kind": "interface",
      "file": "robotkit/core/haxe/robotkit/runtime/RuntimeEndpoint.hx",
@@ -21837,9 +21473,1086 @@
      ]
     },
     {
+     "name": "StepTicks",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/StepTicks.hx",
+     "doc": "The least whole number of step-tick periods between two steps: what an\nRKD6 device enforces (`min_step_ticks`). The host chooses it once, from\na step frequency it actually has (an actuator's authored speed in steps,\na driver's step-rate ceiling), and derives every rate from it; nothing\nturns a rate back into ticks, so float rounding can never cost a tick.",
+     "fields": [
+      {
+       "name": "forLimit",
+       "kind": "method",
+       "signature": "(stepsPerSecond:Null<Float>, tickHz:Int):Int",
+       "static": true,
+       "doc": "The ticks for at most `stepsPerSecond` (null: no limit but the tick itself)."
+      },
+      {
+       "name": "rate",
+       "kind": "method",
+       "signature": "(ticks:Int, stepsPerUnit:Float, tickHz:Int):Float",
+       "static": true,
+       "doc": "The rate, in units per second, a device stepping every `ticks` reaches with `stepsPerUnit` (already `wire`)."
+      },
+      {
+       "name": "wire",
+       "kind": "method",
+       "signature": "(stepsPerUnit:Float):Float",
+       "static": true,
+       "doc": "Steps per unit as the wire carries them (f32). The binding quantises its steps per unit here once and\nplans, deploys and checks with that value, so no later stage has to mirror the device's rounding."
+      }
+     ]
+    },
+    {
+     "name": "SwitchDriveBinding",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/SwitchDriveBinding.hx",
+     "doc": "Convert a switch side's observed drive shaft into its monitored axis coordinate.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "(shaft:Float):Float"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(blueprint:RobotRuntimeBlueprint, contact:JointSwitch):SwitchDriveBinding",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "VirtualActuatorOptions",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/VirtualActuatorOptions.hx",
+     "doc": "One ordered RKD6 channel and its SimpleTransmission into a model joint.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "jointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepsPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minStepTicks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The least whole step-tick periods between steps (`StepTicks`)."
+      },
+      {
+       "name": "directionSetupTicks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skewBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedbackJointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feedbackRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedbackOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holdStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2: a stepper that drives a compliant coupling holds its pulley with its torque-angle\nstiffness. Zero stiffness keeps the simulation's default position loop."
+      },
+      {
+       "name": "holdInertia",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holdDamping",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The critical damping of the hold on the inertia it carries."
+      },
+      {
+       "name": "holdInterval",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The longest physics step the hold's spring is stable under (it is integrated explicitly), seconds; infinite without one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, jointIndex:Int, ratio:Float, offset:Float, stepsPerUnit:Float, minStepTicks:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0, feedbackJointIndex:Int = -1, feedbackRatio:Float = 1.0, feedbackOffset:Float = 0.0, holdStiffness:Float = 0.0, holdInertia:Float = 0.0)"
+      }
+     ]
+    },
+    {
+     "name": "VirtualDeviceOptions",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/VirtualDeviceOptions.hx",
+     "doc": "Optional in-process RKD6 device and simulated UART for Simulation.addRobot.",
+     "fields": [
+      {
+       "name": "peripheralKind",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Board-defined profile data; process owners supply its meaning."
+      },
+      {
+       "name": "externalSensorSlots",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "doc": "Numeric slots published through authored external sensors, excluded from the native sensor layout."
+      },
+      {
+       "name": "peripheralParameters",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tickHz",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "offsetTicks",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "driftPpm",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "baud",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "latencyNs",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "jitterNs",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "frameDropRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "corruptionRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "stepsPerUnit",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Array<VirtualInputOptions>"
+      },
+      {
+       "name": "actuators",
+       "kind": "var",
+       "signature": ":Array<VirtualActuatorOptions>"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "The virtual board's unique id, 32 hex digits, which a deployment names; \"Virtual-Device-1\" by default."
+      },
+      {
+       "name": "targetError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clockBoundNs",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "linkLossTimeoutNs",
+       "kind": "var",
+       "signature": ":haxe.Int64"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "VirtualInputOptions",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/VirtualInputOptions.hx",
+     "doc": "A physical virtual switch bound to an actuator's actual step counter.",
+     "fields": [
+      {
+       "name": "switchId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "thresholdSteps",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true
+      },
+      {
+       "name": "activeAbove",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "activeHigh",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(switchId:String, actuator:Int, thresholdSteps:haxe.Int64, activeAbove:Bool, activeHigh:Bool)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "robotkit.safety",
+   "types": [
+    {
+     "name": "LoadSafetyConfiguration",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/safety/LoadSafetyConfiguration.hx",
+     "doc": "Tunable soft-limit reductions used by load-aware safety policy.",
+     "fields": [
+      {
+       "name": "payloadSpeedReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "payloadAccelerationReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "raisedForkSpeedReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "raisedForkAccelerationReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unknownLoadSpeedScale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unknownLoadAccelerationScale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "raisedForkThresholdMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reactionTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unknownPayloadMarginMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(payloadSpeedReduction:Float = 0.4, payloadAccelerationReduction:Float = 0.5, raisedForkSpeedReduction:Float = 0.5, raisedForkAccelerationReduction:Float = 0.5, unknownLoadSpeedScale:Float = 0.35, unknownLoadAccelerationScale:Float = 0.35, raisedForkThresholdMeters:Float = 0.4, reactionTimeSeconds:Float = 0.25, unknownPayloadMarginMeters:Float = 0.25)"
+      }
+     ]
+    },
+    {
+     "name": "Safety",
+     "kind": "interface",
+     "file": "robotkit/core/haxe/robotkit/safety/Safety.hx",
+     "doc": "User-facing safety state source; native RobotRuntime enforces hard limits and stops.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():SafetyState"
+      }
+     ]
+    },
+    {
+     "name": "SafetyPhase",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/safety/SafetyPhase.hx",
+     "doc": "User-visible operating condition reported by safety policy.",
+     "fields": [
+      {
+       "name": "Normal",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Restricted",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ProtectiveStop",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "EmergencyStop",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SafetyRestriction",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/safety/SafetyRestriction.hx",
+     "doc": "Active high-level policy restriction; hard enforcement remains in RobotRuntime.",
+     "fields": [
+      {
+       "name": "SpeedLimited",
+       "kind": "case",
+       "signature": "(maxSpeedMetersPerSecond:Float)"
+      },
+      {
+       "name": "StopRequired",
+       "kind": "case",
+       "signature": "(reason:String)"
+      },
+      {
+       "name": "ForkHeightLimited",
+       "kind": "case",
+       "signature": "(maxHeightMeters:Float)"
+      },
+      {
+       "name": "PayloadLimited",
+       "kind": "case",
+       "signature": "(maxMassKg:Float)"
+      },
+      {
+       "name": "LoadStateUnknown",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SafetyState",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/safety/SafetyState.hx",
+     "doc": "Immutable operator-facing state and restrictions reported by safety policy.",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":SafetyPhase",
+       "final": true
+      },
+      {
+       "name": "speedLimitMetersPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stoppingEnvelope",
+       "kind": "var",
+       "signature": ":StoppingEnvelope",
+       "final": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "effectiveMotionLimits",
+       "kind": "var",
+       "signature": ":Null<MotionLimits>",
+       "final": true,
+       "doc": "Dynamic user-level motion cap when this state comes from a policy."
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Null<Footprint>",
+       "final": true,
+       "doc": "Conservative planar robot-and-load footprint when geometry is known."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
+      },
+      {
+       "name": "restrictions",
+       "kind": "method",
+       "signature": "():Array<SafetyRestriction>"
+      }
+     ]
+    },
+    {
+     "name": "StoppingEnvelope",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/safety/StoppingEnvelope.hx",
+     "doc": "Conservative one-dimensional stopping distance from speed, latency, and deceleration.",
+     "fields": [
+      {
+       "name": "speedMetersPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reactionTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "decelerationMetersPerSecondSquared",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "distanceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(speedMetersPerSecond:Float, reactionTimeSeconds:Float, decelerationMetersPerSecondSquared:Float)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "robotkit.serial",
+   "types": [
+    {
+     "name": "SerialRobot",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/serial/SerialRobot.hx",
+     "implements": [
+      "Robot"
+     ],
+     "doc": "RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's\nactuators by a device layout.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, devicePath:String, controllerHex:String, layout:DeviceLayout, maxTargetError:Float, baud:Int = 115200, ?ownerPeriodNs:haxe.Int64, ?processingAllowanceNs:haxe.Int64, ?channels:Array<ProcessChannelDeclaration>, stepTickHz:Int = 40000, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():RobotId"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():RobotStatus"
+      },
+      {
+       "name": "description",
+       "kind": "method",
+       "signature": "():RobotDescription"
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():RobotCapabilities"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():RobotSnapshot"
+      },
+      {
+       "name": "streams",
+       "kind": "method",
+       "signature": "():SensorStreams"
+      },
+      {
+       "name": "events",
+       "kind": "method",
+       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+      },
+      {
+       "name": "fault",
+       "kind": "method",
+       "signature": "():Null<RobotFault>"
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "(command:RobotCommand):Void"
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "(mode:StopMode):Void"
+      },
+      {
+       "name": "resetSafety",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Explicit application acknowledgement that permits clearing a safety latch."
+      },
+      {
+       "name": "setChangeListener",
+       "kind": "method",
+       "signature": "(listener:Null<(RobotId) -> Void>):Void"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SerialRuntimeEndpoint",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/serial/SerialRuntimeEndpoint.hx",
+     "doc": "Factory for a serial generation-6 endpoint; transport selection stays outside RobotRuntime.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RuntimeEndpoint",
+       "static": true,
+       "doc": "Creates a serial runtime for the board `controllerHex` (its 32-digit unique id) wired as\n`binding` says, within an SI-unit error budget. The blueprint should be compiled from the\nbinding's model so its limits are the device's. The board must be that controller and agree\nwith the configuration, or this throws with the device's reason on stderr."
+      },
+      {
+       "name": "createRuntime",
+       "kind": "method",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RobotRuntime",
+       "static": true,
+       "doc": "Create a runtime with its physical device switches published during observation."
+      },
+      {
+       "name": "identify",
+       "kind": "method",
+       "signature": "(devicePath:String, baud:Int):String",
+       "static": true,
+       "doc": "Reads the unique id (32 lowercase hex digits) of the board on a serial port."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "robotkit.simulation",
+   "types": [
+    {
+     "name": "BasePlacement",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/BasePlacement.hx",
+     "doc": "Planar base placement shared by the wheeled drive plants.",
+     "fields": [
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(simulation:Simulation, robotIndex:Int, pose:Pose2, height:Float):Void",
+       "static": true,
+       "doc": "Jumps a robot's base to a planar pose for the next tick at `height`,\nkeeping its roll and pitch relative to its heading, as the native drive\nplants do while they drive. The jump carries the base's velocity and does\nnot read as motion; see Simulation.placeRobotBase."
+      }
+     ]
+    },
+    {
+     "name": "DifferentialDrivePlant",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/DifferentialDrivePlant.hx",
+     "doc": "Ideal rolling-kinematics plant for a differential-drive robot in SimKit.\n\nCouples the robot's wheel joints to its kinematic base through the native\nsimulation: every tick, after the robot applies its commands and before\nphysics advances, the base rolls by the wheel velocity targets the robot\nactually applied for that tick. Those are the runtime's rate-clamped targets\nwhether they came from MobileBase or were submitted straight to the robot,\nand they are zero after a normal or emergency stop or a safety reset, so the\nchassis follows every stop on the tick it takes effect with no added\nlatency. Articulated joints and sensors still advance through the shared\nsimulation, and the IMU measures the chassis motion.",
+     "fields": [
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation",
+       "final": true
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":MobileBase",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": "(get, never):Pose2",
+       "doc": "Planar base pose after the latest step or teleport: position on the floor\nand heading (unwrapped). The base keeps its authored roll and pitch."
+      },
+      {
+       "name": "baseHeight",
+       "kind": "var",
+       "signature": "(get, never):Float",
+       "doc": "Base height, preserved while the plant drives the planar pose."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2)"
+      },
+      {
+       "name": "teleport",
+       "kind": "method",
+       "signature": "(pose:Pose2):Void",
+       "doc": "Jumps the chassis for the next tick while keeping wheel targets, sensor\nhistory, and the chassis velocity; the jump itself does not read as motion.\nThe chassis keeps its height and its roll and pitch relative to its\nheading, as the native plant does while it drives."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
+       "doc": "Advances one fixed simulation step and returns the robot's snapshot."
+      },
+      {
+       "name": "appliedWheelRates",
+       "kind": "method",
+       "signature": "():{left:Float, right:Float}",
+       "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
+      }
+     ]
+    },
+    {
+     "name": "HeaterExtruder",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/VirtualHeaters.hx",
+     "doc": "The deployment actuator that drives an extruder, and which way its step count goes when it pushes filament in.",
+     "fields": [
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "+1 when the actuator's steps count up as filament is pushed in, -1 when they count down (a motor geared the other way round)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(actuator:Int, feed:Int)"
+      },
+      {
+       "name": "onChannel",
+       "kind": "method",
+       "signature": "(channel:Int, ratio:Float):HeaterExtruder",
+       "static": true,
+       "doc": "The extruder on a device channel whose actuator is `ratio` times the extruder joint (pushing filament turns the joint forward)."
+      }
+     ]
+    },
+    {
+     "name": "HeaterSetup",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/VirtualHeaters.hx",
+     "doc": "One heater of the virtual device: where it is wired, and its `HeaterTuning`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The external `tool_heater` sensor the readings are published to, and the board's slot (0 to 7) that feeds it."
+      },
+      {
+       "name": "sensorSlot",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "targetChannel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The analog channel the target (degrees Celsius) is set on, and the fan channel that blows on this heater, if any."
+      },
+      {
+       "name": "fanChannel",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":Null<HeaterExtruder>",
+       "doc": "The extruder this heater feeds (pushing filament while cold is a fault), or null."
+      },
+      {
+       "name": "minExtrusionTemperature",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "The material's minimum extrusion temperature; 0 leaves cold extrusion unchecked."
+      },
+      {
+       "name": "tuning",
+       "kind": "var",
+       "signature": ":HeaterTuning",
+       "final": true,
+       "doc": "The thermistor, controller and plant, as the caller stated them."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, sensorId:String, sensorSlot:Int, targetChannel:String, tuning:HeaterTuning)"
+      }
+     ]
+    },
+    {
+     "name": "HeaterTuning",
+     "kind": "typedef",
+     "file": "robotkit/sim/haxe/robotkit/simulation/VirtualHeaters.hx",
+     "fields": [
+      {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bandCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "beta",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fanLoss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gainMinCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gainWindowSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heatCapacity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hysteresisCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hysteresisWindowSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ki",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kp",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "loss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDuty",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pidRangeCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pullupOhm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r0Ohm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "t0Celsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vRef",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Everything a heater's board and thermal plant are told, none of it defaulted: the thermistor and its front end, the PID\nand its band and watchdog, and the plant (its heat capacity, power, loss to the room and the fan's). The caller states\nevery one, from the part or the job, so a heater cannot run on numbers nobody chose."
+    },
+    {
+     "name": "HolonomicDrivePlant",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/HolonomicDrivePlant.hx",
+     "doc": "Ideal rolling-kinematics plant for an omnidirectional-base robot in\nSimKit, the three-omni-wheel counterpart of `DifferentialDrivePlant`.\n\nCouples the robot's wheel joints to its kinematic base through the native\nsimulation: every tick, after the robot applies its commands and before\nphysics advances, the base moves by the full planar body twist (forward,\nlateral, and yaw rate) decoded from the wheel velocity targets the robot\nactually applied for that tick. Those are the runtime's rate-clamped\ntargets whether they came from MobileBase or were submitted straight to the\nrobot, and they are zero after a normal or emergency stop or a safety\nreset, so the chassis follows every stop with no added latency, and wheels\ndriven directly can strafe through the full `Twist2` command.",
+     "fields": [
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation",
+       "final": true
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":MobileBase",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": "(get, never):Pose2",
+       "doc": "Planar base pose after the latest step or teleport: position on the floor\nand heading (unwrapped). The base keeps its authored roll and pitch."
+      },
+      {
+       "name": "baseHeight",
+       "kind": "var",
+       "signature": "(get, never):Float",
+       "doc": "Base height, preserved while the plant drives the planar pose."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2)"
+      },
+      {
+       "name": "teleport",
+       "kind": "method",
+       "signature": "(pose:Pose2):Void",
+       "doc": "Jumps the chassis for the next tick while keeping wheel targets, sensor\nhistory, and the chassis velocity; the jump itself does not read as motion.\nThe chassis keeps its height and its roll and pitch relative to its\nheading, as the native plant does while it drives."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
+       "doc": "Advances one fixed simulation step and returns the robot's snapshot."
+      },
+      {
+       "name": "appliedWheelRates",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
+      }
+     ]
+    },
+    {
+     "name": "RobotZoneMechanism",
+     "kind": "typedef",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
+     "fields": [
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "shapes",
+       "kind": "var",
+       "signature": ":Array<RobotRuntimeLinkShape>"
+      }
+     ],
+     "doc": "Another controller's mechanism whose links a robot zone watches."
+    },
+    {
      "name": "SimulatedContactSurfaces",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedContactSurfaces.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedContactSurfaces.hx",
      "doc": "Shared, explicit contact assumptions for hard machine fixtures and replaceable grip pads.",
      "fields": [
       {
@@ -21873,7 +22586,7 @@
     {
      "name": "SimulatedElectricGripper",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedElectricGripper.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedElectricGripper.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -21952,7 +22665,7 @@
     {
      "name": "SimulatedHomingSides",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedHomingSides.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedHomingSides.hx",
      "implements": [
       "HomingSideControl"
      ],
@@ -21994,7 +22707,7 @@
     {
      "name": "SimulatedPneumaticGripper",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedPneumaticGripper.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedPneumaticGripper.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -22070,7 +22783,7 @@
     {
      "name": "SimulatedPresenceInputAdapter",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedPresenceInputAdapter.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedPresenceInputAdapter.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -22089,9 +22802,25 @@
      ]
     },
     {
+     "name": "SimulatedRobot",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobot.hx",
+     "extends": [
+      "RuntimeRobotAdapter"
+     ],
+     "doc": "RobotWorld adapter over a runtime owned by an externally managed Simulation.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:RobotId, runtime:RobotRuntime, name:String, links:Array<String>, joints:Array<String>)"
+      }
+     ]
+    },
+    {
      "name": "SimulatedRobotZoneAdapter",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedRobotZoneAdapter.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -22117,7 +22846,7 @@
     {
      "name": "SimulatedSuctionTool",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedSuctionTool.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionTool.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -22229,7 +22958,7 @@
     {
      "name": "SimulatedSwitchSensorAdapter",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulatedSwitchSensorAdapter.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSwitchSensorAdapter.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -22268,7 +22997,7 @@
     {
      "name": "Simulation",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/Simulation.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
      "doc": "The robots taking part in one SimKit session.\n\nThe session's owner (Simulation.inSession()'s caller) advances it, alongside\nits props and people, and controls its clock (step, start, stop, reset) and\nits environment (session objects and actors) directly.\n\nThe object creates RobotRuntime handles but remains their simulation owner:\ncallers should submit through those handles and advance the session once per\ntick. It is intentionally separate from SimulatedRobot, which is only a\nlive Robot adapter for RobotWorld.",
      "fields": [
       {
@@ -22659,7 +23388,7 @@
     {
      "name": "SimulationClosure",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationClosure.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationClosure.hx",
      "doc": "Closed assembly edge between two links in an existing tree.",
      "fields": [
       {
@@ -22702,7 +23431,7 @@
     {
      "name": "SimulationCollisionPacking",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationCollisionPacking.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationCollisionPacking.hx",
      "doc": "Pack exact convex geometry into the existing native hull buffer when primitive slots run out.",
      "fields": [
       {
@@ -22716,7 +23445,7 @@
     {
      "name": "SimulationDifferentialDriveState",
      "kind": "typedef",
-     "file": "robotkit/sim/haxe/robotkit/runtime/Simulation.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
      "fields": [
       {
        "name": "enabled",
@@ -22759,7 +23488,7 @@
     {
      "name": "SimulationEndpoints",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationEndpoints.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationEndpoints.hx",
      "doc": "Factories for simulation-owned cyclic and virtual scheduled endpoints.\nThe shared Simulation constructs and drives their native owners.",
      "fields": [
       {
@@ -22785,7 +23514,7 @@
     {
      "name": "SimulationHarness",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationHarness.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationHarness.hx",
      "doc": "Test/standalone convenience that owns a SimulationSpace and the Simulation\njoined to it end to end: construction, clock control (step, start, stop,\nreset), and simple box environment objects, mirroring the deleted\nself-owned rk_simulation mode for callers, mainly tests, that just want one\nthing to construct, step, and dispose. Production code should own a\nSimulationSpace and session directly and drive them itself, as the app\n(ApplicationSimulation, SimulationSpace) does.",
      "fields": [
       {
@@ -22880,7 +23609,7 @@
     {
      "name": "SimulationObjectFixture",
      "kind": "interface",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationObjectFixture.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationObjectFixture.hx",
      "doc": "Retains an identified environment body on a live fixture and reports its actual native ownership.",
      "fields": [
       {
@@ -22916,7 +23645,7 @@
     {
      "name": "SimulationOmniDriveState",
      "kind": "typedef",
-     "file": "robotkit/sim/haxe/robotkit/runtime/Simulation.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
      "fields": [
       {
        "name": "enabled",
@@ -22954,7 +23683,7 @@
     {
      "name": "SimulationPresentationPose",
      "kind": "typedef",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationPresentationPose.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationPresentationPose.hx",
      "fields": [
       {
        "name": "kind",
@@ -22987,7 +23716,7 @@
     {
      "name": "SimulationPresentationSnapshot",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationPresentationSnapshot.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationPresentationSnapshot.hx",
      "doc": "Owned, immutable native presentation copied at one simulation revision.",
      "fields": [
       {
@@ -23036,7 +23765,7 @@
     {
      "name": "SimulationSolver",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/Simulation.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
      "doc": "Solver choices for a session's world (SimWorldOptions.integrator and\nfrictionCone, as SimulationSpace and SimulationHarness take them), matching\nSimKit's integrator and friction-cone values.",
      "fields": [
       {
@@ -23086,7 +23815,7 @@
     {
      "name": "SimulationSpace",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationSpace.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationSpace.hx",
      "doc": "The scene, physics world, and SimKit session one simulation runs in.\nRobots (through Simulation.inSpace()), environment props, and people all\njoin the session. Shared by the app and by anything else that needs to own\na session end to end, such as a test.",
      "fields": [
       {
@@ -23158,7 +23887,7 @@
     {
      "name": "SimulationStepObserver",
      "kind": "interface",
-     "file": "robotkit/sim/haxe/robotkit/runtime/SimulationStepObserver.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationStepObserver.hx",
      "doc": "Called after an explicit Simulation.step or its owning SimSession.step\nwith a monotonic logical source time.",
      "fields": [
       {
@@ -23169,301 +23898,64 @@
      ]
     },
     {
-     "name": "StepTicks",
+     "name": "SimulationTruthLocalization",
      "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/runtime/StepTicks.hx",
-     "doc": "The least whole number of step-tick periods between two steps: what an\nRKD6 device enforces (`min_step_ticks`). The host chooses it once, from\na step frequency it actually has (an actuator's authored speed in steps,\na driver's step-rate ceiling), and derives every rate from it; nothing\nturns a rate back into ticks, so float rounding can never cost a tick.",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationTruthLocalization.hx",
+     "implements": [
+      "Localization"
+     ],
+     "doc": "Projects an owned Simulation robot base pose into a map-frame estimate.",
      "fields": [
       {
-       "name": "forLimit",
-       "kind": "method",
-       "signature": "(stepsPerSecond:Null<Float>, tickHz:Int):Int",
-       "static": true,
-       "doc": "The ticks for at most `stepsPerSecond` (null: no limit but the tick itself)."
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation",
+       "final": true
       },
       {
-       "name": "rate",
-       "kind": "method",
-       "signature": "(ticks:Int, stepsPerUnit:Float, tickHz:Int):Float",
-       "static": true,
-       "doc": "The rate, in units per second, a device stepping every `ticks` reaches with `stepsPerUnit` (already `wire`)."
-      },
-      {
-       "name": "wire",
-       "kind": "method",
-       "signature": "(stepsPerUnit:Float):Float",
-       "static": true,
-       "doc": "Steps per unit as the wire carries them (f32). The binding quantises its steps per unit here once and\nplans, deploys and checks with that value, so no later stage has to mirror the device's rounding."
-      }
-     ]
-    },
-    {
-     "name": "SwitchDriveBinding",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/runtime/SwitchDriveBinding.hx",
-     "doc": "Convert a switch side's observed drive shaft into its monitored axis coordinate.",
-     "fields": [
-      {
-       "name": "joint",
+       "name": "robotIndex",
        "kind": "var",
        "signature": ":Int",
        "final": true
       },
       {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "method",
-       "signature": "(shaft:Float):Float"
-      },
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, contact:JointSwitch):SwitchDriveBinding",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "VirtualActuatorOptions",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/runtime/VirtualActuatorOptions.hx",
-     "doc": "One ordered RKD6 channel and its SimpleTransmission into a model joint.",
-     "fields": [
-      {
-       "name": "id",
+       "name": "referenceFrame",
        "kind": "var",
        "signature": ":String",
        "final": true
       },
       {
-       "name": "jointIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stepsPerUnit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "minStepTicks",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The least whole step-tick periods between steps (`StepTicks`)."
-      },
-      {
-       "name": "directionSetupTicks",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "skewBound",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "feedbackJointIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "feedbackRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "feedbackOffset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "holdStiffness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2: a stepper that drives a compliant coupling holds its pulley with its torque-angle\nstiffness. Zero stiffness keeps the simulation's default position loop."
-      },
-      {
-       "name": "holdInertia",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "holdDamping",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The critical damping of the hold on the inertia it carries."
-      },
-      {
-       "name": "holdInterval",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The longest physics step the hold's spring is stable under (it is integrated explicitly), seconds; infinite without one."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, jointIndex:Int, ratio:Float, offset:Float, stepsPerUnit:Float, minStepTicks:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0, feedbackJointIndex:Int = -1, feedbackRatio:Float = 1.0, feedbackOffset:Float = 0.0, holdStiffness:Float = 0.0, holdInertia:Float = 0.0)"
-      }
-     ]
-    },
-    {
-     "name": "VirtualDeviceOptions",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/runtime/VirtualDeviceOptions.hx",
-     "doc": "Optional in-process RKD6 device and simulated UART for Simulation.addRobot.",
-     "fields": [
-      {
-       "name": "peripheralKind",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Board-defined profile data; process owners supply its meaning."
-      },
-      {
-       "name": "externalSensorSlots",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "doc": "Numeric slots published through authored external sensors, excluded from the native sensor layout."
-      },
-      {
-       "name": "peripheralParameters",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "tickHz",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "stepTickHz",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "offsetTicks",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "driftPpm",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "baud",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "latencyNs",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "jitterNs",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "frameDropRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "corruptionRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "stepsPerUnit",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "inputs",
-       "kind": "var",
-       "signature": ":Array<VirtualInputOptions>"
-      },
-      {
-       "name": "actuators",
-       "kind": "var",
-       "signature": ":Array<VirtualActuatorOptions>"
-      },
-      {
-       "name": "controller",
+       "name": "bodyFrame",
        "kind": "var",
        "signature": ":String",
-       "doc": "The virtual board's unique id, 32 hex digits, which a deployment names; \"Virtual-Device-1\" by default."
-      },
-      {
-       "name": "targetError",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "clockBoundNs",
-       "kind": "var",
-       "signature": ":haxe.Int64"
-      },
-      {
-       "name": "linkLossTimeoutNs",
-       "kind": "var",
-       "signature": ":haxe.Int64"
+       "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(simulation:Simulation, robotIndex:Int, referenceFrame:String = \"map\", bodyFrame:String = \"base\")"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):LocalizationState"
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():Null<LocalizationState>"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(?pose:Pose2):Void"
       }
      ]
     },
     {
      "name": "VirtualHeaters",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/VirtualHeaters.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/VirtualHeaters.hx",
      "doc": "The heaters of a virtual RKD6 device: the board runs the controller code it would run on hardware (PID, watchdog,\nsafe state) against a lumped thermal plant, and this class configures it, publishes what it reports to the runtime's\n`tool_heater` sensors, and lets an experiment reach the plant (a disconnected element, a thermistor that has fallen\noff, a draught).",
      "fields": [
       {
@@ -23535,52 +24027,9 @@
      ]
     },
     {
-     "name": "VirtualInputOptions",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/runtime/VirtualInputOptions.hx",
-     "doc": "A physical virtual switch bound to an actuator's actual step counter.",
-     "fields": [
-      {
-       "name": "switchId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "actuator",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "thresholdSteps",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true
-      },
-      {
-       "name": "activeAbove",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "activeHigh",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(switchId:String, actuator:Int, thresholdSteps:haxe.Int64, activeAbove:Bool, activeHigh:Bool)"
-      }
-     ]
-    },
-    {
      "name": "VirtualServoOptions",
      "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/runtime/VirtualServoOptions.hx",
+     "file": "robotkit/sim/haxe/robotkit/simulation/VirtualServoOptions.hx",
      "doc": "Servo emulation on the virtual board's pulse grid; physical stepper wiring stays in DeviceBinding.",
      "fields": [
       {
@@ -23595,455 +24044,6 @@
        "kind": "method",
        "signature": "(model:RobotModel, tickHz:Int = 40000, baud:Int = 3000000):VirtualDeviceOptions",
        "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "robotkit.safety",
-   "types": [
-    {
-     "name": "LoadSafetyConfiguration",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/safety/LoadSafetyConfiguration.hx",
-     "doc": "Tunable soft-limit reductions used by load-aware safety policy.",
-     "fields": [
-      {
-       "name": "payloadSpeedReduction",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "payloadAccelerationReduction",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "raisedForkSpeedReduction",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "raisedForkAccelerationReduction",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "unknownLoadSpeedScale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "unknownLoadAccelerationScale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "raisedForkThresholdMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "reactionTimeSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "unknownPayloadMarginMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(payloadSpeedReduction:Float = 0.4, payloadAccelerationReduction:Float = 0.5, raisedForkSpeedReduction:Float = 0.5, raisedForkAccelerationReduction:Float = 0.5, unknownLoadSpeedScale:Float = 0.35, unknownLoadAccelerationScale:Float = 0.35, raisedForkThresholdMeters:Float = 0.4, reactionTimeSeconds:Float = 0.25, unknownPayloadMarginMeters:Float = 0.25)"
-      }
-     ]
-    },
-    {
-     "name": "Safety",
-     "kind": "interface",
-     "file": "robotkit/core/haxe/robotkit/safety/Safety.hx",
-     "doc": "User-facing safety state source; native RobotRuntime enforces hard limits and stops.",
-     "fields": [
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():SafetyState"
-      }
-     ]
-    },
-    {
-     "name": "SafetyPhase",
-     "kind": "enum",
-     "file": "robotkit/core/haxe/robotkit/safety/SafetyPhase.hx",
-     "doc": "User-visible operating condition reported by safety policy.",
-     "fields": [
-      {
-       "name": "Normal",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Restricted",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ProtectiveStop",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "EmergencyStop",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "SafetyRestriction",
-     "kind": "enum",
-     "file": "robotkit/core/haxe/robotkit/safety/SafetyRestriction.hx",
-     "doc": "Active high-level policy restriction; hard enforcement remains in RobotRuntime.",
-     "fields": [
-      {
-       "name": "SpeedLimited",
-       "kind": "case",
-       "signature": "(maxSpeedMetersPerSecond:Float)"
-      },
-      {
-       "name": "StopRequired",
-       "kind": "case",
-       "signature": "(reason:String)"
-      },
-      {
-       "name": "ForkHeightLimited",
-       "kind": "case",
-       "signature": "(maxHeightMeters:Float)"
-      },
-      {
-       "name": "PayloadLimited",
-       "kind": "case",
-       "signature": "(maxMassKg:Float)"
-      },
-      {
-       "name": "LoadStateUnknown",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "SafetyState",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/safety/SafetyState.hx",
-     "doc": "Immutable operator-facing state and restrictions reported by safety policy.",
-     "fields": [
-      {
-       "name": "phase",
-       "kind": "var",
-       "signature": ":SafetyPhase",
-       "final": true
-      },
-      {
-       "name": "speedLimitMetersPerSecond",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stoppingEnvelope",
-       "kind": "var",
-       "signature": ":StoppingEnvelope",
-       "final": true
-      },
-      {
-       "name": "sourceTimestampNs",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true
-      },
-      {
-       "name": "receivedTimestampNs",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true
-      },
-      {
-       "name": "sourceClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "receivedClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "effectiveMotionLimits",
-       "kind": "var",
-       "signature": ":Null<MotionLimits>",
-       "final": true,
-       "doc": "Dynamic user-level motion cap when this state comes from a policy."
-      },
-      {
-       "name": "footprint",
-       "kind": "var",
-       "signature": ":Null<Footprint>",
-       "final": true,
-       "doc": "Conservative planar robot-and-load footprint when geometry is known."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
-      },
-      {
-       "name": "restrictions",
-       "kind": "method",
-       "signature": "():Array<SafetyRestriction>"
-      }
-     ]
-    },
-    {
-     "name": "StoppingEnvelope",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/safety/StoppingEnvelope.hx",
-     "doc": "Conservative one-dimensional stopping distance from speed, latency, and deceleration.",
-     "fields": [
-      {
-       "name": "speedMetersPerSecond",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "reactionTimeSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "decelerationMetersPerSecondSquared",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "distanceMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(speedMetersPerSecond:Float, reactionTimeSeconds:Float, decelerationMetersPerSecondSquared:Float)"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "robotkit.serial",
-   "types": [
-    {
-     "name": "SerialRobot",
-     "kind": "class",
-     "file": "robotkit/serial/haxe/robotkit/serial/SerialRobot.hx",
-     "implements": [
-      "Robot"
-     ],
-     "doc": "RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's\nactuators by a device layout.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, devicePath:String, controllerHex:String, layout:DeviceLayout, maxTargetError:Float, baud:Int = 115200, ?ownerPeriodNs:haxe.Int64, ?processingAllowanceNs:haxe.Int64, ?channels:Array<ProcessChannelDeclaration>, stepTickHz:Int = 40000, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64)"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():RobotId"
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():RobotStatus"
-      },
-      {
-       "name": "description",
-       "kind": "method",
-       "signature": "():RobotDescription"
-      },
-      {
-       "name": "capabilities",
-       "kind": "method",
-       "signature": "():RobotCapabilities"
-      },
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "():RobotSnapshot"
-      },
-      {
-       "name": "streams",
-       "kind": "method",
-       "signature": "():SensorStreams"
-      },
-      {
-       "name": "events",
-       "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
-      },
-      {
-       "name": "fault",
-       "kind": "method",
-       "signature": "():Null<RobotFault>"
-      },
-      {
-       "name": "submit",
-       "kind": "method",
-       "signature": "(command:RobotCommand):Void"
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "(mode:StopMode):Void"
-      },
-      {
-       "name": "resetSafety",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Explicit application acknowledgement that permits clearing a safety latch."
-      },
-      {
-       "name": "setChangeListener",
-       "kind": "method",
-       "signature": "(listener:Null<(RobotId) -> Void>):Void"
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "SerialRuntimeEndpoint",
-     "kind": "class",
-     "file": "robotkit/serial/haxe/robotkit/serial/SerialRuntimeEndpoint.hx",
-     "doc": "Factory for a serial generation-6 endpoint; transport selection stays outside RobotRuntime.",
-     "fields": [
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RuntimeEndpoint",
-       "static": true,
-       "doc": "Creates a serial runtime for the board `controllerHex` (its 32-digit unique id) wired as\n`binding` says, within an SI-unit error budget. The blueprint should be compiled from the\nbinding's model so its limits are the device's. The board must be that controller and agree\nwith the configuration, or this throws with the device's reason on stderr."
-      },
-      {
-       "name": "createRuntime",
-       "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RobotRuntime",
-       "static": true,
-       "doc": "Create a runtime with its physical device switches published during observation."
-      },
-      {
-       "name": "identify",
-       "kind": "method",
-       "signature": "(devicePath:String, baud:Int):String",
-       "static": true,
-       "doc": "Reads the unique id (32 lowercase hex digits) of the board on a serial port."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "robotkit.simulation",
-   "types": [
-    {
-     "name": "SimulatedRobot",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobot.hx",
-     "extends": [
-      "RuntimeRobotAdapter"
-     ],
-     "doc": "RobotWorld adapter over a runtime owned by an externally managed Simulation.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:RobotId, runtime:RobotRuntime, name:String, links:Array<String>, joints:Array<String>)"
-      }
-     ]
-    },
-    {
-     "name": "SimulationTruthLocalization",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationTruthLocalization.hx",
-     "implements": [
-      "Localization"
-     ],
-     "doc": "Projects an owned Simulation robot base pose into a map-frame estimate.",
-     "fields": [
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation",
-       "final": true
-      },
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "referenceFrame",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bodyFrame",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(simulation:Simulation, robotIndex:Int, referenceFrame:String = \"map\", bodyFrame:String = \"base\")"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(snapshot:RobotSnapshot):LocalizationState"
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():Null<LocalizationState>"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(?pose:Pose2):Void"
       }
      ]
     }

@@ -1,9 +1,11 @@
 import CollisionFixture;
 import motionkit.kinematics.IkTolerance;
 import motionkit.robot.ManipulatorKinematics;
-import processkit.WeldCorner;
 import processkit.WeldCorner.WristLimits;
+import processkit.WeldCorner;
 import processkit.WeldPathPlanner;
+import processkit.skill.WeldPlan.WeldParameters;
+import processkit.skill.WeldPlan;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -11,8 +13,6 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import processkit.skill.WeldPlan;
-import processkit.skill.WeldPlan.WeldParameters;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
@@ -420,7 +420,7 @@ class WeldPlanningTests {
       throw error;
     }
     compiled.dispose();
-    var harness = new robotkit.runtime.SimulationHarness(0.01);
+    var harness = new robotkit.simulation.SimulationHarness(0.01);
     var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.arm.robot,
       new robotkit.profile.RobotProfile());
     var channels = {arc: "selected.arc", wireSpeed: "selected.wire", voltage: "selected.voltage"};

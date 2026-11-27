@@ -11,7 +11,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
 import nativekit.scene.GeometryData;
-import robotkit.runtime.SimulationPresentationSnapshot;
+import robotkit.simulation.SimulationPresentationSnapshot;
 
 private class ChainAttachment {
   public final part:AssemblyPart;
@@ -58,13 +58,13 @@ private class ChainDisplay {
 /** Runtime replacement of the exported static mesh, from both live end poses. */
 class CableChainVisuals {
   final project:ProjectDocumentSession;
-  final simulation:robotkit.runtime.Simulation;
+  final simulation:robotkit.simulation.Simulation;
   final scale:Float;
   final displays:Array<ChainDisplay> = [];
   public var updates(default, null) = 0;
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot,
-      simulation:robotkit.runtime.Simulation,
+      simulation:robotkit.simulation.Simulation,
       chains:Array<SceneArtifactCableChainVisual>) {
     this.project = project;
     this.simulation = simulation;

@@ -12,7 +12,7 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.tool.GripperChannels;
 import robotkit.tool.SuctionChannels;
 import std.Int64;

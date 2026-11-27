@@ -3,8 +3,8 @@ import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
 import robotkit.model.JointType;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
 import std.text.StringBuilder;
 
 /** Isolate dissipation in the exact loaded geometry; do not modify saved scene or vendor parameters. */

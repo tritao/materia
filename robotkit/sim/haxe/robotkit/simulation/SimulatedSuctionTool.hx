@@ -1,9 +1,11 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import robotkit.execution.ProcessEventValue;
+import robotkit.runtime.RobotContactOtherKind;
+import robotkit.runtime.RobotRuntime;
 import robotkit.spatial.Vec3;
 import std.Int64;
 

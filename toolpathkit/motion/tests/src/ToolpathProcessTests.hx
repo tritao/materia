@@ -8,7 +8,7 @@ import motionkit.event.EventValue;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ManipulatorMotion;
 import machinekit.motionbridge.MachineKitRobotCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;

@@ -3,14 +3,14 @@ package app;
 import NativeKitScene;
 
 import app.AssemblyRobot.AssemblyPart;
+import machinekit.transmission.PackedTimingBeltMesh;
+import machinekit.transmission.TimingBelt.BeltWrap;
+import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
-import machinekit.transmission.TimingBelt;
-import machinekit.transmission.TimingBelt.BeltWrap;
-import machinekit.transmission.PackedTimingBeltMesh;
-import robotkit.runtime.SimulationPresentationSnapshot;
 import nativekit.scene.GeometryData;
+import robotkit.simulation.SimulationPresentationSnapshot;
 
 private typedef BeltAttachment = {
   var part:AssemblyPart;
@@ -50,7 +50,7 @@ class BeltVisuals {
   final project:ProjectDocumentSession;
   final robot:AssemblyRobot;
   final displays:Array<BeltDisplay> = [];
-  final simulation:robotkit.runtime.Simulation;
+  final simulation:robotkit.simulation.Simulation;
   final driverPositions:Array<Float>;
   final scale:Float;
   // Display-only tolerance in millimetres, well below a pixel; physics retains its full precision.
@@ -59,7 +59,7 @@ class BeltVisuals {
 
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot,
-      simulation:robotkit.runtime.Simulation,
+      simulation:robotkit.simulation.Simulation,
       belts:Array<SceneArtifactBeltVisual>) {
     this.project = project;
     this.robot = robot;

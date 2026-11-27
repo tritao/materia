@@ -6,6 +6,7 @@ import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyState;
 import robotkit.model.*;
 import robotkit.runtime.*;
+import robotkit.simulation.SimulatedContactSurfaces;
 
 /** Runtime built from reviewed meshes, with explicit collision and mass assumptions for physics. */
 class TendingElectricSimScene {

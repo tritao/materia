@@ -7,8 +7,8 @@ import robotkit.perception.PerceptionHost;
 import robotkit.perception.PerceptionPipelineRegistry;
 import robotkit.remote.RemoteRobot;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
 import robotkit.world.RobotWorld;
 import std.Int64;
 

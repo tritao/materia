@@ -16,7 +16,7 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.device.DeviceBinding;
 import robotkit.model.SteadyLoads;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;

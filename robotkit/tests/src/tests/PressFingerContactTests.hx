@@ -14,7 +14,7 @@ import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 
 /** Sheet pressure closes a passive finger switch; gravity resets it after stock removal. */
 class PressFingerContactTests {

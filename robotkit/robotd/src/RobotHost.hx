@@ -11,7 +11,7 @@ import robotkit.profile.RobotForkConfiguration;
 import robotkit.profile.RobotMobileConfiguration;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 
 class RobotHost {
   final args:Array<String>;

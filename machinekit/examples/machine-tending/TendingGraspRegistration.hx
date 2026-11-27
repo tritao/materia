@@ -11,6 +11,7 @@ import motionkit.robot.CollisionPlannerSpace;
 import robotkit.runtime.*;
 import nativekit.sim.SimObject;
 import kinematicskit.*;
+import robotkit.simulation.Simulation;
 
 /** Observed, bounded grasp-centre registration. No stock placement or attachment. */
 class TendingGraspRegistration {

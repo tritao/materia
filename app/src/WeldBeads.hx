@@ -8,7 +8,7 @@ import nativekit.scene.GeometryData;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldPathBead;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 import std.bytes.Bytes;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */

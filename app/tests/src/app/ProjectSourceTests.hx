@@ -2,75 +2,75 @@ package app;
 
 import haxeon.ui.Path;
 
+import BenchMill;
+import BenchMillPreview;
+import RobotArm;
 import RobotKitRuntime;
+import TendingCell.TendingMissionChecks;
+import TendingControllers;
+import app.ApplicationSimulation;
+import app.Main.ReferenceEditorApp;
+import app.MatePickTool;
+import app.MateriaProjectRunner;
+import app.ProjectDocumentSession;
+import app.ProjectSourceSuite.ProjectSourceCase;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import cnckit.controller.RobotInterfaceAlarm;
+import cnckit.controller.RobotInterfaceChannels;
+import haxe.Json;
+import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.core.UiContext;
+import haxeon.ui.properties.PropertyBinding;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
-import app.MateriaProjectRunner;
-import app.Main.ReferenceEditorApp;
-import app.ProjectDocumentSession;
-import RobotArm;
-import BenchMill;
-import BenchMillPreview;
-import TendingControllers;
-import TendingCell.TendingMissionChecks;
-import machinekit.robotics.DualArmGripperTool;
-import machinekit.robotics.ArmGripperTool;
-import machinekit.robot.RobotScene;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
-import app.MatePickTool;
-import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyFrames;
-import app.ApplicationSimulation;
-import robotkit.world.RobotWorld;
-import motionkit.robot.JointMotionPolicy;
-import robotkit.core.Robot;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
-import materia.assembly.AssemblyDefinition;
+import machinekit.printing.KlipperConfig;
+import machinekit.robot.RobotScene;
+import machinekit.robotics.ArmGripperTool;
+import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
-import haxeon.ui.properties.PropertyBinding;
-import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import haxe.Json;
-import std.Int64;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.SimulationSpace;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.model.RobotModel;
-import robotkit.model.Actuator;
-import robotkit.model.Transmission;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.JointLimits;
-import robotkit.model.JointCoupling;
-import robotkit.model.SteadyLoads;
-import robotkit.execution.TrajectorySegment;
-import robotkit.execution.ProcessTimedEvent;
-import robotkit.execution.ProcessEventValue;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneArtifact;
 import motionkit.event.EventValue;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.device.DeviceBinding;
-import robotkit.device.DeviceLayout;
+import motionkit.robot.JointMotionPolicy;
 import motionkit.trajectory.PlanDiagnostic;
-import haxeon.platform.app.Runtime;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.testing.FakeMoonrakerServer;
-import machinekit.printing.KlipperConfig;
+import robotkit.core.Robot;
+import robotkit.device.DeviceBinding;
+import robotkit.device.DeviceLayout;
+import robotkit.execution.ExecutionPlanSubmission;
+import robotkit.execution.ProcessEventValue;
+import robotkit.execution.ProcessTimedEvent;
+import robotkit.execution.TrajectorySegment;
+import robotkit.model.Actuator;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointLimits;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.model.SteadyLoads;
+import robotkit.model.Transmission;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
+import robotkit.world.RobotWorld;
+import std.Int64;
 import std.bytes.Bytes;
-import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceChannels;
-import app.ProjectSourceSuite.ProjectSourceCase;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -3565,7 +3565,7 @@ typedef CubeRun = {
                 + 'active=${mission.screwing == null ? "none" : Std.string(@:privateAccess mission.screwing.phase)} '
                 + 'slot=${controls == null ? -1 : controls.program} vacuum=${controls == null ? false : controls.vacuum} '
                 + 'selected=$selectedName attached=$attachedName attachedFlag=${driver.physicalThreadAttached()} error=$error');
-              var live:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
+              var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
               var runtimes:Array<robotkit.runtime.RobotRuntime> = @:privateAccess live.robots;
               if (runtimes.length > 0) {
                 var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
@@ -3636,7 +3636,7 @@ typedef CubeRun = {
                   + '${control.compressionN} N, welded $welded, feed joint $feedJoint mm, arm speed $armSpeed, '
                   + 'trajectory ${snapshot.trajectoryActive}, screw $screwText');
                 if (control.compressionN > 0.1) {
-                  var live:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
+                  var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
                   var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
                   for (contact in live.robotContacts(missionRobot.runtime)) if (contact.active)
                     Sys.println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
@@ -7909,7 +7909,7 @@ typedef CubeRun = {
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(model, axes);
     // Assumed commissioning policy: square the loaded Y at 0.05 mm/s on its final pass.
     blueprint.homingCaptureSpeedLimits.set("y", 0.00005);
-    var harness = new SimulationHarness(0.01, 1, robotkit.runtime.SimulationSpace.MUJOCO);
+    var harness = new SimulationHarness(0.01, 1, robotkit.simulation.SimulationSpace.MUJOCO);
     try {
       var runtime = harness.simulation.addRobot(blueprint.runtime);
       var robot = new robotkit.simulation.SimulatedRobot("sheet-router",

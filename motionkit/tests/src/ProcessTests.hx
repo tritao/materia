@@ -40,7 +40,7 @@ import robotkit.model.Transmission;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import robotkit.kinematics.RobotKinematics;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;

@@ -36,7 +36,7 @@ import motionkit.trajectory.ExecutionPlan;
 import trajectorykit.validation.ValidationGuarantee;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.model.JointType;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.RobotRuntimeError;
 import robotkit.runtime.RobotRuntimeCompiler;
 import RobotKitRuntime;

@@ -116,7 +116,7 @@ them return new values.
 | Scene transactions and change sets | `nativekit.scene.Transaction`, `ChangeSet` (SceneKit `scene`) |
 | Scene snapshots and node state | `SceneSnapshot`, `SceneNode` |
 | Physics snapshots and frames | SimKit `nksim_snapshot`, `nksim_frame` (`sim_core`) |
-| Editor-side simulation view | `robotkit.runtime.SimulationPresentationSnapshot` |
+| Editor-side simulation view | `robotkit.simulation.SimulationPresentationSnapshot` |
 | Robot and world snapshots | `robotkit.core.RobotSnapshot`, `robotkit.world.WorldSnapshot`, `ImmutableFloatArray`, `SensorFrame` |
 | Single-owner world and its event queue | `robotkit.world.RobotWorld` (`enqueue`, `pump`) |
 | Compiled runtime description | `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` (with `revision`) |

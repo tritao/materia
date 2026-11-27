@@ -88,7 +88,7 @@ class WorldTcpIntegration {
     var remote = new RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
     if (cameraFixture) remote.enableCamera();
     world.attach(remote);
-    var simulationHarness = new robotkit.runtime.SimulationHarness();
+    var simulationHarness = new robotkit.simulation.SimulationHarness();
     var simulation = simulationHarness.simulation;
     var failure:Dynamic = null;
     try {

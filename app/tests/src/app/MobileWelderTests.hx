@@ -29,7 +29,7 @@ import robotkit.world.RobotWorld;
       }
       if (mission.stepIndex != 1) throw "Wire-clearance replay did not reach the parking station";
       simulation.activeSession().stop();
-      var physics:robotkit.runtime.Simulation = cast simulation.simulation;
+      var physics:robotkit.simulation.Simulation = cast simulation.simulation;
       var base = physics.linkPose(mission.robotIndex, 0);
       var before = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(base.position),
         robotkit.spatial.Quat.fromArray(base.rotation));
@@ -155,7 +155,7 @@ import robotkit.world.RobotWorld;
         var torches = [for (tool in mission.project.robotTools) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
         var torchChannel = torches[0].channel;
-        var physics:robotkit.runtime.Simulation = cast simulation.simulation;
+        var physics:robotkit.simulation.Simulation = cast simulation.simulation;
         var injected = false;
         var cutoffInjected = false, cutoffAt = 0.0;
         var touchEpisodes = 0, touching = false;
@@ -777,7 +777,7 @@ import robotkit.world.RobotWorld;
         for (axis in 0...3) if (Math.abs(before.position[axis] - [designed.x,
           designed.y, designed.z][axis] * 0.001) > 1e-6) throw "External CAD frame is displaced by its preview centre";
         var object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
-        var physics:robotkit.runtime.Simulation = cast simulation.simulation;
+        var physics:robotkit.simulation.Simulation = cast simulation.simulation;
         var body = physics.objectPose(object);
         object.teleport(new nativekit.sim.SimPose(body.x + 0.012,
           body.y - 0.008,

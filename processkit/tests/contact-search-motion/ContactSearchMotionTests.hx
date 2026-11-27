@@ -22,7 +22,7 @@ import robotkit.model.Frame;
 import robotkit.manipulation.Manipulator;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.spatial.Vec3;
 import motionkit.robot.ServoSession;

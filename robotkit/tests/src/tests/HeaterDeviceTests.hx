@@ -14,11 +14,11 @@ import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
-import robotkit.runtime.VirtualHeaters;
-import robotkit.runtime.VirtualHeaters.HeaterExtruder;
-import robotkit.runtime.VirtualHeaters.HeaterSetup;
+import robotkit.simulation.VirtualHeaters;
+import robotkit.simulation.VirtualHeaters.HeaterExtruder;
+import robotkit.simulation.VirtualHeaters.HeaterSetup;
 import robotkit.tool.HeaterChannels;
 import robotkit.tool.HeaterSensor;
 

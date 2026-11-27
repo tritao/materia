@@ -9,7 +9,7 @@ import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ExecutionPlan;
 import trajectorykit.validation.ValidationGuarantee;
 import robotkit.model.JointType;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import RobotKitRuntime;
 import robotkit.recording.RecordingRobot;
 import robotkit.recording.ReplayRobot;

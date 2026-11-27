@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import RobotKitRuntime;
 import RobotKitSimKit;
@@ -15,7 +15,7 @@ class SimulationPresentationSnapshot {
   final owner:Ownedrk_simulation_presentation;
   var disposed:Bool = false;
 
-  @:allow(robotkit.runtime.Simulation) private function new(owner:Ownedrk_simulation_presentation) {
+  @:allow(robotkit.simulation.Simulation) private function new(owner:Ownedrk_simulation_presentation) {
     this.owner = owner;
     var info = new rk_simulation_presentation_info();
     info.set_struct_size(rk_simulation_presentation_info.byteSize());

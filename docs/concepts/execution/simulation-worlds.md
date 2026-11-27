@@ -144,8 +144,8 @@ model different physics. See [Determinism](../foundations/determinism.md).
 | Snapshots and step results | `SimSnapshot`, `StepResult`, `SceneChanges` |
 | Owner-thread host for a bare world | `nativekit_sim_host.h` (`nksim_host`) |
 | MuJoCo backend | `simkit/sim_mujoco`, Haxe `nativekit.sim.MujocoSimWorld` |
-| Scene, world and session together | `robotkit.runtime.SimulationSpace` (`DETERMINISTIC` or `MUJOCO`) |
-| Robots in a session | `robotkit.runtime.Simulation`, native `robotkit/runtime/src/simulation.cpp` |
+| Scene, world and session together | `robotkit.simulation.SimulationSpace` (`DETERMINISTIC` or `MUJOCO`) |
+| Robots in a session | `robotkit.simulation.Simulation`, native `robotkit/runtime/src/simulation.cpp` |
 | The editor's simulation | `app.ApplicationSimulation`, members joining through `app.SessionParticipant` |
 | People | `humankit.sim.HumanActor` over session actors |
 | Sensors from simulated truth | SensorKit `sensor_sim` (reads an immutable `nksim_snapshot`) |

@@ -51,7 +51,7 @@ import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Path;
 import robotkit.autonomy.skill.FollowPath;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.core.Robot;
 import robotkit.core.RobotCapabilities;
 import robotkit.core.RobotCommand;

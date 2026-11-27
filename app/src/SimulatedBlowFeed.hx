@@ -9,7 +9,7 @@ import processkit.screwdriving.ScrewScenePlan;
 import materia.project.SceneBlowFeed;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.SimulationStepObserver;
+import robotkit.simulation.SimulationStepObserver;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;

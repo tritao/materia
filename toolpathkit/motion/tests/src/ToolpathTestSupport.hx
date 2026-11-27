@@ -9,7 +9,7 @@ import motionkit.robot.MotionSystem;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.program.MotionProgram;
 import robotkit.model.Actuator;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;

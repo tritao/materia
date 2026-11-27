@@ -17,7 +17,7 @@ import robotkit.manipulation.Manipulator;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
 import processkit.skill.DigTrench;

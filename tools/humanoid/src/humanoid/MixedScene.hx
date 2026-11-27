@@ -12,9 +12,9 @@ import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
 /**

@@ -50,7 +50,7 @@ import robotkit.model.Actuator;
 import robotkit.model.Transmission;
 import robotkit.model.JointCoupling;
 import robotkit.manipulation.Manipulator;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.runtime.RobotRuntimeCompiler;
 import RobotKitRuntime;

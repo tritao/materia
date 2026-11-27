@@ -1,8 +1,11 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import std.Int64;
 import robotkit.tool.HeaterSensor;
 import robotkit.tool.HeaterSensor.HeaterReading;
+import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.VirtualDeviceOptions;
 
 /**
  * Everything a heater's board and thermal plant are told, none of it defaulted: the thermistor and its front end, the PID

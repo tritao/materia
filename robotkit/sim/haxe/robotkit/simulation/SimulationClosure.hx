@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 /** Closed assembly edge between two links in an existing tree. */
 class SimulationClosure {

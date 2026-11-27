@@ -18,7 +18,7 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import robotkit.model.RobotModel;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 
 /** One worker with the character and asset it animates; the worker is set once it is built. */
 class WorkforceEntry {

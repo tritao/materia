@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 /** Shared, explicit contact assumptions for hard machine fixtures and replaceable grip pads. */
 class SimulatedContactSurfaces {

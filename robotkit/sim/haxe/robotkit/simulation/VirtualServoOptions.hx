@@ -1,7 +1,10 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.RobotModel;
+import robotkit.runtime.StepTicks;
+import robotkit.runtime.VirtualActuatorOptions;
+import robotkit.runtime.VirtualDeviceOptions;
 
 /** Servo emulation on the virtual board's pulse grid; physical stepper wiring stays in DeviceBinding. */
 class VirtualServoOptions {

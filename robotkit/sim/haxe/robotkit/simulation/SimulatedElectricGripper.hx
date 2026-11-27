@@ -1,4 +1,7 @@
-package robotkit.runtime;
+package robotkit.simulation;
+
+import robotkit.runtime.RobotContact;
+import robotkit.runtime.RobotContactOtherKind;
 
 /** Position/effort controlled parallel jaws. Grasp feedback requires contact on both jaws;
  * a close command or nominal width alone never confirms possession. No kinematic attachment. */

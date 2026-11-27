@@ -135,7 +135,7 @@ class PressBrakeSimulationChecks {
         new BendOrientation(true, false, 0),
         Transform3.identity(),
         7850) : null;
-      var nativeSimulation:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
+      var nativeSimulation:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
       var bedId = press.pressGeometryDatums().bed;
       var bed = robot.part("project:" + bedId);
       var carrier = nativeSimulation.linkBody(bed.robotIndex, bed.linkIndex);

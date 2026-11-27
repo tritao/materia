@@ -761,7 +761,7 @@ class PrintingBenchmark {
     var firstCommand:Null<Float> = null, firstAdmission:Null<Float> = null;
     if (Sys.getEnv("PRINTING_BENCHMARK_FIRST_MOTION") == "1") {
       var dt = machine.blueprint.fixedTimestepSeconds;
-      var harness = new robotkit.runtime.SimulationHarness(dt);
+      var harness = new robotkit.simulation.SimulationHarness(dt);
       var runtime = harness.simulation.addRobot(machine.blueprint.runtime);
       var robot = new robotkit.simulation.SimulatedRobot("stream-printer",
         runtime,

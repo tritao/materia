@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import NativeKitSim;
 import nativekit.sim.SimObject;

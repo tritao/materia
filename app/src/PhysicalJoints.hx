@@ -2,7 +2,7 @@ package app;
 
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
 

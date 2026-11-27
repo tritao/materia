@@ -7,8 +7,8 @@ import processkit.simulation.SimulationScrewdriverSupply.ScrewdriverControlState
 import processkit.simulation.SimulationScrewdriverSupply.ScrewdriverJointState;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.Simulation;
 import robotkit.runtime.VirtualDeviceOptions;
+import robotkit.simulation.Simulation;
 import std.Int64;
 
 /** RKD6 nutrunner with the canonical CAD joint plant as its hardware-in-loop load.

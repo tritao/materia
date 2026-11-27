@@ -1,8 +1,8 @@
-import robotkit.runtime.*;
-import robotkit.model.*;
-import robotkit.execution.*;
-import std.Int64;
 import RobotKitRuntime;
+import robotkit.execution.*;
+import robotkit.model.*;
+import robotkit.runtime.*;
+import std.Int64;
 
 /** Analytic runtime trajectories with model gravity bias, using real MuJoCo observations. */
 class TendingElectricServoPhysicsChecks {

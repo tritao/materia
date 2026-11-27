@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;

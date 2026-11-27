@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 /** One immutable body pose copied from a shared simulation presentation. */
 typedef SimulationPresentationPose = {

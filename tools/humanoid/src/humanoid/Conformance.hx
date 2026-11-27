@@ -3,8 +3,8 @@ package humanoid;
 import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
 /**

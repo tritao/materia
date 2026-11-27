@@ -15,7 +15,7 @@ import robotkit.model.Transmission;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import std.Int64;
 
 /** Process coils select measured-travel phases through the shared native cylinder binding. */

@@ -19,7 +19,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
   public var packLoadWatts(default, null):Float = 0;
   public var charging(default, null):Bool = false;
 
-  final simulation:robotkit.runtime.Simulation;
+  final simulation:robotkit.simulation.Simulation;
   final robot:AssemblyRobot;
   final robotIndex:Int;
   final timestep:Float;
@@ -29,7 +29,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
   public function new(profile:SceneArtifactMobileEnergy,
       mobileBase:SceneArtifactMobileBase,
       robot:AssemblyRobot,
-      simulation:robotkit.runtime.Simulation,
+      simulation:robotkit.simulation.Simulation,
       robotIndex:Int,
       timestep:Float,
       welder:SimulatedWelder) {

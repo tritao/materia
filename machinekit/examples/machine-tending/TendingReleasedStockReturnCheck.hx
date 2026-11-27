@@ -11,6 +11,7 @@ import motionkit.robot.CollisionPlannerSpace;
 import robotkit.runtime.*;
 import nativekit.sim.SimObject;
 import kinematicskit.*;
+import robotkit.simulation.Simulation;
 
 /** Recheck only the changed released-stock pair set; never waive a live contact. */
 class TendingReleasedStockReturnCheck {

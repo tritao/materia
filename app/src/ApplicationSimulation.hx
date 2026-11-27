@@ -21,12 +21,12 @@ import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulatedPresenceInputAdapter;
-import robotkit.runtime.SimulatedRobotZoneAdapter;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationPresentationSnapshot;
-import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.SimulatedPresenceInputAdapter;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulatedRobotZoneAdapter;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationPresentationSnapshot;
+import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
 import std.Int64;
@@ -644,7 +644,7 @@ class ApplicationSimulation implements Observable {
           continue;
         }
         var carrier = toolRobot.part("project:" + tool.contact.occurrence);
-        candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
+        candidate.addStepObserver(candidateTools.add(new robotkit.simulation.SimulatedSuctionTool(candidate,
           toolRobot.runtime,
           toolIndex,
           carrier.linkIndex,
@@ -744,7 +744,7 @@ class ApplicationSimulation implements Observable {
           candidateSignals == null || work.controllerId == null ? null : candidateSignals.outputFor(work.controllerId),
           null,
           virtualWelder || virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
-          * robotkit.runtime.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
+          * robotkit.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
           candidatePower,
           drivers,
           feeders,

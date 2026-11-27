@@ -7,9 +7,9 @@ import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
 import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationPresentationSnapshot;
-import robotkit.runtime.SimulationStepObserver;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationPresentationSnapshot;
+import robotkit.simulation.SimulationStepObserver;
 import std.Int64;
 
 private class TickRecorder implements SimulationStepObserver {

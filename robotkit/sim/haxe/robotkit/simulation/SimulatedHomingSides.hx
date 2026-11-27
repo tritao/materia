@@ -1,4 +1,9 @@
-package robotkit.runtime;
+package robotkit.simulation;
+
+import robotkit.runtime.HomingSideControl;
+import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.SwitchDriveBinding;
 
 /** Resolve home switches to distinct shaft holds in one simulation-owned runtime. */
 class SimulatedHomingSides implements HomingSideControl {
@@ -10,7 +15,7 @@ class SimulatedHomingSides implements HomingSideControl {
   final leaders:Map<String, Int> = new Map();
   var squaring:Array<String> = [];
 
-  @:allow(robotkit.runtime.Simulation) private function new(simulation:Simulation,
+  @:allow(robotkit.simulation.Simulation) private function new(simulation:Simulation,
       robotIndex:Int,
       runtime:RobotRuntime,
       blueprint:RobotRuntimeBlueprint) {

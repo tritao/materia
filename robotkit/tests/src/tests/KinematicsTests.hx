@@ -16,7 +16,7 @@ import robotkit.model.RobotModel;
 import robotkit.profile.RobotDriveConfiguration;
 import robotkit.profile.RobotMobileConfiguration;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;

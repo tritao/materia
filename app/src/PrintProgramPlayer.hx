@@ -6,22 +6,22 @@ import cnckit.CncDiagnostic.CncSeverity;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import motionkit.event.EventValue;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.PlanCheck;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
+import motionkit.robot.PlanCheck;
 import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.EncoderMonitor;
-import robotkit.runtime.Simulation;
-import robotkit.runtime.VirtualHeaters;
-import robotkit.runtime.VirtualHeaters.HeaterSetup;
-import robotkit.tool.HeaterSensor;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.VirtualHeaters.HeaterSetup;
+import robotkit.simulation.VirtualHeaters;
 import robotkit.tool.HeaterSensor.HeaterReading;
+import robotkit.tool.HeaterSensor;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.Point3;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -56,16 +56,16 @@ class PrintProgramPlayer extends ToolpathPlayer {
 		motor may turn either way (the printer's turns backwards, through one gear mesh).
 	**/
   public static function extruderOnDevice(binding:robotkit.device.DeviceBinding,
-      joint:String):robotkit.runtime.VirtualHeaters.HeaterExtruder {
+      joint:String):robotkit.simulation.VirtualHeaters.HeaterExtruder {
     for (channel in binding.channels) if (binding.model.joints[channel.jointIndex].id
-      == joint) return robotkit.runtime.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
+      == joint) return robotkit.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
       channel.ratio);
     throw 'The printer\'s extruder joint "$joint" has no motor on the device';
   }
 
   /** The virtual heaters a job asks for, with the extruder's motor on the device as `extruder` says. */
   public static function heaterSetups(job:SceneArtifactPrinting,
-      extruder:robotkit.runtime.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
+      extruder:robotkit.simulation.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
     var result:Array<HeaterSetup> = [];
     for (heater in job.heaters) {
       var setup = new HeaterSetup(heater.name,

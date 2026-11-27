@@ -1,8 +1,11 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import robotkit.mobile.Pose3;
+import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import std.Int64;
 
 /** Samples authored cabinet presence inputs from free-object geometry after each physics tick. */

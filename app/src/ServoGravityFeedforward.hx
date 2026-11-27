@@ -4,7 +4,7 @@ import robotkit.kinematics.GravityTorques;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeIdentity;
-import robotkit.runtime.Simulation;
+import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulatedRobot;
 
 /**

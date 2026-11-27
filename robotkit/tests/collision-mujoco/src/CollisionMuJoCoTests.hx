@@ -11,8 +11,8 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
 
 /**
  * One collision description shared by the coal world and the MuJoCo

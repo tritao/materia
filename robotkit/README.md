@@ -77,7 +77,7 @@ every session tick the robots' participant drains every robot's commands (all
 or none), submits their targets and base drives, and publishes every robot
 state from the resulting snapshot. Robot runtimes remain the command/snapshot
 boundary, but they do not advance physics independently. The Haxe
-`robotkit.runtime.Simulation` façade exposes the same lifecycle while behavior
+`robotkit.simulation.Simulation` façade exposes the same lifecycle while behavior
 code continues to depend on robot-scoped submit/snapshot APIs.
 
 `Simulation.inSession(session)` (`rk_simulation_create_in_session`) is the only
@@ -88,8 +88,8 @@ robots from the same `SimFrame` the caller reads its props and people from.
 `Simulation` itself has no clock or environment calls of its own. Callers that
 just want one thing to construct, step, and dispose end to end — mainly
 tests, and robotd's standalone/in-memory server mode — can use
-`robotkit.runtime.SimulationHarness` instead, which owns a
-`robotkit.runtime.SimulationSpace` (scene, world, and session) and the
+`robotkit.simulation.SimulationHarness` instead, which owns a
+`robotkit.simulation.SimulationSpace` (scene, world, and session) and the
 `Simulation` joined to it, and offers the same `step`/`start`/`stop`/`reset`
 and box-object convenience the old self-owned mode had.
 

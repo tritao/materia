@@ -1,4 +1,4 @@
-package robotkit.runtime;
+package robotkit.simulation;
 
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;

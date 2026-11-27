@@ -221,7 +221,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       var fixture = buildContractArmFixture();
       for (joint in fixture.model.joints) joint.limits.maxAcceleration = 4.0;
       var dt = mode == 5 ? 0.01 : 0.001;
-      var harness = new robotkit.runtime.SimulationHarness(dt);
+      var harness = new robotkit.simulation.SimulationHarness(dt);
       var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
       blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("tool.enabled",
         robotkit.execution.ProcessEventValue.Digital(false)));
