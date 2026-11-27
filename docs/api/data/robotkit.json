@@ -6904,7 +6904,7 @@
     {
      "name": "Grasp",
      "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/manipulation/Grasp.hx",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
      "doc": "Selects a width-compatible pinch between opposite planar faces.",
      "fields": [
       {
@@ -6919,7 +6919,7 @@
     {
      "name": "GraspFrame",
      "kind": "typedef",
-     "file": "robotkit/core/haxe/robotkit/manipulation/Grasp.hx",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
      "fields": [
       {
        "name": "approachAxis",
@@ -6952,7 +6952,7 @@
     {
      "name": "GraspPlane",
      "kind": "typedef",
-     "file": "robotkit/core/haxe/robotkit/manipulation/Grasp.hx",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
      "fields": [
       {
        "name": "normal",
