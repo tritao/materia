@@ -16,7 +16,8 @@
     "robotkit-autonomy": { "path": "../robotkit/autonomy" },
     "robotkit-sim": { "path": "../robotkit/sim" },
     "simkit": { "path": "../simkit" },
-    "collisionkit": { "path": "../collisionkit" }
+    "collisionkit": { "path": "../collisionkit" },
+    "kinematicskit": {"path": "../kinematicskit"}
   },
   "target": "host"
 }
