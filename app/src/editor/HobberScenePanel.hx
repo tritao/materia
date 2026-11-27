@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.HobbingScenarioControl;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.View;
 
@@ -8,11 +9,11 @@ import haxeon.ui.core.View;
   public static function build(app:ReferenceEditorApp, availableWidth:Float = 0):Null<View> {
     var motion = app.session.machineMotion, config = motion == null ? null : motion.hobbing;
     if (config == null || config.scenario == null) return null;
-    var player = app.simulation.hobbingPlayer();
+    var player = hobber.session.HobbingSessionProvider.player(app.simulation);
     return HobberScenarioSelector.build(app.appearance.theme.tokens, app.session.hobbingScenario ?? config.scenario,
       !app.simulation.isRunning() && !app.documents.blocked(), id -> {
         if (id == app.session.hobbingScenario) return;
-        app.simulation.selectHobbingScenario(app.session, id);
+        HobbingScenarioControl.select(app.simulation, app.session, id);
         app.invalidateView();
       }, availableWidth > 0 ? availableWidth : app.viewportWidth, player == null ? null : player.scenarioLabel());
   }

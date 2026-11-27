@@ -11,6 +11,8 @@ import motionkit.robot.*;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuildContext;
+import processkit.session.SessionCapabilities.SessionPhysicsPresentation;
+import processkit.session.SessionCapabilities.SessionWallClock;
 import processkit.session.SessionMember;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
@@ -21,7 +23,7 @@ import toolpathkit.motion.*;
 import toolpathkit.motion.CutterGeometry;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */
-class HobbingProgramPlayer implements SessionMember implements SimulationStepObserver implements Observable implements GuardedProcess {
+class HobbingProgramPlayer implements SessionMember implements SessionWallClock implements SessionPhysicsPresentation implements SimulationStepObserver implements Observable implements GuardedProcess {
   public var scenario(default, null):Null<String>;
   public var scenarioStage(default, null) = "waiting";
   var scenarioAccess = false;
@@ -297,6 +299,10 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     return Math.abs(velocity - target) < Math.max(0.01, target * 0.001);
   }
   /** Display-only transfer time; paused playback never advances it. */
+  public function advance(seconds:Float):Void advanceHandling(seconds);
+
+  public function presentPhysics(physics:Bool):Void presentStockFrame(physics);
+
   public function advanceHandling(seconds:Float):Void {
     if (scenario != null) {
       if (scenario == "loading"
@@ -550,7 +556,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     selectScenario(scenario);
   }
   /** Stops the cut and releases the stock; with `releases`, the whole release waits there. */
-  public function dispose(?releases:Array<Void -> Void>):Void {
+  public function dispose(?releases:Array<Void->Void>):Void {
     if (releases != null) {
       releases.push(() -> dispose());
       return;

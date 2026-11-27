@@ -5146,7 +5146,7 @@ typedef CubeRun = {
         return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
           : editor.scene.renderSnapshot().findNode(nodes[0]).bounds();
       }
-      editor.simulation.selectHobbingScenario(editor.session, loading ? "loading" : "cutting");
+      app.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
       var original = cupBounds();
       editor.commands.execute("sim.play");
       var deadline = Sys.time() + 60;
@@ -5154,7 +5154,7 @@ typedef CubeRun = {
         editor.tick();
         Sys.sleep(0.005);
       }
-      var player = editor.simulation.hobbingPlayer();
+      var player = hobber.session.HobbingSessionProvider.player(editor.simulation);
       if (player == null) throw "Saved cutting scene did not install hobbing player: "
         + editor.simulation.error + "; " + editor.logLines.join(" | ");
       deadline = Sys.time() + (loading ? 180 : 120);
@@ -5297,7 +5297,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "hobber MuJoCo build: " + simulation.error);
-      var player = simulation.hobbingPlayer();
+      var player = hobber.session.HobbingSessionProvider.player(simulation);
       if (player == null) throw "hobber cutting job was not installed";
       var guard = 0;
       while (!player.completed && player.failure == null && guard++ < 240000) simulation.step();

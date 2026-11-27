@@ -11,13 +11,14 @@ import processkit.guard.EnclosureGuard.GuardOutput;
 import processkit.guard.EnclosureGuard;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuildContext;
+import processkit.session.SessionCapabilities.SessionRunState;
 import processkit.session.SessionMember;
 import robotkit.core.RobotSnapshot;
 import robotkit.simulation.Simulation;
 import std.thread.Mutex;
 
 /** Live simulation PLC: measured door switches/velocities, separate lock actuator, and independent door-actuator ownership. */
-class EnclosureGuardPlayer implements SessionMember {
+class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   public final config:SceneArtifactEnclosureGuard;
   final robot:AssemblyRobot;
   final session:SimSession;
@@ -357,7 +358,7 @@ class EnclosureGuardPlayer implements SessionMember {
     return result;
   }
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
   public function beforeReset():Void {
     disposeDoorTrajectory();

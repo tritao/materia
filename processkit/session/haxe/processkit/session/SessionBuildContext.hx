@@ -47,6 +47,8 @@ interface SessionBuildContext {
   function signals():Array<SceneArtifactCellSignal>;
   /** The cell's authored robot controllers; empty for an assembly with one implicit controller. */
   function controllers():Array<SceneArtifactCellController>;
+  /** The document's robot motion tracks. */
+  function robotMotions():Array<RobotMotionTrack>;
   /** One program per robot controller, or null when the project ships none. */
   function missions():Null<Array<SceneArtifactMission>>;
 

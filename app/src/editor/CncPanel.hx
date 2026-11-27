@@ -63,7 +63,7 @@ class CncPanel implements Observable {
 
   /** Sample execution and advance following before checking retained dependencies. */
   public function update(simulation:ApplicationSimulation, ?project:ProjectDocumentSession):Void {
-    var nextPlayer = simulation.toolpathPlayer(), nextHobbing = simulation.hobbingPlayer();
+    var nextPlayer = simulation.toolpathPlayer(), nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
     var cnc = project == null ? null : project.cncJob, print = project == null ? null : project.printJob;
     var text = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
       ? print.source : null;

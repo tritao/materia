@@ -114,7 +114,7 @@ import haxeon.ui.widgets.text.TextField;
       });
     if (guardPanel != null) rows.push(new Keyed("enclosure-guard", guardPanel));
     var viewport = app.perspectiveViewport;
-    var cup = app.simulation.hobbingPlayer();
+    var cup = hobber.session.HobbingSessionProvider.player(app.simulation);
     var machineMotion = app.session.machineMotion;
     var cupId = machineMotion == null || machineMotion.hobbing == null ? null : machineMotion.hobbing.stock;
     if (cup != null && cup.handling != null && (cup.scenario == null || cup.scenario == "loading")) {

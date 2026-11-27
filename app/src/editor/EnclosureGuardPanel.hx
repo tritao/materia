@@ -39,7 +39,7 @@ class EnclosureGuardPanel {
   }
 
   public static function build(simulation:ApplicationSimulation, context:BuildContext):Null<View> {
-    var guard = simulation.enclosureController();
+    var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
     if (guard == null) return null;
     var s = guard.status(), style = new LayoutStyle();
     style.width = LayoutAxis.grow();

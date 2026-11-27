@@ -52,6 +52,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function signals():Array<SceneArtifactCellSignal> return session.signals;
 
+  public function robotMotions():Array<processkit.session.RobotMotionTrack> return session.robotMotions;
+
   public function controllers():Array<materia.project.SceneArtifact.SceneArtifactCellController> return session.controllers;
 
   public function missions():Null<Array<materia.project.SceneArtifact.SceneArtifactMission>> return session.missions;

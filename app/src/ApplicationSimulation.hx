@@ -2,11 +2,9 @@ package app;
 
 import RobotKitRuntime;
 import app.CncProgramPlayer.CncJob;
-import hobber.session.HobbingProgramPlayer;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.HumanWorkforce;
-import machinekit.process.guard.EnclosureGuardPlayer;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
@@ -20,9 +18,13 @@ import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.MissionPlayer;
-import processkit.session.RobotMotionPlayer;
-import processkit.session.SessionBuild;
 import processkit.session.SessionBuild.SessionEntry;
+import processkit.session.SessionBuild;
+import processkit.session.SessionCapabilities.SessionOwnerThread;
+import processkit.session.SessionCapabilities.SessionPhysicsPresentation;
+import processkit.session.SessionCapabilities.SessionRunState;
+import processkit.session.SessionCapabilities.SessionTimestep;
+import processkit.session.SessionCapabilities.SessionWallClock;
 import processkit.session.SessionCapabilities.SessionWorldBinding;
 import processkit.session.SessionClaim.SessionClaimKind;
 import processkit.session.SessionController;
@@ -110,14 +112,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var preparationOnly = false;
   var simulatedLinks:Array<Array<String>> = [];
   var simulatedObjects:Array<{id:String, object:SimObject}> = [];
-  var motions:Null<RobotMotionPlayer> = null;
   /** The simulated tools on the session's robots. */
   var tools:Null<SimulatedTools> = null;
   /** The battery model of a CAD mobile power system, when present. */
   var power:Null<SimulatedMobilePower> = null;
   var cnc:Null<CncProgramPlayer> = null;
-  var hobbing:Null<HobbingProgramPlayer> = null;
-  var enclosureGuard:Null<EnclosureGuardPlayer> = null;
   /** Robot zone monitors own native collision worlds; they go with their simulation. */
   var zoneMonitors:Array<SimulatedRobotZoneAdapter> = [];
   var print:Null<PrintProgramPlayer> = null;
@@ -141,6 +140,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var entries:Array<SessionEntry> = [];
   /** Everything that follows the session's lifecycle, in the order it is fed. */
   var members:Array<SessionMember> = [];
+  /** The members that also advance on the wall clock, in feed order. */
+  var wallClocks:Array<SessionWallClock> = [];
   var assemblyParts:Array<AssemblyVisual> = [];
   var running:Bool = false;
   /** Desktop playback owns its ticks on a worker; headless callers keep explicit stepping. */
@@ -217,12 +218,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     for (feedforward in gravityFeedforward) ordered.push(new SessionEntry("gravity", feedforward,
       SessionOrder.GRAVITY));
     if (cellSignals != null) ordered.push(new SessionEntry("signals", cellSignals, SessionOrder.SIGNALS));
-    if (motions != null) ordered.push(new SessionEntry("motions", motions, SessionOrder.MOTIONS));
     if (tools != null) ordered.push(new SessionEntry("tools", tools, SessionOrder.TOOLS));
     if (power != null) ordered.push(new SessionEntry("power", power, SessionOrder.POWER));
     if (cnc != null) ordered.push(new SessionEntry("cnc", cnc, SessionOrder.CNC));
-    if (enclosureGuard != null) ordered.push(new SessionEntry("guard", enclosureGuard, SessionOrder.GUARD));
-    if (hobbing != null) ordered.push(new SessionEntry("hobbing", hobbing, SessionOrder.HOBBING));
     if (print != null) ordered.push(new SessionEntry("print", print, SessionOrder.PRINT));
     for (program in missions) ordered.push(new SessionEntry("missions", program, SessionOrder.MISSIONS));
     if (beads != null) ordered.push(new SessionEntry("beads", beads, SessionOrder.BEADS));
@@ -230,7 +228,22 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     haxe.ds.ArraySort.sort(ordered, (a, b) -> a.order - b.order);
     members = [for (entry in ordered) entry.member];
     for (participant in participants) members.push(participant);
+    wallClocks = [for (member in members) if (Std.isOfType(member, SessionWallClock))(cast member:SessionWallClock)];
   }
+
+  /** Tells every member that follows the realtime run whether it runs. */
+  function setMembersRunning(on:Bool):Void {
+    for (member in members) if (Std.isOfType(member, SessionRunState))(cast member:SessionRunState).setRunning(on);
+  }
+
+  /** Whether a member must run on this owner's thread rather than in background playback. */
+  function membersNeedOwnerThread():Bool {
+    for (member in members) if (Std.isOfType(member, SessionOwnerThread)
+      && (cast member:SessionOwnerThread).needsOwnerThread()) return true;
+    return false;
+  }
+
+  function advanceMembers(seconds:Float):Void for (member in wallClocks) member.advance(seconds);
 
   /** The live session's members provider `id` added, in feed order. */
   public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id)
@@ -268,8 +281,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var candidateAssemblyParts:Array<AssemblyVisual> = [];
     var candidateWarnings:Array<String> = [];
     var candidateCnc:Null<CncProgramPlayer> = null;
-    var candidateHobbing:Null<HobbingProgramPlayer> = null;
-    var candidateGuard:Null<EnclosureGuardPlayer> = null;
     var candidatePrint:Null<PrintProgramPlayer> = null;
     var pendingCnc:Null<{job:CncJob,
       robot:AssemblyRobot, input:Null<String->Null<EventValue>>, interfaceManaged:Bool}> = null;
@@ -308,8 +319,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         var existing = world.robot(id);
         if (existing != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
       }
-      var hobbingConfig = session == null || session.machineMotion == null ? null : session.machineMotion.hobbing;
-      if (hobbingConfig != null) timestep = 1 / hobbingConfig.controllerHz;
+      for (provider in providers) if (Std.isOfType(provider, SessionTimestep)) {
+        var rate = (cast provider:SessionTimestep).timestep(buildContext);
+        if (rate != null) timestep = rate;
+      }
       var createdSpace = SimulationSpace.create(backend, timestep);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
@@ -358,10 +371,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           [for (joint in editable.model.joints) joint.id]));
         candidateLinks.push([for (link in editable.model.links) link.id]);
         candidateRobotModels.push(editable.model);
+        build.robotIds.push(id);
+        build.robotModels.push(editable.model);
         candidateRuntimes.push(runtime);
         candidateBlueprints.push(blueprint);
       }
-      var candidateMotions = session == null ? [] : session.robotMotions;
       if (assembly != null && session != null) {
         var controls:Array<Null<materia.project.SceneArtifact.SceneArtifactCellController>> = session.controllers.length
           == 0 ? [null] : [for (control in session.controllers) control];
@@ -399,6 +413,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           if (holding != null) candidateGravity.push(holding);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);
+          build.robotIds.push(built.robot.id());
+          build.robotModels.push(built.model);
           candidateRuntimes.push(built.runtime);
           candidateBlueprints.push(built.blueprint);
           for (part in built.parts) candidateAssemblyParts.push(prepareAssemblyVisual(part));
@@ -443,10 +459,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           }
         }
       }
-      var resolvedMotions = RobotMotionPlayer.resolve(candidateMotions,
-        [for (robot in candidateRobots) robot.id()],
-        candidateRobotModels);
-      for (track in resolvedMotions) build.claim(track.robotId, SessionClaimKind.MotionTrack);
       var environmentRecords = scene.records();
       if (control != null) {
         control.throwIfCancelled();
@@ -571,24 +583,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           for (stock in cncToBuild.job.stocks) cncParts.get("project:" + stock).excludeContactWith(cutter.robotIndex,
             cutter.linkIndex);
         }
-      }
-      if (hobbingConfig != null) {
-        if (candidateAssembly == null || session == null) throw "Hobbing needs its simulated assembly";
-        candidateHobbing = new HobbingProgramPlayer(hobbingConfig,
-          candidateAssembly,
-          candidate,
-          createdSpace.session,
-          buildContext);
-      }
-      var guardConfig = session == null || session.machineMotion == null ? null : session.machineMotion.enclosureGuard;
-      if (guardConfig != null) {
-        if (candidateAssembly == null) throw "Enclosure guard needs one assembled machine runtime";
-        candidateGuard = new EnclosureGuardPlayer(guardConfig,
-          candidateAssembly,
-          createdSpace.session,
-          buildContext,
-          candidate,
-          candidateHobbing);
       }
 
       var freeObjects = [for (entry in candidateObjects) entry.object];
@@ -849,18 +843,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       ownedRobots = [for (robot in candidateRobots)(robot:Robot)];
       simulatedLinks = candidateLinks;
       simulatedObjects = candidateObjects;
-      motions = resolvedMotions.length == 0 ? null : new RobotMotionPlayer(world,
-        createdSpace.session, resolvedMotions);
       tools = candidateTools;
       power = candidatePower;
       workforce = candidateWorkforce;
       workforceScene = candidateWorkforce == null ? null : scene;
       if (cnc != null) cnc.dispose();
-      if (enclosureGuard != null) {
-        enclosureGuard.beforeReset();
-        enclosureGuard = null;
-      }
-      if (hobbing != null) hobbing.dispose();
       if (print != null) print.dispose();
       for (visual in beltVisuals) visual.reset();
       for (visual in cableChainVisuals) visual.reset();
@@ -870,8 +857,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       entries = build.members();
       gravityFeedforward = candidateGravity;
       cnc = candidateCnc;
-      enclosureGuard = candidateGuard;
-      hobbing = candidateHobbing;
       var previousZones = zoneMonitors;
       zoneMonitors = candidateZones;
       print = candidatePrint;
@@ -903,7 +888,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       error = Std.string(failure);
       if (environmentTopologyOpen
         && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
-      if (candidateHobbing != null) candidateHobbing.dispose();
       if (candidateWorkforce != null) candidateWorkforce.dispose();
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
@@ -960,12 +944,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     ownedRobots = prepared.ownedRobots;
     simulatedLinks = prepared.simulatedLinks;
     simulatedObjects = prepared.simulatedObjects;
-    motions = prepared.motions == null ? null : prepared.motions.inWorld(world);
     tools = prepared.tools;
     power = prepared.power;
     cnc = prepared.cnc;
-    hobbing = prepared.hobbing;
-    enclosureGuard = prepared.enclosureGuard;
     zoneMonitors = prepared.zoneMonitors;
     print = prepared.print;
     beltVisuals = prepared.beltVisuals;
@@ -1069,7 +1050,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var active = space;
     if (active == null) throw "Apply the pending simulation configuration first";
     if (running) throw "Stop realtime simulation before deterministic stepping";
-    if (hobbing != null) hobbing.advanceHandling(active.session.fixedTimestep());
+    advanceMembers(active.session.fixedTimestep());
     feedMembers();
     presentMembers();
     active.session.step(timestampNs == null ? Int64.ofInt(0) : timestampNs);
@@ -1087,9 +1068,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     }
     running = true;
     presentAssemblyPhysics = true;
-    if (enclosureGuard != null) enclosureGuard.setRunning(true);
+    setMembersRunning(true);
     #if !wasm
-    if (backgroundPacing && !playbackActive && motions == null
+    if (backgroundPacing && !playbackActive && !membersNeedOwnerThread()
       && participants.length == 0 && (workforce == null || workforce.ids().length == 0)) startPlayback();
     #end
   }
@@ -1099,14 +1080,15 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     if (active != null) active.session.stop();
     running = false;
     pumpStamp = -1.0;
-    if (enclosureGuard != null) enclosureGuard.setRunning(false);
+    setMembersRunning(false);
     if (tools != null) {
       tools.safeWelders();
       tools.safeFeeders();
     }
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false;
-    if (hobbing != null) hobbing.presentStockFrame(false);
+    for (member in members) if (Std.isOfType(member,
+      SessionPhysicsPresentation))(cast member:SessionPhysicsPresentation).presentPhysics(false);
   }
   public function reset():Bool {
     var active = space;
@@ -1119,7 +1101,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     virtualDevicePrepared = false;
     running = false;
     presentAssemblyPhysics = false;
-    if (enclosureGuard != null) enclosureGuard.setRunning(false);
+    setMembersRunning(false);
     pumpStamp = -1.0;
     // The session's own reset has restored its objects and actors; what lives beside it follows.
     for (member in members) member.reset();
@@ -1193,19 +1175,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   public function printFailure():Null<String> return print == null ? null : print.failure;
 
   /** The project's CNC program player, or null when the project has no CNC job. */
-  /** Scenario changes start with a fresh runtime/stock, without editing the machine document. */
-  public function selectHobbingScenario(project:ProjectDocumentSession, id:String):Void {
-    if (["idle", "cutting", "loading"].indexOf(id) < 0) throw "Unknown hobbing scenario";
-    if (running) throw "Pause before changing the scenario";
-    var config = project.machineMotion == null ? null : project.machineMotion.hobbing;
-    if (config == null || config.scenario == null) throw "This scene does not define hobbing scenarios";
-    if (project.hobbingScenario == id) return;
-    if (space != null) reset();
-    project.hobbingScenario = id;
-    if (hobbing != null) hobbing.selectScenario(id);
-  }
-  public function hobbingPlayer():Null<HobbingProgramPlayer> return hobbing;
-  public function enclosureController():Null<EnclosureGuardPlayer> return enclosureGuard;
   public function cncPlayer():Null<CncProgramPlayer> return cnc;
   /** The project's print job player, or null when the project has none. */
   public function printPlayer():Null<PrintProgramPlayer> return print;
@@ -1293,7 +1262,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var now = Sys.time();
     var elapsed = pumpStamp < 0.0 ? 0.0 : Math.max(0.0, now - pumpStamp);
     pumpStamp = now;
-    if (hobbing != null) hobbing.advanceHandling(elapsed);
+    advanceMembers(elapsed);
     var due = active.session.dueTicks(std.Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
     runOwnerTicks(due, present);
   }
@@ -1311,7 +1280,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var active = space;
     if (active == null || !running) return;
     for (_ in 0...count) {
-      if (deterministic && hobbing != null) hobbing.advanceHandling(active.session.fixedTimestep());
+      if (deterministic) advanceMembers(active.session.fixedTimestep());
       feedMembers();
       active.session.stepPaced();
     }
@@ -1394,7 +1363,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   /** Publishes every member's current state to the scene, once per presented frame. */
   function presentMembers():Void {
-    for (member in members) if (member == hobbing) hobbing.presentStockFrame(presentAssemblyPhysics);
+    for (member in members) if (Std.isOfType(member,
+      SessionPhysicsPresentation))(cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
     else member.present();
   }
 
@@ -1583,19 +1553,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     }
     workforce = null;
     workforceScene = null;
-    motions = null;
     tools = null;
     power = null;
     if (cnc != null) cnc.dispose(releases);
-    if (enclosureGuard != null) {
-      enclosureGuard.beforeReset();
-      enclosureGuard = null;
-    }
-    if (hobbing != null) {
-      var retiredHobbing = hobbing;
-      release(() -> retiredHobbing.dispose());
-      hobbing = null;
-    }
     if (print != null) print.dispose(releases);
     if (beads != null) beads.dispose();
     for (visual in beltVisuals) visual.reset();

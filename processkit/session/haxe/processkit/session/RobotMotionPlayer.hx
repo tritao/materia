@@ -1,5 +1,8 @@
 package processkit.session;
 
+import processkit.session.SessionCapabilities.SessionOwnerThread;
+import processkit.session.SessionCapabilities.SessionWorldBinding;
+
 import nativekit.sim.SimSession;
 import robotkit.core.JointTarget;
 import robotkit.core.RobotCommand;
@@ -11,7 +14,7 @@ import robotkit.world.RobotWorld;
  * joint is commanded to its track's position at the session's time. Tracks are
  * sampled from the session clock, so a reset session restarts them by itself.
  */
-class RobotMotionPlayer implements SessionMember {
+class RobotMotionPlayer implements SessionMember implements SessionWorldBinding implements SessionOwnerThread {
   final world:RobotWorld;
   final session:SimSession;
   final tracks:Array<RobotMotionTrack>;
@@ -23,7 +26,10 @@ class RobotMotionPlayer implements SessionMember {
   }
 
   /** Rebind prepared tracks when their simulation is installed in the editor's world. */
-  public function inWorld(world:RobotWorld):RobotMotionPlayer return new RobotMotionPlayer(world, session, tracks);
+  public function inWorld(world:RobotWorld):SessionMember return new RobotMotionPlayer(world, session, tracks);
+
+  /** Tracks command the robots through the owner's world. */
+  public function needsOwnerThread():Bool return true;
 
   /**
 	 * Checks each track against the robots it names and returns the tracks with

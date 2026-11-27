@@ -133,7 +133,7 @@ class EnclosureRuntimeTests {
       check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
       Sys.println("Guarded native runtime built");
       Sys.stdout().flush();
-      var guard = simulation.enclosureController(), cut = simulation.hobbingPlayer();
+      var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation), cut = hobber.session.HobbingSessionProvider.player(simulation);
       if (guard == null || cut == null) throw "Guarded cutting player missing";
       check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && !guard.status().feedbackSampled && !guard.status().initialized,
@@ -462,7 +462,7 @@ class EnclosureRuntimeTests {
       var previewSimulation = editor.simulation;
       check(previewSimulation.rebuild(editor.session.sensors, editor.session.scene, editor.session),
         "Simulation builds from open design preview");
-      var previewGuard = previewSimulation.enclosureController();
+      var previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
       if (previewGuard == null) throw "Missing preview-transition guard";
       var paused = app.editor.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
       if (paused == null) throw "Missing paused controls";
