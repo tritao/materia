@@ -17,7 +17,9 @@
     },
     "simkit": {
       "path": "../../simkit"
-    }
+    },
+    "collisionkit": {"path": "../../collisionkit"},
+    "scenekit": {"path": "../../scenekit"}
   },
   "target": "host",
   "ffi": {
