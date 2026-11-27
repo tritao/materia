@@ -8,7 +8,8 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "animkit": { "path": "../animkit" },
-    "scenekit": { "path": "../scenekit" }
+    "scenekit": { "path": "../scenekit" },
+    "haxeon-animation": {"path": "../haxeon/packages/animation"}
   },
   "target": "host"
 }
