@@ -37,3 +37,20 @@ Materia, so fresh recursive clones stay buildable.
 - [README.md](README.md): building and running the reference editor.
 - [docs/concepts/](docs/concepts/README.md): how Materia fits together.
 - Each kit's README has its own build and test commands.
+
+## Kit layering
+
+Kits may only use the kits below them. Before sending a change that adds an
+import across kits or moves code between kits, run
+
+```sh
+python3 tools/check-layering.py
+```
+
+It reads sources only (no build, about two seconds) and fails when library
+code references a kit its layer does not allow, when a library unit references
+a unit outside its declared dependencies (including in `@:allow`), or when two
+units define the same Haxe package. The allowed edges and the violations still
+to remove are in `tools/layering.json`; when you remove a violation, delete its
+entry there (the check fails on entries that no longer occur).
+`--list` prints every kit edge with an example reference.

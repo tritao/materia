@@ -1,0 +1,62 @@
+{
+  "comment": "Kit layering read by tools/check-layering.py. A kit is a top-level directory; `groups` gives a unit directory its own layer. `allowed` lists the kits each kit's library code may reference; kits in `top` may reference any kit. `known_violations` are edges still to remove: delete an entry when its cause is fixed (the check fails on stale entries).",
+  "groups": {
+    "toolpathkit/motion": "toolpathkit-motion"
+  },
+  "top": ["app", "docs", "machines", "tools"],
+  "allowed": {
+    "projectkit": [],
+    "kinematicskit": [],
+    "gearkit": [],
+    "toolpathkit": [],
+    "trajectorykit": [],
+    "visionkit": [],
+    "scenekit": [],
+    "collisionkit": ["kinematicskit"],
+    "simkit": ["scenekit"],
+    "animkit": ["scenekit"],
+    "robotkit": ["collisionkit", "kinematicskit", "projectkit", "scenekit", "simkit", "trajectorykit", "visionkit"],
+    "motionkit": ["collisionkit", "kinematicskit", "robotkit", "trajectorykit"],
+    "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "simkit"],
+    "automationkit": ["robotkit"],
+    "humankit": ["animkit", "automationkit", "robotkit", "scenekit", "simkit"],
+    "manufacturingkit": ["projectkit"],
+    "cadkit": ["kinematicskit", "manufacturingkit", "projectkit"],
+    "bimkit": ["cadkit"],
+    "stockkit": ["cadkit", "gearkit", "toolpathkit"],
+    "camkit": ["cadkit", "gearkit", "manufacturingkit", "toolpathkit"],
+    "cnckit": ["toolpathkit"],
+    "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit"],
+    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "projectkit", "robotkit", "toolpathkit"]
+  },
+  "known_violations": {
+    "kits": [
+      "motionkit -> cadkit",
+      "motionkit -> machinekit",
+      "motionkit -> projectkit",
+      "processkit -> bimkit",
+      "processkit -> cadkit",
+      "robotkit -> bimkit",
+      "robotkit -> cadkit",
+      "robotkit -> machinekit"
+    ],
+    "units": [
+      "motionkit -> motionkit-robot",
+      "robotkit-core -> robotkit-serial",
+      "robotkit-core -> robotkit-sim",
+      "robotkit-remote -> robotkit-excavator-plan-tests"
+    ],
+    "split_packages": [
+      "machinekit.operator",
+      "machinekit.pressbrake",
+      "machinekit.screwdriving",
+      "machinekit.welding",
+      "robotkit.localization",
+      "robotkit.manipulation",
+      "robotkit.mobile",
+      "robotkit.runtime",
+      "robotkit.safety",
+      "robotkit.skill"
+    ]
+  }
+}
