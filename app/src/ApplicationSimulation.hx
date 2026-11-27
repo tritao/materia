@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.RobotMotionPlayer;
 import processkit.session.SessionMember;
@@ -338,7 +339,7 @@ class ApplicationSimulation implements Observable {
           var processChannels = ownsPress
             ? processkit.pressbrake.PressBrakeChannels.declarations() : ownsJob ? CncProgramPlayer.processChannels(job,
             interfaceManaged) : null;
-          var built = AssemblyRobot.add(candidate,
+          var built = AssemblyRobotBuilder.add(candidate,
             scene,
             session,
             assembly,

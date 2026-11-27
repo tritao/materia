@@ -513,12 +513,12 @@ import materia.project.MaterialLibrary;
         qz: 0.0,
         qw: Math.cos(angle)
       };
-      var composed = app.AssemblyRobot.compose(pose, offset);
-      var moved = app.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
+      var composed = processkit.session.AssemblyRobot.compose(pose, offset);
+      var moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
       var probe = [0.75, -0.25, 1.0];
-      var expected = app.AssemblyRobot.rotate(pose.rotation,
-        app.AssemblyRobot.rotate([offset.qx, offset.qy, offset.qz, offset.qw], probe));
-      var actual = app.AssemblyRobot.rotate(composed.rotation, probe);
+      var expected = processkit.session.AssemblyRobot.rotate(pose.rotation,
+        processkit.session.AssemblyRobot.rotate([offset.qx, offset.qy, offset.qz, offset.qw], probe));
+      var actual = processkit.session.AssemblyRobot.rotate(composed.rotation, probe);
       for (axis in 0...3) {
         near(composed.position[axis], pose.position[axis] + moved[axis], "composed part position");
         near(actual[axis], expected[axis], "composed part rotation follows parent then offset");
@@ -531,7 +531,7 @@ import materia.project.MaterialLibrary;
         offset: offset,
         center: center
       });
-      var centred = app.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
+      var centred = processkit.session.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
       var rotatedCenter = ApplicationSimulation.rotateOffset(center[0], center[1], center[2], composed.rotation);
       for (axis in 0...3) {
         near(centred.position[axis],
@@ -543,7 +543,7 @@ import materia.project.MaterialLibrary;
       check(visual.id == "part"
         && visual.robotIndex == 2 && visual.linkIndex == 3 && offset.x == 0.25 * index && center[0] == 0.3,
         "preparing visual metadata preserves identity and authored inputs");
-      var next = app.AssemblyRobot.compose(pose, offset);
+      var next = processkit.session.AssemblyRobot.compose(pose, offset);
       composed.position[0] = 999;
       composed.rotation[0] = 999;
       check(next.position[0] != 999 && next.rotation[0] != 999 && pose.position[0] == 1.5,

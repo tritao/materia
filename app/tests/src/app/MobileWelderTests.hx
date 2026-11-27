@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.AssemblyRobot;
 import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;

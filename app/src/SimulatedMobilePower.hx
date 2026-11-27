@@ -4,6 +4,7 @@ import machinekit.power.BatterySimulator;
 import machinekit.power.BatteryStorage;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import processkit.simulation.SimulatedWelder;
 import robotkit.power.BatteryState;

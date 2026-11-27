@@ -5,6 +5,7 @@ import std.Observable;
 import std.Int64;
 import camkit.*;
 import gearkit.*;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import stockkit.hobbing.HobbingAxes;
 import materia.project.SceneArtifact.SceneArtifactHobbing;

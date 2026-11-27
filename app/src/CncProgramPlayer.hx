@@ -11,6 +11,7 @@ import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterfaceInput;
 import cnckit.controller.RobotInterfaceOutputs;
+import processkit.session.AssemblyRobot;
 import robotkit.model.Joint;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;

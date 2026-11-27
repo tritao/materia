@@ -2,6 +2,7 @@ package app;
 
 import RobotKitRuntime;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import robotkit.core.RobotCommand;
 import robotkit.core.StopMode;

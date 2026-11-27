@@ -1,6 +1,7 @@
 package app;
 
 import haxeon.ui.Path;
+import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
 import processkit.session.RobotMotionTrack;
 
@@ -5189,7 +5190,7 @@ typedef CubeRun = {
         var item = editor.scene.object("project:machine/blank");
         if (item == null || item.rotation == null) throw "Cup display frame absent";
         var q = item.rotation;
-        var local = app.AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
+        var local = processkit.session.AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
           [
             (visible.minX + visible.maxX) / 2 - item.x,
             (visible.minY + visible.maxY) / 2 - item.y,
@@ -5198,7 +5199,7 @@ typedef CubeRun = {
         var live = [for (p in editor.simulation.capturePresentationSnapshot().environment) if (p.id
           == "project:machine/blank") p][0];
         check(live != null, "Live cup presentation exists");
-        var displacement = app.AssemblyRobot.rotate(live.rotation, local);
+        var displacement = processkit.session.AssemblyRobot.rotate(live.rotation, local);
         check(Math.abs(live.position[0] + displacement[0]) < 0.0001
           && Math.abs(live.position[1] + displacement[1] + 0.250) < 0.0001,
           "Front transfer stays on machine -Y after C rotates");

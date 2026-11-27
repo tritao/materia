@@ -5,6 +5,7 @@ import NativeKitScene;
 import app.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;

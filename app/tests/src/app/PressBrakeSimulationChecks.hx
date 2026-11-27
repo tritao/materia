@@ -11,6 +11,7 @@ import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.process.pressbrake.SimulatedSheet;
+import processkit.session.AssemblyRobot;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
 import robotkit.spatial.Transform3;

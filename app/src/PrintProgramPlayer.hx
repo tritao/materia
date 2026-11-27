@@ -10,6 +10,7 @@ import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.PlanCheck;
 import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
+import processkit.session.AssemblyRobot;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;

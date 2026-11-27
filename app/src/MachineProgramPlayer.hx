@@ -15,6 +15,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
 import nativekit.sim.SimSession;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import std.Int64;
 

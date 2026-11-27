@@ -1,8 +1,9 @@
 package app;
 
 import NativeKitScene;
+import processkit.session.AssemblyRobot;
 
-import app.AssemblyRobot.AssemblyPart;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import machinekit.transmission.PackedTimingBeltMesh;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingBelt;

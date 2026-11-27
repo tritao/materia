@@ -9,6 +9,7 @@ import motionkit.robot.PlanCheckSummary;
 import motionkit.robot.SessionState;
 import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import robotkit.runtime.EncoderMonitor;
 import toolpathkit.geometry.Point3;

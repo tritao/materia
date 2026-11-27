@@ -1,12 +1,13 @@
 package app;
 
 import NativeKitSim;
-import app.AssemblyRobot.AssemblyPart;
 import app.SimulatedTools.GripObject;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
+import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.AssemblyRobot;
 import robotkit.simulation.Simulation;
 
 /** A CAD occurrence's live frame and collision pieces, whether carried by a robot or a scene object. */

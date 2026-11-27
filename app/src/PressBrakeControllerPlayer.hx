@@ -12,6 +12,7 @@ import processkit.pressbrake.PressBrakeInterface;
 import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakePhase;
 import processkit.pressbrake.PressBrakeRobotRequest;
+import processkit.session.AssemblyRobot;
 import processkit.session.SessionMember;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;

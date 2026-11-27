@@ -1,8 +1,9 @@
 package app;
 
 import NativeKitScene;
+import processkit.session.AssemblyRobot;
 
-import app.AssemblyRobot.AssemblyPart;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import machinekit.component.ComponentValues;
 import machinekit.motion.CableChain;
 import machinekit.motion.PackedCableChainMesh;
