@@ -1,0 +1,54 @@
+package machinekit.process.program;
+
+import materia.project.SceneArtifact.SceneArtifactMachineMotion;
+import processkit.session.AssemblyRobot;
+import processkit.session.SessionBuild;
+import processkit.session.SessionClaim.SessionClaimKind;
+import processkit.session.SessionController;
+import processkit.session.SessionMembers;
+import processkit.session.SessionOrder;
+import processkit.session.SessionProvider;
+
+/** Runs the machine's axis program on the controller whose robot has the program's first axis. */
+class MachineProgramSessionProvider implements SessionProvider {
+  public static inline final ID = "machine-program";
+
+  public function new() {}
+
+  public function id():String return ID;
+
+  /** The live session's axis program player, or null when the machine has none. */
+  public static function player(members:SessionMembers):Null<MachineProgramPlayer> {
+    for (member in members.membersOf(ID)) return cast(member, MachineProgramPlayer);
+    return null;
+  }
+
+  public function channels(build:SessionBuild, controller:SessionController):Void {}
+
+  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
+    var machine = machineOf(build);
+    if (machine == null || machine.program == null || machine.program.axes.length == 0) return;
+    var program = machine.program;
+    if ([for (joint in robot.model.joints) joint.id].indexOf(program.axes[0]) < 0) return;
+    build.claim(controller.robotId, SessionClaimKind.AxisProgram);
+    var id = controller.id();
+    build.add(ID, new MachineProgramPlayer(program,
+      robot,
+      build.session,
+      machine.virtualDevice == true,
+      build.signals == null || id == null ? null : build.signals.inputFor(id)), SessionOrder.MACHINE_PROGRAM);
+  }
+
+  public function environmentBuilt(build:SessionBuild):Void {
+    var machine = machineOf(build);
+    if (machine != null && machine.program != null
+      && build.membersOf(ID).length == 0) throw "Machine axis program has no controller owning its axes";
+  }
+
+  public function sessionBuilt(build:SessionBuild):Void {}
+
+  public static function machineOf(build:SessionBuild):Null<SceneArtifactMachineMotion> {
+    var context = build.context;
+    return context == null ? null : context.machineMotion();
+  }
+}

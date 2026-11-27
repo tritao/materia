@@ -91,6 +91,9 @@ class SessionBuild {
   public function add(id:String, member:SessionMember,
       order:Int):Void entries.push(new SessionEntry(id, member, order));
 
+  /** The members provider `id` added so far. */
+  public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id) entry.member];
+
   /** Every member added so far, in feed order; members of one kind keep the order they were added in. */
   public function members():Array<SessionEntry> {
     var indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];

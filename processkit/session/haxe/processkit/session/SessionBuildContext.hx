@@ -2,7 +2,9 @@ package processkit.session;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
+import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
@@ -43,6 +45,10 @@ interface SessionBuildContext {
   function mobileBase():Null<SceneArtifactMobileBase>;
   function machineMotion():Null<SceneArtifactMachineMotion>;
   function signals():Array<SceneArtifactCellSignal>;
+  /** The cell's authored robot controllers; empty for an assembly with one implicit controller. */
+  function controllers():Array<SceneArtifactCellController>;
+  /** One program per robot controller, or null when the project ships none. */
+  function missions():Null<Array<SceneArtifactMission>>;
 
   /** The hobbing scenario the document selected, or null for the configured one. */
   function hobbingScenario():Null<String>;

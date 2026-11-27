@@ -52,6 +52,10 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function signals():Array<SceneArtifactCellSignal> return session.signals;
 
+  public function controllers():Array<materia.project.SceneArtifact.SceneArtifactCellController> return session.controllers;
+
+  public function missions():Null<Array<materia.project.SceneArtifact.SceneArtifactMission>> return session.missions;
+
   public function hobbingScenario():Null<String> return session.hobbingScenario;
 
   public function hasSceneObject(id:String):Bool return session.scene.object(id) != null;

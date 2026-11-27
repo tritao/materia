@@ -7,8 +7,6 @@ import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.HumanWorkforce;
 import machinekit.process.guard.EnclosureGuardPlayer;
-import machinekit.process.program.MachineDigitalProgramPlayer;
-import machinekit.process.program.MachineProgramPlayer;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
@@ -125,8 +123,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var print:Null<PrintProgramPlayer> = null;
   var beltVisuals:Array<BeltVisuals> = [];
   var cableChainVisuals:Array<CableChainVisuals> = [];
-  var machineProgram:Null<MachineProgramPlayer> = null;
-  var digitalProgram:Null<MachineDigitalProgramPlayer> = null;
   /** Gravity compensation of every simulated robot's servo drives. */
   var gravityFeedforward:Array<ServoGravityFeedforward> = [];
   /** The project's wheeled assembly's drive, when it has one. */
@@ -228,8 +224,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     if (enclosureGuard != null) ordered.push(new SessionEntry("guard", enclosureGuard, SessionOrder.GUARD));
     if (hobbing != null) ordered.push(new SessionEntry("hobbing", hobbing, SessionOrder.HOBBING));
     if (print != null) ordered.push(new SessionEntry("print", print, SessionOrder.PRINT));
-    if (machineProgram != null) ordered.push(new SessionEntry("program", machineProgram, SessionOrder.MACHINE_PROGRAM));
-    if (digitalProgram != null) ordered.push(new SessionEntry("digital", digitalProgram, SessionOrder.DIGITAL_PROGRAM));
     for (program in missions) ordered.push(new SessionEntry("missions", program, SessionOrder.MISSIONS));
     if (beads != null) ordered.push(new SessionEntry("beads", beads, SessionOrder.BEADS));
     if (workforce != null) ordered.push(new SessionEntry("workforce", workforce, SessionOrder.WORKFORCE));
@@ -281,8 +275,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       robot:AssemblyRobot, input:Null<String->Null<EventValue>>, interfaceManaged:Bool}> = null;
     var candidateBelts:Array<BeltVisuals> = [];
     var candidateChains:Array<CableChainVisuals> = [];
-    var candidateProgram:Null<MachineProgramPlayer> = null;
-    var candidateDigital:Null<MachineDigitalProgramPlayer> = null;
     var candidateBuild:Null<SessionBuild> = null;
     var candidateGravity:Array<ServoGravityFeedforward> = [];
     var candidateMobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
@@ -448,32 +440,12 @@ class ApplicationSimulation implements Observable implements SessionMembers {
                 candidate,
                 ownedChains));
             }
-            if (machine.program != null
-              && machine.program.axes.length > 0 && jointIds.indexOf(machine.program.axes[0]) >= 0) {
-              build.claim(id, SessionClaimKind.AxisProgram);
-              candidateProgram = new MachineProgramPlayer(machine.program,
-                built,
-                createdSpace.session,
-                machine.virtualDevice == true,
-                candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id));
-            }
-          }
-          if (machine != null && machine.digitalProgram != null) {
-            if (candidateDigital != null
-              || session.controllers.length > 1 || job != null || machine.program != null || session.missions != null
-              || built.mobile != null) throw "Machine digital program needs exclusive assembly execution ownership";
-            candidateDigital = new MachineDigitalProgramPlayer(machine.digitalProgram, built);
           }
         }
-        if (session.machineMotion != null && session.machineMotion.program != null
-          && candidateProgram == null) throw "Machine axis program has no controller owning its axes";
       }
       var resolvedMotions = RobotMotionPlayer.resolve(candidateMotions,
         [for (robot in candidateRobots) robot.id()],
         candidateRobotModels);
-      if (candidateDigital != null
-        && candidateAssembly != null) for (track in resolvedMotions) if (track.robotId == candidateAssembly.robot.id())
-        throw "Machine digital program cannot share its assembly with a robot motion track";
       for (track in resolvedMotions) build.claim(track.robotId, SessionClaimKind.MotionTrack);
       var environmentRecords = scene.records();
       if (control != null) {
@@ -894,10 +866,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       for (visual in cableChainVisuals) visual.reset();
       beltVisuals = candidateBelts;
       cableChainVisuals = candidateChains;
-      if (machineProgram != null) machineProgram.beforeReset();
-      machineProgram = candidateProgram;
-      if (digitalProgram != null) digitalProgram.beforeReset();
-      digitalProgram = candidateDigital;
       retire(previousEntries, SessionOrder.REPLACE_AFTER_INSTALL);
       entries = build.members();
       gravityFeedforward = candidateGravity;
@@ -1002,8 +970,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     print = prepared.print;
     beltVisuals = prepared.beltVisuals;
     cableChainVisuals = prepared.cableChainVisuals;
-    machineProgram = prepared.machineProgram;
-    digitalProgram = prepared.digitalProgram;
     entries = [for (entry in prepared.entries) {
       Std.isOfType(entry.member, SessionWorldBinding) ? new SessionEntry(entry.id,
         (cast entry.member:SessionWorldBinding)
@@ -1245,14 +1211,12 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   public function printPlayer():Null<PrintProgramPlayer> return print;
   /** The player of the project's G-code job, whatever the machine: CNC or print. */
   public function toolpathPlayer():Null<ToolpathPlayer> return cnc != null ? cnc : print;
-  public function programPlayer():Null<MachineProgramPlayer> return machineProgram;
   static function hasPneumaticCylinder(blueprint:robotkit.runtime.RobotRuntimeBlueprint):Bool {
     for (drive in blueprint.cylinderDrives) if (drive.control
       == robotkit.runtime.CylinderControl.PressureEffort) return true;
     return false;
   }
 
-  public function digitalProgramPlayer():Null<MachineDigitalProgramPlayer> return digitalProgram;
   public function beltDisplayUpdates():Int {
     var count = 0;
     for (visual in beltVisuals) count += visual.updates;
@@ -1638,10 +1602,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     for (visual in cableChainVisuals) visual.reset();
     beltVisuals = [];
     cableChainVisuals = [];
-    if (machineProgram != null) machineProgram.beforeReset();
-    machineProgram = null;
-    if (digitalProgram != null) digitalProgram.beforeReset();
-    digitalProgram = null;
     retire(entries, SessionOrder.CLEAR_AFTER, releases);
     entries = [];
     gravityFeedforward = [];

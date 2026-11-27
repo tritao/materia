@@ -74,7 +74,7 @@ class ReferenceArmsApplicationTests {
       check(ids.length == 1, "Expected one reference arm");
       var robot = editor.world.robot(ids[0]);
       if (robot == null) throw "Missing reference robot";
-      var program = editor.simulation.programPlayer();
+      var program = machinekit.process.program.MachineProgramSessionProvider.player(editor.simulation);
       if (program == null) throw "Missing single-pass program";
       var maximumMotion = 0.0, maximumSpeed = 0.0, maximumEffort = 0.0, released = false, finishedAt = -1;
       var initial = robot.snapshot().positions.toArray(), samples:Array<Dynamic> = [];

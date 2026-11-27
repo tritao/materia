@@ -1608,7 +1608,7 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the plotter builds in the shared simulation: " + simulation.error);
-    var player = simulation.programPlayer();
+    var player = machinekit.process.program.MachineProgramSessionProvider.player(simulation);
     if (player == null) throw "the generated plotter has no app program player";
     check(generated.machineMotion != null
       && generated.machineMotion.virtualDevice == true && generated.machineMotion.belts.length == 2,
@@ -8716,7 +8716,7 @@ typedef CubeRun = {
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(session.sensors,
         session.scene, session), 'press simulation builds: ${simulation.error}');
-      var player = simulation.digitalProgramPlayer();
+      var player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
       if (player == null) throw "Press simulation lost its timed hydraulic program";
       var robot:AssemblyRobot = @:privateAccess player.robot;
       var unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
