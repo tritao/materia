@@ -275,14 +275,11 @@ class RobotModel {
     return mass;
   }
 
-  /** Neutral-configuration inertia of the whole carried subtree about this joint.
-      Every descendant contributes its rotated tensor and parallel-axis term.
-      Simulation uses the live articulated mass matrix for acceleration feedforward. */
-  @:allow(robotkit.model.DriveLoads) @:allow(robotkit.device.DeviceBinding) @:allow(robotkit.runtime
-    .RobotRuntimeCompiler)
   /**
    * What accelerating `joint` moves, in its own units: for a revolute joint the moment of inertia of everything it
-   * carries about its axis (kg m^2), for a prismatic joint the carried mass (kg); armature included.
+   * carries about its axis (kg m^2), for a prismatic joint the carried mass (kg); armature included. This is the
+   * neutral-configuration inertia of the whole carried subtree: every descendant contributes its rotated tensor and
+   * parallel-axis term. Simulation uses the live articulated mass matrix for acceleration feedforward.
    */
   public function turningInertia(joint:Joint):Float {
     if (joint.type == JointType.Prismatic) return carriedMass(joint) + joint.armature;
