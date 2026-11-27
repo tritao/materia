@@ -1,4 +1,4 @@
-package app.editor;
+package app.model;
 
 import std.Observable;
 

@@ -1,9 +1,11 @@
-package app.editor;
+package app.model;
 
 import app.CadDocumentSession;
 import app.EditorScene;
 import app.EditorScene.EditorSceneObject;
 import app.EditorScene.EditorSceneRuntimeObject;
+import app.editor.ScenePresentation;
+import app.editor.SceneVisibility;
 import app.EditorScene.SceneBridge;
 import app.SceneObjectData;
 import nativekit.scene.ChangeSet;

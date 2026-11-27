@@ -446,12 +446,12 @@ Run the loading/cache integration checks with
 Add `-- --gantry` to compare first and repeat loads of all three Gantry variants.
 
 `EditorScene` provides the scene API and UIKit `EditorDocument` history.
-`editor/SceneModel` owns authored records and structural changes;
-`editor/SceneReconciler` stages atomic updates across those records, CAD sessions,
+`model/SceneModel` owns authored records and structural changes;
+`model/SceneReconciler` stages atomic updates across those records, CAD sessions,
 and SceneKit nodes. `editor/ScenePresentation` owns SceneKit state, materials,
 face hover, and publication.
 `editor/ScenePropertyProvider` builds inspector descriptors, with kind-specific
-fields contributed by `editor/ObjectKindRegistry`. `editor/SelectionModel` owns
+fields contributed by `editor/ObjectKindRegistry`. `model/SelectionModel` owns
 object, feature, face, and edge selection with a separate revision.
 `editor/ObjectKindRegistry` supplies creation defaults, CAD sessions, kind-specific
 properties, menu entries, and hover support.

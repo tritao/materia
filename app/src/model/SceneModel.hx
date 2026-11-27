@@ -1,10 +1,11 @@
-package app.editor;
+package app.model;
 
 import app.EditorScene;
 import app.EditorScene.EditorSceneObject;
 import app.SceneCodec;
 import app.SceneObjectData;
 import app.editor.ObjectKindRegistry;
+import app.editor.SceneVisibility;
 import haxeon.ui.editing.EditHistory.EditOperation;
 
 typedef SceneRecordChange = {
