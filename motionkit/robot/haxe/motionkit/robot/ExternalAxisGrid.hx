@@ -55,7 +55,7 @@ class ExternalAxisGrid {
       byJoint.set(range.joint, range);
     }
     var native = new mk_external_lattice();
-    native.set_struct_size(mk_external_lattice.size());
+    native.set_struct_size(mk_external_lattice.byteSize());
     native.set_joint_count(seed.length);
     native.set_axis_count(indices.length);
     for (i in 0...indices.length) {

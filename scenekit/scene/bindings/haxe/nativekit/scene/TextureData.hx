@@ -9,7 +9,7 @@ class TextureData {
 
   public function new(image:SceneImage) {
     value = new nkscene_texture_data();
-    value.set_struct_size(nkscene_texture_data.size());
+    value.set_struct_size(nkscene_texture_data.byteSize());
     value.set_image(image.id());
   }
 

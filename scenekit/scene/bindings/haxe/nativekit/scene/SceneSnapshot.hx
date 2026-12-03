@@ -45,7 +45,7 @@ class SceneSnapshot {
       return cached[index];
     }
     var value = new nkscene_snapshot_node();
-    value.set_struct_size(nkscene_snapshot_node.size());
+    value.set_struct_size(nkscene_snapshot_node.byteSize());
     var result = NativeKitScene.nkscene_snapshot_get_node(owner.borrow(), index, value);
     check(result.status, "snapshot.nodeAt");
     return new SceneNode(value);
@@ -57,7 +57,7 @@ class SceneSnapshot {
   public function findNode(node:NodeId):Null<SceneNode> {
     ensureLive();
     var value = new nkscene_snapshot_node();
-    value.set_struct_size(nkscene_snapshot_node.size());
+    value.set_struct_size(nkscene_snapshot_node.byteSize());
     var result = NativeKitScene.nkscene_snapshot_find_node(owner.borrow(), node.nativeValue(), value);
     if (result.status == NativeKitSceneConstants.NKS_ERROR_STALE_ID) return null;
     check(result.status, "snapshot.findNode");
@@ -153,7 +153,7 @@ class SceneSnapshot {
     var byValue:Map<String,
       SceneNode> = new Map(), byParent:Map<String, Array<NodeId>> = new Map(), count = nodeCount(),
       pageSize = NativeKitSceneConstants.NKS_SCENE_SNAPSHOT_NODE_PAGE_CAPACITY, page = new nkscene_snapshot_node_page();
-    page.set_struct_size(nkscene_snapshot_node_page.size());
+    page.set_struct_size(nkscene_snapshot_node_page.byteSize());
     var offset = 0;
     while (offset < count) {
       var pageResult = NativeKitScene.nkscene_snapshot_get_node_page(owner.borrow(), offset, page);

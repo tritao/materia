@@ -59,7 +59,7 @@ class EaikChain {
     for (i in 1...6) p.push(origins[i].sub(origins[i - 1]));
     p.push(zero.translation.sub(origins[5]));
     descriptor = new mk_eaik_model();
-    descriptor.set_struct_size(mk_eaik_model.size());
+    descriptor.set_struct_size(mk_eaik_model.byteSize());
     for (i in 0...6) {
       var v = axes[i].toArray();
       for (j in 0...3) descriptor.set_axes(3 * i + j, v[j]);
@@ -84,7 +84,7 @@ class EaikChain {
     );
     var local = group.linkPoses(seed, [armRoot])[0].inverse().compose(requested).compose(chain.flangeTTcp.inverse());
     var record = new mk_analytic_pose();
-    record.set_struct_size(mk_analytic_pose.size());
+    record.set_struct_size(mk_analytic_pose.byteSize());
     var p = local.translation.toArray(), r = local.rotation, q = [r.x, r.y, r.z, r.w];
     for (i in 0...3) record.set_position(i, p[i]);
     for (i in 0...4) record.set_quaternion(i, q[i]);

@@ -18,7 +18,7 @@ class NativeJointPath {
     var native:Array<mk_path_sample> = [];
     for (index in 0...samples.s.length) {
       var sample = new mk_path_sample();
-      sample.set_struct_size(mk_path_sample.size());
+      sample.set_struct_size(mk_path_sample.byteSize());
       sample.set_s(samples.s[index]);
       sample.set_joint_count(samples.jointCount);
       for (joint in 0...samples.jointCount) {

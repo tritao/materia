@@ -21,7 +21,7 @@ class Joint {
   public function state():JointState {
     ensureLive();
     var state = new nksim_joint_state();
-    state.set_struct_size(nksim_joint_state.size());
+    state.set_struct_size(nksim_joint_state.byteSize());
     var result = NativeKitSim.nksim_joint_get_state(world.nativeHandle(), value, state);
     SimWorld.check(result.status, "joint.state");
     return JointState.fromNative(state);

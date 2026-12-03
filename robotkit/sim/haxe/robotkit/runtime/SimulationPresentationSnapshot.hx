@@ -19,7 +19,7 @@ class SimulationPresentationSnapshot {
   @:allow(robotkit.runtime.Simulation) private function new(owner:Ownedrk_simulation_presentation) {
     this.owner = owner;
     var info = new rk_simulation_presentation_info();
-    info.set_struct_size(rk_simulation_presentation_info.size());
+    info.set_struct_size(rk_simulation_presentation_info.byteSize());
     check(
       RobotKitSimKit.rk_simulation_presentation_get_info(owner.borrow(), info).status,
       "simulation.presentation.info"
@@ -29,7 +29,7 @@ class SimulationPresentationSnapshot {
     poses = [];
     for (index in 0...info.get_pose_count()) {
       var value = new rk_simulation_presentation_pose();
-      value.set_struct_size(rk_simulation_presentation_pose.size());
+      value.set_struct_size(rk_simulation_presentation_pose.byteSize());
       check(
         RobotKitSimKit.rk_simulation_presentation_get_pose(owner.borrow(), index, value).status,
         "simulation.presentation.pose"

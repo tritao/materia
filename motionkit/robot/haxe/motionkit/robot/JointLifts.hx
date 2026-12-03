@@ -13,7 +13,7 @@ class JointLifts {
       || periodic.length != group.group.count()) throw "Joint lifts require one periodic flag per group joint";
     count = group.group.count();
     request = new mk_joint_lift_request();
-    request.set_struct_size(mk_joint_lift_request.size());
+    request.set_struct_size(mk_joint_lift_request.byteSize());
     request.set_joint_count(count);
     for (i in 0...count) {
       var limits = group.group.limitsOf(i);

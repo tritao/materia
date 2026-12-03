@@ -35,7 +35,7 @@ class SimWorld {
 
   @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene, options:SimWorldOptions):nksim_world_desc {
     var desc = new nksim_world_desc();
-    desc.set_struct_size(nksim_world_desc.size());
+    desc.set_struct_size(nksim_world_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
     desc.set_fixed_timestep(options != null && options.timestep != null ? options.timestep : 0.001);
     desc.set_physics_substeps(options != null && options.physicsSubsteps != null ? options.physicsSubsteps : 1);
@@ -78,7 +78,7 @@ class SimWorld {
   public function createShapeBox(x:Float, y:Float, z:Float):Shape {
     ensureLive();
     var desc = new nksim_shape_desc();
-    desc.set_struct_size(nksim_shape_desc.size());
+    desc.set_struct_size(nksim_shape_desc.byteSize());
     desc.set_type(NativeKitSimConstants.NKSIM_SHAPE_BOX);
     desc.set_parameters(0, x);
     desc.set_parameters(1, y);
@@ -112,7 +112,7 @@ class SimWorld {
   public function createShapePlane(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape {
     ensureLive();
     var desc = new nksim_shape_desc();
-    desc.set_struct_size(nksim_shape_desc.size());
+    desc.set_struct_size(nksim_shape_desc.byteSize());
     desc.set_type(NativeKitSimConstants.NKSIM_SHAPE_PLANE);
     desc.set_parameters(0, normalX);
     desc.set_parameters(1, normalY);
@@ -128,7 +128,7 @@ class SimWorld {
   public function createBody(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body {
     ensureLive();
     var desc = new nksim_body_desc();
-    desc.set_struct_size(nksim_body_desc.size());
+    desc.set_struct_size(nksim_body_desc.byteSize());
     var nodeValue = new nkscene_node_id();
     nodeValue.set_value(node.stableValue());
     desc.set_node(nodeValue);
@@ -149,7 +149,7 @@ class SimWorld {
   public function createJoint(type:JointType, bodyA:Body, bodyB:Body):Joint {
     ensureLive();
     var desc = new nksim_joint_desc();
-    desc.set_struct_size(nksim_joint_desc.size());
+    desc.set_struct_size(nksim_joint_desc.byteSize());
     desc.set_type(type);
     desc.set_body_a(bodyA.nativeHandle());
     desc.set_body_b(bodyB.nativeHandle());
@@ -169,7 +169,7 @@ class SimWorld {
       pendingJointTargets = [];
     }
     var value = new nksim_step_result();
-    value.set_struct_size(nksim_step_result.size());
+    value.set_struct_size(nksim_step_result.byteSize());
     var result = NativeKitSim.nksim_world_step(owner.borrow(), value);
     check(result.status, "world.step");
     return new StepResult(value);
@@ -198,7 +198,7 @@ class SimWorld {
   @:allow(nativekit.sim.Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float, maxForce:Float):Void {
     ensureLive();
     var value = new nksim_joint_target();
-    value.set_struct_size(nksim_joint_target.size());
+    value.set_struct_size(nksim_joint_target.byteSize());
     value.set_joint(joint.nativeHandle());
     value.set_mode(mode);
     value.set_target(target);

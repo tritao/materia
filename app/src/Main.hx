@@ -2555,7 +2555,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       if (label.length > 0) {
         if (context.fonts == null) labelWidth = label.length * textStyle.textStyle.fontSize;
         else {
-          if (labelLayout == null) labelLayout = haxeon.ui.TextLayout.createStyled(context.fonts, label, 100000.0,
+          if (labelLayout == null) labelLayout = haxeon.ui.TextLayout.create(context.fonts, label, 100000.0,
             textStyle.textStyle, textStyle.paragraphStyle);
           else labelLayout.setText(label);
           labelWidth = labelLayout.measure().width;

@@ -70,7 +70,7 @@ class MachineAngleControl implements View {
   }
   public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key), () -> {
     var nodeId = context.id("angle");
-    return context.selfUpdating(nodeId, () -> buildControl(context, nodeId));
+    return buildControl(context, nodeId);
   });
   function buildControl(context:BuildContext, nodeId:haxeon.ui.core.WidgetId):RenderNode {
     var node = new RenderNode(
@@ -98,7 +98,7 @@ class MachineAngleControl implements View {
     next = Math.fround(next * 10000) / 10000;
     if (next == value) return;
     value = next;
-    if (!context.requestPatch(nodeId)) refresh.update(value);
+    refresh.update(value);
     change(value);
   };
   var point = function(event:UiEvent): {x: Float, y: Float} {

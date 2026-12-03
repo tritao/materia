@@ -65,7 +65,7 @@ class HobbingAxes {
   /** Materialize only accepted samples; midpoint error checks stay in Haxe. */
   public static function nativePose(values:Array<Float>):sk_rake_pose {
     var p = new sk_rake_pose();
-    p.set_struct_size(sk_rake_pose.size());
+    p.set_struct_size(sk_rake_pose.byteSize());
     for (j in 0...9) p.set_rotation(j, values[j]);
     for (i in 0...3) p.set_translation(i, values[9 + i]);
     return p;

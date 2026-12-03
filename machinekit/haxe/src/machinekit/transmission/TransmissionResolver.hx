@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import machinekit.transmission.TimingBelt;
 import machinekit.assembly.Transmission;
 import machinekit.assembly.Sense.SenseTools;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;

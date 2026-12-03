@@ -25,12 +25,12 @@ class SceneFileDialogs {
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:Null<String> -> Void):Void {
     var options = new MessageDialogOptions();
-    options.set_struct_size(MessageDialogOptions.size());
+    options.set_struct_size(MessageDialogOptions.byteSize());
     options.set_title("Unsaved changes");
     options.set_message("Save changes to " + label + " before continuing?");
     options.set_kind(MessageKind.Warning);
     options.set_buttons(MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel);
-    var id = NativeKit.nk_dialog_message_checked(new Handle(host.window.rawValue()), options);
+    var id = NativeKit.nk_dialog_message_checked(new Handle(host.window.rawValue), options);
     var future = host.events.requests.trackNative(id, function(event:PlatformEvent):Outcome<String> {
       return switch (event) {
         case DialogMessage(_, result, button, _):
@@ -91,7 +91,7 @@ class SceneFileDialogs {
       if (suggestedName != null) options.set_suggested_name(suggestedName);
     }
     if (current != null) options.set_initial_path(current);
-    var parent = new Handle(host.window.rawValue());
+    var parent = new Handle(host.window.rawValue);
     var id = save ? NativeKit.nk_dialog_save_resource_checked(parent,
       options) : NativeKit.nk_dialog_open_resource_checked(
         parent,

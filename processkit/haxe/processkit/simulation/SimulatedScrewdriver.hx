@@ -238,7 +238,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   function retainClamped(setup:ScrewdriverSetup):Void {
     var body = setup.clamped, fixture = setup.fixture;
     if (body == null || fixture == null || setup.program.stopAtSeat || fixture.carries(body)) return;
-    if (simulation.objectCarrier(body).rawValue()
+    if (simulation.objectCarrier(body).rawValue
       != 0) throw "Cannot fasten a clamped member still owned by another carrier";
     fixture.retainRigid(body);
     if (!fixture.carries(body)) throw "Final preload did not retain its named clamped member";

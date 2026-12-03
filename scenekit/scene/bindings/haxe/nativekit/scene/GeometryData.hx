@@ -35,7 +35,7 @@ class GeometryData {
 
   public function new() {
     value = new nkscene_geometry_data();
-    value.set_struct_size(nkscene_geometry_data.size());
+    value.set_struct_size(nkscene_geometry_data.byteSize());
   }
 
   /** Describes a box primitive; native SceneKit generates its faces, normals, and edges. */
@@ -84,7 +84,7 @@ class GeometryData {
   public function addStream(semantic:NksceneVertexSemantic, format:NksceneVertexFormat, data:Bytes, count:Int, stride:Int = 0):GeometryData {
     if (count < 0 || stride < 0) throw "Geometry stream count and stride must be non-negative";
     var stream = new nkscene_vertex_stream();
-    stream.set_struct_size(nkscene_vertex_stream.size());
+    stream.set_struct_size(nkscene_vertex_stream.byteSize());
     stream.set_semantic(semantic);
     stream.set_format(format);
     stream.set_stride(stride);

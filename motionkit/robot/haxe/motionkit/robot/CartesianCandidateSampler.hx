@@ -23,7 +23,7 @@ class CartesianCandidateSampler {
     // leading axes marked external by the group classification.
     var count = group.group.count();
     model = new mk_serial_cell_model();
-    model.set_struct_size(mk_serial_cell_model.size());
+    model.set_struct_size(mk_serial_cell_model.byteSize());
     model.set_joint_count(count);
     model.set_arm_joint_count(count);
     model.set_external_count(0);
@@ -31,11 +31,11 @@ class CartesianCandidateSampler {
     model.set_work_quaternion(3, 1);
     model.set_tool_quaternion(3, 1);
     external = new mk_external_lattice();
-    external.set_struct_size(mk_external_lattice.size());
+    external.set_struct_size(mk_external_lattice.byteSize());
     external.set_joint_count(count);
     external.set_axis_count(0);
     limits = new mk_joint_lift_request();
-    limits.set_struct_size(mk_joint_lift_request.size());
+    limits.set_struct_size(mk_joint_lift_request.byteSize());
     limits.set_joint_count(count);
     for (i in 0...count) {
       model.set_arm_joint_indices(i, i);
@@ -58,7 +58,7 @@ class CartesianCandidateSampler {
     var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
     var centre = OrientationLattice.centre(target, freedom);
     var pose = new mk_analytic_pose();
-    pose.set_struct_size(mk_analytic_pose.size());
+    pose.set_struct_size(mk_analytic_pose.byteSize());
     var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);

@@ -1000,7 +1000,7 @@ class MissionPlayer implements SessionMember implements Observable {
       if (held != null && tool != null) heldCarriers.set(held.occurrence, robot.model.links[tool.link].id);
     }
     var objectsByBody = new Map<Int, GripObject>();
-    for (entry in objects) objectsByBody.set(simulation.objectBody(entry.object).rawValue(), entry);
+    for (entry in objects) objectsByBody.set(simulation.objectBody(entry.object).rawValue, entry);
     function carrier(entry:GripObject):Null<String> {
       var current:Null<GripObject> = entry;
       // A fastened housing and its screws follow the plate, including while a planned pickup
@@ -1015,7 +1015,7 @@ class MissionPlayer implements SessionMember implements Observable {
         var body = simulation.objectCarrier(current.object);
         for (index in 0...robot.model.links.length) if (simulation.linkBody(robotIndex,
           index) == body) return robot.model.links[index].id;
-        current = objectsByBody.get(body.rawValue());
+        current = objectsByBody.get(body.rawValue);
       }
       throw "Collision capture found a cycle in the physical object carrier graph";
     }

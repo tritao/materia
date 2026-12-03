@@ -48,6 +48,7 @@ import haxeon.ui.widgets.text.Text;
     }
     var presentation = app.session.presentation;
     if (presentation == null || app.hostContext == null) return;
+    var viewport = this.viewport;
     if (viewport == null) {
       viewport = new EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext);
       viewport.setPlacementOptions(false, 0, false);
@@ -56,6 +57,7 @@ import haxeon.ui.widgets.text.Text;
       viewport.onInspectionZoom = next -> {zoom = next;
       app.invalidateView();
       };
+      this.viewport = viewport;
     }
     viewport.setPresentation(
       presentation,

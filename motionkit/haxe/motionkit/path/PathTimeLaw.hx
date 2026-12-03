@@ -37,7 +37,7 @@ class PathTimeLaw {
     var native:Array<mk_time_stage> = [];
     for (stage in stages) {
       var value = new mk_time_stage();
-      value.set_struct_size(mk_time_stage.size());
+      value.set_struct_size(mk_time_stage.byteSize());
       value.set_start_ns(stage.startNs);
       value.set_duration_ns(stage.durationNs);
       value.set_start_s(stage.startDistance);
@@ -58,7 +58,7 @@ class PathTimeLaw {
     var bindings:Array<BindingConstraint> = [];
     for (index in 0...result.out_count) {
       var native = new mk_timing_binding();
-      native.set_struct_size(mk_timing_binding.size());
+      native.set_struct_size(mk_timing_binding.byteSize());
       var status = MotionKitNative.mk_time_law_get_binding(borrow(), index, native);
       if (status != TrajectoryCoreConstants.MK_OK) throw 'timeLaw.binding failed with MotionKit error $status';
       var kind = switch native.get_kind() {

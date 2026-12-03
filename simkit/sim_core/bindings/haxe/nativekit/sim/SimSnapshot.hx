@@ -22,7 +22,7 @@ class SimSnapshot {
     ensureLive();
     if (index < 0) throw "Simulation snapshot body index cannot be negative";
     var value = new nksim_body_state();
-    value.set_struct_size(nksim_body_state.size());
+    value.set_struct_size(nksim_body_state.byteSize());
     var result = NativeKitSim.nksim_snapshot_get_body(owner.borrow(), index, value);
     SimWorld.check(result.status, "snapshot.bodyAt");
     return BodyState.fromNative(value);

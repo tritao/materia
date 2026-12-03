@@ -157,7 +157,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       if (contact.linkIndex != linkIndex
         || contact.otherKind != RobotContactOtherKind.Object || contact.distance > bestDistance) continue;
       for (object in objects) {
-        if (object.handle.rawValue() != contact.otherObject || object.motion != MotionType.Dynamic) continue;
+        if (object.handle.rawValue != contact.otherObject || object.motion != MotionType.Dynamic) continue;
         best = {object: object, normal: contact.normal, distance: contact.distance};
         bestDistance = contact.distance;
       }

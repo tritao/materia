@@ -8,7 +8,7 @@ class LightData {
 
   public function new() {
     value = new nkscene_light_data();
-    value.set_struct_size(nkscene_light_data.size());
+    value.set_struct_size(nkscene_light_data.byteSize());
     value.set_type(NksceneLightType.Directional);
     setColor(1.0, 1.0, 1.0);
     value.set_intensity(1.0);

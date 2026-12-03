@@ -59,7 +59,7 @@ class MoonrakerSocket {
     transport = TransportInterop.websocket(host, port, "/websocket", timeout, secure);
     subscription = events.listen(event -> switch event {
       case Raw(kind, source, _, result, _, _, _):
-        if (closed || source.rawValue() != transport.borrow().rawValue()) return;
+        if (closed || source.rawValue != transport.borrow().rawValue) return;
         if (kind == EventKind.TransportConnected) open = true;
         else if (kind == EventKind.TransportFailed
           || kind == EventKind.TransportClosed) transportError = 'Moonraker WebSocket transport closed: $result';

@@ -118,7 +118,7 @@ class SimShape {
 
   public function toNative():nksim_shape_desc {
     var value = new nksim_shape_desc();
-    value.set_struct_size(nksim_shape_desc.size());
+    value.set_struct_size(nksim_shape_desc.byteSize());
     value.set_type(type);
     value.set_parameters(0, a);
     value.set_parameters(1, b);

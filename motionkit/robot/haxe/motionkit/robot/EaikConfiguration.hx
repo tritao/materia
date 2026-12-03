@@ -57,7 +57,7 @@ class EaikConfiguration {
     shoulderOffset = local[1].x;
     elbowOffset = spherical ? Math.atan2(local[3].x - local[2].x, local[4].z - local[2].z) : 0;
     native = new mk_eaik_configuration();
-    native.set_struct_size(mk_eaik_configuration.size());
+    native.set_struct_size(mk_eaik_configuration.byteSize());
     native.set_spherical(spherical ? 1 : 0);
     for (i in 0...6) {
       native.set_reference(i, reference[i]);

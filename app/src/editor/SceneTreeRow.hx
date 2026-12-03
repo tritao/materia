@@ -56,7 +56,7 @@ class SceneTreeRow implements View {
     return context.withScope(new Key("item-row:" + key), () -> {
       var rowId = context.id("row");
       // Hover changes only the isolate glyph paint; keep the row and its label layout retained.
-      return context.selfUpdating(rowId, () -> buildRow(context, rowId), false);
+      return buildRow(context, rowId);
     });
   }
   function buildRow(context:BuildContext, rowId:WidgetId):RenderNode {
@@ -125,7 +125,7 @@ private class IsolateAction implements View {
   }
   public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key), () -> {
     var id = context.id("action");
-    var result = context.selfUpdating(id, () -> {
+    var result = (() -> {
       var flags = context.interactionStates.get(id);
       var focused = flags.contains(StyleState.Focused);
       var style = new LayoutStyle();
@@ -162,7 +162,7 @@ private class IsolateAction implements View {
       }, 'isolate:$focused:' + color.red + ':' + color.green + ':' + color.blue + ':' + color.alpha
         + ':' + focusColor.red + ':' + focusColor.green + ':' + focusColor.blue + ':' + focusColor.alpha);
       return node;
-    }, false);
+    })();
     paintNode = result;
     return result;
   });

@@ -20,7 +20,7 @@ class SerialCandidateSampler {
     eaik = new EaikAnalyticIk(group);
     model = new SerialCellModel(group, robotkit.spatial.Transform3.identity(), group.flangeTTcp);
     limits = new mk_joint_lift_request();
-    limits.set_struct_size(mk_joint_lift_request.size());
+    limits.set_struct_size(mk_joint_lift_request.byteSize());
     limits.set_joint_count(group.group.count());
     for (i in 0...group.group.count()) {
       var bound = group.group.limitsOf(i);
@@ -52,7 +52,7 @@ class SerialCandidateSampler {
         && (jointBounds.lower == null || jointBounds.upper == null || jointBounds.lower.length != planningSeed.length
         || jointBounds.upper.length != planningSeed.length)) throw "Serial jump bounds must match complete joints";
       liftLimits = new mk_joint_lift_request();
-      liftLimits.set_struct_size(mk_joint_lift_request.size());
+      liftLimits.set_struct_size(mk_joint_lift_request.byteSize());
       liftLimits.set_joint_count(planningSeed.length);
       for (j in 0...planningSeed.length) {
         if (maxJump != null
@@ -86,7 +86,7 @@ class SerialCandidateSampler {
     var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
     var centre = OrientationLattice.centre(target, freedom);
     var pose = new mk_analytic_pose();
-    pose.set_struct_size(mk_analytic_pose.size());
+    pose.set_struct_size(mk_analytic_pose.byteSize());
     var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);

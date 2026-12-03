@@ -16,7 +16,7 @@ class ValidationLimits {
     this.modelRevision = modelRevision;
     this.calibrationRevision = calibrationRevision;
     native = new mk_limits();
-    native.set_struct_size(mk_limits.size());
+    native.set_struct_size(mk_limits.byteSize());
     native.set_joint_count(jointCount);
     native.set_model_revision(modelRevision);
     native.set_calibration_revision(calibrationRevision);

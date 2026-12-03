@@ -45,7 +45,7 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint {
     if (action < 0
       || action > 5 || first < 0 || first >= 64 || second < 0 || second >= 64) throw "Invalid device homing control";
     var control = new rk_device_homing_control();
-    control.set_struct_size(rk_device_homing_control.size());
+    control.set_struct_size(rk_device_homing_control.byteSize());
     control.set_action(action);
     control.set_sequence(sequence);
     control.set_scope(scope);

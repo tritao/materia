@@ -133,7 +133,7 @@ class RobotRuntime {
   public function capabilities(id:robotkit.core.RobotId):robotkit.core.RobotCapabilities {
     ensureLive();
     var value = new rk_robot_capabilities();
-    value.set_struct_size(rk_robot_capabilities.size());
+    value.set_struct_size(rk_robot_capabilities.byteSize());
     check(endpoint.capabilities(value), "runtime.capabilities");
     var modes:Array<robotkit.core.JointTargetMode> = [];
     if (value.get_supports_position_targets() != 0) modes.push(Position);
@@ -182,7 +182,7 @@ class RobotRuntime {
     ensureLive();
     var batch = robotkit.core.JointTarget.copyBatch(targets);
     var command = new rk_robot_command();
-    command.set_struct_size(rk_robot_command.size());
+    command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(timestampNs == null ? haxe.Int64.ofInt(0) : timestampNs);
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_JOINT_TARGETS);
@@ -273,7 +273,7 @@ class RobotRuntime {
   /** The plan's identity and start state, written into the shared header; call under scratchMutex. */
   static function planHeader(plan:ExecutionPlanSubmission, sequence:Int):rk_plan_header {
     var header = planHeaderScratch;
-    header.set_struct_size(rk_plan_header.size());
+    header.set_struct_size(rk_plan_header.byteSize());
     header.set_sequence(Int64.ofInt(sequence));
     header.set_plan_id(plan.planId);
     header.set_tag(plan.planId);
@@ -334,7 +334,7 @@ class RobotRuntime {
     var overflow = false;
     scratchMutex.acquire();
     try {
-      eventBatchScratch.set_struct_size(rk_event_record_batch.size());
+      eventBatchScratch.set_struct_size(rk_event_record_batch.byteSize());
       check(endpoint.pollEvents(eventBatchScratch), "runtime.pollEvents");
       for (index in 0...eventBatchScratch.get_count()) {
         var record = eventBatchScratch.get_records(index);
@@ -435,7 +435,7 @@ class RobotRuntime {
   public function submitStop64(sequence:haxe.Int64, emergency:Bool):Void {
     ensureLive();
     var command = new rk_robot_command();
-    command.set_struct_size(rk_robot_command.size());
+    command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(haxe.Int64.ofInt(0));
     command.set_kind(emergency
@@ -454,7 +454,7 @@ class RobotRuntime {
   function submitLifecycle(sequence:Int, kind:Int):Void {
     ensureLive();
     var command = new rk_robot_command();
-    command.set_struct_size(rk_robot_command.size());
+    command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(haxe.Int64.ofInt(sequence));
     command.set_kind(kind);
     check(endpoint.submit(command), "runtime.submitLifecycle");
@@ -468,7 +468,7 @@ class RobotRuntime {
   public function resetSafety64(sequence:haxe.Int64):Void {
     ensureLive();
     var command = new rk_robot_command();
-    command.set_struct_size(rk_robot_command.size());
+    command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(haxe.Int64.ofInt(0));
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_RESET_SAFETY);
@@ -586,7 +586,7 @@ class RobotRuntime {
     ensureLive();
     scratchMutex.acquire();
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
       var positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
       scratchMutex.release();
@@ -603,7 +603,7 @@ class RobotRuntime {
     if (target == null) throw "Physical-position target is required";
     scratchMutex.acquire();
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
       var count = snapshotScratch.get_joint_count();
       if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
@@ -628,7 +628,7 @@ class RobotRuntime {
     scratchMutex.acquire();
     var result:RobotStatus;
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.status");
       result = snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
         || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT ? Fault : Ready;
@@ -646,7 +646,7 @@ class RobotRuntime {
     scratchMutex.acquire();
     var result:RuntimeJointObservation;
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
       result = new RuntimeJointObservation(
         [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)],
@@ -667,7 +667,7 @@ class RobotRuntime {
     scratchMutex.acquire();
     var sourceTimestampNs:Int64;
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
       var count = snapshotScratch.get_joint_count();
       if (target.length != count) throw 'Joint-observation target has ${target.length} entries; runtime has $count';
@@ -692,7 +692,7 @@ class RobotRuntime {
     var native:RobotSnapshot;
     scratchMutex.acquire();
     try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.size());
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.snapshot");
       native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, endpoint.sourceClockId());
     } catch (error:Dynamic) {

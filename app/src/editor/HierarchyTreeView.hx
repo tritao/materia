@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.*;
 import haxeon.ui.widgets.collections.TreeView;
 
@@ -12,16 +13,13 @@ class HierarchyTreeView implements View {
     this.toggle = toggle;
   }
   public function body(context:BuildContext):ViewRoot {
-    var node = tree.build(context);
-    node.on(UiEventKind.KeyDown, function(event) handleKey(event, toggle));
-    node.on(UiEventKind.KeyRepeat, function(event) {
-      if (event.key == UiKey.Space && event.modifiers.isEmpty()) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
-    );
-    return node;
+    return new RootModifier().on(UiEventKind.KeyDown, function(event) handleKey(event, toggle)).on(UiEventKind.KeyRepeat,
+      function(event) {
+        if (event.key == UiKey.Space && event.modifiers.isEmpty()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }).modify(tree).build(context);
   }
   public static function handleKey(event:UiEvent, toggle:Void -> Void):Void {
     if (event.key != UiKey.Space || !event.modifiers.isEmpty() || event.kind != UiEventKind.KeyDown) return;

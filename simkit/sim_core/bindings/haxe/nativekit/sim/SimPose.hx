@@ -24,7 +24,7 @@ class SimPose {
 
   public function toNative():nksim_pose {
     var value = new nksim_pose();
-    value.set_struct_size(nksim_pose.size());
+    value.set_struct_size(nksim_pose.byteSize());
     return writeNative(value);
   }
 

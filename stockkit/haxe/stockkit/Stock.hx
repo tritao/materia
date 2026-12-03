@@ -54,7 +54,7 @@ class Stock {
     maxZ:Float
   ):Stock {
     var box = new sk_box();
-    box.set_struct_size(sk_box.size());
+    box.set_struct_size(sk_box.byteSize());
     box.set_min(0, minX);
     box.set_min(1, minY);
     box.set_min(2, minZ);
@@ -461,7 +461,7 @@ class Stock {
 
   static function nativeLattice(lattice:StockLattice):sk_lattice {
     var native = new sk_lattice();
-    native.set_struct_size(sk_lattice.size());
+    native.set_struct_size(sk_lattice.byteSize());
     native.set_axes(lattice.triDexel ? StockKitNativeConstants.SK_AXES_ALL : StockKitNativeConstants.SK_AXES_Z);
     native.set_origin(0, lattice.originX);
     native.set_origin(1, lattice.originY);
@@ -476,7 +476,7 @@ class Stock {
 
   static function nativeMove(move:CutMove, source:Int):sk_move {
     var native = new sk_move();
-    native.set_struct_size(sk_move.size());
+    native.set_struct_size(sk_move.byteSize());
     native.set_source(source);
     native.set_flags(move.rapid ? StockKitNativeConstants.SK_MOVE_RAPID : 0);
     switch move.motion {

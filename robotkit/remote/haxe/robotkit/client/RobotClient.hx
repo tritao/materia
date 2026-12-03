@@ -1,4 +1,5 @@
 package robotkit.client;
+import std.wire.MessagePack;
 import nativekit.ffi.NativeKitTypes;
 
 import nativekit.ffi.NativeKit;
@@ -327,7 +328,7 @@ class RobotClient {
     switch value {
       case Raw(kind, source, _, _, _, _, _):
         var currentTransport = transport;
-        if (currentTransport != null && source.rawValue() == currentTransport.rawValue()) {
+        if (currentTransport != null && source.rawValue == currentTransport.rawValue) {
           if (kind == EventKind.TransportConnected) {
             connected = true;
             var statusChanged = statusListener;

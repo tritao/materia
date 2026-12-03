@@ -30,7 +30,7 @@ class SimActor {
       var made:Array<nksim_pose> = [];
       for (_ in 0...partCount) {
         var value = new nksim_pose();
-        value.set_struct_size(nksim_pose.size());
+        value.set_struct_size(nksim_pose.byteSize());
         made.push(value);
       }
       pushScratch = made;

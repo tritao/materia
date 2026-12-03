@@ -16,7 +16,7 @@ class NativeTool {
     var segments:Array<sk_profile_segment> = [];
     for (segment in tool.profile().segments) {
       var native = new sk_profile_segment();
-      native.set_struct_size(sk_profile_segment.size());
+      native.set_struct_size(sk_profile_segment.byteSize());
       native.set_zone(switch CutterProfile.zoneOf(segment) {
         case Cutting:
           StockKitNativeConstants.SK_ZONE_CUTTING;

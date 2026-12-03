@@ -14,6 +14,7 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.Key;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.View;
@@ -172,8 +173,8 @@ class SceneControlsCard {
   @:allow(app.editor.SceneCardLayer) var viewWidth:Float = 0.0;
   @:allow(app.editor.SceneCardLayer) var viewHeight:Float = 0.0;
   // Nodes of the latest build, read by pointer handlers for bounds; not tracked state.
-  @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var layerNode:Null<RenderNode> = null;
-  @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var cardNode:Null<RenderNode> = null;
+  @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var layerNode:Null<ViewRoot> = null;
+  @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var cardNode:Null<ViewRoot> = null;
   var grabX:Float = 0.0;
   var grabY:Float = 0.0;
   var downX:Float = 0.0;
@@ -321,13 +322,21 @@ private class SceneCardLayer implements View {
       body.childGap = 10;
       rows.push(new KeyedView("body", new Column("scene-card-body", controls, body)));
     }
-    var cardNode = context.withScope(new Key("card"), function() return new Column("scene-card", rows, cardStyle).build(context));
     if (model.dragging) {
-      cardNode.layout.style.positioning = LayoutPositioning.Absolute;
-      cardNode.layout.style.positionX = model.dragX;
-      cardNode.layout.style.positionY = model.dragY;
-      cardNode.layout.style.zIndex = 5;
+      cardStyle.positioning = LayoutPositioning.Absolute;
+      cardStyle.positionX = model.dragX;
+      cardStyle.positionY = model.dragY;
+      cardStyle.zIndex = 5;
     }
+    var placedCard:Null<ViewRoot> = null;
+    var card = new RootModifier().onResolved(_ -> {
+      var placed = placedCard;
+      if (placed == null) return;
+      var bounds = placed.globalBounds();
+      owner.measured(bounds.width, bounds.height);
+    }).modify(new Column("scene-card", rows, cardStyle));
+    var cardNode = context.withScope(new Key("card"), function() return card.build(context));
+    placedCard = cardNode;
     layer.add(cardNode);
     if (model.dragging) {
       // Where the card will land if released now.
@@ -340,21 +349,11 @@ private class SceneCardLayer implements View {
       );
       var accent = tokens.accent;
       var hint = new StyledBox("scene-card-snap", LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
-        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius);
-      var hintNode = context.withScope(new Key("snap"), function() return hint.build(context));
-      hintNode.hitTestSelf = false;
-      hintNode.layout.style.positioning = LayoutPositioning.Absolute;
-      hintNode.layout.style.positionX = landing.x;
-      hintNode.layout.style.positionY = landing.y;
-      hintNode.layout.style.zIndex = 4;
-      layer.add(hintNode);
+        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, landing.x, landing.y, 4, false);
+      layer.add(context.withScope(new Key("snap"), function() return hint.build(context)));
     }
     owner.layerNode = layer;
     owner.cardNode = cardNode;
-    cardNode.onResolved(function(_) {
-      var bounds = cardNode.globalBounds();
-      owner.measured(bounds.width, bounds.height);
-    });
     return layer;
   }
 
@@ -410,31 +409,26 @@ private class DragRegion implements View {
   }
 
   public function body(context:BuildContext):ViewRoot {
-    var node = content.build(context);
     // The layer and card are found from the region at event time, never captured as tracked state.
-    node.on(UiEventKind.PointerDown, function(event) {
+    return new RootModifier().on(UiEventKind.PointerDown, function(event) {
       if (event.button != 0) return;
       var card = owner.cardNode;
       if (card == null || card.resolved == null) return;
       var bounds = card.globalBounds();
       owner.press(event.x, event.y, event.pointerId, bounds.x, bounds.y);
       event.capturePointer(false);
-    });
-    node.on(UiEventKind.PointerMove, function(event) {
+    }).on(UiEventKind.PointerMove, function(event) {
       var layer = owner.layerNode;
       if (layer == null || layer.resolved == null) return;
       var bounds = layer.globalBounds();
       if (owner.move(event.x, event.y, event.pointerId, bounds.x, bounds.y, bounds.width, bounds.height)) event.preventDefault();
-    });
-    node.on(UiEventKind.PointerUp, function(event) {
+    }).on(UiEventKind.PointerUp, function(event) {
       if (owner.release(event.pointerId, false, event)) event.preventDefault();
       event.releasePointer();
-    });
-    node.on(UiEventKind.PointerCancel, function(event) {
+    }).on(UiEventKind.PointerCancel, function(event) {
       owner.release(event.pointerId, true, event);
       event.releasePointer();
-    });
-    return node;
+    }).modify(content).build(context);
   }
 }
 

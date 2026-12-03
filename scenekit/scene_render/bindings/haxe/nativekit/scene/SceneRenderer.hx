@@ -226,7 +226,7 @@ class SceneRenderer {
       lastUpdateValue = null;
     } else if (changes != null) {
       var updated = new nkscene_render_update();
-      updated.set_struct_size(nkscene_render_update.size());
+      updated.set_struct_size(nkscene_render_update.byteSize());
       var changeSet = changes.nativeHandle();
       var updateResult = NativeKitSceneRender.nkscene_render_plan_update(
         planOwner.borrow(),
@@ -239,7 +239,7 @@ class SceneRenderer {
       lastUpdateValue = updateResult.out_update;
     } else {
       var refreshed = new nkscene_render_update();
-      refreshed.set_struct_size(nkscene_render_update.size());
+      refreshed.set_struct_size(nkscene_render_update.byteSize());
       var refreshResult = NativeKitSceneRender.nkscene_render_plan_refresh(
         planOwner.borrow(),
         snapshotValue,

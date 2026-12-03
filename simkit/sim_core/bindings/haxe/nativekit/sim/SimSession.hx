@@ -20,7 +20,7 @@ class SimSession {
   public function new(scene:Scene, world:nksim_world) {
     this.world = world;
     var desc = new nksim_session_desc();
-    desc.set_struct_size(nksim_session_desc.size());
+    desc.set_struct_size(nksim_session_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
     desc.set_world(world);
     var result = NativeKitSim.nksim_session_create(desc);
@@ -37,7 +37,7 @@ class SimSession {
   public function step(?ownerTimeNs:haxe.Int64):Float {
     ensureLive();
     var clock = new nksim_clock();
-    clock.set_struct_size(nksim_clock.size());
+    clock.set_struct_size(nksim_clock.byteSize());
     var result = NativeKitSim.nksim_session_step(
       owner.borrow(),
       ownerTimeNs == null ? haxe.Int64.ofInt(0) : ownerTimeNs,
@@ -73,7 +73,7 @@ class SimSession {
   public function stepPaced():Float {
     ensureLive();
     var clock = new nksim_clock();
-    clock.set_struct_size(nksim_clock.size());
+    clock.set_struct_size(nksim_clock.byteSize());
     var result = NativeKitSim.nksim_session_step_paced(owner.borrow(), clock);
     SimWorld.check(result.status, "session.stepPaced");
     notifyStepObservers();
@@ -164,7 +164,7 @@ class SimSession {
   ):SimObject {
     ensureLive();
     var desc = new nksim_object_desc();
-    desc.set_struct_size(nksim_object_desc.size());
+    desc.set_struct_size(nksim_object_desc.byteSize());
     desc.set_motion_type(motion);
     desc.set_shape(shape.toNative());
     desc.set_pose(pose.toNative());
@@ -172,7 +172,7 @@ class SimSession {
     if (inertial != null) inertial.writeNative(desc);
     if (restContactGroup != null) desc.set_rest_contact_group(restContactGroup);
     var nativeSurface = new nksim_surface();
-    nativeSurface.set_struct_size(nksim_surface.size());
+    nativeSurface.set_struct_size(nksim_surface.byteSize());
     nativeSurface.set_contact_filter(NativeKitSimConstants.NKSIM_CONTACT_LAYERS);
     if (surface != null) surface.writeNative(nativeSurface);
     desc.set_surface(nativeSurface);
@@ -294,7 +294,7 @@ class SimSession {
   public function bodyPose(body:nksim_body):SimPose {
     ensureLive();
     var pose = new nksim_pose();
-    pose.set_struct_size(nksim_pose.size());
+    pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_body_pose(owner.borrow(), body, pose).status, "session.bodyPose");
     return SimPose.fromNative(pose);
   }
@@ -344,7 +344,7 @@ class SimSession {
     var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBody");
     var state = new nksim_body_state();
-    state.set_struct_size(nksim_body_state.size());
+    state.set_struct_size(nksim_body_state.byteSize());
     state.set_body(found.out_body);
     state.set_position(0, pose.x);
     state.set_position(1, pose.y);
@@ -379,7 +379,7 @@ class SimSession {
     var parts:Array<nksim_actor_part> = [];
     for (index in 0...shapes.length) {
       var part = new nksim_actor_part();
-      part.set_struct_size(nksim_actor_part.size());
+      part.set_struct_size(nksim_actor_part.byteSize());
       part.set_shape(shapes[index].toNative());
       part.set_pose(poses[index].toNative());
       parts.push(part);
@@ -393,7 +393,7 @@ class SimSession {
   public function raycast(origin:SimPose, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float {
     ensureLive();
     var ray = new nksim_ray();
-    ray.set_struct_size(nksim_ray.size());
+    ray.set_struct_size(nksim_ray.byteSize());
     ray.set_origin(0, origin.x);
     ray.set_origin(1, origin.y);
     ray.set_origin(2, origin.z);
@@ -424,13 +424,13 @@ class SimSession {
       var result:Array<SimContact> = [];
       for (i in 0...haxe.Int64.toInt(count.out_count)) {
         var value = new nksim_contact();
-        value.set_struct_size(nksim_contact.size());
+        value.set_struct_size(nksim_contact.byteSize());
         var fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), haxe.Int64.ofInt(i), value);
         SimWorld.check(fetched.status, "session.contact");
         value = fetched.out_contact;
         result.push({
-          bodyA: value.get_body_a().rawValue(),
-          bodyB: value.get_body_b().rawValue(),
+          bodyA: value.get_body_a().rawValue,
+          bodyB: value.get_body_b().rawValue,
           distance: value.get_distance(),
           active: value.get_active() != 0,
           wrenchValid: value.get_wrench_valid() != 0,
@@ -458,7 +458,7 @@ class SimSession {
   function status():nksim_session_status {
     ensureLive();
     var value = new nksim_session_status();
-    value.set_struct_size(nksim_session_status.size());
+    value.set_struct_size(nksim_session_status.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_status(owner.borrow(), value).status, "session.status");
     return value;
   }

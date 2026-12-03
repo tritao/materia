@@ -23,7 +23,7 @@ class CartesianAnalyticIk implements AnalyticIk {
     if (count < 3 || count > 5) throw "Cartesian analytic IK requires XYZ, XYZ+C or XYZ+C+A";
     lifts = new JointLifts(group, [for (i in 0...count) i >= 3]);
     native = new mk_analytic_cartesian_model();
-    native.set_struct_size(mk_analytic_cartesian_model.size());
+    native.set_struct_size(mk_analytic_cartesian_model.byteSize());
     native.set_joint_count(count);
     var at = Transform3.identity(), index = 0;
     for (joint in group.pathJoints()) {
@@ -106,7 +106,7 @@ class CartesianAnalyticIk implements AnalyticIk {
         throw "Cartesian analytic IK does not enumerate this orientation freedom";
     };
     var pose = new mk_analytic_pose();
-    pose.set_struct_size(mk_analytic_pose.size());
+    pose.set_struct_size(mk_analytic_pose.byteSize());
     var xyz = [target.x, target.y, target.z], quat = [target.qx, target.qy, target.qz, target.qw];
     for (i in 0...3) pose.set_position(i, xyz[i]);
     for (i in 0...4) pose.set_quaternion(i, quat[i]);

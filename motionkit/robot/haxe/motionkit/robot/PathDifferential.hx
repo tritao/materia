@@ -25,7 +25,7 @@ class PathDifferential {
       || differenceStep <= 0) throw "Differential path data must match the compiled group";
     for (value in q) if (!Math.isFinite(value)) throw "Differential configuration must be finite";
     var n = q.length, request = new mk_differential_request();
-    request.set_struct_size(mk_differential_request.size());
+    request.set_struct_size(mk_differential_request.byteSize());
     request.set_joint_count(n);
     request.set_rank_tolerance(1e-10);
     request.set_linear_tolerance(1e-8);

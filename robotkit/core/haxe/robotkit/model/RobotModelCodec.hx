@@ -359,22 +359,23 @@ class RobotModelCodec {
       );
       if (Reflect.hasField(record, "mechanicalLimits")) {
         var mechanical:Dynamic = required(record, "mechanicalLimits");
-        joint.mechanicalLimits = new JointLimits(
+        var limits = new JointLimits(
           number(mechanical, "lower"),
           number(mechanical, "upper"),
           nullableNumber(mechanical, "velocity"),
           nullableNumber(mechanical, "effort"),
           nullableNumber(mechanical, "maxAcceleration")
         );
-        if (Reflect.hasField(mechanical, "rackingTolerance")) joint.mechanicalLimits.rackingTolerance = number(
+        joint.mechanicalLimits = limits;
+        if (Reflect.hasField(mechanical, "rackingTolerance")) limits.rackingTolerance = number(
           mechanical,
           "rackingTolerance"
         );
-        if (Reflect.hasField(mechanical, "overtravel")) joint.mechanicalLimits.overtravel = number(
+        if (Reflect.hasField(mechanical, "overtravel")) limits.overtravel = number(
           mechanical,
           "overtravel"
         );
-        if (Reflect.hasField(mechanical, "velocityLimiter")) joint.mechanicalLimits.velocityLimiter = text(
+        if (Reflect.hasField(mechanical, "velocityLimiter")) limits.velocityLimiter = text(
           mechanical,
           "velocityLimiter"
         );

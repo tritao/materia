@@ -21,7 +21,7 @@ class SceneView {
 
   public function new() {
     value = new nkscene_render_view();
-    value.set_struct_size(nkscene_render_view.size());
+    value.set_struct_size(nkscene_render_view.byteSize());
   }
 
   public function setRoot(root:NodeId):SceneView {

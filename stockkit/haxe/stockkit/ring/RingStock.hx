@@ -17,7 +17,7 @@ class RingStock implements gearkit.GearRings {
 
   public static function annulus(grid:RingGrid):RingStock {
     var g = new sk_ring_grid();
-    g.set_struct_size(sk_ring_grid.size());
+    g.set_struct_size(sk_ring_grid.byteSize());
     g.set_radial_count(grid.radialCount);
     g.set_axial_count(grid.axialCount);
     g.set_radius_min(grid.radiusMin);
@@ -82,7 +82,7 @@ class RingStock implements gearkit.GearRings {
       if (c.axialFirst >= grid.axialCount
         || c.axialCount > grid.axialCount - c.axialFirst) throw "ring cut axial range is outside grid";
       var v = new sk_ring_cut();
-      v.set_struct_size(sk_ring_cut.size());
+      v.set_struct_size(sk_ring_cut.byteSize());
       v.set_radial_index(c.radialIndex);
       v.set_axial_first(c.axialFirst);
       v.set_axial_count(c.axialCount);

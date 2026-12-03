@@ -114,7 +114,7 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
   public function retainRigid(body:SimObject):Void {
     var carrier = object;
     if (carrier != null && carrier.motion == nativekit.sim.MotionType.Dynamic) {
-      var key = body.handle.rawValue();
+      var key = body.handle.rawValue;
       if (carries(body) && rigidRetentions.exists(key)) return;
       simulation.stopForTopologyChange();
       // A physical-thread seat may still be held by the process. Convert it only at accepted release.
@@ -125,7 +125,7 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
 
   public function releaseRigid(body:SimObject):Void {
     if (!carries(body)) throw 'Assembly occurrence "$id" does not retain this body';
-    var key = body.handle.rawValue(), joint = rigidRetentions.get(key);
+    var key = body.handle.rawValue, joint = rigidRetentions.get(key);
     if (joint != null) {
       simulation.stopForTopologyChange();
       joint.dispose();

@@ -242,7 +242,7 @@ class MachineComponent {
     var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
     var basis = engineeringMaturity();
     var maturity:Null<String> = basis == null ? null : Std.string(basis);
-    cachedBom = {
+    var bom:BomItem = {
       partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
       description : description,
       quantity : 1,
@@ -254,12 +254,13 @@ class MachineComponent {
       maturity : maturity,
       requirements : requirements
     };
+    cachedBom = bom;
     if (recipe != null && recipe.manufacturingFamily != null) {
       var family = recipe.manufacturingFamily;
       var variant = family.variant(values().token(family.variantParameter));
-      cachedBom.familyId = family.id;
-      cachedBom.manufacturingVariant = variant.id;
-      cachedBom.manufacturingProcess = variant.process;
+      bom.familyId = family.id;
+      bom.manufacturingVariant = variant.id;
+      bom.manufacturingProcess = variant.process;
     }
     return cachedBom;
   }

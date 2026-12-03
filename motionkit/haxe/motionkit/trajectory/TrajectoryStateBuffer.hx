@@ -23,7 +23,7 @@ class TrajectoryStateBuffer {
 
   static function createState():mk_trajectory_state {
     var value = new mk_trajectory_state();
-    value.set_struct_size(mk_trajectory_state.size());
+    value.set_struct_size(mk_trajectory_state.byteSize());
     return value;
   }
 
@@ -32,7 +32,7 @@ class TrajectoryStateBuffer {
     #if (target.threaded && !eval)
     mutex.acquire();
     #end
-    state.set_struct_size(mk_trajectory_state.size());
+    state.set_struct_size(mk_trajectory_state.byteSize());
     return state;
   }
 

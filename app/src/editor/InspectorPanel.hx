@@ -474,8 +474,8 @@ import haxeon.ui.widgets.text.TextField;
 
   public function body(context:BuildContext):ViewRoot {
     var id = context.id("heading-root");
-    return context.selfUpdating(id, function() return new Column("heading", [
+    return new Column("heading", [
       new KeyedView("text", app.sectionHeading(selected.label))
-    ]).buildWithId(context, id), false);
+    ]).buildWithId(context, id);
   }
 }

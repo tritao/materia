@@ -27,7 +27,7 @@ class SimContactSurface {
   }
 
   public function writeNative(target:nksim_surface):Void {
-    target.set_struct_size(nksim_surface.size());
+    target.set_struct_size(nksim_surface.byteSize());
     for (axis in 0...3) target.set_friction(axis, friction[axis]);
     target.set_friction_dimensions(frictionDimensions);
     target.set_contact_time_constant(contactTimeConstant);

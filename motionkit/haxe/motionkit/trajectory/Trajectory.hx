@@ -36,7 +36,7 @@ import haxe.Int64;
         if (degree < 0
           || degree > TrajectoryCoreConstants.MK_MAX_DEGREE) throw "Native trajectory degree is out of range";
         var value = new mk_segment();
-        value.set_struct_size(mk_segment.size());
+        value.set_struct_size(mk_segment.byteSize());
         value.set_t0_ns(segment.timeFromStartNs);
         value.set_duration_ns(segment.durationNs);
         value.set_joint_count(count);
@@ -138,7 +138,7 @@ import haxe.Int64;
         throw "Native trajectory has conflicting or decreasing sample times after nanosecond rounding";
       }
       var value = new mk_sample();
-      value.set_struct_size(mk_sample.size());
+      value.set_struct_size(mk_sample.byteSize());
       value.set_time_ns(time);
       value.set_joint_count(count);
       for (joint in 0...count) {
@@ -184,7 +184,7 @@ import haxe.Int64;
     ]) if (values == null || values.length != count) throw "Generated trajectory vector count mismatch";
     if (targetVelocity != null && targetVelocity.length != count) throw "Generated trajectory vector count mismatch";
     var request = new mk_state_to_state_request();
-    request.set_struct_size(mk_state_to_state_request.size());
+    request.set_struct_size(mk_state_to_state_request.byteSize());
     request.set_joint_count(count);
     request.set_synchronization(phase
       == true ? MotionKitNativeConstants.MK_SYNCHRONIZATION_PHASE : MotionKitNativeConstants.MK_SYNCHRONIZATION_TIME);
@@ -213,7 +213,7 @@ import haxe.Int64;
     var result = [];
     for (index in 0...count.out_segment_count) {
       var native = new mk_segment();
-      native.set_struct_size(mk_segment.size());
+      native.set_struct_size(mk_segment.byteSize());
       check(TrajectoryCore.mk_trajectory_get_segment(owner.borrow(), index, native), "trajectory.segment");
       var coefficients:Array<Array<Float>> = [];
       for (joint in 0...native.get_joint_count()) {
@@ -390,7 +390,7 @@ import haxe.Int64;
   public function estimatePathDerivatives(timeSeconds:Float, windowSeconds:Float):PathDerivativeEstimate {
     ensureLive();
     var estimate = new mk_path_derivative_estimate();
-    estimate.set_struct_size(mk_path_derivative_estimate.size());
+    estimate.set_struct_size(mk_path_derivative_estimate.byteSize());
     check(
       TrajectoryCore.mk_trajectory_estimate_path_derivatives(
         owner.borrow(),
@@ -427,7 +427,7 @@ import haxe.Int64;
     ensureLive();
     if (limits.jointCount != jointCount()) throw "Validation joint count mismatch";
     var report = new mk_validation_report();
-    report.set_struct_size(mk_validation_report.size());
+    report.set_struct_size(mk_validation_report.byteSize());
     check(TrajectoryCore.mk_validate(owner.borrow(), limits.nativeValue(), report), "trajectory.validate");
     return new ValidationReport(report);
   }

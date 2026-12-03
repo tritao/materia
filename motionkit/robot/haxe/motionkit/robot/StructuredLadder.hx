@@ -165,7 +165,7 @@ class StructuredLadder {
     var path = problem.request, n = path.startQ.length;
     if (weights != null && weights.length != n) throw "Ladder weight count must match joints";
     var request = new mk_ladder_request();
-    request.set_struct_size(mk_ladder_request.size());
+    request.set_struct_size(mk_ladder_request.byteSize());
     request.set_joint_count(n);
     request.set_external_count(problem.externalJoints.length);
     request.set_roll_count(problem.rollCount);
@@ -191,7 +191,7 @@ class StructuredLadder {
     for (i in 0...problem.samples.length) {
       var layer = problem.samples[i];
       var sample = new mk_configuration_sample();
-      sample.set_struct_size(mk_configuration_sample.size());
+      sample.set_struct_size(mk_configuration_sample.byteSize());
       sample.set_distance(layer.distance);
       sample.set_first_candidate(originals.length);
       samples.push(sample);
@@ -223,7 +223,7 @@ class StructuredLadder {
       var from = localMaps[edge.sample - 1][edge.from], to = localMaps[edge.sample][edge.to];
       if (from < 0 || to < 0) continue;
       var record = new mk_ladder_edge();
-      record.set_struct_size(mk_ladder_edge.size());
+      record.set_struct_size(mk_ladder_edge.byteSize());
       record.set_sample(edge.sample);
       record.set_from_candidate(from);
       record.set_to_candidate(to);

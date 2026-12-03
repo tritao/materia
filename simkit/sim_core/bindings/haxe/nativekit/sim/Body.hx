@@ -22,7 +22,7 @@ class Body {
   public function state():BodyState {
     ensureLive();
     var state = new nksim_body_state();
-    state.set_struct_size(nksim_body_state.size());
+    state.set_struct_size(nksim_body_state.byteSize());
     var result = NativeKitSim.nksim_body_get_state(world.nativeHandle(), value, state);
     SimWorld.check(result.status, "body.state");
     return BodyState.fromNative(state);

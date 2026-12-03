@@ -37,7 +37,7 @@ class HobbingSweep {
       // Keep polygon error below the swept-path convergence tolerance.
       var points = simplify(raw, tolerance / 8);
       var region = new sk_rake_region();
-      region.set_struct_size(sk_rake_region.size());
+      region.set_struct_size(sk_rake_region.byteSize());
       region.set_first(Std.int(vertices.length / 3));
       region.set_count(points.length);
       region.set_gash(gash);

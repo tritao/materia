@@ -31,7 +31,7 @@ class SerialCellModel {
     if (root == null) throw "Serial cell export cannot locate its arm root";
     armRoot = cast root;
     native = new mk_serial_cell_model();
-    native.set_struct_size(mk_serial_cell_model.size());
+    native.set_struct_size(mk_serial_cell_model.byteSize());
     native.set_joint_count(group.group.count());
     native.set_arm_joint_count(6);
     native.set_external_count(externalIndices.length);

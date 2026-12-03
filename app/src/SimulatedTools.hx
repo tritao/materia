@@ -309,7 +309,7 @@ class SimulatedTools implements SessionMember {
         runtimes.push(gripper.runtime);
         images.push(simulation.robotContacts(gripper.runtime));
       }
-      for (handle in gripper.grippedObjects(images[image])) for (entry in objects) if (entry.object.handle.rawValue()
+      for (handle in gripper.grippedObjects(images[image])) for (entry in objects) if (entry.object.handle.rawValue
         == handle && result.indexOf(entry.id) < 0) result.push(entry.id);
     }
     return result;

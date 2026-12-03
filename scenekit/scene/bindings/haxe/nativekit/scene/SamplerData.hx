@@ -8,7 +8,7 @@ class SamplerData {
 
   public function new() {
     value = new nkscene_sampler_data();
-    value.set_struct_size(nkscene_sampler_data.size());
+    value.set_struct_size(nkscene_sampler_data.byteSize());
     value.set_min_filter(NksceneSamplerFilter.Linear);
     value.set_mag_filter(NksceneSamplerFilter.Linear);
     value.set_wrap_u(NksceneSamplerWrap.Repeat);

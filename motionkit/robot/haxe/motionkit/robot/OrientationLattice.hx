@@ -38,7 +38,7 @@ class OrientationLattice {
     if (rollCount <= 0
       || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires positive resolutions";
     var lattice = new mk_orientation_lattice();
-    lattice.set_struct_size(mk_orientation_lattice.size());
+    lattice.set_struct_size(mk_orientation_lattice.byteSize());
     lattice.set_roll_count(rollCount);
     lattice.set_tilt_rings(tiltRings);
     lattice.set_azimuth_count(azimuthCount);
@@ -72,7 +72,7 @@ class OrientationLattice {
     var count = MotionKitNative.mk_orientation_lattice_count(lattice);
     if (count.status != TrajectoryCoreConstants.MK_OK) throw 'Invalid orientation lattice: ${count.status}';
     var pose = new mk_analytic_pose();
-    pose.set_struct_size(mk_analytic_pose.size());
+    pose.set_struct_size(mk_analytic_pose.byteSize());
     var centre = OrientationLattice.centre(target, freedom);
     var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);

@@ -3422,12 +3422,13 @@ class SceneArtifact {
       if (waitFor != null) {
         var name:Dynamic = Reflect.field(waitFor, "name");
         if (!Std.isOfType(name, String)) fail();
-        step.waitFor = {name: name, value: bool(waitFor, "value"), timeout: number(waitFor, "timeout")};
+        var wait:SceneArtifactMissionWait = {name: name, value: bool(waitFor, "value"), timeout: number(waitFor, "timeout")};
+        step.waitFor = wait;
         var retryStep:Dynamic = Reflect.field(waitFor, "retryStep");
         if (retryStep != null) {
           var retry = number(waitFor, "retryStep");
           if (retry < 0 || retry != Std.int(retry)) fail();
-          step.waitFor.retryStep = Std.int(retry);
+          wait.retryStep = Std.int(retry);
         }
       }
       var poses:Dynamic = Reflect.field(raw, "poses");

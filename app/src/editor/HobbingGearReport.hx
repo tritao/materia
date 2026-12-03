@@ -2,6 +2,7 @@ package app.editor;
 
 import gearkit.GearTrace;
 import haxeon.ui.*;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.*;
 import haxeon.ui.plotting.*;
 import haxeon.ui.theme.ThemeTokens;
@@ -57,24 +58,15 @@ class HobbingGearReport implements View {
     )
     ));
     var measured = data.measurement;
-    var inspection = context.resourceState(
-      context.id("inspection"),
-      function() return {measurement: measured, revision: 1},
-      _ -> {}
-    );
-    if (inspection.value.measurement != measured) {
-      inspection.value.measurement = measured;
-      inspection.value.revision++;
-    }
     if (measured != null) {
       var plots = [
         new KeyedView(
           "profile",
-          plot("profile", "Profile", "Roll [mm]", measured.profiles, tokens, inspection.value.revision)
+          plot("profile", "Profile", "Roll [mm]", measured.profiles, tokens)
         ),
         new KeyedView(
           "lead",
-          plot("lead", "Lead", "Axial position [mm]", measured.helices, tokens, inspection.value.revision)
+          plot("lead", "Lead", "Axial position [mm]", measured.helices, tokens)
         )
       ];
       var plotsStyle = flow();
@@ -150,16 +142,12 @@ class HobbingGearReport implements View {
     var viewport = flow();
     viewport.height = LayoutAxis.grow();
     viewport.background = tokens.surface;
-    var root = new ScrollView("gear-report-scroll",
-      new Column("gear-report-content", rows, content), viewport).build(context);
-    root.onResolved(bounds -> {var next = bounds.width >= 760;
-    if (next != wide.value) {
-      wide.update(next);
-      context.requestLayoutFeedback();
-    }
-    if (synchronizeSamples != null) synchronizeSamples();
-    });
-    return root;
+    return new RootModifier().onResolved(bounds -> {
+      var next = bounds.width >= 760;
+      // Layout runs once a frame now; the next frame builds the wide or narrow report.
+      if (next != wide.value) wide.update(next);
+      if (synchronizeSamples != null) synchronizeSamples();
+    }).modify(new ScrollView("gear-report-scroll", new Column("gear-report-content", rows, content), viewport)).build(context);
   }
   );
 
@@ -274,8 +262,7 @@ class HobbingGearReport implements View {
     title:String,
     xLabel:String,
     traces:Array<GearTrace>,
-    tokens:ThemeTokens,
-    revision:Int
+    tokens:ThemeTokens
   ):View {
     var children = [text("title", title, tokens.textPrimary)];
     var selected = traces.slice(0, 2);
@@ -305,7 +292,7 @@ class HobbingGearReport implements View {
     ));
     var plotStyle = flow();
     plotStyle.height = LayoutAxis.fixed(160);
-    var chart = new ReportPlot(id + "-chart", model, plotStyle, title + " filtered deviations", revision);
+    var chart = new ReportPlot(id + "-chart", model, plotStyle, title + " filtered deviations");
     chart.setAppearance(tokens.surfaceSunken, tokens.border, tokens.textSecondary, 4, 10);
     children.push(new KeyedView("chart", chart));
     children.push(text("x-range", '$xLabel · ${n(range.minimumX)} … ${n(range.maximumX)}', tokens.textSecondary));
@@ -344,13 +331,11 @@ class HobbingGearReport implements View {
   }
 }
 
-/** Keep small diagnostic charts on the direct custom-paint path, like the machine dial. */
+/** A small diagnostic chart; the plot repaints when its model, or a replacement model, changes. */
 private class ReportPlot implements View {
   final plot:PlotView;
-  final inspectionRevision:Int;
-  public function new(key:String, model:PlotModel, style:LayoutStyle, label:String, inspectionRevision:Int) {
+  public function new(key:String, model:PlotModel, style:LayoutStyle, label:String) {
     plot = new PlotView(key, model, style, label);
-    this.inspectionRevision = inspectionRevision;
   }
   public function setAppearance(background:Color,
     grid:Color, axis:Color, divisions:Int, padding:Float):Void plot.setAppearance(
@@ -360,13 +345,7 @@ private class ReportPlot implements View {
       divisions,
       padding
     );
-  public function body(context:BuildContext):ViewRoot {
-    var node = plot.build(context);
-    node.cachePolicy = CachePolicy.None;
-    // A replacement PlotModel can have the same local revision as the old model.
-    node.onPaint((_, _) -> {}, "inspection:" + inspectionRevision);
-    return node;
-  }
+  public function body(context:BuildContext):ViewRoot return plot.build(context);
 }
 
 /** Native accessibility announces disclosure state along with its action. */
@@ -380,5 +359,5 @@ private class ReportDisclosure implements View {
     button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
     );
   }
-  public function body(context:BuildContext):ViewRoot return button.build(context, inputs);
+  public function body(context:BuildContext):ViewRoot return button.build(context);
 }

@@ -726,7 +726,6 @@ class EditorPerspectiveViewport implements View implements Observable {
     lightingRevision++;
   }
 
-  @:unobservable var paintContext:Null<BuildContext>;
   @:unobservable var paintNodeId:Null<haxeon.ui.core.WidgetId>;
   @:unobservable var paintNode:Null<RenderNode>;
   @:unobservable var submittedPaintKey:Null<String>;
@@ -735,10 +734,11 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function updateRetainedPaint():Bool {
     var nextKey = paintKey();
     if (submittedPaintKey == nextKey) return true;
-    var context = paintContext, built = paintNode;
-    if (context == null || built == null) return false;
+    var built = paintNode;
+    if (built == null) return false;
     var current = RenderNode.latest(built);
-    if (context.updatingBuild(current) == null) return false;
+    // A node no longer in the tree is not drawn: the owner's rebuild has to make a new one.
+    if (current.parent == null) return false;
     current.invalidatePaint();
     submittedPaintKey = nextKey;
     return true;
@@ -753,9 +753,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function body(context:BuildContext):ViewRoot {
     return context.withScope(new Key(key), function() {
       var id = context.id("perspective");
-      paintContext = context;
       paintNodeId = id;
-      return context.selfUpdating(id, function() return buildViewport(id));
+      return buildViewport(id);
     });
   }
 
@@ -1851,7 +1850,6 @@ class EditorPerspectiveViewport implements View implements Observable {
     clipBoundsRevision = "";
     retainedRenderView = null;
     retainedRenderViewKey = "";
-    paintContext = null;
     paintNodeId = null;
     paintNode = null;
     submittedPaintKey = null;

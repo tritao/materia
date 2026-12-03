@@ -246,7 +246,7 @@ class RobotRuntimeBlueprint {
   function nativeValue():rk_robot_runtime_blueprint {
     if (joints.length != jointCount) throw "RobotKit runtime blueprint is missing joints";
     var value = new rk_robot_runtime_blueprint();
-    value.set_struct_size(rk_robot_runtime_blueprint.size());
+    value.set_struct_size(rk_robot_runtime_blueprint.byteSize());
     value.set_revision(haxe.Int64.ofInt(revision));
     value.set_calibration_revision(haxe.Int64.ofInt(calibrationRevision));
     value.set_commit_lead_ns(commitLeadNs);

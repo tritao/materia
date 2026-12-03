@@ -44,7 +44,7 @@ class LeadshineServoLargeCatalog {
   public static function rows():Array<LeadshineServoSpec> {
     var result:Array<LeadshineServoSpec> = [];
     function family(
-      frame:LeadshineServoLargeCatalog.LargeFrame,
+      frame:LargeFrame,
       variants:Array<LeadshineServoLargeCatalog.LargeVariant>
     ):Void {
       for (v in variants) for (brake in [false, true]) result.push({

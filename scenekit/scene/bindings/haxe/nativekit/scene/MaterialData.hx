@@ -9,7 +9,7 @@ class MaterialData {
 
   public function new() {
     value = new nkscene_material_data();
-    value.set_struct_size(nkscene_material_data.size());
+    value.set_struct_size(nkscene_material_data.byteSize());
     setBaseColor(1.0, 1.0, 1.0, 1.0);
     setOpacity(1.0);
     setOpaque(true);

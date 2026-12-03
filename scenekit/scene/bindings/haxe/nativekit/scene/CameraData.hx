@@ -8,7 +8,7 @@ class CameraData {
 
   public function new() {
     value = new nkscene_camera_data();
-    value.set_struct_size(nkscene_camera_data.size());
+    value.set_struct_size(nkscene_camera_data.byteSize());
     value.set_projection(NksceneCameraProjection.Perspective);
     value.set_fov_y(Math.PI / 3.0);
     value.set_orthographic_height(10.0);

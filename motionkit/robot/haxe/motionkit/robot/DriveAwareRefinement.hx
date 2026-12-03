@@ -23,7 +23,7 @@ class DriveAwareRefinement {
     if (n < 2 || d < 1 || seed.length != d || lower.length != d || upper.length != d || velocity.length != d
       || acceleration.length != d) throw "Constrained refinement requires aligned redundant coordinates";
     var limits = new mk_refinement_limits();
-    limits.set_struct_size(mk_refinement_limits.size());
+    limits.set_struct_size(mk_refinement_limits.byteSize());
     limits.set_coordinate_count(d);
     limits.set_route_weight(1);
     limits.set_seed_weight(10);
@@ -36,7 +36,7 @@ class DriveAwareRefinement {
     var samples:Array<mk_refinement_sample> = [];
     for (i in 0...n) {
       var sample = new mk_refinement_sample();
-      sample.set_struct_size(mk_refinement_sample.size());
+      sample.set_struct_size(mk_refinement_sample.byteSize());
       sample.set_s(distances[i]);
       sample.set_feed(drives.feed[i]);
       sample.set_feed_gradient(drives.feedGradient[i]);
@@ -81,7 +81,7 @@ class DriveAwareRefinement {
   public static function bound(sample:Int,
     coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound {
     var result = new mk_refinement_bound();
-    result.set_struct_size(mk_refinement_bound.size());
+    result.set_struct_size(mk_refinement_bound.byteSize());
     result.set_sample(sample);
     result.set_derivative(derivative);
     result.set_lower(lower);

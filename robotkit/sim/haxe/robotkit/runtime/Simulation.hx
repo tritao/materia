@@ -180,7 +180,7 @@ class Simulation {
       || virtualDevice != null || blueprint.cylinderDrives.length > 0 || blueprint.velocityDrives.length > 0
       || blueprint.brakePhysics.length > 0 || restContactGroup != null || linkExcludes != null) {
       robotDesc = new rk_simulation_robot_desc();
-      robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+      robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       if (restContactGroup != null) robotDesc.set_rest_contact_group(restContactGroup);
       robotDesc.set_initial_pose(initialPose == null ? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]) : initialPose);
       if (virtualDevice != null) {
@@ -302,7 +302,7 @@ class Simulation {
             RkCylinderControl.FlowLimited;
         };
         // The struct carries the control law as a fixed-width u32.
-        native.set_control(control.rawValue());
+        native.set_control(control.rawValue);
         native.set_extension_force(drive.extensionForce);
         native.set_retraction_force(drive.retractionForce);
         native.set_extend_sign(drive.extendSign);
@@ -371,7 +371,7 @@ class Simulation {
         != blueprint.linkCount) throw "Simulation link collision boxes must match the link count";
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       for (link in 0...linkCollisionBoxes.length) {
         var bounds = linkCollisionBoxes[link];
@@ -388,7 +388,7 @@ class Simulation {
       if (closures.length > 64) throw "Simulation supports at most 64 assembly closures";
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       robotDesc.set_closure_count(closures.length);
       for (index in 0...closures.length) {
@@ -464,7 +464,7 @@ class Simulation {
       if (!Math.isFinite(margin) || margin < 0) throw "Simulation tool margin is invalid";
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       robotDesc.set_tool_link_index(link);
       robotDesc.set_tool_shape_count(tool.length);
@@ -502,7 +502,7 @@ class Simulation {
       );
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       robotDesc.set_link_shape_count(packed.shapes.length);
       for (index in 0...packed.shapes.length) {
@@ -559,7 +559,7 @@ class Simulation {
     if (holdAtRest) {
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       var desc = requireRobotDescription(robotDesc);
       desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_HOLD_AT_REST);
@@ -571,7 +571,7 @@ class Simulation {
         .RK_MAX_LINK_EXCLUDES) throw 'Simulation link excludes are pairs, at most ${RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES}';
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
-        robotDesc.set_struct_size(rk_simulation_robot_desc.size());
+        robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
       }
       var desc = requireRobotDescription(robotDesc);
       for (link in linkExcludes) if (link < 0
@@ -592,7 +592,7 @@ class Simulation {
     for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) {
       var springs = coupling.stiffnessLaw;
       var law = new rk_simulation_coupling_law_desc();
-      law.set_struct_size(rk_simulation_coupling_law_desc.size());
+      law.set_struct_size(rk_simulation_coupling_law_desc.byteSize());
       law.set_leader(coupling.leader);
       law.set_follower(coupling.follower);
       law.set_spring_count(springs.length);
@@ -667,7 +667,7 @@ class Simulation {
       check(stepResult.status, "simulation.robotContacts.stepIndex");
       for (index in 0...countResult.out_count) {
         var value = new rk_robot_contact();
-        value.set_struct_size(rk_robot_contact.size());
+        value.set_struct_size(rk_robot_contact.byteSize());
         var result = RobotKitSimKit.rk_robot_contact_list_get(list.borrow(), index, value);
         check(result.status, "simulation.robotContact");
         value = result.out_contact;
@@ -675,14 +675,14 @@ class Simulation {
           linkIndex: value.get_link_index(),
           toolPieceIndex: value.get_tool_piece_index(),
           otherPieceIndex: value.get_other_piece_index(),
-          otherObject: value.get_other_object().rawValue(),
+          otherObject: value.get_other_object().rawValue,
           distance: value.get_distance(),
           position: new Vec3(value.get_position(0), value.get_position(1), value.get_position(2)),
           normal: new Vec3(value.get_normal(0), value.get_normal(1), value.get_normal(2)),
           wrenchValid: value.get_wrench_valid() != 0,
           force: new Vec3(value.get_force_on_link(0), value.get_force_on_link(1), value.get_force_on_link(2)),
           torque: new Vec3(value.get_torque_on_link(0), value.get_torque_on_link(1), value.get_torque_on_link(2)),
-          carriedObject: value.get_carried_object().rawValue(),
+          carriedObject: value.get_carried_object().rawValue,
           active: value.get_active() != 0,
           stepIndex: stepResult.out_step_index,
           otherKind: cast value.get_other_kind(),
@@ -927,7 +927,7 @@ class Simulation {
     ensureLive();
     if (leftWheelJoint < 0 || rightWheelJoint < 0) throw "Simulation.setDifferentialDrive requires wheel joint indices";
     var desc = new rk_simulation_differential_drive_desc();
-    desc.set_struct_size(rk_simulation_differential_drive_desc.size());
+    desc.set_struct_size(rk_simulation_differential_drive_desc.byteSize());
     desc.set_left_wheel_joint(leftWheelJoint);
     desc.set_right_wheel_joint(rightWheelJoint);
     desc.set_wheel_radius(wheelRadius);
@@ -958,7 +958,7 @@ class Simulation {
   public function differentialDriveState(robotIndex:Int):SimulationDifferentialDriveState {
     ensureLive();
     var state = new rk_simulation_differential_drive_state();
-    state.set_struct_size(rk_simulation_differential_drive_state.size());
+    state.set_struct_size(rk_simulation_differential_drive_state.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_differential_drive_state(owner.borrow(), robotIndex, state);
     check(result.status, "simulation.differentialDriveState");
     return {
@@ -990,7 +990,7 @@ class Simulation {
       || wheelAngles.length != 3) throw "Simulation.setOmniDrive requires three wheel joints and three wheel angles";
     for (joint in wheelJoints) if (joint < 0) throw "Simulation.setOmniDrive requires wheel joint indices";
     var desc = new rk_simulation_omni_drive_desc();
-    desc.set_struct_size(rk_simulation_omni_drive_desc.size());
+    desc.set_struct_size(rk_simulation_omni_drive_desc.byteSize());
     for (index in 0...3) {
       desc.set_wheel_joints(index, wheelJoints[index]);
       desc.set_wheel_angles(index, wheelAngles[index]);
@@ -1013,7 +1013,7 @@ class Simulation {
   public function omniDriveState(robotIndex:Int):SimulationOmniDriveState {
     ensureLive();
     var state = new rk_simulation_omni_drive_state();
-    state.set_struct_size(rk_simulation_omni_drive_state.size());
+    state.set_struct_size(rk_simulation_omni_drive_state.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_omni_drive_state(owner.borrow(), robotIndex, state);
     check(result.status, "simulation.omniDriveState");
     return {
@@ -1090,7 +1090,7 @@ class Simulation {
     if (force == null || force.length != 3
       || moment.length != 3) throw "Simulation.applyRobotForce requires three-component force and torque";
     var wrench = new rk_simulation_wrench();
-    wrench.set_struct_size(rk_simulation_wrench.size());
+    wrench.set_struct_size(rk_simulation_wrench.byteSize());
     for (axis in 0...3) {
       wrench.set_force(axis, force[axis]);
       wrench.set_torque(axis, moment[axis]);
@@ -1105,7 +1105,7 @@ class Simulation {
   public function robotPose(robotIndex:Int): {position: Array<Float>, rotation: Array<Float>} {
     ensureLive();
     var pose = new rk_simulation_pose();
-    pose.set_struct_size(rk_simulation_pose.size());
+    pose.set_struct_size(rk_simulation_pose.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_robot_pose(owner.borrow(), robotIndex, pose);
     check(result.status, "simulation.getRobotPose");
     return {
@@ -1121,7 +1121,7 @@ class Simulation {
   public function robotBaseVelocity(robotIndex:Int): {linear: Array<Float>, angular: Array<Float>} {
     ensureLive();
     var twist = new rk_simulation_twist();
-    twist.set_struct_size(rk_simulation_twist.size());
+    twist.set_struct_size(rk_simulation_twist.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_robot_base_velocity(owner.borrow(), robotIndex, twist);
     check(result.status, "simulation.getRobotBaseVelocity");
     return {
@@ -1171,7 +1171,7 @@ class Simulation {
     if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3
       || axis == null || axis.length != 3) throw "Screw joint needs a dynamic session screw and a world thread axis";
     var desc = new rk_simulation_object_screw_desc();
-    desc.set_struct_size(rk_simulation_object_screw_desc.size());
+    desc.set_struct_size(rk_simulation_object_screw_desc.byteSize());
     desc.set_robot_index(robotIndex);
     desc.set_spindle_joint_index(spindleJointIndex);
     desc.set_member_body(member);
@@ -1342,7 +1342,7 @@ class Simulation {
   public function linkPose(robotIndex:Int, linkIndex:Int): {position: Array<Float>, rotation: Array<Float>} {
     ensureLive();
     var pose = new rk_simulation_pose();
-    pose.set_struct_size(rk_simulation_pose.size());
+    pose.set_struct_size(rk_simulation_pose.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_link_pose(owner.borrow(), robotIndex, linkIndex, pose);
     check(result.status, "simulation.getLinkPose");
     return poseValue(pose);
@@ -1420,7 +1420,7 @@ class Simulation {
   function readClock():rk_simulation_clock {
     ensureLive();
     var value = new rk_simulation_clock();
-    value.set_struct_size(rk_simulation_clock.size());
+    value.set_struct_size(rk_simulation_clock.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_clock(owner.borrow(), value);
     check(result.status, "simulation.getClock");
     return value;
@@ -1432,7 +1432,7 @@ class Simulation {
 
   function makePose(position:Array<Float>, ?rotation:Array<Float>):rk_simulation_pose {
     var pose = new rk_simulation_pose();
-    pose.set_struct_size(rk_simulation_pose.size());
+    pose.set_struct_size(rk_simulation_pose.byteSize());
     for (index in 0...3) pose.set_position(index, position[index]);
     var chosen = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
     if (chosen.length != 4) throw "Simulation pose rotation requires four components";

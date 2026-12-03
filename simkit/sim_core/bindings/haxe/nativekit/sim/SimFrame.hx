@@ -23,7 +23,7 @@ class SimFrame {
   public function objectPose(object:SimObject):SimPose {
     ensureLive();
     var pose = new nksim_pose();
-    pose.set_struct_size(nksim_pose.size());
+    pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(
       NativeKitSim.nksim_frame_get_object_pose(owner.borrow(), object.handle, pose).status,
       "frame.objectPose"
@@ -34,7 +34,7 @@ class SimFrame {
   public function actorPose(actor:SimActor, part:Int):SimPose {
     ensureLive();
     var pose = new nksim_pose();
-    pose.set_struct_size(nksim_pose.size());
+    pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(
       NativeKitSim.nksim_frame_get_actor_pose(owner.borrow(), actor.handle, part, pose).status,
       "frame.actorPose"
@@ -45,7 +45,7 @@ class SimFrame {
   public function bodyState(body:nksim_body):BodyState {
     ensureLive();
     var value = new nksim_body_state();
-    value.set_struct_size(nksim_body_state.size());
+    value.set_struct_size(nksim_body_state.byteSize());
     SimWorld.check(NativeKitSim.nksim_frame_get_body_state(owner.borrow(), body, value).status, "frame.bodyState");
     return BodyState.fromNative(value);
   }
@@ -59,7 +59,7 @@ class SimFrame {
   function clock():nksim_clock {
     ensureLive();
     var value = new nksim_clock();
-    value.set_struct_size(nksim_clock.size());
+    value.set_struct_size(nksim_clock.byteSize());
     SimWorld.check(NativeKitSim.nksim_frame_get_clock(owner.borrow(), value).status, "frame.clock");
     return value;
   }

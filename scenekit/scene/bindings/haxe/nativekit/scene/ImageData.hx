@@ -11,7 +11,7 @@ class ImageData {
   public function new(width:Int, height:Int, format:NksceneImageFormat = NksceneImageFormat.Rgba8) {
     if (width <= 0 || height <= 0) throw "Image dimensions must be positive";
     value = new nkscene_image_data();
-    value.set_struct_size(nkscene_image_data.size());
+    value.set_struct_size(nkscene_image_data.byteSize());
     value.set_width(width);
     value.set_height(height);
     value.set_format(format);

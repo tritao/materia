@@ -61,7 +61,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
     storedVelocityTolerances = vTol.copy();
     storedAccelerationTolerances = aTol.copy();
     var info = new mk_plan_info();
-    info.set_struct_size(mk_plan_info.size());
+    info.set_struct_size(mk_plan_info.byteSize());
     check(TrajectoryCore.mk_plan_get_info(owner.borrow(), info), "plan.info");
     planId = info.get_plan_id();
     modelRevision = info.get_model_revision();
@@ -175,7 +175,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
       || accelerationTolerances.length != count) throw "Plan start-state joint count mismatch";
     limits = limits.withStartTolerance(positionTolerances);
     var start = new mk_start_state();
-    start.set_struct_size(mk_start_state.size());
+    start.set_struct_size(mk_start_state.byteSize());
     start.set_joint_count(count);
     for (joint in 0...count) {
       start.set_position(joint, positions[joint]);
@@ -186,7 +186,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
       start.set_acceleration_tolerance(joint, accelerationTolerances[joint]);
     }
     var spec = new mk_plan_spec();
-    spec.set_struct_size(mk_plan_spec.size());
+    spec.set_struct_size(mk_plan_spec.byteSize());
     spec.set_plan_id(planId);
     spec.set_model_revision(limits.modelRevision);
     spec.set_calibration_revision(limits.calibrationRevision);
@@ -240,7 +240,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
     spec.set_planning_authority(TrajectoryCoreConstants.MK_AUTHORITY_MATERIA);
     spec.set_start_state(start);
     var nativeReport = new mk_validation_report();
-    nativeReport.set_struct_size(mk_validation_report.size());
+    nativeReport.set_struct_size(mk_validation_report.byteSize());
     var created = TrajectoryCore.mk_plan_create(trajectory.owner.borrow(), spec, limits.nativeValue(), nativeReport);
     if (created.status
       == TrajectoryCoreConstants.MK_ERROR_LIMIT) throw new PlanLimitError(new ValidationReport(nativeReport));

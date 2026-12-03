@@ -99,7 +99,7 @@ class DiskStore {
       if (meta == null) return null;
       var stored = File.getBytes(path);
       if (stored.length < headerBytes || stored.getInt32(0) != magic || stored.getInt32(4) != stored.length - headerBytes) return null;
-      if (Std.int(Sys.time()) - meta.modified > refreshSeconds) publish(path, stored);
+      if (Std.int(Sys.time()) - Std.int(meta.mtime.getTime() / 1000.0) > refreshSeconds) publish(path, stored);
       return stored.sub(headerBytes, stored.length - headerBytes);
     } catch (error:Dynamic) {
       return null;
@@ -165,7 +165,7 @@ class DiskStore {
       var path = directory + "/" + name;
       var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
       if (meta == null) continue;
-      items.push({path: path, size: meta.size, modified: meta.modified});
+      items.push({path: path, size: meta.size, modified: Std.int(meta.mtime.getTime() / 1000.0)});
       total += meta.size;
     }
     if (total <= capBytes) return;

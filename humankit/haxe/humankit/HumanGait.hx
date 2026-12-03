@@ -1,5 +1,6 @@
 package humankit;
 
+import haxeon.animation.rig.HumanBone;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import humankit.quality.Naturalness;

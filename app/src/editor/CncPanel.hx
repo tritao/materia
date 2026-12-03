@@ -60,14 +60,10 @@ class CncPanel implements Observable {
   final nextReport = new HobbingReportData();
   var player:Null<app.ToolpathPlayer>;
   var hobbing:Null<app.HobbingProgramPlayer>;
-  final binding:CncPanelBuildBinding = new CncPanelBuildBinding();
+  /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
+  var reportRevision = 0;
 
   public function new() {
-  }
-
-  function requestPatch():Void {
-    var context = binding.context, id = binding.id;
-    if (context != null && id != null) context.requestPatch(id);
   }
 
   /** Sample execution and advance following before checking retained dependencies. */
@@ -133,7 +129,7 @@ class CncPanel implements Observable {
     }
     player = nextPlayer;
     hobbing = nextHobbing;
-    if (reportChanged) requestPatch();
+    if (reportChanged) reportRevision++;
   }
 
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
@@ -150,7 +146,8 @@ class CncPanel implements Observable {
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
     style.background = tokens.surface;
-    if (hobbing != null) return new HobbingGearReport(report);
+    // Reading the revision makes this description depend on the report's in-place edits.
+    if (hobbing != null && reportRevision >= 0) return new HobbingGearReport(report);
     var player = this.player, text = source;
     var heading = new KeyedView("heading", new TrackedScope("heading", () -> {
       var props = headingState;
@@ -311,11 +308,6 @@ private class GcodeListModel implements ListViewModel {
   }
 }
 
-private class CncPanelBuildBinding {
-  public var context:Null<BuildContext>;
-  public var id:Null<WidgetId>;
-  public function new() {}
-}
 
 
 private struct CncPresentation implements Equatable implements Diffable {
@@ -405,14 +397,9 @@ private struct CncControls implements Equatable {
   }
   public function body(context:BuildContext):ViewRoot {
     return context.withScope(new Key("cnc-panel"), () -> {
-      var id = context.id("content");
-      panel.binding.context = context;
-      panel.binding.id = id;
-      return context.selfUpdating(id, () -> {
-        var root = new RenderNode(id, LayoutVisualKind.Box, CncPanel.fill());
-        root.add(panel.describe(simulation, tokens, printer).build(context));
-        return root;
-      });
+      var root = new RenderNode(context.id("content"), LayoutVisualKind.Box, CncPanel.fill());
+      root.add(panel.describe(simulation, tokens, printer).build(context));
+      return root;
     });
   }
 }
