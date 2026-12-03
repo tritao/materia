@@ -268,13 +268,13 @@ class SceneScrewDefinition {
 
   }
   public static function validateWireIntegers(raw:Dynamic, job:SceneScrew):Void {
-    var canonical:Dynamic = haxe.Json.parse(haxeon.wire.JsonWire.encode(job));
+    var canonical:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode(job));
     SceneWireJson.integerFields(raw, Reflect.field(canonical, "value"), ["hand", "slot"]);
   }
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
     var preserved = SceneWireJson.preserveNumbers(source);
-    var job:SceneScrew = haxeon.wire.JsonWire.decode(preserved);
+    var job:SceneScrew = std.wire.JsonWire.decode(preserved);
     validateWireIntegers(Reflect.field(haxe.Json.parse(preserved), "value"), job);
     return job;
   }

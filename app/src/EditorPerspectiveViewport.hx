@@ -18,12 +18,12 @@ import haxeon.ui.Canvas;
 import app.MissionPlayer.MissionOverlay;
 import haxeon.ui.Color;
 import haxeon.ui.GraphicsSurface;
-import haxeon.ui.GradientStop;
+import haxeon.ui.Paint.GradientStop;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutVisualKind;
+import haxeon.ui.LayoutNode.LayoutVisualKind;
 import haxeon.ui.Rect;
-import haxeon.ui.PathBuilder;
+import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.ResolvedLayoutItem;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -34,12 +34,12 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Key;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiModifier;
+import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.View;
 import haxeon.ui.host.UiHostContext;
-import haxeon.ui.semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
@@ -100,12 +100,12 @@ class EditorPerspectiveViewport implements View implements Observable {
       var point = geometry.localToViewport(new haxeon.ui.Point(geometry.width / 2, geometry.height / 2));
       benchmarkX = point.x;
       benchmarkY = point.y;
-      context.pointerDown(benchmarkX, benchmarkY, 2, haxeon.ui.core.UiModifier.empty(), BENCHMARK_POINTER_ID);
+      context.pointerDown(benchmarkX, benchmarkY, 2, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
       benchmarkDragging = true;
     }
     // Captured pointer coordinates may leave the window, just as during a native drag.
     benchmarkX -= Math.PI / 180.0 / 0.008;
-    context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiModifier.empty(), BENCHMARK_POINTER_ID);
+    context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
     benchmarkInputs.push({startedAtSeconds: started, inputMilliseconds: (Sys.time() - started) * 1000,
       yaw: camera.yaw, pitch: camera.pitch, orbiting: orbiting(), viewSetupMilliseconds: lastViewSetupSeconds * 1000,
       planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000});
@@ -157,7 +157,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       source: Authored
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
-      && !offset.select.subtree) draft = haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(offset));
+      && !offset.select.subtree) draft = std.wire.JsonWire.decode(std.wire.JsonWire.encode(offset));
     draft.source = Authored;
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -198,10 +198,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     var original = offsetOriginal, draft = offsetDraft;
     if (original == null || draft == null) return;
     draft.distance = distance;
-    var record:AssemblyPresentation = haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(original.record));
+    var record:AssemblyPresentation = std.wire.JsonWire.decode(std.wire.JsonWire.encode(original.record));
     record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
       || offset.select.subtree != draft.select.subtree) offset];
-    record.explode.push(haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(draft)));
+    record.explode.push(std.wire.JsonWire.decode(std.wire.JsonWire.encode(draft)));
     var next = new PresentationController(original.definition, record);
     next.retainCursor(original);
     next.selectProcedure(null);
@@ -405,7 +405,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       ), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored
     );
     if (selected.displayTransform != null) value.displayTransform = selected.displayTransform;
-    return haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(value));
+    return std.wire.JsonWire.decode(std.wire.JsonWire.encode(value));
   }
   /** Read-only result of the last owner preparation; safe inside reactive builds. */
   public function presentationFrame():Null<PresentationFrame> {

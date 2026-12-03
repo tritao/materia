@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;

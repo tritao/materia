@@ -7,7 +7,7 @@ import haxeon.platform.event.EventSubscription;
 import haxeon.platform.Runtime;
 import haxe.Int64;
 import haxe.io.Bytes;
-import haxeon.wire.MessagePack;
+import std.wire.MessagePack;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotSnapshot;

@@ -36,7 +36,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyEditResult;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyEditResultTools;
 import haxe.Json;
 import haxe.Int64;

@@ -3,7 +3,7 @@ import haxeon.platform.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import sys.FileSystem;
 import sys.io.File;
@@ -23,7 +23,7 @@ class SceneAddMenuDiagnostics {
   }
   /** Capture the real popup in an isolated temporary workspace, in either theme. */
   static function capture():Int {
-    var options = new haxeon.ui.host.DesktopUiHostOptions();
+    var options = new haxeon.ui.host.UiHostOptions();
     var dark = Sys.args().indexOf("--dark") >= 0;
     var output = "/tmp/materia-add-menu-" + (dark ? "dark-" : "light-") + Sys.getPid();
     FileSystem.createDirectory(output);
@@ -32,7 +32,7 @@ class SceneAddMenuDiagnostics {
     options.height = 650;
     var app:Null<ReferenceEditorApp> = null;
     var menuFrames = 0;
-    var host:Null<haxeon.ui.host.DesktopUiHostContext> = null;
+    var host:Null<haxeon.ui.host.UiHostContext> = null;
     options.onFrameRendered = function() {
       var editor = app;
       if (editor == null) return;
@@ -120,7 +120,7 @@ class SceneAddMenuDiagnostics {
             if (editor.hierarchyAddVisible) {
               var labels:Array<String> = [];
               root.walk(node -> {
-                if (node.semantics != null && node.semantics.role == haxeon.ui.semantics.AccessibilityRole.MenuItem)
+                if (node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem)
                   labels.push(node.semantics.label);
               });
               var expected = ["Rectangle", "Empty part", "Mounting plate", "L bracket", "Stock simulation", "Worker", "Import STEP part…"];

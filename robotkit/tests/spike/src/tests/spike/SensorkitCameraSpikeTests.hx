@@ -2,7 +2,7 @@ package tests.spike;
 
 import haxe.Int64;
 import haxe.io.Bytes;
-import haxeon.wire.MessagePackFrame;
+import std.wire.MessagePackFrame;
 import materia.sensor.wire.SensorWireCodec;
 import robotkit.inference.InferenceSession;
 import robotkit.model.Frame;

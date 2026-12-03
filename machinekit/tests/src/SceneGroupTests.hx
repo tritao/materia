@@ -27,7 +27,7 @@ class SceneGroupTests {
     expect(restored.functionalGroups().get("unit/pin") == "X axis/unit/Structure", "wire preserves nested group ownership");
     expect(restored.checkGroups().items.length == 0, "all members grouped");
     expect(parent.sets().map(s -> s.id + ":" + s.members.join(",")).join("|") == restored.sets().map(s -> s.id + ":" + s.members.join(",")).join("|"), "derived set order survives description sorting");
-    expect(haxeon.wire.JsonWire.encode(parent.describe()) == haxeon.wire.JsonWire.encode(restored.describe()), "description roundtrip is lossless");
+    expect(std.wire.JsonWire.encode(parent.describe()) == std.wire.JsonWire.encode(restored.describe()), "description roundtrip is lossless");
     var expanded = materia.assembly.AssemblyDefinitionFlattener.flattenView(parent.describe().mechanical);
     expect(expanded.occurrences.filter(o -> o.id == "unit/nut")[0].groupPath == parent.functionalGroups().get("unit/nut"), "nested and flat exports agree on ownership");
     var fallback = new MachineAssembly(); fallback.addComponent("nut", HexNut.metric("M5"));

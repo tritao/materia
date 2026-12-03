@@ -15,7 +15,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.collections.ListView;
-import haxeon.ui.widgets.collections.ListViewModel;
+import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollController;

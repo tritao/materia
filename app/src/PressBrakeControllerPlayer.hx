@@ -1,6 +1,6 @@
 package app;
 
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.project.SceneArtifact.SceneArtifactPressBrakeStep;
 import nativekit.sim.SimSession;

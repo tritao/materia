@@ -11,8 +11,8 @@ import materia.presentation.PresentationEdits;
 import materia.project.SceneArtifact;
 import haxe.io.Bytes;
 import haxe.Json;
-import haxeon.wire.JsonWire;
-import haxeon.reactive.ReactiveRuntime;
+import std.wire.JsonWire;
+import std.reactive.ReactiveRuntime;
 import haxeon.ui.core.Dependencies;
 import sys.io.File;
 import sys.FileSystem;
@@ -512,7 +512,7 @@ import sys.FileSystem;
     check(viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600)).selectionOverrideCount() == 0,
       "blank-canvas dismissal removes the object's render highlight");
     begin();
-    ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Escape);
+    ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Escape);
     check(!viewport.presentationOffsetEditing() && tree.selectionKey() == "project:cover",
       "Escape still cancels the preview while keeping selection");
     check(saves == 0 && session.document.history.undoCount == history

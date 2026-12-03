@@ -2,15 +2,15 @@ package app;
 
 import app.editor.ExampleCatalog;
 
-import haxeon.ui.FontFamily;
+import haxeon.ui.FontCollection.FontFamily;
 import app.Main.ReferenceEditorApp;
 import haxe.CallStack;
 import haxeon.ui.host.BrowserUiHost;
 import haxeon.ui.host.BrowserUiHostOptions;
 import haxeon.ui.host.BrowserUiHostOptions.BrowserUiFontAsset;
 import haxeon.ui.host.BrowserUiHostSession;
-import haxeon.ui.host.DesktopUiHostContext;
-import haxeon.ui.host.UiHostSession.UiHostLifecycle;
+import haxeon.ui.host.UiHostContext;
+import haxeon.ui.host.UiHostRuntime.UiHostLifecycle;
 import haxeon.ui.theme.Theme;
 
 /**
@@ -142,7 +142,7 @@ class MainWeb {
   /**
    * Prints one `materia-report` line of JSON to the page's console: the editor's mode, scene objects, command
    * availability and diagnostic state, and every visible widget with a style key or accessibility label, with its
-   * accessibility role (haxeon.ui.semantics.AccessibilityRole) and value and its bounds in CSS pixels. Browser tests (`web/tools/tour.py`) find controls through it and check each step.
+   * accessibility role (haxeon.ui.semantics.Semantics.AccessibilityRole) and value and its bounds in CSS pixels. Browser tests (`web/tools/tour.py`) find controls through it and check each step.
    */
   @:expose public static function report():Int {
     var app = editor;

@@ -12,10 +12,10 @@ import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.ButtonVariant;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 

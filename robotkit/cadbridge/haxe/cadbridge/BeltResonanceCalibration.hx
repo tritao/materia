@@ -1,7 +1,7 @@
 package cadbridge;
 
 import haxe.crypto.Sha256;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.assembly.MachineAssembly;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.BeltCalibration;

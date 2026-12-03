@@ -13,7 +13,7 @@ import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.units.LengthUnit;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 
 /** Records an assembly definition and solves its poses lazily through AssemblyState. */
 class AssemblyModel {
@@ -351,7 +351,7 @@ class AssemblyModel {
   /** Add a geometry-derived switch record; the definition codec validates its references. */
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
     if (data.switches == null) data.switches = [];
-    data.switches.push(haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(contact)));
+    data.switches.push(std.wire.JsonWire.decode(std.wire.JsonWire.encode(contact)));
   }
 
   /** Add derived span energies separately from nominal motion couplings. */

@@ -1,7 +1,7 @@
 package materia.assembly;
 
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;

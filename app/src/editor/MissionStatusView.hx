@@ -4,7 +4,7 @@ import haxeon.ui.core.RootInputs;
 import app.MissionController;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.TextWrap;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;

@@ -1,8 +1,8 @@
 package app;
 
 import haxeon.ui.docking.DockNode;
-import haxeon.ui.docking.DockSplitAxis;
-import haxeon.ui.docking.DockDropZone;
+import haxeon.ui.docking.DockNode.DockSplitAxis;
+import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockWorkspaceModel;
 
 /** Default editor dock layout. */

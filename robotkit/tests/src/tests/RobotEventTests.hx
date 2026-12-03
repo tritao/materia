@@ -1,7 +1,7 @@
 package tests;
 
 import haxe.Int64;
-import haxeon.wire.MessagePack;
+import std.wire.MessagePack;
 import robotkit.behavior.WorldBehavior;
 import robotkit.behavior.WorldBehaviorContext;
 import robotkit.behavior.WorldBehaviorRunner;

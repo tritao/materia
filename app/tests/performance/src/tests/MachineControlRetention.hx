@@ -6,7 +6,7 @@ import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
 

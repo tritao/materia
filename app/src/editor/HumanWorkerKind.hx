@@ -9,9 +9,9 @@ import app.WorkerObjectData;
 import humankit.job.HumanJobSpec;
 import humankit.HumanBody;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyOption;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 
 /** Scene object and inspector for an authored human worker. */

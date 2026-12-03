@@ -70,6 +70,6 @@ class Procedures {
       case Service:
         Service;
     }, start:procedure.start == Assembled ? Disassembled : Assembled, steps : reversed, source : procedure.source};
-    return haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(result));
+    return std.wire.JsonWire.decode(std.wire.JsonWire.encode(result));
   }
 }

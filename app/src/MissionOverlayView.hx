@@ -2,7 +2,7 @@ package app;
 
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
-import haxeon.ui.PathBuilder;
+import haxeon.ui.Path.PathBuilder;
 import app.MissionPlayer.MissionOverlay;
 import robotkit.navigation.Costmap2;
 import robotkit.navigation.MotionGuardState;

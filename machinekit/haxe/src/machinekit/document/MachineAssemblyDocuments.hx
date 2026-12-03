@@ -6,7 +6,7 @@ import cadkit.parametric.Element;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.PersistentReference;
 import cadkit.parametric.TypedProperty;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyCodec;
 import machinekit.assembly.MachineAssemblyDescription;

@@ -9,8 +9,8 @@ import haxeon.ui.core.View;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.overlays.Tooltip;
-import haxeon.ui.widgets.collections.TreeRootMetadata;
-import haxeon.ui.widgets.collections.TreeViewModel;
+import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 
 /** Editor tree projection over BIM aggregate, containment, and host relationships. */
 class BimSpatialTree implements TreeViewModel {

@@ -1,5 +1,5 @@
 import cadkit.modeling.AssemblyState;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.transmission.BeltPoseContext;
 import materia.assembly.AssemblyDefinition;
 

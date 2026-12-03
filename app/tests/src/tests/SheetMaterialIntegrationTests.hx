@@ -6,7 +6,7 @@ import app.editor.SheetMetalAuthoring;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetDiagnosis;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 

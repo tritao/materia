@@ -1,7 +1,7 @@
 package app.editor;
 
 import app.EditorScene;
-import haxeon.ui.editing.EditOperation;
+import haxeon.ui.editing.EditHistory.EditOperation;
 
 typedef VisibilityState = {
   final id:String;

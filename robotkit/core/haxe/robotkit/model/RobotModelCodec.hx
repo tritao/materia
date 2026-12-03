@@ -4,7 +4,7 @@ import materia.assembly.PositionStiffness;
 
 
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import collisionkit.CollisionGeometry;
 import haxe.io.Bytes;
 import robotkit.model.ActuatorDrive;

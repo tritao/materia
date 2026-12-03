@@ -8,10 +8,10 @@ import app.EditorSceneTree;
 import app.SceneCodec;
 import cadkit.Shape;
 import nativekit.scene.Scene;
-import haxeon.ui.core.CommandContext;
+import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyEditResult;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 
 class CadSceneSmoke {

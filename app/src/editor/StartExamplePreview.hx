@@ -4,9 +4,9 @@ import app.editor.ExampleBrowser.ExampleFamily;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.PathBuilder;
-import haxeon.ui.LineCap;
-import haxeon.ui.LineJoin;
+import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Canvas.LineCap;
+import haxeon.ui.Canvas.LineJoin;
 import haxeon.ui.widgets.CanvasView;
 import haxeon.ui.core.View;
 

@@ -2,7 +2,7 @@ package machinekit.assembly;
 
 import cadkit.modeling.Vector;
 import machinekit.component.Same;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;

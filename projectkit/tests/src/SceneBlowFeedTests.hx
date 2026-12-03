@@ -95,7 +95,7 @@ class SceneBlowFeedTests {
     invalid(() -> path.airPressureBar = 0, () -> path.airPressureBar = 4);
     invalid(() -> path.externalTubeLengthMm = 100, () -> path.externalTubeLengthMm = 2500);
     invalid(() -> path.inventory.push("screw1"), () -> path.inventory.pop());
-    var envelope:Dynamic = haxe.Json.parse(haxeon.wire.JsonWire.encode([path]));
+    var envelope:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode([path]));
     var entries:Array<Dynamic> = cast Reflect.field(envelope, "value"), fields:Array<Dynamic> = cast entries[0];
     var capacity:Array<Dynamic> = null;
     for (pair in fields) {

@@ -1,6 +1,6 @@
 package machinekit.design;
 
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.design.DesignRequirement;
 
 /** Copies portable data and remaps every reference when nesting an assembly. */

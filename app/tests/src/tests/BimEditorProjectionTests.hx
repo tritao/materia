@@ -14,14 +14,14 @@ import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
-import haxeon.ui.core.CommandContext;
+import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.Dependencies;
-import haxeon.reactive.ReactiveRuntime;
+import std.reactive.ReactiveRuntime;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyEditResult;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 
 class BimEditorProjectionTests {

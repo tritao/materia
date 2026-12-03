@@ -5,7 +5,7 @@ import robotkit.core.RobotId;
 
 import haxe.Int64;
 import haxe.io.Bytes;
-import haxeon.wire.MessagePack;
+import std.wire.MessagePack;
 import robotkit.protocol.ImageDetectionObservationMsg;
 
 /** The same wire value is stored in MCAP and sent over RKF1. */

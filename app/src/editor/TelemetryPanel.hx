@@ -13,11 +13,11 @@ import haxeon.ui.component.TrackedScope;
 import haxeon.ui.component.EqualChild;
 import haxeon.ui.component.BoundText;
 import haxeon.ui.plotting.PlotModel;
-import haxeon.ui.plotting.PlotPoint;
-import haxeon.ui.plotting.PlotSeries;
+import haxeon.ui.plotting.PlotModel.PlotPoint;
+import haxeon.ui.plotting.PlotModel.PlotSeries;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.plotting.PlotView;
+import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.core.TextStyleOverride;
 

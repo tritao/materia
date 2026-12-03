@@ -14,7 +14,7 @@ import machinekit.robotics.ParallelGripperSpec;
 import machinekit.robotics.BayonetChangerMaster;
 import machinekit.robotics.BayonetChangerTool;
 import materia.assembly.AssemblyFrames;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 
 private class TestChangerMaster extends MachineComponent {
   public function new() {

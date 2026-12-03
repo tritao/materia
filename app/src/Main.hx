@@ -27,12 +27,12 @@ import app.editor.StartPanel;
 import app.editor.EditorGrid;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutDistribution;
-import haxeon.ui.LayoutAlignmentY;
-import haxeon.ui.LayoutDirection;
+import haxeon.ui.LayoutStyle.LayoutDistribution;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutWrapMode;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Insets;
 import haxeon.ui.Rect;
 import sys.FileSystem;
@@ -41,20 +41,20 @@ import haxe.Json;
 import materia.sheet.SheetInventory;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
-import haxeon.ui.core.CommandContext;
+import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
-import haxeon.ui.core.CommandResult;
-import haxeon.ui.docking.DockPanelDescriptor;
-import haxeon.ui.docking.DockWorkspaceCommands;
+import haxeon.ui.core.Command.CommandResult;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspaceModel.DockWorkspaceCommands;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.docking.DockNodeTools;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
-import haxeon.ui.docking.DockWorkspacePersistence;
-import haxeon.ui.docking.DockWorkspaceStorage;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceStorage;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyInspectorSection;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyInspectorSection;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RetainedView;
@@ -62,52 +62,52 @@ import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiModifier;
+import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.layout.Align;
 import haxeon.ui.widgets.layout.AppShell;
 import robotkit.core.RobotStatus;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.ButtonVariant;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.commands.CommandMenu;
 import haxeon.ui.widgets.commands.CommandPalette;
-import haxeon.ui.widgets.docking.DockWorkspace;
-import haxeon.ui.widgets.docking.DockPanelContent;
+import haxeon.ui.docking.DockWorkspace;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.widgets.Icon;
 import haxeon.ui.widgets.controls.IconButton;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.collections.ListView;
-import haxeon.ui.widgets.collections.ListViewModel;
+import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.overlays.Menu;
-import haxeon.ui.widgets.overlays.MenuItem;
+import haxeon.ui.widgets.overlays.Menu.MenuItem;
 import haxeon.ui.widgets.overlays.Popup;
 import haxeon.ui.widgets.overlays.Tooltip;
-import haxeon.ui.widgets.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.controls.SearchField;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.layout.Stack;
-import haxeon.ui.widgets.layout.StackChild;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.layout.Spacer;
-import haxeon.ui.widgets.layout.SplitOrientation;
-import haxeon.ui.widgets.layout.SplitSide;
+import haxeon.ui.widgets.layout.SplitView.SplitOrientation;
+import haxeon.ui.widgets.layout.SplitView.SplitSide;
 import haxeon.ui.widgets.layout.SplitView;
 import haxeon.ui.widgets.layout.SplitViewOptions;
-import haxeon.ui.widgets.controls.TabItem;
+import haxeon.ui.widgets.controls.Tabs.TabItem;
 import haxeon.ui.widgets.controls.Tabs;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextArea;
 import haxeon.editor.TextDocument;
 import haxeon.ui.widgets.text.TextField;
-import haxeon.ui.widgets.collections.TreeRootMetadata;
+import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.widgets.collections.TreeView;
-import haxeon.ui.widgets.collections.TreeViewModel;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import haxeon.ui.FontCollection;
 import cadkit.CadKitError;
 import cadkit.parametric.ParametricError;
@@ -120,16 +120,14 @@ import haxeon.ui.theme.Theme;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.host.DesktopUiApplication;
 import haxeon.ui.host.DesktopUiHost;
-import haxeon.ui.host.DesktopUiHostOptions;
-import haxeon.ui.host.DesktopUiHostContext;
+import haxeon.ui.host.UiHostOptions;
+import haxeon.ui.host.UiHostContext;
 import haxeon.ui.host.DesktopUiHostSession;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
-import haxeon.ui.widgets.controls.TabItem;
-import haxeon.ui.widgets.controls.Tabs;
-import haxeon.ui.widgets.controls.TabsSelectionMode;
-import haxeon.ui.widgets.settings.SettingsPanel;
-import haxeon.ui.widgets.settings.ShortcutsPanel;
+import haxeon.ui.widgets.controls.Tabs.TabsSelectionMode;
+import haxeon.ui.settings.SettingsPanel;
+import haxeon.ui.settings.ShortcutsPanel;
 
 /**
 	Small executable driver for the shared reference-editor shell.
@@ -2184,7 +2182,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
     var selectionTip = new Tooltip("status-selection-tooltip", selectionView, new Text(message));
     selectionTip.fillAnchor = true;
-    selectionTip.placement = haxeon.ui.widgets.overlays.TooltipPlacement.Above;
+    selectionTip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above;
     selectionTip.showWhen = function() return selectionText.truncated;
     var items:Array<KeyedView> = [new KeyedView("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
@@ -2546,7 +2544,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
 
     var padding = 7.0, buttonGap = 4.0, controlGap = 4.0, barInset = 8.0;
     var textStyle = context.resolveTextRole(haxeon.ui.theme.TextRole.Button,
-      TextStyleOverride.paragraph(haxeon.ui.TextWrap.None));
+      TextStyleOverride.paragraph(haxeon.ui.TextStyle.TextWrap.None));
     var labelLayout:Null<haxeon.ui.TextLayout> = null;
     function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
       var labelWidth = 0.0;
@@ -2626,7 +2624,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     }
     );
     var visibilityTip = new Tooltip("viewport-visibility-tooltip", visibility, new Text("Component visibility"));
-    visibilityTip.placement = haxeon.ui.widgets.overlays.TooltipPlacement.Below;
+    visibilityTip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below;
     visibilityTip.showWhen = () -> compact;
     controls.push(new KeyedView("visibility", visibilityTip));
     var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
@@ -2646,7 +2644,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
           TextStyleOverride.foreground(appearance.theme.tokens.textSecondary)));
       var tip = new Tooltip("viewport-status-tooltip", status, new Text(message));
       tip.fillAnchor = true;
-      tip.placement = haxeon.ui.widgets.overlays.TooltipPlacement.Below;
+      tip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below;
       tip.showWhen = () -> status.truncated;
       controls.push(new KeyedView("viewport-status", tip));
     }
@@ -2817,7 +2815,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       workspace.dock(
         "inspection-camera",
         target,
-        target == "perspective" ? haxeon.ui.docking.DockDropZone.Right : haxeon.ui.docking.DockDropZone.Bottom
+        target == "perspective" ? haxeon.ui.docking.DockNode.DockDropZone.Right : haxeon.ui.docking.DockNode.DockDropZone.Bottom
       );
     }
     workspace.activate("inspection-camera");
@@ -2884,7 +2882,7 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var procedure:materia.presentation.AssemblyPresentation.Procedure = selected == null ? {
       id:"", label:"Service procedure", kind:Service, start:Assembled, steps:[], source:Authored
     }
-    :haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(selected));
+    :std.wire.JsonWire.decode(std.wire.JsonWire.encode(selected));
     if (!(switch (procedure.source) { case Authored: true; default: false; }) || procedure.id == "") {
       var index = 1;
       while (controller.record.procedures.filter(p -> p.id == "procedure-" + index).length > 0) index++;

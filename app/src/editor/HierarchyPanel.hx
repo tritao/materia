@@ -10,7 +10,7 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.ButtonVariant;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.SearchField;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;

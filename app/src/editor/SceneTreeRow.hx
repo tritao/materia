@@ -4,19 +4,19 @@ import haxeon.ui.core.RootInputs;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutAlignmentY;
-import haxeon.ui.LayoutVisualKind;
-import haxeon.ui.PathBuilder;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.style.StyleState;
 import haxeon.ui.icons.IconData;
-import haxeon.ui.widgets.overlays.TooltipPlacement;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.core.*;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.semantics.*;
 import haxeon.ui.widgets.Icon;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.style.StyleTarget;
-import haxeon.ui.LayoutDirection;
+import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
@@ -163,7 +163,7 @@ private class IsolateAction implements View {
           target.translate(5, 5);
           target.scale(14 / 24, 14 / 24);
           target.strokeTransient(IconData.build(IconName.Inspect), color, 2.0,
-            haxeon.ui.LineCap.Round, haxeon.ui.LineJoin.Round);
+            haxeon.ui.Canvas.LineCap.Round, haxeon.ui.Canvas.LineJoin.Round);
         });
       }, 'isolate:$focused:' + color.red + ':' + color.green + ':' + color.blue + ':' + color.alpha
         + ':' + focusColor.red + ':' + focusColor.green + ':' + focusColor.blue + ':' + focusColor.alpha);

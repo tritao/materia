@@ -1,7 +1,7 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 
 /** Evaluates nested assembly instances from their scoped child instances. */

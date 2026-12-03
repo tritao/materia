@@ -1,7 +1,7 @@
 package materia.project;
 
 import haxe.io.Bytes;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import materia.project.SurfaceDetailRenderData;

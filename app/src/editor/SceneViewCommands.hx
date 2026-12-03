@@ -6,7 +6,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiModifier;
+import haxeon.ui.core.UiEvent.UiModifier;
 
 /**
  * Viewport, lighting, grid, and nudge command registrations. Grid and lighting

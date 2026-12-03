@@ -4,7 +4,7 @@ import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;

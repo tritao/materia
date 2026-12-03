@@ -1,7 +1,7 @@
 package robotkit.protocol;
 
 import haxe.io.Bytes;
-import haxeon.wire.MessagePack;
+import std.wire.MessagePack;
 import haxeon.wire.MessagePackError;
 import robotkit.streams.CameraImage;
 

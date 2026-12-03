@@ -1,6 +1,6 @@
 import haxe.Int64;
 import haxe.io.Bytes;
-import haxeon.wire.MessagePackFrame;
+import std.wire.MessagePackFrame;
 import materia.sensor.wire.ImuSampleMessage;
 import materia.sensor.wire.LidarScanMessage;
 import materia.sensor.wire.PackedFrameMessage;

@@ -5,7 +5,7 @@ import app.Main.ReferenceEditorApp;
 import app.SceneCodec;
 import app.WorkerObjectData;
 import haxeon.ui.properties.PropertyBinding;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 
 /** Document worker creation, inspection, persistence and undo. */

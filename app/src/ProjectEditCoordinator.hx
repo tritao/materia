@@ -1,6 +1,6 @@
 package app;
 
-import haxeon.ui.editing.EditOperation;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 
 /** One project history boundary for edits that may span several domain models. */

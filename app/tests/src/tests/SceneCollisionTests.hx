@@ -193,14 +193,14 @@ import nativekit.scene.Transform;
     var summaries:Array<Null<String>> = [];
     var summaryReader = new haxeon.reactive.Effect(function() { summaries.push(app.collisionSummary); });
     app.editingCollisions();
-    haxeon.reactive.ReactiveRuntime.flushEffects();
+    std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 1, "an unchanged collision query does not invalidate summary readers");
     app.preferences.store.set(AppSettings.COLLISIONS_VISIBLE, PropertyValue.Bool(false));
     check(
       !app.collisionsVisible && app.editingCollisions().length == 0 && app.collisionSummary == null,
       "turned off, nothing is shown"
     );
-    haxeon.reactive.ReactiveRuntime.flushEffects();
+    std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 2 && summaries[1] == null, "turning collisions off publishes the cleared summary");
     app.commands.execute("scene.toggle-collisions");
     check(app.collisionsVisible && app.editingCollisions().length == 1, "the command turns it back on");

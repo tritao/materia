@@ -7,8 +7,8 @@ import app.SceneObjectData;
 import haxe.Json;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutVisualKind;
-import haxeon.ui.TextWrap;
+import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.FontCollection;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.SceneView;
@@ -16,12 +16,12 @@ import nativekit.scene.Transform;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.host.FrameGcScheduler;
-import haxeon.ui.editing.EditOperation;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiModifier;
-import haxeon.ui.debug.UiFrameMetrics;
-import haxeon.ui.semantics.AccessibilityRole;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiFrameMetrics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import robotkit.model.CollisionApproximation;
 import sys.FileSystem;
 import sys.io.File;
@@ -564,7 +564,7 @@ private typedef InputProbe = {
 		editor.session.presentation = originalPresentation;
 		// The host services can be exercised without creating a window or submitting GPU work.
 		var fonts = editor.ui.buildContext.fonts;
-		var host = @:privateAccess new haxeon.ui.host.DesktopUiHostContext(fonts,
+		var host = @:privateAccess new haxeon.ui.host.UiHostContext(fonts,
 			events,
 			nativekit.ffi.NativeKitTypes.WindowHandle.invalid(),
 			nativekit.ffi.NativeKitTypes.SurfaceHandle.invalid(),
@@ -1340,7 +1340,7 @@ private typedef InputProbe = {
 		measurePrimitive("new LayoutStyle", n, function(i) new LayoutStyle());
 		measurePrimitive("new Semantics",
 			n,
-			function(i) new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.AccessibilityRole.Button, "x"));
+			function(i) new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button, "x"));
 		measurePrimitive("Text widget build", n, function(i) {
 			ctx.beginFrame();
 			new haxeon.ui.widgets.text.Text("hello").build(ctx);

@@ -4,7 +4,7 @@ import cadkit.modeling.AssemblyMateSolver;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.GeometricCandidates;
 import cadkit.parametric.GeometricConnectors.GeometricFeatureKind;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMate;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;

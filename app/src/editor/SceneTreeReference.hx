@@ -2,7 +2,7 @@ package app.editor;
 
 import app.EditorSceneTree;
 import haxe.io.Path;
-import haxeon.ui.widgets.overlays.MenuItem;
+import haxeon.ui.widgets.overlays.Menu.MenuItem;
 
 /** Snapshot of an occurrence or group, independent of later selection, filtering and renaming. */
 class SceneTreeReference {

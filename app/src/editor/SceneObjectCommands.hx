@@ -3,7 +3,7 @@ package app.editor;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
-import haxeon.ui.core.UiModifier;
+import haxeon.ui.core.UiEvent.UiModifier;
 
 /** Object and CAD editing command registrations. */
 @:access(app.Main.ReferenceEditorApp) class SceneObjectCommands {

@@ -10,7 +10,7 @@ import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.plotting.PlotView;
+import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
@@ -374,10 +374,10 @@ private class ReportPlot implements View {
 private class ReportDisclosure implements View {
   final button:Button;
   public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void -> Void, key:String) {
-    var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.AccessibilityRole.Button,
+    var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,
       (expanded ? "Collapse " : "Expand ") + label);
-    semantics.actions = haxeon.ui.semantics.AccessibilityAction.Activate;
-    if (expanded) semantics.states |= haxeon.ui.semantics.AccessibilityState.Expanded;
+    semantics.actions = haxeon.ui.semantics.Semantics.AccessibilityAction.Activate;
+    if (expanded) semantics.states |= haxeon.ui.semantics.Semantics.AccessibilityState.Expanded;
     button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
     );
   }

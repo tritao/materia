@@ -78,7 +78,7 @@ import nativekit.scene.SceneInteraction;
 import nativekit.scene.ScenePresentation;
 import nativekit.scene.SelectionMode;
 import haxeon.gpu.Renderer;
-import haxeon.gpu.Surface;
+import haxeon.platform.Surface;
 import haxe.io.Bytes;
 
 class Main {

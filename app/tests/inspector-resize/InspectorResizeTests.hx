@@ -7,7 +7,7 @@ import haxeon.ui.TextLayout;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RetainedView;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 @:access(app.Main.ReferenceEditorApp)
 class InspectorResizeTests {

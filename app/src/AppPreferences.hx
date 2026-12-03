@@ -7,7 +7,6 @@ import haxeon.ui.Path;
 import haxe.Json;
 import haxe.io.Path as PreferencesPath;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.settings.SettingsJsonValue;
 import haxeon.ui.settings.SettingsStore;
 import sys.FileSystem;
 import sys.io.File;
@@ -97,8 +96,8 @@ class AppPreferences implements Observable {
 
   /** Copies the paths that are strings, up to the recent-list limit. */
   static function readRecent(stored:Dynamic, into:Array<String>):Void {
-    if (!SettingsJsonValue.isArray(stored)) return;
-    for (path in (stored:Array<Dynamic>)) if (SettingsJsonValue.isString(path)
+    if (!(stored is Array)) return;
+    for (path in (stored:Array<Dynamic>)) if ((path is String)
       && into.length < MAX_RECENT) into.push(path);
   }
 
@@ -110,7 +109,7 @@ class AppPreferences implements Observable {
     store.batch(function() {
       if (Reflect.field(data, "showStartPage") == false) setShowStartPage(false);
       var storedAntialiasing:Dynamic = Reflect.field(data, "antialiasing");
-      if (SettingsJsonValue.isInt(storedAntialiasing)) setAntialiasing(storedAntialiasing);
+      if ((storedAntialiasing is Int)) setAntialiasing(storedAntialiasing);
       var paths:Array<String> = [];
       readRecent(Reflect.field(data, "recent"), paths);
       if (paths.length > 0) store.setState(RECENT_STATE, paths);

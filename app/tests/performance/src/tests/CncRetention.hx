@@ -6,7 +6,7 @@ import materia.assembly.AssemblyFrames;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
-import haxeon.ui.semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.Main.ReferenceEditorApp)

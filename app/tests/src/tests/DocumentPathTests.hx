@@ -4,7 +4,7 @@ import app.editor.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) class DocumentPathTests {

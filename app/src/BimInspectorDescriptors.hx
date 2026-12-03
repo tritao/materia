@@ -11,10 +11,10 @@ import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.UnitConversion;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
 
 /** Adapts persistent CadKit values into the shared typed property inspector. */
 class BimInspectorDescriptors {

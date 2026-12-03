@@ -1,6 +1,6 @@
 package nativekit.scene.gizmo.uikit;
 import haxeon.ui.core.UiEvent;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 
 /** Shared capture validity. The consumer supplies an opaque generation key and owns publication. */
 class GizmoPointerCapture {

@@ -1,8 +1,8 @@
 package app.editor;
 
-import haxeon.ui.core.CommandContext;
+import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
-import haxeon.ui.widgets.overlays.MenuItem;
+import haxeon.ui.widgets.overlays.Menu.MenuItem;
 
 /** Creation and import choices; selected-object operations belong to the inspector/context menu. */
 class SceneAddMenu {

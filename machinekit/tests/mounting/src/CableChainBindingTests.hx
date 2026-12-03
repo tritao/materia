@@ -16,8 +16,8 @@ class CableChainBindingTests {
       // and round-trip the scene-motion wire data without claiming whole-router reload.
       var restored = router;
       var visuals = @:privateAccess machinekit.assembly.AssemblyPreview.movingBelts(restored);
-      var encoded = haxeon.wire.JsonWire.encode(visuals);
-      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion = haxeon.wire.JsonWire.decode(encoded);
+      var encoded = std.wire.JsonWire.encode(visuals);
+      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion = std.wire.JsonWire.decode(encoded);
       if (decoded.cableChains == null
         || decoded.cableChains.length != 2) throw "Both chain visuals survive scene-motion wire reload";
       visuals = decoded;

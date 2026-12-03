@@ -10,7 +10,7 @@ import app.editor.HierarchyTreeView;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
 import haxeon.ui.core.UiEvent;
-import haxeon.ui.core.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.WidgetId;
 import sys.io.File;
@@ -434,7 +434,7 @@ import sys.FileSystem;
     var key = new UiEvent(UiEventKind.KeyDown, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space);
     HierarchyTreeView.handleKey(key, () -> count++);
     check(count == 1 && key.defaultPrevented && key.propagationStopped, "tree Space toggles and consumes event");
-    var modified = new UiEvent(UiEventKind.KeyDown, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space, haxeon.ui.core.UiModifier.Shift);
+    var modified = new UiEvent(UiEventKind.KeyDown, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
     HierarchyTreeView.handleKey(modified, () -> count++);
     check(count == 1 && !modified.defaultPrevented, "modified Space is left alone");
     var repeat = new UiEvent(UiEventKind.KeyRepeat, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space);
@@ -644,8 +644,8 @@ import sys.FileSystem;
       ui.key(UiEventKind.KeyDown, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.isVisible("project:cover"), "focused eye Space toggles exactly once");
-      ui.key(UiEventKind.KeyDown, UiKey.Space, haxeon.ui.core.UiModifier.Shift);
-      ui.key(UiEventKind.KeyUp, UiKey.Space, haxeon.ui.core.UiModifier.Shift);
+      ui.key(UiEventKind.KeyDown, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
+      ui.key(UiEventKind.KeyUp, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
       check(
         scene.isVisible("project:cover") && scene.selectedId == "project:other",
         "modified Space on an eye does not activate it or its row"
@@ -653,7 +653,7 @@ import sys.FileSystem;
       root = ui.submit(view, frame);
       var row = findNode(
         root,
-        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.AccessibilityRole.TreeItem
+        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TreeItem
         && node.semantics.label == "project:cover"
       );
       if (row == null) throw "Missing cover row";
@@ -667,7 +667,7 @@ import sys.FileSystem;
       root = ui.submit(view, frame);
       var field = findNode(
         root,
-        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.AccessibilityRole.TextField
+        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TextField
       );
       if (field == null) throw "Missing hierarchy search field";
       ui.focusWidget(field.id);

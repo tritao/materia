@@ -161,7 +161,7 @@ import materia.assembly.AssemblyFrames;
       view = slider();
       root = ui.submit(view, frame);
       ui.focusWidget(root.id);
-      ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
+      ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
       check(session.document.history.undoCount == history + 1, "keyboard slider edits remain immediate");
       ui.dispose();
       fonts.dispose();
@@ -229,8 +229,8 @@ import materia.assembly.AssemblyFrames;
       near(value(), 60, "scrubber redo restores final angle");
       ui.submit(control(false), frame);
       ui.pointerDown(x, y, 0);
-      ui.pointerMove(x + 100, y, haxeon.ui.core.UiModifier.Shift);
-      ui.pointerUp(x + 100, y, 0, haxeon.ui.core.UiModifier.Shift);
+      ui.pointerMove(x + 100, y, haxeon.ui.core.UiEvent.UiModifier.Shift);
+      ui.pointerUp(x + 100, y, 0, haxeon.ui.core.UiEvent.UiModifier.Shift);
       near(value(), 70, "Shift scrub gives fine adjustment");
       MachineControlModel.set(session, id, 350, true);
       root = ui.submit(control(true), frame);
@@ -262,9 +262,9 @@ import materia.assembly.AssemblyFrames;
       ui.pointerCancel(0, px(90), py(90));
       near(value(), 350, "dial cancellation restores angle");
       ui.submit(control(true), frame);
-      ui.pointerDown(px(350), py(350), 0, haxeon.ui.core.UiModifier.Shift);
-      ui.pointerMove(px(10), py(10), haxeon.ui.core.UiModifier.Shift);
-      ui.pointerUp(px(10), py(10), 0, haxeon.ui.core.UiModifier.Shift);
+      ui.pointerDown(px(350), py(350), 0, haxeon.ui.core.UiEvent.UiModifier.Shift);
+      ui.pointerMove(px(10), py(10), haxeon.ui.core.UiEvent.UiModifier.Shift);
+      ui.pointerUp(px(10), py(10), 0, haxeon.ui.core.UiEvent.UiModifier.Shift);
       near(value(), 352, "Shift dial gives fine adjustment");
       MachineControlModel.set(session, id, 0, true);
       ui.submit(control(false, true, -90, 90), frame);
@@ -279,7 +279,7 @@ import materia.assembly.AssemblyFrames;
       near(value(), 90, "disabled rotary control does not move");
       root = ui.submit(control(false), frame);
       ui.focusWidget(root.id);
-      ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
+      ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
       near(value(), 91, "rotary control supports keyboard adjustment");
       MachineControlModel.set(session, id, 3600000, true);
       ui.submit(control(false), frame);
@@ -293,7 +293,7 @@ import materia.assembly.AssemblyFrames;
       root = ui.submit(control(false), frame);
       near(angleSemantics(root).numericValue, 359, "negative coordinates display positive orientation");
       ui.focusWidget(root.id);
-      ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
+      ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
       near(value(), 0, "keyboard crosses zero without adding a reverse revolution");
       root = ui.submit(control(false), frame);
       near(angleSemantics(root).numericValue, 0, "keyboard wraps displayed orientation at zero");
@@ -321,7 +321,7 @@ import materia.assembly.AssemblyFrames;
             next -> value = next, _ -> begins++, _ -> finishes++);
         var node = control.build(context);
         node.layout.style.background = decoration;
-        node.on(haxeon.ui.core.UiEventKind.KeyDown, _ -> calls++);
+        node.on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, _ -> calls++);
         node.onPaint((canvas, bounds) -> {}, "caller-paint");
         return node;
       });
@@ -329,8 +329,8 @@ import materia.assembly.AssemblyFrames;
       for (i in 0...3) {
         var before = root;
         ui.focusWidget(root.id);
-        ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
-        ui.key(haxeon.ui.core.UiEventKind.KeyUp, haxeon.ui.core.UiKey.Right);
+        ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
+        ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyUp, haxeon.ui.core.UiKey.Right);
         root = ui.submitCached(view, frame, "machine-control");
         check(root == before, "self-updating machine control keeps its node");
         near(angleSemantics(root).numericValue, i + 1, "self-updating machine control refreshes semantics");
@@ -410,7 +410,7 @@ import materia.assembly.AssemblyFrames;
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing edited angle field";
       editor.ui.focusWidget(field.id);
-      editor.ui.key(haxeon.ui.core.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Enter);
+      editor.ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Enter);
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing applied angle field";
@@ -604,7 +604,7 @@ import materia.assembly.AssemblyFrames;
   static function posePersistenceChecks():Void {
     var document = new haxeon.ui.editing.EditorDocument("persistence"), value = 0;
     function operation(persistent:Bool,
-      from:Int, to:Int):haxeon.ui.editing.EditOperation return new haxeon.ui.editing.EditOperation(
+      from:Int, to:Int):haxeon.ui.editing.EditHistory.EditOperation return new haxeon.ui.editing.EditHistory.EditOperation(
         "Change",
         () -> value = to,
         () -> value = from,

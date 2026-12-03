@@ -1,9 +1,9 @@
 package app;
 
 import haxeon.ui.core.View;
-import haxeon.ui.widgets.collections.TreeViewModel;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import haxeon.ui.widgets.collections.TreeView;
-import haxeon.ui.widgets.collections.TreeRootMetadata;
+import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.icons.IconName;
 import app.editor.SceneVisibility;
 import app.editor.SceneTreeRow;

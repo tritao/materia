@@ -1,6 +1,6 @@
 package materia.presentation;
 
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
 

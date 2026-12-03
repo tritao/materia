@@ -2,8 +2,8 @@ package tests;
 
 import app.EditorWorkspaceLayout;
 import haxeon.ui.docking.DockNode;
-import haxeon.ui.docking.DockSplitAxis;
-import haxeon.ui.docking.DockPanelDescriptor;
+import haxeon.ui.docking.DockNode.DockSplitAxis;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspaceModel;
 
 class EditorWorkspaceLayoutTests {

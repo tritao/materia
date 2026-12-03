@@ -8,7 +8,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 
 private class ExampleAirSource extends MachineComponent {
   public function new() {

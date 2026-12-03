@@ -112,7 +112,7 @@ class ReferenceRobot {
 
   public function new(directory:String) {
     this.directory = directory;
-    manifest = haxeon.wire.JsonWire.decode(sys.io.File.getContent(directory + "/manifest.wire.json"));
+    manifest = std.wire.JsonWire.decode(sys.io.File.getContent(directory + "/manifest.wire.json"));
     if (manifest.schema != 1 || manifest.metresPerUnit != 1 || digest(sys.io.File.getBytes(directory + "/robot.urdf"))
       != manifest.urdfSha256) throw "Changed or unsupported reference description";
     wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(

@@ -1,10 +1,10 @@
 package app;
 
 import app.editor.EditorGrid;
-import haxeon.ui.properties.PropertyOption;
-import haxeon.ui.properties.PropertyType;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.settings.SettingOptions;
+import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
 
 /** Every editor setting Materia defines, by path. */

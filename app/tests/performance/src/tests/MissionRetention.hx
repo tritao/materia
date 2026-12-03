@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
-import haxeon.ui.semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.SceneArtifact.SceneArtifactMission;
 
 /** A grounded box and a digital loopback exercise real mission execution without CAD or motion planning. */

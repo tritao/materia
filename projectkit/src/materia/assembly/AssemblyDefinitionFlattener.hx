@@ -13,7 +13,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyRootPose;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 
 private typedef FlatEndpoint = {
   var occurrence:String;

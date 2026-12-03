@@ -55,10 +55,10 @@ class BeltResonanceTests {
     var invalid = proposal.values, invalidBelt = invalid.get("beltB");
     if (invalidBelt == null) throw "Missing belt proposal";
     invalidBelt.dampingRatio = 0.6;
-    var sourceBefore = haxeon.wire.JsonWire.encode(assembly.describe()), invalidRefused = false;
+    var sourceBefore = std.wire.JsonWire.encode(assembly.describe()), invalidRefused = false;
     try assembly.calibrateBelts(invalid) catch (_:Dynamic) invalidRefused = true;
     check(
-      invalidRefused && haxeon.wire.JsonWire.encode(assembly.describe()) == sourceBefore,
+      invalidRefused && std.wire.JsonWire.encode(assembly.describe()) == sourceBefore,
       "invalid group data leaves every source transmission unchanged"
     );
     var overlay = proposal.encode();
@@ -126,10 +126,10 @@ class BeltResonanceTests {
         "measurement coordinates follow subassembly scope"
       );
     }
-    var beforeOverride = haxeon.wire.JsonWire.encode(assembly.describe()), rejected = false;
+    var beforeOverride = std.wire.JsonWire.encode(assembly.describe()), rejected = false;
     try assembly.setTransmissionOverrides(laws[0].id, State(1000)) catch (_:Dynamic) rejected = true;
     check(
-      rejected && haxeon.wire.JsonWire.encode(assembly.describe()) == beforeOverride,
+      rejected && std.wire.JsonWire.encode(assembly.describe()) == beforeOverride,
       "competing stated stiffness is refused without partially changing the measured source"
     );
     var stale = false;

@@ -4,7 +4,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Diagnostics;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import machinekit.assembly.MachineAssemblyCodec;
 import machinekit.component.ComponentRegistry;
 import machinekit.robotics.EndEffectorDescription;

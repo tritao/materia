@@ -1,7 +1,7 @@
 package tests;
 
 import haxe.io.Bytes;
-import haxeon.wire.MessagePack;
+import std.wire.MessagePack;
 import robotkit.recording.RecordingChannel;
 import robotkit.recording.RobotRecordingEntry;
 import robotkit.recording.RobotRecordingEvent;

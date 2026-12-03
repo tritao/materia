@@ -187,8 +187,8 @@ class WristInterfaceChecks {
         Math.abs(rotation[2] - (id == "io" ? -1 : 0)) < 1e-9 && Math.abs(rotation[5] - (id == "rs485" ? -1 : 0)) < 1e-9,
         "Observed outward normal"
       );
-      var encoded = haxeon.wire.JsonWire.encode(binding);
-      var restored:ReferenceWristInterfaces.WristGeometryBinding = haxeon.wire.JsonWire.decode(encoded);
+      var encoded = std.wire.JsonWire.encode(binding);
+      var restored:ReferenceWristInterfaces.WristGeometryBinding = std.wire.JsonWire.decode(encoded);
       check(
         restored.insertFaceIndex == binding.insertFaceIndex && restored.sourceStepSha256 == binding.sourceStepSha256,
         "Typed observation round trip"
@@ -230,7 +230,7 @@ class WristInterfaceChecks {
       "Layout preference does not qualify installation"
     );
     var savedCable:ReferenceWristInterfaces.WristCableEvidence =
-      haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(cable));
+      std.wire.JsonWire.decode(std.wire.JsonWire.encode(cable));
     check(
       savedCable.selector == cable.selector && savedCable.keyClockingRad == null,
       "Cable evidence typed round trip preserves unknowns"

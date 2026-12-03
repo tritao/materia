@@ -1,10 +1,10 @@
 package app;
 
 import haxeon.platform.NativeKitError;
-import haxeon.platform.async.Outcome;
+import std.async.Outcome;
 import haxeon.platform.resource.Resource;
 
-import haxeon.ui.host.DesktopUiHostContext;
+import haxeon.ui.host.UiHostContext;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.event.PlatformEvent;

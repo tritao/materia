@@ -1,7 +1,7 @@
 package cadkit.parametric;
 
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.BlockFeature;

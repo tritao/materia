@@ -1,7 +1,7 @@
 package app;
 
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import humankit.job.HumanJobSpec;
 import bimkit.BimCodec;
 import bimkit.BimDocument;

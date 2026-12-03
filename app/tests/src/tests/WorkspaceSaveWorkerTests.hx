@@ -2,9 +2,9 @@ package tests;
 
 import app.WorkspaceSaveWorker;
 import haxeon.ui.docking.DockNode;
-import haxeon.ui.docking.DockWorkspacePersistence;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
-import haxeon.ui.docking.DockWorkspaceSnapshotCodec;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceSnapshotCodec;
 import sys.thread.Condition;
 
 class WorkspaceSaveWorkerTests {

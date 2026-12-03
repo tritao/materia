@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiModifier;
+import haxeon.ui.core.UiEvent.UiModifier;
 
 /** Transport commands for the shared simulation: play, pause, step, reset, and return to design. */
 @:access(app.Main.ReferenceEditorApp) class SimulationCommands {

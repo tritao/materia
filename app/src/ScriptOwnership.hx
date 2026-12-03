@@ -1,6 +1,6 @@
 package app;
 
-import haxeon.ui.editing.EditOperation;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import robotkit.runtime.RobotRuntimeCompiler;
 import haxe.Json;

@@ -217,12 +217,12 @@ class PresentationTests {
     var viewFields = Reflect.fields(value.views[0]);
     check(viewFields.indexOf("$haxeonObservableState") < 0,
       "Observable wire source stays out of reflected presentation fields");
-    var encodedView = haxeon.wire.JsonWire.encode(value.views[0]);
+    var encodedView = std.wire.JsonWire.encode(value.views[0]);
     check(encodedView.indexOf("haxeonObservableState") < 0,
       "Observable wire source stays out of presentation JSON");
     var decodedView:materia.presentation.AssemblyPresentation.PresentationView =
-      haxeon.wire.JsonWire.decode(encodedView);
-    check(haxeon.wire.JsonWire.encode(decodedView) == encodedView,
+      std.wire.JsonWire.decode(encodedView);
+    check(std.wire.JsonWire.encode(decodedView) == encodedView,
       "Observable presentation view round trip is byte-stable");
     check(
       PresentationCodec.encode(definition, PresentationCodec.decode(definition, encoded)) == encoded,

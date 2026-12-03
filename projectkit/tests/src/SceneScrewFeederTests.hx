@@ -43,7 +43,7 @@ class SceneScrewFeederTests {
       paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
       "Mission wire retains deposit units and buffering"
     );
-    var envelope:Dynamic = haxe.Json.parse(haxeon.wire.JsonWire.encode([feeder]));
+    var envelope:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode([feeder]));
     var value:Array<Dynamic> = cast Reflect.field(envelope, "value");
     var fields:Array<Dynamic> = cast value[0];
     var capacity:Array<Dynamic> = null;
@@ -62,7 +62,7 @@ class SceneScrewFeederTests {
     capacity[1] = 2;
     feeder.deposit.x = 4294967296.0;
     var large = SceneScrewFeeders
-      .decode(haxe.Json.parse(materia.project.SceneWireJson.preserveNumbers(haxeon.wire.JsonWire.encode([feeder]))));
+      .decode(haxe.Json.parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))));
     check(large[0].deposit.x == feeder.deposit.x, "Feeder Float coordinates cannot wrap through Int32 parsing");
     var job = @:privateAccess SceneScrewTests.job();
     var feed:SceneScrewFeeder = {

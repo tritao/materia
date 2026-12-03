@@ -133,7 +133,7 @@ class SceneScrewTests {
   }
   public static function run():Void {
     var source = job();
-    var restored = SceneScrewDefinition.decode(haxeon.wire.JsonWire.encode(source));
+    var restored = SceneScrewDefinition.decode(std.wire.JsonWire.encode(source));
     SceneScrewDefinition.validate(restored, ["screw1", "work", "clamp", "nest"]);
     check(
       restored.screw == "screw1" && restored.clamped == "clamp" && restored.threadFace == "bore:cyl.side",
@@ -162,7 +162,7 @@ class SceneScrewTests {
     bad(s -> s.program.minimumAngle = 2, "inconsistent windows");
     bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
     for (value in [1.5, 2147483648.0]) {
-      var encoded = haxeon.wire.JsonWire.encode(job());
+      var encoded = std.wire.JsonWire.encode(job());
       var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot",' + haxe.Json.stringify(value) + ']');
       if (malformed == encoded) throw "Wire slot mutation did not find its explicit field ID";
       var refused = false;
@@ -182,7 +182,7 @@ class SceneScrewTests {
       rejectMember: "bin",
       reject: AssemblyFrames.translation(0, 0, 0.1)
     };
-    var restoredRecovery = SceneScrewDefinition.decode(haxeon.wire.JsonWire.encode(recovering));
+    var restoredRecovery = SceneScrewDefinition.decode(std.wire.JsonWire.encode(recovering));
     SceneScrewDefinition.validate(restoredRecovery, ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]);
     var replacement = SceneScrewDefinition.replacement(restoredRecovery);
     check(
@@ -220,7 +220,7 @@ class SceneScrewTests {
     ];
     SceneScrewInvocation.validate(staged);
     var invocation:ScrewInvocation = Snug(qualified, 2);
-    var restored:ScrewInvocation = haxeon.wire.JsonWire.decode(haxeon.wire.JsonWire.encode(invocation));
+    var restored:ScrewInvocation = std.wire.JsonWire.decode(std.wire.JsonWire.encode(invocation));
     check(switch restored {
       case Snug(job, slot):
         slot == 2 && job.slot == 1 && job.recovery != null;
@@ -232,7 +232,7 @@ class SceneScrewTests {
       "Final resolves the exact canonical snug job without another geometry or supply copy"
     );
     var required:ScrewInvocation = Required(qualified);
-    restored = SceneScrewInvocation.decode(haxeon.wire.JsonWire.encode(required));
+    restored = SceneScrewInvocation.decode(std.wire.JsonWire.encode(required));
     check(switch restored {
       case Required(job):
         job.fastening == qualified.fastening && job.recovery != null;
@@ -274,7 +274,7 @@ class SceneScrewTests {
   }
   static function runWireNumbers(qualified:SceneScrew):Void {
     checks = 0;
-    var encoded = haxeon.wire.JsonWire.encode(qualified);
+    var encoded = std.wire.JsonWire.encode(qualified);
     var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot","1"]');
     var failed = false;
     try {
@@ -291,7 +291,7 @@ class SceneScrewTests {
       "Nested program field IDs cannot wrap into a valid field through annotated-string parsing"
     );
     var invocation:ScrewInvocation = Snug(qualified, 2);
-    var staged = haxeon.wire.JsonWire.encode(invocation);
+    var staged = std.wire.JsonWire.encode(invocation);
     for (value in ["2147483648", "-2147483649", "1.5", '"2"']) {
       // Replace the final argument without depending on field order inside the job.
       var end = staged.lastIndexOf(",2]]]");

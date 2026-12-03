@@ -117,7 +117,7 @@ class RuntimeEndpointTests {
       || !capabilities.timing.deadlines) throw "Endpoint capabilities lost modes or bounded execution contracts";
     var encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, haxe.Int64.ofInt(42));
     var wire:robotkit.protocol.RobotCapabilities =
-      haxeon.wire.MessagePack.decode(haxeon.wire.MessagePack.encode(encoded));
+      std.wire.MessagePack.decode(std.wire.MessagePack.encode(encoded));
     var decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
     if (decoded.execution.maximumSegments != 4096 || !decoded.execution.holdResume
       || !decoded.execution.timedEvents || !decoded.execution.replacementBoundaries || !decoded

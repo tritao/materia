@@ -2,7 +2,7 @@ package cadkit.sheetmetal;
 
 import CadKit;
 import haxe.Json;
-import haxeon.wire.JsonWire;
+import std.wire.JsonWire;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureCodec;
 import cadkit.parametric.FeatureCodecContext;

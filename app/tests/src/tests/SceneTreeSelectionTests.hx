@@ -9,8 +9,8 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.collections.TreeView;
-import haxeon.ui.semantics.AccessibilityRole;
-import haxeon.ui.semantics.AccessibilityState;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.semantics.Semantics.AccessibilityState;
 import sys.FileSystem;
 
 /** Repeated builds intentionally recreate TreeView, as the retained Hierarchy dock does. */

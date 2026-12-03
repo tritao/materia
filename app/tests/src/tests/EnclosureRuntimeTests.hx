@@ -1,6 +1,6 @@
 package tests;
 
-import haxeon.ui.core.UiEventPhase;
+import haxeon.ui.core.UiEvent.UiEventPhase;
 
 import app.ApplicationSimulation;
 import app.ProjectDocumentSession;
@@ -389,7 +389,7 @@ class EnclosureRuntimeTests {
       closeup.onInspectionZoom = value -> {lens = value;
       };
       function wheel(delta:Float):haxeon.ui.core.UiEvent {
-        var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEventKind.Scroll, imageNode.id, 200, 150, 0, delta);
+        var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEvent.UiEventKind.Scroll, imageNode.id, 200, 150, 0, delta);
         @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
@@ -411,24 +411,24 @@ class EnclosureRuntimeTests {
         camera.distance == distance && camera.yaw == angle[0] && camera.pitch == angle[1],
         "Wheel zoom preserves camera position and orientation"
       );
-      function pointer(kind:String, x:Float, y:Float, ?modifiers:haxeon.ui.core.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
-        var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button, 0, modifiers == null ? haxeon.ui.core.UiModifier.empty() : modifiers);
+      function pointer(kind:String, x:Float, y:Float, ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
+        var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button, 0, modifiers == null ? haxeon.ui.core.UiEvent.UiModifier.empty() : modifiers);
         @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
       var oldYaw = camera.yaw;
-      pointer(haxeon.ui.core.UiEventKind.PointerDown, 200, 150);
-      pointer(haxeon.ui.core.UiEventKind.PointerMove, 240, 170);
-      pointer(haxeon.ui.core.UiEventKind.PointerUp, 240, 170);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170);
       check(camera.yaw != oldYaw, "Inspection uses regular viewport orbit navigation");
       var orbited = camera.yaw;
       closeup.setPresentationZoom(0.2);
       closeup.preparePresentationFrame();
       check(camera.yaw == orbited, "Rebuilding the inspection pane preserves a user orbit");
       var beforePan = [camera.targetX, camera.targetY, camera.targetZ];
-      pointer(haxeon.ui.core.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiModifier.Shift);
-      pointer(haxeon.ui.core.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiModifier.Shift);
-      pointer(haxeon.ui.core.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiModifier.Shift);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiEvent.UiModifier.Shift);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiEvent.UiModifier.Shift);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiEvent.UiModifier.Shift);
       check(
         camera.targetX != beforePan[0] || camera.targetY != beforePan[1] || camera.targetZ != beforePan[2],
         "Inspection uses regular viewport pan navigation"
@@ -441,9 +441,9 @@ class EnclosureRuntimeTests {
         "Live target motion preserves the user's pan and orbit"
       );
       var selection = editor.session.scene.selectedId;
-      pointer(haxeon.ui.core.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiModifier.empty(), 0);
-      pointer(haxeon.ui.core.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiModifier.empty(), 0);
-      pointer(haxeon.ui.core.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiModifier.empty(), 0);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
+      pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
       check(
         selection == editor.session.scene.selectedId && beforeHistory == editor.session.document.history.undoCount,
         "Inspection navigation cannot select or edit the scene"
@@ -648,7 +648,7 @@ class EnclosureRuntimeTests {
   static function belowPanel(node:haxeon.ui.docking.DockNode, upper:String, lower:String):Bool {
     return switch (node) {
       case Split(axis, _, first, second):
-        (axis == haxeon.ui.docking.DockSplitAxis.Vertical && haxeon.ui.docking.DockNodeTools.contains(first,
+        (axis == haxeon.ui.docking.DockNode.DockSplitAxis.Vertical && haxeon.ui.docking.DockNodeTools.contains(first,
           upper) && haxeon.ui.docking.DockNodeTools.contains(
             second,
             lower
