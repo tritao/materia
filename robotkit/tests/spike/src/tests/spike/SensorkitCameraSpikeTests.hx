@@ -60,7 +60,7 @@ class SensorkitCameraSpikeTests {
     ids.remove("50");
     reject(function() SensorkitCameraAdapter.decode(wire, model, ids));
     ids.set("50", "front_camera");
-    var packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire));
+    var packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap());
     packed.stride = Int64.ofInt(1);
     reject(function() SensorkitCameraAdapter.decode(
       MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed)),
@@ -91,14 +91,14 @@ class SensorkitCameraSpikeTests {
       }
       Sys.sleep(0.005);
     }
-    var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire)).data;
+    var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
     var widePixels = Bytes.alloc(640 * 480 * 4);
     for (y in 0...480) for (x in 0...640) {
       var source = ((Std.int(y * 16 / 480) * 16) + Std.int(x * 16 / 640)) * 4;
       var target = (y * 640 + x) * 4;
       for (channel in 0...4) widePixels.set(target + channel, sourcePixels.get(source + channel));
     }
-    packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire));
+    packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap());
     packed.width = Int64.ofInt(640);
     packed.height = Int64.ofInt(480);
     packed.stride = Int64.ofInt(640 * 4);

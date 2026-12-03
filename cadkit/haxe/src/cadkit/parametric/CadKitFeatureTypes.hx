@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import std.wire.WireFailure;
 import haxe.Json;
 import std.wire.JsonWire;
 import cadkit.modeling.Plane;
@@ -234,7 +235,7 @@ private class HolesCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var specs:Array<HoleSpec> = JsonWire.decode(Json.stringify(Reflect.field(data, "holes")));
+    var specs:Array<HoleSpec> = switch JsonWire.decode<Array<HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new HolesFeature(context.feature(Std.int(context.number(data, "source"))), specs);
   }
 }
@@ -284,7 +285,7 @@ private class FaceDetailCodec extends CoreCodec {
     var detail:FaceDetail = switch context.string(d, "kind") {
       case "thread":
         var length:Null<Float> = Reflect.field(d, "length");
-        var data:materia.project.ThreadSpecData = JsonWire.decode(Json.stringify(Reflect.field(d, "thread")));
+        var data:materia.project.ThreadSpecData = switch JsonWire.decode<materia.project.ThreadSpecData>(Json.stringify(Reflect.field(d, "thread"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
         Thread(ThreadSpec.fromData(data),
           context.string(d, "start") == "minimum" ? AxisMinimum : AxisMaximum, length, context.number(d, "offset"));
       case "knurl":

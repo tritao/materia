@@ -66,7 +66,7 @@ class SheetMaterialIntegrationTests {
     near(BendDimensions.allowance(aluminium, 1, 1), 1.4, "blank K field uses selected grade");
     form.kFactor = "0.35";
     near(BendDimensions.allowance(form.stock(), 1, 1), 1.35, "explicit K override keeps material properties");
-    var custom:MaterialDef = JsonWire.decode(JsonWire.encode(MaterialLibrary.require("mild-steel")));
+    var custom:MaterialDef = JsonWire.decode<MaterialDef>(JsonWire.encode(MaterialLibrary.require("mild-steel"))).unwrap();
     custom.id = "custom-sheet-lot";
     custom.name = "Custom sheet lot";
     var scene = new EditorScene([]);

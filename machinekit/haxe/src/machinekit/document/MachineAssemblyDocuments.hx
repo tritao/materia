@@ -1,5 +1,6 @@
 package machinekit.document;
 
+import std.wire.WireFailure;
 import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.Document;
 import cadkit.parametric.Element;
@@ -78,7 +79,7 @@ class MachineAssemblyDocuments {
 
   static function writeAssembly(document:Document, assembly:MachineAssembly):Element {
     // The generated codec checks all members, including tools, before creating document objects.
-    var record:MachineDocumentRecord = JsonWire.decode(JsonWire.encode(describeDocument(assembly)));
+    var record:MachineDocumentRecord = JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))).unwrap();
     var description = record.assembly;
     MachineAssemblyCodec.encode(description);
     var tools = toolsOf(record.kind);
@@ -192,7 +193,7 @@ class MachineAssemblyDocuments {
 
   /** A copy with no members or port connections; the document holds those. */
   static function stripped(description:MachineAssemblyDescription):MachineAssemblyDescription {
-    var copy:MachineAssemblyDescription = JsonWire.decode(JsonWire.encode(description));
+    var copy:MachineAssemblyDescription = JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)).unwrap();
     for (level in levels(copy)) {
       level.machine.members = [];
       level.machine.portConnections = [];
@@ -305,7 +306,7 @@ class MachineAssemblyDocuments {
     var property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";
     var savedText:String = cast property.value;
-    var record:MachineDocumentRecord = JsonWire.decode(savedText);
+    var record:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     var description = record.assembly;
     description.mechanical = AssemblyDocuments.toDefinition(root);
     var owners = memberLevels(description);

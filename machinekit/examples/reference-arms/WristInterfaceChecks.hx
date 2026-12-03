@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import ReferenceWristInterfaces.WristProfile;
 import ReferenceWristInterfaces.WristUse;
 import materia.project.SceneArtifact;
@@ -188,7 +189,7 @@ class WristInterfaceChecks {
         "Observed outward normal"
       );
       var encoded = std.wire.JsonWire.encode(binding);
-      var restored:ReferenceWristInterfaces.WristGeometryBinding = std.wire.JsonWire.decode(encoded);
+      var restored:ReferenceWristInterfaces.WristGeometryBinding = switch std.wire.JsonWire.decode<ReferenceWristInterfaces.WristGeometryBinding>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       check(
         restored.insertFaceIndex == binding.insertFaceIndex && restored.sourceStepSha256 == binding.sourceStepSha256,
         "Typed observation round trip"
@@ -230,7 +231,7 @@ class WristInterfaceChecks {
       "Layout preference does not qualify installation"
     );
     var savedCable:ReferenceWristInterfaces.WristCableEvidence =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(cable));
+      std.wire.JsonWire.decode<ReferenceWristInterfaces.WristCableEvidence>(std.wire.JsonWire.encode(cable)).unwrap();
     check(
       savedCable.selector == cable.selector && savedCable.keyClockingRad == null,
       "Cable evidence typed round trip preserves unknowns"

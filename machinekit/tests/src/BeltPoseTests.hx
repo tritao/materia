@@ -14,7 +14,7 @@ class BeltPoseTests {
 
   /** The constructor as it was: a full JSON copy, then the same changes. The reference the new copy must equal. */
   static function reference(mechanical:AssemblyDefinition): {definition: AssemblyDefinition, state: AssemblyState} {
-    var definition:AssemblyDefinition = JsonWire.decode(JsonWire.encode(mechanical));
+    var definition:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(mechanical)).unwrap();
     definition.couplings = [];
     definition.actuators = [];
     definition.encoders = [];

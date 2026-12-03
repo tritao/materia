@@ -94,7 +94,7 @@ class AssemblyDefinitionFlattener {
 
   public static function flatten(source:AssemblyDefinition):AssemblyDefinition {
     if (source == null) throw "Assembly definition is null";
-    if (source.assemblies == null || source.assemblies.length == 0) return JsonWire.decode(JsonWire.encode(source));
+    if (source.assemblies == null || source.assemblies.length == 0) return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(source)).unwrap();
     var library = new Map<String, AssemblySubdefinition>();
     for (assembly in source.assemblies) {
       if (assembly == null || !validName(assembly.id)
@@ -164,7 +164,7 @@ class AssemblyDefinitionFlattener {
       exposed(entry.exposedConnectors, members, entry.id);
       AssemblyDefinitionCodec.validate(unused);
     }
-    return JsonWire.decode(JsonWire.encode(flat));
+    return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat)).unwrap();
   }
 
   /** A copy of `actuator` under a new id, on a new joint, with every drive field. */

@@ -16,7 +16,7 @@ import robotkit.execution.ProcessHoldPolicy;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.TrajectorySegment;
-import runtime.memory.Arena;
+import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
 import sys.thread.Mutex;
@@ -59,7 +59,7 @@ class RobotRuntime {
   static final snapshotScratch = new rk_robot_snapshot();
   static final eventBatchScratch = new rk_event_record_batch();
   static final planHeaderScratch = new rk_plan_header();
-  static final jointMapScratch = new Arena(256);
+  static final jointMapScratch = new NativeArena(256);
   var disposed:Bool = false;
 
   private function new(endpoint:RuntimeEndpoint, blueprint:RobotRuntimeBlueprint) {

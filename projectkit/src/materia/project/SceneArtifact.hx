@@ -1,5 +1,6 @@
 package materia.project;
 
+import std.wire.WireFailure;
 import haxe.io.Bytes;
 import std.wire.JsonWire;
 import materia.project.ThreadRenderData;
@@ -3972,10 +3973,16 @@ private class SceneArtifactReader {
       var faceDescriptors = readOpaqueText(16000000, 'part "$id" face descriptors');
       var threadText = readOpaqueText(16000000, 'part "$id" threads');
       var threads:Array<ThreadRenderData
-        > = threadText.length == 0 ? [] : JsonWire.decode(SceneWireJson.preserveNumbers(threadText));
+        > = threadText.length == 0 ? [] : switch JsonWire.decode<Array<ThreadRenderData>>(SceneWireJson.preserveNumbers(threadText)) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        }
       var detailText = readOpaqueText(16000000, 'part "$id" surface details');
       var details:Array<SurfaceDetailRenderData
-        > = detailText.length == 0 ? [] : JsonWire.decode(SceneWireJson.preserveNumbers(detailText));
+        > = detailText.length == 0 ? [] : switch JsonWire.decode<Array<SurfaceDetailRenderData>>(SceneWireJson.preserveNumbers(detailText)) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        }
       var part:SceneArtifactPart = {
         closed: closed == 1,
         threads: threads,
@@ -4072,10 +4079,10 @@ private class SceneArtifactReader {
     var machineLength = readInt();
     if (machineLength < 0 || machineLength > 1000000) throw "Scene artifact machine motion is too large";
     if (machineLength > 0) {
-      var decodedMotion:SceneArtifactMachineMotion = JsonWire.decode(readBytes(machineLength).getString(
+      var decodedMotion:SceneArtifactMachineMotion = switch JsonWire.decode<SceneArtifactMachineMotion>(readBytes(machineLength).getString(
         0,
         machineLength
-      ));
+      )) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       machineMotion = decodedMotion;
     }
     var controllers:Null<Array<SceneArtifactCellController>> = null;

@@ -34,12 +34,12 @@ package materia.casting;
 }
 
 enum abstract MetrologyMethod(String) to String {
-  IndicatorReversal = "indicator-reversal";
-  ElectronicLevel = "electronic-level";
-  AxisMasterIndicator = "axis-master-indicator";
-  GraniteSquareIndicator = "granite-square-indicator";
-  AutocollimatorReversal = "autocollimator-reversal";
-  LaserStraightness = "laser-straightness";
+  var IndicatorReversal = "indicator-reversal";
+  var ElectronicLevel = "electronic-level";
+  var AxisMasterIndicator = "axis-master-indicator";
+  var GraniteSquareIndicator = "granite-square-indicator";
+  var AutocollimatorReversal = "autocollimator-reversal";
+  var LaserStraightness = "laser-straightness";
 }
 
 @:wire typedef InterfaceMetrology = {

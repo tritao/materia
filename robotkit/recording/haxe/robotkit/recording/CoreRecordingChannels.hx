@@ -1,5 +1,6 @@
 package robotkit.recording;
 
+import std.wire.WireFailure;
 import robotkit.core.RobotId;
 import robotkit.core.RobotSnapshot;
 
@@ -30,7 +31,7 @@ class CoreCommandChannel implements RecordingChannel<RecordingCommandMsg> {
     .readCommand(value));
   public function robotId(value:RecordingCommandMsg):RobotId return value.robotId;
   public function encode(value:RecordingCommandMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingCommandMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingCommandMsg return switch MessagePack.decode<RecordingCommandMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreSnapshotChannel implements RecordingChannel<RecordingSnapshotMsg> {
@@ -49,7 +50,7 @@ class CoreSnapshotChannel implements RecordingChannel<RecordingSnapshotMsg> {
     .readSnapshot(value));
   public function robotId(value:RecordingSnapshotMsg):RobotId return value.id;
   public function encode(value:RecordingSnapshotMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingSnapshotMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingSnapshotMsg return switch MessagePack.decode<RecordingSnapshotMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreSensorChannel implements RecordingChannel<RecordingSensorMsg> {
@@ -70,7 +71,7 @@ class CoreSensorChannel implements RecordingChannel<RecordingSensorMsg> {
   );
   public function robotId(value:RecordingSensorMsg):RobotId return value.robotId;
   public function encode(value:RecordingSensorMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingSensorMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingSensorMsg return switch MessagePack.decode<RecordingSensorMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreFaultChannel implements RecordingChannel<RecordingFaultMsg> {
@@ -89,7 +90,7 @@ class CoreFaultChannel implements RecordingChannel<RecordingFaultMsg> {
     .readFault(value));
   public function robotId(value:RecordingFaultMsg):RobotId return value.id;
   public function encode(value:RecordingFaultMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingFaultMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingFaultMsg return switch MessagePack.decode<RecordingFaultMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreWorldChannel implements RecordingChannel<RecordingWorldMsg> {
@@ -108,7 +109,7 @@ class CoreWorldChannel implements RecordingChannel<RecordingWorldMsg> {
     .readWorld(value));
   public function robotId(value:RecordingWorldMsg):RobotId return "";
   public function encode(value:RecordingWorldMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingWorldMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingWorldMsg return switch MessagePack.decode<RecordingWorldMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreWorldEventChannel implements RecordingChannel<RecordingWorldEventMsg> {
@@ -127,7 +128,7 @@ class CoreWorldEventChannel implements RecordingChannel<RecordingWorldEventMsg> 
     .readWorldEvent(value));
   public function robotId(value:RecordingWorldEventMsg):RobotId return value.robotId;
   public function encode(value:RecordingWorldEventMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingWorldEventMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingWorldEventMsg return switch MessagePack.decode<RecordingWorldEventMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }
 
 class CoreProcessEventChannel implements RecordingChannel<RecordingProcessEventMsg> {
@@ -146,5 +147,5 @@ class CoreProcessEventChannel implements RecordingChannel<RecordingProcessEventM
     .readProcessEvent(value));
   public function robotId(value:RecordingProcessEventMsg):RobotId return value.robotId;
   public function encode(value:RecordingProcessEventMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):RecordingProcessEventMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):RecordingProcessEventMsg return switch MessagePack.decode<RecordingProcessEventMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }

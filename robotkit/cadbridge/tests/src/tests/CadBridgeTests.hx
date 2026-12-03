@@ -474,7 +474,7 @@ class CadBridgeTests {
     );
 
     var set = EndEffectorExample.build();
-    var rebuiltSet = machinekit.robotics.EndEffectorSet.fromDescription(std.wire.JsonWire.decode(set.encode()));
+    var rebuiltSet = machinekit.robotics.EndEffectorSet.fromDescription(std.wire.JsonWire.decode<machinekit.robotics.EndEffectorDescription.EndEffectorSetDescription>(set.encode()).unwrap());
     for (id in ["short", "long"]) {
       var original = EndEffectorBridge.toTool(set.configuration(id), "contact", null, id + "/contact");
       var restored = EndEffectorBridge.toTool(rebuiltSet.configuration(id), "contact", null, id + "/contact");
@@ -1119,7 +1119,7 @@ class CadBridgeTests {
     var copied = new Manipulator(copy, copy.links[0].id, tcp.id);
     check(copied.external[0] && copied.swivel == null, "model round trips retain flange and joint include ownership");
     var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
-    var bad:materia.assembly.AssemblyDefinition = std.wire.JsonWire.decode(std.wire.JsonWire.encode(flat));
+    var bad:materia.assembly.AssemblyDefinition = std.wire.JsonWire.decode<materia.assembly.AssemblyDefinition>(std.wire.JsonWire.encode(flat)).unwrap();
     bad.definitions[0].robotFlangeConnector = "absent";
     var rejected = false;
     try materia.assembly.AssemblyDefinitionCodec.validate(bad) catch (_:Dynamic) rejected = true;

@@ -1,5 +1,6 @@
 package materia.presentation;
 
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -14,7 +15,7 @@ class PresentationCodec {
     return JsonWire.encode(value);
   }
   public static function decode(definition:AssemblyDefinition, text:String):AssemblyPresentation {
-    var value:AssemblyPresentation = JsonWire.decode(text);
+    var value:AssemblyPresentation = switch JsonWire.decode<AssemblyPresentation>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     validate(definition, value);
     return value;
   }

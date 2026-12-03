@@ -737,53 +737,74 @@ class MateriaProjectRunner {
   }
 
   #if !wasm
-  /** CLOEXEC pipes prevent resident compiler workers from retaining the helper's output streams. */
+  /**
+   * Runs `command` in a process group of its own, collecting its output and error while `control` can cancel it: a
+   * cancel terminates the group, so whatever it started stops too.
+   */
   static function runStreamingCommand(
     command:String,
     arguments:Array<String>,
     description:String,
     ?control:ProjectLoadControl
   ):String {
-    var process = sys.io.ChildProcess.spawn(command, arguments);
-    if (control != null) control.attachChild(process);
+    var child = switch new std.process.Command(command).args(arguments).stdin(Discard).stdout(Pipe).stderr(Pipe)
+      .group().spawn() {
+      case Ok(started): started;
+      case Err(error): throw '$description (${error.describe()})';
+    };
+    if (control != null) control.attachChild(child);
     var stdout = new haxe.io.BytesBuffer(), stderr = new haxe.io.BytesBuffer();
-    var buffer = Bytes.alloc(16384), outDone = false, errDone = false;
-    var status = -1;
+    var buffer = Bytes.alloc(16384);
+    var exit:Null<std.process.ExitStatus> = null;
     try {
-      process.closeStdin();
-      while (!outDone || !errDone || status < 0) {
+      var outOpen = true, errOpen = true;
+      while (outOpen || errOpen) {
         if (control != null) control.throwIfCancelled();
-        if (!outDone) {
-          var count = process.readStdout(buffer, 0, buffer.length);
-          if (count > 0) stdout.addBytes(buffer, 0, count);
-          else if (count == -1) outDone = true;
-        }
-        if (!errDone) {
-          var count = process.readStderr(buffer, 0, buffer.length);
-          if (count > 0) stderr.addBytes(buffer, 0, count);
-          else if (count == -1) errDone = true;
-        }
-        status = process.pollExit();
-        if (!outDone || !errDone || status < 0) Sys.sleep(0.001);
+        if (outOpen) outOpen = readSome(child.stdout, buffer, stdout);
+        if (errOpen) errOpen = readSome(child.stderr, buffer, stderr);
+      }
+      while (exit == null) {
+        if (control != null) control.throwIfCancelled();
+        exit = switch child.wait(0.05) {
+          case Ok(status): status;
+          case Err(TimedOut): null;
+          case Err(error): throw '$description (${error.describe()})';
+        };
       }
     } catch (error:Dynamic) {
       if (control != null) control.detach();
-      process.close();
+      child.close();
       throw error;
     }
     if (control != null) control.detach();
-    process.close();
+    child.close();
     if (control != null) control.throwIfCancelled();
     var output = stdout.getBytes().toString();
-    if (status != 0) {
+    var status:std.process.ExitStatus = cast exit;
+    if (!status.succeeded()) {
       var details = StringTools.trim(stderr.getBytes().toString() + "\n" + output);
       if (details.length > 6000) details = details.substr(details.length - 6000);
-      // ChildProcess reports a signal as 128 + signal, like a shell.
-      var exit = status > 128 && status < 192 ? processExitDescription(0x40000000 | (status - 128)) : 'exit $status';
-      var message = description + " (" + exit + ")";
+      var ended = switch status {
+        case Signaled(signal): processExitDescription(0x40000000 | signal);
+        case Exited(code): 'exit $code';
+      };
+      var message = description + " (" + ended + ")";
       throw details.length == 0 ? message : message + ":\n" + details;
     }
     return output;
+  }
+
+  /** Appends what `stream` has within a millisecond to `into`; false once the child has closed it. */
+  static function readSome(stream:Null<std.process.ChildOutput>, buffer:Bytes, into:haxe.io.BytesBuffer):Bool {
+    if (stream == null) return false;
+    return switch stream.readWithin(0.001, buffer) {
+      case Ok(0): false;
+      case Ok(count):
+        into.addBytes(buffer, 0, count);
+        true;
+      case Err(TimedOut): true;
+      case Err(error): throw 'Could not read a child process stream: ${error.describe()}';
+    };
   }
   #end
 

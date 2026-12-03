@@ -372,7 +372,7 @@ class GeometricConnectors {
 	*/
   public static function reframe(definition:AssemblyDefinition,
     geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode(JsonWire.encode(definition));
+    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)).unwrap();
     reframeScope("", copy.definitions, geometry);
     var nestedScopes = copy.assemblies;
     if (nestedScopes != null) for (nested in nestedScopes) reframeScope(nested.id, nested.definitions, geometry);

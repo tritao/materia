@@ -76,7 +76,7 @@ class PowerSupplyTests {
     var rebuilt = MachineAssembly.decode(powered.encode());
     near(rate(rebuilt), nominal, "A saved powered machine resolves its service graph again");
     var edited:MachineAssemblyDescription =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(powered.describe()));
+      std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(powered.describe())).unwrap();
     edited.machine.members = [for (member in edited.machine.members) member.occurrence
       != "supply" ? member : {occurrence : member.occurrence, source : switch member.source {
       case Typed(id, values):

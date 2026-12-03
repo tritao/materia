@@ -75,7 +75,7 @@ import haxeon.ui.widgets.layout.Spacer;
     viewport.setPresentation(record, definition, null, 1);
     viewport.preparePresentationFrame();
     viewport.onSectionEdit = planes -> {var next: materia.presentation.AssemblyPresentation =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(record));
+      std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(record)).unwrap();
     next.views[0].sections = planes;
     record = next;
     viewport.setPresentation(record, definition, null, 1);

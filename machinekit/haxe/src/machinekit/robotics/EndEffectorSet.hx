@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import std.wire.WireFailure;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Diagnostics;
 import std.wire.JsonWire;
@@ -52,7 +53,7 @@ class EndEffectorSet extends EndEffector {
   }
 
   public static function decode(text:String, ?registry:ComponentRegistry):EndEffectorSet {
-    var description:EndEffectorSetDescription = JsonWire.decode(text);
+    var description:EndEffectorSetDescription = switch JsonWire.decode<EndEffectorSetDescription>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return fromDescription(description, registry);
   }
 

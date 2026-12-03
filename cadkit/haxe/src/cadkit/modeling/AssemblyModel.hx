@@ -351,7 +351,7 @@ class AssemblyModel {
   /** Add a geometry-derived switch record; the definition codec validates its references. */
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
     if (data.switches == null) data.switches = [];
-    data.switches.push(std.wire.JsonWire.decode(std.wire.JsonWire.encode(contact)));
+    data.switches.push(std.wire.JsonWire.decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)).unwrap());
   }
 
   /** Add derived span energies separately from nominal motion couplings. */
@@ -362,7 +362,7 @@ class AssemblyModel {
 
   /** Exports reusable definitions and explicit tree/closure semantics. */
   public function definition(id:String = "assembly"):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode(JsonWire.encode(data));
+    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(data)).unwrap();
     copy.id = id;
     AssemblyDefinitionCodec.validate(copy);
     return copy;

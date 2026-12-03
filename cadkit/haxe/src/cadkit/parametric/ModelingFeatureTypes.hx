@@ -214,7 +214,10 @@ private class HoleCodec extends ModelingCodec {
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     if (!Reflect.hasField(data, "thread")) throw new ParametricError("document field is missing: thread");
     var rawThread:Dynamic = Reflect.field(data, "thread");
-    var thread:Null<ThreadSpecData> = rawThread == null ? null : JsonWire.decode(Json.stringify(rawThread));
+    var thread:Null<ThreadSpecData> = rawThread == null ? null : switch JsonWire.decode<ThreadSpecData>(Json.stringify(rawThread)) {
+      case Ok(value): value;
+      case Err(error): throw new ParametricError('document field is invalid: thread ($error)');
+    }
     return new HoleFeature(context.feature(context.integer(data, "target")), context.decodeSelection(context.field(data, "selection")),
       context.decodeVector(context.field(data, "xDirection")), context.string(data, "style"), context.string(data, "mode"),
       context.number(data, "x"), context.number(data, "y"), context.number(data, "diameter"), context.number(data, "depth"),

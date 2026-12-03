@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import haxe.io.Bytes;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -125,7 +126,7 @@ class ReferenceWristInterfaces {
   public static function load(directory:String, expected:String, model:String):Array<WristProfile> {
     var bytes = sys.io.File.getBytes(haxe.io.Path.directory(directory) + "/assets/wrist-interfaces.wire.json");
     if (digest(bytes) != expected) throw "Changed manufacturer wrist-interface catalog; prepare it again";
-    var catalog:WristInterfaceCatalog = std.wire.JsonWire.decode(bytes.toString());
+    var catalog:WristInterfaceCatalog = switch std.wire.JsonWire.decode<WristInterfaceCatalog>(bytes.toString()) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     if (catalog.schema != 1) throw "Unsupported wrist-interface catalog";
     var selected = [for (p in catalog.profiles) if (p.modelId == model) p];
     for (p in selected) {

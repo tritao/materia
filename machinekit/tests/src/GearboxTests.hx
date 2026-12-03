@@ -66,7 +66,7 @@ class GearboxTests {
       "Assumed gearbox ratings reach the actuator"
     );
     var edited:MachineAssemblyDescription =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(machine.describe()));
+      std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(machine.describe())).unwrap();
     edited.machine.members = [for (member in edited.machine.members) member.occurrence
       != "gearbox" ? member : {occurrence : member.occurrence, source : switch member.source {
       case Typed(id, values):

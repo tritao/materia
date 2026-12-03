@@ -1,5 +1,6 @@
 package materia.project;
 
+import std.wire.WireFailure;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
@@ -274,7 +275,7 @@ class SceneScrewDefinition {
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
     var preserved = SceneWireJson.preserveNumbers(source);
-    var job:SceneScrew = std.wire.JsonWire.decode(preserved);
+    var job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     validateWireIntegers(Reflect.field(haxe.Json.parse(preserved), "value"), job);
     return job;
   }

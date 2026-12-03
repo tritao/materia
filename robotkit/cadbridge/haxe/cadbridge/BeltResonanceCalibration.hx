@@ -1,5 +1,6 @@
 package cadbridge;
 
+import std.wire.WireFailure;
 import haxe.crypto.Sha256;
 import std.wire.JsonWire;
 import machinekit.assembly.MachineAssembly;
@@ -162,7 +163,7 @@ class BeltResonanceCalibration {
 
   /** Replay only against the assembly AND physical model used for the fit, including its mass assumptions. */
   public static function applySaved(assembly:MachineAssembly, model:RobotModel, text:String):Void {
-    var data:materia.assembly.BeltCalibration.BeltCalibrationSet = JsonWire.decode(text);
+    var data:materia.assembly.BeltCalibration.BeltCalibrationSet = switch JsonWire.decode<materia.assembly.BeltCalibration.BeltCalibrationSet>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     if (data.schemaVersion != 1
       || data.assemblyHash != identity(assembly) || data.modelHash != Sha256.encode(robotkit.model.RobotModelCodec
       .encode(model).toString())) throw "Saved calibration does not match this source assembly and physical model";

@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+import std.wire.WireFailure;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
@@ -50,7 +51,7 @@ class EndEffector extends MachineAssembly {
   }
 
   public static function decode(text:String, ?registry:ComponentRegistry):EndEffector {
-    var description:EndEffectorDescription = JsonWire.decode(text);
+    var description:EndEffectorDescription = switch JsonWire.decode<EndEffectorDescription>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return fromDescription(description, registry);
   }
 

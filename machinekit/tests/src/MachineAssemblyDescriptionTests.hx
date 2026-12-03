@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import machinekit.component.Same;
 import machinekit.motion.MotorDriver;
@@ -552,7 +553,7 @@ class MachineAssemblyDescriptionTests {
       };
       var saved = std.wire.JsonWire.encode(record);
       var restored:machinekit.assembly.MachineAssemblyDescription.TransmissionRecord =
-        std.wire.JsonWire.decode(saved);
+        switch std.wire.JsonWire.decode<machinekit.assembly.MachineAssemblyDescription.TransmissionRecord>(saved) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       if (JsonWire.encode(record) != JsonWire.encode(restored)) throw "A typed transmission lost its source or sense on the wire";
       var mapped = machinekit.transmission.TransmissionResolver.mapSource(source, id -> "unit/" + id);
       if (Equality.equals(source, mapped)) throw "An included transmission lost its member prefix";
@@ -631,7 +632,7 @@ class MachineAssemblyDescriptionTests {
         false;
     }
     ) throw "The lead screw drive names its screw";
-    var edited:MachineAssemblyDescription = std.wire.JsonWire.decode(std.wire.JsonWire.encode(description));
+    var edited:MachineAssemblyDescription = std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(description)).unwrap();
     edited.machine.members = [for (member in edited.machine.members)(member.occurrence != "screw"
       && member.occurrence != "nut") ? member : {occurrence : member.occurrence, source : switch member.source {
       case Typed(id, values):
@@ -764,7 +765,7 @@ class MachineAssemblyDescriptionTests {
       .transmission.ValueBasis.Assumed) throw "A relation distinguishes derived motion from assumed nut allowances";
     var basis = machinekit.transmission.ValueBasis.Catalog;
     var savedBasis = std.wire.JsonWire.encode(basis);
-    var restoredBasis:machinekit.transmission.ValueBasis = std.wire.JsonWire.decode(savedBasis);
+    var restoredBasis:machinekit.transmission.ValueBasis = switch std.wire.JsonWire.decode<machinekit.transmission.ValueBasis>(savedBasis) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     if (basis != restoredBasis) throw "The value basis lost its wire identity";
 
     var coupling = built.couplings[0];
@@ -778,7 +779,7 @@ class MachineAssemblyDescriptionTests {
     if (stiffness != null) throw "A screw drive is rigid until it is given a stiffness";
     // Rebuilt from the description with a different screw length, the cap follows the part.
     var description:MachineAssemblyDescription =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(assembly.describe()));
+      std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
     var again = definition(MachineAssembly.fromDescription(description));
     near(turnLimit(again), cap, "a rebuilt screw keeps its cap");
     var transmissions = description.machine.transmissions;
@@ -850,7 +851,7 @@ class MachineAssemblyDescriptionTests {
 
     function changed(memberId:String, field:String, value:SavedValue):MachineAssembly {
       var description:MachineAssemblyDescription =
-        std.wire.JsonWire.decode(std.wire.JsonWire.encode(assembly.describe()));
+        std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
       description.machine.members = [for (member in description.machine.members) member.occurrence
         != memberId ? member : {occurrence : member.occurrence, source : switch member.source {
         case Typed(id, values):
@@ -1049,7 +1050,7 @@ class MachineAssemblyDescriptionTests {
       || actuators[0].maxStepRate != 200000) throw "The actuator must carry its driver setting and step-input ceiling";
     function driverChanged(current:Float, voltage:Float, microsteps:Int):MachineAssembly {
       var description:MachineAssemblyDescription =
-        std.wire.JsonWire.decode(std.wire.JsonWire.encode(assembly.describe()));
+        std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
       description.machine.members = [for (member in description.machine.members) member.occurrence
         != "driver" ? member : {occurrence : member.occurrence, source : switch member.source {
         case Typed(id, values):
@@ -1242,7 +1243,7 @@ class MachineAssemblyDescriptionTests {
     if (!rejected) throw "A part that is not an encoder cannot read a joint";
     // Rebuilt with the NEMA 17 in the motor's place, the actuator follows the motor.
     var description:MachineAssemblyDescription =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(assembly.describe()));
+      std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
     description.machine.members = [for (member in description.machine.members) member.occurrence
       != "motor" ? member : {occurrence : member.occurrence, source : switch member.source {
       case Typed(id, values):

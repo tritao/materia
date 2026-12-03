@@ -1,5 +1,6 @@
 package tests;
 
+import std.wire.WireFailure;
 import haxe.io.Bytes;
 import std.wire.MessagePack;
 import robotkit.recording.RecordingChannel;
@@ -26,5 +27,5 @@ class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
   );
   public function robotId(value:TestRecordingPayload):RobotId return value.robotId;
   public function encode(value:TestRecordingPayload):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):TestRecordingPayload return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):TestRecordingPayload return switch MessagePack.decode<TestRecordingPayload>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }

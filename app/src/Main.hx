@@ -2900,7 +2900,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     var procedure:materia.presentation.AssemblyPresentation.Procedure = selected == null ? {
       id:"", label:"Service procedure", kind:Service, start:Assembled, steps:[], source:Authored
     }
-    :std.wire.JsonWire.decode(std.wire.JsonWire.encode(selected));
+    :std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(std.wire.JsonWire.encode(selected)).unwrap();
     if (!(switch (procedure.source) { case Authored: true; default: false; }) || procedure.id == "") {
       var index = 1;
       while (controller.record.procedures.filter(p -> p.id == "procedure-" + index).length > 0) index++;

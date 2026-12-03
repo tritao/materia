@@ -1,5 +1,6 @@
 package materia.assembly;
 
+import std.wire.WireFailure;
 import haxe.Json;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
@@ -45,7 +46,7 @@ class AssemblyDefinitionCodec {
   public static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return encode(a) == encode(b);
 
   public static function decode(text:String):AssemblyDefinition {
-    var result:AssemblyDefinition = JsonWire.decode(text);
+    var result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     validate(result);
     return result;
   }
@@ -56,7 +57,7 @@ class AssemblyDefinitionCodec {
   }
 
   public static function decodeState(definition:AssemblyDefinition, text:String):AssemblyStateRecord {
-    var decoded:AssemblyStateRecord = JsonWire.decode(text);
+    var decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     validateState(definition, decoded);
     return decoded;
   }

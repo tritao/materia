@@ -38,7 +38,7 @@ class PressBrakeControllerPlayer implements SessionMember {
   public var failure(default, null):Null<String>;
 
   public function new(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession) {
-    this.authored = JsonWire.decode(JsonWire.encode(authored));
+    this.authored = JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)).unwrap();
     this.robot = robot;
     this.session = session;
     readyAt = session.simulationTime() + session.fixedTimestep();

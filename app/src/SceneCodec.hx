@@ -1,5 +1,6 @@
 package app;
 
+import std.wire.WireFailure;
 import haxe.Json;
 import std.wire.JsonWire;
 import humankit.job.HumanJobSpec;
@@ -115,7 +116,7 @@ class SceneCodec {
     var raw:Dynamic = Reflect.field(root, "materials");
     var custom:Array<MaterialDef> = [];
     var seen = new Map<String, Bool>();
-    var materials:Array<MaterialDef> = JsonWire.decode(Json.stringify(raw));
+    var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(Json.stringify(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     for (material in materials) {
       var id = material.id;
       if (seen.exists(id)) throw "Duplicate scene material";

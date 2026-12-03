@@ -338,12 +338,12 @@ import sys.FileSystem;
     var undone = session.presentation;
     check(undone != null && undone.views.length == 2, "Undo removes the authored view");
     session.document.redo();
-    var authoredProcedure:Procedure = JsonWire.decode(JsonWire.encode(record.procedures[0]));
+    var authoredProcedure:Procedure = JsonWire.decode<Procedure>(JsonWire.encode(record.procedures[0])).unwrap();
     authoredProcedure.id = "authored-service";
     authoredProcedure.source = Authored;
     session.savePresentationProcedure(authoredProcedure);
     check(session.document.history.undoCount == 2, "Saving a procedure creates one undoable document edit");
-    var bad:Procedure = JsonWire.decode(JsonWire.encode(authoredProcedure));
+    var bad:Procedure = JsonWire.decode<Procedure>(JsonWire.encode(authoredProcedure)).unwrap();
     bad.steps[1].action = Remove(
       select,
       {path: motion.path, evidence: Checked("invented", Passed, "geometry", "claim")}

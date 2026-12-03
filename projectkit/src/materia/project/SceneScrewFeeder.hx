@@ -1,5 +1,6 @@
 package materia.project;
 
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -23,7 +24,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 class SceneScrewFeeders {
   public static function decode(value:Dynamic):Array<SceneScrewFeeder> {
     var source = SceneWireJson.preserveNumbers(haxe.Json.stringify(value));
-    var result:Array<SceneScrewFeeder> = JsonWire.decode(source);
+    var result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     var raw:Dynamic = Reflect.field(haxe.Json.parse(source), "value");
     var canonical:Dynamic = Reflect.field(haxe.Json.parse(JsonWire.encode(result)), "value");
     var inputs:Array<Dynamic> = cast raw, outputs:Array<Dynamic> = cast canonical;

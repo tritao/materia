@@ -1191,7 +1191,7 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.Procedure = JsonWire.decode(JsonWire.encode(procedure));
+    var copy:materia.presentation.AssemblyPresentation.Procedure = JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(JsonWire.encode(procedure)).unwrap();
     copy.source = Authored;
     var found = false;
     for (index in 0...next.procedures.length) if (next.procedures[index].id == copy.id) {
@@ -1217,7 +1217,7 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset = JsonWire.decode(JsonWire.encode(offset));
+    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset = JsonWire.decode<materia.presentation.AssemblyPresentation.ExplodeOffset>(JsonWire.encode(offset)).unwrap();
     copy.source = Authored;
     next.explode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
@@ -1240,7 +1240,7 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:PresentationView = JsonWire.decode(JsonWire.encode(view));
+    var copy:PresentationView = JsonWire.decode<PresentationView>(JsonWire.encode(view)).unwrap();
     copy.source = Authored;
     var found = false;
     for (index in 0...next.views.length) if (next.views[index].id == copy.id) {

@@ -246,7 +246,7 @@ class SheetRouterSizingChecks {
       check(preloadRejected, "preload below reserved peak separating force is rejected");
       for (record in machine.describe().machine.transmissions) if (record.coupling == "pinionX-rack") {
         var saved:machinekit.assembly.MachineAssemblyDescription.TransmissionRecord =
-          std.wire.JsonWire.decode(std.wire.JsonWire.encode(record));
+          std.wire.JsonWire.decode<machinekit.assembly.MachineAssemblyDescription.TransmissionRecord>(std.wire.JsonWire.encode(record)).unwrap();
         check(
           saved.rackReducer == record.rackReducer && saved.rackPreload == record.rackPreload,
           "rack allowance owners survive wire roundtrip"

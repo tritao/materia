@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import std.wire.WireFailure;
 import cadkit.Shape;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
@@ -73,6 +74,6 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var property = definition.property("cadkit.assembly.connectors");
     if (property == null) return [];
     var encoded:String = cast property.value;
-    return JsonWire.decode(encoded);
+    return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
   }
 }

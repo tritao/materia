@@ -220,7 +220,7 @@ class SceneScrewTests {
     ];
     SceneScrewInvocation.validate(staged);
     var invocation:ScrewInvocation = Snug(qualified, 2);
-    var restored:ScrewInvocation = std.wire.JsonWire.decode(std.wire.JsonWire.encode(invocation));
+    var restored:ScrewInvocation = std.wire.JsonWire.decode<ScrewInvocation>(std.wire.JsonWire.encode(invocation)).unwrap();
     check(switch restored {
       case Snug(job, slot):
         slot == 2 && job.slot == 1 && job.recovery != null;

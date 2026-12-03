@@ -56,7 +56,7 @@ class EnclosureGeometryChecks {
       properties: metadata
     };
     var savedAgain:machinekit.assembly.MachineAssemblyDescription.SavedBomItem =
-      std.wire.JsonWire.decode(std.wire.JsonWire.encode(saved));
+      std.wire.JsonWire.decode<machinekit.assembly.MachineAssemblyDescription.SavedBomItem>(std.wire.JsonWire.encode(saved)).unwrap();
     var savedMetadata:machinekit.component.BomItem.BomProperties = savedAgain.properties;
     if (savedMetadata == null
       || savedMetadata.construction.layers.length != 3) throw "Saved BOM lost construction metadata";

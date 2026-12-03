@@ -1,4 +1,5 @@
 package robotd;
+import std.wire.WireFailure;
 import nativekit.ffi.NativeKitTypes;
 
 import nativekit.ffi.NativeKit;
@@ -601,7 +602,7 @@ class RobotServer {
         previous
       ) <= 0)) throw "Stale deployment request";
       deploymentSequences.set(transport.rawValue(), frame.sequence);
-      var request:robotkit.protocol.DeploymentChange = MessagePack.decode(frame.payload);
+      var request:robotkit.protocol.DeploymentChange = switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       var path = authorization.deploymentPath(principal, request.name);
       // Validate the complete configured deployment before relinquishing the current host.
       new RobotDeployment(path);

@@ -13,7 +13,7 @@ import robotkit.core.SensorFrame;
 /** Phase 7 prototype: one explicit sensorkit wire to RobotKit conversion point. */
 class SensorkitCameraAdapter {
   public static function decode(wire:Bytes, model:RobotModel, numericSensorIds:Map<String, String>):SensorFrame {
-    var packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire));
+    var packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap());
     if (packed.messageType != MessageType.cameraFrame
       || packed.pixelFormat != PixelFormat.rgba8) throw "Expected a sensorkit RGBA8 camera frame";
     var sensorId = numericSensorIds.get(Int64.toStr(packed.sensor));

@@ -3,7 +3,8 @@ package robotkit.protocol;
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
 import haxe.io.BytesOutput;
-import haxeon.wire.MessagePackError;
+import std.wire.WireError;
+import std.wire.WireFailure;
 
 typedef RobotFrameHeader = {
   final messageType:Int;
@@ -39,18 +40,18 @@ class RobotFrame {
     ?sequence:haxe.Int64 = null,
     ?timestampNs:haxe.Int64 = null
   ) {
-    if (messageType <= 0 || messageType > 0xffff) throw new MessagePackError("RobotFrame message type must fit in u16");
+    if (messageType <= 0 || messageType > 0xffff) throw new WireFailure(Malformed("RobotFrame message type must fit in u16"));
     // Haxe Int is a signed 32-bit bit pattern. Negative values represent
     // valid u32 flags with the high bit set, so preserve all 32 bits here.
     if (payload == null
-      || payload.length > MAX_PAYLOAD) throw new MessagePackError("RobotFrame payload exceeds the configured limit");
+      || payload.length > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame payload exceeds the configured limit"));
     this.messageType = messageType;
     this.flags = flags;
     this.payload = payload;
     this.attachments = attachments == null ? [] : attachments.copy();
-    if (this.attachments.length > MAX_ATTACHMENTS) throw new MessagePackError("RobotFrame has too many attachments");
+    if (this.attachments.length > MAX_ATTACHMENTS) throw new WireFailure(LimitExceeded("RobotFrame has too many attachments"));
     for (attachment in this.attachments) if (attachment == null || attachment.length
-      > MAX_PAYLOAD) throw new MessagePackError("RobotFrame attachment exceeds the configured limit");
+      > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
     this.sessionId = sessionId == null ? haxe.Int64.ofInt(0) : sessionId;
     this.sequence = sequence == null ? haxe.Int64.ofInt(0) : sequence;
     this.timestampNs = timestampNs == null ? haxe.Int64.ofInt(0) : timestampNs;
@@ -80,47 +81,47 @@ class RobotFrame {
   }
 
   public static function decode(bytes:Bytes):RobotFrame {
-    if (bytes == null || bytes.length < HEADER_BYTES) throw new MessagePackError("RobotFrame is truncated");
+    if (bytes == null || bytes.length < HEADER_BYTES) throw new WireFailure(Truncated);
     var input = new BytesInput(bytes);
     input.bigEndian = true;
     if (input.readByte() != 0x52 || input.readByte() != 0x4b
-      || input.readByte() != 0x46 || input.readByte() != 0x31) throw new MessagePackError("Invalid RobotFrame magic");
-    if (readU16(input) != VERSION) throw new MessagePackError("Unsupported RobotFrame version");
+      || input.readByte() != 0x46 || input.readByte() != 0x31) throw new WireFailure(Malformed("Invalid RobotFrame magic"));
+    if (readU16(input) != VERSION) throw new WireFailure(Malformed("Unsupported RobotFrame version"));
     var messageType = readU16(input);
     var flags = readU32(input);
     var payloadLength = readLength(input, "payload");
     var attachmentCount = readU32(input);
     if (attachmentCount < 0
-      || attachmentCount > MAX_ATTACHMENTS) throw new MessagePackError("RobotFrame attachment count is invalid");
+      || attachmentCount > MAX_ATTACHMENTS) throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
     var sessionId = readU64(input);
     var sequence = readU64(input);
     var timestampNs = readU64(input);
     var payload = input.read(payloadLength);
     var attachments:Array<Bytes> = [];
     for (_ in 0...attachmentCount) attachments.push(input.read(readLength(input, "attachment")));
-    if (input.position != bytes.length) throw new MessagePackError("RobotFrame has trailing bytes");
+    if (input.position != bytes.length) throw new WireFailure(TrailingData);
     return new RobotFrame(messageType, payload, flags, attachments, sessionId, sequence, timestampNs);
   }
 
   public static function requiredLengthAt(length:Int, readByte:Int -> Int):Int {
     if (length < HEADER_BYTES) return 0;
     if (readByte(0) != 0x52 || readByte(1) != 0x4b
-      || readByte(2) != 0x46 || readByte(3) != 0x31) throw new MessagePackError("Invalid RobotFrame magic");
+      || readByte(2) != 0x46 || readByte(3) != 0x31) throw new WireFailure(Malformed("Invalid RobotFrame magic"));
     var payloadLength = readU32At(readByte, 12);
     if (payloadLength < 0
-      || payloadLength > MAX_PAYLOAD) throw new MessagePackError("RobotFrame payload exceeds the configured limit");
+      || payloadLength > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame payload exceeds the configured limit"));
     var attachmentCount = readU32At(readByte, 16);
     if (attachmentCount < 0
-      || attachmentCount > MAX_ATTACHMENTS) throw new MessagePackError("RobotFrame attachment count is invalid");
+      || attachmentCount > MAX_ATTACHMENTS) throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
     var position = HEADER_BYTES + payloadLength;
     for (_ in 0...attachmentCount) {
       if (length < position + 4) return 0;
       var attachmentLength = readU32At(readByte, position);
       if (attachmentLength < 0 || attachmentLength
-        > MAX_PAYLOAD) throw new MessagePackError("RobotFrame attachment exceeds the configured limit");
+        > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
       position += 4 + attachmentLength;
       if (position < 0 || position
-        > HEADER_BYTES + MAX_PAYLOAD * (MAX_ATTACHMENTS + 1)) throw new MessagePackError("RobotFrame is too large");
+        > HEADER_BYTES + MAX_PAYLOAD * (MAX_ATTACHMENTS + 1)) throw new WireFailure(Malformed("RobotFrame is too large"));
       if (length < position) return 0;
     }
     return position;
@@ -128,7 +129,7 @@ class RobotFrame {
 
   static function readLength(input:BytesInput, name:String):Int {
     var length = readU32(input);
-    if (length < 0 || length > MAX_PAYLOAD) throw new MessagePackError('RobotFrame $name exceeds the configured limit');
+    if (length < 0 || length > MAX_PAYLOAD) throw new WireFailure(LimitExceeded('RobotFrame $name exceeds the configured limit'));
     return length;
   }
 

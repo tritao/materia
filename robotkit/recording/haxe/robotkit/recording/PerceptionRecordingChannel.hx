@@ -1,5 +1,6 @@
 package robotkit.recording;
 
+import std.wire.WireFailure;
 import robotkit.core.RobotEvent;
 import robotkit.core.RobotId;
 
@@ -36,5 +37,5 @@ class PerceptionRecordingChannel implements RecordingChannel<ImageDetectionObser
   );
   public function robotId(value:ImageDetectionObservationMsg):RobotId return value.logicalRobotId;
   public function encode(value:ImageDetectionObservationMsg):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):ImageDetectionObservationMsg return MessagePack.decode(bytes);
+  public function decode(bytes:Bytes):ImageDetectionObservationMsg return switch MessagePack.decode<ImageDetectionObservationMsg>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 }

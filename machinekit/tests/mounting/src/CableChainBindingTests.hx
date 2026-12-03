@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.AssemblyState;
 import machinekit.motion.PackedCableChainMesh;
@@ -17,7 +18,7 @@ class CableChainBindingTests {
       var restored = router;
       var visuals = @:privateAccess machinekit.assembly.AssemblyPreview.movingBelts(restored);
       var encoded = std.wire.JsonWire.encode(visuals);
-      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion = std.wire.JsonWire.decode(encoded);
+      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion = switch std.wire.JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMachineMotion>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       if (decoded.cableChains == null
         || decoded.cableChains.length != 2) throw "Both chain visuals survive scene-motion wire reload";
       visuals = decoded;

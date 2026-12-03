@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
@@ -207,12 +208,12 @@ class AssemblyDocuments {
       var scopeName = read(element, "scope"), scope = scopes.get(scopeName);
       if (scope == null) throw 'Unknown assembly scope "$scopeName"';
       if (kind == "component") {
-        var record:AssemblyComponentDefinition = JsonWire.decode(read(element, "record"));
+        var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(read(element, "record")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
         scope.definitions.push(record);
       } else {
         var recordText = readOrNull(element, "record");
         if (recordText != null) {
-          var record:AssemblyComponentDefinition = JsonWire.decode(recordText);
+          var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(recordText) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
           var key = scopeName + "/" + record.id;
           if (!seenDefinitions.exists(key)) {
             scope.definitions.push(record);
@@ -551,9 +552,9 @@ class AssemblyDocuments {
     throw 'Coupling endpoint "$child" has no driving joint';
   }
 
-  static function decodeExposed(value:String):Array<AssemblyExposedConnector> return JsonWire.decode(value);
+  static function decodeExposed(value:String):Array<AssemblyExposedConnector> return switch JsonWire.decode<Array<AssemblyExposedConnector>>(value) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 
-  static function decodeFrame(value:String):AssemblyFrame return JsonWire.decode(value);
+  static function decodeFrame(value:String):AssemblyFrame return switch JsonWire.decode<AssemblyFrame>(value) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
 
   static function quantity(relationship:Relationship,
     name:String, value:Float):Void relationship.setProperty(TypedProperty.quantity(
@@ -569,13 +570,13 @@ class AssemblyDocuments {
   }
 
   static function readAxis(relationship:Relationship):AssemblyVector {
-    if (relationship.property(PREFIX + "axisX") == null) return JsonWire.decode(readRelationship(relationship, "axis"));
+    if (relationship.property(PREFIX + "axisX") == null) return switch JsonWire.decode<AssemblyVector>(readRelationship(relationship, "axis")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return {x: number(relationship, "axisX"), y: number(relationship, "axisY"), z: number(relationship, "axisZ")};
   }
 
   static function readLimits(relationship:Relationship):AssemblyJointLimits {
-    if (relationship.property(PREFIX + "axisX") == null) return JsonWire.decode(readRelationship(relationship,
-      "limits"));
+    if (relationship.property(PREFIX + "axisX") == null) return switch JsonWire.decode<AssemblyJointLimits>(readRelationship(relationship,
+      "limits")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return {
       lower: optionalNumber(relationship, "limitLower"),
       upper: optionalNumber(relationship, "limitUpper"),

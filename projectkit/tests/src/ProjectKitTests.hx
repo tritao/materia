@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import haxe.io.Bytes;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
@@ -2671,7 +2672,7 @@ class ProjectKitTests {
     if (aluminiumMechanical == null) throw "missing aluminium properties";
     near(aluminiumMechanical.yield, 193, "plan material B yield in MPa");
     var encoded = JsonWire.encode(sheetGrades);
-    var decoded:Array<MaterialDef> = JsonWire.decode(encoded);
+    var decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     check(decoded.length == 2, "typed material array round trip");
     var decodedSheet = decoded[0].sheet;
     if (decodedSheet == null) throw "missing decoded sheet defaults";

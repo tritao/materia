@@ -99,7 +99,7 @@ class FastenerDataTests {
     }
     reopened.close();
     document.close();
-    var decodedDrive:machinekit.standard.ScrewDrive = std.wire.JsonWire.decode(std.wire.JsonWire.encode(drive));
+    var decodedDrive:machinekit.standard.ScrewDrive = std.wire.JsonWire.decode<machinekit.standard.ScrewDrive>(std.wire.JsonWire.encode(drive)).unwrap();
     switch decodedDrive {
       case HexSocket(mm):
         near(mm, 5, "drive size survives wire format");

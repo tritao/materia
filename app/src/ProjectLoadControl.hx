@@ -104,12 +104,12 @@ class ProjectLoadControl {
     }
   }
 
-  public function attachChild(process:sys.io.ChildProcess):Void {
+  public function attachChild(process:std.process.Child):Void {
     mutex.acquire();
-    running = function() process.cancel();
+    running = function() process.terminate();
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try process.cancel() catch (_:Dynamic) {
+    if (stop) try process.terminate() catch (_:Dynamic) {
     }
   }
 

@@ -2,7 +2,7 @@ import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
 import robotkit.runtime.*;
 import haxe.Int64;
-import runtime.memory.Arena;
+import runtime.memory.NativeArena;
 import runtime.memory.RawPtr;
 import runtime.memory.NativeSpan;
 
@@ -21,7 +21,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
   public var minimumMotionSeconds = 0.0;
   var previous:Array<Float> = [];
   var travel = 0.0;
-  final planMemory = new Arena(4096);
+  final planMemory = new NativeArena(4096);
   final payloads:Map<
     String,
     {object:nativekit.sim.SimObject, grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties}

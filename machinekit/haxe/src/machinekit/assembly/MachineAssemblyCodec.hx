@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import std.wire.WireFailure;
 import cadkit.modeling.Vector;
 import machinekit.component.Same;
 import std.wire.JsonWire;
@@ -84,9 +85,9 @@ class MachineAssemblyCodec {
   }
 
   public static function decode(text:String):MachineAssemblyDescription {
-    var version:DescriptionVersion = JsonWire.decode(text);
+    var version:DescriptionVersion = switch JsonWire.decode<DescriptionVersion>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     requireVersion(version.schemaVersion);
-    return JsonWire.decode(text);
+    return switch JsonWire.decode<MachineAssemblyDescription>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
   }
 
   public static function requireVersion(version:Null<Int>):Void if (version != MachineAssembly

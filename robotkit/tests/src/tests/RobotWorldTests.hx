@@ -8574,7 +8574,7 @@ class RobotWorldTests {
       [0.4]
     );
     var portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), plan);
-    var decodedPortable:robotkit.protocol.PlanSubmission = MessagePack.decode(MessagePack.encode(portable));
+    var decodedPortable:robotkit.protocol.PlanSubmission = MessagePack.decode<robotkit.protocol.PlanSubmission>(MessagePack.encode(portable)).unwrap();
     equal(
       decodedPortable.toWorld().controlAcceleration.get(0),
       0.4,

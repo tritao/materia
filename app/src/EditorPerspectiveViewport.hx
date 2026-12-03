@@ -157,7 +157,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       source: Authored
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
-      && !offset.select.subtree) draft = std.wire.JsonWire.decode(std.wire.JsonWire.encode(offset));
+      && !offset.select.subtree) draft = std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(offset)).unwrap();
     draft.source = Authored;
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -198,10 +198,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     var original = offsetOriginal, draft = offsetDraft;
     if (original == null || draft == null) return;
     draft.distance = distance;
-    var record:AssemblyPresentation = std.wire.JsonWire.decode(std.wire.JsonWire.encode(original.record));
+    var record:AssemblyPresentation = std.wire.JsonWire.decode<AssemblyPresentation>(std.wire.JsonWire.encode(original.record)).unwrap();
     record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
       || offset.select.subtree != draft.select.subtree) offset];
-    record.explode.push(std.wire.JsonWire.decode(std.wire.JsonWire.encode(draft)));
+    record.explode.push(std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(draft)).unwrap());
     var next = new PresentationController(original.definition, record);
     next.retainCursor(original);
     next.selectProcedure(null);
@@ -405,7 +405,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       ), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored
     );
     if (selected.displayTransform != null) value.displayTransform = selected.displayTransform;
-    return std.wire.JsonWire.decode(std.wire.JsonWire.encode(value));
+    return std.wire.JsonWire.decode<PresentationView>(std.wire.JsonWire.encode(value)).unwrap();
   }
   /** Read-only result of the last owner preparation; safe inside reactive builds. */
   public function presentationFrame():Null<PresentationFrame> {

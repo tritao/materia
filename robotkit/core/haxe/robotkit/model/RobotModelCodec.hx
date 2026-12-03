@@ -1,5 +1,6 @@
 package robotkit.model;
 
+import std.wire.WireFailure;
 import materia.assembly.PositionStiffness;
 
 
@@ -445,10 +446,10 @@ class RobotModelCodec {
         coupling.setStiffnessLaw(law, model.joints);
       }
       if (Reflect.hasField(record, "calibration")) {
-        var measured:materia.assembly.BeltCalibration = JsonWire.decode(Json.stringify(Reflect.field(
+        var measured:materia.assembly.BeltCalibration = switch JsonWire.decode<materia.assembly.BeltCalibration>(Json.stringify(Reflect.field(
           record,
           "calibration"
-        )));
+        ))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
         materia.assembly.BeltCalibration.BeltCalibrations.validate(measured);
         coupling.calibration = measured;
       }
@@ -867,7 +868,7 @@ class RobotModelCodec {
 
   static function readActuatorDrive(record:Dynamic):ActuatorDrive {
     if (text(record, "kind") == "hydraulic") {
-      var saved:HydraulicDriveRecord = JsonWire.decode(Json.stringify(Reflect.field(record, "parameters")));
+      var saved:HydraulicDriveRecord = switch JsonWire.decode<HydraulicDriveRecord>(Json.stringify(Reflect.field(record, "parameters"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       return new HydraulicDrive(
         saved.bore,
         saved.rod,

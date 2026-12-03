@@ -6,7 +6,7 @@ import machinekit.design.DesignRequirement;
 /** Copies portable data and remaps every reference when nesting an assembly. */
 class DesignRequirements {
   public static function copy(requirement:DesignRequirement, map:String -> String, ?frame:materia.assembly.AssemblyRecord.AssemblyFrame):DesignRequirement {
-    var r:DesignRequirement = JsonWire.decode(JsonWire.encode(requirement));
+    var r:DesignRequirement = JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)).unwrap();
     return switch (r) {
       case FastenerJoint(id, screw, target, through):
         target.member = map(target.member);

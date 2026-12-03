@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import std.wire.WireFailure;
 import CadKit;
 import haxe.Json;
 import std.wire.JsonWire;
@@ -171,7 +172,7 @@ private class SheetBaseCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetBaseRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     var source = Std.downcast(context.feature(data.source), ConstrainedSketchFeature);
     if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
     return new SheetBaseFeature(
@@ -222,7 +223,7 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetFlangeRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new SheetEdgeFlangeFeature(
       SheetFeatureTypes.sheetSource(context, data.source, "flange"),
       null,
@@ -276,7 +277,7 @@ private class SheetHemCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetHemRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new SheetHemFeature(
       SheetFeatureTypes.sheetSource(context, data.source, "hem"),
       null,
@@ -304,7 +305,7 @@ private class SheetRipCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetRipRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new SheetRipFeature(SheetFeatureTypes.sheetSource(context, data.source, "rip"), data.bend);
   }
 }
@@ -333,7 +334,7 @@ private class SheetCornerCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetCornerRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new SheetCornerFeature(
       SheetFeatureTypes.sheetSource(context, data.source, "corner"),
       new SheetCornerEdge(data.firstWall, data.firstEdge),
@@ -365,7 +366,7 @@ private class SheetCutCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetCutRecord = JsonWire.decode(SheetFeatureTypes.wire(raw));
+    var data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     var source = Std.downcast(context.feature(data.source), SheetFeature);
     var profile = Std.downcast(context.feature(data.profile), ConstrainedSketchFeature);
     if (source == null || profile == null) throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
@@ -386,7 +387,7 @@ private class SheetHolesCodec extends SheetCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var specs:Array<cadkit.parametric.HoleSpec> = JsonWire.decode(Json.stringify(Reflect.field(data, "holes")));
+    var specs:Array<cadkit.parametric.HoleSpec> = switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, Std.int(context.number(data, "source")), "holes"), specs);
   }
 

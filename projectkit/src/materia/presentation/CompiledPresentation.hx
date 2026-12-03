@@ -15,7 +15,7 @@ class CompiledPresentation {
 
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     this.definition = AssemblyDefinitionFlattener.flatten(definition);
-    this.record = JsonWire.decode(JsonWire.encode(record));
+    this.record = JsonWire.decode<AssemblyPresentation>(JsonWire.encode(record)).unwrap();
     PresentationCodec.validate(this.definition, this.record);
   }
 

@@ -1,3 +1,4 @@
+import std.wire.WireFailure;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
@@ -221,7 +222,7 @@ class PresentationTests {
     check(encodedView.indexOf("haxeonObservableState") < 0,
       "Observable wire source stays out of presentation JSON");
     var decodedView:materia.presentation.AssemblyPresentation.PresentationView =
-      std.wire.JsonWire.decode(encodedView);
+      switch std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation.PresentationView>(encodedView) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     check(std.wire.JsonWire.encode(decodedView) == encodedView,
       "Observable presentation view round trip is byte-stable");
     check(

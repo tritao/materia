@@ -1,5 +1,6 @@
 package app;
 
+import std.wire.WireFailure;
 import cadkit.modeling.AssemblyMateSolver;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.GeometricCandidates;
@@ -54,7 +55,7 @@ class ProjectAssemblyMates {
 
   public static function decode(text:Null<String>):ProjectAssemblyMates {
     if (text == null || text.length == 0) return empty();
-    var record:AssemblyMateOverlayRecord = JsonWire.decode(text);
+    var record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     return new ProjectAssemblyMates(record.connectors, record.mates, record.joints);
   }
 
@@ -68,7 +69,7 @@ class ProjectAssemblyMates {
 
   /** The generated definition with this overlay's connectors and mates added; validated, with the mates checked against their faces. */
   public function effective(generated:AssemblyDefinition):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode(JsonWire.encode(generated));
+    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(generated)).unwrap();
     for (added in connectors) {
       var found = false;
       for (component in copy.definitions) if (component.id == added.component) {

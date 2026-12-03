@@ -1,5 +1,6 @@
 package materia.presentation;
 
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
@@ -21,7 +22,7 @@ class PresentationEdits {
     procedures: []
   };
   public static function decode(text:String):AuthoredPresentation {
-    var value:AuthoredPresentation = JsonWire.decode(text);
+    var value:AuthoredPresentation = switch JsonWire.decode<AuthoredPresentation>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
     if (value.schemaVersion != 1 || value.views == null
       || value.explode == null || value.procedures == null) throw "Unsupported or incomplete authored presentation";
     for (view in value.views) if (!(switch (view.source) { case Authored: true; default: false; })) throw "Saved presentation view must be Authored";

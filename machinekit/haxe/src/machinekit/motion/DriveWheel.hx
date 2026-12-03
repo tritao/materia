@@ -2,7 +2,6 @@ package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
-import ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
