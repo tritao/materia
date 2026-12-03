@@ -122,7 +122,7 @@
         "native/CMakeLists.txt",
         "../haxeon/vendor/nativekit/CMakeLists.txt",
         "../haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt",
-        "../haxeon/packages/ui/CMakeLists.txt",
+        "../haxeon/packages/ui/native/CMakeLists.txt",
         "../scenekit/scene",
         "../scenekit/scene_render",
         "../simkit/sim_core/CMakeLists.txt",

@@ -25,7 +25,7 @@ endif()
 
 get_filename_component(MATERIA_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(MATERIA_NATIVEKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/vendor/nativekit")
-set(MATERIA_UIKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/packages/ui")
+set(MATERIA_UIKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/packages/ui/native")
 
 set(NK_USE_SYSTEM_CURL ON CACHE BOOL "Enable HTTP for Moonraker" FORCE)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

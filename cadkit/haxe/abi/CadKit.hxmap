@@ -76,7 +76,7 @@
     "cad_result": {
       "successValue": "CAD_OK",
       "diagnosticFunction": "cad_last_error",
-      "errorType": "cadkit.CadKitError",
+      "failure": "cadkit.CadKitError.failure",
       "checkedSuffix": "Checked"
     }
   }

@@ -12,6 +12,11 @@ class CadKitError {
     this.diagnostic = diagnostic;
   }
 
+  /** What a checked CadKit call throws for the failed `status`. */
+  public static function failure(status:Dynamic, operation:String, diagnostic:Null<String>):CadKitError {
+    return new CadKitError(status, operation, diagnostic);
+  }
+
   public function toString():String {
     return diagnostic == null || diagnostic.length == 0 ? operation + " failed" : operation + " failed: " + diagnostic;
   }
