@@ -22,7 +22,12 @@ interface RobotKitPolicy @target("portable-abi64") @library("robotkit_policy") @
 	/**
 	 * Reads one tensor of a loaded model; `direction` is RK_POLICY_INPUT or RK_POLICY_OUTPUT.
 	 */
-	extern fn rk_policy_get_tensor(policy: rk_policy, direction: u32, index: u32, out_tensor: ptr<rk_policy_tensor> @inout) -> rk_result;
+	extern fn rk_policy_get_tensor(
+		policy: rk_policy,
+		direction: u32,
+		index: u32,
+		out_tensor: ptr<rk_policy_tensor> @inout
+	) -> rk_result;
 	/**
 	 * Runs the model once. Returns RK_ERROR_BACKEND if inference fails.
 	 */
@@ -30,18 +35,18 @@ interface RobotKitPolicy @target("portable-abi64") @library("robotkit_policy") @
 	/**
 	 * Sizes of a loaded model.
 	 */
-	struct rk_policy_info @layout(20, 4) {
-		struct_size: u32 @offset(0) @struct_size;
-		input_count: u32 @offset(4);
-		output_count: u32 @offset(8);
+	struct rk_policy_info {
+		struct_size: u32 @struct_size;
+		input_count: u32;
+		output_count: u32;
 		/**
 		 * < Elements over all inputs.
 		 */
-		input_values: u32 @offset(12);
+		input_values: u32;
 		/**
 		 * < Elements over all outputs.
 		 */
-		output_values: u32 @offset(16);
+		output_values: u32;
 	}
 	/**
 	 * Inputs and outputs of one inference. The caller fills `inputs`, the first
@@ -49,25 +54,25 @@ interface RobotKitPolicy @target("portable-abi64") @library("robotkit_policy") @
 	 * library fills `outputs` the same way. Values are converted to and from the
 	 * model's 32-bit floats.
 	 */
-	struct rk_policy_io @layout(16392, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		inputs: array<f64, 1024> @offset(8);
-		outputs: array<f64, 1024> @offset(8200);
+	struct rk_policy_io {
+		struct_size: u32 @struct_size;
+		inputs: array<f64, 1024>;
+		outputs: array<f64, 1024>;
 	}
 	/**
 	 * One model tensor.
 	 */
-	struct rk_policy_tensor @layout(76, 4) {
-		struct_size: u32 @offset(0) @struct_size;
-		elements: u32 @offset(4);
+	struct rk_policy_tensor {
+		struct_size: u32 @struct_size;
+		elements: u32;
 		/**
 		 * < Position of the tensor's first element in rk_policy_io's array.
 		 */
-		offset: u32 @offset(8);
+		offset: u32;
 		/**
 		 * < NUL-terminated.
 		 */
-		name: array<c_char, 64> @offset(12);
+		name: array<c_char, 64>;
 	}
 	/**
 	 * Opaque handle for one loaded model and its inference session.

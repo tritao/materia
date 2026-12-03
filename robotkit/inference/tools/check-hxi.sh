@@ -5,7 +5,7 @@ robotkit_dir=$(dirname "$module_dir")
 materia_dir=$(dirname "$robotkit_dir")
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 output=${1:-"$module_dir/bindings/robotkit-inference.hxi"}
-"$haxeon_dir/scripts/haxeon-ffi-audit" \
+"$haxeon_dir/scripts/haxeon" ffi audit \
     --target=x86_64-linux-gnu \
     --target=x86_64-w64-windows-gnu \
     --target=x86_64-apple-darwin \

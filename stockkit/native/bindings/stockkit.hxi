@@ -73,7 +73,14 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * same rays stay unaffected. Colour before cutting the stock further. Needs
 	 * a mesh built with SK_MESH_CONTOUR.
 	 */
-	extern fn sk_mesh_color_by_deviation(mesh: sk_mesh_handle, target: sk_stock_handle, tolerance: f64, on_target: u32, leftover: u32, gouge: u32) -> sk_result;
+	extern fn sk_mesh_color_by_deviation(
+		mesh: sk_mesh_handle,
+		target: sk_stock_handle,
+		tolerance: f64,
+		on_target: u32,
+		leftover: u32,
+		gouge: u32
+	) -> sk_result;
 	/**
 	 * Colours each quad made from a ray of the grid along `axis` by that ray:
 	 * `ray_colors[j * count_u + i]`, for example a deviation map from
@@ -83,43 +90,128 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * grid's comparison to see gouges in walls. Needs a mesh built without
 	 * SK_MESH_MERGE and a colour for every ray of the grid.
 	 */
-	extern fn sk_mesh_color_by_ray(mesh: sk_mesh_handle, axis: u32, ray_colors: ptr<const<u32>> @in_array("ray_count"), ray_count: u32) -> sk_result;
+	extern fn sk_mesh_color_by_ray(
+		mesh: sk_mesh_handle,
+		axis: u32,
+		ray_colors: ptr<const<u32>> @in_array("ray_count"),
+		ray_count: u32
+	) -> sk_result;
 	/**
 	 * Colours each quad by its source move: `palette[source]` (RGBA as 0xRRGGBBAA)
 	 * for sources inside the palette, `original` for untouched stock and
 	 * `fallback` for any other source. Colour by operation with a palette that
 	 * maps each move to its operation's colour.
 	 */
-	extern fn sk_mesh_color_by_source(mesh: sk_mesh_handle, palette: ptr<const<u32>> @in_array("palette_count"), palette_count: u32, original: u32, fallback: u32) -> sk_result;
-	extern fn sk_mesh_copy_colors(mesh: sk_mesh_handle, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> sk_result;
-	extern fn sk_mesh_copy_indices(mesh: sk_mesh_handle, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> sk_result;
-	extern fn sk_mesh_copy_normals(mesh: sk_mesh_handle, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> sk_result;
+	extern fn sk_mesh_color_by_source(
+		mesh: sk_mesh_handle,
+		palette: ptr<const<u32>> @in_array("palette_count"),
+		palette_count: u32,
+		original: u32,
+		fallback: u32
+	) -> sk_result;
+	extern fn sk_mesh_copy_colors(
+		mesh: sk_mesh_handle,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> sk_result;
+	extern fn sk_mesh_copy_indices(
+		mesh: sk_mesh_handle,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> sk_result;
+	extern fn sk_mesh_copy_normals(
+		mesh: sk_mesh_handle,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> sk_result;
 	/**
 	 * Mesh streams as bytes: positions and normals as float xyz per vertex,
 	 * indices as uint32 triangles, colours as RGBA8 per vertex (after colouring;
 	 * opaque white before), and the source move of each triangle as uint32, for
 	 * picking. Pass a null output to read the size.
 	 */
-	extern fn sk_mesh_copy_positions(mesh: sk_mesh_handle, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> sk_result;
-	extern fn sk_mesh_copy_triangle_sources(mesh: sk_mesh_handle, output: nullable<ptr<u8>> @out_buffer("byte_capacity"), byte_capacity: ptr<u32> @inout) -> sk_result;
+	extern fn sk_mesh_copy_positions(
+		mesh: sk_mesh_handle,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> sk_result;
+	extern fn sk_mesh_copy_triangle_sources(
+		mesh: sk_mesh_handle,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> sk_result;
 	extern fn sk_mesh_destroy(mesh: sk_mesh_handle) -> void;
 	extern fn sk_mesh_get_info(mesh: sk_mesh_handle, out_info: ptr<sk_mesh_info> @out) -> sk_result;
-	extern fn sk_rake_tool_create(vertices: ptr<const<f64>> @in_array("coordinate_count"), coordinate_count: u32, regions: ptr<const<sk_rake_region>> @in_array("region_count"), region_count: u32, gashes: u32, out_tool: ptr<sk_rake_tool_handle> @out @owned) -> sk_result;
+	extern fn sk_rake_tool_create(
+		vertices: ptr<const<f64>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		regions: ptr<const<sk_rake_region>> @in_array("region_count"),
+		region_count: u32,
+		gashes: u32,
+		out_tool: ptr<sk_rake_tool_handle> @out @owned
+	) -> sk_result;
 	extern fn sk_rake_tool_destroy(tool: sk_rake_tool_handle) -> void;
 	extern fn sk_ring_snapshot_destroy(snapshot: sk_ring_snapshot_handle) -> void;
-	extern fn sk_ring_stock_compare(stock: sk_ring_stock_handle, target: sk_ring_stock_handle, out_comparisons: ptr<sk_ring_comparison> @out_array("comparison_count"), comparison_count: u32) -> sk_result;
-	extern fn sk_ring_stock_contour(stock: sk_ring_stock_handle, max_angle: f64, out_mesh: ptr<sk_mesh_handle> @out @owned) -> sk_result;
-	extern fn sk_ring_stock_create(grid: ptr<const<sk_ring_grid>>, out_stock: ptr<sk_ring_stock_handle> @out @owned) -> sk_result;
-	extern fn sk_ring_stock_cut_region(stock: sk_ring_stock_handle, cuts: ptr<const<sk_ring_cut>> @in_array("cut_count"), cut_count: u32) -> sk_result;
-	extern fn sk_ring_stock_cut_slab(stock: sk_ring_stock_handle, normal_angle: f64, offset_min: f64, offset_max: f64, gash: u32, pass: u32) -> sk_result;
+	extern fn sk_ring_stock_compare(
+		stock: sk_ring_stock_handle,
+		target: sk_ring_stock_handle,
+		out_comparisons: ptr<sk_ring_comparison> @out_array("comparison_count"),
+		comparison_count: u32
+	) -> sk_result;
+	extern fn sk_ring_stock_contour(
+		stock: sk_ring_stock_handle,
+		max_angle: f64,
+		out_mesh: ptr<sk_mesh_handle> @out @owned
+	) -> sk_result;
+	extern fn sk_ring_stock_create(
+		grid: ptr<const<sk_ring_grid>>,
+		out_stock: ptr<sk_ring_stock_handle> @out @owned
+	) -> sk_result;
+	extern fn sk_ring_stock_cut_region(
+		stock: sk_ring_stock_handle,
+		cuts: ptr<const<sk_ring_cut>> @in_array("cut_count"),
+		cut_count: u32
+	) -> sk_result;
+	extern fn sk_ring_stock_cut_slab(
+		stock: sk_ring_stock_handle,
+		normal_angle: f64,
+		offset_min: f64,
+		offset_max: f64,
+		gash: u32,
+		pass: u32
+	) -> sk_result;
 	extern fn sk_ring_stock_destroy(stock: sk_ring_stock_handle) -> void;
 	extern fn sk_ring_stock_get_info(stock: sk_ring_stock_handle, out_info: ptr<sk_ring_info> @out) -> sk_result;
-	extern fn sk_ring_stock_read_circle(stock: sk_ring_stock_handle, radial_index: u32, axial_index: u32, out_intervals: nullable<ptr<sk_ring_interval>> @out_array("interval_capacity") @initial_capacity(8), interval_capacity: ptr<u32> @inout) -> sk_result;
+	extern fn sk_ring_stock_read_circle(
+		stock: sk_ring_stock_handle,
+		radial_index: u32,
+		axial_index: u32,
+		out_intervals: nullable<ptr<sk_ring_interval>> @out_array("interval_capacity") @initial_capacity(8),
+		interval_capacity: ptr<u32> @inout
+	) -> sk_result;
 	extern fn sk_ring_stock_restore(stock: sk_ring_stock_handle, snapshot: sk_ring_snapshot_handle) -> sk_result;
 	extern fn sk_ring_stock_set_threads(stock: sk_ring_stock_handle, threads: u32) -> sk_result;
-	extern fn sk_ring_stock_snapshot(stock: sk_ring_stock_handle, out_snapshot: ptr<sk_ring_snapshot_handle> @out @owned) -> sk_result;
-	extern fn sk_ring_stock_sweep_rake(stock: sk_ring_stock_handle, tool: sk_rake_tool_handle, gash: u32, pass: u32, poses: ptr<const<sk_rake_pose>> @in_array("pose_count"), pose_count: u32) -> sk_result;
-	extern fn sk_ring_stock_sweep_rake_pair(first: sk_ring_stock_handle, second: sk_ring_stock_handle, tool: sk_rake_tool_handle, gash: u32, pass: u32, poses: ptr<const<sk_rake_pose>> @in_array("pose_count"), pose_count: u32) -> sk_result;
+	extern fn sk_ring_stock_snapshot(
+		stock: sk_ring_stock_handle,
+		out_snapshot: ptr<sk_ring_snapshot_handle> @out @owned
+	) -> sk_result;
+	extern fn sk_ring_stock_sweep_rake(
+		stock: sk_ring_stock_handle,
+		tool: sk_rake_tool_handle,
+		gash: u32,
+		pass: u32,
+		poses: ptr<const<sk_rake_pose>> @in_array("pose_count"),
+		pose_count: u32
+	) -> sk_result;
+	extern fn sk_ring_stock_sweep_rake_pair(
+		first: sk_ring_stock_handle,
+		second: sk_ring_stock_handle,
+		tool: sk_rake_tool_handle,
+		gash: u32,
+		pass: u32,
+		poses: ptr<const<sk_rake_pose>> @in_array("pose_count"),
+		pose_count: u32
+	) -> sk_result;
 	extern fn sk_snapshot_destroy(snapshot: sk_snapshot_handle) -> void;
 	/**
 	 * Adds the material swept by each move of `tool`'s cutting zone to every grid, in order: the stock becomes its
@@ -131,28 +223,59 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * A bead of filament is such a sweep: the tool is the bead's cross-section revolved about the nozzle's axis (a
 	 * stadium of the bead's width and height), and the move is the nozzle tip's.
 	 */
-	extern fn sk_stock_add(stock: sk_stock_handle, tool: sk_tool_handle, moves: ptr<const<sk_move>> @in_array("move_count"), move_count: u32, out_added: ptr<f64> @out_array("move_count"), out_summary: ptr<sk_add_summary> @out) -> sk_result;
+	extern fn sk_stock_add(
+		stock: sk_stock_handle,
+		tool: sk_tool_handle,
+		moves: ptr<const<sk_move>> @in_array("move_count"),
+		move_count: u32,
+		out_added: ptr<f64> @out_array("move_count"),
+		out_summary: ptr<sk_add_summary> @out
+	) -> sk_result;
 	/**
 	 * Compares the rays of the grid along `axis` in the block [i0, i0 + ni) x
 	 * [j0, j0 + nj), i fastest, with `target`, which must have the same lattice
 	 * (for example a stock cast from the finished part's mesh).
 	 * `comparison_capacity` must be at least ni * nj.
 	 */
-	extern fn sk_stock_compare(stock: sk_stock_handle, target: sk_stock_handle, axis: u32, i0: u32, j0: u32, ni: u32, nj: u32, out_comparisons: ptr<sk_ray_comparison> @out_array("comparison_capacity"), comparison_capacity: u32) -> sk_result;
+	extern fn sk_stock_compare(
+		stock: sk_stock_handle,
+		target: sk_stock_handle,
+		axis: u32,
+		i0: u32,
+		j0: u32,
+		ni: u32,
+		nj: u32,
+		out_comparisons: ptr<sk_ray_comparison> @out_array("comparison_capacity"),
+		comparison_capacity: u32
+	) -> sk_result;
 	/**
 	 * Solid box stock.
 	 */
-	extern fn sk_stock_create_box(lattice: ptr<const<sk_lattice>>, box: ptr<const<sk_box>>, out_stock: ptr<sk_stock_handle> @out @owned) -> sk_result;
+	extern fn sk_stock_create_box(
+		lattice: ptr<const<sk_lattice>>,
+		box: ptr<const<sk_box>>,
+		out_stock: ptr<sk_stock_handle> @out @owned
+	) -> sk_result;
 	/**
 	 * Stock with no material, on `lattice`: what an additive process builds up in with `sk_stock_add`.
 	 */
-	extern fn sk_stock_create_empty(lattice: ptr<const<sk_lattice>>, out_stock: ptr<sk_stock_handle> @out @owned) -> sk_result;
+	extern fn sk_stock_create_empty(
+		lattice: ptr<const<sk_lattice>>,
+		out_stock: ptr<sk_stock_handle> @out @owned
+	) -> sk_result;
 	/**
 	 * Stock from a closed, consistently oriented triangle mesh (outward normals by
 	 * counter-clockwise winding). `positions` holds xyz triples and `indices`
 	 * vertex triples. Rays that cross edges or vertices are counted exactly once.
 	 */
-	extern fn sk_stock_create_mesh(lattice: ptr<const<sk_lattice>>, positions: ptr<const<f64>> @in_array("position_count"), position_count: u32, indices: ptr<const<u32>> @in_array("index_count"), index_count: u32, out_stock: ptr<sk_stock_handle> @out @owned) -> sk_result;
+	extern fn sk_stock_create_mesh(
+		lattice: ptr<const<sk_lattice>>,
+		positions: ptr<const<f64>> @in_array("position_count"),
+		position_count: u32,
+		indices: ptr<const<u32>> @in_array("index_count"),
+		index_count: u32,
+		out_stock: ptr<sk_stock_handle> @out @owned
+	) -> sk_result;
 	/**
 	 * Removes the material swept by each move of `tool`'s cutting zone from
 	 * every grid, in order, and writes what each move did (`move_count`
@@ -163,7 +286,14 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * shank reaching material the flutes remove later in the same move (possible
 	 * only while the tool climbs) is not reported.
 	 */
-	extern fn sk_stock_cut(stock: sk_stock_handle, tool: sk_tool_handle, moves: ptr<const<sk_move>> @in_array("move_count"), move_count: u32, out_results: ptr<sk_move_result> @out_array("move_count"), out_summary: ptr<sk_cut_summary> @out) -> sk_result;
+	extern fn sk_stock_cut(
+		stock: sk_stock_handle,
+		tool: sk_tool_handle,
+		moves: ptr<const<sk_move>> @in_array("move_count"),
+		move_count: u32,
+		out_results: ptr<sk_move_result> @out_array("move_count"),
+		out_summary: ptr<sk_cut_summary> @out
+	) -> sk_result;
 	extern fn sk_stock_destroy(stock: sk_stock_handle) -> void;
 	extern fn sk_stock_get_info(stock: sk_stock_handle, out_info: ptr<sk_stock_info> @out) -> sk_result;
 	/**
@@ -190,14 +320,33 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * the tiles holding them change too. Z tile revisions also change when X or
 	 * Y rays in their footprint do.
 	 */
-	extern fn sk_stock_mesh(stock: sk_stock_handle, tile_x: u32, tile_y: u32, tiles_x: u32, tiles_y: u32, flags: u32, out_mesh: ptr<sk_mesh_handle> @out @owned) -> sk_result;
+	extern fn sk_stock_mesh(
+		stock: sk_stock_handle,
+		tile_x: u32,
+		tile_y: u32,
+		tiles_x: u32,
+		tiles_y: u32,
+		flags: u32,
+		out_mesh: ptr<sk_mesh_handle> @out @owned
+	) -> sk_result;
 	/**
 	 * The rays of the grid along `axis` in the block [i0, i0 + ni) x [j0, j0 +
 	 * nj), i fastest: each ray's interval count, then all their intervals ray
 	 * by ray. `count_capacity` must be at least ni * nj; `interval_count` is the
 	 * interval capacity in and the number of intervals out.
 	 */
-	extern fn sk_stock_read_rays(stock: sk_stock_handle, axis: u32, i0: u32, j0: u32, ni: u32, nj: u32, out_counts: ptr<u32> @out_array("count_capacity"), count_capacity: u32, out_intervals: nullable<ptr<sk_interval>> @out_array("interval_count") @initial_capacity(64), interval_count: ptr<u32> @inout) -> sk_result;
+	extern fn sk_stock_read_rays(
+		stock: sk_stock_handle,
+		axis: u32,
+		i0: u32,
+		j0: u32,
+		ni: u32,
+		nj: u32,
+		out_counts: ptr<u32> @out_array("count_capacity"),
+		count_capacity: u32,
+		out_intervals: nullable<ptr<sk_interval>> @out_array("interval_count") @initial_capacity(64),
+		interval_count: ptr<u32> @inout
+	) -> sk_result;
 	/**
 	 * Each tile's revision in the grid along `axis`, row by row (`tiles[0]` per
 	 * row). A revision changes whenever the tile's rays change, by a cut or a
@@ -206,7 +355,12 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * footprint in x and y, which a contoured mesh of it reads.
 	 * `revision_capacity` must be at least the grid's tile count.
 	 */
-	extern fn sk_stock_read_revisions(stock: sk_stock_handle, axis: u32, out_revisions: ptr<u64> @out_array("revision_capacity"), revision_capacity: u32) -> sk_result;
+	extern fn sk_stock_read_revisions(
+		stock: sk_stock_handle,
+		axis: u32,
+		out_revisions: ptr<u64> @out_array("revision_capacity"),
+		revision_capacity: u32
+	) -> sk_result;
 	/**
 	 * Returns the stock to `snapshot`, which may come from this stock or another
 	 * with the same lattice. Only tiles that differ change revision.
@@ -234,71 +388,83 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * there) and sources set to the move's source. `interval_count` is the capacity in and
 	 * the number of intervals out.
 	 */
-	extern fn sk_sweep_ray(tool: sk_tool_handle, move: ptr<const<sk_move>>, axis: u32, u: f64, v: f64, out_intervals: nullable<ptr<sk_interval>> @out_array("interval_count") @initial_capacity(8), interval_count: ptr<u32> @inout) -> sk_result;
+	extern fn sk_sweep_ray(
+		tool: sk_tool_handle,
+		move: ptr<const<sk_move>>,
+		axis: u32,
+		u: f64,
+		v: f64,
+		out_intervals: nullable<ptr<sk_interval>> @out_array("interval_count") @initial_capacity(8),
+		interval_count: ptr<u32> @inout
+	) -> sk_result;
 	/**
 	 * Validates and stores a tool profile.
 	 */
-	extern fn sk_tool_create(segments: ptr<const<sk_profile_segment>> @in_array("segment_count"), segment_count: u32, out_tool: ptr<sk_tool_handle> @out @owned) -> sk_result;
+	extern fn sk_tool_create(
+		segments: ptr<const<sk_profile_segment>> @in_array("segment_count"),
+		segment_count: u32,
+		out_tool: ptr<sk_tool_handle> @out @owned
+	) -> sk_result;
 	extern fn sk_tool_destroy(tool: sk_tool_handle) -> void;
 	extern fn sk_tool_get_info(tool: sk_tool_handle, out_info: ptr<sk_tool_info> @out) -> sk_result;
 	/**
 	 * What one `sk_stock_add` call did in total, over its moves and every grid.
 	 */
-	struct sk_add_summary @layout(32, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		moves: u32 @offset(4);
+	struct sk_add_summary {
+		struct_size: u32 @struct_size;
+		moves: u32;
 		/**
 		 * Volume the moves added, measured on the Z grid.
 		 */
-		added: f64 @offset(8);
-		rays_tested: u64 @offset(16);
-		rays_changed: u64 @offset(24);
+		added: f64;
+		rays_tested: u64;
+		rays_changed: u64;
 	}
-	struct sk_box @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		min: array<f64, 3> @offset(8);
-		max: array<f64, 3> @offset(32);
+	struct sk_box {
+		struct_size: u32 @struct_size;
+		min: array<f64, 3>;
+		max: array<f64, 3>;
 	}
 	/**
 	 * What one `sk_stock_cut` call did in total, over its moves and every grid.
 	 */
-	struct sk_cut_summary @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		moves: u32 @offset(4);
-		removed: f64 @offset(8);
-		contact: array<f64, 3> @offset(16);
-		rays_tested: u64 @offset(40);
-		rays_changed: u64 @offset(48);
-		tiles_skipped: u64 @offset(56);
+	struct sk_cut_summary {
+		struct_size: u32 @struct_size;
+		moves: u32;
+		removed: f64;
+		contact: array<f64, 3>;
+		rays_tested: u64;
+		rays_changed: u64;
+		tiles_skipped: u64;
 	}
 	/**
 	 * One grid of a stock: its rays (u fastest) and tiles, intervals and volume.
 	 */
-	struct sk_grid_info @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct sk_grid_info {
+		struct_size: u32 @struct_size;
 		/**
 		 * Zero when the lattice has no grid along this axis.
 		 */
-		present: u32 @offset(4);
-		count: array<u32, 2> @offset(8);
-		tiles: array<u32, 2> @offset(16);
-		interval_count: u64 @offset(24);
+		present: u32;
+		count: array<u32, 2>;
+		tiles: array<u32, 2>;
+		interval_count: u64;
 		/**
 		 * Material length over every ray times spacing^2: the stock volume as this grid sees it.
 		 */
-		volume: f64 @offset(32);
+		volume: f64;
 	}
 	/**
 	 * A material interval along a ray; normals point out of the material.
 	 */
-	struct sk_interval @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		lo_source: u32 @offset(4);
-		hi_source: u32 @offset(8);
-		lo: f64 @offset(16);
-		hi: f64 @offset(24);
-		lo_normal: array<f32, 3> @offset(32);
-		hi_normal: array<f32, 3> @offset(44);
+	struct sk_interval {
+		struct_size: u32 @struct_size;
+		lo_source: u32;
+		hi_source: u32;
+		lo: f64;
+		hi: f64;
+		lo_normal: array<f32, 3>;
+		hi_normal: array<f32, 3>;
 	}
 	/**
 	 * A lattice of nodes (i, j, k) at origin + (i, j, k) * spacing, for i below
@@ -311,28 +477,28 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * faces (a cell-centred lattice with a margin), since a ray lying in a face
 	 * sees it edge-on.
 	 */
-	struct sk_lattice @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		axes: u32 @offset(4);
-		origin: array<f64, 3> @offset(8);
-		spacing: f64 @offset(32);
-		count: array<u32, 3> @offset(40);
-		tile_size: u32 @offset(52);
+	struct sk_lattice {
+		struct_size: u32 @struct_size;
+		axes: u32;
+		origin: array<f64, 3>;
+		spacing: f64;
+		count: array<u32, 3>;
+		tile_size: u32;
 	}
-	struct sk_mesh_info @layout(20, 4) {
-		struct_size: u32 @offset(0) @struct_size;
-		vertex_count: u32 @offset(4);
-		triangle_count: u32 @offset(8);
+	struct sk_mesh_info {
+		struct_size: u32 @struct_size;
+		vertex_count: u32;
+		triangle_count: u32;
 		/**
 		 * Non-zero when faces were merged; per-ray colouring then needs an unmerged mesh.
 		 */
-		merged: u32 @offset(12);
+		merged: u32;
 		/**
 		 * Contoured meshes: crossing edges whose ray had no surface near the
 		 * edge, drawn at the edge's middle facing along it. Non-zero where the
 		 * lattice cuts through the stock, else a sign that the grids disagree.
 		 */
-		unmatched_edges: u32 @offset(16);
+		unmatched_edges: u32;
 	}
 	/**
 	 * One tool-tip motion with the tool axis along +Z. A line runs from `start`
@@ -341,18 +507,18 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * counter-clockwise positive) at `radius`, rising by `rise` over the sweep:
 	 * a helix when rise is non-zero.
 	 */
-	struct sk_move @layout(120, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		kind: u32 @offset(4);
-		flags: u32 @offset(8);
-		source: u32 @offset(12);
-		start: array<f64, 3> @offset(16);
-		end: array<f64, 3> @offset(40);
-		center: array<f64, 3> @offset(64);
-		radius: f64 @offset(88);
-		start_angle: f64 @offset(96);
-		sweep: f64 @offset(104);
-		rise: f64 @offset(112);
+	struct sk_move {
+		struct_size: u32 @struct_size;
+		kind: u32;
+		flags: u32;
+		source: u32;
+		start: array<f64, 3>;
+		end: array<f64, 3>;
+		center: array<f64, 3>;
+		radius: f64;
+		start_angle: f64;
+		sweep: f64;
+		rise: f64;
 	}
 	/**
 	 * What one move did: the volume it removed and, per zone, the volume of the
@@ -360,10 +526,10 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * (`contact[SK_ZONE_CUTTING]` is always zero). Each ray stands for spacing^2
 	 * of area.
 	 */
-	struct sk_move_result @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		removed: f64 @offset(8);
-		contact: array<f64, 3> @offset(16);
+	struct sk_move_result {
+		struct_size: u32 @struct_size;
+		removed: f64;
+		contact: array<f64, 3>;
 	}
 	/**
 	 * One piece of a tool half-profile, from the tip upwards: r is the distance
@@ -373,27 +539,27 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * Cutting segments run from the tip; only they remove material. Shank and
 	 * holder segments above them are checked for contact with the stock.
 	 */
-	struct sk_profile_segment @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		kind: u32 @offset(4);
-		zone: u32 @offset(8);
-		r0: f64 @offset(16);
-		z0: f64 @offset(24);
-		r1: f64 @offset(32);
-		z1: f64 @offset(40);
-		center_r: f64 @offset(48);
-		center_z: f64 @offset(56);
+	struct sk_profile_segment {
+		struct_size: u32 @struct_size;
+		kind: u32;
+		zone: u32;
+		r0: f64;
+		z0: f64;
+		r1: f64;
+		z1: f64;
+		center_r: f64;
+		center_z: f64;
 	}
-	struct sk_rake_pose @layout(104, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		rotation: array<f64, 9> @offset(8);
-		translation: array<f64, 3> @offset(80);
+	struct sk_rake_pose {
+		struct_size: u32 @struct_size;
+		rotation: array<f64, 9>;
+		translation: array<f64, 3>;
 	}
-	struct sk_rake_region @layout(16, 4) {
-		struct_size: u32 @offset(0) @struct_size;
-		first: u32 @offset(4);
-		count: u32 @offset(8);
-		gash: u32 @offset(12);
+	struct sk_rake_region {
+		struct_size: u32 @struct_size;
+		first: u32;
+		count: u32;
+		gash: u32;
 	}
 	/**
 	 * One ray of the stock compared with a target part on the same grid: the
@@ -402,85 +568,85 @@ interface StockKitNative @target("portable-abi64") @library("stockkit_core") {
 	 * source of the stock surface bounding the largest gouge (the move that cut
 	 * too deep there), or SK_SOURCE_NONE.
 	 */
-	struct sk_ray_comparison @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		gouge_source: u32 @offset(4);
-		leftover: f64 @offset(8);
-		gouge: f64 @offset(16);
-		largest_leftover: f64 @offset(24);
-		largest_gouge: f64 @offset(32);
+	struct sk_ray_comparison {
+		struct_size: u32 @struct_size;
+		gouge_source: u32;
+		leftover: f64;
+		gouge: f64;
+		largest_leftover: f64;
+		largest_gouge: f64;
 	}
-	struct sk_ring_comparison @layout(16, 8) {
-		leftover: f64 @offset(0);
-		gouge: f64 @offset(8);
+	struct sk_ring_comparison {
+		leftover: f64;
+		gouge: f64;
 	}
-	struct sk_ring_cut @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		radial_index: u32 @offset(4);
-		axial_first: u32 @offset(8);
-		axial_count: u32 @offset(12);
-		start: f64 @offset(16);
-		sweep: f64 @offset(24);
-		gash: u32 @offset(32);
-		pass: u32 @offset(36);
+	struct sk_ring_cut {
+		struct_size: u32 @struct_size;
+		radial_index: u32;
+		axial_first: u32;
+		axial_count: u32;
+		start: f64;
+		sweep: f64;
+		gash: u32;
+		pass: u32;
 	}
-	struct sk_ring_grid @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		radial_count: u32 @offset(4);
-		axial_count: u32 @offset(8);
-		radius_min: f64 @offset(16);
-		radius_max: f64 @offset(24);
-		z_min: f64 @offset(32);
-		z_max: f64 @offset(40);
+	struct sk_ring_grid {
+		struct_size: u32 @struct_size;
+		radial_count: u32;
+		axial_count: u32;
+		radius_min: f64;
+		radius_max: f64;
+		z_min: f64;
+		z_max: f64;
 	}
-	struct sk_ring_info @layout(24, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		circle_count: u32 @offset(4);
-		interval_count: u64 @offset(8);
-		bytes: u64 @offset(16);
+	struct sk_ring_info {
+		struct_size: u32 @struct_size;
+		circle_count: u32;
+		interval_count: u64;
+		bytes: u64;
 	}
-	struct sk_ring_interval @layout(32, 8) {
-		lo: f64 @offset(0);
-		hi: f64 @offset(8);
-		lo_gash: u32 @offset(16);
-		lo_pass: u32 @offset(20);
-		hi_gash: u32 @offset(24);
-		hi_pass: u32 @offset(28);
+	struct sk_ring_interval {
+		lo: f64;
+		hi: f64;
+		lo_gash: u32;
+		lo_pass: u32;
+		hi_gash: u32;
+		hi_pass: u32;
 	}
-	struct sk_stock_info @layout(232, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		lattice: sk_lattice @offset(8);
+	struct sk_stock_info {
+		struct_size: u32 @struct_size;
+		lattice: sk_lattice;
 		/**
 		 * The Z grid's volume.
 		 */
-		volume: f64 @offset(64);
-		bytes: u64 @offset(72);
+		volume: f64;
+		bytes: u64;
 		/**
 		 * Totals over every cut so far and every grid: rays whose sweep was
 		 * evaluated, rays that lost material, and tiles skipped on their
 		 * material bounds.
 		 */
-		rays_tested: u64 @offset(80);
-		rays_changed: u64 @offset(88);
-		tiles_skipped: u64 @offset(96);
+		rays_tested: u64;
+		rays_changed: u64;
+		tiles_skipped: u64;
 		/**
 		 * Threads `sk_stock_cut` uses; 0 means one per hardware thread.
 		 */
-		threads: u32 @offset(104);
+		threads: u32;
 		/**
 		 * Per axis, X, Y and Z.
 		 */
-		grids: array<sk_grid_info, 3> @offset(112);
+		grids: array<sk_grid_info, 3>;
 	}
 	/**
 	 * Tool info: widest radius and height of the cutting zone and of the whole tool.
 	 */
-	struct sk_tool_info @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		cutting_radius: f64 @offset(8);
-		cutting_height: f64 @offset(16);
-		radius: f64 @offset(24);
-		height: f64 @offset(32);
+	struct sk_tool_info {
+		struct_size: u32 @struct_size;
+		cutting_radius: f64;
+		cutting_height: f64;
+		radius: f64;
+		height: f64;
 	}
 	handle sk_mesh_handle : u32 @destroy("sk_mesh_destroy");
 	handle sk_rake_tool_handle : u32 @destroy("sk_rake_tool_destroy");

@@ -93,7 +93,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * are set from their leaders).
 	 */
 	const NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS = 1;
-	extern fn nksim_body_create(world: nksim_world, desc: ptr<const<nksim_body_desc>>, out_body: ptr<nksim_body> @out) -> nksim_result;
+	extern fn nksim_body_create(
+		world: nksim_world,
+		desc: ptr<const<nksim_body_desc>>,
+		out_body: ptr<nksim_body> @out
+	) -> nksim_result;
 	extern fn nksim_body_destroy(world: nksim_world, body: nksim_body) -> void;
 	/**
 	 * Drives a kinematic body continuously on the world owner thread: the next
@@ -107,88 +111,178 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * against its previous pose. Drive every tick for continuous exact motion.
 	 * Returns NKSIM_ERROR_INVALID_STATE for a body that is not kinematic.
 	 */
-	extern fn nksim_body_drive(world: nksim_world, body: nksim_body, state: ptr<const<nksim_body_state>>) -> nksim_result;
-	extern fn nksim_body_get_state(world: nksim_world, body: nksim_body, out_state: ptr<nksim_body_state> @inout) -> nksim_result;
+	extern fn nksim_body_drive(
+		world: nksim_world,
+		body: nksim_body,
+		state: ptr<const<nksim_body_state>>
+	) -> nksim_result;
+	extern fn nksim_body_get_state(
+		world: nksim_world,
+		body: nksim_body,
+		out_state: ptr<nksim_body_state> @inout
+	) -> nksim_result;
 	extern fn nksim_body_reset(world: nksim_world, body: nksim_body) -> nksim_result;
 	/**
 	 * Replaces a body's pose and velocities on the world owner thread. For a
 	 * kinematic body this is a discontinuity: the next tick keeps the supplied
 	 * velocities instead of inferring them from the scene-node pose change.
 	 */
-	extern fn nksim_body_set_state(world: nksim_world, body: nksim_body, state: ptr<const<nksim_body_state>>) -> nksim_result;
+	extern fn nksim_body_set_state(
+		world: nksim_world,
+		body: nksim_body,
+		state: ptr<const<nksim_body_state>>
+	) -> nksim_result;
 	extern fn nksim_closure_create(world: nksim_world, desc: ptr<const<nksim_closure_desc>>) -> nksim_result;
 	/**
 	 * Adds an explicit contact pair between two existing bodies' shape parts.
 	 */
 	extern fn nksim_contact_pair_create(world: nksim_world, desc: ptr<const<nksim_contact_pair_desc>>) -> nksim_result;
 	extern fn nksim_frame_destroy(frame: nksim_frame) -> void;
-	extern fn nksim_frame_get_actor_pose(frame: nksim_frame, actor: nksim_actor, part: u32, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
-	extern fn nksim_frame_get_body_state(frame: nksim_frame, body: nksim_body, out_state: ptr<nksim_body_state> @inout) -> nksim_result;
-	extern fn nksim_frame_get_contact_count(frame: nksim_frame, out_count: ptr<u64> @out) -> nksim_result;
-	extern fn nksim_frame_get_contact(frame: nksim_frame, index: u64, out_contact: ptr<nksim_contact> @inout) -> nksim_result;
+	extern fn nksim_frame_get_actor_pose(
+		frame: nksim_frame,
+		actor: nksim_actor,
+		part: u32,
+		out_pose: ptr<nksim_pose> @inout
+	) -> nksim_result;
+	extern fn nksim_frame_get_body_state(
+		frame: nksim_frame,
+		body: nksim_body,
+		out_state: ptr<nksim_body_state> @inout
+	) -> nksim_result;
 	extern fn nksim_frame_get_clock(frame: nksim_frame, out_clock: ptr<nksim_clock> @inout) -> nksim_result;
-	extern fn nksim_frame_get_object_pose(frame: nksim_frame, object: nksim_object, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
+	extern fn nksim_frame_get_contact(
+		frame: nksim_frame,
+		index: u64,
+		out_contact: ptr<nksim_contact> @inout
+	) -> nksim_result;
+	/**
+	 * Contacts from the same immutable physics snapshot as this frame's body poses.
+	 */
+	extern fn nksim_frame_get_contact_count(frame: nksim_frame, out_count: ptr<u64> @out) -> nksim_result;
+	extern fn nksim_frame_get_object_pose(
+		frame: nksim_frame,
+		object: nksim_object,
+		out_pose: ptr<nksim_pose> @inout
+	) -> nksim_result;
 	/**
 	 * Attach one spring-applied brake to a one-DOF joint. Effort is N m for a
 	 * rotary joint or N for a prismatic joint; delays are seconds. The brake starts
 	 * applied and adds passive dry friction independently of motor targets.
 	 * Backends without physical friction return NKSIM_ERROR_UNSUPPORTED.
 	 */
-	extern fn nksim_joint_configure_brake(world: nksim_world, joint: nksim_joint, holding_effort: f64, release_delay: f64, application_delay: f64) -> nksim_result;
+	extern fn nksim_joint_configure_brake(
+		world: nksim_world,
+		joint: nksim_joint,
+		holding_effort: f64,
+		release_delay: f64,
+		application_delay: f64
+	) -> nksim_result;
 	extern fn nksim_joint_couple(world: nksim_world, desc: ptr<const<nksim_joint_coupling_desc>>) -> nksim_result;
-	extern fn nksim_joint_create(world: nksim_world, desc: ptr<const<nksim_joint_desc>>, out_joint: ptr<nksim_joint> @out) -> nksim_result;
+	extern fn nksim_joint_create(
+		world: nksim_world,
+		desc: ptr<const<nksim_joint_desc>>,
+		out_joint: ptr<nksim_joint> @out
+	) -> nksim_result;
 	extern fn nksim_joint_destroy(world: nksim_world, joint: nksim_joint) -> void;
-	extern fn nksim_joint_get_state(world: nksim_world, joint: nksim_joint, out_state: ptr<nksim_joint_state> @inout) -> nksim_result;
+	extern fn nksim_joint_get_state(
+		world: nksim_world,
+		joint: nksim_joint,
+		out_state: ptr<nksim_joint_state> @inout
+	) -> nksim_result;
 	/**
 	 * Digital release coil; zero de-energizes, one energizes.
 	 */
 	extern fn nksim_joint_set_brake_release(world: nksim_world, joint: nksim_joint, energized: u32) -> nksim_result;
-	extern fn nksim_joint_set_coupling_law(world: nksim_world, desc: ptr<const<nksim_coupling_law_desc>>) -> nksim_result;
+	extern fn nksim_joint_set_coupling_law(
+		world: nksim_world,
+		desc: ptr<const<nksim_coupling_law_desc>>
+	) -> nksim_result;
 	/**
 	 * Places a one-DOF joint at a position and velocity, moving the bodies it
 	 * carries, as a pose to start from; it is not a target. Coupled followers are
 	 * re-derived by the backend at its next step.
 	 */
-	extern fn nksim_joint_set_state(world: nksim_world, joint: nksim_joint, position: f64, velocity: f64) -> nksim_result;
+	extern fn nksim_joint_set_state(
+		world: nksim_world,
+		joint: nksim_joint,
+		position: f64,
+		velocity: f64
+	) -> nksim_result;
 	/**
 	 * Captures the clock and every body's state under one session lock.
 	 */
 	extern fn nksim_session_capture(session: nksim_session, out_frame: ptr<nksim_frame> @out @owned) -> nksim_result;
-	extern fn nksim_session_create(desc: ptr<const<nksim_session_desc>>, out_session: ptr<nksim_session> @out @owned) -> nksim_result;
+	extern fn nksim_session_create(
+		desc: ptr<const<nksim_session_desc>>,
+		out_session: ptr<nksim_session> @out @owned
+	) -> nksim_result;
 	/**
 	 * Adds a group of 1..256 kinematic bodies while stopped. Actor bodies push
 	 * dynamic bodies they move into and are never pushed back.
 	 */
-	extern fn nksim_session_create_actor(session: nksim_session, parts: ptr<const<nksim_actor_part>> @in_array("part_count"), part_count: u32, out_actor: ptr<nksim_actor> @out) -> nksim_result;
+	extern fn nksim_session_create_actor(
+		session: nksim_session,
+		parts: ptr<const<nksim_actor_part>> @in_array("part_count"),
+		part_count: u32,
+		out_actor: ptr<nksim_actor> @out
+	) -> nksim_result;
 	/**
 	 * Creates one body containing a union of convex hulls in its local frame.
 	 * The descriptor selects COMPOUND. Each piece has 4 to 64 vertices; counts
 	 * are XYZ coordinate counts, whose sum equals coordinate_count. Inputs are copied.
 	 * Separate pieces preserve concavity and holes instead of filling their joint hull.
 	 */
-	extern fn nksim_session_create_compound_convex_object(session: nksim_session, desc: ptr<const<nksim_object_desc>>, vertices: ptr<const<f64>> @in_array("coordinate_count"), coordinate_count: u32, piece_counts: ptr<const<u32>> @in_array("piece_count"), piece_count: u32, out_object: ptr<nksim_object> @out) -> nksim_result;
+	extern fn nksim_session_create_compound_convex_object(
+		session: nksim_session,
+		desc: ptr<const<nksim_object_desc>>,
+		vertices: ptr<const<f64>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		piece_counts: ptr<const<u32>> @in_array("piece_count"),
+		piece_count: u32,
+		out_object: ptr<nksim_object> @out
+	) -> nksim_result;
 	/**
 	 * Creates a convex object from 4 to 64 hull vertices in its local frame.
 	 * The descriptor selects CONVEX; coordinates are copied before returning.
 	 */
-	extern fn nksim_session_create_convex_object(session: nksim_session, desc: ptr<const<nksim_object_desc>>, vertices: ptr<const<f64>> @in_array("coordinate_count"), coordinate_count: u32, out_object: ptr<nksim_object> @out) -> nksim_result;
+	extern fn nksim_session_create_convex_object(
+		session: nksim_session,
+		desc: ptr<const<nksim_object_desc>>,
+		vertices: ptr<const<f64>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		out_object: ptr<nksim_object> @out
+	) -> nksim_result;
 	/**
 	 * Connects two session objects as a rigid tree while stopped, using their
 	 * creation reference poses. The child follows the parent's measured pose;
 	 * its current loose pose does not redefine the relative transform.
 	 * Remove this session-owned joint before removing either object.
 	 */
-	extern fn nksim_session_create_fixed_joint(session: nksim_session, parent: nksim_object, child: nksim_object, out_joint: ptr<nksim_joint> @out) -> nksim_result;
+	extern fn nksim_session_create_fixed_joint(
+		session: nksim_session,
+		parent: nksim_object,
+		child: nksim_object,
+		out_joint: ptr<nksim_joint> @out
+	) -> nksim_result;
 	/**
 	 * Fastens two objects at their current measured relative pose while stopped,
 	 * preserving their physical motion types and masses. Unlike design-time fixed
 	 * joints, this runtime connection is removed by session reset.
 	 */
-	extern fn nksim_session_create_measured_fixed_joint(session: nksim_session, parent: nksim_object, child: nksim_object, out_joint: ptr<nksim_joint> @out) -> nksim_result;
+	extern fn nksim_session_create_measured_fixed_joint(
+		session: nksim_session,
+		parent: nksim_object,
+		child: nksim_object,
+		out_joint: ptr<nksim_joint> @out
+	) -> nksim_result;
 	/**
 	 * Adds one environment body while stopped.
 	 */
-	extern fn nksim_session_create_object(session: nksim_session, desc: ptr<const<nksim_object_desc>>, out_object: ptr<nksim_object> @out) -> nksim_result;
+	extern fn nksim_session_create_object(
+		session: nksim_session,
+		desc: ptr<const<nksim_object_desc>>,
+		out_object: ptr<nksim_object> @out
+	) -> nksim_result;
 	/**
 	 * Stops the session, destroys what it created, and leaves the world and scene.
 	 */
@@ -206,7 +300,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Moves a kinematic object for the next tick while stopped or running; its
 	 * velocity over the tick is the motion from where the previous tick left it.
 	 */
-	extern fn nksim_session_drive_object(session: nksim_session, object: nksim_object, pose: ptr<const<nksim_pose>>) -> nksim_result;
+	extern fn nksim_session_drive_object(
+		session: nksim_session,
+		object: nksim_object,
+		pose: ptr<const<nksim_pose>>
+	) -> nksim_result;
 	/**
 	 * Owner-paced realtime, for an owner that must act between ticks (for
 	 * example to feed a participant) without a second thread. Adds elapsed_ns of
@@ -216,45 +314,96 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * simulation time instead of bursting to catch up. Returns
 	 * NKSIM_ERROR_INVALID_STATE while running realtime.
 	 */
-	extern fn nksim_session_due_ticks(session: nksim_session, elapsed_ns: u64, max_ticks: u32, out_ticks: ptr<u32> @out) -> nksim_result;
+	extern fn nksim_session_due_ticks(
+		session: nksim_session,
+		elapsed_ns: u64,
+		max_ticks: u32,
+		out_ticks: ptr<u32> @out
+	) -> nksim_result;
 	/**
 	 * Excludes contacts between two bodies before the session's first tick.
 	 */
-	extern fn nksim_session_exclude_body_pair(session: nksim_session, first: nksim_body, second: nksim_body) -> nksim_result;
+	extern fn nksim_session_exclude_body_pair(
+		session: nksim_session,
+		first: nksim_body,
+		second: nksim_body
+	) -> nksim_result;
 	/**
 	 * The session object bound to a body, for a body a session participant
 	 * observes in a contact or elsewhere. Returns NKSIM_ERROR_INVALID_HANDLE if
 	 * the body is not a current session object's body (for instance, a robot
 	 * link or an actor part).
 	 */
-	extern fn nksim_session_find_object(session: nksim_session, body: nksim_body, out_object: ptr<nksim_object> @out) -> nksim_result;
-	extern fn nksim_session_get_actor_body(session: nksim_session, actor: nksim_actor, part: u32, out_body: ptr<nksim_body> @out) -> nksim_result;
+	extern fn nksim_session_find_object(
+		session: nksim_session,
+		body: nksim_body,
+		out_object: ptr<nksim_object> @out
+	) -> nksim_result;
+	extern fn nksim_session_get_actor_body(
+		session: nksim_session,
+		actor: nksim_actor,
+		part: u32,
+		out_body: ptr<nksim_body> @out
+	) -> nksim_result;
 	/**
 	 * Reads a body's measured pose from the latest hosted observation, or the stopped world.
 	 */
-	extern fn nksim_session_get_body_pose(session: nksim_session, body: nksim_body, out_pose: ptr<nksim_pose> @inout) -> nksim_result;
-	extern fn nksim_session_get_object_body(session: nksim_session, object: nksim_object, out_body: ptr<nksim_body> @out) -> nksim_result;
+	extern fn nksim_session_get_body_pose(
+		session: nksim_session,
+		body: nksim_body,
+		out_pose: ptr<nksim_pose> @inout
+	) -> nksim_result;
+	extern fn nksim_session_get_object_body(
+		session: nksim_session,
+		object: nksim_object,
+		out_body: ptr<nksim_body> @out
+	) -> nksim_result;
 	/**
 	 * Returns zero in out_carrier when the object is free.
 	 */
-	extern fn nksim_session_get_object_carrier(session: nksim_session, object: nksim_object, out_carrier: ptr<nksim_body> @out) -> nksim_result;
-	extern fn nksim_session_get_status(session: nksim_session, out_status: ptr<nksim_session_status> @inout) -> nksim_result;
+	extern fn nksim_session_get_object_carrier(
+		session: nksim_session,
+		object: nksim_object,
+		out_carrier: ptr<nksim_body> @out
+	) -> nksim_result;
+	extern fn nksim_session_get_status(
+		session: nksim_session,
+		out_status: ptr<nksim_session_status> @inout
+	) -> nksim_result;
 	/**
 	 * Attaches a DYNAMIC object to any session body while stopped or running.
 	 * From the next tick it follows carrier * offset without being displaced by
 	 * contacts. Holding an already-held object replaces its carrier and offset.
 	 */
-	extern fn nksim_session_hold_object(session: nksim_session, object: nksim_object, carrier: nksim_body, offset: ptr<const<nksim_pose>>) -> nksim_result;
+	extern fn nksim_session_hold_object(
+		session: nksim_session,
+		object: nksim_object,
+		carrier: nksim_body,
+		offset: ptr<const<nksim_pose>>
+	) -> nksim_result;
 	/**
 	 * Tests one free dynamic object against the same oriented volume.
 	 */
-	extern fn nksim_session_object_overlaps_volume(session: nksim_session, object: nksim_object, pose: ptr<const<nksim_pose>>, half_extent_x: f64, half_extent_y: f64, half_extent_z: f64, out_overlaps: ptr<u32> @out) -> nksim_result;
+	extern fn nksim_session_object_overlaps_volume(
+		session: nksim_session,
+		object: nksim_object,
+		pose: ptr<const<nksim_pose>>,
+		half_extent_x: f64,
+		half_extent_y: f64,
+		half_extent_z: f64,
+		out_overlaps: ptr<u32> @out
+	) -> nksim_result;
 	/**
 	 * True when the oriented query box intersects a free dynamic object in
 	 * the latest physics state. Static fixtures, kinematic actors and carried
 	 * objects are excluded. Query dimensions are positive half extents.
 	 */
-	extern fn nksim_session_overlap_free_objects(session: nksim_session, pose: ptr<const<nksim_pose>>, half_extents: ptr<const<f64>>, out_present: ptr<u32> @out) -> nksim_result;
+	extern fn nksim_session_overlap_free_objects(
+		session: nksim_session,
+		pose: ptr<const<nksim_pose>>,
+		half_extents: ptr<const<f64>>,
+		out_present: ptr<u32> @out
+	) -> nksim_result;
 	/**
 	 * Adds a keyframe to an actor's trajectory: the pose of every part at
 	 * simulation time `time`, while stopped or running. Each tick moves every
@@ -266,13 +415,23 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * keep a lead of a few ticks see smooth motion in realtime; a single
 	 * keyframe at the current time moves the actor on the next tick.
 	 */
-	extern fn nksim_session_push_actor_keyframe(session: nksim_session, actor: nksim_actor, time: f64, poses: ptr<const<nksim_pose>> @in_array("pose_count"), pose_count: u32) -> nksim_result;
+	extern fn nksim_session_push_actor_keyframe(
+		session: nksim_session,
+		actor: nksim_actor,
+		time: f64,
+		poses: ptr<const<nksim_pose>> @in_array("pose_count"),
+		pose_count: u32
+	) -> nksim_result;
 	/**
 	 * Casts a ray against the session's objects and actors in the latest state
 	 * and returns the distance to the nearest hit, or max_distance when nothing
 	 * is nearer.
 	 */
-	extern fn nksim_session_raycast(session: nksim_session, ray: ptr<const<nksim_ray>>, out_distance: ptr<f64> @out) -> nksim_result;
+	extern fn nksim_session_raycast(
+		session: nksim_session,
+		ray: ptr<const<nksim_ray>>,
+		out_distance: ptr<f64> @out
+	) -> nksim_result;
 	/**
 	 * Releases a held object as DYNAMIC from the next tick, retaining the
 	 * carrier point's velocity. Releasing a free object is INVALID_STATE.
@@ -286,7 +445,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	/**
 	 * Writes physical body states for the next tick; each body must belong to this session.
 	 */
-	extern fn nksim_session_set_body_states(session: nksim_session, states: ptr<const<nksim_body_state>> @in_array("count"), count: u32) -> nksim_result;
+	extern fn nksim_session_set_body_states(
+		session: nksim_session,
+		states: ptr<const<nksim_body_state>> @in_array("count"),
+		count: u32
+	) -> nksim_result;
 	/**
 	 * Changes a dynamic object's inertial mass without resetting its pose or velocity.
 	 */
@@ -302,7 +465,11 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * receive. Zero selects the fixed-step simulation clock for every phase.
 	 * Returns NKSIM_ERROR_INVALID_STATE while running realtime.
 	 */
-	extern fn nksim_session_step(session: nksim_session, owner_time_ns: u64, out_clock: ptr<nksim_clock> @inout) -> nksim_result;
+	extern fn nksim_session_step(
+		session: nksim_session,
+		owner_time_ns: u64,
+		out_clock: ptr<nksim_clock> @inout
+	) -> nksim_result;
 	/**
 	 * Advances exactly one fixed tick on the caller's thread like
 	 * nksim_session_step(), but participants see a realtime tick stamped with the
@@ -318,21 +485,63 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	/**
 	 * Moves an object at rest while stopped; the pose also becomes its reset pose.
 	 */
-	extern fn nksim_session_teleport_object(session: nksim_session, object: nksim_object, pose: ptr<const<nksim_pose>>) -> nksim_result;
-	extern fn nksim_shape_create(world: nksim_world, desc: ptr<const<nksim_shape_desc>>, out_shape: ptr<nksim_shape> @out) -> nksim_result;
-	extern fn nksim_shape_create_box(world: nksim_world, half_extents: ptr<const<f64>>, out_shape: ptr<nksim_shape> @out) -> nksim_result;
-	extern fn nksim_shape_create_capsule(world: nksim_world, radius: f64, height: f64, out_shape: ptr<nksim_shape> @out) -> nksim_result;
-	extern fn nksim_shape_create_compound(world: nksim_world, children: ptr<const<nksim_shape>>, poses: ptr<const<nksim_shape_pose>>, count: u32, out_shape: ptr<nksim_shape> @out) -> nksim_result;
+	extern fn nksim_session_teleport_object(
+		session: nksim_session,
+		object: nksim_object,
+		pose: ptr<const<nksim_pose>>
+	) -> nksim_result;
+	extern fn nksim_shape_create(
+		world: nksim_world,
+		desc: ptr<const<nksim_shape_desc>>,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
+	extern fn nksim_shape_create_box(
+		world: nksim_world,
+		half_extents: ptr<const<f64>>,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
+	extern fn nksim_shape_create_capsule(
+		world: nksim_world,
+		radius: f64,
+		height: f64,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
+	extern fn nksim_shape_create_compound(
+		world: nksim_world,
+		children: ptr<const<nksim_shape>>,
+		poses: ptr<const<nksim_shape_pose>>,
+		count: u32,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
 	/**
 	 * Copies 12..192 XYZ coordinates (4..64 vertices); MuJoCo compiles their convex polytope.
 	 */
-	extern fn nksim_shape_create_convex(world: nksim_world, vertices: ptr<const<f64>> @in_array("coordinate_count"), coordinate_count: u32, out_shape: ptr<nksim_shape> @out) -> nksim_result;
+	extern fn nksim_shape_create_convex(
+		world: nksim_world,
+		vertices: ptr<const<f64>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
 	/**
 	 * A solid cylinder along local Z; height is the full length between its flat ends.
 	 */
-	extern fn nksim_shape_create_cylinder(world: nksim_world, radius: f64, height: f64, out_shape: ptr<nksim_shape> @out) -> nksim_result;
-	extern fn nksim_shape_create_plane(world: nksim_world, normal: ptr<const<f64>>, offset: f64, out_shape: ptr<nksim_shape> @out) -> nksim_result;
-	extern fn nksim_shape_create_sphere(world: nksim_world, radius: f64, out_shape: ptr<nksim_shape> @out) -> nksim_result;
+	extern fn nksim_shape_create_cylinder(
+		world: nksim_world,
+		radius: f64,
+		height: f64,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
+	extern fn nksim_shape_create_plane(
+		world: nksim_world,
+		normal: ptr<const<f64>>,
+		offset: f64,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
+	extern fn nksim_shape_create_sphere(
+		world: nksim_world,
+		radius: f64,
+		out_shape: ptr<nksim_shape> @out
+	) -> nksim_result;
 	extern fn nksim_shape_destroy(world: nksim_world, shape: nksim_shape) -> void;
 	/**
 	 * margin is the distance at which contact force begins. gap is the extra
@@ -342,18 +551,46 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	/**
 	 * Sets a shape's contact surface; like its margin, only before a body uses it.
 	 */
-	extern fn nksim_shape_set_surface(world: nksim_world, shape: nksim_shape, surface: ptr<const<nksim_surface>>) -> nksim_result;
+	extern fn nksim_shape_set_surface(
+		world: nksim_world,
+		shape: nksim_shape,
+		surface: ptr<const<nksim_surface>>
+	) -> nksim_result;
 	extern fn nksim_snapshot_destroy(snapshot: nksim_snapshot) -> void;
-	extern fn nksim_snapshot_get_body(snapshot: nksim_snapshot, index: u64, out_state: ptr<nksim_body_state> @inout) -> nksim_result;
+	extern fn nksim_snapshot_get_body(
+		snapshot: nksim_snapshot,
+		index: u64,
+		out_state: ptr<nksim_body_state> @inout
+	) -> nksim_result;
 	extern fn nksim_snapshot_get_body_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
-	extern fn nksim_snapshot_get_body_page(snapshot: nksim_snapshot, start_index: u64, out_page: ptr<nksim_snapshot_body_page> @inout) -> nksim_result;
+	extern fn nksim_snapshot_get_body_page(
+		snapshot: nksim_snapshot,
+		start_index: u64,
+		out_page: ptr<nksim_snapshot_body_page> @inout
+	) -> nksim_result;
 	extern fn nksim_snapshot_get_clock(snapshot: nksim_snapshot, out_clock: ptr<nksim_clock> @inout) -> nksim_result;
-	extern fn nksim_snapshot_get_contact(snapshot: nksim_snapshot, index: u64, out_contact: ptr<nksim_contact> @inout) -> nksim_result;
+	extern fn nksim_snapshot_get_contact(
+		snapshot: nksim_snapshot,
+		index: u64,
+		out_contact: ptr<nksim_contact> @inout
+	) -> nksim_result;
 	extern fn nksim_snapshot_get_contact_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
-	extern fn nksim_snapshot_get_joint(snapshot: nksim_snapshot, index: u64, out_state: ptr<nksim_joint_state> @inout) -> nksim_result;
+	extern fn nksim_snapshot_get_joint(
+		snapshot: nksim_snapshot,
+		index: u64,
+		out_state: ptr<nksim_joint_state> @inout
+	) -> nksim_result;
 	extern fn nksim_snapshot_get_joint_count(snapshot: nksim_snapshot, out_count: ptr<u64> @out) -> nksim_result;
-	extern fn nksim_snapshot_get_joint_page(snapshot: nksim_snapshot, start_index: u64, out_page: ptr<nksim_snapshot_joint_page> @inout) -> nksim_result;
-	extern fn nksim_world_apply_forces(world: nksim_world, forces: ptr<const<nksim_body_force>> @in_array("count"), count: u32) -> nksim_result;
+	extern fn nksim_snapshot_get_joint_page(
+		snapshot: nksim_snapshot,
+		start_index: u64,
+		out_page: ptr<nksim_snapshot_joint_page> @inout
+	) -> nksim_result;
+	extern fn nksim_world_apply_forces(
+		world: nksim_world,
+		forces: ptr<const<nksim_body_force>> @in_array("count"),
+		count: u32
+	) -> nksim_result;
 	/**
 	 * Stages body and joint additions before the first world step.
 	 */
@@ -362,7 +599,10 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Configures drive-required integration before the first world step.
 	 */
 	extern fn nksim_world_configure_integration(world: nksim_world, substeps: u32, integrator: u32) -> nksim_result;
-	extern fn nksim_world_create(desc: ptr<const<nksim_world_desc>>, out_world: ptr<nksim_world> @out @owned) -> nksim_result;
+	extern fn nksim_world_create(
+		desc: ptr<const<nksim_world_desc>>,
+		out_world: ptr<nksim_world> @out @owned
+	) -> nksim_result;
 	extern fn nksim_world_destroy(world: nksim_world) -> void;
 	/**
 	 * Commits a staged topology update with one backend rebuild.
@@ -373,7 +613,12 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * Copies at most capacity contacts and reports the full available count.
 	 * Pass capacity 0 and out NULL to size a buffer. Read after stepping.
 	 */
-	extern fn nksim_world_get_contacts(world: nksim_world, out: ptr<nksim_contact>, capacity: u32, out_count: ptr<u32> @out) -> nksim_result;
+	extern fn nksim_world_get_contacts(
+		world: nksim_world,
+		out: ptr<nksim_contact>,
+		capacity: u32,
+		out_count: ptr<u32> @out
+	) -> nksim_result;
 	extern fn nksim_world_get_features(world: nksim_world, out_features: ptr<u32> @out) -> nksim_result;
 	/**
 	 * Relative floating-point roundoff allowance in reported joint positions, scaled by max(1, abs(limit)) by the caller.
@@ -387,94 +632,102 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	/**
 	 * Applies a complete batch on the physics owner thread.
 	 */
-	extern fn nksim_world_set_brake_outputs(world: nksim_world, outputs: ptr<const<nksim_brake_output>> @in_array("count"), count: u32) -> nksim_result;
-	extern fn nksim_world_set_joint_targets(world: nksim_world, targets: ptr<const<nksim_joint_target>> @in_array("count"), count: u32) -> nksim_result;
+	extern fn nksim_world_set_brake_outputs(
+		world: nksim_world,
+		outputs: ptr<const<nksim_brake_output>> @in_array("count"),
+		count: u32
+	) -> nksim_result;
+	extern fn nksim_world_set_joint_targets(
+		world: nksim_world,
+		targets: ptr<const<nksim_joint_target>> @in_array("count"),
+		count: u32
+	) -> nksim_result;
 	extern fn nksim_world_snapshot(world: nksim_world, out_snapshot: ptr<nksim_snapshot> @out @owned) -> nksim_result;
 	extern fn nksim_world_step(world: nksim_world, out_result: ptr<nksim_step_result> @inout) -> nksim_result;
 	/**
 	 * One kinematic body of an actor.
 	 */
-	struct nksim_actor_part @layout(128, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		reserved0: u32 @offset(4);
+	struct nksim_actor_part {
+		struct_size: u32 @struct_size;
+		reserved0: u32;
 		/**
 		 * Box, sphere, or capsule, as nksim_shape_create() takes it.
 		 */
-		shape: nksim_shape_desc @offset(8);
+		shape: nksim_shape_desc;
 		/**
 		 * Pose at creation, and the pose reset restores.
 		 */
-		pose: nksim_pose @offset(64);
+		pose: nksim_pose;
 	}
-	struct nksim_body_desc @layout(160, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		node: nkscene_node_id @offset(8);
-		motion_type: u32 @offset(16);
-		mass: f64 @offset(24);
-		shape: nksim_shape @offset(32);
-		collision_layer: u32 @offset(36);
-		collision_mask: u32 @offset(40);
-		has_inertial_properties: u32 @offset(44);
-		center_of_mass: array<f64, 3> @offset(48);
+	struct nksim_body_desc {
+		struct_size: u32 @struct_size;
+		node: nkscene_node_id;
+		motion_type: u32;
+		mass: f64;
+		shape: nksim_shape;
+		collision_layer: u32;
+		collision_mask: u32;
+		has_inertial_properties: u32;
+		center_of_mass: array<f64, 3>;
 		/**
 		 * < Row-major symmetric tensor in kg m².
 		 */
-		inertia_tensor: array<f64, 9> @offset(72);
+		inertia_tensor: array<f64, 9>;
 		/**
 		 * Nonzero groups preserve mounted contacts across separate articulations.
 		 * Only geometry overlapping in the declared rest pose is excluded.
 		 */
-		rest_contact_group: u64 @offset(144);
-		reserved: array<u64, 1> @offset(152);
+		rest_contact_group: u64;
+		reserved: array<u64, 1>;
 	}
-	struct nksim_body_force @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		body: nksim_body @offset(4);
-		force: array<f64, 3> @offset(8);
-		torque: array<f64, 3> @offset(32);
+	struct nksim_body_force {
+		struct_size: u32 @struct_size;
+		body: nksim_body;
+		force: array<f64, 3>;
+		torque: array<f64, 3>;
 	}
-	struct nksim_body_state @layout(144, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		body: nksim_body @offset(4);
-		node: nkscene_node_id @offset(8);
-		position: array<f64, 3> @offset(16);
-		rotation: array<f64, 4> @offset(40);
-		linear_velocity: array<f64, 3> @offset(72);
-		angular_velocity: array<f64, 3> @offset(96);
-		sleeping: u32 @offset(120);
-		reserved0: u32 @offset(124);
-		reserved: array<u64, 2> @offset(128);
+	struct nksim_body_state {
+		struct_size: u32 @struct_size;
+		body: nksim_body;
+		node: nkscene_node_id;
+		position: array<f64, 3>;
+		rotation: array<f64, 4>;
+		linear_velocity: array<f64, 3>;
+		angular_velocity: array<f64, 3>;
+		sleeping: u32;
+		reserved0: u32;
+		reserved: array<u64, 2>;
 	}
 	/**
 	 * Digital release output; physical contact and effort are independent of this command.
 	 */
-	struct nksim_brake_output @layout(12, 4) {
-		joint: nksim_joint @offset(0);
-		energized: u32 @offset(4);
-		reserved: u32 @offset(8);
+	struct nksim_brake_output {
+		joint: nksim_joint;
+		energized: u32;
+		reserved: u32;
 	}
-	struct nksim_clock @layout(32, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		time: f64 @offset(8);
-		fixed_timestep: f64 @offset(16);
-		step_index: u64 @offset(24);
+	struct nksim_clock {
+		struct_size: u32 @struct_size;
+		time: f64;
+		fixed_timestep: f64;
+		step_index: u64;
 	}
 	/**
 	 * Closed-loop fixed, revolute, or prismatic joint between tree bodies.
 	 */
-	struct nksim_closure_desc @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct nksim_closure_desc {
+		struct_size: u32 @struct_size;
 		/**
 		 * < NKSIM_JOINT_FIXED, REVOLUTE, PRISMATIC, SPHERICAL, CYLINDRICAL or PLANAR.
 		 */
-		type: u32 @offset(4);
-		body_a: nksim_body @offset(8);
-		body_b: nksim_body @offset(12);
-		anchor_a: array<f64, 3> @offset(16);
+		type: u32;
+		body_a: nksim_body;
+		body_b: nksim_body;
+		anchor_a: array<f64, 3>;
 		/**
 		 * < Unit axis (hinge, slide, or plane normal) in body_a's local frame.
 		 */
-		axis_a: array<f64, 3> @offset(40);
+		axis_a: array<f64, 3>;
 	}
 	/**
 	 * A detected contact. Distance is signed surface separation in metres;
@@ -482,257 +735,256 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * reports it without a force constraint. Body handles are zero for
 	 * backend-owned world geometry.
 	 */
-	struct nksim_contact @layout(136, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		body_a: nksim_body @offset(4);
-		body_b: nksim_body @offset(8);
-		part_a: i32 @offset(12);
-		part_b: i32 @offset(16);
-		position: array<f64, 3> @offset(24);
-		normal: array<f64, 3> @offset(48);
-		distance: f64 @offset(72);
-		active: u32 @offset(80);
-		wrench_valid: u32 @offset(84);
+	struct nksim_contact {
+		struct_size: u32 @struct_size;
+		body_a: nksim_body;
+		body_b: nksim_body;
+		part_a: i32;
+		part_b: i32;
+		position: array<f64, 3>;
+		normal: array<f64, 3>;
+		distance: f64;
+		active: u32;
+		wrench_valid: u32;
 		/**
 		 * Contact wrench acting on body_a, in world axes, about position; SI units.
 		 */
-		force_on_body_a: array<f64, 3> @offset(88);
-		torque_on_body_a: array<f64, 3> @offset(112);
+		force_on_body_a: array<f64, 3>;
+		torque_on_body_a: array<f64, 3>;
 	}
 	/**
 	 * A contact between one part of each of two bodies' shapes (the part index
 	 * within a compound, or 0), with its own surface, whatever either shape's
 	 * contact filter says.
 	 */
-	struct nksim_contact_pair_desc @layout(80, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		part_a: u32 @offset(4);
-		body_a: nksim_body @offset(8);
-		body_b: nksim_body @offset(12);
-		part_b: u32 @offset(16);
-		reserved0: u32 @offset(20);
+	struct nksim_contact_pair_desc {
+		struct_size: u32 @struct_size;
+		part_a: u32;
+		body_a: nksim_body;
+		body_b: nksim_body;
+		part_b: u32;
+		reserved0: u32;
 		/**
 		 * < contact_filter is ignored.
 		 */
-		surface: nksim_surface @offset(24);
+		surface: nksim_surface;
 	}
-	struct nksim_coupling_law_desc @layout(880, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		leader: nksim_joint @offset(4);
-		follower: nksim_joint @offset(8);
-		spring_count: u32 @offset(12);
-		compliance: array<f64, 8> @offset(16);
-		coordinate_count: array<u32, 8> @offset(80);
-		coordinate_joint: array<nksim_joint, 64> @offset(112);
-		gradient: array<f64, 64> @offset(368);
+	struct nksim_coupling_law_desc {
+		struct_size: u32 @struct_size;
+		leader: nksim_joint;
+		follower: nksim_joint;
+		spring_count: u32;
+		compliance: array<f64, 8>;
+		coordinate_count: array<u32, 8>;
+		coordinate_joint: array<nksim_joint, 64>;
+		gradient: array<f64, 64>;
 	}
 	/**
 	 * One term of a follower's value, in joint coordinates: ratio * leader + offset. A follower with
 	 * several couplings is the sum of their terms (a CoreXY motor follows both axes). Each leader and
 	 * follower pair is coupled once, and the couplings may not form a cycle.
 	 */
-	struct nksim_joint_coupling_desc @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		leader: nksim_joint @offset(4);
-		follower: nksim_joint @offset(8);
-		ratio: f64 @offset(16);
-		offset: f64 @offset(24);
+	struct nksim_joint_coupling_desc {
+		struct_size: u32 @struct_size;
+		leader: nksim_joint;
+		follower: nksim_joint;
+		ratio: f64;
+		offset: f64;
 		/**
 		 * Follower-coordinate stiffness, N/m or N m/rad. With a damping ratio below the coupling is a spring of this
 		 * stiffness (a timing belt), whatever the bodies it joins weigh; a follower with several such couplings is one
 		 * spring, of their mean stiffness. Without one, or with zero stiffness, the backend keeps an ideal constraint.
 		 */
-		stiffness: f64 @offset(32);
+		stiffness: f64;
 		/**
 		 * How damped the coupling's response is, as a ratio of critical damping (a timing belt's is small, 0.1 or so,
 		 * so a carriage on it rings); zero is an undamped spring. With several couplings
 		 * on one follower the backend takes the mean of their ratios weighted by stiffness.
 		 */
-		damping_ratio: f64 @offset(40);
+		damping_ratio: f64;
 	}
-	struct nksim_joint_desc @layout(320, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		type: u32 @offset(4);
-		body_a: nksim_body @offset(8);
-		body_b: nksim_body @offset(12);
-		anchor_a: array<f64, 3> @offset(16);
-		anchor_b: array<f64, 3> @offset(40);
+	struct nksim_joint_desc {
+		struct_size: u32 @struct_size;
+		type: u32;
+		body_a: nksim_body;
+		body_b: nksim_body;
+		anchor_a: array<f64, 3>;
+		anchor_b: array<f64, 3>;
 		/**
 		 * < Unit vector in body_a's own frame.
 		 */
-		axis_a: array<f64, 3> @offset(64);
-		lower_limit: f64 @offset(88);
-		upper_limit: f64 @offset(96);
+		axis_a: array<f64, 3>;
+		lower_limit: f64;
+		upper_limit: f64;
 		/**
 		 * < 0: unspecified; negative: explicitly unpowered; positive: force ceiling.
 		 */
-		max_force: f64 @offset(104);
+		max_force: f64;
 		/**
 		 * Joint-frame orientation relative to body_a/body_b (x, y, z, w).
 		 * The complete current descriptor is required.
 		 */
-		rotation_a: array<f64, 4> @offset(112);
-		rotation_b: array<f64, 4> @offset(144);
-		reserved: array<u64, 4> @offset(176);
-		armature: f64 @offset(208);
-		damping: f64 @offset(216);
-		friction_loss: f64 @offset(224);
-		limit_time_constant: f64 @offset(232);
-		limit_damping_ratio: f64 @offset(240);
-		limit_impedance: array<f64, 5> @offset(248);
-		lead: f64 @offset(288);
-		lead_stiffness: f64 @offset(296);
-		lead_damping_ratio: f64 @offset(304);
-		lead_armature: f64 @offset(312);
+		rotation_a: array<f64, 4>;
+		rotation_b: array<f64, 4>;
+		reserved: array<u64, 4>;
+		armature: f64;
+		damping: f64;
+		friction_loss: f64;
+		limit_time_constant: f64;
+		limit_damping_ratio: f64;
+		limit_impedance: array<f64, 5>;
+		lead: f64;
+		lead_stiffness: f64;
+		lead_damping_ratio: f64;
+		lead_armature: f64;
 	}
-	struct nksim_joint_state @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint: nksim_joint @offset(4);
-		position: f64 @offset(8);
-		velocity: f64 @offset(16);
-		effort: f64 @offset(24);
-		flags: u32 @offset(32);
-		reserved: array<u64, 2> @offset(40);
+	struct nksim_joint_state {
+		struct_size: u32 @struct_size;
+		joint: nksim_joint;
+		position: f64;
+		velocity: f64;
+		effort: f64;
+		flags: u32;
+		reserved: array<u64, 2>;
 	}
-	struct nksim_joint_target @layout(88, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint: nksim_joint @offset(4);
-		mode: u32 @offset(8);
-		target: f64 @offset(16);
+	struct nksim_joint_target {
+		struct_size: u32 @struct_size;
+		joint: nksim_joint;
+		mode: u32;
+		target: f64;
 		/**
 		 * < 0: inherit joint ceiling; negative: unpowered; positive: override ceiling.
 		 */
-		max_force: f64 @offset(24);
-		velocity: f64 @offset(32);
-		stiffness: f64 @offset(40);
-		damping: f64 @offset(48);
-		feedforward: f64 @offset(56);
-		end_position: f64 @offset(64);
-		end_velocity: f64 @offset(72);
-		reference_duration: f64 @offset(80);
+		max_force: f64;
+		velocity: f64;
+		stiffness: f64;
+		damping: f64;
+		feedforward: f64;
+		end_position: f64;
+		end_velocity: f64;
+		reference_duration: f64;
 	}
-	struct nksim_object_desc @layout(312, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct nksim_object_desc {
+		struct_size: u32 @struct_size;
 		/**
 		 * < NKSIM_MOTION_STATIC, _KINEMATIC, or _DYNAMIC.
 		 */
-		motion_type: u32 @offset(4);
+		motion_type: u32;
 		/**
 		 * Box, sphere, or capsule, as nksim_shape_create() takes it.
 		 */
-		shape: nksim_shape_desc @offset(8);
-		pose: nksim_pose @offset(64);
+		shape: nksim_shape_desc;
+		pose: nksim_pose;
 		/**
 		 * < Positive for a dynamic object; ignored otherwise.
 		 */
-		mass: f64 @offset(128);
+		mass: f64;
 		/**
 		 * Both zero selects layer 1 and mask 1, the ordinary environment category.
 		 */
-		collision_layer: u32 @offset(136);
-		collision_mask: u32 @offset(140);
+		collision_layer: u32;
+		collision_mask: u32;
 		/**
 		 * < Same mounted-contact policy as nksim_body_desc.
 		 */
-		rest_contact_group: u64 @offset(144);
+		rest_contact_group: u64;
 		/**
 		 * < Contact surface of this environment object's shape.
 		 */
-		surface: nksim_surface @offset(152);
-		has_inertial_properties: u32 @offset(208);
+		surface: nksim_surface;
+		has_inertial_properties: u32;
 		/**
 		 * < Local centre in metres.
 		 */
-		center_of_mass: array<f64, 3> @offset(216);
+		center_of_mass: array<f64, 3>;
 		/**
 		 * < Centroidal row-major tensor in kg m².
 		 */
-		inertia_tensor: array<f64, 9> @offset(240);
+		inertia_tensor: array<f64, 9>;
 	}
-	struct nksim_pose @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		reserved0: u32 @offset(4);
-		position: array<f64, 3> @offset(8);
+	struct nksim_pose {
+		struct_size: u32 @struct_size;
+		reserved0: u32;
+		position: array<f64, 3>;
 		/**
 		 * < Quaternion in x, y, z, w order.
 		 */
-		rotation: array<f64, 4> @offset(32);
+		rotation: array<f64, 4>;
 	}
-	struct nksim_ray @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		reserved0: u32 @offset(4);
-		origin: array<f64, 3> @offset(8);
+	struct nksim_ray {
+		struct_size: u32 @struct_size;
+		reserved0: u32;
+		origin: array<f64, 3>;
 		/**
 		 * < Unit vector.
 		 */
-		direction: array<f64, 3> @offset(32);
-		max_distance: f64 @offset(56);
+		direction: array<f64, 3>;
+		max_distance: f64;
 	}
-	struct nksim_session_desc @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct nksim_session_desc {
+		struct_size: u32 @struct_size;
 		/**
 		 * The scene the world was created with. Borrowed.
 		 */
-		scene: nkscene_scene @offset(4);
+		scene: nkscene_scene;
 		/**
 		 * Borrowed; must be created on the thread that creates the session.
 		 */
-		world: nksim_world @offset(8);
-		reserved: array<u64, 4> @offset(16);
+		world: nksim_world;
+		reserved: array<u64, 4>;
 	}
-	struct nksim_session_status @layout(80, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct nksim_session_status {
+		struct_size: u32 @struct_size;
 		/**
 		 * < A realtime owner loop is ticking.
 		 */
-		running: u32 @offset(4);
+		running: u32;
 		/**
 		 * < The physics owner thread holds the world.
 		 */
-		hosted: u32 @offset(8);
+		hosted: u32;
 		/**
 		 * Set by the first tick or start; topology participants add before it.
 		 */
-		sealed: u32 @offset(12);
-		step_index: u64 @offset(16);
-		simulation_time: f64 @offset(24);
-		fixed_timestep: f64 @offset(32);
-		gravity: array<f64, 3> @offset(40);
-		arena_memory_bytes: u64 @offset(64);
-		solver_tolerance: f64 @offset(72);
+		sealed: u32;
+		step_index: u64;
+		simulation_time: f64;
+		fixed_timestep: f64;
+		gravity: array<f64, 3>;
+		reserved: array<u64, 2>;
 	}
-	struct nksim_shape_desc @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		type: u32 @offset(4);
-		parameters: array<f64, 4> @offset(8);
-		reserved: array<u64, 2> @offset(40);
+	struct nksim_shape_desc {
+		struct_size: u32 @struct_size;
+		type: u32;
+		parameters: array<f64, 4>;
+		reserved: array<u64, 2>;
 	}
 	/**
 	 * Local pose of one compound child, quaternion in x, y, z, w order.
 	 */
-	struct nksim_shape_pose @layout(56, 8) {
-		position: array<f64, 3> @offset(0);
-		rotation: array<f64, 4> @offset(24);
+	struct nksim_shape_pose {
+		position: array<f64, 3>;
+		rotation: array<f64, 4>;
 	}
-	struct nksim_snapshot_body_page @layout(9240, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		start_index: u64 @offset(8);
-		count: u32 @offset(16);
-		bodies: array<nksim_body_state, 64> @offset(24);
+	struct nksim_snapshot_body_page {
+		struct_size: u32 @struct_size;
+		start_index: u64;
+		count: u32;
+		bodies: array<nksim_body_state, 64>;
 	}
-	struct nksim_snapshot_joint_page @layout(3608, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		start_index: u64 @offset(8);
-		count: u32 @offset(16);
-		joints: array<nksim_joint_state, 64> @offset(24);
+	struct nksim_snapshot_joint_page {
+		struct_size: u32 @struct_size;
+		start_index: u64;
+		count: u32;
+		joints: array<nksim_joint_state, 64>;
 	}
-	struct nksim_step_result @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		step_index: u64 @offset(8);
-		simulation_time: f64 @offset(16);
-		physics_substeps: u32 @offset(24);
-		scene_changes: nkscene_change_set @offset(28);
-		reserved: array<u64, 4> @offset(32);
+	struct nksim_step_result {
+		struct_size: u32 @struct_size;
+		step_index: u64;
+		simulation_time: f64;
+		physics_substeps: u32;
+		scene_changes: nkscene_change_set;
+		reserved: array<u64, 4>;
 	}
 	/**
 	 * Contact surface of a shape. Zero fields keep the backend default. Friction
@@ -741,42 +993,55 @@ interface NativeKitSim @target("portable-abi64") @library("nativekit_sim_core") 
 	 * contact_time_constant (s) and contact_damping_ratio set how stiff and how
 	 * damped the soft contact is.
 	 */
-	struct nksim_surface @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		friction_dimensions: u32 @offset(4);
-		friction: array<f64, 3> @offset(8);
-		contact_time_constant: f64 @offset(32);
-		contact_damping_ratio: f64 @offset(40);
+	struct nksim_surface {
+		struct_size: u32 @struct_size;
+		friction_dimensions: u32;
+		friction: array<f64, 3>;
+		contact_time_constant: f64;
+		contact_damping_ratio: f64;
 		/**
 		 * < NKSIM_CONTACT_*; zero is layer collision.
 		 */
-		contact_filter: u32 @offset(48);
-		reserved0: u32 @offset(52);
+		contact_filter: u32;
+		reserved0: u32;
 	}
-	struct nksim_world_desc @layout(96, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		scene: nkscene_scene @offset(4);
-		fixed_timestep: f64 @offset(8);
-		physics_substeps: u32 @offset(16);
-		gravity: array<f64, 3> @offset(24);
-		friction_impedance_ratio: f64 @offset(48);
-		noslip_iterations: u32 @offset(56);
-		reserved0: u32 @offset(60);
-		arena_memory_bytes: u64 @offset(64);
-		solver_tolerance: f64 @offset(72);
+	struct nksim_world_desc {
+		struct_size: u32 @struct_size;
+		scene: nkscene_scene;
+		fixed_timestep: f64;
+		physics_substeps: u32;
+		gravity: array<f64, 3>;
+		/**
+		 * Friction/normal constraint impedance ratio; zero keeps the backend default.
+		 * MuJoCo: use with elliptic cones to reduce regularization-induced grasp creep.
+		 */
+		friction_impedance_ratio: f64;
+		/**
+		 * Optional friction-only no-slip postprocessing iterations (MuJoCo); zero disables.
+		 */
+		noslip_iterations: u32;
+		reserved0: u32;
+		/**
+		 * Optional arena+stack memory budget in bytes (MuJoCo); zero keeps its default.
+		 */
+		arena_memory_bytes: u64;
+		/**
+		 * Optional constraint optimizer termination tolerance (MuJoCo); zero keeps its defaults.
+		 */
+		solver_tolerance: f64;
 		/**
 		 * < NKSIM_INTEGRATOR_*.
 		 */
-		integrator: u32 @offset(80);
+		integrator: u32;
 		/**
 		 * < NKSIM_FRICTION_CONE_*.
 		 */
-		friction_cone: u32 @offset(84);
+		friction_cone: u32;
 		/**
 		 * Constraint solver iteration limits; zero keeps the backend default.
 		 */
-		solver_iterations: u32 @offset(88);
-		line_search_iterations: u32 @offset(92);
+		solver_iterations: u32;
+		line_search_iterations: u32;
 	}
 	/**
 	 * A group of kinematic bodies moved together along a timed trajectory.

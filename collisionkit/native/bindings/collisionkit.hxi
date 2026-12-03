@@ -93,7 +93,15 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * one plane). The points should be the hull's vertices: interior points are
 	 * harmless but cost time, since support queries scan them all (no qhull).
 	 */
-	extern fn ck_add_convex(world: ck_world_handle, body: i32, offset: ptr<const<f64>> @in_array("offset_count"), offset_count: u32, points: ptr<const<f64>> @in_array("point_count"), point_count: u32, out_object: ptr<u32> @out) -> ck_result;
+	extern fn ck_add_convex(
+		world: ck_world_handle,
+		body: i32,
+		offset: ptr<const<f64>> @in_array("offset_count"),
+		offset_count: u32,
+		points: ptr<const<f64>> @in_array("point_count"),
+		point_count: u32,
+		out_object: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * Adds a height field centred on its offset: `rows` x `cols` heights
 	 * (row-major, at least 2 x 2) over `x_size` by `y_size`. Columns run along
@@ -105,17 +113,48 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * depth is measured within one cell. A height field is checked against
 	 * meshes too. Two height fields cannot be compared.
 	 */
-	extern fn ck_add_height_field(world: ck_world_handle, body: i32, offset: ptr<const<f64>> @in_array("offset_count"), offset_count: u32, x_size: f64, y_size: f64, heights: ptr<const<f64>> @in_array("height_count"), height_count: u32, rows: u32, min_height: f64, out_object: ptr<u32> @out) -> ck_result;
+	extern fn ck_add_height_field(
+		world: ck_world_handle,
+		body: i32,
+		offset: ptr<const<f64>> @in_array("offset_count"),
+		offset_count: u32,
+		x_size: f64,
+		y_size: f64,
+		heights: ptr<const<f64>> @in_array("height_count"),
+		height_count: u32,
+		rows: u32,
+		min_height: f64,
+		out_object: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * Adds a triangle mesh: `vertices` x, y, z each, `indices` three per
 	 * triangle. A mesh is a surface: a shape wholly inside it is not in
 	 * contact (CL-D8).
 	 */
-	extern fn ck_add_mesh(world: ck_world_handle, body: i32, offset: ptr<const<f64>> @in_array("offset_count"), offset_count: u32, vertices: ptr<const<f64>> @in_array("vertex_count"), vertex_count: u32, indices: ptr<const<i32>> @in_array("index_count"), index_count: u32, out_object: ptr<u32> @out) -> ck_result;
+	extern fn ck_add_mesh(
+		world: ck_world_handle,
+		body: i32,
+		offset: ptr<const<f64>> @in_array("offset_count"),
+		offset_count: u32,
+		vertices: ptr<const<f64>> @in_array("vertex_count"),
+		vertex_count: u32,
+		indices: ptr<const<i32>> @in_array("index_count"),
+		index_count: u32,
+		out_object: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * Adds a primitive (CK_SHAPE_*, `params` as listed there) on `body` (-1: the world).
 	 */
-	extern fn ck_add_shape(world: ck_world_handle, body: i32, offset: ptr<const<f64>> @in_array("offset_count"), offset_count: u32, kind: i32, params: ptr<const<f64>> @in_array("param_count"), param_count: u32, out_object: ptr<u32> @out) -> ck_result;
+	extern fn ck_add_shape(
+		world: ck_world_handle,
+		body: i32,
+		offset: ptr<const<f64>> @in_array("offset_count"),
+		offset_count: u32,
+		kind: i32,
+		params: ptr<const<f64>> @in_array("param_count"),
+		param_count: u32,
+		out_object: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * Over the given bodies (one articulation, posed at its reference
 	 * configuration), marks the object pairs that collide now as
@@ -124,55 +163,118 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * left alone: an overlap with the environment or another articulation is
 	 * a layout error, and stays checked. `out_count` is the number marked.
 	 */
-	extern fn ck_allow_overlapping(world: ck_world_handle, bodies: ptr<const<i32>> @in_array("body_count"), body_count: u32, out_count: ptr<u32> @out) -> ck_result;
+	extern fn ck_allow_overlapping(
+		world: ck_world_handle,
+		bodies: ptr<const<i32>> @in_array("body_count"),
+		body_count: u32,
+		out_count: ptr<u32> @out
+	) -> ck_result;
 	extern fn ck_api_version() -> u32;
 	/**
 	 * Moves an object to `body` (-1: the world) at `offset`: a grasped part goes
 	 * to the tool, a placed part back. It follows its new body's rules; its
 	 * reference-overlap marks are dropped.
 	 */
-	extern fn ck_attach(world: ck_world_handle, object: u32, body: i32, offset: ptr<const<f64>> @in_array("offset_count"), offset_count: u32) -> ck_result;
+	extern fn ck_attach(
+		world: ck_world_handle,
+		object: u32,
+		body: i32,
+		offset: ptr<const<f64>> @in_array("offset_count"),
+		offset_count: u32
+	) -> ck_result;
 	/**
 	 * Checked pairs closer than `margin` (0: touching or penetrating), in id
 	 * order: four ints per pair in `out_pairs` (its length bounds how many are
 	 * written). `out_count` is the total.
 	 */
-	extern fn ck_check(world: ck_world_handle, margin: f64, out_pairs: ptr<i32> @out_array("pair_capacity"), pair_capacity: u32, out_count: ptr<u32> @out) -> ck_result;
+	extern fn ck_check(
+		world: ck_world_handle,
+		margin: f64,
+		out_pairs: ptr<i32> @out_array("pair_capacity"),
+		pair_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * The closest checked pair, clear or not, as `ck_violation` reports one
 	 * (the required clearance from `margins`, without inflation). `out_found` is
 	 * 0 when no pair is checked.
 	 */
-	extern fn ck_closest(world: ck_world_handle, margins: ptr<const<f64>> @in_array("margin_count"), margin_count: u32, contact: u32, ceiling: f64, out_pair: ptr<i32> @out_array("pair_capacity"), pair_capacity: u32, out_result: ptr<f64> @out_array("result_capacity"), result_capacity: u32, out_found: ptr<i32> @out) -> ck_result;
+	extern fn ck_closest(
+		world: ck_world_handle,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		out_pair: ptr<i32> @out_array("pair_capacity"),
+		pair_capacity: u32,
+		out_result: ptr<f64> @out_array("result_capacity"),
+		result_capacity: u32,
+		out_found: ptr<i32> @out
+	) -> ck_result;
 	/**
 	 * Decomposes a mesh (`vertices` x, y, z each, `indices` three per triangle)
 	 * into at most `max_pieces` pieces of at most `max_piece_vertices` (4..64)
 	 * vertices, voxelized at `resolution` voxels. `sample_spacing` is the
 	 * enclosure samples' spacing (0: 0.5 % of the mesh's bounding diagonal).
 	 */
-	extern fn ck_decompose(vertices: ptr<const<f64>> @in_array("vertex_count"), vertex_count: u32, indices: ptr<const<i32>> @in_array("index_count"), index_count: u32, max_pieces: u32, resolution: u32, max_piece_vertices: u32, sample_spacing: f64, out_decomposition: ptr<ck_decomposition_handle> @out @owned) -> ck_result;
+	extern fn ck_decompose(
+		vertices: ptr<const<f64>> @in_array("vertex_count"),
+		vertex_count: u32,
+		indices: ptr<const<i32>> @in_array("index_count"),
+		index_count: u32,
+		max_pieces: u32,
+		resolution: u32,
+		max_piece_vertices: u32,
+		sample_spacing: f64,
+		out_decomposition: ptr<ck_decomposition_handle> @out @owned
+	) -> ck_result;
 	extern fn ck_decomposition_destroy(decomposition: ck_decomposition_handle) -> void;
 	/**
 	 * The number of pieces; `out_values` gets the measured outside distance, the sample spacing and the inflation.
 	 */
-	extern fn ck_decomposition_info(decomposition: ck_decomposition_handle, out_pieces: ptr<u32> @out, out_values: ptr<f64> @out_array("value_capacity"), value_capacity: u32) -> ck_result;
+	extern fn ck_decomposition_info(
+		decomposition: ck_decomposition_handle,
+		out_pieces: ptr<u32> @out,
+		out_values: ptr<f64> @out_array("value_capacity"),
+		value_capacity: u32
+	) -> ck_result;
 	/**
 	 * One piece's vertices (x, y, z each) into `out_points`; `out_count` is how many doubles it has.
 	 */
-	extern fn ck_decomposition_piece(decomposition: ck_decomposition_handle, piece: u32, out_points: ptr<f64> @out_array("point_capacity"), point_capacity: u32, out_count: ptr<u32> @out) -> ck_result;
+	extern fn ck_decomposition_piece(
+		decomposition: ck_decomposition_handle,
+		piece: u32,
+		out_points: ptr<f64> @out_array("point_capacity"),
+		point_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * Checked pairs closer than `query_distance`, closest first: four ints per
 	 * pair in `out_pairs` and ten doubles per pair in `out_results`. The shorter
 	 * of the two arrays bounds how many pairs are written; `out_count` is the
 	 * total.
 	 */
-	extern fn ck_distances(world: ck_world_handle, query_distance: f64, out_pairs: ptr<i32> @out_array("pair_capacity"), pair_capacity: u32, out_results: ptr<f64> @out_array("result_capacity"), result_capacity: u32, out_count: ptr<u32> @out) -> ck_result;
+	extern fn ck_distances(
+		world: ck_world_handle,
+		query_distance: f64,
+		out_pairs: ptr<i32> @out_array("pair_capacity"),
+		pair_capacity: u32,
+		out_results: ptr<f64> @out_array("result_capacity"),
+		result_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> ck_result;
 	/**
 	 * The distances of chosen object pairs (two ids each in `pairs`), whatever
 	 * their status, ten doubles each in `out_results` (as many as pairs): CL-D5
 	 * bisects one pair without recomputing the rest.
 	 */
-	extern fn ck_pair_distances(world: ck_world_handle, pairs: ptr<const<i32>> @in_array("pair_count"), pair_count: u32, out_results: ptr<f64> @out_array("result_capacity"), result_capacity: u32) -> ck_result;
+	extern fn ck_pair_distances(
+		world: ck_world_handle,
+		pairs: ptr<const<i32>> @in_array("pair_count"),
+		pair_count: u32,
+		out_results: ptr<f64> @out_array("result_capacity"),
+		result_capacity: u32
+	) -> ck_result;
 	/**
 	 * A pair's status (CK_PAIR_*).
 	 */
@@ -183,7 +285,12 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * Poses bodies `first`, `first + 1`, ... from `poses` (seven doubles each);
 	 * quaternions are normalized. Their objects move with them.
 	 */
-	extern fn ck_set_body_poses(world: ck_world_handle, first: u32, poses: ptr<const<f64>> @in_array("pose_count"), pose_count: u32) -> ck_result;
+	extern fn ck_set_body_poses(
+		world: ck_world_handle,
+		first: u32,
+		poses: ptr<const<f64>> @in_array("pose_count"),
+		pose_count: u32
+	) -> ck_result;
 	/**
 	 * Declares a rule (CK_RULE_*) for every object pair between two bodies
 	 * (-1: the world). An allow rule records `reason`: CK_PAIR_RIGID,
@@ -199,7 +306,12 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	/**
 	 * Replaces a height field's heights (same grid, none below its minimum), e.g. after digging.
 	 */
-	extern fn ck_set_heights(world: ck_world_handle, object: u32, heights: ptr<const<f64>> @in_array("height_count"), height_count: u32) -> ck_result;
+	extern fn ck_set_heights(
+		world: ck_world_handle,
+		object: u32,
+		heights: ptr<const<f64>> @in_array("height_count"),
+		height_count: u32
+	) -> ck_result;
 	/**
 	 * Inflates a primitive or convex object by `radius` (coal's swept-sphere
 	 * radius): every distance to it shrinks by exactly that much. Meshes and
@@ -227,7 +339,20 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * `out_found` is 1 when there is one: its four ints in `out_pair`, its
 	 * signed distance and required clearance in `out_result`.
 	 */
-	extern fn ck_violation(world: ck_world_handle, margins: ptr<const<f64>> @in_array("margin_count"), margin_count: u32, contact: u32, ceiling: f64, inflation: ptr<const<f64>> @in_array("inflation_count"), inflation_count: u32, out_pair: ptr<i32> @out_array("pair_capacity"), pair_capacity: u32, out_result: ptr<f64> @out_array("result_capacity"), result_capacity: u32, out_found: ptr<i32> @out) -> ck_result;
+	extern fn ck_violation(
+		world: ck_world_handle,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		inflation: ptr<const<f64>> @in_array("inflation_count"),
+		inflation_count: u32,
+		out_pair: ptr<i32> @out_array("pair_capacity"),
+		pair_capacity: u32,
+		out_result: ptr<f64> @out_array("result_capacity"),
+		result_capacity: u32,
+		out_found: ptr<i32> @out
+	) -> ck_result;
 	/**
 	 * Batched violations (CL-D7, CL-D12): `poses` holds sets of every body's
 	 * pose (seven doubles per body, bodies in order), and `inflation` one entry
@@ -236,14 +361,41 @@ interface CollisionKitNative @target("portable-abi64") @library("collisionkit_co
 	 * is clear) and the violation is reported as there. The world is left posed
 	 * at the last set checked.
 	 */
-	extern fn ck_violation_batch(world: ck_world_handle, poses: ptr<const<f64>> @in_array("pose_count"), pose_count: u32, inflation: ptr<const<f64>> @in_array("inflation_count"), inflation_count: u32, margins: ptr<const<f64>> @in_array("margin_count"), margin_count: u32, contact: u32, ceiling: f64, out_pair: ptr<i32> @out_array("pair_capacity"), pair_capacity: u32, out_result: ptr<f64> @out_array("result_capacity"), result_capacity: u32, out_set: ptr<i32> @out) -> ck_result;
+	extern fn ck_violation_batch(
+		world: ck_world_handle,
+		poses: ptr<const<f64>> @in_array("pose_count"),
+		pose_count: u32,
+		inflation: ptr<const<f64>> @in_array("inflation_count"),
+		inflation_count: u32,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		out_pair: ptr<i32> @out_array("pair_capacity"),
+		pair_capacity: u32,
+		out_result: ptr<f64> @out_array("result_capacity"),
+		result_capacity: u32,
+		out_set: ptr<i32> @out
+	) -> ck_result;
 	/**
 	 * As `ck_violation_batch`, but checks every set: `out_flags` (one per set)
 	 * is 1 where the set has a violation, 0 where it is clear. For a planner's
 	 * edge checks, which need every failing set of a batch (CL-D7). The world is
 	 * left posed at the last set.
 	 */
-	extern fn ck_violation_sets(world: ck_world_handle, poses: ptr<const<f64>> @in_array("pose_count"), pose_count: u32, inflation: ptr<const<f64>> @in_array("inflation_count"), inflation_count: u32, margins: ptr<const<f64>> @in_array("margin_count"), margin_count: u32, contact: u32, ceiling: f64, out_flags: ptr<i32> @out_array("flag_capacity"), flag_capacity: u32) -> ck_result;
+	extern fn ck_violation_sets(
+		world: ck_world_handle,
+		poses: ptr<const<f64>> @in_array("pose_count"),
+		pose_count: u32,
+		inflation: ptr<const<f64>> @in_array("inflation_count"),
+		inflation_count: u32,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		out_flags: ptr<i32> @out_array("flag_capacity"),
+		flag_capacity: u32
+	) -> ck_result;
 	/**
 	 * An empty world: no bodies, no objects.
 	 */

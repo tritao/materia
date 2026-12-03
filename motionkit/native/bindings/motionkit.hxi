@@ -25,7 +25,13 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * tapers, continuous in all three everywhere. The other joints keep their motion. The caller follows with
 	 * `mk_project_couplings` for the joints that follow `joint`.
 	 */
-	extern fn mk_advance_joint(trajectory: mk_trajectory_handle, joint: u32, lead_seconds: f64, window_seconds: f64, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_advance_joint(
+		trajectory: mk_trajectory_handle,
+		joint: u32,
+		lead_seconds: f64,
+		window_seconds: f64,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Pressure advance on a normalized context range from one continuous motion.
 	 * origin_ns is its elapsed offset from the true motion start; only final_context
@@ -33,17 +39,38 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * exists on each side, except at the true start/end. Artificial context edges
 	 * are not process stops. The result still needs drive/task/seam certification.
 	 */
-	extern fn mk_advance_joint_context(trajectory: mk_trajectory_handle, joint: u32, lead_seconds: f64, window_seconds: f64, origin_ns: i64, final_context: u32, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_advance_joint_context(
+		trajectory: mk_trajectory_handle,
+		joint: u32,
+		lead_seconds: f64,
+		window_seconds: f64,
+		origin_ns: i64,
+		final_context: u32,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Evaluate the Cartesian chain and return its TCP pose.
 	 */
-	extern fn mk_analytic_cartesian_forward(model: ptr<const<mk_analytic_cartesian_model>>, joints: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_pose: ptr<mk_analytic_pose> @out) -> mk_result;
+	extern fn mk_analytic_cartesian_forward(
+		model: ptr<const<mk_analytic_cartesian_model>>,
+		joints: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_pose: ptr<mk_analytic_pose> @out
+	) -> mk_result;
 	/**
 	 * All geometric branches, before limits/wrap enumeration by the sampler.
 	 * axis_only frees TCP spin; fixed orientation filters branches by full rotation.
 	 * The seed selects C at its explicit axis singularity.
 	 */
-	extern fn mk_analytic_cartesian_inverse(model: ptr<const<mk_analytic_cartesian_model>>, target: ptr<const<mk_analytic_pose>>, axis_only: u32, singular_c_seed: f64, out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"), solution_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_analytic_cartesian_inverse(
+		model: ptr<const<mk_analytic_cartesian_model>>,
+		target: ptr<const<mk_analytic_pose>>,
+		axis_only: u32,
+		singular_c_seed: f64,
+		out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"),
+		solution_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Release a retained candidate batch.
 	 */
@@ -55,17 +82,43 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * configurations retain their first lattice coordinates. parameters includes
 	 * the TCP, so model.tool must be identity and XYZ joints must be nonperiodic.
 	 */
-	extern fn mk_create_cartesian_candidate_batch(parameters: ptr<const<mk_analytic_cartesian_model>>, model: ptr<const<mk_serial_cell_model>>, external: ptr<const<mk_external_lattice>>, orientation: ptr<const<mk_orientation_lattice>>, limits: ptr<const<mk_joint_lift_request>>, target: ptr<const<mk_analytic_pose>>, seed: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_batch: ptr<mk_candidate_batch_handle> @out @owned, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_create_cartesian_candidate_batch(
+		parameters: ptr<const<mk_analytic_cartesian_model>>,
+		model: ptr<const<mk_serial_cell_model>>,
+		external: ptr<const<mk_external_lattice>>,
+		orientation: ptr<const<mk_orientation_lattice>>,
+		limits: ptr<const<mk_joint_lift_request>>,
+		target: ptr<const<mk_analytic_pose>>,
+		seed: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_batch: ptr<mk_candidate_batch_handle> @out @owned,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Generate all legal EAIK cells, branches and lifts once, without truncation
 	 * or pruning. out_count is the number retained in the owned batch; destroy
 	 * that batch after its last read.
 	 */
-	extern fn mk_create_eaik_candidate_batch(solver: mk_eaik_handle, configuration: ptr<const<mk_eaik_configuration>>, model: ptr<const<mk_serial_cell_model>>, external: ptr<const<mk_external_lattice>>, orientation: ptr<const<mk_orientation_lattice>>, limits: ptr<const<mk_joint_lift_request>>, target: ptr<const<mk_analytic_pose>>, seed: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_batch: ptr<mk_candidate_batch_handle> @out @owned, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_create_eaik_candidate_batch(
+		solver: mk_eaik_handle,
+		configuration: ptr<const<mk_eaik_configuration>>,
+		model: ptr<const<mk_serial_cell_model>>,
+		external: ptr<const<mk_external_lattice>>,
+		orientation: ptr<const<mk_orientation_lattice>>,
+		limits: ptr<const<mk_joint_lift_request>>,
+		target: ptr<const<mk_analytic_pose>>,
+		seed: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_batch: ptr<mk_candidate_batch_handle> @out @owned,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Construct only known exact decompositions of a compiled 6R chain.
 	 */
-	extern fn mk_eaik_create(model: ptr<const<mk_eaik_model>>, out_solver: ptr<mk_eaik_handle> @out @owned) -> mk_result;
+	extern fn mk_eaik_create(
+		model: ptr<const<mk_eaik_model>>,
+		out_solver: ptr<mk_eaik_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Release an EAIK solver handle.
 	 */
@@ -73,36 +126,75 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	/**
 	 * Evaluate the compiled 6R chain at the supplied six joint values.
 	 */
-	extern fn mk_eaik_forward(solver: mk_eaik_handle, joints: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_pose: ptr<mk_analytic_pose> @out) -> mk_result;
+	extern fn mk_eaik_forward(
+		solver: mk_eaik_handle,
+		joints: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_pose: ptr<mk_analytic_pose> @out
+	) -> mk_result;
 	/**
 	 * Return all exact inverse solutions for the target pose, with branch and
 	 * singularity metadata. Least-squares approximations are rejected; out_count
 	 * reports the number of returned solutions.
 	 */
-	extern fn mk_eaik_inverse(solver: mk_eaik_handle, target: ptr<const<mk_analytic_pose>>, out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"), solution_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_eaik_inverse(
+		solver: mk_eaik_handle,
+		target: ptr<const<mk_analytic_pose>>,
+		out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"),
+		solution_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Return exact inverse solutions for one physical configuration. The seed
 	 * chooses equivalent joint angles; out_count reports the returned solutions.
 	 */
-	extern fn mk_eaik_inverse_labelled(solver: mk_eaik_handle, configuration: ptr<const<mk_eaik_configuration>>, target: ptr<const<mk_analytic_pose>>, seed: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"), solution_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_eaik_inverse_labelled(
+		solver: mk_eaik_handle,
+		configuration: ptr<const<mk_eaik_configuration>>,
+		target: ptr<const<mk_analytic_pose>>,
+		seed: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_solutions: ptr<mk_analytic_solution> @out_array("solution_capacity"),
+		solution_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Write every in-range periodic lift and its wrap counts in lexicographic
 	 * wrap order. lift_capacity counts records, and out_count reports the result.
 	 */
-	extern fn mk_enumerate_joint_lifts(request: ptr<const<mk_joint_lift_request>>, joints: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_lifts: ptr<mk_joint_lift> @out_array("lift_capacity"), lift_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_enumerate_joint_lifts(
+		request: ptr<const<mk_joint_lift_request>>,
+		joints: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_lifts: ptr<mk_joint_lift> @out_array("lift_capacity"),
+		lift_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Count the Cartesian product of the external-axis points.
 	 */
-	extern fn mk_external_lattice_count(lattice: ptr<const<mk_external_lattice>>, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_external_lattice_count(
+		lattice: ptr<const<mk_external_lattice>>,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Converts Ruckig Community's offline phases to degree-3 native segments.
 	 */
-	extern fn mk_generate_state_to_state(request: ptr<const<mk_state_to_state_request>>, out_trajectory: ptr<mk_trajectory_handle> @out @owned, out_ruckig_result: ptr<i32> @out) -> mk_result;
+	extern fn mk_generate_state_to_state(
+		request: ptr<const<mk_state_to_state_request>>,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned,
+		out_ruckig_result: ptr<i32> @out
+	) -> mk_result;
 	/**
 	 * All legal lifts, in lexicographic wrap order; zero count means limits reject the branch.
 	 * Infinite planning ranges or a count/index overflow return INVALID_ARGUMENT.
 	 */
-	extern fn mk_joint_lift_count(request: ptr<const<mk_joint_lift_request>>, joints: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_joint_lift_count(
+		request: ptr<const<mk_joint_lift_request>>,
+		joints: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * A copy of `trajectory` with runs of its segments replaced by one quintic each, so a path lowered to hundreds of short
 	 * segments a second does not fill a robot's queue or a device's link. A run is merged when the quintic through its
@@ -113,22 +205,51 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * (a path held at a bound stays on it), and is no longer than `max_duration_seconds`. Segments of degree 1 (chords) are
 	 * never merged. Runs are found longest first by doubling and then bisecting.
 	 */
-	extern fn mk_merge_segments(trajectory: mk_trajectory_handle, position_tolerance: ptr<const<f64>> @in_array("joint_count"), velocity_tolerance: ptr<const<f64>> @in_array("joint_count"), acceleration_tolerance: ptr<const<f64>> @in_array("joint_count"), velocity_limit: ptr<const<f64>> @in_array("joint_count"), acceleration_limit: ptr<const<f64>> @in_array("joint_count"), position_lower: ptr<const<f64>> @in_array("joint_count"), position_upper: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, max_duration_seconds: f64, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_merge_segments(
+		trajectory: mk_trajectory_handle,
+		position_tolerance: ptr<const<f64>> @in_array("joint_count"),
+		velocity_tolerance: ptr<const<f64>> @in_array("joint_count"),
+		acceleration_tolerance: ptr<const<f64>> @in_array("joint_count"),
+		velocity_limit: ptr<const<f64>> @in_array("joint_count"),
+		acceleration_limit: ptr<const<f64>> @in_array("joint_count"),
+		position_lower: ptr<const<f64>> @in_array("joint_count"),
+		position_upper: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		max_duration_seconds: f64,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * As mk_merge_segments, with continuous position-error allowances and derivative bounds
 	 * 2*position_tolerance/T and 8*position_tolerance/T^2 for each candidate's actual duration T.
 	 * Physical velocity, acceleration and position bounds are unchanged. Zero allowance requires exact preservation.
 	 */
-	extern fn mk_merge_segments_position_budget(trajectory: mk_trajectory_handle, position_tolerance: ptr<const<f64>> @in_array("joint_count"), velocity_limit: ptr<const<f64>> @in_array("joint_count"), acceleration_limit: ptr<const<f64>> @in_array("joint_count"), position_lower: ptr<const<f64>> @in_array("joint_count"), position_upper: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, max_duration_seconds: f64, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_merge_segments_position_budget(
+		trajectory: mk_trajectory_handle,
+		position_tolerance: ptr<const<f64>> @in_array("joint_count"),
+		velocity_limit: ptr<const<f64>> @in_array("joint_count"),
+		acceleration_limit: ptr<const<f64>> @in_array("joint_count"),
+		position_lower: ptr<const<f64>> @in_array("joint_count"),
+		position_upper: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		max_duration_seconds: f64,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Count first, then allocate exactly enough output. Invalid requests fail before writing.
 	 */
-	extern fn mk_orientation_lattice_count(lattice: ptr<const<mk_orientation_lattice>>, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_orientation_lattice_count(
+		lattice: ptr<const<mk_orientation_lattice>>,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Copy ordered joint path samples into an owned path handle. The caller may
 	 * release or reuse the input array after this call.
 	 */
-	extern fn mk_path_create(samples: ptr<const<mk_path_sample>> @in_array("sample_count"), sample_count: u32, out_path: ptr<mk_path_handle> @out @owned) -> mk_result;
+	extern fn mk_path_create(
+		samples: ptr<const<mk_path_sample>> @in_array("sample_count"),
+		sample_count: u32,
+		out_path: ptr<mk_path_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Release a path handle.
 	 */
@@ -139,7 +260,16 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * solve returns MK_ERROR_GENERATION with a sample-distance diagnostic in
 	 * out_report.
 	 */
-	extern fn mk_path_differential(request: ptr<const<mk_differential_request>>, jacobian: ptr<const<f64>> @in_array("jacobian_count"), jacobian_prime: ptr<const<f64>> @in_array("jacobian_count"), jacobian_count: u32, joint_count: u32, out_first: ptr<f64> @out_array("joint_count"), out_second: ptr<f64> @out_array("joint_count"), out_report: ptr<mk_differential_report> @out) -> mk_result;
+	extern fn mk_path_differential(
+		request: ptr<const<mk_differential_request>>,
+		jacobian: ptr<const<f64>> @in_array("jacobian_count"),
+		jacobian_prime: ptr<const<f64>> @in_array("jacobian_count"),
+		jacobian_count: u32,
+		joint_count: u32,
+		out_first: ptr<f64> @out_array("joint_count"),
+		out_second: ptr<f64> @out_array("joint_count"),
+		out_report: ptr<mk_differential_report> @out
+	) -> mk_result;
 	/**
 	 * Returns seconds from the time-law epoch; exact at stage boundaries.
 	 */
@@ -149,14 +279,24 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * pieces. Adaptive knots and exact polynomial-deviation extrema enforce the
 	 * requested tolerance.
 	 */
-	extern fn mk_path_lower(path: mk_path_handle, law: mk_time_law_handle, tolerance: f64, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_path_lower(
+		path: mk_path_handle,
+		law: mk_time_law_handle,
+		tolerance: f64,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Returns the path distance reached at each of `count` times, in seconds from the time-law
 	 * epoch: the inverse of mk_path_distance_to_time, evaluated in closed form per stage. Times
 	 * outside the law clamp to its first and last distance. Non-finite times are rejected.
 	 * One call replaces a bisection of mk_path_distance_to_time per sample.
 	 */
-	extern fn mk_path_times_to_distances(law: mk_time_law_handle, seconds: ptr<const<f64>> @in_array("count"), count: u32, out_distances: ptr<f64> @out_array("count")) -> mk_result;
+	extern fn mk_path_times_to_distances(
+		law: mk_time_law_handle,
+		seconds: ptr<const<f64>> @in_array("count"),
+		count: u32,
+		out_distances: ptr<f64> @out_array("count")
+	) -> mk_result;
 	/**
 	 * Release a preview token, including after a successful stream commit.
 	 */
@@ -171,7 +311,17 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * and survives later calls or session destruction. Removing a session handle does
 	 * not cancel an already active call; subsequent calls reject the removed handle.
 	 */
-	extern fn mk_path_timing_session_create(path: mk_path_handle, max_velocity: ptr<const<f64>> @in_array("joint_count"), max_acceleration: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, speed_caps: ptr<const<f64>> @in_array("speed_cap_count"), speed_cap_count: u32, lowering_tolerance: f64, require_feasible_path: u32, out_session: ptr<mk_path_timing_session_handle> @out @owned) -> mk_result;
+	extern fn mk_path_timing_session_create(
+		path: mk_path_handle,
+		max_velocity: ptr<const<f64>> @in_array("joint_count"),
+		max_acceleration: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		speed_caps: ptr<const<f64>> @in_array("speed_cap_count"),
+		speed_cap_count: u32,
+		lowering_tolerance: f64,
+		require_feasible_path: u32,
+		out_session: ptr<mk_path_timing_session_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Release a reusable timing session; previously returned laws and trajectories remain owned by the caller.
 	 */
@@ -185,24 +335,50 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * fully stopped timing call may rebuild the less conservative stopped problem.
 	 * Returned bounds are values, independent of later session updates/disposal.
 	 */
-	extern fn mk_path_timing_session_entry_interval(session: mk_path_timing_session_handle, end_lower_speed: f64, end_upper_speed: f64, entry_may_move: u32, out_lower_speed: ptr<f64> @out, out_upper_speed: ptr<f64> @out) -> mk_result;
+	extern fn mk_path_timing_session_entry_interval(
+		session: mk_path_timing_session_handle,
+		end_lower_speed: f64,
+		end_upper_speed: f64,
+		entry_may_move: u32,
+		out_lower_speed: ptr<f64> @out,
+		out_upper_speed: ptr<f64> @out
+	) -> mk_result;
 	/**
 	 * Time the session snapshot for fixed entry and exit speeds, returning independent owned results.
 	 */
-	extern fn mk_path_timing_session_time(session: mk_path_timing_session_handle, start_speed: f64, end_speed: f64, out_report: ptr<mk_timing_report> @out, out_law: ptr<mk_time_law_handle> @out @owned, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_path_timing_session_time(
+		session: mk_path_timing_session_handle,
+		start_speed: f64,
+		end_speed: f64,
+		out_report: ptr<mk_timing_report> @out,
+		out_law: ptr<mk_time_law_handle> @out @owned,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Fastest timing to any speed in the requested terminal interval. Unlike a
 	 * fixed endpoint, its upper bound need not be attainable. out_reached_speed is
 	 * the actual reached endpoint, which the next window must use as its entry.
 	 * All speeds are unsquared SI path speeds. Failure clears every result output.
 	 */
-	extern fn mk_path_timing_session_time_to_interval(session: mk_path_timing_session_handle, start_speed: f64, end_lower_speed: f64, end_upper_speed: f64, out_reached_speed: ptr<f64> @out, out_report: ptr<mk_timing_report> @out, out_law: ptr<mk_time_law_handle> @out @owned, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_path_timing_session_time_to_interval(
+		session: mk_path_timing_session_handle,
+		start_speed: f64,
+		end_lower_speed: f64,
+		end_upper_speed: f64,
+		out_reached_speed: ptr<f64> @out,
+		out_report: ptr<mk_timing_report> @out,
+		out_law: ptr<mk_time_law_handle> @out @owned,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Retire stable raw timing into unpublished transform context. This is not execution
 	 * publication: transformed output still requires task/clearance/drive/seam/event certification.
 	 * Tokens remain caller-owned and must be destroyed, including after commit.
 	 */
-	extern fn mk_path_timing_stream_commit(stream: mk_path_timing_stream_handle, preview: mk_path_timing_preview_handle) -> mk_result;
+	extern fn mk_path_timing_stream_commit(
+		stream: mk_path_timing_stream_handle,
+		preview: mk_path_timing_preview_handle
+	) -> mk_result;
 	/**
 	 * Immutable whole-path snapshot with guarded, validated window previews.
 	 * All windows use the same global grid, normalization and reserve policy.
@@ -211,7 +387,20 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * must cover every window. Ordinary stopped-final paths may retire a proven
 	 * stable prefix earlier. No preview is published to execution by this API.
 	 */
-	extern fn mk_path_timing_stream_create(path: mk_path_handle, max_velocity: ptr<const<f64>> @in_array("joint_count"), max_acceleration: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, speed_caps: ptr<const<f64>> @in_array("speed_cap_count"), speed_cap_count: u32, start_speed: f64, end_speed: f64, lowering_tolerance: f64, require_feasible_path: u32, max_pending_windows: u32, out_stream: ptr<mk_path_timing_stream_handle> @out @owned) -> mk_result;
+	extern fn mk_path_timing_stream_create(
+		path: mk_path_handle,
+		max_velocity: ptr<const<f64>> @in_array("joint_count"),
+		max_acceleration: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		speed_caps: ptr<const<f64>> @in_array("speed_cap_count"),
+		speed_cap_count: u32,
+		start_speed: f64,
+		end_speed: f64,
+		lowering_tolerance: f64,
+		require_feasible_path: u32,
+		max_pending_windows: u32,
+		out_stream: ptr<mk_path_timing_stream_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Release a timing stream; previously returned laws and trajectories remain owned by the caller.
 	 */
@@ -227,14 +416,29 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * Feed/process caps and transformation context still require external certification.
 	 * Laws/trajectories survive source/stream/token disposal. Calls are serialized.
 	 */
-	extern fn mk_path_timing_stream_step(stream: mk_path_timing_stream_handle, out_progress: ptr<mk_path_timing_stream_progress> @out, out_preview: ptr<mk_path_timing_preview_handle> @out @owned, out_report: ptr<mk_timing_report> @out, out_law: ptr<mk_time_law_handle> @out @owned, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_path_timing_stream_step(
+		stream: mk_path_timing_stream_handle,
+		out_progress: ptr<mk_path_timing_stream_progress> @out,
+		out_preview: ptr<mk_path_timing_preview_handle> @out @owned,
+		out_report: ptr<mk_timing_report> @out,
+		out_law: ptr<mk_time_law_handle> @out @owned,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * A copy of `trajectory` whose coupled joints are exactly the sum of their terms: for each term in order,
 	 * follower += ratio * leader (every degree), plus offset in the constant term. A follower's terms must come
 	 * together and after the terms of any joint they lead, as the compiled coupling graph orders them; the
 	 * followers' own coefficients are replaced, not added to.
 	 */
-	extern fn mk_project_couplings(trajectory: mk_trajectory_handle, followers: ptr<const<u32>> @in_array("term_count"), leaders: ptr<const<u32>> @in_array("term_count"), ratios: ptr<const<f64>> @in_array("term_count"), offsets: ptr<const<f64>> @in_array("term_count"), term_count: u32, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_project_couplings(
+		trajectory: mk_trajectory_handle,
+		followers: ptr<const<u32>> @in_array("term_count"),
+		leaders: ptr<const<u32>> @in_array("term_count"),
+		ratios: ptr<const<f64>> @in_array("term_count"),
+		offsets: ptr<const<f64>> @in_array("term_count"),
+		term_count: u32,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Copy a batch into candidate-major arrays, preserving full-record order.
 	 * Each joint and wrap row has joint_count entries. Coordinate rows contain
@@ -242,22 +446,50 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * supplied array lengths must exactly match the batch dimensions. The batch
 	 * remains reusable, and concurrent reads are safe.
 	 */
-	extern fn mk_read_candidate_batch(batch: mk_candidate_batch_handle, out_joints: ptr<f64> @out_array("joint_value_count"), out_wraps: ptr<i32> @out_array("joint_value_count"), joint_value_count: u32, out_coordinates: ptr<u32> @out_array("coordinate_count"), coordinate_count: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_read_candidate_batch(
+		batch: mk_candidate_batch_handle,
+		out_joints: ptr<f64> @out_array("joint_value_count"),
+		out_wraps: ptr<i32> @out_array("joint_value_count"),
+		joint_value_count: u32,
+		out_coordinates: ptr<u32> @out_array("coordinate_count"),
+		coordinate_count: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Deterministic sparse banded C2 cubic smoothing QP. Every span is bounded
 	 * using its Bernstein control polygons, including between authored knots.
 	 */
-	extern fn mk_refine_redundancy(limits: ptr<const<mk_refinement_limits>>, samples: ptr<const<mk_refinement_sample>> @in_array("sample_count"), sample_count: u32, bounds: ptr<const<mk_refinement_bound>> @in_array("bound_count"), bound_count: u32, out_solutions: ptr<mk_refinement_solution> @out_array("sample_count")) -> mk_result;
+	extern fn mk_refine_redundancy(
+		limits: ptr<const<mk_refinement_limits>>,
+		samples: ptr<const<mk_refinement_sample>> @in_array("sample_count"),
+		sample_count: u32,
+		bounds: ptr<const<mk_refinement_bound>> @in_array("bound_count"),
+		bound_count: u32,
+		out_solutions: ptr<mk_refinement_solution> @out_array("sample_count")
+	) -> mk_result;
 	/**
 	 * Axis endpoints are included; the last external coordinate varies fastest.
 	 * Non-external joints are copied from the seed. Zero external axes yields one cell.
 	 */
-	extern fn mk_sample_external_cells(lattice: ptr<const<mk_external_lattice>>, seed: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, out_cells: ptr<mk_external_cell> @out_array("cell_capacity"), cell_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_sample_external_cells(
+		lattice: ptr<const<mk_external_lattice>>,
+		seed: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		out_cells: ptr<mk_external_cell> @out_array("cell_capacity"),
+		cell_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Sample target poses in deterministic lattice order. sample_capacity is the
 	 * number of output records; out_count reports the generated count.
 	 */
-	extern fn mk_sample_orientations(lattice: ptr<const<mk_orientation_lattice>>, target: ptr<const<mk_analytic_pose>>, out_samples: ptr<mk_orientation_sample> @out_array("sample_capacity"), sample_capacity: u32, out_count: ptr<u32> @out) -> mk_result;
+	extern fn mk_sample_orientations(
+		lattice: ptr<const<mk_orientation_lattice>>,
+		target: ptr<const<mk_analytic_pose>>,
+		out_samples: ptr<mk_orientation_sample> @out_array("sample_capacity"),
+		sample_capacity: u32,
+		out_count: ptr<u32> @out
+	) -> mk_result;
 	/**
 	 * Compact equivalent of filtered ladder search. Joints are candidate-major,
 	 * with joint_count values per candidate. Coordinates are candidate-major:
@@ -265,7 +497,21 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * Wrap and singular metadata stay with the caller; search uses physical joints.
 	 * Array lengths must exactly match these dimensions.
 	 */
-	extern fn mk_search_ladder_compact_filtered(request: ptr<const<mk_ladder_request>>, samples: ptr<const<mk_configuration_sample>> @in_array("sample_count"), sample_count: u32, joints: ptr<const<f64>> @in_array("joint_value_count"), joint_value_count: u32, coordinates: ptr<const<u32>> @in_array("coordinate_count"), coordinate_count: u32, state_costs: ptr<const<f64>> @in_array("candidate_count"), candidate_count: u32, blocked_edges: ptr<const<mk_ladder_edge>> @in_array("blocked_edge_count"), blocked_edge_count: u32, out_indices: ptr<u32> @out_array("sample_count"), out_result: ptr<mk_ladder_result> @out) -> mk_result;
+	extern fn mk_search_ladder_compact_filtered(
+		request: ptr<const<mk_ladder_request>>,
+		samples: ptr<const<mk_configuration_sample>> @in_array("sample_count"),
+		sample_count: u32,
+		joints: ptr<const<f64>> @in_array("joint_value_count"),
+		joint_value_count: u32,
+		coordinates: ptr<const<u32>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		state_costs: ptr<const<f64>> @in_array("candidate_count"),
+		candidate_count: u32,
+		blocked_edges: ptr<const<mk_ladder_edge>> @in_array("blocked_edge_count"),
+		blocked_edge_count: u32,
+		out_indices: ptr<u32> @out_array("sample_count"),
+		out_result: ptr<mk_ladder_result> @out
+	) -> mk_result;
 	/**
 	 * A copy of `trajectory` convolved with an input shaper: joint `j` of the result is the sum over its impulses `i` of
 	 * `amplitudes[j * MK_MAX_SHAPER_IMPULSES + i]` times the joint's original motion delayed by `delays_seconds[j *
@@ -277,7 +523,15 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * polynomials, and its segments are cut wherever any delayed copy changes segment. `table_size` is `joint_count *
 	 * MK_MAX_SHAPER_IMPULSES`. Joints that follow others are to be projected again after.
 	 */
-	extern fn mk_shape_trajectory(trajectory: mk_trajectory_handle, impulse_counts: ptr<const<u32>> @in_array("joint_count"), delays_seconds: ptr<const<f64>> @in_array("table_size"), amplitudes: ptr<const<f64>> @in_array("table_size"), joint_count: u32, table_size: u32, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_shape_trajectory(
+		trajectory: mk_trajectory_handle,
+		impulse_counts: ptr<const<u32>> @in_array("joint_count"),
+		delays_seconds: ptr<const<f64>> @in_array("table_size"),
+		amplitudes: ptr<const<f64>> @in_array("table_size"),
+		joint_count: u32,
+		table_size: u32,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Return the number of recorded limiting constraints on a time law.
 	 */
@@ -286,7 +540,11 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * Copy ordered polynomial time stages into an owned time-law handle. The
 	 * caller may release or reuse the input array after this call.
 	 */
-	extern fn mk_time_law_create(stages: ptr<const<mk_time_stage>> @in_array("stage_count"), stage_count: u32, out_law: ptr<mk_time_law_handle> @out @owned) -> mk_result;
+	extern fn mk_time_law_create(
+		stages: ptr<const<mk_time_stage>> @in_array("stage_count"),
+		stage_count: u32,
+		out_law: ptr<mk_time_law_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Release a time-law handle.
 	 */
@@ -295,255 +553,287 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * Read one recorded binding by zero-based index. Use
 	 * mk_time_law_binding_count to obtain the valid index range.
 	 */
-	extern fn mk_time_law_get_binding(law: mk_time_law_handle, index: u32, out_binding: ptr<mk_timing_binding>) -> mk_result;
+	extern fn mk_time_law_get_binding(
+		law: mk_time_law_handle,
+		index: u32,
+		out_binding: ptr<mk_timing_binding>
+	) -> mk_result;
 	/**
 	 * Reachability-based TOPP-RA timing and its validated lowered trajectory.
 	 * require_feasible_path=1 forbids smoothing retries and uniform stretch.
 	 */
-	extern fn mk_time_path(path: mk_path_handle, max_velocity: ptr<const<f64>> @in_array("joint_count"), max_acceleration: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, speed_caps: ptr<const<f64>> @in_array("speed_cap_count"), speed_cap_count: u32, start_speed: f64, end_speed: f64, lowering_tolerance: f64, require_feasible_path: u32, out_report: ptr<mk_timing_report> @out, out_law: ptr<mk_time_law_handle> @out @owned, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_time_path(
+		path: mk_path_handle,
+		max_velocity: ptr<const<f64>> @in_array("joint_count"),
+		max_acceleration: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		speed_caps: ptr<const<f64>> @in_array("speed_cap_count"),
+		speed_cap_count: u32,
+		start_speed: f64,
+		end_speed: f64,
+		lowering_tolerance: f64,
+		require_feasible_path: u32,
+		out_report: ptr<mk_timing_report> @out,
+		out_law: ptr<mk_time_law_handle> @out @owned,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * The same timing on the grid the adaptive one replaces: 32 TOPP-RA stages a span and the whole path in one window,
 	 * whatever its length. It is the reference the adaptive grid and the windows are tested against (their timing within a
 	 * fraction of a percent of this one), and costs a grid of every span's 32 stages: for tests and tools, not for planning.
 	 */
-	extern fn mk_time_path_reference(path: mk_path_handle, max_velocity: ptr<const<f64>> @in_array("joint_count"), max_acceleration: ptr<const<f64>> @in_array("joint_count"), joint_count: u32, speed_caps: ptr<const<f64>> @in_array("speed_cap_count"), speed_cap_count: u32, start_speed: f64, end_speed: f64, lowering_tolerance: f64, require_feasible_path: u32, out_report: ptr<mk_timing_report> @out, out_law: ptr<mk_time_law_handle> @out @owned, out_trajectory: ptr<mk_trajectory_handle> @out @owned) -> mk_result;
+	extern fn mk_time_path_reference(
+		path: mk_path_handle,
+		max_velocity: ptr<const<f64>> @in_array("joint_count"),
+		max_acceleration: ptr<const<f64>> @in_array("joint_count"),
+		joint_count: u32,
+		speed_caps: ptr<const<f64>> @in_array("speed_cap_count"),
+		speed_cap_count: u32,
+		start_speed: f64,
+		end_speed: f64,
+		lowering_tolerance: f64,
+		require_feasible_path: u32,
+		out_report: ptr<mk_timing_report> @out,
+		out_law: ptr<mk_time_law_handle> @out @owned,
+		out_trajectory: ptr<mk_trajectory_handle> @out @owned
+	) -> mk_result;
 	/**
 	 * Cartesian chain represented by its zero-pose space screws and TCP pose.
 	 * The three translation axes are columns of translation_axes. Optional C/A
 	 * axes and origins are in the same reference frame, in chain order.
 	 */
-	struct mk_analytic_cartesian_model @layout(232, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct mk_analytic_cartesian_model {
+		struct_size: u32 @struct_size;
 		/**
 		 * < 3 (XYZ), 4 (XYZ+C), or 5 (XYZ+C+A).
 		 */
-		joint_count: u32 @offset(4);
-		translation_axes: array<f64, 9> @offset(8);
-		rotary_axes: array<f64, 6> @offset(80);
-		rotary_origins: array<f64, 6> @offset(128);
-		home_position: array<f64, 3> @offset(176);
-		home_quaternion: array<f64, 4> @offset(200);
+		joint_count: u32;
+		translation_axes: array<f64, 9>;
+		rotary_axes: array<f64, 6>;
+		rotary_origins: array<f64, 6>;
+		home_position: array<f64, 3>;
+		home_quaternion: array<f64, 4>;
 	}
 	/**
 	 * Rigid target or FK pose shared by the analytic families.
 	 */
-	struct mk_analytic_pose @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		position: array<f64, 3> @offset(8);
+	struct mk_analytic_pose {
+		struct_size: u32 @struct_size;
+		position: array<f64, 3>;
 		/**
 		 * < x, y, z, w.
 		 */
-		quaternion: array<f64, 4> @offset(32);
+		quaternion: array<f64, 4>;
 	}
 	/**
 	 * One analytic branch, including its branch identifier and singularity flags.
 	 */
-	struct mk_analytic_solution @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joints: array<f64, 6> @offset(8);
-		branch: u32 @offset(56);
+	struct mk_analytic_solution {
+		struct_size: u32 @struct_size;
+		joints: array<f64, 6>;
+		branch: u32;
 		/**
 		 * < Family-specific flags; Cartesian C axis or EAIK wrist/elbow.
 		 */
-		singular: u32 @offset(60);
+		singular: u32;
 	}
 	/**
 	 * Candidate-array slice for one path distance; offsets are global indices.
 	 */
-	struct mk_configuration_sample @layout(24, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		distance: f64 @offset(8);
-		first_candidate: u32 @offset(16);
-		candidate_count: u32 @offset(20);
+	struct mk_configuration_sample {
+		struct_size: u32 @struct_size;
+		distance: f64;
+		first_candidate: u32;
+		candidate_count: u32;
 	}
 	/**
 	 * Numerical rank, singularity and residual errors of a differential solve.
 	 */
-	struct mk_differential_report @layout(32, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		rank: u32 @offset(4);
-		singular: u32 @offset(8);
-		velocity_error: f64 @offset(16);
-		acceleration_error: f64 @offset(24);
+	struct mk_differential_report {
+		struct_size: u32 @struct_size;
+		rank: u32;
+		singular: u32;
+		velocity_error: f64;
+		acceleration_error: f64;
 	}
 	/**
 	 * Differential path solve: J q' = task_velocity and
 	 * J q'' = task_acceleration - J' q'. Known redundant rates are held exact.
 	 */
-	struct mk_differential_request @layout(1216, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
-		known: array<u8, 64> @offset(8);
-		known_first: array<f64, 64> @offset(72);
-		known_second: array<f64, 64> @offset(584);
-		task_velocity: array<f64, 6> @offset(1096);
-		task_acceleration: array<f64, 6> @offset(1144);
-		rank_tolerance: f64 @offset(1192);
-		linear_tolerance: f64 @offset(1200);
-		angular_tolerance: f64 @offset(1208);
+	struct mk_differential_request {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		known: array<u8, 64>;
+		known_first: array<f64, 64>;
+		known_second: array<f64, 64>;
+		task_velocity: array<f64, 6>;
+		task_acceleration: array<f64, 6>;
+		rank_tolerance: f64;
+		linear_tolerance: f64;
+		angular_tolerance: f64;
 	}
 	/**
 	 * Physical configuration reference extracted from the same compiled chain.
 	 */
-	struct mk_eaik_configuration @layout(216, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		spherical: u32 @offset(4);
-		reference: array<f64, 6> @offset(8);
-		signs: array<f64, 6> @offset(56);
-		base_position: array<f64, 3> @offset(104);
-		base_rotation: array<f64, 9> @offset(128);
-		shoulder_offset: f64 @offset(200);
-		elbow_offset: f64 @offset(208);
+	struct mk_eaik_configuration {
+		struct_size: u32 @struct_size;
+		spherical: u32;
+		reference: array<f64, 6>;
+		signs: array<f64, 6>;
+		base_position: array<f64, 3>;
+		base_rotation: array<f64, 9>;
+		shoulder_offset: f64;
+		elbow_offset: f64;
 	}
 	/**
 	 * Compiled 6R zero-pose axes H, link displacements P and terminal rotation.
 	 */
-	struct mk_eaik_model @layout(392, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct mk_eaik_model {
+		struct_size: u32 @struct_size;
 		/**
 		 * < Six column vectors.
 		 */
-		axes: array<f64, 18> @offset(8);
+		axes: array<f64, 18>;
 		/**
 		 * < Seven column vectors.
 		 */
-		displacements: array<f64, 21> @offset(152);
+		displacements: array<f64, 21>;
 		/**
 		 * < Column-major.
 		 */
-		terminal_rotation: array<f64, 9> @offset(320);
+		terminal_rotation: array<f64, 9>;
 	}
 	/**
 	 * One external-axis lattice point in full joint-vector coordinates.
 	 */
-	struct mk_external_cell @layout(776, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joints: array<f64, 64> @offset(8);
+	struct mk_external_cell {
+		struct_size: u32 @struct_size;
+		joints: array<f64, 64>;
 		/**
 		 * < In external-axis descriptor order.
 		 */
-		coordinates: array<u32, 64> @offset(520);
+		coordinates: array<u32, 64>;
 	}
 	/**
 	 * External-axis Cartesian product. A rule is a one-point equal-bound range.
 	 */
-	struct mk_external_lattice @layout(1552, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
-		axis_count: u32 @offset(8);
-		joint_indices: array<u32, 64> @offset(12);
-		point_counts: array<u32, 64> @offset(268);
-		lower: array<f64, 64> @offset(528);
-		upper: array<f64, 64> @offset(1040);
+	struct mk_external_lattice {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		axis_count: u32;
+		joint_indices: array<u32, 64>;
+		point_counts: array<u32, 64>;
+		lower: array<f64, 64>;
+		upper: array<f64, 64>;
 	}
 	/**
 	 * Joint values after a legal periodic lift and each joint's wrap count.
 	 */
-	struct mk_joint_lift @layout(776, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joints: array<f64, 64> @offset(8);
-		wraps: array<i32, 64> @offset(520);
+	struct mk_joint_lift {
+		struct_size: u32 @struct_size;
+		joints: array<f64, 64>;
+		wraps: array<i32, 64>;
 	}
 	/**
 	 * Finite planning limits used for complete periodic-lift enumeration.
 	 */
-	struct mk_joint_lift_request @layout(1096, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
-		lower: array<f64, 64> @offset(8);
-		upper: array<f64, 64> @offset(520);
-		periodic: array<u8, 64> @offset(1032);
+	struct mk_joint_lift_request {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		lower: array<f64, 64>;
+		upper: array<f64, 64>;
+		periodic: array<u8, 64>;
 	}
 	/**
 	 * A blocked transition into sample, using local candidate indices.
 	 */
-	struct mk_ladder_edge @layout(16, 4) {
-		struct_size: u32 @offset(0) @struct_size;
-		sample: u32 @offset(4);
-		from_candidate: u32 @offset(8);
-		to_candidate: u32 @offset(12);
+	struct mk_ladder_edge {
+		struct_size: u32 @struct_size;
+		sample: u32;
+		from_candidate: u32;
+		to_candidate: u32;
 	}
 	/**
 	 * Structured ladder costs and lattice dimensions. External axes use their
 	 * process weights in weights[]; speeds normalize travel costs.
 	 */
-	struct mk_ladder_request @layout(2096, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
-		external_count: u32 @offset(8);
-		roll_count: u32 @offset(12);
-		tilt_count: u32 @offset(16);
-		azimuth_count: u32 @offset(20);
-		max_jump: array<f64, 64> @offset(24);
-		weights: array<f64, 64> @offset(536);
-		velocity: array<f64, 64> @offset(1048);
-		start_joints: array<f64, 64> @offset(1560);
-		roll_weight: f64 @offset(2072);
+	struct mk_ladder_request {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		external_count: u32;
+		roll_count: u32;
+		tilt_count: u32;
+		azimuth_count: u32;
+		max_jump: array<f64, 64>;
+		weights: array<f64, 64>;
+		velocity: array<f64, 64>;
+		start_joints: array<f64, 64>;
+		roll_weight: f64;
 		/**
 		 * < 0 disables corridor optimization.
 		 */
-		coarse_sample_stride: u32 @offset(2080);
-		coarse_lattice_stride: u32 @offset(2084);
-		corridor_radius: u32 @offset(2088);
-		corridor_widenings: u32 @offset(2092);
+		coarse_sample_stride: u32;
+		coarse_lattice_stride: u32;
+		corridor_radius: u32;
+		corridor_widenings: u32;
 	}
 	/**
 	 * Search status, failure location, path cost and selected search backend.
 	 */
-	struct mk_ladder_result @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct mk_ladder_result {
+		struct_size: u32 @struct_size;
 		/**
 		 * < UINT32_MAX on success.
 		 */
-		failed_sample: u32 @offset(4);
+		failed_sample: u32;
 		/**
 		 * < 0 success, 1 empty candidates, 2 no legal edges.
 		 */
-		failure_kind: u32 @offset(8);
-		failed_distance: f64 @offset(16);
-		cost: f64 @offset(24);
-		tested_edges: u64 @offset(32);
+		failure_kind: u32;
+		failed_distance: f64;
+		cost: f64;
+		tested_edges: u64;
 		/**
 		 * < 1 structured, 2 coarse corridor, 3 Descartes.
 		 */
-		backend: u32 @offset(40);
+		backend: u32;
 	}
 	/**
 	 * Deterministic orientation lattice in the target TCP frame.
 	 */
-	struct mk_orientation_lattice @layout(32, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct mk_orientation_lattice {
+		struct_size: u32 @struct_size;
 		/**
 		 * < 0 fixed, 1 free TCP spin, 2 cone plus free spin.
 		 */
-		mode: u32 @offset(4);
-		roll_count: u32 @offset(8);
+		mode: u32;
+		roll_count: u32;
 		/**
 		 * < Cone rings excluding its centre.
 		 */
-		tilt_rings: u32 @offset(12);
-		azimuth_count: u32 @offset(16);
+		tilt_rings: u32;
+		azimuth_count: u32;
 		/**
 		 * < Cone half-angle in radians, [0, pi].
 		 */
-		half_angle: f64 @offset(24);
+		half_angle: f64;
 	}
 	/**
 	 * Sampled target pose and its roll, tilt and azimuth lattice coordinates.
 	 */
-	struct mk_orientation_sample @layout(80, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		position: array<f64, 3> @offset(8);
+	struct mk_orientation_sample {
+		struct_size: u32 @struct_size;
+		position: array<f64, 3>;
 		/**
 		 * < x, y, z, w.
 		 */
-		quaternion: array<f64, 4> @offset(32);
-		roll_index: u32 @offset(64);
+		quaternion: array<f64, 4>;
+		roll_index: u32;
 		/**
 		 * < 0 is the cone centre.
 		 */
-		tilt_index: u32 @offset(68);
-		azimuth_index: u32 @offset(72);
+		tilt_index: u32;
+		azimuth_index: u32;
 	}
 	/**
 	 * Joint path derivatives are with respect to path parameter s. `second` is the
@@ -551,179 +841,179 @@ interface MotionKitNative @target("portable-abi64") @library("motionkit_core") @
 	 * it; they differ where the path's curvature jumps, such as where a line meets
 	 * an arc, and are equal elsewhere.
 	 */
-	struct mk_path_sample @layout(2072, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		s: f64 @offset(8);
-		joint_count: u32 @offset(16);
-		position: array<f64, 64> @offset(24);
-		first: array<f64, 64> @offset(536);
-		second: array<f64, 64> @offset(1048);
-		second_before: array<f64, 64> @offset(1560);
+	struct mk_path_sample {
+		struct_size: u32 @struct_size;
+		s: f64;
+		joint_count: u32;
+		position: array<f64, 64>;
+		first: array<f64, 64>;
+		second: array<f64, 64>;
+		second_before: array<f64, 64>;
 	}
 	/**
 	 * Window and boundary metadata returned by mk_path_timing_stream_step.
 	 */
-	struct mk_path_timing_stream_progress @layout(64, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		state: u32 @offset(4);
-		window_index: u32 @offset(8);
-		total_windows: u32 @offset(12);
-		first_span: u32 @offset(16);
-		span_count: u32 @offset(20);
-		first_stage: u32 @offset(24);
-		start_s: f64 @offset(32);
-		end_s: f64 @offset(40);
-		start_speed: f64 @offset(48);
-		end_speed: f64 @offset(56);
+	struct mk_path_timing_stream_progress {
+		struct_size: u32 @struct_size;
+		state: u32;
+		window_index: u32;
+		total_windows: u32;
+		first_span: u32;
+		span_count: u32;
+		first_stage: u32;
+		start_s: f64;
+		end_s: f64;
+		start_speed: f64;
+		end_speed: f64;
 	}
 	/**
 	 * Local linearized arm bound on value (0), first (1), or second (2).
 	 * Coefficients multiply the redundant coordinates at one knot.
 	 */
-	struct mk_refinement_bound @layout(544, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		sample: u32 @offset(4);
-		derivative: u32 @offset(8);
-		coefficients: array<f64, 64> @offset(16);
-		lower: f64 @offset(528);
-		upper: f64 @offset(536);
+	struct mk_refinement_bound {
+		struct_size: u32 @struct_size;
+		sample: u32;
+		derivative: u32;
+		coefficients: array<f64, 64>;
+		lower: f64;
+		upper: f64;
 	}
 	/**
 	 * Coordinate count, drive derivative limits and objective weights for refinement.
 	 */
-	struct mk_refinement_limits @layout(1056, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		coordinate_count: u32 @offset(4);
-		max_velocity: array<f64, 64> @offset(8);
-		max_acceleration: array<f64, 64> @offset(520);
-		route_weight: f64 @offset(1032);
-		seed_weight: f64 @offset(1040);
-		curvature_weight: f64 @offset(1048);
+	struct mk_refinement_limits {
+		struct_size: u32 @struct_size;
+		coordinate_count: u32;
+		max_velocity: array<f64, 64>;
+		max_acceleration: array<f64, 64>;
+		route_weight: f64;
+		seed_weight: f64;
+		curvature_weight: f64;
 	}
 	/**
 	 * One knot of a drive-aware redundancy curve. Units are joint units and
 	 * metres of path distance. feed and feed_gradient are conservative span caps.
 	 */
-	struct mk_refinement_sample @layout(2592, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		s: f64 @offset(8);
-		feed: f64 @offset(16);
-		feed_gradient: f64 @offset(24);
-		route: array<f64, 64> @offset(32);
-		seed: array<f64, 64> @offset(544);
-		lower: array<f64, 64> @offset(1056);
-		upper: array<f64, 64> @offset(1568);
+	struct mk_refinement_sample {
+		struct_size: u32 @struct_size;
+		s: f64;
+		feed: f64;
+		feed_gradient: f64;
+		route: array<f64, 64>;
+		seed: array<f64, 64>;
+		lower: array<f64, 64>;
+		upper: array<f64, 64>;
 		/**
 		 * < Linear posture objective.
 		 */
-		gradient: array<f64, 64> @offset(2080);
+		gradient: array<f64, 64>;
 	}
 	/**
 	 * Refined redundant coordinates and their first and second path derivatives.
 	 */
-	struct mk_refinement_solution @layout(1544, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		value: array<f64, 64> @offset(8);
-		first: array<f64, 64> @offset(520);
-		second: array<f64, 64> @offset(1032);
+	struct mk_refinement_solution {
+		struct_size: u32 @struct_size;
+		value: array<f64, 64>;
+		first: array<f64, 64>;
+		second: array<f64, 64>;
 	}
 	/**
 	 * Space screws of external joints, in a common root frame at q=0.
 	 * Entries follow each chain's root-to-tip order. Scope 0 moves the arm base,
 	 * scope 1 moves the work frame, scope 2 moves both. Kind 0 is prismatic, kind 1 is revolute.
 	 */
-	struct mk_serial_cell_model @layout(4048, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
-		external_count: u32 @offset(8);
+	struct mk_serial_cell_model {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		external_count: u32;
 		/**
 		 * < 3–5 Cartesian joints or 6 serial-arm joints.
 		 */
-		arm_joint_count: u32 @offset(12);
-		arm_joint_indices: array<u32, 6> @offset(16);
-		external_joint_indices: array<u32, 64> @offset(40);
-		external_scopes: array<u32, 64> @offset(296);
-		external_kinds: array<u32, 64> @offset(552);
-		external_axes: array<f64, 192> @offset(808);
-		external_origins: array<f64, 192> @offset(2344);
-		base_position: array<f64, 3> @offset(3880);
-		base_quaternion: array<f64, 4> @offset(3904);
-		work_position: array<f64, 3> @offset(3936);
-		work_quaternion: array<f64, 4> @offset(3960);
-		tool_position: array<f64, 3> @offset(3992);
-		tool_quaternion: array<f64, 4> @offset(4016);
+		arm_joint_count: u32;
+		arm_joint_indices: array<u32, 6>;
+		external_joint_indices: array<u32, 64>;
+		external_scopes: array<u32, 64>;
+		external_kinds: array<u32, 64>;
+		external_axes: array<f64, 192>;
+		external_origins: array<f64, 192>;
+		base_position: array<f64, 3>;
+		base_quaternion: array<f64, 4>;
+		work_position: array<f64, 3>;
+		work_quaternion: array<f64, 4>;
+		tool_position: array<f64, 3>;
+		tool_quaternion: array<f64, 4>;
 	}
 	/**
 	 * Offline Ruckig request. Velocity-stop ignores target position and velocity limits.
 	 */
-	struct mk_state_to_state_request @layout(4624, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		joint_count: u32 @offset(4);
+	struct mk_state_to_state_request {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
 		/**
 		 * < MK_SYNCHRONIZATION_TIME or MK_SYNCHRONIZATION_PHASE.
 		 */
-		synchronization: u32 @offset(8);
+		synchronization: u32;
 		/**
 		 * < Position target or velocity-control stop.
 		 */
-		control_mode: u32 @offset(12);
-		current_position: array<f64, 64> @offset(16);
-		current_velocity: array<f64, 64> @offset(528);
-		current_acceleration: array<f64, 64> @offset(1040);
-		target_position: array<f64, 64> @offset(1552);
-		target_velocity: array<f64, 64> @offset(2064);
-		target_acceleration: array<f64, 64> @offset(2576);
-		max_velocity: array<f64, 64> @offset(3088);
-		max_acceleration: array<f64, 64> @offset(3600);
-		max_jerk: array<f64, 64> @offset(4112);
+		control_mode: u32;
+		current_position: array<f64, 64>;
+		current_velocity: array<f64, 64>;
+		current_acceleration: array<f64, 64>;
+		target_position: array<f64, 64>;
+		target_velocity: array<f64, 64>;
+		target_acceleration: array<f64, 64>;
+		max_velocity: array<f64, 64>;
+		max_acceleration: array<f64, 64>;
+		max_jerk: array<f64, 64>;
 	}
 	/**
 	 * s(t) = start_s + speed*tau + acceleration*tau^2/2, tau in seconds.
 	 */
-	struct mk_time_stage @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		start_ns: i64 @offset(8);
-		duration_ns: i64 @offset(16);
-		start_s: f64 @offset(24);
-		speed: f64 @offset(32);
-		acceleration: f64 @offset(40);
+	struct mk_time_stage {
+		struct_size: u32 @struct_size;
+		start_ns: i64;
+		duration_ns: i64;
+		start_s: f64;
+		speed: f64;
+		acceleration: f64;
 	}
 	/**
 	 * Limiting constraint for one stage; joint is UINT32_MAX for a feed cap.
 	 */
-	struct mk_timing_binding @layout(24, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		stage_index: u32 @offset(4);
-		kind: u32 @offset(8);
+	struct mk_timing_binding {
+		struct_size: u32 @struct_size;
+		stage_index: u32;
+		kind: u32;
 		/**
 		 * < UINT32_MAX for a feed cap.
 		 */
-		joint: u32 @offset(12);
-		limit: f64 @offset(16);
+		joint: u32;
+		limit: f64;
 	}
 	/**
 	 * Validation metadata for a time law. Strict process mode reports a binding
 	 * joint and sustainable speed scale instead of retrying or stretching.
 	 */
-	struct mk_timing_report @layout(48, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		adjustments: u32 @offset(4);
-		joint: u32 @offset(8);
+	struct mk_timing_report {
+		struct_size: u32 @struct_size;
+		adjustments: u32;
+		joint: u32;
 		/**
 		 * < 1 velocity, 2 acceleration; zero on acceptance.
 		 */
-		derivative: u32 @offset(12);
-		value: f64 @offset(16);
-		limit: f64 @offset(24);
-		sustainable_scale: f64 @offset(32);
+		derivative: u32;
+		value: f64;
+		limit: f64;
+		sustainable_scale: f64;
 		/**
 		 * How many windows the path was timed in (one for a path that is not cut).
 		 */
-		windows: u32 @offset(40);
+		windows: u32;
 		/**
 		 * Retained for ABI compatibility. Exact controllable/reachable window sweeps always report zero.
 		 */
-		boundary_lowerings: u32 @offset(44);
+		boundary_lowerings: u32;
 	}
 	/**
 	 * Immutable compact candidate layer, generated once and then copied out.

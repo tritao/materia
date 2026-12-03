@@ -325,18 +325,54 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Returns RK_ERROR_STALE_STATE at clean end of file.
 	 */
-	extern fn rk_recording_reader_next(reader: rk_recording_reader_handle, message: ptr<rk_recording_message>, payload: nullable<ptr<u8>> @out_buffer("inout_payload_size"), inout_payload_size: ptr<u32> @inout) -> rk_result;
-	extern fn rk_recording_reader_open(path: utf8, out_reader: ptr<rk_recording_reader_handle> @out @owned) -> rk_result;
+	extern fn rk_recording_reader_next(
+		reader: rk_recording_reader_handle,
+		message: ptr<rk_recording_message>,
+		payload: nullable<ptr<u8>> @out_buffer("inout_payload_size"),
+		inout_payload_size: ptr<u32> @inout
+	) -> rk_result;
+	extern fn rk_recording_reader_open(
+		path: utf8,
+		out_reader: ptr<rk_recording_reader_handle> @out @owned
+	) -> rk_result;
 	/**
 	 * UTF-8 schema name, newline, then exact schema data for the last message.
 	 */
-	extern fn rk_recording_reader_schema(reader: rk_recording_reader_handle, schema: nullable<ptr<u8>> @out_buffer("inout_schema_size"), inout_schema_size: ptr<u32> @inout) -> rk_result;
-	extern fn rk_recording_writer_create(path: utf8, queue_capacity_bytes: u64, compression: rk_recording_compression, out_writer: ptr<rk_recording_writer_handle> @out @owned) -> rk_result;
+	extern fn rk_recording_reader_schema(
+		reader: rk_recording_reader_handle,
+		schema: nullable<ptr<u8>> @out_buffer("inout_schema_size"),
+		inout_schema_size: ptr<u32> @inout
+	) -> rk_result;
+	extern fn rk_recording_writer_create(
+		path: utf8,
+		queue_capacity_bytes: u64,
+		compression: rk_recording_compression,
+		out_writer: ptr<rk_recording_writer_handle> @out @owned
+	) -> rk_result;
 	extern fn rk_recording_writer_destroy(writer: rk_recording_writer_handle) -> void;
-	extern fn rk_recording_writer_enqueue(writer: rk_recording_writer_handle, channel_id: u32, ordinal: u64, recording_timestamp_ns: u64, payload: ptr<const<u8>> @in_array("payload_size"), payload_size: u32) -> rk_result;
+	extern fn rk_recording_writer_enqueue(
+		writer: rk_recording_writer_handle,
+		channel_id: u32,
+		ordinal: u64,
+		recording_timestamp_ns: u64,
+		payload: ptr<const<u8>> @in_array("payload_size"),
+		payload_size: u32
+	) -> rk_result;
 	extern fn rk_recording_writer_finish(writer: rk_recording_writer_handle) -> rk_result;
-	extern fn rk_recording_writer_get_status(writer: rk_recording_writer_handle, status: ptr<rk_recording_writer_status>) -> rk_result;
-	extern fn rk_recording_writer_register_channel(writer: rk_recording_writer_handle, topic: utf8, schema_name: utf8, schema_encoding: utf8, schema_data: ptr<const<u8>> @in_array("schema_data_len"), schema_data_len: u32, message_encoding: utf8, out_channel_id: ptr<u32> @out) -> rk_result;
+	extern fn rk_recording_writer_get_status(
+		writer: rk_recording_writer_handle,
+		status: ptr<rk_recording_writer_status>
+	) -> rk_result;
+	extern fn rk_recording_writer_register_channel(
+		writer: rk_recording_writer_handle,
+		topic: utf8,
+		schema_name: utf8,
+		schema_encoding: utf8,
+		schema_data: ptr<const<u8>> @in_array("schema_data_len"),
+		schema_data_len: u32,
+		message_encoding: utf8,
+		out_channel_id: ptr<u32> @out
+	) -> rk_result;
 	/**
 	 * Validates capability flags and the advertised joint count.
 	 */
@@ -348,7 +384,10 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Validates a command against the joint count in a compiled blueprint.
 	 */
-	extern fn rk_robot_command_validate_for_blueprint(command: ptr<const<rk_robot_command>>, blueprint: ptr<const<rk_robot_runtime_blueprint>>) -> rk_result;
+	extern fn rk_robot_command_validate_for_blueprint(
+		command: ptr<const<rk_robot_command>>,
+		blueprint: ptr<const<rk_robot_runtime_blueprint>>
+	) -> rk_result;
 	/**
 	 * Validates compiled topology, joint indices, limits, and struct size.
 	 */
@@ -356,23 +395,41 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Atomically establish logical = endpoint position + offsets at rest. Device queues require transport support.
 	 */
-	extern fn rk_robot_runtime_calibrate_coordinates(runtime: rk_robot_runtime, offsets: ptr<const<f64>> @in_array("count"), count: u32) -> rk_result;
+	extern fn rk_robot_runtime_calibrate_coordinates(
+		runtime: rk_robot_runtime,
+		offsets: ptr<const<f64>> @in_array("count"),
+		count: u32
+	) -> rk_result;
 	/**
 	 * Install coordinate zeros and admit completely homed joints in the same at-rest transaction.
 	 */
-	extern fn rk_robot_runtime_calibrate_home(runtime: rk_robot_runtime, offsets: ptr<const<f64>> @in_array("count"), count: u32, reference_joints: ptr<const<u32>> @in_array("reference_count"), reference_count: u32) -> rk_result;
+	extern fn rk_robot_runtime_calibrate_home(
+		runtime: rk_robot_runtime,
+		offsets: ptr<const<f64>> @in_array("count"),
+		count: u32,
+		reference_joints: ptr<const<u32>> @in_array("reference_count"),
+		reference_count: u32
+	) -> rk_result;
 	/**
 	 * Atomically establish individual motor counter zeros after every side is referenced and at rest.
 	 * Unsupported by endpoints without independent counter-origin support. Physical targets stay unchanged.
 	 */
-	extern fn rk_robot_runtime_calibrate_home_drives(runtime: rk_robot_runtime, joints: ptr<const<u32>> @in_array("count"), side_zeros: ptr<const<f64>> @in_array("count"), count: u32) -> rk_result;
+	extern fn rk_robot_runtime_calibrate_home_drives(
+		runtime: rk_robot_runtime,
+		joints: ptr<const<u32>> @in_array("count"),
+		side_zeros: ptr<const<f64>> @in_array("count"),
+		count: u32
+	) -> rk_result;
 	/**
 	 * Copies the endpoint's static control capabilities.
 	 *
 	 * Capabilities describe what the endpoint can accept; they do not imply that
 	 * a command is safe or valid for the current lifecycle state.
 	 */
-	extern fn rk_robot_runtime_capabilities(runtime: rk_robot_runtime, out_capabilities: ptr<rk_robot_capabilities> @inout) -> rk_result;
+	extern fn rk_robot_runtime_capabilities(
+		runtime: rk_robot_runtime,
+		out_capabilities: ptr<rk_robot_capabilities> @inout
+	) -> rk_result;
 	/**
 	 * Creates a standalone in-memory RobotRuntime.
 	 *
@@ -389,13 +446,27 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * @param out_runtime Receives an owned runtime handle.
 	 * @return RK_OK on success, or an argument/allocation error.
 	 */
-	extern fn rk_robot_runtime_create(blueprint: ptr<const<rk_robot_runtime_blueprint>>, out_runtime: ptr<rk_robot_runtime> @out @owned) -> rk_result;
+	extern fn rk_robot_runtime_create(
+		blueprint: ptr<const<rk_robot_runtime_blueprint>>,
+		out_runtime: ptr<rk_robot_runtime> @out @owned
+	) -> rk_result;
 	/**
 	 * RKD6 serial constructor. The board must be the layout's controller and must agree with the
 	 * session it is sent (id, digest, channel count and step tick), or the result is
 	 * RK_ERROR_MODEL_MISMATCH with the reason on stderr. Error is in target SI units.
 	 */
-	extern fn rk_robot_runtime_create_serial6(blueprint: ptr<const<rk_robot_runtime_blueprint>>, device_path: utf8, baud: u32, device: ptr<const<rk_serial_device_desc>>, max_target_error: f64, step_tick_hz: u32, link_loss_timeout_ns: u64, clock_bound_ns: u64, link_latency_ns: u64, out_runtime: ptr<rk_robot_runtime> @out @owned) -> rk_result;
+	extern fn rk_robot_runtime_create_serial6(
+		blueprint: ptr<const<rk_robot_runtime_blueprint>>,
+		device_path: utf8,
+		baud: u32,
+		device: ptr<const<rk_serial_device_desc>>,
+		max_target_error: f64,
+		step_tick_hz: u32,
+		link_loss_timeout_ns: u64,
+		clock_bound_ns: u64,
+		link_latency_ns: u64,
+		out_runtime: ptr<rk_robot_runtime> @out @owned
+	) -> rk_result;
 	/**
 	 * Stops and releases a standalone runtime handle.
 	 *
@@ -403,18 +474,29 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * normally released by rk_simulation_destroy().
 	 */
 	extern fn rk_robot_runtime_destroy(runtime: rk_robot_runtime) -> void;
-	extern fn rk_robot_runtime_device_homing_control(runtime: rk_robot_runtime, control: ptr<const<rk_device_homing_control>>) -> rk_result;
+	extern fn rk_robot_runtime_device_homing_control(
+		runtime: rk_robot_runtime,
+		control: ptr<const<rk_device_homing_control>>
+	) -> rk_result;
 	/**
 	 * STALE_STATE is pending; OK is accepted; INVALID_STATE is rejected.
 	 */
 	extern fn rk_robot_runtime_device_homing_status(runtime: rk_robot_runtime, sequence: u64) -> rk_result;
-	extern fn rk_robot_runtime_device_input(runtime: rk_robot_runtime, switch_id: utf8, out_observation: ptr<rk_device_input_observation> @out) -> rk_result;
+	extern fn rk_robot_runtime_device_input(
+		runtime: rk_robot_runtime,
+		switch_id: utf8,
+		out_observation: ptr<rk_device_input_observation> @out
+	) -> rk_result;
 	/**
 	 * Reads a process channel's current output value without draining any events, as the device on
 	 * that channel sees it: the last value fired, or the declared safe value before any. Fails with
 	 * RK_ERROR_INVALID_ARGUMENT for a channel the robot does not declare.
 	 */
-	extern fn rk_robot_runtime_get_channel_value(runtime: rk_robot_runtime, channel: utf8, out_value: ptr<rk_event_value>) -> rk_result;
+	extern fn rk_robot_runtime_get_channel_value(
+		runtime: rk_robot_runtime,
+		channel: utf8,
+		out_value: ptr<rk_event_value>
+	) -> rk_result;
 	/**
 	 * Mark a stationary joint referenced after the homing controller establishes its coordinate zero.
 	 */
@@ -426,11 +508,18 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Drains process-output changes. An overflow flag means earlier records were lost.
 	 */
-	extern fn rk_robot_runtime_poll_events(runtime: rk_robot_runtime, out_batch: ptr<rk_event_record_batch>) -> rk_result;
+	extern fn rk_robot_runtime_poll_events(
+		runtime: rk_robot_runtime,
+		out_batch: ptr<rk_event_record_batch>
+	) -> rk_result;
 	/**
 	 * Read reference readiness, including all leader dependencies of a coupled follower.
 	 */
-	extern fn rk_robot_runtime_reference_status(runtime: rk_robot_runtime, joint: u32, out_referenced: ptr<u32>) -> rk_result;
+	extern fn rk_robot_runtime_reference_status(
+		runtime: rk_robot_runtime,
+		joint: u32,
+		out_referenced: ptr<u32>
+	) -> rk_result;
 	/**
 	 * Configure whether a stationary joint needs homing; requiring it invalidates its latch.
 	 */
@@ -445,12 +534,18 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Read the snapshot positions and setpoints in endpoint coordinates for physical sensor synthesis.
 	 */
-	extern fn rk_robot_runtime_snapshot_endpoint(runtime: rk_robot_runtime, out_snapshot: ptr<rk_robot_snapshot> @inout) -> rk_result;
+	extern fn rk_robot_runtime_snapshot_endpoint(
+		runtime: rk_robot_runtime,
+		out_snapshot: ptr<rk_robot_snapshot> @inout
+	) -> rk_result;
 	/**
 	 * Copies the latest published snapshot, including revision, endpoint, and
 	 * fault metadata. This operation never advances time.
 	 */
-	extern fn rk_robot_runtime_snapshot_full(runtime: rk_robot_runtime, out_snapshot: ptr<rk_robot_snapshot> @inout) -> rk_result;
+	extern fn rk_robot_runtime_snapshot_full(
+		runtime: rk_robot_runtime,
+		out_snapshot: ptr<rk_robot_snapshot> @inout
+	) -> rk_result;
 	/**
 	 * Starts a standalone runtime's owner worker.
 	 *
@@ -489,18 +584,45 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * couples it to some (the sum of their terms), and otherwise holds header->start_position. Events
 	 * are sorted by path time from the plan's start.
 	 */
-	extern fn rk_robot_runtime_submit_plan(runtime: rk_robot_runtime, header: ptr<const<rk_plan_header>>, starts_ns: ptr<const<i64>> @in_array("segment_count"), durations_ns: ptr<const<i64>> @in_array("segment_count"), degrees: ptr<const<i32>> @in_array("segment_count"), segment_count: u32, coefficients: ptr<const<f64>> @in_array("coefficient_count"), coefficient_count: u32, joint_map: ptr<const<i32>> @in_array("source_joint_count"), source_joint_count: u32, events: ptr<const<rk_timed_event>> @in_array("event_count"), event_count: u32) -> rk_result;
+	extern fn rk_robot_runtime_submit_plan(
+		runtime: rk_robot_runtime,
+		header: ptr<const<rk_plan_header>>,
+		starts_ns: ptr<const<i64>> @in_array("segment_count"),
+		durations_ns: ptr<const<i64>> @in_array("segment_count"),
+		degrees: ptr<const<i32>> @in_array("segment_count"),
+		segment_count: u32,
+		coefficients: ptr<const<f64>> @in_array("coefficient_count"),
+		coefficient_count: u32,
+		joint_map: ptr<const<i32>> @in_array("source_joint_count"),
+		source_joint_count: u32,
+		events: ptr<const<rk_timed_event>> @in_array("event_count"),
+		event_count: u32
+	) -> rk_result;
 	/**
 	 * Queues segments over every robot joint (joint_count is the blueprint's), tagged with tag.
 	 * The command's kind is RK_COMMAND_TRAJECTORY_SEGMENTS.
 	 */
-	extern fn rk_robot_runtime_submit_segments(runtime: rk_robot_runtime, command: ptr<const<rk_robot_command>>, tag: u64, starts_ns: ptr<const<i64>> @in_array("segment_count"), durations_ns: ptr<const<i64>> @in_array("segment_count"), degrees: ptr<const<i32>> @in_array("segment_count"), segment_count: u32, coefficients: ptr<const<f64>> @in_array("coefficient_count"), coefficient_count: u32) -> rk_result;
+	extern fn rk_robot_runtime_submit_segments(
+		runtime: rk_robot_runtime,
+		command: ptr<const<rk_robot_command>>,
+		tag: u64,
+		starts_ns: ptr<const<i64>> @in_array("segment_count"),
+		durations_ns: ptr<const<i64>> @in_array("segment_count"),
+		degrees: ptr<const<i32>> @in_array("segment_count"),
+		segment_count: u32,
+		coefficients: ptr<const<f64>> @in_array("coefficient_count"),
+		coefficient_count: u32
+	) -> rk_result;
 	/**
 	 * Applies a controller-owned digital or analog output between owner ticks. Its type must
 	 * match the channel declaration. Once safety is not READY, only the declared safe value
 	 * is accepted.
 	 */
-	extern fn rk_robot_runtime_write_output(runtime: rk_robot_runtime, channel: utf8, value: ptr<const<rk_event_value>>) -> rk_result;
+	extern fn rk_robot_runtime_write_output(
+		runtime: rk_robot_runtime,
+		channel: utf8,
+		value: ptr<const<rk_event_value>>
+	) -> rk_result;
 	/**
 	 * Validates an immutable published snapshot and its array counts.
 	 */
@@ -512,274 +634,278 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	/**
 	 * Reads the unique id of the board on a serial port by opening a session no board accepts.
 	 */
-	extern fn rk_serial_device_identify(device_path: utf8, baud: u32, out_controller: ptr<rk_controller_id> @out) -> rk_result;
-	struct rk_channel_declaration @layout(136, 8) {
-		id: array<c_char, 48> @offset(0);
-		kind: rk_event_kind @offset(48);
-		safe_value: rk_event_value @offset(56);
-		stop_policy: rk_channel_stop_policy @offset(128);
+	extern fn rk_serial_device_identify(
+		device_path: utf8,
+		baud: u32,
+		out_controller: ptr<rk_controller_id> @out
+	) -> rk_result;
+	struct rk_channel_declaration {
+		id: array<c_char, 48>;
+		kind: rk_event_kind;
+		safe_value: rk_event_value;
+		stop_policy: rk_channel_stop_policy;
 	}
 	/**
 	 * The unique id of a controller board.
 	 */
-	struct rk_controller_id @layout(16, 1) {
-		bytes: array<u8, 16> @offset(0);
+	struct rk_controller_id {
+		bytes: array<u8, 16>;
 	}
 	/**
 	 * Asynchronous device homing control; acceptance is queried separately.
 	 */
-	struct rk_device_homing_control @layout(40, 8) {
-		struct_size: u32 @offset(0) @struct_size;
+	struct rk_device_homing_control {
+		struct_size: u32 @struct_size;
 		/**
 		 * < 0 begin pair, 1 end scope, 2 hold side, 3 release side, 4 controlled homing stop, 5 cancel homing immediately.
 		 */
-		action: u32 @offset(4);
-		sequence: u64 @offset(8);
-		scope: u64 @offset(16);
+		action: u32;
+		sequence: u64;
+		scope: u64;
 		/**
 		 * < Physical actuator index, or the selected side for hold/release.
 		 */
-		first: u32 @offset(24);
-		second: u32 @offset(28);
-		skew_bound: f64 @offset(32);
+		first: u32;
+		second: u32;
+		skew_bound: f64;
 	}
 	/**
 	 * Copy of a physical switch observation in the endpoint's source clock.
 	 */
-	struct rk_device_input_observation @layout(56, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		active: u32 @offset(4);
-		source_timestamp_ns: u64 @offset(8);
-		closing_count: u64 @offset(16);
-		opening_count: u64 @offset(24);
-		captured_steps: i64 @offset(32);
-		captured_timestamp_ns: u64 @offset(40);
+	struct rk_device_input_observation {
+		struct_size: u32 @struct_size;
+		active: u32;
+		source_timestamp_ns: u64;
+		closing_count: u64;
+		opening_count: u64;
+		captured_steps: i64;
+		captured_timestamp_ns: u64;
 		/**
 		 * < Captured steps converted to the monitored leader SI coordinate.
 		 */
-		captured_position: f64 @offset(48);
+		captured_position: f64;
 	}
-	struct rk_event_record @layout(152, 8) {
-		plan_id: u64 @offset(0);
-		scheduled_time_ns: u64 @offset(8);
-		applied_owner_time_ns: u64 @offset(16);
-		channel: array<c_char, 48> @offset(24);
-		value: rk_event_value @offset(72);
-		cause: rk_event_cause @offset(144);
+	struct rk_event_record {
+		plan_id: u64;
+		scheduled_time_ns: u64;
+		applied_owner_time_ns: u64;
+		channel: array<c_char, 48>;
+		value: rk_event_value;
+		cause: rk_event_cause;
 	}
-	struct rk_event_record_batch @layout(9744, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		count: u32 @offset(4);
-		overflow: u32 @offset(8);
-		records: array<rk_event_record, 64> @offset(16);
+	struct rk_event_record_batch {
+		struct_size: u32 @struct_size;
+		count: u32;
+		overflow: u32;
+		records: array<rk_event_record, 64>;
 	}
 	/**
 	 * One typed output value; digital is 0 or 1, analog and process arguments use SI units.
 	 */
-	struct rk_event_value @layout(72, 8) {
-		kind: rk_event_kind @offset(0);
-		digital: u32 @offset(4);
-		analog: f64 @offset(8);
-		command: array<c_char, 48> @offset(16);
-		argument: f64 @offset(64);
+	struct rk_event_value {
+		kind: rk_event_kind;
+		digital: u32;
+		analog: f64;
+		command: array<c_char, 48>;
+		argument: f64;
 	}
 	/**
 	 * Servo terms for one RK_TARGET_SERVO target, in the target's SI units.
 	 */
-	struct rk_joint_servo @layout(32, 8) {
+	struct rk_joint_servo {
 		/**
 		 * < Velocity target.
 		 */
-		velocity: f64 @offset(0);
+		velocity: f64;
 		/**
 		 * < Effort per unit position error; non-negative.
 		 */
-		stiffness: f64 @offset(8);
+		stiffness: f64;
 		/**
 		 * < Effort per unit velocity error; non-negative.
 		 */
-		damping: f64 @offset(16);
+		damping: f64;
 		/**
 		 * < Effort added to the feedback terms.
 		 */
-		feedforward: f64 @offset(24);
+		feedforward: f64;
 	}
 	/**
 	 * One requested joint target inside a RobotCommand batch.
 	 */
-	struct rk_joint_target @layout(32, 8) {
+	struct rk_joint_target {
 		/**
 		 * < Target joint index.
 		 */
-		joint: rk_joint_id @offset(0);
+		joint: rk_joint_id;
 		/**
 		 * < Position, velocity, or effort interpretation.
 		 */
-		mode: rk_joint_target_mode @offset(4);
+		mode: rk_joint_target_mode;
 		/**
 		 * < Desired value in the mode's SI units.
 		 */
-		target: f64 @offset(8);
+		target: f64;
 		/**
 		 * < Optional rate limit; zero means backend default.
 		 */
-		max_rate: f64 @offset(16);
+		max_rate: f64;
 		/**
 		 * < Optional effort limit; zero means backend default.
 		 */
-		max_effort: f64 @offset(24);
+		max_effort: f64;
 	}
 	/**
 	 * A plan's identity and start state, submitted with its segments and events by
 	 * rk_robot_runtime_submit_plan. Replacement time is in the active plan's trajectory clock.
 	 */
-	struct rk_plan_header @layout(3656, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		required_capabilities: u32 @offset(4);
+	struct rk_plan_header {
+		struct_size: u32 @struct_size;
+		required_capabilities: u32;
 		/**
 		 * < Monotonic runtime command sequence.
 		 */
-		sequence: u64 @offset(8);
+		sequence: u64;
 		/**
 		 * < Nonzero caller-selected identity.
 		 */
-		plan_id: u64 @offset(16);
-		model_revision: u64 @offset(24);
-		calibration_revision: u64 @offset(32);
+		plan_id: u64;
+		model_revision: u64;
+		calibration_revision: u64;
 		/**
 		 * < Zero means append/start, not replace.
 		 */
-		replace_after_plan_id: u64 @offset(40);
-		replace_after_time_ns: u64 @offset(48);
+		replace_after_plan_id: u64;
+		replace_after_time_ns: u64;
 		/**
 		 * < Reported as the trajectory tag while the plan runs.
 		 */
-		tag: u64 @offset(56);
+		tag: u64;
 		/**
 		 * < RK_PLAN_JERK_UNCHECKED and optional exclusive RK_PLAN_JOG/RK_PLAN_HOMING purpose.
 		 */
-		flags: u32 @offset(64);
+		flags: u32;
 		/**
 		 * < One for a final plan, zero if more motion is expected.
 		 */
-		ends_at_rest: u32 @offset(68);
-		start_position: array<f64, 64> @offset(72);
-		start_velocity: array<f64, 64> @offset(584);
-		start_acceleration: array<f64, 64> @offset(1096);
+		ends_at_rest: u32;
+		start_position: array<f64, 64>;
+		start_velocity: array<f64, 64>;
+		start_acceleration: array<f64, 64>;
 		/**
 		 * Per-joint nonnegative start-state tolerances; zero defaults to 1e-6.
 		 */
-		position_tolerance: array<f64, 64> @offset(1608);
-		velocity_tolerance: array<f64, 64> @offset(2120);
-		acceleration_tolerance: array<f64, 64> @offset(2632);
+		position_tolerance: array<f64, 64>;
+		velocity_tolerance: array<f64, 64>;
+		acceleration_tolerance: array<f64, 64>;
 		/**
 		 * Per-plan controlled stop/resume acceleration; zero uses the physical rating.
 		 * Does not constrain trajectory admission or deliberate overload experiments.
 		 */
-		control_acceleration: array<f64, 64> @offset(3144);
+		control_acceleration: array<f64, 64>;
 	}
-	struct rk_recording_message @layout(160, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		schema_version: u32 @offset(4);
-		payload_size: u32 @offset(8);
-		ordinal: u64 @offset(16);
-		recording_timestamp_ns: u64 @offset(24);
-		topic: array<c_char, 128> @offset(32);
+	struct rk_recording_message {
+		struct_size: u32 @struct_size;
+		schema_version: u32;
+		payload_size: u32;
+		ordinal: u64;
+		recording_timestamp_ns: u64;
+		topic: array<c_char, 128>;
 	}
-	struct rk_recording_writer_status @layout(304, 8) {
-		struct_size: u32 @offset(0) @struct_size;
-		state: rk_recording_state @offset(4);
-		accepted: u64 @offset(8);
-		written: u64 @offset(16);
-		dropped: u64 @offset(24);
-		queued: u64 @offset(32);
-		queued_bytes: u64 @offset(40);
-		error: array<c_char, 256> @offset(48);
+	struct rk_recording_writer_status {
+		struct_size: u32 @struct_size;
+		state: rk_recording_state;
+		accepted: u64;
+		written: u64;
+		dropped: u64;
+		queued: u64;
+		queued_bytes: u64;
+		error: array<c_char, 256>;
 	}
 	/**
 	 * Controller-owned brake release output and released-contact handshake. Physical
 	 * holding effort and contact delays belong to the simulation/device, not this table.
 	 */
-	struct rk_robot_brake_interlock @layout(32, 8) {
-		joint: u32 @offset(0);
-		release_channel: u32 @offset(4);
-		released_sensor: u32 @offset(8);
-		reserved: u32 @offset(12);
-		release_timeout_ns: u64 @offset(16);
-		feedback_max_age_ns: u64 @offset(24);
+	struct rk_robot_brake_interlock {
+		joint: u32;
+		release_channel: u32;
+		released_sensor: u32;
+		reserved: u32;
+		release_timeout_ns: u64;
+		feedback_max_age_ns: u64;
 	}
 	/**
 	 * Static control capabilities reported by a RobotRuntime endpoint.
 	 */
-	struct rk_robot_capabilities @layout(36, 4) {
+	struct rk_robot_capabilities {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Number of controllable joints.
 		 */
-		joint_count: u32 @offset(4);
+		joint_count: u32;
 		/**
 		 * < Non-zero when position targets work.
 		 */
-		supports_position_targets: u32 @offset(8);
+		supports_position_targets: u32;
 		/**
 		 * < Non-zero when velocity targets work.
 		 */
-		supports_velocity_targets: u32 @offset(12);
+		supports_velocity_targets: u32;
 		/**
 		 * < Non-zero when effort targets work.
 		 */
-		supports_effort_targets: u32 @offset(16);
+		supports_effort_targets: u32;
 		/**
 		 * < Non-zero when predictive state is available.
 		 */
-		supports_prediction: u32 @offset(20);
+		supports_prediction: u32;
 		/**
 		 * < Non-zero when timestamped trajectory chunks work.
 		 */
-		supports_trajectory_queue: u32 @offset(24);
+		supports_trajectory_queue: u32;
 		/**
 		 * < Non-zero when revision-bound plans work.
 		 */
-		supports_execution_plans: u32 @offset(28);
-		reserved: array<u32, 1> @offset(32);
+		supports_execution_plans: u32;
+		reserved: array<u32, 1>;
 	}
 	/**
 	 * Command metadata and optional fixed-capacity joint-target payload.
 	 */
-	struct rk_robot_command @layout(19504, 8) {
+	struct rk_robot_command {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Monotonic command sequence chosen by the caller.
 		 */
-		sequence: u64 @offset(8);
+		sequence: u64;
 		/**
 		 * < Optional issuer/source timestamp metadata, NOT a deadline.
 		 */
-		timestamp_ns: u64 @offset(16);
+		timestamp_ns: u64;
 		/**
 		 * < Operation represented by this batch.
 		 */
-		kind: rk_command_kind @offset(24);
+		kind: rk_command_kind;
 		/**
 		 * < Number of valid entries in targets.
 		 */
-		target_count: u32 @offset(28);
+		target_count: u32;
 		/**
 		 * < Fixed-capacity target payload.
 		 */
-		targets: array<rk_joint_target, 512> @offset(32);
+		targets: array<rk_joint_target, 512>;
 		/**
 		 * Parallel to the first RK_MAX_SERVO_JOINTS targets; read only for
 		 * RK_TARGET_SERVO entries, which are limited to joints below
 		 * RK_MAX_SERVO_JOINTS so the command stays small to copy.
 		 */
-		servos: array<rk_joint_servo, 64> @offset(16416);
+		servos: array<rk_joint_servo, 64>;
 		/**
 		 * JOINT_TARGETS only; zero means none. The time, on the robot's source
 		 * clock (rk_robot_state.source_timestamp_ns), after which this batch's
@@ -788,14 +914,14 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 		 * and holds zero, and the snapshot reports RK_FAULT_COMMAND_EXPIRED. A later target for the joint replaces
 		 * the deadline. Position, effort and servo targets hold their value.
 		 */
-		expires_at_ns: u64 @offset(18464);
+		expires_at_ns: u64;
 		/**
 		 * Analytic trajectory end state, parallel to targets. Start velocity is in servos.
 		 * A positive duration requests cubic Hermite interpolation; zero holds the direct target.
 		 */
-		reference_end_position: array<f64, 64> @offset(18472);
-		reference_end_velocity: array<f64, 64> @offset(18984);
-		reference_duration: f64 @offset(19496);
+		reference_end_position: array<f64, 64>;
+		reference_end_velocity: array<f64, 64>;
+		reference_duration: f64;
 	}
 	/**
 	 * Bulk compiled robot description consumed when a RobotRuntime is created.
@@ -804,34 +930,34 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * realtime code is running and lets Simulation build several runtimes before
 	 * its first shared tick.
 	 */
-	struct rk_robot_joint_coupling @layout(24, 8) {
-		leader: rk_joint_id @offset(0);
-		follower: rk_joint_id @offset(4);
-		ratio: f64 @offset(8);
-		offset: f64 @offset(16);
+	struct rk_robot_joint_coupling {
+		leader: rk_joint_id;
+		follower: rk_joint_id;
+		ratio: f64;
+		offset: f64;
 	}
 	/**
 	 * Passive joint dynamics; zero is none.
 	 */
-	struct rk_robot_joint_dynamics @layout(80, 8) {
+	struct rk_robot_joint_dynamics {
 		/**
 		 * < Reflected rotor inertia: kg m^2, or kg for a prismatic joint.
 		 */
-		armature: f64 @offset(0);
+		armature: f64;
 		/**
 		 * < Viscous effort per unit joint velocity.
 		 */
-		damping: f64 @offset(8);
+		damping: f64;
 		/**
 		 * < Dry friction effort.
 		 */
-		friction_loss: f64 @offset(16);
+		friction_loss: f64;
 		/**
 		 * Limit softness (see nksim_joint_desc); zeros keep the backend default.
 		 */
-		limit_time_constant: f64 @offset(24);
-		limit_damping_ratio: f64 @offset(32);
-		limit_impedance: array<f64, 5> @offset(40);
+		limit_time_constant: f64;
+		limit_damping_ratio: f64;
+		limit_impedance: array<f64, 5>;
 	}
 	/**
 	 * Servo gains for a motor joint that moves other joints through couplings. Zero stiffness is no servo.
@@ -839,85 +965,85 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * target - qdot), clamped to the joint's max_effort. Joints coupled to it, and the leaders it follows,
 	 * get no commands of their own: the coupling moves them. Gains are per unit of joint position and speed.
 	 */
-	struct rk_robot_joint_servo @layout(16, 8) {
-		stiffness: f64 @offset(0);
-		damping: f64 @offset(8);
+	struct rk_robot_joint_servo {
+		stiffness: f64;
+		damping: f64;
 	}
-	struct rk_robot_runtime_blueprint @layout(309208, 8) {
+	struct rk_robot_runtime_blueprint {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Compiled model revision.
 		 */
-		revision: u64 @offset(8);
+		revision: u64;
 		/**
 		 * < Number of valid entries in joints.
 		 */
-		joint_count: u32 @offset(16);
+		joint_count: u32;
 		/**
 		 * < Number of links referenced by the joints.
 		 */
-		link_count: u32 @offset(20);
+		link_count: u32;
 		/**
 		 * < Number of compiled reference frames.
 		 */
-		frame_count: u32 @offset(24);
-		collision_approximation: u32 @offset(28);
+		frame_count: u32;
+		collision_approximation: u32;
 		/**
 		 * < RK_SELF_COLLISION_*; zero preserves enabled-by-default.
 		 */
-		self_collision: u32 @offset(32);
+		self_collision: u32;
 		/**
 		 * Nonzero makes the root link a free six-DOF body in Simulation instead of
 		 * a kinematic base. Runtime joints stay one-DOF; the root's pose and twist
 		 * are read through rk_simulation_get_robot_pose() and
 		 * rk_simulation_get_robot_base_velocity(). Must be 0 or 1.
 		 */
-		floating_base: u32 @offset(36);
-		reserved: array<u64, 1> @offset(40);
-		joints: array<rk_robot_runtime_joint, 512> @offset(48);
-		links: array<rk_robot_runtime_link, 1024> @offset(102448);
+		floating_base: u32;
+		reserved: array<u64, 1>;
+		joints: array<rk_robot_runtime_joint, 512>;
+		links: array<rk_robot_runtime_link, 1024>;
 		/**
 		 * < Zero selects the default base-mounted simulation sensors.
 		 */
-		sensor_count: u32 @offset(208944);
-		sensors: array<rk_sensor_config, 8> @offset(208952);
+		sensor_count: u32;
+		sensors: array<rk_sensor_config, 8>;
 		/**
 		 * < Optional compiled calibration identity; zero is unspecified.
 		 */
-		calibration_revision: u64 @offset(209848);
+		calibration_revision: u64;
 		/**
 		 * < Zero selects two owner periods.
 		 */
-		commit_lead_ns: u64 @offset(209856);
+		commit_lead_ns: u64;
 		/**
 		 * < Per-joint SI-unit bound; zero disables this check.
 		 */
-		following_error_bound: array<f64, 64> @offset(209864);
+		following_error_bound: array<f64, 64>;
 		/**
 		 * < Zero selects the 10 ms default.
 		 */
-		owner_period_ns: u64 @offset(210376);
+		owner_period_ns: u64;
 		/**
 		 * < Zero selects 2 ms; one-way target-streaming budget.
 		 */
-		serial_processing_allowance_ns: u64 @offset(210384);
+		serial_processing_allowance_ns: u64;
 		/**
 		 * < Number of declared process channels.
 		 */
-		channel_count: u32 @offset(210392);
-		channels: array<rk_channel_declaration, 32> @offset(210400);
+		channel_count: u32;
+		channels: array<rk_channel_declaration, 32>;
 		/**
 		 * < Joint relations compiled from RobotModel v5.
 		 */
-		coupling_count: u32 @offset(214752);
-		couplings: array<rk_robot_joint_coupling, 512> @offset(214760);
+		coupling_count: u32;
+		couplings: array<rk_robot_joint_coupling, 512>;
 		/**
 		 * Passive dynamics, indexed by joint; zero disables each contribution.
 		 */
-		joint_dynamics: array<rk_robot_joint_dynamics, 512> @offset(227048);
+		joint_dynamics: array<rk_robot_joint_dynamics, 512>;
 		/**
 		 * How far, in joint units, an observed position may pass a
 		 * joint limit before the runtime faults. Zero keeps limits exact. A robot
@@ -925,7 +1051,7 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 		 * stops, needs room for a simulator's or joint's compliant stops.
 		 * Commanded positions must still lie within the limits.
 		 */
-		observed_limit_tolerance: f64 @offset(268008);
+		observed_limit_tolerance: f64;
 		/**
 		 * Per-joint overtravel in joint units, indexed by joint: how
 		 * far a joint can travel past its position limits before it meets its end
@@ -935,338 +1061,338 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 		 * plus observed_limit_tolerance, and a simulation puts the joint's end
 		 * stops at the limits widened by it. Zero puts the stops at the limits.
 		 */
-		joint_overtravel: array<f64, 512> @offset(268016);
+		joint_overtravel: array<f64, 512>;
 		/**
 		 * Servo gains, indexed by joint; zero disables position-loop interpolation.
 		 */
-		joint_servo: array<rk_robot_joint_servo, 512> @offset(272112);
+		joint_servo: array<rk_robot_joint_servo, 512>;
 		/**
 		 * Coupling stiffness in follower-coordinate effort per unit of follower travel.
 		 */
-		coupling_stiffness: array<f64, 512> @offset(280304);
+		coupling_stiffness: array<f64, 512>;
 		/**
 		 * Command ownership: passive and process joints accept no host or trajectory targets.
 		 */
-		external_joint: array<u32, 512> @offset(284400);
+		external_joint: array<u32, 512>;
 		/**
 		 * Process joints are a subset of external_joint and may be driven by a simulation process model.
 		 */
-		process_joint: array<u32, 512> @offset(286448);
+		process_joint: array<u32, 512>;
 		/**
 		 * Metadata for joint switches and speed sensors; ordinary sensor slots use UINT32_MAX.
 		 */
-		sensor_joint: array<u32, 8> @offset(288496);
-		sensor_window_lower: array<f64, 8> @offset(288528);
-		sensor_window_upper: array<f64, 8> @offset(288592);
-		sensor_hysteresis: array<f64, 8> @offset(288656);
-		brake_count: u32 @offset(288720);
-		brakes: array<rk_robot_brake_interlock, 512> @offset(288728);
+		sensor_joint: array<u32, 8>;
+		sensor_window_lower: array<f64, 8>;
+		sensor_window_upper: array<f64, 8>;
+		sensor_hysteresis: array<f64, 8>;
+		brake_count: u32;
+		brakes: array<rk_robot_brake_interlock, 512>;
 		/**
 		 * Coupling damping as a ratio of critical damping, indexed like the couplings: how a coupling's response to a
 		 * load rings out (a timing belt's is small, so a carriage on it rings). Zero is the simulation's default,
 		 * critical damping.
 		 */
-		coupling_damping_ratio: array<f64, 512> @offset(305112);
+		coupling_damping_ratio: array<f64, 512>;
 	}
 	/**
 	 * One compiled joint and its limits in a RobotRuntimeBlueprint.
 	 */
-	struct rk_robot_runtime_joint @layout(200, 8) {
+	struct rk_robot_runtime_joint {
 		/**
 		 * < Stable index of this joint within the blueprint.
 		 */
-		joint: rk_joint_id @offset(0);
+		joint: rk_joint_id;
 		/**
 		 * < Joint kinematic type.
 		 */
-		type: rk_robot_runtime_joint_type @offset(4);
+		type: rk_robot_runtime_joint_type;
 		/**
 		 * < Link on the parent side of the joint.
 		 */
-		parent_link: rk_link_id @offset(8);
+		parent_link: rk_link_id;
 		/**
 		 * < Link on the child side of the joint.
 		 */
-		child_link: rk_link_id @offset(12);
+		child_link: rk_link_id;
 		/**
 		 * < Inclusive lower position limit, in SI units.
 		 */
-		lower_limit: f64 @offset(16);
+		lower_limit: f64;
 		/**
 		 * < Inclusive upper position limit, in SI units.
 		 */
-		upper_limit: f64 @offset(24);
+		upper_limit: f64;
 		/**
 		 * < Maximum supported effort, in SI units.
 		 */
-		max_effort: f64 @offset(32);
-		parent_frame_position: array<f64, 3> @offset(40);
+		max_effort: f64;
+		parent_frame_position: array<f64, 3>;
 		/**
 		 * < Unit quaternion xyzw.
 		 */
-		parent_frame_rotation: array<f64, 4> @offset(64);
-		child_frame_position: array<f64, 3> @offset(96);
+		parent_frame_rotation: array<f64, 4>;
+		child_frame_position: array<f64, 3>;
 		/**
 		 * < Unit quaternion xyzw.
 		 */
-		child_frame_rotation: array<f64, 4> @offset(120);
+		child_frame_rotation: array<f64, 4>;
 		/**
 		 * < Unit vector in the parent joint frame.
 		 */
-		axis: array<f64, 3> @offset(152);
+		axis: array<f64, 3>;
 		/**
 		 * < Maximum joint acceleration when RK_LIMIT_ACCELERATION is claimed.
 		 */
-		max_acceleration: f64 @offset(176);
+		max_acceleration: f64;
 		/**
 		 * < Maximum joint speed when RK_LIMIT_VELOCITY is claimed.
 		 */
-		max_velocity: f64 @offset(184);
+		max_velocity: f64;
 		/**
 		 * < RK_LIMIT_* presence bits; a claimed zero limit prohibits motion.
 		 */
-		limit_flags: u32 @offset(192);
+		limit_flags: u32;
 	}
-	struct rk_robot_runtime_link @layout(104, 8) {
-		mass: f64 @offset(0);
-		center_of_mass: array<f64, 3> @offset(8);
+	struct rk_robot_runtime_link {
+		mass: f64;
+		center_of_mass: array<f64, 3>;
 		/**
 		 * < Row-major, symmetric kg m² tensor.
 		 */
-		inertia_tensor: array<f64, 9> @offset(32);
+		inertia_tensor: array<f64, 9>;
 	}
 	/**
 	 * Immutable published runtime snapshot; native handles never enter this ABI.
 	 */
-	struct rk_robot_snapshot @layout(21008, 8) {
+	struct rk_robot_snapshot {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Runtime blueprint revision.
 		 */
-		revision: u64 @offset(8);
+		revision: u64;
 		/**
 		 * < Monotonic published state sequence.
 		 */
-		sequence: u64 @offset(16);
+		sequence: u64;
 		/**
 		 * < Robot/backend timestamp in nanoseconds.
 		 */
-		source_timestamp_ns: u64 @offset(24);
+		source_timestamp_ns: u64;
 		/**
 		 * < Current operating mode.
 		 */
-		mode: rk_robot_mode @offset(32);
+		mode: rk_robot_mode;
 		/**
 		 * < Current safety state.
 		 */
-		safety: rk_safety_state @offset(36);
+		safety: rk_safety_state;
 		/**
 		 * < Backend connection state.
 		 */
-		endpoint: rk_endpoint_state @offset(40);
+		endpoint: rk_endpoint_state;
 		/**
 		 * < Number of valid entries in state arrays.
 		 */
-		joint_count: u32 @offset(44);
+		joint_count: u32;
 		/**
 		 * < Joint positions in SI units.
 		 */
-		position: array<f64, 512> @offset(48);
+		position: array<f64, 512>;
 		/**
 		 * < Joint velocities in SI units.
 		 */
-		velocity: array<f64, 512> @offset(4144);
+		velocity: array<f64, 512>;
 		/**
 		 * < Joint efforts in SI units.
 		 */
-		effort: array<f64, 512> @offset(8240);
+		effort: array<f64, 512>;
 		/**
 		 * < Base translation, when provided by the endpoint.
 		 */
-		base_position: array<f64, 3> @offset(12336);
+		base_position: array<f64, 3>;
 		/**
 		 * < Base orientation quaternion, when provided.
 		 */
-		base_rotation: array<f64, 4> @offset(12360);
+		base_rotation: array<f64, 4>;
 		/**
 		 * < Base linear velocity, when provided.
 		 */
-		base_linear_velocity: array<f64, 3> @offset(12392);
+		base_linear_velocity: array<f64, 3>;
 		/**
 		 * < Base angular velocity, when provided.
 		 */
-		base_angular_velocity: array<f64, 3> @offset(12416);
+		base_angular_velocity: array<f64, 3>;
 		/**
 		 * < Endpoint-specific diagnostic code, or zero.
 		 */
-		fault_code: i32 @offset(12440);
-		reserved0: u32 @offset(12444);
-		reserved: array<u64, 2> @offset(12448);
+		fault_code: i32;
+		reserved0: u32;
+		reserved: array<u64, 2>;
 		/**
 		 * < Runtime receive timestamp in nanoseconds.
 		 */
-		received_timestamp_ns: u64 @offset(12464);
+		received_timestamp_ns: u64;
 		/**
 		 * < Queued knots not yet passed, including the active start knot.
 		 */
-		trajectory_queue_depth: u32 @offset(12472);
+		trajectory_queue_depth: u32;
 		/**
 		 * < Non-zero while a timestamped trajectory is executing.
 		 */
-		trajectory_active: u32 @offset(12476);
+		trajectory_active: u32;
 		/**
 		 * < Runtime owner-clock position within the active trajectory.
 		 */
-		trajectory_time_ns: u64 @offset(12480);
+		trajectory_time_ns: u64;
 		/**
 		 * < Timestamp of the active trajectory's final endpoint.
 		 */
-		trajectory_duration_ns: u64 @offset(12488);
-		sensor_count: u32 @offset(12496);
-		sensors: array<rk_sensor_sample, 8> @offset(12504);
+		trajectory_duration_ns: u64;
+		sensor_count: u32;
+		sensors: array<rk_sensor_sample, 8>;
 		/**
 		 * < The sensors' values, packed; see rk_sensor_sample.
 		 */
-		sensor_values: array<f64, 512> @offset(12760);
+		sensor_values: array<f64, 512>;
 		/**
 		 * < Chunk identity currently running or last stopped.
 		 */
-		trajectory_tag: u64 @offset(16856);
+		trajectory_tag: u64;
 		/**
 		 * < Time within trajectory_tag, in nanoseconds.
 		 */
-		trajectory_tag_time_ns: u64 @offset(16864);
+		trajectory_tag_time_ns: u64;
 		/**
 		 * < Blueprint calibration identity; zero is unspecified.
 		 */
-		calibration_revision: u64 @offset(16872);
-		session_state: rk_session_state @offset(16880);
-		active_plan_id: u64 @offset(16888);
-		committed_until_ns: u64 @offset(16896);
-		queue_end_time_ns: u64 @offset(16904);
+		calibration_revision: u64;
+		session_state: rk_session_state;
+		active_plan_id: u64;
+		committed_until_ns: u64;
+		queue_end_time_ns: u64;
 		/**
 		 * Where the runtime holds each joint and anchors the next plan: the last
 		 * commanded position (after velocity control, the observed resting
 		 * position). A plan submitted while idle must start here.
 		 */
-		setpoint_position: array<f64, 512> @offset(16912);
+		setpoint_position: array<f64, 512>;
 	}
 	/**
 	 * Mutable native state used internally while a runtime publishes a snapshot.
 	 */
-	struct rk_robot_state @layout(16768, 8) {
+	struct rk_robot_state {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Monotonic published state sequence.
 		 */
-		sequence: u64 @offset(8);
+		sequence: u64;
 		/**
 		 * < Timestamp generated by the robot/backend clock.
 		 */
-		source_timestamp_ns: u64 @offset(16);
+		source_timestamp_ns: u64;
 		/**
 		 * < Current operating mode.
 		 */
-		mode: rk_robot_mode @offset(24);
+		mode: rk_robot_mode;
 		/**
 		 * < Current safety state.
 		 */
-		safety: rk_safety_state @offset(28);
+		safety: rk_safety_state;
 		/**
 		 * < Number of valid entries in each state array.
 		 */
-		joint_count: u32 @offset(32);
-		reserved0: u32 @offset(36);
-		position: array<f64, 512> @offset(40);
-		velocity: array<f64, 512> @offset(4136);
-		effort: array<f64, 512> @offset(8232);
+		joint_count: u32;
+		reserved0: u32;
+		position: array<f64, 512>;
+		velocity: array<f64, 512>;
+		effort: array<f64, 512>;
 		/**
 		 * < Monotonic timestamp when Runtime accepted the sample.
 		 */
-		received_timestamp_ns: u64 @offset(12328);
+		received_timestamp_ns: u64;
 		/**
 		 * < Queued knots not yet passed, including the active start knot.
 		 */
-		trajectory_queue_depth: u32 @offset(12336);
+		trajectory_queue_depth: u32;
 		/**
 		 * < Non-zero while a timestamped trajectory is executing.
 		 */
-		trajectory_active: u32 @offset(12340);
+		trajectory_active: u32;
 		/**
 		 * < Runtime owner-clock position within the active trajectory.
 		 */
-		trajectory_time_ns: u64 @offset(12344);
+		trajectory_time_ns: u64;
 		/**
 		 * < Timestamp of the active trajectory's final endpoint.
 		 */
-		trajectory_duration_ns: u64 @offset(12352);
-		sensor_count: u32 @offset(12360);
-		sensors: array<rk_sensor_sample, 8> @offset(12368);
+		trajectory_duration_ns: u64;
+		sensor_count: u32;
+		sensors: array<rk_sensor_sample, 8>;
 		/**
 		 * < The sensors' values, packed; see rk_sensor_sample.
 		 */
-		sensor_values: array<f64, 512> @offset(12624);
+		sensor_values: array<f64, 512>;
 		/**
 		 * < Chunk identity currently running or last stopped.
 		 */
-		trajectory_tag: u64 @offset(16720);
+		trajectory_tag: u64;
 		/**
 		 * < Time within trajectory_tag, in nanoseconds.
 		 */
-		trajectory_tag_time_ns: u64 @offset(16728);
-		session_state: rk_session_state @offset(16736);
-		active_plan_id: u64 @offset(16744);
-		committed_until_ns: u64 @offset(16752);
-		queue_end_time_ns: u64 @offset(16760);
+		trajectory_tag_time_ns: u64;
+		session_state: rk_session_state;
+		active_plan_id: u64;
+		committed_until_ns: u64;
+		queue_end_time_ns: u64;
 	}
 	/**
 	 * Compiled sensor slot. Semantic IDs live in the immutable host mapping.
 	 */
-	struct rk_sensor_config @layout(112, 8) {
-		kind: u32 @offset(0);
-		link: rk_link_id @offset(4);
+	struct rk_sensor_config {
+		kind: u32;
+		link: rk_link_id;
 		/**
 		 * < link_T_sensor translation in meters.
 		 */
-		position: array<f64, 3> @offset(8);
+		position: array<f64, 3>;
 		/**
 		 * < link_T_sensor unit quaternion xyzw.
 		 */
-		rotation: array<f64, 4> @offset(32);
+		rotation: array<f64, 4>;
 		/**
 		 * < Hz; zero means every shared tick.
 		 */
-		update_rate: f64 @offset(64);
+		update_rate: f64;
 		/**
 		 * < LiDAR resolution, 1..RK_MAX_SENSOR_VALUES.
 		 */
-		ray_count: u32 @offset(72);
+		ray_count: u32;
 		/**
 		 * < Deterministic per-sensor PRNG seed.
 		 */
-		noise_seed: u32 @offset(76);
+		noise_seed: u32;
 		/**
 		 * < LiDAR maximum range in meters.
 		 */
-		max_range: f64 @offset(80);
+		max_range: f64;
 		/**
 		 * < Independent Gaussian noise, SI units. Zero disables it.
 		 */
-		noise_stddev: f64 @offset(88);
+		noise_stddev: f64;
 		/**
 		 * < Bearing of the first LiDAR ray in the sensor frame.
 		 */
-		start_angle: f64 @offset(96);
+		start_angle: f64;
 		/**
 		 * < LiDAR angular coverage in radians; zero selects 2*pi.
 		 */
-		field_of_view: f64 @offset(104);
+		field_of_view: f64;
 	}
 	/**
 	 * Latest acquisition for one compiled sensor slot; zero sequence means absent. Its values are the
@@ -1274,12 +1400,12 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * pool (see RK_SENSOR_VALUE), so a state is as large as what its robot's sensors report together,
 	 * not as every sensor's worst case.
 	 */
-	struct rk_sensor_sample @layout(32, 8) {
-		sequence: u64 @offset(0);
-		source_timestamp_ns: u64 @offset(8);
-		received_timestamp_ns: u64 @offset(16);
-		value_count: u32 @offset(24);
-		value_offset: u32 @offset(28);
+	struct rk_sensor_sample {
+		sequence: u64;
+		source_timestamp_ns: u64;
+		received_timestamp_ns: u64;
+		value_count: u32;
+		value_offset: u32;
 	}
 	/**
 	 * A serial device's actuator layout: one RKD6 channel per actuator, derived by the host from the
@@ -1287,65 +1413,65 @@ interface RobotKitRuntime @target("portable-abi64") @library("robotkit_runtime")
 	 * board it is for. Joint, ratio and offset relate a channel to a blueprint joint:
 	 * actuator = ratio * (joint - offset), in the actuator's unit (a stepper's rotor radians).
 	 */
-	struct rk_serial_device_desc @layout(11936, 8) {
+	struct rk_serial_device_desc {
 		/**
 		 * < Set to sizeof this struct.
 		 */
-		struct_size: u32 @offset(0) @struct_size;
+		struct_size: u32 @struct_size;
 		/**
 		 * < Channels wired, 1 to RK_MAX_SERIAL_JOINTS.
 		 */
-		actuator_count: u32 @offset(4);
+		actuator_count: u32;
 		/**
 		 * < Unique id of the board; not all zero.
 		 */
-		controller: array<u8, 16> @offset(8);
-		actuator_joint: array<u8, 64> @offset(24);
-		actuator_ratio: array<f64, 64> @offset(88);
-		actuator_offset: array<f64, 64> @offset(600);
-		actuator_steps_per_unit: array<f64, 64> @offset(1112);
+		controller: array<u8, 16>;
+		actuator_joint: array<u8, 64>;
+		actuator_ratio: array<f64, 64>;
+		actuator_offset: array<f64, 64>;
+		actuator_steps_per_unit: array<f64, 64>;
 		/**
 		 * < Least whole step-tick periods between steps, at least one.
 		 */
-		actuator_min_step_ticks: array<u32, 64> @offset(1624);
-		actuator_direction_setup_ticks: array<u16, 64> @offset(1880);
-		actuator_skew_bound: array<f64, 64> @offset(2008);
+		actuator_min_step_ticks: array<u32, 64>;
+		actuator_direction_setup_ticks: array<u16, 64>;
+		actuator_skew_bound: array<f64, 64>;
 		/**
 		 * < 64 NUL-terminated ASCII IDs, 64 bytes each.
 		 */
-		actuator_ids: array<u8, 4096> @offset(2520);
+		actuator_ids: array<u8, 4096>;
 		/**
 		 * < Wired switch inputs, zero to 64.
 		 */
-		input_count: u32 @offset(6616);
+		input_count: u32;
 		/**
 		 * < Captured physical actuator channel per input.
 		 */
-		input_actuator: array<u8, 64> @offset(6620);
+		input_actuator: array<u8, 64>;
 		/**
 		 * < Electrical polarity: zero or one.
 		 */
-		input_active_high: array<u8, 64> @offset(6684);
+		input_active_high: array<u8, 64>;
 		/**
 		 * < NUL-terminated model switch IDs.
 		 */
-		input_switch_ids: array<u8, 4096> @offset(6748);
+		input_switch_ids: array<u8, 4096>;
 		/**
 		 * Optional original shaft feedback mappings; count zero keeps legacy mappings.
 		 */
-		feedback_count: u32 @offset(10844);
-		feedback_joint: array<u8, 64> @offset(10848);
-		feedback_ratio: array<f64, 64> @offset(10912);
-		feedback_offset: array<f64, 64> @offset(11424);
+		feedback_count: u32;
+		feedback_joint: array<u8, 64>;
+		feedback_ratio: array<f64, 64>;
+		feedback_offset: array<f64, 64>;
 	}
-	struct rk_timed_event @layout(136, 8) {
+	struct rk_timed_event {
 		/**
 		 * < Plan-relative trajectory time.
 		 */
-		time_ns: u64 @offset(0);
-		channel: array<c_char, 48> @offset(8);
-		value: rk_event_value @offset(56);
-		hold_policy: rk_event_hold_policy @offset(128);
+		time_ns: u64;
+		channel: array<c_char, 48>;
+		value: rk_event_value;
+		hold_policy: rk_event_hold_policy;
 	}
 	/**
 	 * What a channel's output does when the robot stops on command or aborts its motion. Faults and
