@@ -9,7 +9,7 @@ import pickingstation.PickingStation;
 import pickingstation.PickingScenario;
 import pickingstation.PickingScenario.PickingAction;
 import sys.FileSystem;
-import sys.io.AtomicFile;
+import materia.project.AtomicWrite;
 
 /** Small local command-line interface around the versioned picking-station sheet project. */
 class PickingStationWorkflow {
@@ -71,7 +71,7 @@ class PickingStationWorkflow {
           PickingStationChecks.run();
         case "ui-extension":
           var request = Json.parse(File.getContent(required(args, 1)));
-          AtomicFile.write(required(args, 2), Json.stringify(PickingStationUiExtension.render(request)));
+          AtomicWrite.text(required(args, 2), Json.stringify(PickingStationUiExtension.render(request)));
         case "demo":
           demo(required(args, 1), required(args, 2));
         default:
@@ -86,7 +86,7 @@ class PickingStationWorkflow {
 
   static function init(path:String):Void {
     if (FileSystem.exists(path)) throw 'Refusing to replace existing project "$path"';
-    AtomicFile.create(path, SheetProjectCodec.encode(PickingStationDesign.initialRecord()));
+    AtomicWrite.create(path, SheetProjectCodec.encode(PickingStationDesign.initialRecord()));
     Sys.println('Created ${FileSystem.fullPath(path)}');
   }
 
@@ -97,11 +97,11 @@ class PickingStationWorkflow {
     if (exportPrefix != null) {
       var targetPlan = inventory.plan(planId), stock = inventory.stockSpec(targetPlan.stockSpecId);
       var requirements = [for (reference in targetPlan.requirements) inventory.requirement(reference.id)];
-      AtomicFile.write(
+      AtomicWrite.text(
         exportPrefix + ".csv",
         SheetPlanExporter.csv(targetPlan, stock, requirements, validation, inventory.piece(pieceId))
       );
-      AtomicFile.write(
+      AtomicWrite.text(
         exportPrefix + ".svg",
         SheetPlanExporter.svg(targetPlan, stock, requirements, validation, inventory.piece(pieceId))
       );
@@ -155,7 +155,7 @@ class PickingStationWorkflow {
 
   static function stationArtifact(path:String):Void {
     var artifact = PickingStationPreview.station();
-    AtomicFile.writeBytes(path, artifact);
+    AtomicWrite.bytes(path, artifact);
     Sys.println('Wrote virtual station artifact ${FileSystem.fullPath(path)} (${artifact.length} bytes)');
   }
 
@@ -184,7 +184,7 @@ class PickingStationWorkflow {
 
   static function layoutArtifact(path:String):Void {
     var artifact = PickingStationPreview.layout();
-    AtomicFile.writeBytes(path, artifact);
+    AtomicWrite.bytes(path, artifact);
     Sys.println("Wrote planning-preview artifact " + FileSystem.fullPath(path) + " (" + artifact.length + " bytes)");
   }
 
@@ -201,11 +201,11 @@ class PickingStationWorkflow {
     FileSystem.createDirectory(exportDirectory);
     var firstPlan = inventory.plan("station-default-sheet-1"), firstStock = inventory.stockSpec(firstPlan.stockSpecId);
     var firstRequirements = [for (reference in firstPlan.requirements) inventory.requirement(reference.id)];
-    AtomicFile.write(
+    AtomicWrite.text(
       exportDirectory + "/station-cut-list.csv",
       SheetPlanExporter.csv(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001"))
     );
-    AtomicFile.write(
+    AtomicWrite.text(
       exportDirectory + "/station-layout.svg",
       SheetPlanExporter.svg(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001"))
     );

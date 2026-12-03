@@ -1,5 +1,6 @@
 package app;
 
+import materia.project.AtomicWrite;
 import std.Observable;
 
 import materia.presentation.AssemblyPresentation;

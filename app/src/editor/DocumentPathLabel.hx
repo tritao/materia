@@ -6,7 +6,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutPositioning;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutNode.LayoutVisualKind;
-import haxeon.ui.ParagraphStyle;
+import haxeon.ui.TextStyle.ParagraphStyle;
 import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.*;

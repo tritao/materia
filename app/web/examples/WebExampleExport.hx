@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 import haxe.crypto.Sha256;
 import haxe.Json;
 import sys.io.File;
-import app.AtomicWrite;
+import materia.project.AtomicWrite;
 import sys.FileSystem;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */

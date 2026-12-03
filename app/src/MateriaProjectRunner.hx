@@ -254,7 +254,7 @@ class MateriaProjectRunner {
           outputPrefix + ".hl",
           outputPrefix + ".mtrg",
           outputPrefix + ".document.json"
-        ]).concat([haxeon.build.InputFiles.FLAG + outputPrefix + ".reads.json"]),
+        ]).concat([std.build.InputFiles.FLAG + outputPrefix + ".reads.json"]),
         "Could not generate Materia project artifact",
         control
       );
@@ -386,7 +386,7 @@ class MateriaProjectRunner {
   static function outputKey(location:BuildCacheLocation, fingerprint:String):Null<String>
     return location.outputCache ? ARTIFACT_KEY + "output\n" + fingerprint + "\n" + location.documentKey : null;
 
-  /** The files the run that made an output read, as `haxeon.build.InputFiles` wrote them. */
+  /** The files the run that made an output read, as `std.build.InputFiles` wrote them. */
   static function readsKey(location:BuildCacheLocation, fingerprint:String):String
     return ARTIFACT_KEY + "reads\n" + fingerprint + "\n" + location.documentKey;
 
@@ -413,7 +413,7 @@ class MateriaProjectRunner {
     }
     // The output is only as good as the files it was made from: a missing list, or any file changed, regenerates it.
     var reads = location.store.read(readsKey(location, fingerprint));
-    if (reads == null || !haxeon.build.InputFiles.unchanged(reads.toString())) {
+    if (reads == null || !std.build.InputFiles.unchanged(reads.toString())) {
       Sys.println("Materia project: its generator's input files changed; regenerating");
       return null;
     }

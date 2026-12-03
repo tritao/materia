@@ -4,7 +4,7 @@ import haxe.crypto.Sha256;
 import haxe.Json;
 import haxe.io.Path as InventoryPath;
 import sys.FileSystem;
-import sys.io.AtomicFile;
+import materia.project.AtomicWrite;
 import sys.io.File;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
@@ -27,7 +27,7 @@ class SheetInventory {
   public function save(?destination:String):Void {
     var target = destination == null ? path : absolutePath(destination);
     if (target == null) throw "Sheet inventory has no save path";
-    AtomicFile.write(target, SheetProjectCodec.encode(record));
+    AtomicWrite.text(target, SheetProjectCodec.encode(record));
     path = target;
   }
 
@@ -237,7 +237,7 @@ class SheetInventory {
 
   function commit(next:SheetProjectRecord):Void {
     SheetProjectCodec.validate(next);
-    if (path != null) AtomicFile.write(path, SheetProjectCodec.encode(next));
+    if (path != null) AtomicWrite.text(path, SheetProjectCodec.encode(next));
     record = next;
   }
 

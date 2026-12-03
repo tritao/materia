@@ -27,7 +27,7 @@ import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import sys.FileSystem;
-import app.AtomicWrite;
+import materia.project.AtomicWrite;
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) class SheetWorkflowPanel {

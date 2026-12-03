@@ -13,7 +13,6 @@ import haxeon.ui.LayoutNode.LayoutVisualKind;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.Key;
-import haxeon.ui.core.PointerClickSequence;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -167,7 +166,7 @@ class SceneCardModel {
 /** Card view plus the glue to the settings store. */
 class SceneControlsCard {
   public final model:SceneCardModel = new SceneCardModel();
-  final clicks = new PointerClickSequence();
+  final headerClicks = new DoubleClicks();
   @:allow(app.editor.SceneCardLayer) var cardWidth:Float = 300.0;
   @:allow(app.editor.SceneCardLayer) var cardHeight:Float = 40.0;
   @:allow(app.editor.SceneCardLayer) var viewWidth:Float = 0.0;
@@ -249,7 +248,7 @@ class SceneControlsCard {
     var wasDragging = model.dragging;
     if (canceled) model.cancelDrag();
     else if (wasDragging) model.endDrag();
-    else if (clicks.register("header", event) == 2) model.toggleCollapsed();
+    else if (headerClicks.complete(event)) model.toggleCollapsed();
     changed();
     return wasDragging;
   }
@@ -439,5 +438,26 @@ private class DragRegion implements View {
       event.releasePointer();
     });
     return node;
+  }
+}
+
+/** Primary-button clicks on one target, and whether the latest made a double click: within 0.5 s and 5 px of the last. */
+private class DoubleClicks {
+  var previousTime = -1.0;
+  var previousX = 0.0;
+  var previousY = 0.0;
+
+  public function new() {}
+
+  public function complete(event:haxeon.ui.core.UiEvent):Bool {
+    var now = event.timestamp >= 0 ? event.timestamp : haxeon.platform.PlatformClock.now();
+    var dx = event.x - previousX, dy = event.y - previousY;
+    var double = event.button == 0 && previousTime >= 0 && now >= previousTime && now - previousTime <= 0.5
+      && dx * dx + dy * dy <= 25;
+    // A double click starts no new sequence, so a third click is a single one again.
+    previousTime = double || event.button != 0 ? -1.0 : now;
+    previousX = event.x;
+    previousY = event.y;
+    return double;
   }
 }
