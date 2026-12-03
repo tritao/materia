@@ -33,12 +33,9 @@ class VisibilityPanel implements TreeViewModel {
   public function extentAt(key:String):Float return 32;
   public function buildItem(key:String):View {
     var state = tree.visibilityState(key), label = tree.visibilityLabel(key);
-    var check = new Checkbox("visibility-check:" + key, label, state.shown, _ -> {tree.toggleVisibility(key);
-    });
-    check.enabled = enabled;
-    check.indeterminate = state.mixed;
-    check.accessibilityLabel = label + (!state.shown && state.own ? " · Hidden by parent" : "");
-    return check;
+    return new Checkbox("visibility-check:" + key, label, state.shown, _ -> tree.toggleVisibility(key),
+      accessibilityLabel: label + (!state.shown && state.own ? " · Hidden by parent" : ""), indeterminate: state.mixed,
+      enabled: enabled);
   }
   public static function popup(
     tree:EditorSceneTree,
@@ -83,12 +80,8 @@ class VisibilityPanel implements TreeViewModel {
       ],
       body
     );
-    var popup = new Popup("component-visibility", content, x, y, null, dismiss);
+    var popup = new Popup("component-visibility", content, x, y, null, dismiss, label: "Component visibility", dimBackdrop: false, menuSurface: true, viewportMargin: 8);
     popup.anchorRectProvider = () -> new Rect(x, y, 0, 0);
-    popup.label = "Component visibility";
-    popup.dimBackdrop = false;
-    popup.menuSurface = true;
-    popup.viewportMargin = 8;
     return popup;
   }
 }

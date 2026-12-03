@@ -99,7 +99,8 @@ import haxeon.ui.widgets.text.TextField;
           null,
           null,
           null,
-          "Selected object inspector"
+          "Selected object inspector",
+          scrollable: false
         );
         app.inspectorModels.set(modelKey, cached);
         app.inspectorModelIds.set(modelKey, app.nextInspectorModelId++);
@@ -119,15 +120,14 @@ import haxeon.ui.widgets.text.TextField;
     var inspector = app.sceneInspector;
     if (inspector == null) throw "Missing retained scene inspector";
     var retainedInspector = inspector;
-    var propertyStyle = style.copy();
+    var propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
     inspector.setStyle(propertyStyle);
-    inspector.scrollable = false;
     var widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
-    inspector.labelWidth = widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0;
+    inspector.setLabelLayout(widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0, inspector.stackedRows);
     var ownership = session.scriptOwnership;
-    inspector.enabled = ownership == null && !simulation.isActive()
-      && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging());
+    inspector.setEnabled(ownership == null && !simulation.isActive()
+      && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()));
     var rows:Array<KeyedView> = [new KeyedView("heading", new ObservableInspectorHeading(app, selected))];
     if (simulation.isActive()) rows.push(new KeyedView(
       "simulation-hint",
@@ -232,8 +232,7 @@ import haxeon.ui.widgets.text.TextField;
         });
       }
       for (entry in entries) {
-        var field = new TextField("sheet-authoring-" + entry.key, entry.read(), entry.write);
-        field.label = entry.label;
+        var field = new TextField("sheet-authoring-" + entry.key, entry.read(), entry.write, label: entry.label);
         rows.push(new KeyedView("sheet-input-" + entry.key, field));
       }
     }

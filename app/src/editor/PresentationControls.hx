@@ -43,10 +43,8 @@ class PresentationControls {
       var select = new Select<String>(key + "-views",
         options, current == null ? controller.cursor.view : current.view, id -> {viewport.selectPresentationView(id);
       changed();
-      }, selectStyle);
-      select.accessibilityLabel = "Assembly view";
+      }, selectStyle, enabled: viewport.presentationControlsEnabled(), accessibilityLabel: "Assembly view");
       rows.push(new KeyedView("views", select));
-      select.enabled = viewport.presentationControlsEnabled();
       var expanded = viewport.presentationControlsExpanded || viewport.presentationOffsetEditing();
       var disclosure = new Button(expanded ? "Hide controls" : "Explode & procedures", null, () -> {viewport.presentationControlsExpanded = !expanded;
       changed();
@@ -67,8 +65,7 @@ class PresentationControls {
         var slider = new Slider(key + "-explode",
           "Explode", controller.cursor.explode, 0, 1, 0.01, value -> {viewport.setPresentationExplode(value);
         changed();
-        });
-        slider.enabled = viewport.presentationControlsEnabled();
+        }, enabled: viewport.presentationControlsEnabled());
         rows.push(new KeyedView("explode", slider));
       }
     }
@@ -83,9 +80,7 @@ class PresentationControls {
         options, controller.cursor.procedure == null ? "" : controller.cursor.procedure,
         id -> {viewport.selectPresentationProcedure(id == "" ? null : id);
       changed();
-      });
-      picker.accessibilityLabel = "Procedure";
-      picker.enabled = viewport.presentationControlsEnabled();
+      }, enabled: viewport.presentationControlsEnabled(), accessibilityLabel: "Procedure");
       rows.push(new KeyedView("procedure", picker));
       var procedure = controller.selectedProcedure();
       if (procedure != null) {

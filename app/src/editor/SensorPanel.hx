@@ -58,9 +58,9 @@ import haxeon.ui.widgets.text.Text;
     var sectionHeading = function(label:String) return app.sectionHeading(label);
     // A section heading needs air above it to read as the start of a new group.
     var spacedHeading = function(label:String) {
-      var heading = app.sectionHeading(label);
-      heading.style.padding = new Insets(0.0, 12.0, 0.0, 0.0);
-      return heading;
+      var headingStyle = new LayoutStyle();
+      headingStyle.padding = new Insets(0.0, 12.0, 0.0, 0.0);
+      return app.sectionHeading(label, headingStyle);
     };
     var textLines = function(key:String, lines:Array<String>) return ReferenceEditorApp.textLines(key, lines);
     var log = function(message:String) app.log(message);
@@ -312,17 +312,19 @@ import haxeon.ui.widgets.text.Text;
           null,
           null,
           null,
-          "Sensor configuration"
+          "Sensor configuration",
+          scrollable: false
         );
         app.sensorInspector = inspector;
         app.sensorInspectorSensor = selected;
         app.sensorInspectorModel = sensors.model;
       }
-      inspector.style.width = LayoutAxis.stretch();
-      inspector.style.height = LayoutAxis.fit();
-      inspector.scrollable = false;
-      inspector.labelWidth = viewportWidth < 820.0 ? 76.0 : 100.0;
-      inspector.enabled = editable;
+      var inspectorStyle = inspector.style;
+      inspectorStyle.width = LayoutAxis.stretch();
+      inspectorStyle.height = LayoutAxis.fit();
+      inspector.setStyle(inspectorStyle);
+      inspector.setLabelLayout(viewportWidth < 820.0 ? 76.0 : 100.0, inspector.stackedRows);
+      inspector.setEnabled(editable);
       content.push(new KeyedView("properties", inspector));
     }
     var diagnostics = sensors.diagnostics();

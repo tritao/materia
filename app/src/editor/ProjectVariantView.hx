@@ -44,9 +44,7 @@ class ProjectVariantView {
       style.width = LayoutAxis.grow();
       var select = new Select<String>(key + "-" + group, options, active ? state.selected : "", function(id) {
         if (id != "") controller.select(id);
-      }, style);
-      select.accessibilityLabel = label;
-      select.enabled = state.switchAllowed;
+      }, style, enabled: state.switchAllowed, accessibilityLabel: label);
       rows.push(new KeyedView(group + "-label", new Text(label, null, tokens.textSecondary)));
       rows.push(new KeyedView(group, select));
     }

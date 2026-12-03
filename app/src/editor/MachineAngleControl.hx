@@ -38,7 +38,7 @@ class MachineAngleControl implements View {
   final maximum:Null<Float>;
   public var value:Float;
   public var enabled = true;
-  public final style:LayoutStyle;
+  public var style:LayoutStyle;
 
   public function new(
     key:String,

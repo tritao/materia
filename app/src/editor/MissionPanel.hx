@@ -115,14 +115,12 @@ class MissionPanel implements Observable {
     var list = new ListView("mission-steps", model, listStyle, scroll, 300.0, selected, function(index) {
       selected = index;
       controller.inspectStep(index);
-    });
-    list.selectionProvider = () -> selected;
-    list.onScroll = _ -> {
+    }, selectionProvider: () -> selected, onScroll: _ -> {
       if (following) {
         following = false;
         controller.requestRefresh();
       }
-    };
+    });
     items.push(new KeyedView("steps", list));
     var detailIndex = selected >= 0 ? selected : active;
     if (detailIndex >= 0 && detailIndex < mission.steps.length) {

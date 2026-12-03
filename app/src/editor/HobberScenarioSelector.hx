@@ -46,12 +46,8 @@ class HobberScenarioSelector {
       selectStyle.height = LayoutAxis.fixed(28);
       selectStyle.padding = new Insets(8, 0, 8, 0);
       var control = new Select<String>("hobber-scenario", [for (choice in choices)
-        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle);
-      control.accessibilityLabel = "Scenario";
-      control.enabled = enabled;
-      var tooltip = help("scenario-select-help", control, explanation);
-      tooltip.fillAnchor = true;
-      cells.push(new KeyedView("selector", tooltip));
+        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled: enabled, accessibilityLabel: "Scenario");
+      cells.push(new KeyedView("selector", help("scenario-select-help", control, explanation, true)));
     } else {
       var segments:Array<KeyedView> = [];
       for (choice in choices) {
@@ -78,9 +74,6 @@ class HobberScenarioSelector {
     return new Row("hobber-scene-controls", cells, style);
   }
 
-  static function help(key:String, anchor:View, explanation:String):Tooltip {
-    var tooltip = new Tooltip(key, anchor, new Text(explanation));
-    tooltip.placement = TooltipPlacement.Right;
-    return tooltip;
-  }
+  static function help(key:String, anchor:View, explanation:String, fillAnchor:Bool = false):Tooltip
+    return new Tooltip(key, anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor: fillAnchor);
 }

@@ -1,5 +1,6 @@
 package app;
 
+import app.editor.StyledBox;
 import std.Observable;
 
 import haxeon.ui.widgets.controls.Select;
@@ -1126,8 +1127,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   public function view():View {
     if (componentLab != null) return componentLab.view(ui);
     if (!simulation.isActive()) idleFramePresentation = simulation.capturePresentationSnapshot();
-    var workspaceView = new DockWorkspace("reference-workspace", workspace, workspacePanelContents);
-    workspaceView.availableHeight = Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT);
+    var workspaceView = new DockWorkspace("reference-workspace", workspace, workspacePanelContents, availableHeight: Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
     var layers:Array<StackChild> = [new StackChild(
       "workspace",
       workspaceView,
@@ -1379,8 +1379,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
         log("Command executed from palette");
         invalidateView();
       }
-      );
-      palette.centered = true;
+      , centered: true);
       windowLayers.push(new StackChild("command-palette",
         palette, 0.0, 0.0, 1000, LayoutAxis.grow(), LayoutAxis.grow()));
     }
@@ -1883,8 +1882,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     // The dock workspace is painted after the toolbar; without this its panels would cover the tooltips
     // that hang below the transport buttons.
     stack.zIndex = 20;
-    var divider = new Spacer("toolbar-tier-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0));
-    divider.style.background = appearance.theme.tokens.border;
+    var divider = new StyledBox("toolbar-tier-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0),
+      appearance.theme.tokens.border);
     return new Column(
       "editor-toolbar",
       [
@@ -2139,9 +2138,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     chip.background = tokens.surface;
     chip.radiusTopLeft = chip.radiusTopRight = chip.radiusBottomLeft = chip.radiusBottomRight = 11.0;
     // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
-    var dot = new Spacer("simulation-state-dot", LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0));
-    dot.style.background = dotColor;
-    dot.style.radiusTopLeft = dot.style.radiusTopRight = dot.style.radiusBottomLeft = dot.style.radiusBottomRight = 4.0;
+    var dot = new StyledBox("simulation-state-dot", LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
     return new Row(
       "simulation-state",
       [
@@ -2198,10 +2195,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       );
       selectionView = copy;
     }
-    var selectionTip = new Tooltip("status-selection-tooltip", selectionView, new Text(message));
-    selectionTip.fillAnchor = true;
-    selectionTip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above;
-    selectionTip.showWhen = function() return selectionText.truncated;
+    var selectionTip = new Tooltip("status-selection-tooltip", selectionView, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true, showWhen: function() return selectionText.truncated);
     var items:Array<KeyedView> = [new KeyedView("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
     if (mates != null) {
@@ -2276,10 +2270,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
 
   function toolbarAction(key:String,
     commandId:String, label:String, icon:IconName, compact:Bool, primary:Bool = false):CommandButton {
-    var action = new CommandButton(key, commandId, commands);
-    action.displayLabel = compact ? "" : label;
-    action.leadingIcon = icon;
-    action.variant = primary ? ButtonVariant.Primary : ButtonVariant.Secondary;
+    var action = new CommandButton(key, commandId, commands, variant: primary ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon);
     return action;
   }
 
@@ -2364,10 +2355,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
 
 
   function sceneAction(key:String, commandId:String, label:String, icon:Null<IconName>):CommandButton {
-    var action = new CommandButton(key, commandId, commands);
-    action.displayLabel = label;
-    action.leadingIcon = icon;
-    action.variant = commandId == "scene.apply-sketch" ? ButtonVariant.Primary : ButtonVariant.Secondary;
+    var action = new CommandButton(key, commandId, commands, variant: commandId == "scene.apply-sketch" ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
     return action;
   }
 
@@ -2498,10 +2486,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   }
 
   function renameDialog():View {
-    var field = new TextField("rename-name", renameValue, function(value) renameValue = value);
+    var field = new TextField("rename-name", renameValue, function(value) renameValue = value, label: "Object name", onSubmit: function(_) finishRename());
     field.style.width = LayoutAxis.stretch();
-    field.label = "Object name";
-    field.onSubmit = function(_) finishRename();
     var confirm = new Button("Rename", null, finishRename, "rename-confirm", null, ButtonVariant.Primary
     );
     var content = new Column(
@@ -2623,8 +2609,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
         ? new Tooltip("viewport-inspection-camera-tooltip", cameraButton, new Text("Inspection camera"), 0.0, 34.0)
         : cameraButton));
     }
-    var groupDivider = new Spacer("viewport-toolbar-group-divider", LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0));
-    groupDivider.style.background = appearance.theme.tokens.border;
+    var groupDivider = new StyledBox("viewport-toolbar-group-divider", LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+      appearance.theme.tokens.border);
     controls.push(new KeyedView("group-divider", groupDivider));
     for (tool in gridActions) controls.push(new KeyedView(tool.key,
       viewportToolbarAction("viewport-" + tool.key, tool.command, tool.label, tool.icon, compact, toolStyle)));
@@ -2641,9 +2627,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     invalidateView();
     }
     );
-    var visibilityTip = new Tooltip("viewport-visibility-tooltip", visibility, new Text("Component visibility"));
-    visibilityTip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below;
-    visibilityTip.showWhen = () -> compact;
+    var visibilityTip = new Tooltip("viewport-visibility-tooltip", visibility, new Text("Component visibility"), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, showWhen: () -> compact);
     controls.push(new KeyedView("visibility", visibilityTip));
     var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
     invalidateView();
@@ -2660,10 +2644,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       var status = new MiddleEllipsisText("viewport-status-text", message, false,
         TextStyleOverride.combine(TextStyleOverride.text(12.0),
           TextStyleOverride.foreground(appearance.theme.tokens.textSecondary)));
-      var tip = new Tooltip("viewport-status-tooltip", status, new Text(message));
-      tip.fillAnchor = true;
-      tip.placement = haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below;
-      tip.showWhen = () -> status.truncated;
+      var tip = new Tooltip("viewport-status-tooltip", status, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, fillAnchor: true, showWhen: () -> status.truncated);
       controls.push(new KeyedView("viewport-status", tip));
     }
     var barStyle = new LayoutStyle();
@@ -2675,8 +2656,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     barStyle.padding = new Insets(inset, 4.0, inset, 4.0);
     barStyle.background = appearance.theme.tokens.surfaceRaised;
     var toolbar = new Row("viewport-toolbar", controls, barStyle);
-    var divider = new Spacer("viewport-toolbar-bottom-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0));
-    divider.style.background = appearance.theme.tokens.border;
+    var divider = new StyledBox("viewport-toolbar-bottom-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0),
+      appearance.theme.tokens.border);
     var panelStyle = fillStyle();
     var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null, null, "view-angle-button"
     , null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null, null, null, "Choose perspective view angle", function(event) {
@@ -2764,11 +2745,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   }
 
   function viewportToolbarAction(key:String, commandId:String, label:String, icon:IconName, compact:Bool, style:LayoutStyle):View {
-    var action = new CommandButton(key, commandId, commands, null, style);
-    action.displayLabel = compact ? "" : label;
-    action.leadingIcon = icon;
-    action.variant = ButtonVariant.Navigation;
-    action.classes = ["viewport-tool"];
+    var action = new CommandButton(key, commandId, commands, null, style, variant: ButtonVariant.Navigation, displayLabel: compact ? "" : label, leadingIcon: icon, classes: ["viewport-tool"]);
     return compact ? new Tooltip(key + "-tooltip", action, new Text(label), 0.0, 34.0) : action;
   }
 
@@ -2972,9 +2949,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     var logView = new TextField("console-log", style: logStyle, label: "Console output",
       textColor: appearance.theme.tokens.text, multiline: true, document: consoleDocument, readOnly: true,
       followTail: true);
-    var copyAll = new CommandButton("console-copy-all", "console.copy-all", commands);
-    copyAll.displayLabel = "Copy all";
-    copyAll.leadingIcon = IconName.Copy;
+    var copyAll = new CommandButton("console-copy-all", "console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy);
     var headerStyle = new LayoutStyle();
     headerStyle.width = LayoutAxis.grow();
     headerStyle.direction = LayoutDirection.LeftToRight;
@@ -2996,8 +2971,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     return new Column("console-panel", rows, style);
   }
 
-  @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String):Text {
-    return new Text(label, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(11.0, 0.8));
+  @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String, ?style:LayoutStyle):Text {
+    return new Text(label, style, appearance.theme.tokens.textSecondary, TextStyleOverride.text(11.0, 0.8));
   }
 
   /**
@@ -3210,8 +3185,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       [new KeyedView("message", new Text(message)), new KeyedView("buttons", new Row("document-actions", buttons))],
       style
     );
-    var dialog = new Dialog("document-confirmation", title, content, dismiss, 520.0);
-    dialog.dismissOnOutside = false;
+    var dialog = new Dialog("document-confirmation", title, content, dismiss, 520.0, dismissOnOutside: false);
     return dialog;
   }
 

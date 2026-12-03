@@ -111,20 +111,15 @@ class BimModelEditor implements Observable {
         selectedDefinitionId = typeTree.definitionIdForKey(nodeKey);
         var instanceId = typeTree.instanceIdForKey(nodeKey);
         selectedElementId = instanceId;
-
-      }
-      );
+      }, selectionProvider: selectedTypeKey);
     } else {
       var selected = selectedSpatialKey();
       tree = new TreeView(key + ":spatial-tree", spatialTree, treeStyle, null, 400, selected, null, function(nodeKey) {
         var selectedId = spatialTree.elementIdForKey(nodeKey);
         selectedElementId = selectedId == null ? null : selectedId.value;
         selectedDefinitionId = null;
-
-      }
-      );
+      }, selectionProvider: selectedSpatialKey);
     }
-    tree.selectionProvider = showingTypes ? selectedTypeKey : selectedSpatialKey;
     var inspector = buildInspector();
     var inspectorStyle = new LayoutStyle();
     inspectorStyle.width = LayoutAxis.grow();

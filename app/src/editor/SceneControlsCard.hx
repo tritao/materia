@@ -339,9 +339,8 @@ private class SceneCardLayer implements View {
         owner.cardHeight
       );
       var accent = tokens.accent;
-      var hint = new Spacer("scene-card-snap", LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight));
-      hint.style.background = Color.rgba(accent.red, accent.green, accent.blue, 0.28);
-      hint.style.radiusTopLeft = hint.style.radiusTopRight = hint.style.radiusBottomLeft = hint.style.radiusBottomRight = radius;
+      var hint = new StyledBox("scene-card-snap", LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
+        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius);
       var hintNode = context.withScope(new Key("snap"), function() return hint.build(context));
       hintNode.hitTestSelf = false;
       hintNode.layout.style.positioning = LayoutPositioning.Absolute;
@@ -391,9 +390,7 @@ private class SceneCardLayer implements View {
       rowStyle.childGap = 3;
       var dots:Array<KeyedView> = [];
       for (c in 0...2) {
-        var dot = new Spacer("dot-" + r + "-" + c, LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0));
-        dot.style.background = tokens.textSecondary;
-        dot.style.radiusTopLeft = dot.style.radiusTopRight = dot.style.radiusBottomLeft = dot.style.radiusBottomRight = 1.5;
+        var dot = new StyledBox("dot-" + r + "-" + c, LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
         dots.push(new KeyedView("d" + c, dot));
       }
       rows.push(new KeyedView("r" + r, new Row("grip-row-" + r, dots, rowStyle)));

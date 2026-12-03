@@ -355,9 +355,9 @@ import haxeon.ui.widgets.text.TextField;
             Math.min(axis.step, (maximum - minimum) / 1000),
             preview,
             begin,
-            finish
+            finish,
+            editable
           );
-          slider.enabled = editable;
           controls.push(new KeyedView("slider", slider));
           controls.push(new KeyedView("range", new Text(number(minimum) + " … " + number(maximum) + " " + axis.unit)));
         }
@@ -379,17 +379,14 @@ import haxeon.ui.widgets.text.TextField;
           else next.remove(id);
           freeAxes = next;
           app.invalidateView();
-          });
-          freeBox.enabled = editable;
+          }, enabled: editable);
           controls.push(new KeyedView("free", freeBox));
         }
         var field = new TextField(
           "machine-axis-value:" + id,
           drafts.get(id) ?? position,
           value -> {var next = copyDrafts(drafts); next.set(id, value); drafts = next;}
-        );
-        field.label = rotary ? title + " (deg)" : "Position (" + axis.unit + ")";
-        field.enabled = editable;
+        , label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable);
         field.style.width = LayoutAxis.grow();
         if (!rotary) controls.push(new KeyedView("value", field));
         var buttons:Array<KeyedView> = [];

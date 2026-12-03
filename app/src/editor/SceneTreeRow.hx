@@ -62,10 +62,7 @@ class SceneTreeRow implements View {
   function buildRow(context:BuildContext, rowId:WidgetId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
     var text = new MiddleEllipsisText("label:" + key, label, true, TextStyleOverride.foreground(color));
-    var tooltip = new Tooltip("label-tip:" + key, text, new Text(detail == null ? label : detail));
-    tooltip.fillAnchor = true;
-    tooltip.placement = TooltipPlacement.Right;
-    tooltip.showWhen = () -> detail != null || text.truncated;
+    var tooltip = new Tooltip("label-tip:" + key, text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right, fillAnchor: true, showWhen: () -> detail != null || text.truncated);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;
@@ -77,8 +74,7 @@ class SceneTreeRow implements View {
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
       action = new IsolateAction("isolate:" + key, "Isolate " + label, rowId, isolate);
-      var hint = new Tooltip("isolate-tip:" + key, action, new Text("Isolate " + label));
-      hint.placement = TooltipPlacement.Right;
+      var hint = new Tooltip("isolate-tip:" + key, action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
       children.push(new KeyedView("isolate", hint));
     }
     if (toggle != null) {
@@ -86,8 +82,7 @@ class SceneTreeRow implements View {
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
       var hintView = new Tooltip("eye-tip:" + key,
-        new VisibilityEye("eye:" + key, hint, ownVisible, visible, mixed, toggle), new Text(hint));
-      hintView.placement = TooltipPlacement.Right;
+        new VisibilityEye("eye:" + key, hint, ownVisible, visible, mixed, toggle), new Text(hint), placement: TooltipPlacement.Right);
       children.push(new KeyedView("eye", hintView));
     }
     var rowKey = "item-row:" + key;

@@ -389,10 +389,7 @@ import haxeon.ui.widgets.text.Text;
     lines:Array<String>,
     app:ReferenceEditorApp
   ):KeyedView {
-    var button = new CommandButton(buttonKey, commandId, app.commands);
-    button.displayLabel = title;
-    button.leadingIcon = icon;
-    button.variant = ButtonVariant.Secondary;
+    var button = new CommandButton(buttonKey, commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title, leadingIcon: icon);
     var rows = [new KeyedView("action", button)].concat(description(app, title, lines, null));
     return new KeyedView(key, new Column("card:" + key, rows, cardStyle(app)));
   }

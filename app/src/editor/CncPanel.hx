@@ -233,8 +233,7 @@ class CncPanel implements Observable {
     style.clipVertical = true;
     var list = new ListView("cnc-gcode", model, style, scroll, 300.0, selectedLine - 1, index -> {
       selectedLine = index + 1;
-    });
-    list.selectionProvider = () -> selectedLine - 1;
+    }, selectionProvider: () -> selectedLine - 1);
     return list;
   }
 

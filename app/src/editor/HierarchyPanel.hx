@@ -52,18 +52,15 @@ import haxeon.ui.widgets.text.Text;
       app.treeModel.selectKey(id);
       app.commands.execute("scene.frame-selected");
       app.log("Framed " + id);
-    }, null, null);
-    app.treeModel.canChangeVisibility = function() return !app.documents.blocked();
-    app.treeModel.onVisibilityChanged = app.invalidateView;
-    tree.onStateReady = app.treeModel.synchronizeSelection;
-    tree.onItemContextMenu = function(id, event) {
+    }, null, null, onStateReady: app.treeModel.synchronizeSelection, onItemContextMenu: function(id, event) {
       app.treeModel.selectKey(id);
       app.hierarchyMenuX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, event.x));
       app.hierarchyMenuY = Math.max(8.0, Math.min(app.viewportHeight - 280.0, event.y));
       app.hierarchyMenuVisible = true;
       app.invalidateView();
-    };
-    tree.onItemRename = app.startRename;
+    }, onItemRename: app.startRename);
+    app.treeModel.canChangeVisibility = function() return !app.documents.blocked();
+    app.treeModel.onVisibilityChanged = app.invalidateView;
     var rows:Array<KeyedView> = [new KeyedView("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new KeyedView(
       "simulation-hint",
