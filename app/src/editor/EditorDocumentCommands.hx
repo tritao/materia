@@ -30,14 +30,14 @@ import haxeon.ui.core.UiEvent.UiModifier;
       "editor.new",
       "New",
       function() app.documents.requestNew(),
-      new Shortcut(78, UiModifier.Control),
+      new Shortcut(UiKey.N, UiModifier.Control),
       function() return !app.documents.blocked()
     ));
     app.commands.register(new Command(
       "editor.open",
       "Open",
       function() app.documents.requestOpen(),
-      new Shortcut(79, UiModifier.Control),
+      new Shortcut(UiKey.O, UiModifier.Control),
       function() return !app.documents.blocked()
     ));
     app.commands.register(new Command(

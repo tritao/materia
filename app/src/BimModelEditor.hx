@@ -90,7 +90,7 @@ class BimModelEditor implements Observable {
   /** The editor laid out for `width`, its dock pane's width: narrow panes stack the tree above the inspector. */
   public function atWidth(width:Float):View return new BimEditorWidthView(this, width);
 
-  public function build(context:BuildContext, width:Float):RenderNode {
+  public function build(context:BuildContext, width:Float):ViewRoot {
     var compact = width < COMPACT_WIDTH;
     var toolbarStyle = new LayoutStyle();
     toolbarStyle.width = LayoutAxis.grow();

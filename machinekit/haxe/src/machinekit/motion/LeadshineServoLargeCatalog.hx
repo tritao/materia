@@ -45,7 +45,7 @@ class LeadshineServoLargeCatalog {
     var result:Array<LeadshineServoSpec> = [];
     function family(
       frame:LargeFrame,
-      variants:Array<LeadshineServoLargeCatalog.LargeVariant>
+      variants:Array<LargeVariant>
     ):Void {
       for (v in variants) for (brake in [false, true]) result.push({
         designation: '${frame.prefix}-${StringTools.lpad(Std.string(v.watts), "0", 4)}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',

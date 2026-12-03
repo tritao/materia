@@ -4,11 +4,13 @@ import haxe.Json;
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
 import nativekit.ffi.NativeKitTypes;
-import haxe.Int64;
+import haxeon.platform.NativeKitError;
 import haxeon.platform.event.EventPump;
-import haxeon.platform.event.EventSubscription;
-import nativekit.ffi.NativeKitNet;
+import haxeon.platform.http.HttpClient;
+import haxeon.platform.http.HttpExchange;
+import haxeon.platform.http.HttpRequest;
 import nativekit.ffi.NativeKitNetTypes;
+import std.async.Outcome;
 import processkit.moonraker.HttpResponse;
 
 private class Pending {
@@ -31,10 +33,9 @@ private class Pending {
  * reconnected to, not argued with.
  */
 class MoonrakerClient {
-  final transport:OwnedHttpClientHandle;
-  final subscription:EventSubscription;
+  final client:HttpClient;
   final secure:Bool;
-  var requestId = Int64.ofInt(0);
+  var exchange:Null<HttpExchange> = null;
   var completed:Null<HttpResponse> = null;
   var networkError:Null<String> = null;
   public final host:String;
@@ -56,24 +57,11 @@ class MoonrakerClient {
     if (events == null || events.isDisposed()) throw "Moonraker requires the owner's NativeKit event pump";
     if (host == null || host.length == 0 || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
     this.secure = secure;
-    var options = new HttpClientOptions();
-    options.set_flags(secure ? 0 : 1); // Explicit opt-in for Moonraker's plain HTTP endpoint.
-    var created = NativeKitNet.nk_http_client_create(options);
-    if (created.status != Result.Ok) throw 'Moonraker HTTP client creation failed: ${created.status}';
-    transport = created.out_client;
-    subscription = events.listen(event -> switch event {
-      case HttpComplete(source, id, code, response):
-        if (closed || Int64.compare(id, requestId) != 0) return;
-        if (code != Result.Ok) networkError = code
-          == Result.HttpTimeout ? "Moonraker reply timed out" : 'Moonraker HTTP transport failed: $code';
-        else {
-          var headers = new Map<String, String>();
-          for (header in response.headers) headers.set(header.name, header.value);
-          completed = new HttpResponse(response.statusCode, "", headers, response.body);
-        }
-      case _:
-    }
-    );
+    // Moonraker's own endpoint is plain HTTP, which a client has to opt in to.
+    client = switch HttpClient.create(events, !secure) {
+      case Ok(created): created;
+      case Err(error): throw 'Moonraker HTTP client creation failed: ${error.describe()}';
+    };
   }
 
   /** Nothing is in flight or waiting. */
@@ -252,9 +240,10 @@ class MoonrakerClient {
     queue.splice(0, queue.length);
     pending = null;
     completed = null;
-    requestId = Int64.ofInt(0);
-    subscription.dispose();
-    transport.close();
+    var running = exchange;
+    exchange = null;
+    if (running != null) running.cancel();
+    client.dispose();
   }
 
   /** Moves the conversation on: reads what has arrived, answers the request in flight and sends the next. */
@@ -277,46 +266,42 @@ class MoonrakerClient {
         if (next != null) {
           pending = next;
           deadline = now + timeout;
-          var options = new HttpRequestOptions();
-          options.set_method(switch next.request.method {
-            case "GET":
-              HttpMethod.Get;
-            case "POST":
-              HttpMethod.Post;
-            case "PUT":
-              HttpMethod.Put;
-            case "PATCH":
-              HttpMethod.Patch;
-            case "DELETE":
-              HttpMethod.Delete;
-            case "HEAD":
-              HttpMethod.Head;
-            case "OPTIONS":
-              HttpMethod.Options;
-            case "TRACE":
-              HttpMethod.Trace;
-            case "CONNECT":
-              HttpMethod.Connect;
-            case _:
-              throw "Unsupported Moonraker HTTP method";
-          }
-          );
+          var method = switch next.request.method {
+            case "GET": HttpMethod.Get;
+            case "POST": HttpMethod.Post;
+            case "PUT": HttpMethod.Put;
+            case "PATCH": HttpMethod.Patch;
+            case "DELETE": HttpMethod.Delete;
+            case "HEAD": HttpMethod.Head;
+            case "OPTIONS": HttpMethod.Options;
+            case "TRACE": HttpMethod.Trace;
+            case "CONNECT": HttpMethod.Connect;
+            case _: throw "Unsupported Moonraker HTTP method";
+          };
           var authority = (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
-          options.set_url((secure ? "https://" : "http://") + authority + next.request.target);
-          options.set_headers([for (name => value in next.request.headers) {
-            var header = new NativeHttpHeader();
-            header.set_name_bytes(Bytes.ofString(name));
-            header.set_value_bytes(Bytes.ofString(value));
-            header;
-          }
-          ]);
-          options.set_body_bytes(next.request.body);
-          options.set_mode(HttpRequestMode.Buffered);
-          options.set_timeout_ms(Std.int(timeout * 1000));
-          options.set_max_response_size(64 * 1024 * 1024);
-          var sent = NativeKitNet.nk_http_request(transport.borrow(), options);
-          if (sent.status != Result.Ok) throw 'Moonraker HTTP request failed: ${sent.status}';
-          requestId = sent.out_request;
+          var request = new HttpRequest(method, (secure ? "https://" : "http://") + authority + next.request.target);
+          for (name => value in next.request.headers) request.header(name, value);
+          request.body = next.request.body;
+          request.timeoutSeconds = timeout;
+          request.maxResponseBytes = 64 * 1024 * 1024;
+          var sent = client.send(request);
+          exchange = sent;
+          sent.complete.onComplete(outcome -> {
+            if (closed || exchange != sent) return;
+            exchange = null;
+            switch outcome {
+              case Success(Ok(response)):
+                var headers = new Map<String, String>();
+                for (header in response.headers) headers.set(header.name, header.value);
+                completed = new HttpResponse(response.statusCode, "", headers, response.body);
+              case Success(Err(Network(TimedOut))):
+                networkError = "Moonraker reply timed out";
+              case Success(Err(error)):
+                networkError = 'Moonraker HTTP transport failed: ${error.describe()}';
+              case Cancelled | Stopped:
+                networkError = "Moonraker request was cancelled";
+            }
+          });
           sentBytes += next.request.body.length;
         }
       }

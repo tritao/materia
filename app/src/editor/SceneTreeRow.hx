@@ -6,6 +6,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutNode.LayoutVisualKind;
 import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.style.StyleIdentity;
 import haxeon.ui.style.StyleState;
 import haxeon.ui.icons.IconData;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
@@ -88,8 +89,8 @@ class SceneTreeRow implements View {
     var rowKey = "item-row:" + key;
     var flags = context.interactionStates.get(rowId);
     var computed = context.resolveStyle(new StyleTarget("row", rowKey, rowKey, null, ["row"], flags), style);
-    var node = new RenderNode(rowId, LayoutVisualKind.Box, computed.toLayoutStyle());
-    node.setStyleIdentity("row", rowKey, rowKey, null, ["row"]);
+    var node = context.createResolvedNode(rowId, LayoutVisualKind.Box, computed.toNodeStyle());
+    node.setStyleIdentity(new StyleIdentity("row", rowKey, rowKey, null, ["row"]));
     node.states = flags;
     node.computedStyle = computed;
     for (child in children) node.add(context.withStyleParent(computed, () -> child.build(context)));

@@ -860,15 +860,15 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!flying()) return;
     var forward = flyAxis(UiKey.W, UiKey.S);
     var right = flyAxis(UiKey.D, UiKey.A);
-    var up = flyAxis(69, 81); // E / Q
+    var up = flyAxis(UiKey.E, UiKey.Q);
     if (forward == 0 && right == 0 && up == 0) return;
     var speed = Math.max(0.1, camera.distance * 0.5) * (flyFast ? 4.0 : 1.0);
     camera.fly(forward, right, up, speed * Math.max(0.0, Math.min(0.1, deltaSeconds)));
     host.requestFrame();
   }
 
-  function flyAxis(positive:Int,
-    negative:Int):Int return (flyKeys.exists(positive) ? 1 : 0) - (flyKeys.exists(negative) ? 1 : 0);
+  function flyAxis(positive:UiKey, negative:UiKey):Int
+    return (flyKeys.exists(positive.rawValue) ? 1 : 0) - (flyKeys.exists(negative.rawValue) ? 1 : 0);
 
   function clearFlyKeys():Void {
     flyKeys.clear();
@@ -879,12 +879,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!flying()) return false;
     var key = event.key;
     flyFast = event.modifiers.contains(UiModifier.Shift);
-    if (key == 340 || key == 344) flyFast = down; // Left / right Shift
-    var movement = key == UiKey.W || key == UiKey.A || key == UiKey.S || key == UiKey.D || key == 81 || key == 69;
-    if (!movement && key != 340 && key != 344) return false;
+    var shift = key == UiKey.LeftShift || key == UiKey.RightShift;
+    if (shift) flyFast = down;
+    var movement = key == UiKey.W || key == UiKey.A || key == UiKey.S || key == UiKey.D || key == UiKey.Q || key == UiKey.E;
+    if (!movement && !shift) return false;
     if (movement) {
-      if (down) flyKeys.set(key, true);
-      else flyKeys.remove(key);
+      if (down) flyKeys.set(key.rawValue, true);
+      else flyKeys.remove(key.rawValue);
     }
     host.requestFrame();
     event.preventDefault();

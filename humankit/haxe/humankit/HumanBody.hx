@@ -77,7 +77,7 @@ class HumanBody {
       HumanBone.FootR
     ]) {
       var position = character.pose.bonePosition(bone);
-      if (position != null) standing.set(bone, position.copy());
+      if (position != null) standing.set(bone.rawValue, position.copy());
     }
   }
 
@@ -87,7 +87,7 @@ class HumanBody {
 	 * a reach near the limit be possible in one phase of a stride and not another.
 	 */
   public function standingBone(bone:HumanBone):Null<Array<Float>> {
-    var position = standing.get(bone);
+    var position = standing.get(bone.rawValue);
     return position == null ? null : position.copy();
   }
 

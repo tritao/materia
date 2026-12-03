@@ -80,8 +80,7 @@ class VisibilityPanel implements TreeViewModel {
       ],
       body
     );
-    var popup = new Popup("component-visibility", content, x, y, null, dismiss, label: "Component visibility", dimBackdrop: false, menuSurface: true, viewportMargin: 8);
-    popup.anchorRectProvider = () -> new Rect(x, y, 0, 0);
-    return popup;
+    return new Popup("component-visibility", content, x, y, null, dismiss, anchor: new Rect(x, y, 0, 0),
+      label: "Component visibility", dimBackdrop: false, menuSurface: true, viewportMargin: 8);
   }
 }

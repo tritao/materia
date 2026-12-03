@@ -123,7 +123,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
     app:ReferenceEditorApp,
     id:String,
     label:String,
-    key:Int,
+    key:UiKey,
     modifiers:UiModifier,
     deltaX:Float,
     deltaY:Float

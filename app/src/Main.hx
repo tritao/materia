@@ -874,7 +874,6 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";
   var lastSemanticAction:Dynamic = null;
-  final externalWorldHasRobots:Bool;
   public var sensors(get, never):SensorConfiguration;
   function get_sensors():SensorConfiguration return session.sensors;
 
@@ -917,7 +916,6 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       );
     };
     this.world = world == null ? new RobotWorld() : world;
-    externalWorldHasRobots = this.world.robotIds().length > 0;
     simulation = new ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
     session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo);
@@ -1401,16 +1399,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     toolbarDensity = EditorToolbarLayout.forWidth(toolbarDensity, frame.width);
     updateReadOnlyRobots();
     refinementFrameSubmitted = true;
-    // A stable editor frame does not need to reconstruct its declarative tree.
-    // Keep live simulation, component stories, and externally populated worlds
-    // on the normal path because their presentation can change independently
-    // of the UI revision counters. A project open's progress is in the submit key.
-    if (componentLab != null || simulationBuild != null
-      || simulationStop != null || simulation.isActive() || externalWorldHasRobots) return ui.submit(
-        view(),
-        frame
-      );
-    return ui.submitCached(view, frame, editorSubmitKey());
+    return ui.submit(view(), frame);
   }
 
   /** Advance the character preview, then CAD preview refinement after a rendered frame. */
@@ -1696,12 +1685,6 @@ class ReferenceEditorApp implements UiApplication implements Observable {
 
   @:allow(app.editor.SimulationCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor.HobberScenePanel) @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function invalidateView():Void {
     if (hostContext != null) hostContext.requestFrame();
-  }
-
-  function editorSubmitKey():String {
-    var loading = startLoading;
-    return loading == null ? "editor" : "editor|opening:" + loading.title + "|" + startLoadingPhase + "|"
-      + startLoadingElapsedSeconds + "|" + startLoadingCancelling;
   }
 
   public function context():UiContext return ui;
@@ -2486,8 +2469,10 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   }
 
   function renameDialog():View {
-    var field = new TextField("rename-name", renameValue, function(value) renameValue = value, label: "Object name", onSubmit: function(_) finishRename());
-    field.style.width = LayoutAxis.stretch();
+    var fieldStyle = new LayoutStyle();
+    fieldStyle.width = LayoutAxis.stretch();
+    var field = new TextField("rename-name", renameValue, function(value) renameValue = value, style: fieldStyle,
+      label: "Object name", onSubmit: function(_) finishRename());
     var confirm = new Button("Rename", null, finishRename, "rename-confirm", null, ButtonVariant.Primary
     );
     var content = new Column(
@@ -3037,7 +3022,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
         "editor.mode." + target.id,
         target.label + " mode",
         function() switchMode(target),
-        new Shortcut(target == EditorMode.Design ? 49 : 50, UiModifier.Control),
+        new Shortcut(target == EditorMode.Design ? UiKey.Value1 : UiKey.Value2, UiModifier.Control),
         function() return !documents.blocked(),
         function() return mode == target
       ));

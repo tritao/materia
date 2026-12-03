@@ -206,5 +206,5 @@ private class MissionListModel implements ListViewModel {
     this.tokens = tokens;
     this.showProgram = showProgram;
   }
-  public function body(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context, inputs);
+  public function body(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context);
 }

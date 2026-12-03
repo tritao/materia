@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
@@ -190,7 +191,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
     ));
     app.commands.register(new Command("scene.duplicate", "Duplicate", function() {
       app.runSceneEdit("Could not duplicate object", function() app.scene.duplicateSelected());
-    }, new Shortcut(68, UiModifier.Control), function() return app.canEditObjects()
+    }, new Shortcut(UiKey.D, UiModifier.Control), function() return app.canEditObjects()
       && app.scene.canCreate() && app.scene.object(app.scene.selectedId) != null));
     app.commands.register(new Command("scene.delete", "Delete", function() {
       app.scene.deleteSelected();

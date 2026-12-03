@@ -1,13 +1,11 @@
 package app;
 
-import haxeon.platform.NativeKitError;
 import std.async.Outcome;
 import haxeon.platform.resource.Resource;
 
 import haxeon.ui.host.UiHostContext;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
-import haxeon.platform.event.PlatformEvent;
 import haxe.io.Bytes;
 
 /**
@@ -24,22 +22,11 @@ class SceneFileDialogs {
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:Null<String> -> Void):Void {
-    var options = new MessageDialogOptions();
-    options.set_struct_size(MessageDialogOptions.byteSize());
-    options.set_title("Unsaved changes");
-    options.set_message("Save changes to " + label + " before continuing?");
-    options.set_kind(MessageKind.Warning);
-    options.set_buttons(MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel);
-    var id = NativeKit.nk_dialog_message_checked(new Handle(host.window.rawValue), options);
-    var future = host.events.requests.trackNative(id, function(event:PlatformEvent):Outcome<String> {
-      return switch (event) {
-        case DialogMessage(_, result, button, _):
-          if (result == Result.ErrorCancelled) Outcome.Cancelled;
-          else if (result != Result.Ok) Outcome.Failure(new NativeKitError(result, "SceneFileDialogs.confirmUnsaved", null));
-          else Outcome.Success(button == MessageResult.Yes ? "save" : button == MessageResult.No ? "discard" : "cancel");
-        default: throw "Unexpected message dialog response";
-      }
-    }, function() NativeKit.nk_dialog_cancel_checked(id));
+    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?");
+    options.title = "Unsaved changes";
+    options.kind = MessageKind.Warning;
+    options.buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel;
+    var future = host.events.requests.messageDialog(host.platformWindow, options);
     var mine = ++ticket;
     stopPending = function() {
       future.cancel();
@@ -49,9 +36,10 @@ class SceneFileDialogs {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {
-        case Success(choice): complete(choice);
+        case Success(Ok(answer)):
+          complete(answer.button == MessageResult.Yes ? "save" : answer.button == MessageResult.No ? "discard" : "cancel");
+        case Success(Err(_)): complete(null);
         case Cancelled | Stopped: complete("cancel");
-        case Failure(_): complete(null);
       }
     });
   }
@@ -84,30 +72,16 @@ class SceneFileDialogs {
     current:Null<String>,
     complete:Null<String> -> Null<String> -> Void
   ):Void {
-    var options = new FileDialogOptions();
-    options.set_title(title);
+    var options = new haxeon.platform.dialog.FileDialogOptions();
+    options.title = title;
     if (save) {
-      options.set_flags(DialogFlags.ConfirmOverwrite);
-      if (suggestedName != null) options.set_suggested_name(suggestedName);
+      options.flags = DialogFlags.ConfirmOverwrite;
+      if (suggestedName != null) options.suggestedName = suggestedName;
     }
-    if (current != null) options.set_initial_path(current);
-    var parent = new Handle(host.window.rawValue);
-    var id = save ? NativeKit.nk_dialog_save_resource_checked(parent,
-      options) : NativeKit.nk_dialog_open_resource_checked(
-        parent,
-        options
-      );
-    var future = host.events.requests.trackNative(id, function(event:PlatformEvent):Outcome<Array<Resource>> {
-      return switch (event) {
-        case Resources(EventKind.DialogResourcesComplete, _, result, accepted, items):
-          if (result == Result.ErrorCancelled) Outcome.Cancelled;
-          else if (result != Result.Ok) Outcome.Failure(new NativeKitError(result, "SceneFileDialogs.choose", null));
-          else if (!accepted) Outcome.Cancelled;
-          else Outcome.Success(items);
-        default:
-          throw "Unexpected file chooser response";
-      }
-    }, function() NativeKit.nk_dialog_cancel_checked(id));
+    if (current != null) options.initialPath = current;
+    var requests = host.events.requests;
+    var future = save ? requests.saveResource(host.platformWindow, options) : requests.openResource(host.platformWindow,
+      options);
     var mine = ++ticket;
     stopPending = function() {
       future.cancel();
@@ -117,7 +91,9 @@ class SceneFileDialogs {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {
-        case Success(items):
+        case Success(Err(error)):
+          complete(null, "The file chooser failed: " + error.describe());
+        case Success(Ok(items)):
           if (items.length == 0) {
             complete(null, null);
             return;
@@ -136,8 +112,6 @@ class SceneFileDialogs {
           complete(path, null);
         case Cancelled | Stopped:
           complete(null, null);
-        case Failure(error):
-          complete(null, "The file chooser failed: " + error.message);
       }
     });
   }
@@ -160,18 +134,7 @@ class SceneFileDialogs {
       complete(path, null);
       return;
     }
-    var resource = new haxeon.platform.resource.Resource(item.uri, null, item.displayName).nativeValue();
-    var id = NativeKit.nk_resource_load_async_checked(resource);
-    var future = host.events.requests.trackNative(id, function(event:PlatformEvent):Outcome<Bytes> {
-      return switch (event) {
-        case Raw(kind, _, _, result, _, _, data) if (kind == EventKind.ResourceDataComplete):
-          if (result == Result.ErrorCancelled) Outcome.Cancelled;
-          else if (result != Result.Ok) Outcome.Failure(new NativeKitError(result, "SceneFileDialogs.read", null));
-          else Outcome.Success(data);
-        default:
-          throw "Unexpected file read response";
-      }
-    }, function() Resource.cancelLoad(id));
+    var future = host.events.requests.loadResource(item);
     var mine = ++ticket;
     stopPending = function() {
       future.cancel();
@@ -181,7 +144,9 @@ class SceneFileDialogs {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {
-        case Success(data):
+        case Success(Err(error)):
+          complete(null, "Could not read the chosen file: " + error.describe());
+        case Success(Ok(data)):
           try {
             if (ProjectSourceLoader.isPrebuilt(path)) path = BrowserFiles.storeArtifact(item.displayName, data);
             else BrowserFiles.store(path, data);
@@ -192,8 +157,6 @@ class SceneFileDialogs {
           complete(path, null);
         case Cancelled | Stopped:
           complete(null, null);
-        case Failure(error):
-          complete(null, "Could not read the chosen file: " + error.message);
       }
     });
   }

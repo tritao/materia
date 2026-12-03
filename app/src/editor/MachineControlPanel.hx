@@ -382,19 +382,6 @@ import haxeon.ui.widgets.text.TextField;
           }, enabled: editable);
           controls.push(new KeyedView("free", freeBox));
         }
-        var field = new TextField(
-          "machine-axis-value:" + id,
-          drafts.get(id) ?? position,
-          value -> {var next = copyDrafts(drafts); next.set(id, value); drafts = next;}
-        , label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable);
-        field.style.width = LayoutAxis.grow();
-        if (!rotary) controls.push(new KeyedView("value", field));
-        var buttons:Array<KeyedView> = [];
-        function button(key:String, label:String, value:Float):Void {
-          var b = new Button(label, null, () -> set(value), "machine-axis:" + id + ":" + key, editable
-          );
-          buttons.push(new KeyedView(key, b));
-        }
         var applyPosition = function() {
           if (!editable) return;
           try {
@@ -407,7 +394,22 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }
         };
-        field.onSubmit = _ -> applyPosition();
+        var fieldStyle = new LayoutStyle();
+        fieldStyle.width = LayoutAxis.grow();
+        var field = new TextField(
+          "machine-axis-value:" + id,
+          drafts.get(id) ?? position,
+          value -> {var next = copyDrafts(drafts); next.set(id, value); drafts = next;},
+          style: fieldStyle, label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable,
+          onSubmit: _ -> applyPosition()
+        );
+        if (!rotary) controls.push(new KeyedView("value", field));
+        var buttons:Array<KeyedView> = [];
+        function button(key:String, label:String, value:Float):Void {
+          var b = new Button(label, null, () -> set(value), "machine-axis:" + id + ":" + key, editable
+          );
+          buttons.push(new KeyedView(key, b));
+        }
         var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, "machine-axis:" + id + ":set", editable
         );
         if (rotary) {
