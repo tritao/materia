@@ -33,7 +33,7 @@ class MissionStatusView {
         (state.progress != null && state.progress.phase == "failed") || StringTools.startsWith(
           state.machiningStatus,
           "Failed"
-        ) ? tokens.danger : tokens.text,
+        ) ? tokens.danger : tokens.textPrimary,
         TextStyleOverride.paragraph(TextWrap.WordCharacter)
       )
     ));

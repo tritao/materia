@@ -364,7 +364,7 @@ private class SceneCardLayer implements View {
     textRow.childAlignY = LayoutAlignmentY.Center;
     textRow.childGap = 8;
     var grip = gripDots();
-    var label = new Text(summaryText, null, tokens.text, TextStyleOverride.text(12.0));
+    var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(12.0));
     var region = new DragRegion(owner, new Row("scene-card-drag", [
       new KeyedView("grip", grip),
       new KeyedView("summary", label)

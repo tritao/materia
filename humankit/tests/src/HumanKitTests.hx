@@ -1,3 +1,4 @@
+import humankit.Mat4;
 import haxeon.animation.AnimationAsset;
 import humankit.CapsulePlacement;
 import humankit.HumanBodyProxy;
@@ -31,7 +32,6 @@ import humankit.quality.Naturalness;
 import humankit.HumanPosture;
 import humankit.HumanCharacter;
 import haxeon.animation.rig.HumanoidRig;
-import haxeon.animation.rig.Mat4;
 import haxeon.animation.rig.RigMapping;
 import humankit.facility.FacilityWalk;
 import humankit.facility.FacilityTargets;

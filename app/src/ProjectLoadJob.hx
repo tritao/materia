@@ -30,7 +30,7 @@ class ProjectLoadJob {
     try {
       if (variantId != null) throw "Browser loading cannot select a source project variant";
       if (!ProjectSourceLoader.isPrebuilt(projectPath)) throw "Browser loading requires a prebuilt .mtrg artifact";
-      var metadata = sys.FileSystem.metadata(projectPath);
+      var metadata = sys.FileSystem.exists(projectPath) ? sys.FileSystem.stat(projectPath) : null;
       if (metadata == null || sys.FileSystem.isDirectory(projectPath)
         || metadata.size > 150000000) throw "Project artifact is missing or too large";
       control.phase("Starting preparation worker");

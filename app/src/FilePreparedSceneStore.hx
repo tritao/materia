@@ -20,7 +20,7 @@ class FilePreparedSceneStore implements PreparedSceneStore {
   public function read(key:String):Null<Bytes> {
     var file = path(key);
     if (!FileSystem.exists(file)) return null;
-    var metadata = FileSystem.metadata(file);
+    var metadata = FileSystem.exists(file) ? FileSystem.stat(file) : null;
     if (metadata == null || metadata.size > 150000000) throw "Prepared cache is too large";
     return File.getBytes(file);
   }

@@ -690,7 +690,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     this.key = key;
     this.scene = scene;
     this.host = host;
-    this.style = style == null ? defaultStyle() : style.copy();
+    this.style = style == null ? defaultStyle() : style;
   }
 
   public function lightingPresetId():Int return lightingPreset;

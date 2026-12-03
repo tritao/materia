@@ -165,7 +165,7 @@ class MachineAngleControl implements View {
   }
   });
   var tokens = context.theme.tokens;
-  node.onPaint((canvas, bounds) -> {var ink = enabled ? tokens.accent : tokens.disabledText;
+  node.onPaint((canvas, bounds) -> {var ink = enabled ? tokens.accent : tokens.textDisabled;
   if (dial) {
     var cx = bounds.width / 2, cy = bounds.height / 2, r = Math.min(cx, cy) - 6;
     var ring = new PathBuilder();
@@ -175,7 +175,7 @@ class MachineAngleControl implements View {
       if (i == 0) ring.moveTo(x, y);
       else ring.lineTo(x, y);
     }
-    canvas.strokeTransient(ring.build(), tokens.controlUnselected, 2);
+    canvas.strokeTransient(ring.build(), tokens.borderStrong, 2);
     var marks = new PathBuilder();
     for (i in 0...12) {
       var a = i * Math.PI / 6;
@@ -184,7 +184,7 @@ class MachineAngleControl implements View {
         cy - r * Math.cos(a)
       );
     }
-    canvas.strokeTransient(marks.build(), tokens.mutedText, 1);
+    canvas.strokeTransient(marks.build(), tokens.textSecondary, 1);
     var a = (value % 360) * Math.PI / 180;
     canvas.strokeTransient(
       new PathBuilder().moveTo(cx, cy).lineTo(cx + (r - 7) * Math.sin(a), cy - (r - 7) * Math.cos(a)).build(),
@@ -193,13 +193,13 @@ class MachineAngleControl implements View {
     );
     canvas.fillRoundedRect(new Rect(cx - 3, cy - 3, 6, 6), 3, ink);
   } else {
-    canvas.fillRoundedRect(new Rect(0, 0, bounds.width, bounds.height), 5, tokens.selectionField);
+    canvas.fillRoundedRect(new Rect(0, 0, bounds.width, bounds.height), 5, tokens.surfaceSunken);
     var ticks = new PathBuilder(), offset = ((value % 15) + 15) % 15;
     for (i in -1...Std.int(bounds.width / 15) + 2) {
       var x = i * 15 - offset;
       if (x > 0 && x < bounds.width) ticks.moveTo(x, 12).lineTo(x, 24);
     }
-    canvas.strokeTransient(ticks.build(), tokens.mutedText, 1);
+    canvas.strokeTransient(ticks.build(), tokens.textSecondary, 1);
     canvas.fillRect(new Rect(bounds.width / 2 - 1, 7, 2, bounds.height - 14), ink);
   }
   }, "angle:" + value + ":" + enabled);

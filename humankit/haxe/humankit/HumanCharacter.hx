@@ -10,7 +10,6 @@ import nativekit.scene.Transform;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
-import haxeon.animation.rig.Mat4;
 
 /** A rigid object carried by a bone, such as a tool in a hand. */
 class HumanAttachment {

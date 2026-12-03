@@ -25,7 +25,7 @@ class ProjectSourceLoader {
     var root = haxe.io.Path.directory(FileSystem.fullPath(artifactPath));
     return function(relative:String):Bytes {
       var path = root + "/" + relative;
-      var metadata = FileSystem.metadata(path);
+      var metadata = FileSystem.exists(path) ? FileSystem.stat(path) : null;
       if (metadata == null || FileSystem.isDirectory(path) || metadata.size > materia
         .project.SceneArtifactProgram.MAX_BYTES) throw "Machining program is missing or too large: " + relative;
       return File.getBytes(path);
@@ -41,7 +41,7 @@ class ProjectSourceLoader {
       control.throwIfCancelled();
       control.phase("Reading the artifact");
     }
-    var metadata = FileSystem.metadata(path);
+    var metadata = FileSystem.exists(path) ? FileSystem.stat(path) : null;
     if (metadata == null
       || FileSystem.isDirectory(path) || metadata.size > 150000000) throw "Project artifact is missing or too large";
     var bytes = File.getBytes(path);

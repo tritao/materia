@@ -11,7 +11,6 @@ import nativekit.scene.Transform;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
-import haxeon.animation.rig.Mat4;
 
 /**
  * Draws a human's collision capsules or skeleton beneath its root node, for

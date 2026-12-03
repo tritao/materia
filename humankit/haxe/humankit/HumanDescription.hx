@@ -2,7 +2,6 @@ package humankit;
 
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
-import haxeon.animation.rig.Mat4;
 
 /**
  * A person's body measurements in metres. Measured from a rig's rest pose by

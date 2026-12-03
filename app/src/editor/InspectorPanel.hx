@@ -451,9 +451,9 @@ import haxeon.ui.widgets.text.TextField;
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */
   static function scrollingRows(key:String, rows:Array<KeyedView>, style:LayoutStyle,
     ?controller:ScrollController):View {
-    var contentStyle = style.copy();
+    var contentStyle = style;
     contentStyle.height = LayoutAxis.fit();
-    var viewportStyle = style.copy();
+    var viewportStyle = style;
     viewportStyle.padding = new Insets(0, 0, 0, 0);
     viewportStyle.childGap = 0;
     return new ScrollView(key + ":viewport", new Column(key, rows, contentStyle),

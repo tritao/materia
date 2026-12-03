@@ -1,6 +1,7 @@
 package cadkit.modeling;
 
 import CadKit;
+import cadkit.modeling.Plane;
 import cadkit.Shape;
 import cadkit.ShapeKey;
 import cadkit.Operation;

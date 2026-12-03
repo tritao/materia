@@ -38,7 +38,7 @@ import haxeon.ui.widgets.text.Text;
     var interactive = app.startLoading == null && !app.documents.blocked();
     var rows:Array<KeyedView> = [new KeyedView(
       "title",
-      new Text("Start", null, tokens.text, TextStyleOverride.text(22.0))
+      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(22.0))
     )];
     var loading = app.startLoading;
     if (loading != null) rows.push(new KeyedView("loading", loadingRow(app, loading)));
@@ -142,7 +142,7 @@ import haxeon.ui.widgets.text.Text;
       if (categoryFamilies.length == 0) continue;
       if (browser.category == "All") rows.push(new KeyedView(
         "category-heading:" + category,
-        new Text(category, null, tokens.text, TextStyleOverride.text(18.0))
+        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(18.0))
       ));
       var singles:Array<KeyedView> = [];
       var groupedFamilies:Array<ExampleFamily> = [];
@@ -236,7 +236,7 @@ import haxeon.ui.widgets.text.Text;
     detailsStyle.childGap = 4.0;
     detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     detailsStyle.width = LayoutAxis.grow();
-    var details = [new KeyedView("title", new Text(title, null, tokens.text, TextStyleOverride.text(14.0)))];
+    var details = [new KeyedView("title", new Text(title, null, tokens.textPrimary, TextStyleOverride.text(14.0)))];
     details = details.concat(description(app, entry.id, entry.description, exampleBadge(entry)));
     var actionLabel = switch (entry.kind) {
       case Project(_):

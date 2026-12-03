@@ -186,11 +186,11 @@ private class MissionListModel implements ListViewModel {
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
-    if (state == "Current" || state == "Failed") style.background = tokens.selectionField;
+    if (state == "Current" || state == "Failed") style.background = tokens.surfaceSunken;
     return new Text(
       (index + 1) + "  " + MissionStepPresentation.label(mission.steps[index]) + (state == "" ? "" : " · " + state),
       style,
-      state == "Failed" ? tokens.danger : tokens.text
+      state == "Failed" ? tokens.danger : tokens.textPrimary
     );
   }
 }

@@ -95,7 +95,7 @@ class DiskStore {
   public function read(key:String):Null<Bytes> {
     var path = fileFor(key);
     try {
-      var meta = FileSystem.metadata(path);
+      var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
       if (meta == null) return null;
       var stored = File.getBytes(path);
       if (stored.length < headerBytes || stored.getInt32(0) != magic || stored.getInt32(4) != stored.length - headerBytes) return null;
@@ -149,7 +149,7 @@ class DiskStore {
   public function usage():Float {
     var total = 0.0;
     for (name in entries()) {
-      var meta = FileSystem.metadata(directory + "/" + name);
+      var meta = FileSystem.exists(directory + "/" + name) ? FileSystem.stat(directory + "/" + name) : null;
       if (meta != null) total += meta.size;
     }
     return total;
@@ -163,7 +163,7 @@ class DiskStore {
     var total = 0.0;
     for (name in entries()) {
       var path = directory + "/" + name;
-      var meta = FileSystem.metadata(path);
+      var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
       if (meta == null) continue;
       items.push({path: path, size: meta.size, modified: meta.modified});
       total += meta.size;

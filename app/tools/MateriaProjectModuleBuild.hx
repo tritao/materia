@@ -230,7 +230,7 @@ class MateriaProjectModuleBuild {
         continue;
       }
       var digest = ContentDigest.makeHex(File.getBytes(path));
-      // Whole Unix seconds, as Haxeon's FileSystem.metadata reports them to the runner.
+      // Whole Unix seconds, as the runner reads them back (MateriaProjectRunner.fileStatus).
       var stat = FileSystem.stat(path);
       recordBinaries.push([
         path,

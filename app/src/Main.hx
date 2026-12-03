@@ -1911,7 +1911,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     var titleStyle = new LayoutStyle();
     titleStyle.width = LayoutAxis.fixed(compact ? 72.0 : 84.0);
     var items:Array<KeyedView> = [
-      new KeyedView("brand", new Text("MATERIA", titleStyle, appearance.theme.text, TextStyleOverride.text(13.0, 0.5))),
+      new KeyedView("brand", new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary, TextStyleOverride.text(13.0, 0.5))),
       new KeyedView("new", toolbarAction("toolbar-new", "editor.new", "New", IconName.NewFile, compact)),
       new KeyedView("open", toolbarAction("toolbar-open", "editor.open", "Open", IconName.FolderOpen, compact)),
       new KeyedView("save", toolbarAction("toolbar-save", "editor.save", "Save", IconName.Save, compact, true))
@@ -2143,7 +2143,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       "simulation-state",
       [
         new KeyedView("dot", dot),
-        new KeyedView("text", new Text(text, null, tokens.text, TextStyleOverride.text(12.0)))
+        new KeyedView("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(12.0)))
       ],
       chip
     );
@@ -2616,7 +2616,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       viewportToolbarAction("viewport-" + tool.key, tool.command, tool.label, tool.icon, compact, toolStyle)));
     controls.push(new KeyedView("options", options));
     var visibilityLabel = compact ? "" : "Visibility";
-    var visibilityStyle = toolStyle.copy();
+    var visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
     var visibility = new Button(visibilityLabel, visibilityStyle, null, "viewport-visibility", null, ButtonVariant.Navigation, visibilityPopupVisible, ["viewport-tool"], IconName.Inspect, IconName.ChevronDown, null, null, null, null, 12.0, "Component visibility", event -> {var bounds = menuTriggerBounds(event);
     visibilityPopupX = bounds.x;
@@ -2947,7 +2947,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     logStyle.padding = new Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = appearance.theme.tokens.surface;
     var logView = new TextField("console-log", style: logStyle, label: "Console output",
-      textColor: appearance.theme.tokens.text, multiline: true, document: consoleDocument, readOnly: true,
+      textColor: appearance.theme.tokens.textPrimary, multiline: true, document: consoleDocument, readOnly: true,
       followTail: true);
     var copyAll = new CommandButton("console-copy-all", "console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy);
     var headerStyle = new LayoutStyle();

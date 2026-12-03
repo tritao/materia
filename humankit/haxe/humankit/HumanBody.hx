@@ -3,7 +3,6 @@ package humankit;
 import humankit.action.Carry;
 import humankit.action.Reach;
 import haxeon.animation.rig.HumanBone;
-import haxeon.animation.rig.Mat4;
 
 /**
  * Animation and locomotion state shared by every action in a worker's job.
@@ -62,8 +61,8 @@ class HumanBody {
     this.posture = posture == null ? HumanPosture.forStature(description.stature) : posture;
     state = new PostureState(character, this.posture);
     feet = new FootHold(this);
-    limbs = [for (limb in [ArmL, ArmR, LegL, LegR]) new LimbControl(limb, this.posture.relaxedCurl)];
-    for (hand in [ArmL, ArmR]) character.setHandCurl(hand, this.posture.relaxedCurl);
+    limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) new LimbControl(limb, this.posture.relaxedCurl)];
+    for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) character.setHandCurl(hand, this.posture.relaxedCurl);
     // Standing at rest is the idle pose: its shoulder line is what a turn is measured from.
     character.probe();
     standingTurn = shoulderTurn();
@@ -381,7 +380,7 @@ class HumanBody {
   }
 
   function moveFingers(seconds:Float):Void {
-    for (hand in [ArmL, ArmR]) {
+    for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) {
       var control = limbs[hand];
       var step = posture.curlRate * seconds, wanted = curlsFor(hand);
       for (kind in 0...HumanHand.FINGERS) control.curls[kind] = Math.abs(wanted[kind] - control.curls[kind])
@@ -663,9 +662,9 @@ class HumanBody {
     walker.stop();
     walker.setCarrying(false);
     grip = false;
-    for (hand in [ArmL, ArmR]) setHeldPoint(hand, null);
+    for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) setHeldPoint(hand, null);
     for (control in limbs) control.release(character);
-    for (hand in [ArmL, ArmR]) {
+    for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) {
       for (kind in 0...HumanHand.FINGERS) limbs[hand].curls[kind] = posture.relaxedCurl;
       character.setHandCurl(hand, posture.relaxedCurl);
       grasps[hand] = null;

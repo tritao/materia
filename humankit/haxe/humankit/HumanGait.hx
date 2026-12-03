@@ -124,7 +124,7 @@ class HumanGait {
       pose.update(instance.readJointMatrices());
       var pelvis = pose.bonePosition(Pelvis);
       var side = 0;
-      for (foot in [FootL, FootR]) {
+      for (foot in [HumanBone.FootL, HumanBone.FootR]) {
         var position = pose.bonePosition(foot);
         feet[side].push([position[0] - pelvis[0], position[2]]);
         across[side].push([position[0] - pelvis[0], position[1] - pelvis[1]]);
@@ -138,7 +138,7 @@ class HumanGait {
       instance.evaluate();
       pose.update(instance.readJointMatrices());
       var pelvis = pose.bonePosition(Pelvis);
-      standing = [for (foot in [FootL, FootR]) {
+      standing = [for (foot in [HumanBone.FootL, HumanBone.FootR]) {
         var position = pose.bonePosition(foot);
         [position[0] - pelvis[0], position[1] - pelvis[1], position[2]];
       }

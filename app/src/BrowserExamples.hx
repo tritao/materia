@@ -78,7 +78,7 @@ class BrowserExamples {
   }
   static function stored(file:BrowserExampleFile):Bool {
     try {
-      var metadata = FileSystem.metadata(file.path);
+      var metadata = FileSystem.exists(file.path) ? FileSystem.stat(file.path) : null;
       if (metadata == null || metadata.size != file.bytes) return false;
       return PreparedProjectCache.hex(Sha256.make(File.getBytes(file.path))) == file.sha256;
     } catch (_:Dynamic) return false;

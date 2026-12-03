@@ -167,7 +167,7 @@ class CncPanel implements Observable {
       else {
         items.push(new KeyedView("status", new Text("Ready · Play to start")));
         items.push(new KeyedView("gcode", new TrackedScope("preview-list", () -> {
-          model.show(text, 0, tokens.selectionField);
+          model.show(text, 0, tokens.surfaceSunken);
           return programList();
         }, fill())));
       }
@@ -193,7 +193,7 @@ class CncPanel implements Observable {
     var speedRow = new KeyedView("speed", new TrackedScope("speed", () -> new Slider("cnc-speed", "Speed override",
       liveSpeed, 0.05, 2.0, 0.05, value -> simulation.control(() -> player.setSpeedOverride(value))), wide()));
     var gcode = new KeyedView("gcode", new TrackedScope("live-list", () -> {
-      model.show(text ?? "", liveLine, tokens.selectionField);
+      model.show(text ?? "", liveLine, tokens.surfaceSunken);
       return programList();
     }, fill()));
     var items:Array<KeyedView> = [heading, state];

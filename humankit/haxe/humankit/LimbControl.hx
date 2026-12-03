@@ -80,7 +80,7 @@ class LimbControl {
 	 */
   public function apply(body:HumanBody):Bool {
     var character = body.character;
-    var wanted = mode == Free && isArm() && hang > 0.0 ? Hang : mode;
+    var wanted = mode == Free && isArm() && hang > 0.0 ? LimbMode.Hang : mode;
     switch wanted {
       case Reach:
         character.reach(limb, body.reachTargetModel(this), weight, pole);

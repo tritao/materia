@@ -260,7 +260,7 @@ class MateriaProjectRunner {
       );
       if (control != null) control.throwIfCancelled();
       if (!FileSystem.exists(outputPrefix + ".mtrg")) throw "Project entrypoint did not write a geometry artifact";
-      var metadata = FileSystem.metadata(outputPrefix + ".mtrg");
+      var metadata = FileSystem.exists(outputPrefix + ".mtrg") ? FileSystem.stat(outputPrefix + ".mtrg") : null;
       if (metadata == null
         || metadata.size > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
       var result = File.getBytes(outputPrefix + ".mtrg");
@@ -529,9 +529,11 @@ class MateriaProjectRunner {
   }
 
   /** `size:modified:changed` of a file, or "" when it is missing (ModuleBuild.fileStatus writes the same text). */
+  /** Size, then modified and changed times in whole Unix seconds, as the module build records them; "" when missing. */
   static function fileStatus(path:String):String {
-    var metadata = FileSystem.exists(path) ? FileSystem.metadata(path) : null;
-    return metadata == null ? "" : metadata.size + ":" + metadata.modified + ":" + metadata.changed;
+    if (!FileSystem.exists(path)) return "";
+    var stat = FileSystem.stat(path);
+    return stat.size + ":" + Std.int(stat.mtime.getTime() / 1000.0) + ":" + Std.int(stat.ctime.getTime() / 1000.0);
   }
 
   static function ensureCacheDirectory(path:String):Bool {
