@@ -1,9 +1,8 @@
 package app;
 
-import haxeon.ui.core.RootInputs;
-import Observable;
-import Equatable;
-import haxeon.ui.component.EqualChild;
+import std.Observable;
+import std.Equatable;
+import app.editor.EqualInputs;
 
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.controls.Select;
@@ -19,6 +18,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.Insets;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -55,8 +55,8 @@ class BimModelEditor implements Observable {
     this.model = model;
     this.projectDocument = projectDocument;
     this.applyEdit = applyEdit;
-    undoButton = new EqualChild("bim-undo", new BimHistoryInput(this, false), historyButton);
-    redoButton = new EqualChild("bim-redo", new BimHistoryInput(this, true), historyButton);
+    undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
+    redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
     spatialTree = new BimSpatialTree(model);
     typeTree = new BimTypeTree(model);
     showingTypes = false;
@@ -74,7 +74,7 @@ class BimModelEditor implements Observable {
     selectedElementId = null;
   }
 
-  static function historyButton(input:BimHistoryInput, context:BuildContext):View {
+  static function historyButton(input:BimHistoryInput):View {
     var editor = input.editor;
     var redo = input.redo;
     return new IconButton(editor.key + (redo ? ":redo" : ":undo"),
@@ -216,7 +216,7 @@ private class BimEditorWidthView implements View {
     this.editor = editor;
     this.width = width;
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return editor.build(context, width);
+  public function body(context:BuildContext):ViewRoot return editor.build(context, width);
 }
 
 /** An editor replacement must replace its history callbacks even when its visible key is unchanged. */

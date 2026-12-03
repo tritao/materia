@@ -1,6 +1,6 @@
 package materia.presentation;
 
-import Equatable;
+import std.Equatable;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;

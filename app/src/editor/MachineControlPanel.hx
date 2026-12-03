@@ -1,6 +1,6 @@
 package app.editor;
 
-import Observable;
+import std.Observable;
 
 import app.Main.ReferenceEditorApp;
 import app.MachineControlModel;

@@ -1,6 +1,6 @@
 package bimkit;
 
-import Observable;
+import std.Observable;
 
 import bimkit.BimWindowDefinition;
 import bimkit.BimDoorDefinition;

@@ -37,7 +37,6 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import haxeon.ui.properties.PropertyEditResultTools;
 import haxe.Json;
 import haxe.Int64;
 import robotkit.runtime.Simulation;
@@ -10539,7 +10538,7 @@ typedef CubeRun = {
       ":mass")) item][0];
     var massEdit = new PropertyBinding(massProperty,
       machineSession.scene.context()).apply(PropertyValue.Float(machineScene.objects[0].mass * 1.1));
-    check(PropertyEditResultTools.isApplied(massEdit), "generated part mass edit applies: " + massEdit);
+    check(massEdit.isApplied(), "generated part mass edit applies: " + massEdit);
     check(
       machineSimulation.pending(machineSession.sensors, machineSession.scene),
       "generated part mass requires a physics rebuild"

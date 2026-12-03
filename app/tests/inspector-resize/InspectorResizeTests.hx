@@ -5,7 +5,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextLayout;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RetainedView;
+import app.editor.ReadScope;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
@@ -23,7 +23,7 @@ class InspectorResizeTests {
     check(app.scene.selectedId == "project:machine/Xbridge", "Xbridge can be selected");
     var ui = new UiContext(null, fonts);
     ui.buildContext.environment.reducedMotion = true;
-    var pane = new RetainedView("inspector", context -> InspectorPanel.build(app, context));
+    var pane = new ReadScope("inspector", context -> InspectorPanel.build(app, context));
     var frame = new LayoutFrame(900, 900);
     var submit = () -> ui.submitCached(() -> pane, frame, "inspector");
     for (width in [900.0, 300.0, 200.0, 600.0, 240.0, 900.0]) {

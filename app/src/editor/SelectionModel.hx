@@ -1,6 +1,6 @@
 package app.editor;
 
-import Observable;
+import std.Observable;
 
 import app.EditorScene;
 import cadkit.Shape;

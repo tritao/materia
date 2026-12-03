@@ -1,6 +1,5 @@
 package app.editor;
 
-import haxeon.ui.core.RootInputs;
 import app.Main.ReferenceEditorApp;
 import app.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
@@ -11,7 +10,6 @@ import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.core.RetainedVariants;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.controls.Button;
@@ -23,6 +21,7 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import materia.project.MaterialLibrary;
 import app.editor.SheetWorkflowPanel;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -438,13 +437,11 @@ import haxeon.ui.widgets.text.TextField;
         if (ownership.revertTarget(selected.id)) refreshScriptMaterialization("Object overrides reverted");
       }, "script-object-revert")));
     }
-    // A clean selected-object inspector can be restored after visiting another object. Changed detached state
-    // is rebuilt in a fresh scope, preserving the previous reset-on-selection behavior for edited controls.
-    rows.push(new KeyedView("properties", new RetainedVariants("scene-properties", Std.string(app.inspectorModelId),
-      function(_) return retainedInspector,
-      function() return retainedInspector.labelWidth + ":" +
-        retainedInspector.enabled + ":" + retainedInspector.stackedRows + ":" + retainedInspector.scrollable + ":" + retainedInspector.searchQuery,
-      4, true)));
+    // Each selected object has its own scope, so edited controls reset when the selection changes.
+    var inspectorShape = retainedInspector.labelWidth + ":" + retainedInspector.enabled + ":" + retainedInspector.stackedRows
+      + ":" + retainedInspector.scrollable + ":" + retainedInspector.searchQuery;
+    rows.push(new KeyedView("properties", new EqualInputs<String>("scene-properties:" + Std.string(app.inspectorModelId),
+      inspectorShape, _ -> retainedInspector)));
     var sheetWorkflow = SheetWorkflowPanel.build(app);
     var projectPanel = app.projectUiPanel();
     if (projectPanel != null) rows.push(new KeyedView("project-ui", projectPanel));
@@ -476,7 +473,7 @@ import haxeon.ui.widgets.text.TextField;
     this.selected = selected;
   }
 
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
+  public function body(context:BuildContext):ViewRoot {
     var id = context.id("heading-root");
     return context.selfUpdating(id, function() return new Column("heading", [
       new KeyedView("text", app.sectionHeading(selected.label))

@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 import haxe.crypto.Sha256;
 import haxe.Json;
 import sys.io.File;
-import sys.io.AtomicFile;
+import app.AtomicWrite;
 import sys.FileSystem;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */
@@ -15,7 +15,7 @@ class WebExampleExport {
     if (bytes.length == 0 || bytes.length > 150000000) throw "Example resource exceeds its size limit";
     var digest = PreparedProjectCache.hex(Sha256.make(bytes));
     var object = "objects/" + digest + extension;
-    AtomicFile.writeBytes(destination + "/" + object, bytes);
+    AtomicWrite.bytes(destination + "/" + object, bytes);
     return {
       url: object,
       sha256: digest,
@@ -61,7 +61,7 @@ class WebExampleExport {
       published.push({id: entry.id, source: source, files: files});
     }
     if (only != null && published.length != only.length) throw "Unknown example selection";
-    AtomicFile.write(destination + "/catalog.json", Json.stringify({version: 1, examples: published}));
+    AtomicWrite.text(destination + "/catalog.json", Json.stringify({version: 1, examples: published}));
     Sys.println('Published ${published.length} browser examples to $destination');
     return 0;
   }

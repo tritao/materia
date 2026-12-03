@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import Observable;
+import std.Observable;
 
 /** Persistent typed edge between two document elements. */
 class Relationship implements Observable {

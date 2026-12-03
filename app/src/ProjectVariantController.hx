@@ -1,6 +1,6 @@
 package app;
 
-import Observable;
+import std.Observable;
 
 import app.ProjectVariants.ProjectVariant;
 

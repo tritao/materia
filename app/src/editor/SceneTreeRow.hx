@@ -1,6 +1,5 @@
 package app.editor;
 
-import haxeon.ui.core.RootInputs;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -53,7 +52,7 @@ class SceneTreeRow implements View {
     this.toggle = toggle;
     this.isolate = isolate;
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
+  public function body(context:BuildContext):ViewRoot {
     return context.withScope(new Key("item-row:" + key), () -> {
       var rowId = context.id("row");
       // Hover changes only the isolate glyph paint; keep the row and its label layout retained.
@@ -129,7 +128,7 @@ private class IsolateAction implements View {
     var current = paintNode;
     if (current != null) RenderNode.latest(current).invalidatePaint();
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return context.withScope(new Key(key), () -> {
+  public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key), () -> {
     var id = context.id("action");
     var result = context.selfUpdating(id, () -> {
       var flags = context.interactionStates.get(id);
@@ -189,7 +188,7 @@ private class VisibilityEye implements View {
     this.mixed = mixed;
     this.toggle = toggle;
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return context.withScope(new Key(key),
+  public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key),
     () -> {var style = new LayoutStyle();
   style.width = LayoutAxis.fixed(24);
   style.height = LayoutAxis.fixed(24);

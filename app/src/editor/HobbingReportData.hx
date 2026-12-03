@@ -1,11 +1,11 @@
 package app.editor;
 
-import Observable;
+import std.Observable;
 
 import gearkit.GearMeasurement;
 import gearkit.GearTrace;
-import Diffable;
-import Hashable;
+import std.Diffable;
+import std.Hashable;
 
 /** Presentation snapshot; numerical inspection and its qualification stay in GearKit. */
 class HobbingReportData implements Observable {

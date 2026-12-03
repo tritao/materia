@@ -3,7 +3,6 @@ package app;
 import haxe.io.Bytes;
 import sys.FileSystem;
 import sys.io.File;
-import sys.io.AtomicFile;
 
 /** Desktop filesystem or browser virtual filesystem mirrored to OPFS by BrowserFiles. */
 class FilePreparedSceneStore implements PreparedSceneStore {
@@ -26,6 +25,6 @@ class FilePreparedSceneStore implements PreparedSceneStore {
   }
   public function write(key:String, bytes:Bytes):Void {
     FileSystem.createDirectory(directory);
-    AtomicFile.writeBytes(path(key), bytes);
+    AtomicWrite.bytes(path(key), bytes);
   }
 }

@@ -1,6 +1,5 @@
 package tests;
 
-import haxeon.ui.core.RootInputs;
 import app.MachineControlModel;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
@@ -804,5 +803,5 @@ import materia.assembly.AssemblyFrames;
 private class DecoratedMachineControl implements haxeon.ui.core.View {
   final buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.RenderNode;
   public function new(buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.RenderNode) this.buildControl = buildControl;
-  public function build(context:haxeon.ui.core.BuildContext, ?inputs:RootInputs):haxeon.ui.core.RenderNode return buildControl(context);
+  public function body(context:haxeon.ui.core.BuildContext):haxeon.ui.core.ViewRoot return buildControl(context);
 }

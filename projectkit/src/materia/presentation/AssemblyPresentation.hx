@@ -1,6 +1,6 @@
 package materia.presentation;
 
-import Observable;
+import std.Observable;
 
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;

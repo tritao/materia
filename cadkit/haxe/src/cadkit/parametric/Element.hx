@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import Observable;
+import std.Observable;
 
 import cadkit.Shape;
 import cadkit.parametric.Document;

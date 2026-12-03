@@ -1,6 +1,6 @@
 package app;
 
-import Observable;
+import std.Observable;
 
 /** Presentation-only handling trajectory; realtime playback supplies wall time,
     deterministic stepping supplies the fixed timestep.

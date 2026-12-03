@@ -1,6 +1,6 @@
 package app.editor;
 
-import Equatable;
+import std.Equatable;
 import app.ApplicationPresentationSnapshot;
 import app.ApplicationSimulation;
 import humankit.sim.HumanWorkerSignals;
@@ -10,7 +10,6 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.component.TrackedScope;
-import haxeon.ui.component.EqualChild;
 import haxeon.ui.component.BoundText;
 import haxeon.ui.plotting.PlotModel;
 import haxeon.ui.plotting.PlotModel.PlotPoint;
@@ -81,7 +80,7 @@ class TelemetryPanel {
           if (signals != null) for (robotId in simulation.simulatedRobotIds())
             if (signals.separation.get(robotId) != null) robots.push(robotId);
           var key = [for (robot in robots) robot.length + ":" + robot].join("");
-          return new EqualChild<TelemetryStructure>("rows", new TelemetryStructure(key), (_, _) -> {
+          return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
             var rows:Array<KeyedView> = [
               new KeyedView("step", new BoundText("step", () -> { frame(); return workerLine(simulation, id); })),
               new KeyedView("zones", new BoundText("zones", () -> {

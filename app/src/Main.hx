@@ -1,6 +1,6 @@
 package app;
 
-import Observable;
+import std.Observable;
 
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Toggle;
@@ -47,7 +47,6 @@ import haxeon.ui.core.Command.CommandResult;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspaceModel.DockWorkspaceCommands;
 import haxeon.ui.docking.DockWorkspaceModel;
-import haxeon.ui.docking.DockNodeTools;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceStorage;
@@ -57,7 +56,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyInspectorSection;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RetainedView;
+import app.editor.ReadScope;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent;
@@ -97,12 +96,10 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.layout.SplitView.SplitOrientation;
 import haxeon.ui.widgets.layout.SplitView.SplitSide;
 import haxeon.ui.widgets.layout.SplitView;
-import haxeon.ui.widgets.layout.SplitViewOptions;
 import haxeon.ui.widgets.controls.Tabs.TabItem;
 import haxeon.ui.widgets.controls.Tabs;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import haxeon.ui.widgets.text.TextArea;
 import haxeon.editor.TextDocument;
 import haxeon.ui.widgets.text.TextField;
 import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
@@ -118,11 +115,10 @@ import robotkit.world.RobotWorld;
 import haxeon.ui.lab.ComponentLab;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.icons.IconName;
-import haxeon.ui.host.DesktopUiApplication;
-import haxeon.ui.host.DesktopUiHost;
+import haxeon.ui.host.UiApplication;
+import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostContext;
-import haxeon.ui.host.DesktopUiHostSession;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
 import haxeon.ui.widgets.controls.Tabs.TabsSelectionMode;
@@ -321,7 +317,7 @@ class Main {
   }
 
   /** Open the same editor as main(), while letting an embedding host pump it. */
-  public static function open(args:Array<String>):DesktopUiHostSession {
+  public static function open(args:Array<String>):EditorSession {
     var diagnostics = ReferenceEditorLaunchOptions.fromArgs(args);
     if (diagnostics == null) throw "Invalid editor launch options";
     var host = new DesktopUiHostOptions();
@@ -333,7 +329,6 @@ class Main {
     host.captureDirectory = diagnostics.captureDirectory;
     host.recordPath = diagnostics.recordPath;
     host.recordMetadata = {arguments: args.copy(), cwd: Sys.getCwd()};
-    host.frameLimit = diagnostics.frameLimit;
     host.captureSeconds = diagnostics.captureSeconds;
     var activeEditor:Null<ReferenceEditorApp> = null;
     var orbitBenchmark = args.indexOf("--orbit-benchmark") >= 0;
@@ -369,7 +364,9 @@ class Main {
     };
     host.continuousFrames = function() return activeEditor != null
       && (orbitBenchmark || activeEditor.simulation.isRunning() || diagnostics.robotHost != null || activeEditor.hasCharacterPreview());
-    var hosted = DesktopUiHost.open(host, function(context) {
+    var hosted = UiHost.open(function(hostContext) {
+      // The desktop host gives a desktop context: window controls, native dialogs and the surface.
+      var context:DesktopUiHostContext = cast hostContext;
       // --dark overrides the saved color scheme for this run only.
       var activeTheme:Null<Theme> = diagnostics.darkTheme ? Theme.dark() : null;
       var world:Null<RobotWorld> = null;
@@ -459,13 +456,12 @@ class Main {
         );
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
-    }
-    );
-    return new DesktopUiHostSession(function() {
+    }, host);
+    return new EditorSession(function() {
       var active = hosted.tick();
       if (activeEditor != null) activeEditor.tick();
       return active;
-    }, function() return hosted.close());
+    }, function() hosted.dispose());
   }
 
   static function workerDemoSteps(args:Array<String>):Int {
@@ -473,6 +469,28 @@ class Main {
       var value = Std.parseInt(arg.substr(19));
       if (value == null || value < 0 || value > 3600) throw "--worker-demo-step needs 0 to 3600 ticks";
       return value;
+    }
+    return 0;
+  }
+}
+
+/** A running editor that its embedder pumps: `tick` until it returns false, then `close`. */
+class EditorSession {
+  final step:Void->Bool;
+  final stop:Void->Void;
+  var closed = false;
+
+  public function new(step:Void->Bool, stop:Void->Void) {
+    this.step = step;
+    this.stop = stop;
+  }
+
+  public function tick():Bool return !closed && step();
+
+  public function close():Int {
+    if (!closed) {
+      closed = true;
+      stop();
     }
     return 0;
   }
@@ -685,7 +703,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.MissionRetention)
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
-class ReferenceEditorApp implements DesktopUiApplication implements Observable {
+class ReferenceEditorApp implements UiApplication implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 34.0;
@@ -1162,12 +1180,12 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
       "reference-editor-shell",
       new Stack("overlay-host", layers),
       // No hand-written key: the toolbar and its command buttons track the fields they read.
-      new RetainedView("editor-top-bar", function(context) return topBar(context)),
+      new ReadScope("editor-top-bar", function(context) return topBar(context)),
       null,
       null,
       shellStyle,
       null,
-      new RetainedView("editor-status-bar", function(context) return statusBar(context))
+      new ReadScope("editor-status-bar", function(context) return statusBar(context))
     );
     var windowLayers:Array<StackChild> = [new StackChild(
       "shell",
@@ -2951,17 +2969,9 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var logStyle = fillStyle();
     logStyle.padding = new Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = appearance.theme.tokens.surface;
-    var logView = TextArea.withDocument(
-      "console-log",
-      consoleDocument,
-      null,
-      logStyle,
-      "Console output",
-      null,
-      appearance.theme.tokens.text
-    );
-    logView.readOnly = true;
-    logView.followTail = true;
+    var logView = new TextField("console-log", style: logStyle, label: "Console output",
+      textColor: appearance.theme.tokens.text, multiline: true, document: consoleDocument, readOnly: true,
+      followTail: true);
     var copyAll = new CommandButton("console-copy-all", "console.copy-all", commands);
     copyAll.displayLabel = "Copy all";
     copyAll.leadingIcon = IconName.Copy;
@@ -3364,9 +3374,9 @@ class ReferenceEditorApp implements DesktopUiApplication implements Observable {
     var root = snapshot.root;
     var active = snapshot.activePanelId;
     for (id in TRANSIENT_PANELS) {
-      root = DockNodeTools.remove(root, id);
+      root = root.remove(id);
       // The tab that was in front goes with the panel; the model is what should be showing instead.
-      if (active == id) active = DockNodeTools.contains(root, "perspective") ? "perspective" : null;
+      if (active == id) active = root.contains("perspective") ? "perspective" : null;
     }
     return new DockWorkspaceSnapshot(root, active);
   }

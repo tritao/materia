@@ -648,11 +648,7 @@ class EnclosureRuntimeTests {
   static function belowPanel(node:haxeon.ui.docking.DockNode, upper:String, lower:String):Bool {
     return switch (node) {
       case Split(axis, _, first, second):
-        (axis == haxeon.ui.docking.DockNode.DockSplitAxis.Vertical && haxeon.ui.docking.DockNodeTools.contains(first,
-          upper) && haxeon.ui.docking.DockNodeTools.contains(
-            second,
-            lower
-          )) || belowPanel(
+        (axis == haxeon.ui.docking.DockNode.DockSplitAxis.Vertical && first.contains(upper) && second.contains(lower)) || belowPanel(
             first,
             upper,
             lower

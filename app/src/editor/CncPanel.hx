@@ -1,23 +1,22 @@
 package app.editor;
 
-import haxeon.ui.core.RootInputs;
-import Observable;
+import std.Observable;
 
 import app.ApplicationSimulation;
 import app.ProgramErrorMessage;
 import app.ProjectDocumentSession;
-import Diffable;
-import Equatable;
+import std.Diffable;
+import std.Equatable;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.component.EqualChild;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.component.BoundText;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.WidgetId;
 import haxeon.ui.core.Key;
@@ -155,7 +154,7 @@ class CncPanel implements Observable {
     var player = this.player, text = source;
     var heading = new KeyedView("heading", new TrackedScope("heading", () -> {
       var props = headingState;
-      return new EqualChild<CncHeading>("label", props, (value, _) -> new Text(
+      return new EqualInputs<CncHeading>("label", props, value -> new Text(
         value.live ? value.title : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
         null, tokens.textSecondary, TextStyleOverride.text(11.0, 0.8)));
     }));
@@ -405,7 +404,7 @@ private struct CncControls implements Equatable {
     this.tokens = tokens;
     this.printer = printer;
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode {
+  public function body(context:BuildContext):ViewRoot {
     return context.withScope(new Key("cnc-panel"), () -> {
       var id = context.id("content");
       panel.binding.context = context;

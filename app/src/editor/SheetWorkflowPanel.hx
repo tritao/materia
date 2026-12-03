@@ -27,7 +27,7 @@ import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import sys.FileSystem;
-import sys.io.AtomicFile;
+import app.AtomicWrite;
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) class SheetWorkflowPanel {
@@ -189,7 +189,7 @@ import sys.io.AtomicFile;
       var requirements =
         [for (requirementReference in selectedPlan.requirements) inventory.requirement(requirementReference.id)];
       var prefix = SheetPath.join([SheetPath.directory(path), selectedPlan.id]);
-      AtomicFile.write(
+      AtomicWrite.text(
         prefix + ".csv",
         SheetPlanExporter.csv(
           selectedPlan,
@@ -199,7 +199,7 @@ import sys.io.AtomicFile;
           selectedPieceId == "" ? null : inventory.piece(selectedPieceId)
         )
       );
-      AtomicFile.write(
+      AtomicWrite.text(
         prefix + ".svg",
         SheetPlanExporter.svg(
           selectedPlan,

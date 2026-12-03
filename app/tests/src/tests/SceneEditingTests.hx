@@ -11,7 +11,6 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import haxeon.ui.properties.PropertyEditResultTools;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import nativekit.scene.GeometryData;
@@ -77,13 +76,13 @@ import materia.project.MaterialLibrary;
 			for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
 			check(bronzeChoice, "finish choices include the shared material library");
 			var binding = new PropertyBinding(finishProperty, scene.context());
-			check(PropertyEditResultTools.isApplied(binding.apply(PropertyValue.Enum("bronze"))),
+			check((binding.apply(PropertyValue.Enum("bronze"))).isApplied(),
 				"library finish can be selected");
 			var selected = scene.object(scene.selectedId);
 			check(selected != null && Appearances.same(selected.appearance, MaterialLibrary.appearance("bronze")),
 				"library finish supplies its visual values");
-			check(PropertyEditResultTools.isApplied(new PropertyBinding(metallicProperty,
-				scene.context()).apply(PropertyValue.Float(0.2))),
+			check((new PropertyBinding(metallicProperty,
+				scene.context()).apply(PropertyValue.Float(0.2))).isApplied(),
 				"metallic edit succeeds");
 			check(haxeon.ui.properties.PropertyValueTools.same(binding.read(), PropertyValue.Enum("custom")),
 				"edited library finish is shown as Custom");
@@ -104,12 +103,12 @@ import materia.project.MaterialLibrary;
 		}
 		check(name != null && rate != null, "sensor properties are identified by id");
 		var before = sensors.document.revision;
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(name,
-			sensors.context()).apply(PropertyValue.Text("Renamed sensor"))) && sensors.document.revision > before,
+		check((new PropertyBinding(name,
+			sensors.context()).apply(PropertyValue.Text("Renamed sensor"))).isApplied() && sensors.document.revision > before,
 			"sensor rename is recorded in the shared document");
 		before = sensors.document.revision;
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(rate,
-			sensors.context()).apply(PropertyValue.Float(12.0))) && sensors.document.revision > before,
+		check((new PropertyBinding(rate,
+			sensors.context()).apply(PropertyValue.Float(12.0))).isApplied() && sensors.document.revision > before,
 			"sensor acquisition change is recorded in the shared document");
 		sensors.dispose();
 
@@ -208,7 +207,7 @@ import materia.project.MaterialLibrary;
 		scene.setColour(source.id, 0.2, 0.25, 0.3);
 		scene.setFinish(source.id, Appearances.blackOxide());
 		var finish = new PropertyBinding(property(scene.properties(), "finish"), scene.context());
-		check(PropertyEditResultTools.isApplied(finish.apply(PropertyValue.Enum("component"))),
+		check((finish.apply(PropertyValue.Enum("component"))).isApplied(),
 			"component finish reset is available in picker");
 		var restored = scene.records()[0];
 		check(restored.appearance != null && restored.appearance.finish == "bearing-steel" && nearValue(restored.red,
@@ -642,36 +641,36 @@ import materia.project.MaterialLibrary;
 		check(empty.properties().length == 14, "inspector exposes finish and collision properties");
 
 		var name = new PropertyBinding(property(empty.properties(), "name"), empty.context());
-		check(PropertyEditResultTools.isApplied(name.apply(PropertyValue.Text("Hidden panel"))),
+		check((name.apply(PropertyValue.Text("Hidden panel"))).isApplied(),
 			"rename succeeds through inspector binding");
 		var renamed = empty.object(originalId);
 		check(renamed != null && renamed.label == "Hidden panel", "hierarchy model observes rename");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"width"), empty.context()).apply(PropertyValue.Float(2.4))),
+		check((new PropertyBinding(property(empty.properties(),
+			"width"), empty.context()).apply(PropertyValue.Float(2.4))).isApplied(),
 			"width edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"height"), empty.context()).apply(PropertyValue.Float(0.8))),
+		check((new PropertyBinding(property(empty.properties(),
+			"height"), empty.context()).apply(PropertyValue.Float(0.8))).isApplied(),
 			"height edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"colour"), empty.context()).apply(PropertyValue.Text("#336699"))),
+		check((new PropertyBinding(property(empty.properties(),
+			"colour"), empty.context()).apply(PropertyValue.Text("#336699"))).isApplied(),
 			"colour edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"finish"), empty.context()).apply(PropertyValue.Enum("machined-steel"))),
+		check((new PropertyBinding(property(empty.properties(),
+			"finish"), empty.context()).apply(PropertyValue.Enum("machined-steel"))).isApplied(),
 			"finish preset edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"metallic"), empty.context()).apply(PropertyValue.Float(0.7))),
+		check((new PropertyBinding(property(empty.properties(),
+			"metallic"), empty.context()).apply(PropertyValue.Float(0.7))).isApplied(),
 			"metallic edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"depth"), empty.context()).apply(PropertyValue.Float(0.6))),
+		check((new PropertyBinding(property(empty.properties(),
+			"depth"), empty.context()).apply(PropertyValue.Float(0.6))).isApplied(),
 			"collision depth edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"dynamic"), empty.context()).apply(PropertyValue.Bool(true))),
+		check((new PropertyBinding(property(empty.properties(),
+			"dynamic"), empty.context()).apply(PropertyValue.Bool(true))).isApplied(),
 			"dynamic collision mode edit succeeds");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(empty.properties(),
-			"mass"), empty.context()).apply(PropertyValue.Float(4.0))),
+		check((new PropertyBinding(property(empty.properties(),
+			"mass"), empty.context()).apply(PropertyValue.Float(4.0))).isApplied(),
 			"collision mass edit succeeds");
 		var visible = new PropertyBinding(property(empty.properties(), "visible"), empty.context());
-		check(PropertyEditResultTools.isApplied(visible.apply(PropertyValue.Bool(false))),
+		check((visible.apply(PropertyValue.Bool(false))).isApplied(),
 			"visibility edit succeeds through inspector binding");
 		check(empty.pick(0.0, 0.0) == "scene", "hidden object disappears from viewport picking");
 
@@ -762,9 +761,9 @@ import materia.project.MaterialLibrary;
 				default:
 					false;
 			}, "invalid colour is rejected");
-			check(PropertyEditResultTools.isApplied(width.apply(PropertyValue.Float(4.0))), "width updates");
-			check(PropertyEditResultTools.isApplied(height.apply(PropertyValue.Float(0.5))), "height updates");
-			check(PropertyEditResultTools.isApplied(colour.apply(PropertyValue.Text("#33CC66"))), "colour updates");
+			check((width.apply(PropertyValue.Float(4.0))).isApplied(), "width updates");
+			check((height.apply(PropertyValue.Float(0.5))).isApplied(), "height updates");
+			check((colour.apply(PropertyValue.Text("#33CC66"))).isApplied(), "colour updates");
 			check(scene.pick(0.3, 0.0) == "box", "expanded geometry updates picking bounds");
 			check(scene.pick(-1.5, 0.4) == "scene", "reduced geometry removes stale picking bounds");
 			var frameCamera = new PerspectiveCamera();
@@ -956,7 +955,7 @@ import materia.project.MaterialLibrary;
 			default:
 				false;
 		}, "sensor UI rejects ray counts above runtime capacity");
-		check(PropertyEditResultTools.isApplied(rays.apply(PropertyValue.Int(32))), "sensor UI edits LiDAR resolution");
+		check((rays.apply(PropertyValue.Int(32))).isApplied(), "sensor UI edits LiDAR resolution");
 		check(sensors.model.sensors[sensors.selectedIndex].rayCount == 32, "sensor model receives property edit");
 		sensors.add("imu");
 		check(sensors.model.sensors.length == 2 && sensors.model.sensors[sensors.selectedIndex].kind == "imu",
@@ -1049,9 +1048,9 @@ import materia.project.MaterialLibrary;
 		var mountXProperty = [for (property in session.sensors.properties()) if (StringTools.endsWith(property.id,
 			":position-x")) property][0];
 		var mountX = new PropertyBinding(mountXProperty, session.sensors.context());
-		check(PropertyEditResultTools.isApplied(rate.apply(PropertyValue.Float(20.0))),
+		check((rate.apply(PropertyValue.Float(20.0))).isApplied(),
 			"sensor workflow edits acquisition rate");
-		check(PropertyEditResultTools.isApplied(mountX.apply(PropertyValue.Float(0.25))),
+		check((mountX.apply(PropertyValue.Float(0.25))).isApplied(),
 			"sensor workflow edits mount position");
 		check(session.sensors.selectRobot("materia/robot-b"), "sensor workflow adds a second robot target");
 		new PropertyBinding(property(session.sensors.properties(),
@@ -1211,8 +1210,8 @@ import materia.project.MaterialLibrary;
 
 		session.scene.setPositionXY("tower", 1.0, 3.0);
 		session.scene.select("tower");
-		check(PropertyEditResultTools.isApplied(new PropertyBinding(property(session.scene.properties(),
-			"dynamic"), session.scene.context()).apply(PropertyValue.Bool(true))),
+		check((new PropertyBinding(property(session.scene.properties(),
+			"dynamic"), session.scene.context()).apply(PropertyValue.Bool(true))).isApplied(),
 			"physics regression makes the observed obstacle dynamic");
 
 		var mujocoWorld = new RobotWorld();
@@ -1834,7 +1833,7 @@ import materia.project.MaterialLibrary;
 			var originalTarget = camera.targetX;
 			var originalRevision = scene.revision;
 			var x = new PropertyBinding(property(scene.properties(), "position-x"), scene.context());
-			check(PropertyEditResultTools.isApplied(x.apply(PropertyValue.Float(-2.5))), "position edit accepted");
+			check((x.apply(PropertyValue.Float(-2.5))).isApplied(), "position edit accepted");
 			near(scene.info("box").localTransform().element(12), -2.5, "selected object moved");
 			near(scene.info("tower").localTransform().element(12), 1.1, "other object unchanged");
 			near(camera.targetX, originalTarget, "editing does not move camera");

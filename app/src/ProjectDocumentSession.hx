@@ -1,6 +1,6 @@
 package app;
 
-import Observable;
+import std.Observable;
 
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits;
@@ -18,7 +18,6 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 
 import sys.io.File;
-import sys.io.AtomicFile;
 import sys.FileSystem;
 import haxe.io.Path as FilePath;
 import haxe.Json;
@@ -1529,7 +1528,7 @@ class ProjectDocumentSession implements Observable {
     if (destination == null) throw "Choose a filename for this scene";
     var absolute = checkedPath(destination);
     var project = projectReference == null ? null : projectSaveData(absolute);
-    AtomicFile.write(
+    AtomicWrite.text(
       absolute,
       SceneCodec.encode(
         scene,

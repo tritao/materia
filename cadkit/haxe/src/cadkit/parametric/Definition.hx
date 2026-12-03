@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import Observable;
+import std.Observable;
 
 class Definition implements Observable {
   public static inline var SubgraphRecipe:String = "cadkit.subgraph";

@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import Observable;
+import std.Observable;
 
 /** One editable definition input, stored in canonical units when numeric. */
 class DefinitionInput implements Observable {

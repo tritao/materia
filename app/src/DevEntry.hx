@@ -1,10 +1,9 @@
 package app;
 
-import haxeon.ui.host.DesktopUiHostSession;
 
 /** Short-call entry points for a development host that owns the loaded module. */
 class DevEntry {
-  static var session:Null<DesktopUiHostSession>;
+  static var session:Null<Main.EditorSession>;
 
   public static function main():Void {
   }

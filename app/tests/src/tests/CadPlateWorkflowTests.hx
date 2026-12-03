@@ -22,7 +22,6 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import haxeon.ui.properties.PropertyEditResultTools;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import sys.FileSystem;
@@ -80,7 +79,7 @@ class CadPlateWorkflowTests {
     if (height == null) throw "the draft has no solution";
     var measuredHeight = height.y("p2") - height.y("p1");
     check(
-      PropertyEditResultTools.isApplied(toggle(scene, "Reference height (measured)", true)),
+      (toggle(scene, "Reference height (measured)", true)).isApplied(),
       "the height can become a reference"
     );
     check(
@@ -123,7 +122,7 @@ class CadPlateWorkflowTests {
       "a finished drag becomes the draft"
     );
 
-    check(PropertyEditResultTools.isApplied(toggle(scene, "Reference height (measured)", false)), "and driving again");
+    check((toggle(scene, "Reference height (measured)", false)).isApplied(), "and driving again");
     check(
       scene.sketchEditSummary().indexOf("0 degrees of freedom") >= 0,
       'which fixes the rectangle again: ${scene.sketchEditSummary()}'
@@ -222,7 +221,7 @@ class CadPlateWorkflowTests {
         "the draft exposes solver state and enables apply after it forms a closed profile"
       );
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 30)),
+        edit(scene, "Dimension width", 30).isApplied(),
         "starter sketch width can be edited before the feature is created"
       );
       checkReferenceDimension(scene);
@@ -253,7 +252,7 @@ class CadPlateWorkflowTests {
         "an applied sketch can reopen as a separate transient draft"
       );
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 32)),
+        edit(scene, "Dimension width", 32).isApplied(),
         "an existing sketch dimension can be edited in the draft"
       );
       var pendingEditReload = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
@@ -375,8 +374,8 @@ class CadPlateWorkflowTests {
         "start an editor sheet sketch"
       );
       var id = scene.selectedId;
-      check(PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 55)), "set P2 web width");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Dimension height", 120)), "set P2 web length");
+      check(edit(scene, "Dimension width", 55).isApplied(), "set P2 web width");
+      check(edit(scene, "Dimension height", 120).isApplied(), "set P2 web length");
       check(scene.applySelectedSketchEdit(), "publish P2 base profile");
       var stock = cadkit.sheetmetal.SheetDemoParts.materialA();
       check(
@@ -385,8 +384,8 @@ class CadPlateWorkflowTests {
       );
       check(scene.createSheetBase(stock), "create a sheet base with explicit stock");
       check(scene.selectedSheetFeature() != null, "sheet selection is typed");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Sheet thickness", 1.2)), "edit sheet thickness in inspector");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Sheet thickness", 1.5)), "restore P2 stock thickness");
+      check(edit(scene, "Sheet thickness", 1.2).isApplied(), "edit sheet thickness in inspector");
+      check(edit(scene, "Sheet thickness", 1.5).isApplied(), "restore P2 stock thickness");
       check(scene.selectAtRay(0.1, 0.05, -0.00075, -1, 0, 0) == id, "pick P2 right wall-side face");
       check(scene.createSheetFlange(37.5, Math.PI / 2, 1), "bend first P2 flange through editor");
       check(scene.selectAtRay(-0.1, 0.05, -0.00075, 1, 0, 0) == id, "pick P2 left wall-side face");
@@ -399,8 +398,8 @@ class CadPlateWorkflowTests {
       nearWithin(foldedBounds.maxX - foldedBounds.minX, 60, 0.00001, "P2 outside width");
       nearWithin(foldedBounds.maxY - foldedBounds.minY, 120, 0.00001, "P2 length");
       nearWithin(foldedBounds.maxZ - foldedBounds.minZ, 40, 0.00001, "P2 outside height");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Flange length", 42)), "edit flange length in inspector");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Flange length", 37.5)), "restore P2 flange length");
+      check(edit(scene, "Flange length", 42).isApplied(), "edit flange length in inspector");
+      check(edit(scene, "Flange length", 37.5).isApplied(), "restore P2 flange length");
       var encoded = scene.currentCadGraph(id);
       scene.setSelectedSheetFlatView(true);
       check(
@@ -447,7 +446,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       check(scene.createSketch(), "create a sketch to extrude");
       check(scene.addSketchDraftRectangle(), "draw a rectangular extrusion profile");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 30)), "edit the sketch before extrusion");
+      check(edit(scene, "Dimension width", 30).isApplied(), "edit the sketch before extrusion");
       check(scene.applySelectedSketchEdit(), "apply the sketch before extrusion");
       check(scene.canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
       check(scene.createExtrusion(), "extrude the selected sketch into a solid");
@@ -459,7 +458,7 @@ class CadPlateWorkflowTests {
         "default extrusion uses the authored sketch dimensions"
       );
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Extrusion depth", 12)),
+        edit(scene, "Extrusion depth", 12).isApplied(),
         "extrusion depth can be edited from its feature inspector"
       );
       near(extrusionDepth(extrusion), 12, "extrusion depth edit updates the authored feature");
@@ -557,7 +556,7 @@ class CadPlateWorkflowTests {
       );
       step = "change upstream dimension";
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 24)),
+        edit(scene, "Dimension width", 24).isApplied(),
         "upstream sketch dimensions can change below a face-supported pocket"
       );
       step = "recompute downstream pocket";
@@ -1045,7 +1044,7 @@ class CadPlateWorkflowTests {
       );
 
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Fillet radius", 1)),
+        edit(scene, "Fillet radius", 1).isApplied(),
         "fillet radius can be edited from the feature inspector"
       );
       near(fillet.radius.value, 1, "fillet radius edit updates the authored feature");
@@ -1061,7 +1060,7 @@ class CadPlateWorkflowTests {
         "the sketch remains editable below the fillet"
       );
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 24)),
+        edit(scene, "Dimension width", 24).isApplied(),
         "upstream profile dimensions can change below the fillet"
       );
       check(scene.applySelectedSketchEdit(), "recompute the fillet after the upstream edit");
@@ -1224,7 +1223,7 @@ class CadPlateWorkflowTests {
       var retainedVolume = retainedShape.volume();
       check(plate.kind == "cad-plate", "selected plate has CAD kind");
       check(scene.pick(0.0, 0.0) == "scene", "initial hole is pick-through");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Width", 0.1)), "edit width");
+      check(edit(scene, "Width", 0.1).isApplied(), "edit width");
       check(
         scene.cadSession(id) == cadSession && cadSession.revision > sessionRevision,
         "parameter editing keeps one live CAD document session and publishes a new result revision"
@@ -1235,11 +1234,11 @@ class CadPlateWorkflowTests {
         "a retained published shape stays valid after the session publishes a new revision"
       );
       retainedShape.close();
-      check(PropertyEditResultTools.isApplied(edit(scene, "Height", 0.06)), "edit height");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Depth", 0.008)), "edit thickness");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Hole diameter", 0.01)), "edit hole diameter");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Hole X", 0.02)), "edit hole X");
-      check(PropertyEditResultTools.isApplied(edit(scene, "Hole Y", 0.01)), "edit hole Y");
+      check(edit(scene, "Height", 0.06).isApplied(), "edit height");
+      check(edit(scene, "Depth", 0.008).isApplied(), "edit thickness");
+      check(edit(scene, "Hole diameter", 0.01).isApplied(), "edit hole diameter");
+      check(edit(scene, "Hole X", 0.02).isApplied(), "edit hole X");
+      check(edit(scene, "Hole Y", 0.01).isApplied(), "edit hole Y");
       var editedCollision:app.CadCollisionBounds = cast cadSession.collisionBounds;
       near(editedCollision.halfExtents.x, 0.05, "published collision proxy follows changed CAD width");
       near(editedCollision.halfExtents.y, 0.03, "published collision proxy follows changed CAD height");
@@ -1256,7 +1255,7 @@ class CadPlateWorkflowTests {
       var current = object(scene, id);
       var graph = scene.currentCadGraph(id);
       var undoCount = scene.document.history.undoCount;
-      check(!PropertyEditResultTools.isApplied(edit(scene, "Hole diameter", 0.2)), "invalid hole recompute is rejected");
+      check(!edit(scene, "Hole diameter", 0.2).isApplied(), "invalid hole recompute is rejected");
       check(
         scene.currentCadGraph(id) == graph && scene.document.history.undoCount == undoCount,
         "failed recompute keeps last valid mesh and history"
@@ -1420,7 +1419,7 @@ class CadPlateWorkflowTests {
       }
       check(draftPropertyFound, "draft exposes its dimensional constraint in the inspector");
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Dimension width", 61)),
+        edit(scene, "Dimension width", 61).isApplied(),
         "sketch inspector edits a draft constraint value"
       );
       check(
@@ -1472,7 +1471,7 @@ class CadPlateWorkflowTests {
       bracketModel = cast scene.cadSession(id).model;
       var initialRadius = bracketModel.holeRadius();
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Hole radius", 0.002)),
+        edit(scene, "Hole radius", 0.002).isApplied(),
         "inspector edits the bracket's supported hole sketch"
       );
       near(bracketModel.holeRadius(), 0.002, "hole sketch radius edits the pocket feature");
@@ -1481,7 +1480,7 @@ class CadPlateWorkflowTests {
       check(scene.document.redo(), "redo bracket hole radius edit");
       near(bracketModel.holeRadius(), 0.002, "redo restores the edited bracket hole radius");
       check(
-        PropertyEditResultTools.isApplied(edit(scene, "Wall thickness", 0.007)),
+        edit(scene, "Wall thickness", 0.007).isApplied(),
         "inspector edits the bracket's constrained wall dimension"
       );
       near(bracketModel.wallThickness(), 0.007, "wall edit updates both constrained profile dimensions");

@@ -1,7 +1,6 @@
 package app.editor;
 
-import haxeon.ui.core.RootInputs;
-import Observable;
+import std.Observable;
 
 import app.MissionController;
 import app.MissionStepPresentation;
@@ -11,6 +10,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.KeyedView;
@@ -208,5 +208,5 @@ private class MissionListModel implements ListViewModel {
     this.tokens = tokens;
     this.showProgram = showProgram;
   }
-  public function build(context:BuildContext, ?inputs:RootInputs):RenderNode return panel.describe(context, controller, tokens, showProgram).build(context, inputs);
+  public function body(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context, inputs);
 }
