@@ -68,8 +68,12 @@ class HaxeonLaunchPlan {
       Path.of(text("cwd")), environment, text("identity"));
   }
 
-  /** Runs the program with `extra` after its own arguments; returns what it wrote to its output. */
-  public function run(extra:Array<String>, description:String, ?control:ProjectLoadControl):String
-    return MateriaProjectRunner.runCommand(command, arguments.concat(extra), description, control, environment, directory);
+  /**
+   * Runs the program with `extra` after its own arguments, in `workingDirectory` (else the plan's); returns what it wrote to
+   * its output.
+   */
+  public function run(extra:Array<String>, description:String, ?control:ProjectLoadControl, ?workingDirectory:Path):String
+    return MateriaProjectRunner.runCommand(command, arguments.concat(extra), description, control, environment,
+      workingDirectory == null ? directory : workingDirectory);
 }
 #end

@@ -75,7 +75,7 @@ private class FeederSolid extends MachineComponent {
   final length:Float;
   final height:Float;
   public function new(label:String, width:Float, length:Float, height:Float) {
-    super('CUSTOM-FEEDER-$label-$width-$length-$height', label, "steel", true);
+    super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-$label-$width-$length-$height'), label, "steel", true);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.width = width;
     this.length = length;
@@ -91,7 +91,7 @@ private class FeederBowl extends MachineComponent {
   final diameter:Float;
   final height:Float;
   public function new(diameter:Float, height:Float) {
-    super('CUSTOM-FEEDER-BOWL-$diameter-$height', "Bulk screw bowl", "steel", true);
+    super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-BOWL-$diameter-$height'), "Bulk screw bowl", "steel", true);
     addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.diameter = diameter;
     this.height = height;

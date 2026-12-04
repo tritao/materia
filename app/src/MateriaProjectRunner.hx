@@ -215,7 +215,9 @@ class MateriaProjectRunner {
         arguments.push(documentFile.toString());
       }
       arguments.push(std.build.InputFiles.FLAG + readsFile.toString());
-      plan.run(arguments, "Could not generate Materia project artifact", control);
+      // The generator runs in its project's directory, as the project's own code expects (finding the checkout's data from
+      // there, say), not in the cache directory it was built in.
+      plan.run(arguments, "Could not generate Materia project artifact", control, generatorDirectory(haxeonManifest));
       if (control != null) control.throwIfCancelled();
       var size = switch Files.metadata(artifactFile) {
         case Ok(metadata): metadata.size;
@@ -637,6 +639,16 @@ class MateriaProjectRunner {
       root,
       relative
     ]);
+
+  /** The directory of the project whose manifest is `manifest`, which its generator runs in. */
+  static function generatorDirectory(manifest:String):Path {
+    var directory = switch Files.canonical(manifest) {
+      case Ok(path): path.parent();
+      case Err(error): throw 'Haxeon project manifest $manifest: $error';
+    };
+    if (directory == null) throw 'Haxeon project manifest $manifest has no directory';
+    return directory;
+  }
 
   static function directory(path:String):String {
     var separator = path.lastIndexOf("/");
