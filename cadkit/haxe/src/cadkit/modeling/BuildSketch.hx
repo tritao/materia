@@ -1,6 +1,7 @@
 package cadkit.modeling;
 
 import CadKit;
+import cadkit.modeling.Plane;
 import cadkit.Shape;
 
 class BuildSketch {

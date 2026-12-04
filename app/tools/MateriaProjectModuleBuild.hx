@@ -3,6 +3,7 @@ import build.execution.CompilerClient;
 import haxe.crypto.Sha256;
 import compiler.tools.CompilerArguments;
 import haxe.io.Path;
+import project.PackageManifest;
 import project.PackageResolver;
 import project.PathSourceAcquirer;
 import build.Target;
@@ -14,6 +15,7 @@ import build.execution.ContentDigest;
 class MateriaProjectModuleBuild {
   public static function request(args:Array<String>): {
     arguments: Array<String>,
+    output: String,
     home: String,
     wrapperRoot: String,
     reusable: Bool,
@@ -54,7 +56,7 @@ class MateriaProjectModuleBuild {
     // manifests); dependencies are always resolved through their default manifest.
     var rootDirectory = Path.normalize(FileSystem.fullPath(Path.directory(manifestPath)));
     for (item in project.packages.packages) {
-      if (Path.normalize(FileSystem.fullPath(item.root)) != rootDirectory) declare(declared, Path.join([item.root, PackageResolver.MANIFEST_NAME]));
+      if (Path.normalize(FileSystem.fullPath(item.root)) != rootDirectory) declare(declared, Path.join([item.root, PackageManifest.JSON_NAME]));
       for (path in item.ffiInterfaces) declare(declared, path);
       for (path in item.ffiProjections) declare(declared, path);
       for (imported in item.ffiImports) {
@@ -108,6 +110,7 @@ class MateriaProjectModuleBuild {
     arguments.push(wrapperPath);
     return {
       arguments: arguments,
+      output: outputPrefix + ".hl",
       home: home,
       wrapperRoot: wrapperRoot,
       reusable: reusable,
@@ -142,6 +145,8 @@ class MateriaProjectModuleBuild {
       home,
       wrapperRoot,
       Path.directory(manifestPath),
+      prepared.output,
+      "hl",
       oneShot
     ) : oneShot();
     if (status != 0) Sys.exit(status);
