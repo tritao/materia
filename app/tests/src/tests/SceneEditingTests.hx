@@ -1402,7 +1402,7 @@ import materia.project.MaterialLibrary;
 		FileSystem.createDirectory(directory);
 		var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
 		var requests = 0;
-		var host = new UiHostContext(fonts, events, function() {}, function() requests++);
+		var host = UiHostContext.detached(fonts, events, function() requests++);
 		var viewport = new EditorPerspectiveViewport("scene-perspective", app.scene, host);
 		app.perspectiveViewport = viewport;
 		app.workspace.activate("perspective");
@@ -1473,7 +1473,7 @@ import materia.project.MaterialLibrary;
 			var afterFlyNode = viewportPaintNode(app.submit(new LayoutFrame(1400, 900)));
 			check(afterFlyNode.retainedPaintKey() != before || afterFlyNode.paintRevision != beforeFlyPaintRevision,
 				"fly movement invalidates docked paint");
-			app.ui.key(UiEventKind.KeyDown, 340, UiModifier.Shift);
+			app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
 			app.submit(frame);
 			var fast = viewport.camera.eyePosition();
 			for (axis in 0...3) near(fast[axis],
@@ -1521,7 +1521,7 @@ import materia.project.MaterialLibrary;
 	static function perspectiveHoverInputWithEvents(events:haxeon.platform.event.EventPump):Void {
 		var scene = new EditorScene();
 		var frameRequests = 0;
-		var host = new UiHostContext(null, events, function() {}, function() {
+		var host = UiHostContext.detached(null, events, function() {
 			frameRequests++;
 		});
 		var viewport = new EditorPerspectiveViewport("hover-test", scene, host);
@@ -1565,7 +1565,7 @@ import materia.project.MaterialLibrary;
 			var beforeKey = viewport.presentationKey();
 			ui.submit(viewport, new LayoutFrame(800.0, 600.0));
 
-			ui.events.pointerMove(400.0, 300.0);
+			ui.pointerMove(400.0, 300.0);
 			check(viewport.hoveredId() == "box", "perspective pointer hover resolves the object under the cursor");
 			check(frameRequests == 1, "perspective pointer hover requests a repaint");
 			check(viewport.presentationKey() != beforeKey,
@@ -1577,7 +1577,7 @@ import materia.project.MaterialLibrary;
 			check(hoveredView.hoverOverrideCount() == 1,
 				"perspective pointer hover reaches the scene presentation layer");
 
-			ui.events.pointerMove(0.0, 0.0);
+			ui.pointerMove(0.0, 0.0);
 			check(viewport.hoveredId() == null, "perspective pointer hover clears outside scene geometry");
 			check(frameRequests == 2, "clearing perspective pointer hover requests a repaint");
 			var clearedView = scene.configureRenderView(new SceneView(),
@@ -1588,7 +1588,7 @@ import materia.project.MaterialLibrary;
 				"cleared perspective pointer hover removes the scene presentation layer");
 
 			// Hiding the hovered part while the cursor stands still drops the hover when the scene next presents, with no pointer move.
-			ui.events.pointerMove(400.0, 300.0);
+			ui.pointerMove(400.0, 300.0);
 			check(viewport.hoveredId() == "box", "the cursor is over the box again");
 			scene.setVisible("box", false);
 			viewport.advanceNavigation(0.0);
@@ -1795,10 +1795,8 @@ import materia.project.MaterialLibrary;
 		var emptyApp = new ReferenceEditorApp();
 		check(emptyApp.scene.items().length == 0, "default launch starts with an empty scene");
 		var commandIds = emptyApp.commands.ids().join(",");
-		var submitKey = emptyApp.editorSubmitKey();
 		emptyApp.invalidateView();
-		check(emptyApp.editorSubmitKey() == submitKey && emptyApp.commands.ids().join(",") == commandIds,
-			"view-local invalidation preserves the stable submit key and command registry");
+		check(emptyApp.commands.ids().join(",") == commandIds, "view-local invalidation preserves the command registry");
 		emptyApp.dispose();
 		finishLibrarySelection();
 		sensorDocumentChanges();

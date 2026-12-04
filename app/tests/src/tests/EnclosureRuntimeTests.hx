@@ -314,10 +314,7 @@ class EnclosureRuntimeTests {
         "Returning to Simulate restores the inspection dock"
       );
       editor.switchMode(app.EditorMode.Design);
-      var cameraHost = new haxeon.ui.host.UiHostContext(fonts, events, function() {
-      }, function() {
-      }
-      );
+      var cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
       var closeup = new app.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
       var editorPresentation = editor.session.presentation;
       if (editorPresentation == null) throw "Missing editor presentation";

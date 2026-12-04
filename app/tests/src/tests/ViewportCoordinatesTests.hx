@@ -59,10 +59,7 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = new UiHostContext(null, events, function() {
-    }, function() {
-    }
-    );
+    var host = UiHostContext.detached(null, events);
     var viewport = new EditorPerspectiveViewport("section-test", scene, host, fill()), ui = new UiContext();
     var definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
@@ -162,10 +159,7 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = new UiHostContext(null, events, function() {
-    }, function() {
-    }
-    );
+    var host = UiHostContext.detached(null, events);
     var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();
     var row = new Row(
       "docked-row",
@@ -187,7 +181,8 @@ import haxeon.ui.widgets.layout.Spacer;
     try {
       // Wide, tall, both capped, fractional layout, and resizing back below the cap.
       for (size in [[3840.0, 2160.0], [1700.0, 3000.0], [3600.0, 2800.0], [3100.5, 1700.25], [1400.0, 900.0]]) {
-        var node = viewportNode(ui.submitCached(() -> layout, new LayoutFrame(size[0], size[1]), "coordinates"));
+        var node = viewportNode(ui.submit(new KeyedRoot("coordinates", () -> layout),
+          new LayoutFrame(size[0], size[1])));
         check(node != null, "docked viewport resolves");
         var bounds = node.globalBounds(), width = bounds.width, height = bounds.height;
         near(bounds.x, 300, "viewport accounts for the hierarchy dock");
@@ -215,12 +210,12 @@ import haxeon.ui.widgets.layout.Spacer;
           "fixture reproduces the old texture-coordinate miss"
         );
         var x = bounds.x + point.x, y = bounds.y + point.y;
-        ui.events.pointerMove(x, y);
+        ui.pointerMove(x, y);
         check(viewport.hoveredId() == "target", "hover uses viewport-local layout coordinates");
-        ui.events.pointerDown(x, y, 0);
+        ui.pointerDown(x, y, 0);
         check(viewport.objectDrag == null, "press waits for click release or drag threshold");
-        ui.events.pointerMove(x + 36, y - 18);
-        ui.events.pointerUp(x + 36, y - 18, 0);
+        ui.pointerMove(x + 36, y - 18);
+        ui.pointerUp(x + 36, y - 18, 0);
         var target = scene.object("target");
         if (target == null) throw "Missing target";
         var moved = viewport.camera.project(target.x, target.y, target.z, width, height);
@@ -270,10 +265,10 @@ import haxeon.ui.widgets.layout.Spacer;
         for (i in 0...3) radius += Math.pow(eye[i] - pivot[i], 2);
         for (step in 1...4) {
           viewport.updateRetainedPaint();
-          ui.submitCached(() -> layout, new LayoutFrame(size[0], size[1]), "coordinates");
+          ui.submit(new KeyedRoot("coordinates", () -> layout), new LayoutFrame(size[0], size[1]));
           ui.pointerMove(bounds.x + anchor.x + step * 25, bounds.y + anchor.y + step * 12);
           check(viewport.updateRetainedPaint(), "camera paint reaches the mounted viewport");
-          ui.submitCached(() -> layout, new LayoutFrame(size[0], size[1]), "coordinates");
+          ui.submit(new KeyedRoot("coordinates", () -> layout), new LayoutFrame(size[0], size[1]));
           var metrics = ui.frameMetrics;
           check(metrics != null && metrics.reusedSubmission, "camera-only moves reuse the submitted UI tree");
           check(viewport.hoveredObjectId == null, "orbit moves keep surface hover suspended");
@@ -309,8 +304,8 @@ import haxeon.ui.widgets.layout.Spacer;
     viewport.dispose();
     scene.dispose();
     sectionInspection(events);
-    SceneEditingTests.perspectiveHoverInput();
-    SceneEditingTests.dockedNavigationInput();
+    SceneEditingTests.perspectiveHoverInputWithEvents(events);
+    SceneEditingTests.dockedNavigationInputWithEvents(events);
     Sys.println('Viewport coordinates: $assertions assertions passed, plus hover and docked navigation regressions');
     return 0;
   }

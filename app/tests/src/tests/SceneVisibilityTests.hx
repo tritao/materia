@@ -276,27 +276,31 @@ import sys.FileSystem;
         var rowBuilds = 0;
         var buildRow = () -> {rowBuilds++; return tree.buildItem(fasteners);};
         var rowFrame = new haxeon.ui.LayoutFrame(420, 40);
-        var root = ui.submitCached(buildRow, rowFrame, "isolate-row");
-        var isolate = findNode(root, node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
+        var root = ui.submit(new tests.KeyedRoot("isolate-row", buildRow), rowFrame);
+        var isolate = findNode(root,
+          node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
         if (isolate == null) throw "Missing set row isolate control";
         var actionBounds = isolate.globalBounds();
         check(actionBounds.width == 24 && actionBounds.height == 24, "isolate retains a 24px target");
         check(paintCommands(isolate) == 0, "idle isolate action has no background or glyph");
         ui.pointerMove(30, 12);
-        root = ui.submitCached(buildRow, rowFrame, "isolate-row");
-        isolate = findNode(root, node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
+        root = ui.submit(new tests.KeyedRoot("isolate-row", buildRow), rowFrame);
+        isolate = findNode(root,
+          node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
         if (isolate == null) throw "Missing set row isolate control";
         check(paintCommands(isolate) > 0, "hovering the row reveals its isolate glyph");
         check(rowBuilds == 1, "hover updates the row without rebuilding its owner");
         check(isolate.globalBounds().x == actionBounds.x, "revealing isolate does not shift the row layout");
         ui.pointerLeave();
-        root = ui.submitCached(buildRow, rowFrame, "isolate-row");
-        isolate = findNode(root, node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
+        root = ui.submit(new tests.KeyedRoot("isolate-row", buildRow), rowFrame);
+        isolate = findNode(root,
+          node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
         if (isolate == null) throw "Missing set row isolate control";
         check(paintCommands(isolate) == 0, "leaving the row hides its isolate glyph");
         ui.focusWidget(isolate.id);
-        root = ui.submitCached(buildRow, rowFrame, "isolate-row");
-        isolate = findNode(root, node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
+        root = ui.submit(new tests.KeyedRoot("isolate-row", buildRow), rowFrame);
+        isolate = findNode(root,
+          node -> node.semantics != null && node.semantics.label == "Isolate Fasteners (2)");
         if (isolate == null) throw "Missing set row isolate control";
         check(paintCommands(isolate) > 0, "keyboard focus reveals isolate without hover");
         ui.key(UiEventKind.KeyDown, UiKey.Enter);
@@ -499,15 +503,13 @@ import sys.FileSystem;
         if (eye == null) throw "Missing visible hierarchy eye";
         var bounds = eye.globalBounds();
         check(track.layout.style.zIndex > 0, "scrollbar overlay paints above ordinary tree rows");
-        var scrollbarPath = haxeon.ui.core.HitTest.path(
-          root,
-          trackBounds.x + trackBounds.width / 2,
-          bounds.y + bounds.height / 2
-        );
+        var scrollbarPath = ui.events.hitTestPath(trackBounds.x + trackBounds.width / 2,
+          bounds.y + bounds.height / 2);
         check(scrollbarPath.indexOf(track) >= 0, "scrollbar owns pointer input in its overlay strip");
         check(bounds.x + bounds.width <= trackBounds.x, "visibility eye does not extend beneath the scrollbar");
-        var eyePath = haxeon.ui.core.HitTest.path(root, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-        check(eyePath[eyePath.length - 1] == eye, "eye centre remains independently clickable beside scrollbar");
+        var eyePath = ui.events.hitTestPath(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        check(eyePath[eyePath.length - 1] == eye,
+          "eye centre remains independently clickable beside scrollbar");
         var history = scene.document.history.undoCount;
         ui.pointerDown(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
         ui.pointerUp(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
@@ -523,7 +525,7 @@ import sys.FileSystem;
         history = scene.document.history.undoCount;
         ui.pointerMove(x, y);
         root = ui.submit(tree, frame);
-        var hitPath = haxeon.ui.core.HitTest.path(root, x, y);
+        var hitPath = ui.events.hitTestPath(x, y);
         check(hitPath[hitPath.length - 1].id.equals(thumb.id), "scrollbar thumb receives its own drag press");
         ui.pointerDown(x, y, 0);
         ui.pointerMove(x, y + 25);

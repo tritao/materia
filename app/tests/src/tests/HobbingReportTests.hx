@@ -95,11 +95,7 @@ import haxeon.ui.host.*;
       options.height = 900;
       options.captureDirectory = Sys.args().indexOf("--wide")
         >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow";
-      options.frameLimit = 4;
-      if (Sys.args().indexOf("--interactive") >= 0) {
-        options.frameLimit = 0;
-        options.captureSeconds = 6;
-      }
+      if (Sys.args().indexOf("--interactive") >= 0) options.captureSeconds = 6;
       UiHost.run(host -> new ReportPreview(host.fonts, fixture()), options);
       return 0;
     }
@@ -132,7 +128,6 @@ import haxeon.ui.host.*;
       );
       check(plots[1].globalBounds().y > plots[0].globalBounds().y + 160, "narrow charts stack");
       for (plot in plots) {
-        check(plot.cachePolicy == CachePolicy.None, "charts use direct paint path");
         var canvas = new Canvas();
         check(plot.paintContent(canvas), "chart records paint commands");
         var display = DisplayList.create();

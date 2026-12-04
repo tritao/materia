@@ -310,46 +310,47 @@ import materia.assembly.AssemblyFrames;
     var fonts = haxeon.ui.FontCollection.create();
     var frame = new haxeon.ui.LayoutFrame(256, 100);
     for (angular in [false, true]) {
-      var ui = new haxeon.ui.core.UiContext(null, fonts), value = 0.0, calls = 0, begins = 0, finishes = 0;
-      var decoration = haxeon.ui.Color.rgba(0.2, 0.3, 0.4, 1);
+      // The owner keeps the value and describes the control again when it changes, as a machine panel does.
+      var ui = new haxeon.ui.core.UiContext(null, fonts),
+        value = new std.reactive.Signal(0.0),
+        calls = 0,
+        begins = 0,
+        finishes = 0;
+      var listener = new haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
+        _ -> calls++);
       function view():haxeon.ui.core.View return new DecoratedMachineControl(context -> {
         var control:haxeon.ui.core.View = angular
-          ? new app.editor.MachineAngleControl("retained-angle", "Angle", value, false, next -> value = next,
+          ? new app.editor.MachineAngleControl("retained-angle", "Angle", value.value, false,
+          next -> value.value = next,
             _ -> begins++, _ -> finishes++)
-          : new app.editor.MachineControlSlider("retained-slider", "Position", value, -100, 100, 1,
-            next -> value = next, _ -> begins++, _ -> finishes++);
-        var node = control.build(context);
-        node.layout.style.background = decoration;
-        node.on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, _ -> calls++);
-        node.onPaint((canvas, bounds) -> {}, "caller-paint");
-        return node;
+          : new app.editor.MachineControlSlider("retained-slider", "Position", value.value, -100, 100, 1,
+          next -> value.value = next, _ -> begins++, _ -> finishes++);
+        return context.build(control, listener);
       });
-      var root = ui.submitCached(view, frame, "machine-control");
+      function submit():haxeon.ui.core.RenderNode return ui.submit(new KeyedRoot("machine-control", view), frame);
+      var root = submit();
       for (i in 0...3) {
-        var before = root;
         ui.focusWidget(root.id);
         ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Right);
         ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyUp, haxeon.ui.core.UiKey.Right);
-        root = ui.submitCached(view, frame, "machine-control");
-        check(root == before, "self-updating machine control keeps its node");
-        near(angleSemantics(root).numericValue, i + 1, "self-updating machine control refreshes semantics");
-        check(root.layout.style.background == decoration && calls == i + 1, "machine control preserves caller style and listener");
-        check(ui.verifyRetention(view, frame) == null, "self-updating machine control matches fresh build");
+        root = submit();
+        near(angleSemantics(root).numericValue, i + 1, "a stepped machine control shows its new value");
+        check(calls == i + 1, "machine control keeps its caller's listener");
+        check(ui.verifyRetention(frame) == null, "a stepped machine control matches a fresh build");
         var mounted = ui.root;
         if (mounted == null) throw "Machine control verification lost its root";
         root = mounted;
       }
       var bounds = root.globalBounds(), x = bounds.x + 30, y = bounds.y + bounds.height / 2;
       ui.pointerDown(x, y, 0);
-      root = ui.submitCached(view, frame, "machine-control");
-      var before = root;
+      root = submit();
       ui.pointerMove(x + 10, y);
-      root = ui.submitCached(view, frame, "machine-control");
-      check(root == before, "machine gesture patches its retained node");
+      root = submit();
       ui.pointerUp(x + 10, y, 0);
-      root = ui.submitCached(view, frame, "machine-control");
-      check(begins == 1 && finishes == 1, "machine gesture caller boundaries survive reconciliation exactly once");
-      check(ui.verifyRetention(view, frame) == null, "retained machine gesture matches fresh build");
+      root = submit();
+      check(begins == 1 && finishes == 1,
+        "machine gesture caller boundaries survive reconciliation exactly once");
+      check(ui.verifyRetention(frame) == null, "retained machine gesture matches fresh build");
       ui.dispose();
     }
     fonts.dispose();
@@ -404,7 +405,9 @@ import materia.assembly.AssemblyFrames;
       var root = editor.ui.submit(panelView(panel, editor), frame), field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing spindle angle field";
       check(angleSemantics(field).value == "350", "pane shows normalized starting angle");
-      check(editor.ui.accessibilityAction(field.id.value, 4, "450", 0, 0, 0), "angle field accepts numeric input");
+      check(editor.ui.accessibilityAction(field.id.value,
+        haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "450", 0, 0, 0),
+        "angle field accepts numeric input");
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing edited angle field";
@@ -514,10 +517,7 @@ import materia.assembly.AssemblyFrames;
     try {
       session.openGeneratedProject(app.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
-      var host = new haxeon.ui.host.UiHostContext(fonts, events, function() {
-      }, function() {
-      }
-      );
+      var host = haxeon.ui.host.UiHostContext.detached(fonts, events);
       var viewport = new app.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
       editor.perspectiveViewport = viewport;
       var housing = nativePose(session.scene, "spindle/spindle");
@@ -801,7 +801,8 @@ import materia.assembly.AssemblyFrames;
 }
 
 private class DecoratedMachineControl implements haxeon.ui.core.View {
-  final buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.RenderNode;
-  public function new(buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.RenderNode) this.buildControl = buildControl;
+  final buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot;
+  public function new(buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot) this.buildControl =
+    buildControl;
   public function body(context:haxeon.ui.core.BuildContext):haxeon.ui.core.ViewRoot return buildControl(context);
 }

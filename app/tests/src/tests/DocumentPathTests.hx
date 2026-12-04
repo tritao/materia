@@ -4,8 +4,6 @@ import app.editor.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiKey;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) class DocumentPathTests {
   static var checks = 0;
@@ -17,6 +15,11 @@ import haxeon.ui.core.UiKey;
     var found = search(root, label);
     if (found == null) throw "Missing " + label;
     return found;
+  }
+  /** What layout draws of a label: its text, or the shortened text when it did not fit. */
+  static function shown(node:RenderNode):Null<String> {
+    var placed = node.resolved;
+    return placed == null || placed.shownText == null ? node.layout.text : placed.shownText;
   }
   static function search(root:RenderNode, label:String):Null<RenderNode> {
     if (root.semantics != null && root.semantics.label == label) return root;
@@ -33,13 +36,14 @@ import haxeon.ui.core.UiKey;
       editor.session.projectReference = source;
       check(DocumentPathLabel.documentPath(editor.session) == source, "generated scenes display their source path");
       var root = editor.ui.submit(editor.fileBar(editor.ui.buildContext, false), new LayoutFrame(1600, 36));
-      var path = find(root, "Document path");
+      var path = find(root, source);
       check(path.globalBounds().width > 600, "document path receives unused toolbar width");
-      check(path.children[0].layout.text == source, "wide toolbar shows the complete path inline");
+      check(shown(path) == source, "wide toolbar shows the complete path inline");
       root = editor.ui.submit(editor.fileBar(editor.ui.buildContext, true), new LayoutFrame(500, 36));
-      path = find(root, "Document path");
-      var text = path.children[0].layout.text;
-      check(text != null && StringTools.startsWith(text, "…"), "compact toolbar truncates by measured width");
+      path = find(root, source);
+      var text = shown(path);
+      check(text != null && text != source && text.indexOf("…") > 0,
+        "compact toolbar truncates by measured width");
       var more = find(root, "More editor actions").globalBounds();
       check(more.x + more.width <= 500.1, "long paths do not push toolbar actions outside the window");
       editor.session.path = "/home/user/saved/machine.materia";
@@ -56,15 +60,16 @@ import haxeon.ui.core.UiKey;
         return editor.ui.submit(editor.statusBar(editor.ui.buildContext), new LayoutFrame(width, 28));
       }
       root = status(1600);
-      check(find(root, statusMessage).layout.text == statusMessage, "wide status bar shows the full loading message");
+      check(shown(find(root, statusMessage)) == statusMessage, "wide status bar shows the full loading message");
       root = status(400);
-      var statusText = find(root, statusMessage);
-      check(statusText.layout.text != statusMessage && StringTools.endsWith(statusText.layout.text, "…"),
+      var statusText = shown(find(root, statusMessage));
+      check(statusText != null && statusText != statusMessage && statusText.indexOf("…") >= 0,
         "narrow status bar ellipsizes by available width");
       var runtime = find(root, editor.statusRuntimeLabel()).globalBounds();
       check(runtime.x + runtime.width <= 400.1, "long loading messages leave runtime status inside the window");
       root = status(1600);
-      check(find(root, statusMessage).layout.text == statusMessage, "widening the status bar restores the full message");
+      check(shown(find(root, statusMessage)) == statusMessage,
+        "widening the status bar restores the full message");
       editor.startLoading = null;
       editor.dispose();
     } catch (error:Dynamic) {
@@ -77,36 +82,23 @@ import haxeon.ui.core.UiKey;
     fonts.add(TestPaths.font());
     var ui = new UiContext(null, fonts);
     var value = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
-    function submit(width:Float):RenderNode return ui.submit(new DocumentPathLabel(value), new LayoutFrame(width, 200));
+    var label = new DocumentPathLabel(value);
+    function submit(width:Float):RenderNode {
+      label = new DocumentPathLabel(value);
+      return ui.submit(label, new LayoutFrame(width, 200));
+    }
     try {
-      var root = submit(1100), anchor = find(root, "Document path"), overlay = find(root, "Full document path");
-      check(anchor.children[0].layout.text == value, "full path uses available width without a character limit");
-      ui.pointerMove(100, 8);
+      var root = submit(1100);
+      check(shown(find(root, value)) == value, "full path uses available width without a character limit");
+      check(!label.truncated, "a fitting path offers no tooltip");
+      root = submit(230);
+      var text = shown(find(root, value));
+      check(text != null && StringTools.startsWith(text, "/home"), "narrow paths keep their start");
+      check(text != null && text.indexOf("…") > 0, "narrow paths are shortened in the middle");
+      check(text != null && StringTools.endsWith(text, "preview.mtrg"), "shortening keeps the file name");
+      check(label.truncated, "a shortened path offers its whole path in a tooltip");
       root = submit(1100);
-      check(!find(root, "Full document path").layout.style.visible, "fitting paths do not show a hover overlay");
-      root = submit(230);
-      anchor = find(root, "Document path");
-      var shown = anchor.children[0].layout.text;
-      check(shown != null && StringTools.startsWith(shown, "…"), "narrow paths truncate from the left");
-      check(shown != null && StringTools.endsWith(shown, "preview.mtrg"), "truncation preserves the filename end");
-      overlay = find(root, "Full document path");
-      check(overlay.layout.style.visible, "hover reveals full path only after it overflows");
-      var bounds = overlay.globalBounds();
-      check(bounds.x >= 7.9 && bounds.x + bounds.width <= 222.1, "overlay fits within the window");
-      ui.pointerMove(-20, -20);
-      root = submit(230);
-      check(!find(root, "Full document path").layout.style.visible, "overlay closes when pointer leaves");
-      anchor = find(root, "Document path");
-      ui.focusWidget(anchor.id);
-      root = submit(230);
-      check(find(root, "Full document path").layout.style.visible, "keyboard focus reveals an overflowing path");
-      ui.key(UiEventKind.KeyDown, UiKey.Escape);
-      root = submit(230);
-      check(!find(root, "Full document path").layout.style.visible, "Escape dismisses the overlay");
-      root = submit(1100);
-      anchor = find(root, "Document path");
-      check(anchor.children[0].layout.text == value, "resize restores the complete inline path");
-      check(!find(root, "Full document path").layout.style.visible, "wide resize removes the overlay");
+      check(shown(find(root, value)) == value && !label.truncated, "widening restores the complete inline path");
       var session = new app.ProjectDocumentSession(null, false);
       check(DocumentPathLabel.documentPath(session) == "Untitled", "new documents retain their untitled label");
       session.dispose();

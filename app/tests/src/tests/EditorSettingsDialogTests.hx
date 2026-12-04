@@ -108,8 +108,8 @@ import sys.FileSystem;
     );
     click(editor, frame, "shortcut:editor.settings");
     check(shortcuts(editor).recordingId == "editor.settings", "clicking a shortcut records");
-    editor.ui.key(UiEventKind.KeyDown, 340, UiModifier.Shift);
-    editor.ui.key(UiEventKind.KeyDown, 79, UiModifier.Control | UiModifier.Shift);
+    editor.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
+    editor.ui.key(UiEventKind.KeyDown, UiKey.O, UiModifier.Control | UiModifier.Shift);
     editor.submit(frame);
     check(shortcuts(editor).recordingId == null, "the chord ends recording");
     check(
@@ -132,10 +132,8 @@ import sys.FileSystem;
       "Close dismisses the dialog"
     );
     check(!editor.commands.dispatch(UiKey.Comma, UiModifier.Control), "the old chord no longer opens settings");
-    check(
-      editor.commands.dispatch(79, UiModifier.Control | UiModifier.Shift) && editor.settingsPanel != null,
-      "the new chord does"
-    );
+    check(editor.commands.dispatch(UiKey.O, UiModifier.Control | UiModifier.Shift) && editor.settingsPanel != null,
+      "the new chord does");
     editor.closeSettings();
     editor.dispose();
 
@@ -143,13 +141,9 @@ import sys.FileSystem;
 
     // A restarted editor keeps the new binding.
     var restarted = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
-    check(
-      !restarted.commands.dispatch(UiKey.Comma, UiModifier.Control) && restarted.commands.dispatch(
-        79,
-        UiModifier.Control | UiModifier.Shift
-      ) && restarted.settingsPanel != null,
-      "custom shortcuts survive a restart"
-    );
+    check(!restarted.commands.dispatch(UiKey.Comma, UiModifier.Control) && restarted.commands.dispatch(UiKey.O,
+      UiModifier.Control | UiModifier.Shift) && restarted.settingsPanel != null,
+      "custom shortcuts survive a restart");
     restarted.shortcutBindings.reset("editor.settings");
     check(restarted.commands.shortcutsFor("editor.settings")[0].label() == "Ctrl+,", "reset restores Ctrl+,");
     restarted.dispose();

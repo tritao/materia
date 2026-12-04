@@ -57,9 +57,7 @@ import sys.FileSystem;
         model, style, model.scrollController, 180, model.selectionKey(), ["scene"], function(id) {
         callbacks++;
         model.selectKey(id);
-      }
-      );
-      tree.onStateReady = model.synchronizeSelection;
+        }, null, null, null, model.synchronizeSelection);
       return tree;
     }
     try {

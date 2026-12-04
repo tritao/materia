@@ -142,10 +142,7 @@ import nativekit.scene.Transform;
     check(tinted(pairs) == 4, "Diagnostic tints stay below the independent selection layer");
     check(tinted() == 0, "without pairs nothing is tinted");
 
-    var host = new UiHostContext(null, events, function() {
-    }, function() {
-    }
-    );
+    var host = UiHostContext.detached(null, events);
     var viewport = new EditorPerspectiveViewport("collision-test", scene, host);
     var before = viewport.presentationKey();
     viewport.setCollisions(pairs);

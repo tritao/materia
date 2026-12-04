@@ -67,15 +67,13 @@ class ProjectDocumentTests {
     }
     );
     var bimProject = session.bim.cad.allElements()[0];
-    var bimName = BimInspectorDescriptors.forElement(
-      bimProject,
-      function(label, change, undo) session.applyBimEdit(label, change, undo)
-    )[2];
-    bimName.write(new CommandContext(), PropertyValue.Text("Renamed Project"));
-    check(
-      session.document.history.undoCount == 5 && session.isDirty(),
-      "BIM mutation joins scene, sensor and CAD edits in project history"
-    );
+    var bimName = BimInspectorDescriptors.forElement(bimProject,
+      function(label, change, undo) session.applyBimEdit(label, change, undo))[2];
+    check(new haxeon.ui.properties.PropertyBinding(bimName,
+      new CommandContext()).apply(PropertyValue.Text("Renamed Project"))
+      .isApplied(), "BIM name edit applies");
+    check(session.document.history.undoCount == 5 && session.isDirty(),
+      "BIM mutation joins scene, sensor and CAD edits in project history");
     check(bimProject.name == "Renamed Project", "BIM inspector edit is published");
     check(session.document.undo() && bimProject.name == "Project", "global undo reverses a BIM inspector edit");
     check(

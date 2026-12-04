@@ -32,10 +32,7 @@ import haxeon.ui.widgets.collections.TreeView;
     var definition = SceneVisibilityTests.definition();
     for (occurrence in definition.occurrences) occurrence.includePath = "machine/axes/tooling";
     var scene = new EditorScene(data), tree = new EditorSceneTree(scene, definition);
-    var host = new UiHostContext(null, events, function() {
-    }, function() {
-    }
-    );
+    var host = UiHostContext.detached(null, events);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
@@ -192,20 +189,25 @@ import haxeon.ui.widgets.collections.TreeView;
       var treeUi = new UiContext(null, fonts), treeStyle = new LayoutStyle();
       treeStyle.width = LayoutAxis.fixed(300);
       treeStyle.height = LayoutAxis.fixed(160);
-      var widget = new TreeView(
-        "selection-reveal",
+      // Each frame describes the tree again, as the Hierarchy panel does; a new description synchronizes the selection.
+      function describe():TreeView return new TreeView("selection-reveal",
         tree,
         treeStyle,
         tree.scrollController,
         160,
         tree.selectionKey(),
-        ["scene"]
-      );
-      widget.onStateReady = tree.synchronizeSelection;
+        ["scene"],
+        null,
+        null,
+        null,
+        null,
+        tree.synchronizeSelection);
+      var widget = describe();
       treeUi.submit(widget, new LayoutFrame(300, 160));
       for (key in path.slice(0, path.length - 1)) widget.setExpanded(key, false);
       tree.selectKey("project:cover");
       tree.selectKey("project:tool");
+      widget = describe();
       treeUi.submit(widget, new LayoutFrame(300, 160));
       for (key in path.slice(0, path.length - 1)) check(widget.isExpanded(key), 'tree reveals ancestor $key');
       check(widget.selectedKey == "project:tool", "deep picked row is selected");

@@ -315,8 +315,11 @@ class ScriptedSetupTests {
     reopened.dispose();
     session.dispose();
     inspectorInteraction(directory);
-    FileSystem.deleteFile(path);
-    if (!keepRecording && Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1") FileSystem.deleteDirectory(directory);
+    if (!keepRecording && Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1")
+      switch std.fs.Files.removeTree(std.fs.Path.of(directory)) {
+        case Ok(_):
+        case Err(error): throw 'Could not remove $directory: $error';
+      }
   }
 
   static function inspectorInteraction(directory:String):Void {
@@ -351,11 +354,9 @@ class ScriptedSetupTests {
       "sensor-design"
     ]) {
       var button:RenderNode = findByStyleKey(root, key);
-      check(
-        button != null && button.resolved != null
-        && button.resolved.x >= 0 && button.resolved.x + button.resolved.width <= sensorRight + 0.01,
-        "scripted inspector actions fit the default Sensors pane: " + key
-      );
+      var placed = button == null ? null : button.resolved;
+      check(placed != null && placed.x >= 0 && placed.x + placed.width <= sensorRight + 0.01,
+        "scripted inspector actions fit the default Sensors pane: " + key);
     }
     click(editor, frame, "script-overrides");
     var ownership:ScriptOwnership = cast editor.session.scriptOwnership;
