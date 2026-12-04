@@ -120,11 +120,11 @@ the compiler's one-allocation concatenation.
 
 ## Per-node allocation costs
 
-What each building block of a rendered node costs in isolation (a `RenderNode`, a style lookup, a scope and widget id,
-whole `Text` and `Button` builds) is haxeon-ui's to measure, in its own benchmarks: the editor's profile measures the
-editor. On 2026-09-30 a `Text` build cost 3.3 KB and a `Button` 5.5 KB; a `RenderNode` is 0.9 KB, a scope and id 0.5 KB.
-A tab switch rebuilds about 320 nodes, so the fixed per-node cost, not any one widget, sets the tree-build total (about
-530 KiB); shrinking it much further means reusing unchanged subtrees instead of rebuilding them.
+What one rendered node costs to build is haxeon-ui's to measure: `haxeon run --project
+haxeon/packages/ui/bench/node-costs` prints bytes and time per node for a bare node, a `Text` and a `Button`, each built
+afresh. On 2026-12-04 that was 2.2 KB for a bare node (with its key, scope and id), 2.7 KB for a `Text` and 8.0 KB for a
+`Button`. A tab switch rebuilds about 320 nodes, so the fixed per-node cost, not any one widget, sets the tree-build total;
+shrinking it much further means reusing unchanged subtrees instead of rebuilding them.
 
 ## Checks to run before merging
 
