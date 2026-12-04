@@ -33,21 +33,34 @@ class LaunchPlan:
         result.update(self.variables)
         return result
 
+    def command_line(self) -> list[str]:
+        """The command and its arguments, as planned."""
+        return [self.command, *self.arguments]
+
     def with_module(self, module: Path | str) -> list[str]:
-        """The command line that runs `module` (a module built earlier from the same project) on the plan's VM."""
-        arguments = [str(module) if argument == self.program else argument for argument in self.arguments]
-        return [self.command, *arguments]
+        """The command line that runs `module` (a module built earlier from the same project) on the plan's VM. Only a
+        console program names its module; an app's runner finds its own."""
+        if self.program not in self.arguments:
+            raise ValueError(f"{self.command} runs its own module; plan a console program to run another")
+        return [self.command, *[str(module) if argument == self.program else argument for argument in self.arguments]]
 
 
-def launch_plan(project: Path | str, *, log=None, extra: list[str] | None = None) -> LaunchPlan:
-    """Builds `project` (a directory or a manifest file) and reads its launch plan. Build output goes to `log`."""
+def launch_plan(project: Path | str, *, log=None, extra: list[str] | None = None,
+                keep: Path | str | None = None) -> LaunchPlan:
+    """Builds `project` (a directory or a manifest file) and reads its launch plan. Build output goes to `log`. With
+    `keep`, the plan stays in that file, so later runs can start the same build with `read_launch_plan` and not build."""
     with tempfile.TemporaryDirectory(prefix="materia-launch-plan-") as directory:
-        plan_file = Path(directory) / "plan.json"
+        plan_file = Path(keep) if keep is not None else Path(directory) / "plan.json"
         command = [str(HAXEON), "run", "--project", str(project), "--launch-plan", str(plan_file), *(extra or [])]
         result = subprocess.run(command, cwd=ROOT, stdout=log or subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if result.returncode:
             details = "" if log is not None else result.stdout[-4000:]
             raise RuntimeError(f"haxeon could not build {project} (exit {result.returncode})\n{details}")
-        plan = json.loads(plan_file.read_text())
+        return read_launch_plan(plan_file)
+
+
+def read_launch_plan(path: Path | str) -> LaunchPlan:
+    """A launch plan `haxeon run --launch-plan` wrote earlier: runs it starts use that build, as it was."""
+    plan = json.loads(Path(path).read_text())
     return LaunchPlan(plan["command"], list(plan["arguments"]), plan["cwd"], plan["program"],
                       {name: str(value) for name, value in plan["environment"].items()})

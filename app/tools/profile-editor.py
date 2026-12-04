@@ -2,6 +2,7 @@
 """Capture a bounded editor run with HashLink, frame, and RSS timelines."""
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,11 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app"
-HAXEON = ROOT / "haxeon/scripts/haxeon"
+# The headless scenarios are the editor profile's program; a bounded editor run is the editor's.
+PROFILE_PROJECT = APP / "tests/performance"
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(launch_spec)
+launch_spec.loader.exec_module(haxeon_launch)
 
 
 def rss_kb(pid):
@@ -40,9 +45,10 @@ def cpu_seconds(pid):
 def report_profiler_overhead(args, output, frames):
     """Reruns the scenario without the profiler, so a reader can tell how much of a profiled frame is the profiler."""
     baseline_dir = output / "baseline"
+    # The module the profiled run copied into its capture.
     command = [sys.executable, str(Path(__file__).resolve()), "--scenario", args.scenario,
-               "--cycles", str(args.cycles), "--no-profile", "--skip-build", "--no-baseline",
-               "--output-dir", str(baseline_dir)]
+               "--cycles", str(args.cycles), "--no-profile", "--no-baseline",
+               "--module", str(output / "headless-profile.hl"), "--output-dir", str(baseline_dir)]
     if args.render_ui:
         command.append("--render-ui")
     run = subprocess.run(command, capture_output=True, text=True)
@@ -94,7 +100,11 @@ def main():
     parser.add_argument("--cycles", type=int, default=20, help="headless scenario cycles (default: 20)")
     parser.add_argument("--render-ui", action="store_true",
                         help="submit the scenario's UI through a temporary GPU window (requires a display)")
-    parser.add_argument("--skip-build", action="store_true", help="reuse the compiled editor; still ensure the Release HashLink runtime")
+    parser.add_argument("--launch-plan", type=Path, metavar="PLAN",
+                        help="with --no-profile, run as this plan says (`haxeon run --launch-plan`, of "
+                             "app/tests/performance for a scenario) instead of building: one build for many runs")
+    parser.add_argument("--module", type=Path,
+                        help="run this module, built earlier from app/tests/performance, instead (a scenario only)")
     parser.add_argument("--compare", type=Path, metavar="CAPTURE",
                         help="after the run, compare it with an earlier capture directory (see profile-compare.py)")
     parser.add_argument("--no-baseline", action="store_true",
@@ -124,6 +134,10 @@ def main():
         parser.error("editor arguments after -- are not supported by headless scenarios")
     if args.census is not None and args.scenario is None:
         parser.error("--census requires a headless scenario")
+    if args.launch_plan is not None and not args.no_profile:
+        parser.error("--launch-plan runs as planned, without the profiler: it requires --no-profile")
+    if args.module is not None and args.scenario is None:
+        parser.error("--module requires --scenario")
     if args.heap_dump and args.scenario is None:
         parser.error("--heap-dump requires a headless scenario")
     if args.render_ui and args.scenario not in ("interaction", "tab-matrix", "selection-stress"):
@@ -131,62 +145,42 @@ def main():
     output = (args.output_dir or APP / "build/profiles" / time.strftime("%Y%m%d-%H%M%S")).resolve()
     output.mkdir(parents=True, exist_ok=False)
     editor_args = args.editor_args[1:] if args.editor_args[:1] == ["--"] else args.editor_args
-    runtime = ROOT / "haxeon/scripts/hl"
     profiler = ROOT / "haxeon/scripts/hlprof-live"
     with (output / "launch.log").open("w") as log, (output / "memory.jsonl").open("w") as memory:
-        configure = subprocess.run(["cmake", "--preset", "release", "-S", str((ROOT / "haxeon").resolve())],
-                                   cwd=ROOT / "haxeon", stdout=log, stderr=subprocess.STDOUT)
-        if configure.returncode:
-            print(f"release runtime configure failed; see {output / 'launch.log'}", file=sys.stderr)
-            return configure.returncode
-        native = subprocess.run(["cmake", "--build", "--preset", "release"],
-                                cwd=ROOT / "haxeon", stdout=log, stderr=subprocess.STDOUT)
-        if native.returncode:
-            print(f"release runtime build failed; see {output / 'launch.log'}", file=sys.stderr)
-            return native.returncode
-        headless_binary = APP / "build/host/headless-profile.hl"
-        binary = headless_binary if args.scenario is not None else APP / "build/host/main.hl"
-        if args.skip_build:
-            if not binary.exists():
-                parser.error(f"--skip-build requires an existing {binary}")
-            log.write(f"Reusing existing {binary}; source changes are not included.\n")
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        plan_file = output / "launch-plan.json"
+        if args.launch_plan is not None:
+            shutil.copy2(args.launch_plan, plan_file)
+            plan = haxeon_launch.read_launch_plan(plan_file)
+            log.write(f"Running the build {args.launch_plan} names; source changes since are not included.\n")
         else:
-            build = subprocess.run([str(HAXEON), "build", "--project", str(APP / "haxeon.json")],
-                                   cwd=APP, stdout=log, stderr=subprocess.STDOUT)
-            if build.returncode:
+            try:
+                # Profiled, the program waits before its entry point until the recorder attaches on the port.
+                plan = haxeon_launch.launch_plan(PROFILE_PROJECT if args.scenario is not None else APP, log=log,
+                                                 keep=plan_file,
+                                                 extra=[] if args.no_profile else ["--diagnostics-port", str(port)])
+            except RuntimeError:
                 print(f"build failed; see {output / 'launch.log'}", file=sys.stderr)
-                return build.returncode
-            if args.scenario is not None:
-                build = subprocess.run([str(HAXEON), "build", "--compiler-only",
-                                        "--project", str(APP / "tests/performance/haxeon.json"),
-                                        "--output", str(headless_binary)],
-                                       cwd=APP, stdout=log, stderr=subprocess.STDOUT)
-                if build.returncode:
-                    print(f"headless build failed; see {output / 'launch.log'}", file=sys.stderr)
-                    return build.returncode
-        native_dirs = sorted({str(path.parent) for path in (APP / "build/host/native").rglob("*.so")})
-        environment = os.environ.copy()
+                return 1
+        binary = args.module if args.module is not None else Path(plan.program)
+        if not binary.exists():
+            parser.error(f"{binary} does not exist")
+        environment = plan.environment()
         if args.render_ui:
             environment["MATERIA_UI_RENDER"] = "1"
         if args.census is not None:
             environment["MATERIA_ALLOC_CENSUS"] = str(args.census)
         if args.scenario == "tab-matrix" and not args.no_profile:
             environment["HAXEON_PROFILE_SPANS"] = "1"
-        environment["LD_LIBRARY_PATH"] = os.pathsep.join(
-            [str(ROOT / "haxeon/out"), *native_dirs,
-             environment.get("LD_LIBRARY_PATH", "")])
         bytecode_name = "headless-profile.hl" if args.scenario is not None else "main.hl"
-        shutil.copy2(binary, output / bytecode_name)
+        if binary.resolve() != (output / bytecode_name).resolve():
+            shutil.copy2(binary, output / bytecode_name)
         if args.scenario is not None and environment.get("MATERIA_UI_RENDER") != "1":
             environment.pop("DISPLAY", None)
             environment.pop("WAYLAND_DISPLAY", None)
-        with socket.socket() as reservation:
-            reservation.bind(("127.0.0.1", 0))
-            port = reservation.getsockname()[1]
-        command = [str(runtime)]
-        if not args.no_profile:
-            command += ["--diagnostics", str(port), "--diagnostics-wait"]
-        command += [str(binary)]
+        command = plan.with_module(args.module) if args.module is not None else plan.command_line()
         if args.scenario is not None:
             command += [str(output), str(args.cycles), args.scenario]
             if args.heap_dump:
@@ -196,7 +190,7 @@ def main():
             command += (["--capture-seconds=" + str(args.seconds)] if args.seconds is not None
                         else ["--frames=" + str(args.frames)])
         command += editor_args
-        process = subprocess.Popen(command, cwd=APP, env=environment,
+        process = subprocess.Popen(command, cwd=plan.cwd, env=environment,
                                    stdout=log, stderr=subprocess.STDOUT)
         with (output / "profiler.log").open("w") as profile_log:
             sample_rate = args.sample_rate or (50 if args.scenario == "tab-matrix" else

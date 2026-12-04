@@ -12,19 +12,23 @@ Two kinds of check:
 """
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "app/tools/profile-editor.py"
-HAXEON = ROOT / "haxeon/scripts/haxeon"
 MIB = 2**20
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(launch_spec)
+launch_spec.loader.exec_module(haxeon_launch)
 
 
 def rows(path):
@@ -134,6 +138,13 @@ def run(command):
     subprocess.run(command, cwd=ROOT, check=True)
 
 
+def plan(project, directory):
+    """Builds `project` once and keeps its launch plan in `directory`, for every run to start that build."""
+    path = directory / f"{project.replace('/', '-')}.launch-plan.json"
+    haxeon_launch.launch_plan(ROOT / project, keep=path)
+    return path
+
+
 BUDGETS = ROOT / "app/tests/performance/budgets.json"
 RETENTION = ROOT / "app/tools/check-ui-retention.py"
 
@@ -179,7 +190,7 @@ def inspect_budget(name, directory, budget):
     return {"scenario": name, "capture": str(directory), "measured": measured, "failures": failures}
 
 
-def run_budgets(arguments):
+def run_budgets(arguments, profile_plan):
     budgets = json.loads(BUDGETS.read_text())["scenarios"]
     results = []
     for name, budget in budgets.items():
@@ -189,7 +200,7 @@ def run_budgets(arguments):
         for attempt in range(arguments.runs):
             capture = arguments.output_root / f"{name}-{attempt + 1}" if arguments.output_root else \
                 ROOT / "app/build/profiles" / time.strftime(f"budget-{name}-%Y%m%d-%H%M%S-{attempt}")
-            run([sys.executable, str(PROFILE), "--no-profile", "--skip-build", "--scenario", name,
+            run([sys.executable, str(PROFILE), "--no-profile", "--launch-plan", str(profile_plan), "--scenario", name,
                  "--cycles", str(budget["cycles"]), "--output-dir", str(capture)])
             result = inspect_budget(name, capture, budget)
             # A noisy machine can push one run over a time ceiling; a real regression is over in every run.
@@ -201,6 +212,27 @@ def run_budgets(arguments):
     return results
 
 
+def check_budgets(args, profile_plan):
+    """The per-scenario budgets, and the retention check they depend on, on the build `profile_plan` names."""
+    results = run_budgets(args, profile_plan)
+    for result in results:
+        print(json.dumps(result if args.measure else {key: value for key, value in result.items() if key != "measured"},
+                         sort_keys=True))
+    failures = [failure for result in results for failure in result["failures"]]
+    # Correctness of the same retention the budgets depend on: every frame compared with a fresh build.
+    if not args.measure and not args.no_retention and \
+            subprocess.run([sys.executable, str(RETENTION), "--launch-plan", str(profile_plan)],
+                           cwd=ROOT).returncode != 0:
+        failures.append("retained UI differs from a fresh build (see check-ui-retention.py above)")
+    if failures and not args.measure:
+        for failure in failures:
+            print("  " + failure, file=sys.stderr)
+        print(f"FAIL: {len(failures)} budget(s) exceeded", file=sys.stderr)
+        return 1
+    print("PASS: editor performance budgets")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cycles", type=int, default=500)
@@ -208,7 +240,6 @@ def main():
     parser.add_argument("--idle-seconds", type=int, default=30)
     parser.add_argument("--headless-only", action="store_true",
                         help="skip the desktop idle check when no display server is available")
-    parser.add_argument("--skip-build", action="store_true")
     parser.add_argument("--budgets", action="store_true", help="check the per-scenario budgets in app/tests/performance/budgets.json")
     parser.add_argument("--measure", action="store_true", help="with --budgets: print measured values instead of failing")
     parser.add_argument("--scenario", action="append", help="with --budgets: only these scenarios")
@@ -220,25 +251,8 @@ def main():
     parser.add_argument("--idle-capture", type=Path, help="inspect an existing idle capture")
     args = parser.parse_args()
     if args.budgets:
-        if not args.skip_build:
-            run([str(HAXEON), "build", "--compiler-only", "--project", str(ROOT / "app/tests/performance/haxeon.json"),
-                 "--output", str(ROOT / "app/build/host/headless-profile.hl")])
-        results = run_budgets(args)
-        for result in results:
-            print(json.dumps(result if args.measure else {key: value for key, value in result.items() if key != "measured"},
-                             sort_keys=True))
-        failures = [failure for result in results for failure in result["failures"]]
-        # Correctness of the same retention the budgets depend on: every frame compared with a fresh build.
-        if not args.measure and not args.no_retention and \
-                subprocess.run([sys.executable, str(RETENTION), "--skip-build"], cwd=ROOT).returncode != 0:
-            failures.append("retained UI differs from a fresh build (see check-ui-retention.py above)")
-        if failures and not args.measure:
-            for failure in failures:
-                print("  " + failure, file=sys.stderr)
-            print(f"FAIL: {len(failures)} budget(s) exceeded", file=sys.stderr)
-            return 1
-        print("PASS: editor performance budgets")
-        return 0
+        with tempfile.TemporaryDirectory(prefix="editor-budgets-") as plans:
+            return check_budgets(args, plan("app/tests/performance", Path(plans)))
     if args.cycles < 500 or args.cycles % 100 or args.runs < 1 or args.idle_seconds < 15:
         parser.error("cycles must be a multiple of 100 and at least 500; runs >= 1; idle >= 15s")
     if not args.headless_only and not args.idle_capture and not args.capture and \
@@ -251,23 +265,19 @@ def main():
         root = (args.output_root or ROOT / "app/build/profiles" /
                 time.strftime("gate-%Y%m%d-%H%M%S")).resolve()
         root.mkdir(parents=True, exist_ok=False)
-        if not args.skip_build:
-            if not args.headless_only:
-                run([str(HAXEON), "build", "--project", str(ROOT / "app/haxeon.json")])
-            run([str(HAXEON), "build", "--compiler-only", "--project",
-                 str(ROOT / "app/tests/performance/haxeon.json"),
-                 "--output", str(ROOT / "app/build/host/headless-profile.hl")])
+        profile_plan = plan("app/tests/performance", root)
+        editor_plan = None if args.headless_only else plan("app", root)
         captures = []
         for index in range(args.runs):
             capture = root / f"interaction-{index + 1}"
-            run([sys.executable, str(PROFILE), "--skip-build", "--no-profile",
+            run([sys.executable, str(PROFILE), "--launch-plan", str(profile_plan), "--no-profile",
                  "--scenario", "tab-inspector", "--cycles", str(args.cycles),
                  "--output-dir", str(capture)])
             captures.append(capture)
         idle = None
         if not args.headless_only:
             idle = root / "idle"
-            run([sys.executable, str(PROFILE), "--skip-build", "--no-profile",
+            run([sys.executable, str(PROFILE), "--launch-plan", str(editor_plan), "--no-profile",
                  "--idle-seconds", str(args.idle_seconds), "--output-dir", str(idle)])
     results = [inspect_interaction(path, args.cycles) for path in captures]
     if idle is not None:
