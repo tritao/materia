@@ -4,6 +4,7 @@
     "name": "app"
   },
   "entry": "app.Main",
+  "format": {"indent": "spaces", "indentWidth": 2, "lineWidth": 120},
   "sourceRoots": [
     "src"
   ],
