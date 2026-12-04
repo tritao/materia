@@ -191,7 +191,7 @@ import nativekit.scene.Transform;
       'the editor finds the overlap (${app.collisionSummary})'
     );
     var summaries:Array<Null<String>> = [];
-    var summaryReader = new haxeon.reactive.Effect(function() { summaries.push(app.collisionSummary); });
+    var summaryReader = new std.reactive.Effect(function() { summaries.push(app.collisionSummary); });
     app.editingCollisions();
     std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 1, "an unchanged collision query does not invalidate summary readers");

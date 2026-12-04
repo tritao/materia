@@ -84,7 +84,7 @@ import materia.project.MaterialLibrary;
 			check((new PropertyBinding(metallicProperty,
 				scene.context()).apply(PropertyValue.Float(0.2))).isApplied(),
 				"metallic edit succeeds");
-			check(haxeon.ui.properties.PropertyValueTools.same(binding.read(), PropertyValue.Enum("custom")),
+			check(PropertyValue.same(binding.read(), PropertyValue.Enum("custom")),
 				"edited library finish is shown as Custom");
 		} catch (error:Dynamic) {
 			scene.dispose();

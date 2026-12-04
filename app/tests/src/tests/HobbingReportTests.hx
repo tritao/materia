@@ -100,7 +100,8 @@ import haxeon.ui.host.*;
         options.frameLimit = 0;
         options.captureSeconds = 6;
       }
-      return DesktopUiHost.run(options, host -> new ReportPreview(host.fonts, fixture()));
+      UiHost.run(host -> new ReportPreview(host.fonts, fixture()), options);
+      return 0;
     }
     var data = fixture();
     check(data.quality().indexOf("ISO class not qualified") >= 0, "incomplete measurement never claims ISO class");
@@ -223,7 +224,7 @@ import haxeon.ui.host.*;
   }
 }
 
-private class ReportPreview implements DesktopUiApplication {
+private class ReportPreview implements UiApplication implements UiDiagnosticsProvider {
   final ui:UiContext;
   final data:HobbingReportData;
   public function new(fonts:FontCollection, data:HobbingReportData) {

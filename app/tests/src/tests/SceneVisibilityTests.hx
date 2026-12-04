@@ -464,7 +464,7 @@ import sys.FileSystem;
       null,
       fonts
     );
-    ui.buildContext.environment.scrollbarVisibility = haxeon.ui.widgets.scroll.ScrollbarVisibility.Always;
+    ui.buildContext.environment.scrollbarVisibility = haxeon.ui.widgets.scroll.ScrollView.ScrollbarVisibility.Always;
     var controller = model.scrollController;
     var style = new haxeon.ui.LayoutStyle();
     style.width = haxeon.ui.LayoutAxis.grow();
