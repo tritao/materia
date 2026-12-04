@@ -69,15 +69,17 @@ class MachineAngleControl implements View {
     return delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
   }
   public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key), () -> {
-    var nodeId = context.id("angle");
+    var nodeId = context.rootId("angle");
     return buildControl(context, nodeId);
   });
   function buildControl(context:BuildContext, nodeId:haxeon.ui.core.WidgetId):RenderNode {
-    var node = new RenderNode(
+    var node = context.createNode(
       nodeId,
       LayoutVisualKind.Custom,
       style
     );
+  // Focus and press as the build reads them, so the node a frame keeps matches the one a fresh build makes.
+  node.states = context.interactionStates.get(nodeId);
   node.focusable = enabled;
   node.enabled = enabled;
   var wrapped = minimum == null && maximum == null;

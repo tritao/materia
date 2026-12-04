@@ -270,21 +270,8 @@ class HobbingGearReport implements View {
       children.push(text("empty", "No traces available for this inspection.", tokens.textSecondary));
       return new Column(id + "-card", children, card(tokens));
     }
-    var model = new PlotModel();
-    for (t in selected) {
-      var series = new PlotSeries(
-        'tooth-${t.tooth}-flank-${t.flank}',
-        'Tooth ${t.tooth}, flank ${t.flank}',
-        flankColor(t.flank, tokens),
-        2
-      );
-      series.setPoints([for (i in 0...t.x.length) new PlotPoint(t.x[i], t.filtered[i])]);
-      model.addSeries(series);
-    }
-    var range = model.range();
-    if (range == null) throw "Gear trace has no plotting range";
+    var range = traceRange(selected);
     var pad = Math.max(0.5, (range.maximumY - range.minimumY) * 0.08);
-    model.setRange(null, null, range.minimumY - pad, range.maximumY + pad);
     children.push(text(
       "y-range",
       'Deviation [µm] · ${n(range.minimumY-pad)} … ${n(range.maximumY+pad)}',
@@ -292,9 +279,8 @@ class HobbingGearReport implements View {
     ));
     var plotStyle = flow();
     plotStyle.height = LayoutAxis.fixed(160);
-    var chart = new ReportPlot(id + "-chart", model, plotStyle, title + " filtered deviations");
-    chart.setAppearance(tokens.surfaceSunken, tokens.border, tokens.textSecondary, 4, 10);
-    children.push(new KeyedView("chart", chart));
+    children.push(new KeyedView("chart", new ReportPlot(id + "-chart", selected, range.minimumY - pad, range.maximumY + pad,
+      plotStyle, title + " filtered deviations", tokens)));
     children.push(text("x-range", '$xLabel · ${n(range.minimumX)} … ${n(range.maximumX)}', tokens.textSecondary));
     for (t in selected) children.push(text(
       'legend-${t.tooth}-${t.flank}',
@@ -304,7 +290,21 @@ class HobbingGearReport implements View {
     return new Column(id + "-card", children, card(tokens));
   }
 
-  static function flankColor(flank:Int,
+  /** The extent of the traces' filtered deviations. Throws when they have no samples. */
+  static function traceRange(traces:Array<GearTrace>):PlotRange {
+    var minimumX = Math.POSITIVE_INFINITY, maximumX = Math.NEGATIVE_INFINITY;
+    var minimumY = Math.POSITIVE_INFINITY, maximumY = Math.NEGATIVE_INFINITY;
+    for (t in traces) for (i in 0...t.x.length) {
+      minimumX = Math.min(minimumX, t.x[i]);
+      maximumX = Math.max(maximumX, t.x[i]);
+      minimumY = Math.min(minimumY, t.filtered[i]);
+      maximumY = Math.max(maximumY, t.filtered[i]);
+    }
+    if (minimumX > maximumX) throw "Gear trace has no plotting range";
+    return new PlotRange(minimumX, maximumX, minimumY, maximumY);
+  }
+
+  @:allow(app.editor) static function flankColor(flank:Int,
     tokens:ThemeTokens):Color return flank == 0 ? tokens.accent : tokens.surface.red > 0.5 ? Color.rgba(
       0.05,
       0.42,
@@ -331,21 +331,55 @@ class HobbingGearReport implements View {
   }
 }
 
-/** A small diagnostic chart; the plot repaints when its model, or a replacement model, changes. */
+/**
+ * A small diagnostic chart of an inspection's traces. It is a component: while it is described with the same traces and theme
+ * it keeps its plot model, so the chart's cached paint is reused; another inspection's traces build a new model.
+ */
 private class ReportPlot implements View {
-  final plot:PlotView;
-  public function new(key:String, model:PlotModel, style:LayoutStyle, label:String) {
-    plot = new PlotView(key, model, style, label);
+  final key:String;
+  final traces:Array<GearTrace>;
+  final minimumY:Float;
+  final maximumY:Float;
+  final style:LayoutStyle;
+  final label:String;
+  final tokens:ThemeTokens;
+
+  public function new(key:String, traces:Array<GearTrace>, minimumY:Float, maximumY:Float, style:LayoutStyle, label:String,
+    tokens:ThemeTokens) {
+    this.key = key;
+    this.traces = traces;
+    this.minimumY = minimumY;
+    this.maximumY = maximumY;
+    this.style = style;
+    this.label = label;
+    this.tokens = tokens;
   }
-  public function setAppearance(background:Color,
-    grid:Color, axis:Color, divisions:Int, padding:Float):Void plot.setAppearance(
-      background,
-      grid,
-      axis,
-      divisions,
-      padding
-    );
-  public function body(context:BuildContext):ViewRoot return plot.build(context);
+
+  public function scopeKey():Null<String>
+    return key;
+
+  public function inputsEqual(previous:View):Bool {
+    if (!(previous is ReportPlot)) return false;
+    var other:ReportPlot = cast previous;
+    if (key != other.key || label != other.label || tokens != other.tokens || minimumY != other.minimumY
+      || maximumY != other.maximumY || style != other.style || traces.length != other.traces.length) return false;
+    for (i in 0...traces.length) if (traces[i] != other.traces[i]) return false;
+    return true;
+  }
+
+  public function body(context:BuildContext):ViewRoot {
+    var model = new PlotModel();
+    for (t in traces) {
+      var series = new PlotSeries('tooth-${t.tooth}-flank-${t.flank}', 'Tooth ${t.tooth}, flank ${t.flank}',
+        HobbingGearReport.flankColor(t.flank, tokens), 2);
+      series.setPoints([for (i in 0...t.x.length) new PlotPoint(t.x[i], t.filtered[i])]);
+      model.addSeries(series);
+    }
+    model.setRange(null, null, minimumY, maximumY);
+    var plot = new PlotView(key, model, style, label);
+    plot.setAppearance(tokens.surfaceSunken, tokens.border, tokens.textSecondary, 4, 10);
+    return plot.build(context);
+  }
 }
 
 /** Native accessibility announces disclosure state along with its action. */
