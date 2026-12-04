@@ -43,7 +43,7 @@ class HobberMoldPreview {
       document,
       HobberMoldSetup.options(document.input),
       foundation,
-      casting.rawValue(),
+      casting.rawValue,
       "hobber-" + casting + "-process-review",
       root,
       HobberMoldReview.run,

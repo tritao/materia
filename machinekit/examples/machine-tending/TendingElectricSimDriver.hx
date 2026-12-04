@@ -39,7 +39,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     return result;
   }
   public function carryingObject(object:nativekit.sim.SimObject):Bool {
-    for (payload in payloads) if (payload.object.handle.rawValue() == object.handle.rawValue()) return true;
+    for (payload in payloads) if (payload.object.handle.rawValue == object.handle.rawValue) return true;
     return false;
   }
   public function expectPayload(
@@ -58,18 +58,18 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     for (side in payloads.keys()) if (side != releasing) {
       var payload: {object: nativekit.sim.SimObject,
         grip: SimulatedElectricGripper, mass: robotkit.tool.MassProperties} = cast payloads.get(side);
-      if (payload.grip.grippedObjects(contacts).indexOf(payload.object.handle.rawValue()) < 0) {
+      if (payload.grip.grippedObjects(contacts).indexOf(payload.object.handle.rawValue) < 0) {
         retentionFault = {side: side,
-          object: contactNames.get(payload.object.handle.rawValue()), time: harness.simulation.simulationTime(),
+          object: contactNames.get(payload.object.handle.rawValue), time: harness.simulation.simulationTime(),
           openingM: payload.grip.opening(), pose: harness.simulation.objectPose(payload.object),
           contacts: [for (contact in contacts) if (contact.otherKind == RobotContactOtherKind.Object
-          && contact.otherObject == payload.object.handle.rawValue()) {
+          && contact.otherObject == payload.object.handle.rawValue) {
           link:contact.linkIndex, jaw:payload.grip.jawContact(contact.linkIndex), active:contact.active,
             wrenchValid:contact.wrenchValid, forceN:contact.force.norm(), distanceMm:contact.distance * 1000
         }
         ]};
         stopAndHold();
-        throw "Lost bilateral grasp on gripper " + side + ": " + contactNames.get(payload.object.handle.rawValue());
+        throw "Lost bilateral grasp on gripper " + side + ": " + contactNames.get(payload.object.handle.rawValue);
       }
     }
   }
@@ -250,8 +250,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     for (payload in payloads) if (monitored.indexOf(payload.object) < 0) monitored.push(payload.object);
     var worldContacts = harness.space.session.contacts();
     for (object in monitored) {
-      var body = harness.simulation.objectBody(object).rawValue();
-      if (observeTargetSupport || held.indexOf(object.handle.rawValue())
+      var body = harness.simulation.objectBody(object).rawValue;
+      if (observeTargetSupport || held.indexOf(object.handle.rawValue)
         >= 0) for (contact in worldContacts) if (contact.active && (contact.bodyA == body || contact.bodyB == body)) {
         var other = contact.bodyA == body ? contact.bodyB : contact.bodyA;
         var name = bodyNames.get(other);

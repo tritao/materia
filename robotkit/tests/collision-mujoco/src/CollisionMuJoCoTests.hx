@@ -66,11 +66,11 @@ class CollisionMuJoCoTests {
     harness.step();
     var contacts = harness.simulation.robotContacts(runtime);
     check(
-      contacts.filter(c -> c.active && c.otherObject == physical.handle.rawValue()).length > 0,
+      contacts.filter(c -> c.active && c.otherObject == physical.handle.rawValue).length > 0,
       "MuJoCo collides with the posed convex shape using its environment contact filter"
     );
     check(
-      contacts.filter(c -> c.active && c.otherObject == near.handle.rawValue()).length == 0,
+      contacts.filter(c -> c.active && c.otherObject == near.handle.rawValue).length == 0,
       "MuJoCo receives the convex geometry without query inflation"
     );
     harness.dispose();
@@ -161,7 +161,7 @@ class CollisionMuJoCoTests {
       harness.step();
       var found = [for (c in simulation.robotContacts(runtime)) if (c.active && c.distance <= 0) {
         var box = -1;
-        for (i in 0...objects.length) if (objects[i].handle.rawValue() == c.otherObject) box = i;
+        for (i in 0...objects.length) if (objects[i].handle.rawValue == c.otherObject) box = i;
         {
           link:c.linkIndex, otherLink:c.otherKind == RobotLink ? c.otherLink : -1, box : box, distance : c.distance
         };

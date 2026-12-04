@@ -37,7 +37,7 @@ class DropCheck {
     var harness = new SimulationHarness(TIMESTEP, 2, SimulationSpace.MUJOCO);
     var simulation = harness.simulation;
     var runtime = simulation.addRobotAtPose(blueprint, [0.0, 0.0, height], [0.0, 0.0, 0.0, 1.0]);
-    var floor = harness.spawnPlane().handle.rawValue();
+    var floor = harness.spawnPlane().handle.rawValue;
     // A humanoid is never unpowered: hold every joint at its zero pose, within
     // its effort limit, as a standing controller would. An unpowered fall
     // presses joints onto their stops, which the runtime treats as a fault.

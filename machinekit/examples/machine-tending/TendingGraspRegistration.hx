@@ -325,7 +325,7 @@ class TendingGraspRegistration {
           RESERVE,
           "observed grasp"
         );
-        if (payload.object.handle.rawValue() == activeObject) active.push(object);
+        if (payload.object.handle.rawValue == activeObject) active.push(object);
         var jaws:Array<Int> = cast scene.jawLinks.get(payload.side);
         for (piece in toolObjects) if (jaws.indexOf(piece.link) >= 0) description.setObjectRule(
           object,

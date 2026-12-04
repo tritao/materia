@@ -229,7 +229,7 @@ class RobotServer {
       var ordinal = RobotEventRing.ordinalOf(event);
       var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(robotId), ordinal, observation);
       if (client != null && helloComplete) offerObservation(client, message);
-      for (observer in observers.copy()) if (observerHello.get(observer.rawValue()) == true) offerObservation(
+      for (observer in observers.copy()) if (observerHello.get(observer.rawValue) == true) offerObservation(
         observer,
         message
       );
@@ -237,14 +237,14 @@ class RobotServer {
   }
 
   function offerObservation(target:TransportHandle, value:ImageDetectionObservationMsg):Void {
-    var scheduler = outbound.get(target.rawValue());
+    var scheduler = outbound.get(target.rawValue);
     if (scheduler == null || !scheduler.shouldOffer(
       OutboundFamily.Observation,
       value.producerId,
       value.ordinal,
       NativeKit.nk_time_now_ns()
     )) return;
-    var targetSession = target == client ? sessionId : observerSessions.get(target.rawValue());
+    var targetSession = target == client ? sessionId : observerSessions.get(target.rawValue);
     if (targetSession == null) return;
     scheduler.offer(
       OutboundFamily.Observation,
@@ -292,16 +292,16 @@ class RobotServer {
   function onEvent(value:PlatformEvent):Void switch value {
     case Raw(kind, source, _, _, _, _, data):
       var currentClient = client;
-      if (kind == EventKind.TransportAccepted && source.rawValue() == listener.borrow().rawValue()) {
+      if (kind == EventKind.TransportAccepted && source.rawValue == listener.borrow().rawValue) {
         accept(data);
       } else if (kind == EventKind.TransportData
-        && currentClient != null && source.rawValue() == currentClient.rawValue()) {
+        && currentClient != null && source.rawValue == currentClient.rawValue) {
         receive(currentClient);
       } else if (kind == EventKind.TransportData) {
         var observer = findObserver(cast source);
         if (observer != null) receiveObserver(observer);
       } else if ((kind == EventKind.TransportClosed || kind == EventKind.TransportFailed)
-        && currentClient != null && source.rawValue() == currentClient.rawValue()) {
+        && currentClient != null && source.rawValue == currentClient.rawValue) {
         closeClient(currentClient);
       } else if (kind == EventKind.TransportClosed || kind == EventKind.TransportFailed) {
         var observer = findObserver(cast source);
@@ -322,7 +322,7 @@ class RobotServer {
     }
     if (client == null) {
       client = accepted;
-      outbound.set(accepted.rawValue(), scheduler);
+      outbound.set(accepted.rawValue, scheduler);
       stream = new RobotFrameStream();
       servedState = false;
       helloComplete = false;
@@ -333,10 +333,10 @@ class RobotServer {
       lastSentSnapshotSequence = haxe.Int64.ofInt(-1);
     } else {
       observers.push(accepted);
-      outbound.set(accepted.rawValue(), scheduler);
-      observerStreams.set(accepted.rawValue(), new RobotFrameStream());
-      observerSessions.set(accepted.rawValue(), nextSessionId);
-      observerHello.set(accepted.rawValue(), false);
+      outbound.set(accepted.rawValue, scheduler);
+      observerStreams.set(accepted.rawValue, new RobotFrameStream());
+      observerSessions.set(accepted.rawValue, nextSessionId);
+      observerHello.set(accepted.rawValue, false);
       nextSessionId = haxe.Int64.add(nextSessionId, haxe.Int64.ofInt(1));
     }
   }
@@ -356,7 +356,7 @@ class RobotServer {
   }
 
   function receiveObserver(transport:TransportHandle):Void {
-    var observerStream = observerStreams.get(transport.rawValue());
+    var observerStream = observerStreams.get(transport.rawValue);
     if (observerStream == null) return;
     while (true) {
       var bytes:haxe.io.Bytes;
@@ -433,7 +433,7 @@ class RobotServer {
   }
 
   function handleObserverFrame(transport:TransportHandle, frame:RobotFrame):Void {
-    var observerSession = observerSessions.get(transport.rawValue());
+    var observerSession = observerSessions.get(transport.rawValue);
     if (observerSession == null) return;
     if (frame.messageType == RobotMessageType.DeploymentChange) {
       handleDeploymentChange(transport, observerSession, frame);
@@ -469,7 +469,7 @@ class RobotServer {
       return;
     }
     if (value.protocolVersion != RobotFrame.VERSION) return;
-    if (observerHello.get(transport.rawValue()) == true) {
+    if (observerHello.get(transport.rawValue) == true) {
       sendTo(
         transport,
         observerSession,
@@ -498,7 +498,7 @@ class RobotServer {
       return;
     }
     try {
-      outbound.get(transport.rawValue()).configure(value.subscriptions);
+      outbound.get(transport.rawValue).configure(value.subscriptions);
     } catch (_:Dynamic) {
       sendTo(
         transport,
@@ -527,7 +527,7 @@ class RobotServer {
           0,
           OutboundPolicy.capabilities(),
           principalFor(transport).identity,
-          grants(principals.get(transport.rawValue()))
+          grants(principals.get(transport.rawValue))
         ),
         observerSession
       )
@@ -553,7 +553,7 @@ class RobotServer {
         observerSession
       )
     );
-    observerHello.set(transport.rawValue(), true);
+    observerHello.set(transport.rawValue, true);
     var latest = runtime.snapshot().withRobotId(Int64.ofInt(robotId));
     sendStateTo(transport, observerSession, latest);
   }
@@ -561,7 +561,7 @@ class RobotServer {
   function principalFor(transport:Null<TransportHandle>):robotkit.auth.AuthPrincipal {
     if (transport == null) throw "No session transport";
     var handle:TransportHandle = cast transport;
-    var value = principals.get(handle.rawValue());
+    var value = principals.get(handle.rawValue);
     if (value == null) throw "Session is not authenticated";
     return value;
   }
@@ -584,10 +584,10 @@ class RobotServer {
     if (value.requestedRole == "deployment" && !principal.mayDeploy) throw "Deployment permission denied";
     for (subscription in value.subscriptions) if (value.requestedRole == "controller" && (subscription.family
       == "camera" || subscription.family == "observation")) throw "Bulk streams require a separate stream connection";
-    principals.set(authenticatedTransport.rawValue(), principal);
+    principals.set(authenticatedTransport.rawValue, principal);
   }
   function handleDeploymentChange(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void {
-    var principal = principals.get(transport.rawValue());
+    var principal = principals.get(transport.rawValue);
     try {
       if (principal == null || !principal.mayDeploy || Int64.compare(frame.sessionId,
         targetSession) != 0) throw "Deployment permission denied";
@@ -596,12 +596,12 @@ class RobotServer {
         case _:
           throw "Deployment change requires an idle controller";
       }
-      var previous = deploymentSequences.get(transport.rawValue());
+      var previous = deploymentSequences.get(transport.rawValue);
       if (Int64.compare(frame.sequence, Int64.ofInt(0)) <= 0 || (previous != null && Int64.compare(
         frame.sequence,
         previous
       ) <= 0)) throw "Stale deployment request";
-      deploymentSequences.set(transport.rawValue(), frame.sequence);
+      deploymentSequences.set(transport.rawValue, frame.sequence);
       var request:robotkit.protocol.DeploymentChange = switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
       var path = authorization.deploymentPath(principal, request.name);
       // Validate the complete configured deployment before relinquishing the current host.
@@ -637,7 +637,7 @@ class RobotServer {
       sendFault(401, "authentication or authorization denied", true);
       return;
     }
-    var scheduler = client == null ? null : outbound.get(client.rawValue());
+    var scheduler = client == null ? null : outbound.get(client.rawValue);
     try {
       if (scheduler != null) scheduler.configure(value.subscriptions);
     } catch (_:Dynamic) {
@@ -697,9 +697,9 @@ class RobotServer {
     var current = client;
     if (current == null) return;
     observers.push(current);
-    observerStreams.set(current.rawValue(), stream);
-    observerSessions.set(current.rawValue(), sessionId);
-    observerHello.set(current.rawValue(), true);
+    observerStreams.set(current.rawValue, stream);
+    observerSessions.set(current.rawValue, sessionId);
+    observerHello.set(current.rawValue, true);
     client = null;
     helloComplete = false;
     controllerGranted = false;
@@ -875,7 +875,7 @@ class RobotServer {
 
   function remoteOwnsControl():Bool return switch controlOwner {
     case RemoteController(ownerSession):
-      client != null && principals.exists(client.rawValue()) && principalFor(client).mayCommand && Int64.compare(
+      client != null && principals.exists(client.rawValue) && principalFor(client).mayCommand && Int64.compare(
         ownerSession,
         sessionId
       ) == 0;
@@ -914,7 +914,7 @@ class RobotServer {
       sendState(latest);
     }
     for (observer in observers.copy()) {
-      var key = observer.rawValue();
+      var key = observer.rawValue;
       var observerSession = observerSessions.get(key);
       if (observerHello.get(key) == true && observerSession != null) sendStateTo(observer, observerSession, latest);
     }
@@ -999,7 +999,7 @@ class RobotServer {
       targetSession,
       RobotProtocol.state(message, targetSession, snapshot.sequence, snapshot.sourceTimestampNs)
     );
-    var scheduler = outbound.get(target.rawValue());
+    var scheduler = outbound.get(target.rawValue);
     if (scheduler == null) return;
     for (sensor in RobotSensorFrames.fromRuntimeSnapshot(snapshot)) {
       if (target == client && !robotkit.streams.SensorStreamSample.smallControlFrame(sensor)) continue;
@@ -1087,7 +1087,7 @@ class RobotServer {
     try {
       TransportInterop.send(target, frame.encode());
     } catch (_:Dynamic) {
-      if (client != null && client.rawValue() == target.rawValue()) closeClient(target);
+      if (client != null && client.rawValue == target.rawValue) closeClient(target);
       else closeObserver(target);
     }
   }
@@ -1096,39 +1096,39 @@ class RobotServer {
     var currentClient = client;
     if (currentClient != null && helloComplete) flushTo(currentClient, sessionId);
     for (observer in observers.copy()) {
-      var key = observer.rawValue();
+      var key = observer.rawValue;
       var observerSession = observerSessions.get(key);
       if (observerHello.get(key) == true && observerSession != null) flushTo(observer, observerSession);
     }
   }
 
   function flushTo(target:TransportHandle, targetSession:Int64):Void {
-    var scheduler = outbound.get(target.rawValue());
+    var scheduler = outbound.get(target.rawValue);
     if (scheduler == null) return;
     try {
       if (!scheduler.flush()) {
-        if (client != null && client.rawValue() == target.rawValue()) closeClient(target);
+        if (client != null && client.rawValue == target.rawValue) closeClient(target);
         else closeObserver(target);
         return;
       }
       scheduler.logDrops(NativeKit.nk_time_now_ns(), targetSession);
     } catch (_:Dynamic) {
-      if (client != null && client.rawValue() == target.rawValue()) closeClient(target);
+      if (client != null && client.rawValue == target.rawValue) closeClient(target);
       else closeObserver(target);
     }
   }
 
   function closeClient(currentClient:TransportHandle):Void {
-    if (client != null && client.rawValue() == currentClient.rawValue()) {
+    if (client != null && client.rawValue == currentClient.rawValue) {
       releaseRemoteOwner();
       client = null;
       helloComplete = false;
       controllerGranted = false;
       lastLeaseRenewalNs = Int64.ofInt(0);
     }
-    principals.remove(currentClient.rawValue());
-    deploymentSequences.remove(currentClient.rawValue());
-    outbound.remove(currentClient.rawValue());
+    principals.remove(currentClient.rawValue);
+    deploymentSequences.remove(currentClient.rawValue);
+    outbound.remove(currentClient.rawValue);
     try {
       TransportInterop.close(currentClient);
     } catch (_:Dynamic) {
@@ -1136,7 +1136,7 @@ class RobotServer {
   }
 
   function findObserver(value:TransportHandle):Null<TransportHandle> {
-    for (observer in observers) if (observer.rawValue() == value.rawValue()) return observer;
+    for (observer in observers) if (observer.rawValue == value.rawValue) return observer;
     return null;
   }
 
@@ -1144,19 +1144,19 @@ class RobotServer {
     var index = -1;
     var candidateIndex = 0;
     for (candidate in observers) {
-      if (candidate.rawValue() == value.rawValue()) {
+      if (candidate.rawValue == value.rawValue) {
         index = candidateIndex;
         break;
       }
       candidateIndex++;
     }
     if (index >= 0) observers.splice(index, 1);
-    observerStreams.remove(value.rawValue());
-    observerSessions.remove(value.rawValue());
-    observerHello.remove(value.rawValue());
-    principals.remove(value.rawValue());
-    deploymentSequences.remove(value.rawValue());
-    outbound.remove(value.rawValue());
+    observerStreams.remove(value.rawValue);
+    observerSessions.remove(value.rawValue);
+    observerHello.remove(value.rawValue);
+    principals.remove(value.rawValue);
+    deploymentSequences.remove(value.rawValue);
+    outbound.remove(value.rawValue);
     try {
       TransportInterop.close(value);
     } catch (_:Dynamic) {

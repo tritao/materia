@@ -6802,7 +6802,7 @@ typedef CubeRun = {
         if (grippedSignal > 0.5 && closeCommand && stableGripSeconds >= 0.05) {
           carryActive = true;
           remainedFreeDynamicBody = remainedFreeDynamicBody
-            && mission.simulation.objectCarrier(workpiece).rawValue() == 0;
+            && mission.simulation.objectCarrier(workpiece).rawValue == 0;
           var link = mission.simulation.linkPose(mission.robotIndex, toolKinematics.link);
           var toolTip = toolKinematics.tip;
           var world_T_link = new robotkit.spatial.Transform3(
@@ -6875,7 +6875,7 @@ typedef CubeRun = {
           for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
             var fingerIndex = fingerLinks.indexOf(contact.linkIndex);
             if (contact.active && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
-              && contact.otherObject == workpiece.handle.rawValue() && fingerIndex >= 0) {
+              && contact.otherObject == workpiece.handle.rawValue && fingerIndex >= 0) {
               observedFingerContact = true;
               if (fingerIndex == 0) {
                 carryLeftContacts++;
@@ -8090,7 +8090,7 @@ typedef CubeRun = {
         for (contact in recoveredPhysics.robotContacts(mission.robot.runtime)) {
           var finger = recoveredFingers.indexOf(contact.linkIndex);
           if (contact.active && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object
-            && contact.otherObject == blank.handle.rawValue() && finger >= 0) fingerContact[finger] = true;
+            && contact.otherObject == blank.handle.rawValue && finger >= 0) fingerContact[finger] = true;
         }
         if (widthConfirmed && fingerContact[0] && fingerContact[1]
           && Math.abs(recoverySnapshot.dq.get(recoveredJaw)) < 0.005) settledGripSeconds += simulation.timestep;
@@ -8222,7 +8222,7 @@ typedef CubeRun = {
         switch contact.otherKind {
           case robotkit.runtime.RobotContactOtherKind.Object:
             other = 'object ${contact.otherObject}';
-            for (entry in simulation.simulatedObjects) if (entry.object.handle.rawValue()
+            for (entry in simulation.simulatedObjects) if (entry.object.handle.rawValue
               == contact.otherObject) other = entry.id;
           case robotkit.runtime.RobotContactOtherKind.RobotLink:
             other = 'robot ${contact.otherRobot}/link ${contact.otherLink}';
@@ -8408,7 +8408,7 @@ typedef CubeRun = {
         var tilt = 2 * Math.acos(Math.min(1.0, dot));
         var object = simulation.environmentObject("project:" + nearest);
         if (object == null) throw 'Seated blank $nearest has no physics object';
-        var handle = object.handle.rawValue();
+        var handle = object.handle.rawValue;
         var touching = [for (contact in cnc.robot.runtime.contacts()) if (contact.active && contact.otherKind
           == robotkit.runtime.RobotContactOtherKind.Object && contact.otherObject == handle) contact];
         var moving = [for (contact in touching) if (contact.linkIndex == movingJaw) contact];

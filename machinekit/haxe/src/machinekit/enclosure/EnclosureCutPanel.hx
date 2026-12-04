@@ -82,7 +82,7 @@ class EnclosureCutPanel extends EnclosurePanel {
         R.choice("construction", [for (p in PanelCatalogue.all()) p.id], "steel-2"),
         R.length("openingWidth", 100),
         R.length("openingHeight", 100),
-        R.quantity("openingX", 0, "mm", null),
+        R.signedQuantity("openingX", 0, "mm"),
         R.length("openingZ", 400),
         R.length("diameter", 0)
       ],

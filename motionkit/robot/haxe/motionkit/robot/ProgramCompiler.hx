@@ -1319,10 +1319,16 @@ class ProgramCompiler {
   }
 
   /** Keep the follower polynomial exact after independent Hermite lowering. */
-  function projectCouplings(source:Trajectory):Trajectory return projection.trajectory(source);
+  function projectCouplings(source:Trajectory):Trajectory {
+    var couplings = projection;
+    return couplings == null ? source : couplings.trajectory(source);
+  }
 
   /** Sets every coupled joint to the sum of its terms, in dependency order. */
-  function completeCoupled(q:Array<Float>):Void projection.complete(q);
+  function completeCoupled(q:Array<Float>):Void {
+    var couplings = projection;
+    if (couplings != null) couplings.complete(q);
+  }
 
   function resolveTarget(target:MoveTarget, start:Array<Float>, index:Int):Array<Float> {
     return switch target {

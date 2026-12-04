@@ -325,10 +325,10 @@ class PickPlaceFastenTests {
       }
       printProgress('Unload diagnostic begins backend $backend at ${haxe.Json.stringify(plate.pose())}');
       var tracing = Sys.getEnv("PICK_PLACE_TRACE") == "1";
-      if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue()}');
+      if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
       var diagnosticTools = @:privateAccess simulation.tools;
       if (tracing && diagnosticTools != null) for (entry in diagnosticTools
-        .objectsByScene()) printProgress('Unload object ${entry.object.handle.rawValue()}: ${entry.id}');
+        .objectsByScene()) printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
       var nextTrace = 0.25;
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 60) {
         simulation.step();

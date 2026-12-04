@@ -88,7 +88,7 @@ class TendingElectricZone {
     for (slot in stock.keys()) {
       var value: {object: SimObject, body: Int} = cast stock.get(slot), p = simulation.objectPose(value.object);
       world.setBodyPose(value.body, new CollisionPose(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
-      world.setBodyRule(zone, value.body, held.indexOf(value.object.handle.rawValue()) >= 0 ? Check : Allow, Allowed);
+      world.setBodyRule(zone, value.body, held.indexOf(value.object.handle.rawValue) >= 0 ? Check : Allow, Allowed);
     }
     return world.violation(new CollisionMargins(2, 0.001)) == null;
   }

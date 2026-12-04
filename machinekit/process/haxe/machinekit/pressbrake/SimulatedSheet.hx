@@ -214,7 +214,7 @@ class SimulatedSheet {
     session.stop();
     editTopology(() -> {for (i in 1...bodies.length) {
       var body = bodies[i];
-      if (session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
+      if (session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
       body.remove();
       var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
       body.object = createBody(body.geometry, reference.compose(local));
@@ -232,7 +232,7 @@ class SimulatedSheet {
     session.stop();
     disconnect();
     for (body in bodies) if (body.present()
-      && session.objectCarrier(body.object).rawValue() != 0) session.releaseObject(body.object);
+      && session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
     editTopology(() -> {for (body in bodies) body.remove();
     });
     disposed = true;

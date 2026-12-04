@@ -73,7 +73,7 @@ class TendingElectricGripperPhysicsChecks {
         harness.step();
         if (_ == 0 && Math.abs(harness.simulation.jointSample(0,
           2).get_position() + 0.025) > 0.0001) throw "Passive follower was not seeded open";
-        var bilateral = grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue())
+        var bilateral = grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue)
           >= 0;
         if (bilateral && !grip.commandComplete()) earlyContact = true;
         if (bilateral && grip.commandComplete()) {
@@ -109,7 +109,7 @@ class TendingElectricGripperPhysicsChecks {
           0,
           0
         ).get_position();
-      if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue())
+      if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue)
         < 0) throw "Stop lost bilateral grasp";
       var initialWrist = harness.simulation.linkPose(0, 1).rotation;
       var initialRelative = new Quat(initialWrist[0],
@@ -127,7 +127,7 @@ class TendingElectricGripperPhysicsChecks {
           1000 + i
         );
         harness.step();
-        if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue()) < 0) {
+        if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue) < 0) {
           Sys.println(haxe.Json.stringify({tick: i, wrist: harness.simulation.jointSample(0, 0).get_position(),
             opening: grip.opening(), safety: runtime.snapshot().safety, stock: harness.simulation.objectPose(stock),
             contacts: [for (c in harness.simulation.robotContacts(runtime)) {
@@ -156,7 +156,7 @@ class TendingElectricGripperPhysicsChecks {
       var released = false;
       for (_ in 0...2000) {
         harness.step();
-        if (release.released(harness.simulation.robotContacts(runtime), stock.handle.rawValue())) {
+        if (release.released(harness.simulation.robotContacts(runtime), stock.handle.rawValue)) {
           released = true;
           break;
         }

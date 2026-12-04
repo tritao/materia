@@ -149,8 +149,8 @@ class SheetSimulationChecks {
       clock) != 0) throw "Springback must preserve the root object and shared clock";
     var releasedBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     checks++;
-    if (releasedBody.status != 0 || releasedBody.out_body.rawValue()
-      != initialBody.out_body.rawValue()) throw "Springback must preserve the native root body";
+    if (releasedBody.status != 0 || releasedBody.out_body.rawValue
+      != initialBody.out_body.rawValue) throw "Springback must preserve the native root body";
     var releasedTick = session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Rebuilt physical bodies carry the released angle");
     near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");

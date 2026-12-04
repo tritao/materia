@@ -56,13 +56,20 @@ class ComponentRecipeSupport {
 
   /** A quantity whose engineering unit travels with its recipe schema. */
   public static function quantity(name:String,
-    value:Float, unit:String, minimum:Null<Float> = 0):ComponentParameter return new ComponentParameter(
+    value:Float, unit:String, minimum:Float = 0):ComponentParameter return new ComponentParameter(
       name,
       Scalar,
       Number(value),
       unit,
       minimum
     );
+
+  /**
+   * A quantity with no lower bound, such as a signed offset. A null passed as `quantity`'s minimum would take its default
+   * of 0, as Haxe gives a default to a null argument.
+   */
+  public static function signedQuantity(name:String, value:Float, unit:String):ComponentParameter
+    return new ComponentParameter(name, Scalar, Number(value), unit, null);
 
   public static function threadParameters():Array<ComponentParameter> return [
     choice("family", ["MetricTrapezoidal", "Acme", "Ball"], "MetricTrapezoidal"),

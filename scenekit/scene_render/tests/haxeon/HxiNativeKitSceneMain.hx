@@ -465,7 +465,7 @@ class Main {
 			surface = Surface.create(window, 64, 64),
 			ready = false,
 			subscription = realRuntime.events.listen(function(value) switch value {
-				case SurfaceReady(source) if (source.rawValue() == surface.nativeHandle().rawValue()):
+				case SurfaceReady(source) if (source.rawValue == surface.nativeHandle().rawValue):
 					ready = true;
 				case _:
 			});

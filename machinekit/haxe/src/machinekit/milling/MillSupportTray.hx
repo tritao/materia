@@ -10,8 +10,8 @@ class MillSupportTray extends MachineComponent {
     P.length("width", 1100),
     P.length("depth", 800),
     P.length("height", 2),
-    P.quantity("millX", 0, "mm", null),
-    P.quantity("millY", 0, "mm", null)
+    P.signedQuantity("millX", 0, "mm"),
+    P.signedQuantity("millY", 0, "mm")
   ];
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType(

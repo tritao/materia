@@ -99,7 +99,7 @@ class DeviceBindingTests {
       20000 / (stepInterval * steps),
       "planner speed is the rate the whole step ticks reach"
     );
-    var unlimited = DeviceBinding.bind(axisModel(null), layout, 20000);
+    var unlimited = DeviceBinding.bind(ratedAxisModel(null), layout, 20000);
     near(
       unlimited.channels[0].maxRate,
       20000.0 / channel.stepsPerUnit,
@@ -183,7 +183,7 @@ class DeviceBindingTests {
       "requires microsteps",
       "a stepper without driver settings is refused"
     );
-    var pulseLimited = axisModel(null);
+    var pulseLimited = ratedAxisModel(null);
     pulseLimited.actuators[0].microsteps = 16;
     pulseLimited.actuators[0].maxStepRate = 10000;
     var driverCeiling = 10000.0 * 2 * Math.PI / (200 * 16);
@@ -284,7 +284,10 @@ class DeviceBindingTests {
   }
 
   /** A carriage on a 2 mm lead screw turned by a 200-step motor that can spin at `rate` rad/s. */
-  static function axisModel(rate:Null<Float> = 100.0):RobotModel {
+  static function axisModel(rate:Float = 100.0):RobotModel return ratedAxisModel(rate);
+
+  /** The axis with motor `rate`; null leaves the motor's speed unspecified (a default would replace an explicit null). */
+  static function ratedAxisModel(rate:Null<Float>):RobotModel {
     var model = new RobotModel("screw axis");
     var base = model.addLink(new Link("base"));
     var carriage = model.addLink(new Link("carriage"));

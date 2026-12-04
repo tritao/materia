@@ -52,8 +52,8 @@ class WelderDeviceTests {
     var subscription = native.events.listen(function(event:PlatformEvent) {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
-          if (kind == EventKind.TransportAccepted && source.rawValue()
-            == listener.borrow().rawValue()) accepted.push(new TransportHandle(data.getInt32(4)));
+          if (kind == EventKind.TransportAccepted && source.rawValue
+            == listener.borrow().rawValue) accepted.push(new TransportHandle(data.getInt32(4)));
         case _:
           return;
       }

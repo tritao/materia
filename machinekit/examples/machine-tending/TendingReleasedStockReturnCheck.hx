@@ -126,12 +126,12 @@ class TendingReleasedStockReturnCheck {
       );
     }
     for (object in carried) {
-      if (object.handle.rawValue() == stock.handle.rawValue()) throw "Released stock is still marked carried";
+      if (object.handle.rawValue == stock.handle.rawValue) throw "Released stock is still marked carried";
       var p = sim.objectPose(object), local = AssemblyFrames.compose(
         inverse,
         {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw}
       );
-      var body = bodies.carry(flange, "observed-payload-" + object.handle.rawValue(), 2);
+      var body = bodies.carry(flange, "observed-payload-" + object.handle.rawValue, 2);
       description.addObject(
         "retained payload",
         body,

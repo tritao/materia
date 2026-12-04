@@ -157,8 +157,8 @@ class TendingElectricSimCell {
         surface,
         inertial
       );
-      names.set(object.handle.rawValue(), o.id);
-      bodyNames.set(harness.simulation.objectBody(object).rawValue(), o.id);
+      names.set(object.handle.rawValue, o.id);
+      bodyNames.set(harness.simulation.objectBody(object).rawValue, o.id);
       if (blank) {
         var slot = o.id.substr("infeed/blank-".length).split("-"),
           index = Std.parseInt(slot[0]) * 3 + Std.parseInt(slot[1]);
@@ -462,7 +462,7 @@ class TendingElectricSimCell {
       observedFixedObjects(),
       driver.carriedGrasps(),
       slow,
-      object.handle.rawValue(),
+      object.handle.rawValue,
       contacts
     );
     var guard = {
@@ -626,7 +626,7 @@ class TendingElectricSimCell {
     var stepTravel:Float = Reflect.hasField(policy, "sampleTravelMm") ? policy.sampleTravelMm : 0.05;
     if (!Math.isFinite(stepTravel) || stepTravel <= 0) throw "Contact search requires a bounded sample distance";
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
-    var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue();
+    var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
     var stockStart = harness.simulation.objectPose(object), radius = 0.0, vertices = object.shape.convexVertices();
     for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(
       radius,
@@ -833,7 +833,7 @@ class TendingElectricSimCell {
     var result:Array<{name:String, object:SimObject}> = [];
     for (id in fixtures.keys()) result.push({name: id, object: cast fixtures.get(id)});
     for (object in stock) if (!driver.carryingObject(object)) result.push({
-      name: cast names.get(object.handle.rawValue()),
+      name: cast names.get(object.handle.rawValue),
       object: object
     });
     return result;
@@ -914,7 +914,7 @@ class TendingElectricSimCell {
       );
       // Transient first contact is not a completed clamp: finish the bounded force ramp first.
       if (grip.commandComplete()
-        && grip.grippedObjects(contacts).indexOf(object.handle.rawValue()) >= 0 && Math.abs(scene.jawOpeningMm(
+        && grip.grippedObjects(contacts).indexOf(object.handle.rawValue) >= 0 && Math.abs(scene.jawOpeningMm(
           side,
           grip.opening()
         ) - 17) <= 0.2) stable++;
@@ -944,7 +944,7 @@ class TendingElectricSimCell {
       tick();
       var contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
-      if (grip.released(contacts, object.handle.rawValue())) {
+      if (grip.released(contacts, object.handle.rawValue)) {
         driver.releasedPayload(side);
         releasing = null;
         return;
@@ -1062,14 +1062,14 @@ class TendingElectricSimCell {
       "movingJaw", "endStop"]) allowed.push("mill/mill/vise/" + member);
     var normal = AssemblyFrames.transformPoint(target, 0, 0, 1);
     var n = [normal.x - target.x, normal.y - target.y, normal.z - target.z];
-    var bodyHandle = harness.simulation.objectBody(object), body = bodyHandle.rawValue(), stable = 0;
+    var bodyHandle = harness.simulation.objectBody(object), body = bodyHandle.rawValue, stable = 0;
     for (_ in 0...ticks) {
       tick();
       var frame = harness.space.session.capture(), state = frame.bodyState(bodyHandle);
       frame.dispose();
       var measured = state.pose;
       for (contact in harness.simulation.robotContacts(runtime)) if (contact.active
-        && contact.otherKind == RobotContactOtherKind.Object && contact.otherObject == object.handle.rawValue()) {
+        && contact.otherKind == RobotContactOtherKind.Object && contact.otherObject == object.handle.rawValue) {
         driver.stopAndHold();
         throw "Seating confirmation found a workpiece still touching the robot/tool";
       }
@@ -1143,7 +1143,7 @@ class TendingElectricSimCell {
   function checkJawMotion(contacts:Array<RobotContact>, active:SimulatedElectricGripper, object:SimObject):Void {
     for (contact in contacts) if (contact.active) {
       var intended = contact.otherKind == RobotContactOtherKind.Object
-        && contact.otherObject == object.handle.rawValue() && active.jawContact(contact.linkIndex);
+        && contact.otherObject == object.handle.rawValue && active.jawContact(contact.linkIndex);
       for (grip in grips) if (contact.otherKind == RobotContactOtherKind.Object && grip.jawContact(contact.linkIndex)
         && grip.grippedObjects(contacts).indexOf(contact.otherObject) >= 0) intended = true;
       if (!intended) {
