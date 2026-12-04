@@ -3371,9 +3371,13 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     return style;
   }
 
+  /** `REFERENCE_EDITOR_WORKSPACE`, else the user's configuration directory; settings and recent files are kept beside it. */
   static function defaultWorkspacePath():String {
-    var configured = Sys.getEnv("REFERENCE_EDITOR_WORKSPACE");
-    return configured == null || configured.length == 0 ? "build/reference-editor-workspace.json" : configured;
+    var configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
+    if (configured != null && configured.length > 0) return configured;
+    var directory = std.process.Environment.configurationDirectory();
+    if (directory == null) throw "No home directory to keep the editor's workspace in; set REFERENCE_EDITOR_WORKSPACE";
+    return directory.join("Materia/workspace.json").toString();
   }
 }
 

@@ -64,13 +64,14 @@ rather than a command, such as the viewport's fly keys, cannot be rebound.
 
 | What | File |
 |---|---|
-| Settings, changed shortcuts, recent files | `build/settings.json` |
-| Design layout of the dock | `build/reference-editor-workspace.json` |
+| Settings, changed shortcuts, recent files | `settings.json` |
+| Design layout of the dock | `workspace.json` |
 
-Both paths are relative to the directory the editor runs in; `run-built.sh`
-runs it from the repository root. Set `REFERENCE_EDITOR_WORKSPACE` to another
-path to move the layout file, and `settings.json` moves with it, into the same
-directory.
+Both are in your configuration directory, wherever the editor is started:
+`$XDG_CONFIG_HOME/Materia/` (else `~/.config/Materia/`) on Linux,
+`~/Library/Application Support/Materia/` on macOS and `%APPDATA%\Materia\` on
+Windows. Set `REFERENCE_EDITOR_WORKSPACE` to another path to move the layout
+file, and `settings.json` moves with it, into the same directory.
 
 `settings.json` holds only values that differ from their defaults, under
 `values` keyed by setting path (for example `editors/3d/grid/spacing`), plus a

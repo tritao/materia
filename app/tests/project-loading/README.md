@@ -2,7 +2,7 @@
 
 Build with `./haxeon/scripts/haxeon build --project=app/tests/project-loading/haxeon.json --compiler-only`.
 Run `build/host/main.hl` with the same HashLink runtime and native-library paths as
-`app/run-built.sh`, and set `MATERIA_INSTALL_ROOT` to this checkout.
+`app/run-built.sh`. The program finds this checkout above itself; `MATERIA_ROOT` names another.
 
 The fixture exercises actual compiled generators, declared deterministic output,
 editable input, source/input invalidation, corruption recovery and cancellation.

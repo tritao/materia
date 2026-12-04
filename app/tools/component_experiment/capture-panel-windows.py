@@ -29,7 +29,7 @@ def main():
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     native = sorted({str(p.parent) for p in (ROOT / "app/build/host/native").rglob("*.so")})
     env = os.environ.copy()
-    env.update(MATERIA_INSTALL_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
+    env.update(MATERIA_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
         [str(ROOT / "haxeon/out"), *native, env.get("LD_LIBRARY_PATH", "")]))
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "MATERIA_ALLOC_CENSUS"):
         env.pop(key, None)

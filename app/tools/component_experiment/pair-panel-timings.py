@@ -90,7 +90,7 @@ def main():
                [('control', args.control), ('candidate', args.candidate)]}
     native = sorted({str(p.parent) for p in (ROOT / 'app/build/host/native').rglob('*.so')})
     env = os.environ.copy()
-    env.update(MATERIA_INSTALL_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
+    env.update(MATERIA_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
         [str(ROOT / 'haxeon/out'), *native, env.get('LD_LIBRARY_PATH', '')]))
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'MATERIA_ALLOC_CENSUS', 'MATERIA_ACTION_CENSUS',
                 'MATERIA_ACTION_CENSUS_OUT'):

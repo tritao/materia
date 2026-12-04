@@ -46,7 +46,7 @@ class RepositoryRootTests {
       directories(deep + "/inner/" + RepositoryRoot.marker);
       same(RepositoryRoot.search(deep + "/inner"), deep + "/inner", "the nearest marker wins");
 
-      // find: MATERIA_ROOT wins, else the working directory, else the program.
+      // find: MATERIA_ROOT wins, else the checkout that holds the program, else the working directory's.
       Sys.putEnv("MATERIA_ROOT", "/somewhere/explicit");
       RepositoryRoot.reset();
       same(RepositoryRoot.find(), "/somewhere/explicit", "MATERIA_ROOT wins");
@@ -54,25 +54,22 @@ class RepositoryRootTests {
       Sys.putEnv("MATERIA_ROOT", "");
       Sys.setCwd(deep);
       RepositoryRoot.reset();
-      same(RepositoryRoot.find(), fake, "found from the working directory when MATERIA_ROOT is unset");
-      same(RepositoryRoot.path("build/suppliers/x"), fake + "/build/suppliers/x", "path is inside the found root");
-      // the result is cached: moving away does not change it until reset
-      Sys.setCwd(outside);
-      same(RepositoryRoot.find(), fake, "the search result is kept");
-      RepositoryRoot.reset();
       var fromProgram = RepositoryRoot.find();
       check(
-        fromProgram == null || FileSystem.exists(fromProgram + "/" + RepositoryRoot.marker),
-        "outside any repository it falls back to the program's location, and what it finds is a root"
+        fromProgram != null && fromProgram != fake && FileSystem.exists(fromProgram + "/" + RepositoryRoot.marker),
+        "the checkout holding the program wins over the working directory's"
       );
+      // the result is cached: moving away does not change it until reset
+      Sys.setCwd(outside);
+      same(RepositoryRoot.find(), fromProgram, "the search result is kept");
 
       // The supplier libraries follow it, and their own overrides still win.
-      Sys.setCwd(deep);
+      Sys.putEnv("MATERIA_ROOT", fake);
       RepositoryRoot.reset();
       same(
         SupplierLibraries.hzmotion(),
         fake + "/build/suppliers/hzmotion",
-        "hzmotion library from deep inside the repository"
+        "hzmotion library inside the root"
       );
       same(SupplierLibraries.yuheng(), fake + "/build/suppliers/yuheng", "yuheng library too");
       Sys.putEnv("MATERIA_HZMOTION_ROOT", "/data/hz");

@@ -191,13 +191,14 @@ Selection, camera, undo history and panel layout are not saved in documents.
 | `materia.project.json` | A project manifest | The project's author |
 | `*.materia` | A saved scene or project document | Save |
 | `*.mtrg` | A scene artifact produced by a project | The project build; the browser build's exports |
-| `build/reference-editor-workspace.json` | The saved Design layout | The editor, automatically |
-| `build/settings.json` | Settings, shortcuts and recent files | The editor, automatically |
+| `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
+| `~/.config/Materia/settings.json` | Settings, shortcuts and recent files | The editor, automatically |
 | `app/build/recordings/*.jsonl` | Session recordings | `--record` |
 | `~/.cache/materia/` | Compiled generators, cached artifacts and prepared scenes | The editor; safe to delete |
 
-The two `build/` paths are relative to the directory the editor runs in, which
-`run-built.sh` sets to the repository root. Set `REFERENCE_EDITOR_WORKSPACE`
+The two configuration paths are Linux's; macOS keeps them in
+`~/Library/Application Support/Materia/` and Windows in `%APPDATA%\Materia\`,
+and `XDG_CONFIG_HOME` moves them on Linux. Set `REFERENCE_EDITOR_WORKSPACE`
 to move the layout file; `settings.json` always sits beside it. The cache
 follows `XDG_CACHE_HOME` when it is set.
 
