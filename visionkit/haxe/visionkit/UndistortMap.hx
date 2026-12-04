@@ -10,7 +10,7 @@ class UndistortMap {
 
   public function new(model:CameraModel, cropValid:Bool = false) {
     var rect = new vk_camera_model();
-    rect.set_struct_size(vk_camera_model.size());
+    rect.set_struct_size(vk_camera_model.byteSize());
     var created = VisionKitNative.vk_undistort_map_create(model.native(), cropValid ? 1 : 0, rect);
     if (created.status != VkResult.Ok) throw 'Map creation failed with VisionKit error ${created.status}';
     owner = created.out_map;

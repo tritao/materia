@@ -87,7 +87,7 @@ class FakeMoonrakerServer {
     var token = runtime.events.listen(function(event:PlatformEvent) {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
-          if (kind == EventKind.TransportAccepted && source.rawValue() == listener.borrow().rawValue()
+          if (kind == EventKind.TransportAccepted && source.rawValue == listener.borrow().rawValue
             && holder.length == 1) holder[0].links.push(new Link(new TransportHandle(data.getInt32(4))));
         case _:
           return;

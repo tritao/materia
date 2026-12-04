@@ -921,7 +921,9 @@ class ProjectKitTests {
       bundled.project != null && bundled.project.job == "fixture" && bundled.project.dynamicParts[0] == "part",
       "published project job and dynamic parts round trip"
     );
-    data.project.dynamicParts = ["missing"];
+    var project = data.project;
+    if (project == null) throw "The fixture has no project settings";
+    project.dynamicParts = ["missing"];
     rejects(function() SceneArtifact.encode(data), "project settings reject unknown dynamic parts");
     data.project = null;
     var moving = SceneArtifact.decode(encoded);
@@ -1331,15 +1333,17 @@ class ProjectKitTests {
       && energyRestored.energy.dockHeadingToleranceRadians == 0.02 && energyRestored.energy.initialChargeFraction == 1,
       "mobile battery, conversion and CAD dock profile round trip"
     );
-    base.energy.batteryOccurrence = "missing";
+    var energy = base.energy;
+    if (energy == null) throw "The mobile base fixture has no energy profile";
+    energy.batteryOccurrence = "missing";
     rejects(function() SceneArtifact.encode(data), "mobile energy profile with no battery occurrence");
-    base.energy.batteryOccurrence = "battery";
-    base.energy.dockPositionToleranceMeters = 0;
+    energy.batteryOccurrence = "battery";
+    energy.dockPositionToleranceMeters = 0;
     rejects(function() SceneArtifact.encode(data), "mobile energy profile with no physical dock alignment tolerance");
-    base.energy.dockPositionToleranceMeters = 0.015;
-    base.energy.dockHeadingToleranceRadians = Math.PI / 2;
+    energy.dockPositionToleranceMeters = 0.015;
+    energy.dockHeadingToleranceRadians = Math.PI / 2;
     rejects(function() SceneArtifact.encode(data), "mobile energy profile with unbounded dock heading tolerance");
-    base.energy.dockHeadingToleranceRadians = 0.02;
+    energy.dockHeadingToleranceRadians = 0.02;
     data.mobileBase = base;
     base.rightWheel = "lift";
     rejects(function() SceneArtifact.encode(data), "mobile base wheel on a sliding joint");

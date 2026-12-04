@@ -73,7 +73,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
     if (sequence == Int64.make(0x7fffffff, -1)) throw "Device homing sequence exhausted";
     sequence = sequence + Int64.ofInt(1);
     var control = new rk_device_homing_control();
-    control.set_struct_size(rk_device_homing_control.size());
+    control.set_struct_size(rk_device_homing_control.byteSize());
     control.set_action(action);
     control.set_sequence(sequence);
     control.set_scope(scope);

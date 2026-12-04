@@ -33,7 +33,7 @@ class SerialRuntimeEndpoint {
     if (linkLossTimeoutNs == null) linkLossTimeoutNs = haxe.Int64.ofInt(500000000);
     if (clockSyncBoundNs == null) clockSyncBoundNs = haxe.Int64.ofInt(30000000);
     var device = new rk_serial_device_desc();
-    device.set_struct_size(rk_serial_device_desc.size());
+    device.set_struct_size(rk_serial_device_desc.byteSize());
     device.set_actuator_count(binding.channels.length);
     device.set_feedback_count(binding.channels.length);
     for (i in 0...16) device.set_controller(i, Std.parseInt("0x" + controllerHex.substr(i * 2, 2)));

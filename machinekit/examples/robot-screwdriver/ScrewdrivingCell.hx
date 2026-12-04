@@ -23,8 +23,8 @@ class ScrewdrivingCell extends MachineAssembly {
   public final presenter:ScrewPresenter;
   public final fieldHeads:Bool;
   static inline final DATUM_STOP_WIDTH = 80.0;
-  static inline final DATUM_BEVEL_RUN = 60.0;
-  static inline final DATUM_BEVEL_DROP = 35.0;
+  @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_RUN = 60.0;
+  @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_DROP = 35.0;
   public function new(
     ?bit:ScrewdriverBit,
     workX:Float = 0,

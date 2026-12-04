@@ -413,8 +413,10 @@ class CamToolingPanelTests {
       safetyFactor: 2
     };
     rejects(() -> CamToolingPanels.build(p, invalidVacuum), "holding force is inadequate");
-    invalidVacuum.vacuumHold.holdingForceN = 100;
-    invalidVacuum.vacuumHold.areaMm2 = 0;
+    var hold = invalidVacuum.vacuumHold;
+    if (hold == null) throw "The vacuum fixture lost its hold";
+    hold.holdingForceN = 100;
+    hold.areaMm2 = 0;
     rejects(() -> CamToolingPanels.build(p, invalidVacuum), "Invalid vacuum capacity");
     var l = new camkit.CamContour([
       new Point3(0, 0, 0),

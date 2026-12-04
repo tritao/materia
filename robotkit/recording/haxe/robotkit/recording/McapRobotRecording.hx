@@ -103,7 +103,7 @@ class McapRobotRecording implements RobotRecordingSink {
 
   public function status():McapRecordingStatus {
     var value = new rk_recording_writer_status();
-    value.set_struct_size(rk_recording_writer_status.size());
+    value.set_struct_size(rk_recording_writer_status.byteSize());
     check(RobotKitRuntime.rk_recording_writer_get_status(owner.borrow(), value), "read recording status");
     var error = new StringBuf();
     for (index in 0...256) {

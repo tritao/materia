@@ -282,7 +282,7 @@ class SimulationPoseResetTests {
     simulationHarness.step(Int64.ofInt(0));
     var contacts = runtime.toolProximity();
     if (contacts.length == 0 || contacts[0].toolPieceIndex != 0 || contacts[0].active
-      || contacts[0].otherObject != obstacle.handle.rawValue()) throw "Tool cup proximity was not reported";
+      || contacts[0].otherObject != obstacle.handle.rawValue) throw "Tool cup proximity was not reported";
     simulationHarness.dispose();
   }
 
@@ -314,8 +314,8 @@ class SimulationPoseResetTests {
     harness.step(Int64.ofInt(0));
     var toolContact = false, linkContact = false;
     for (contact in runtime.contacts()) {
-      if (contact.otherObject == atTool.handle.rawValue() && contact.toolPieceIndex == 1) toolContact = true;
-      if (contact.otherObject == atLink.handle.rawValue() && contact.toolPieceIndex == -1) linkContact = true;
+      if (contact.otherObject == atTool.handle.rawValue && contact.toolPieceIndex == 1) toolContact = true;
+      if (contact.otherObject == atLink.handle.rawValue && contact.toolPieceIndex == -1) linkContact = true;
     }
     harness.dispose();
     if (!toolContact

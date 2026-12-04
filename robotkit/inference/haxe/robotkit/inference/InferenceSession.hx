@@ -60,7 +60,7 @@ class InferenceSession {
     ?expectedDigest:String
   ) {
     var options = new rk_inference_options();
-    options.set_struct_size(rk_inference_options.size());
+    options.set_struct_size(rk_inference_options.byteSize());
     options.set_intra_op_threads(threads);
     options.set_dynamic_width(dynamicWidth);
     options.set_dynamic_height(dynamicHeight);
@@ -76,7 +76,7 @@ class InferenceSession {
       owner = opened.out_session;
     }
     var info = new rk_inference_info();
-    info.set_struct_size(rk_inference_info.size());
+    info.set_struct_size(rk_inference_info.byteSize());
     check(RobotKitInference.rk_inference_get_info(owner.borrow(), info).status, "inference.info");
     inputBytes = Int64.toInt(info.get_input_bytes());
     outputBytes = Int64.toInt(info.get_output_bytes());
@@ -89,7 +89,7 @@ class InferenceSession {
 
   function tensor(direction:Int, index:Int):InferenceTensor {
     var value = new rk_inference_tensor();
-    value.set_struct_size(rk_inference_tensor.size());
+    value.set_struct_size(rk_inference_tensor.byteSize());
     check(RobotKitInference.rk_inference_get_tensor(owner.borrow(),
       direction, index, value).status, "inference.tensor");
     var name = new StringBuf();
@@ -141,7 +141,7 @@ class InferenceSession {
   ):Void {
     ensureOpen();
     var options = new rk_inference_image_options();
-    options.set_struct_size(rk_inference_image_options.size());
+    options.set_struct_size(rk_inference_image_options.byteSize());
     options.set_target_width(targetWidth);
     options.set_target_height(targetHeight);
     options.set_layout(layout);
@@ -171,7 +171,7 @@ class InferenceSession {
   public function poll():Null<InferenceResult> {
     ensureOpen();
     var meta = new rk_inference_result();
-    meta.set_struct_size(rk_inference_result.size());
+    meta.set_struct_size(rk_inference_result.byteSize());
     var found = RobotKitInference.rk_inference_poll_result(owner.borrow(), meta);
     if (found.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
     check(found.status, "inference.poll");

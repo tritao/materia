@@ -216,7 +216,8 @@ class PosedParts {
     second
   );
 
-  static function sharedVolume(first:Part, second:Part):Float {
+  @:allow(FlexsplineHobberChecks) @:allow(HobberLoadingChecks) @:allow(HobberLoadingSizing)
+  @:allow(HobberPurchasedTableChecks) static function sharedVolume(first:Part, second:Part):Float {
     var common = first.intersect(second);
     var volume = common.volume();
     common.close();

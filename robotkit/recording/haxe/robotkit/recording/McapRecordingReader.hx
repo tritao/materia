@@ -29,7 +29,7 @@ class McapRecordingReader {
     if (closed) throw "Recording reader is closed";
     while (true) {
       var message = new rk_recording_message();
-      message.set_struct_size(rk_recording_message.size());
+      message.set_struct_size(rk_recording_message.byteSize());
       var result = RobotKitRuntime.rk_recording_reader_next(owner.borrow(), message);
       if (result.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
       if (result.status

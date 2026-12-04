@@ -51,7 +51,7 @@ class CameraModel {
 
   public function native():vk_camera_model {
     var n = new vk_camera_model();
-    n.set_struct_size(vk_camera_model.size());
+    n.set_struct_size(vk_camera_model.byteSize());
     n.set_width(width);
     n.set_height(height);
     n.set_fx(fx);
@@ -145,7 +145,7 @@ class CameraModel {
       images.push(n);
     }
     var pose = new vk_pose3();
-    pose.set_struct_size(vk_pose3.size());
+    pose.set_struct_size(vk_pose3.byteSize());
     var result = VisionKitNative.vk_solve_pnp(native(), objects, images, ippeSquare ? 1 : 0, pose);
     if (result.status != VkResult.Ok) throw 'PnP failed with VisionKit error ${result.status}';
     return new PoseEstimate(Pose3.fromNative(pose), result.out_reprojection_errors);

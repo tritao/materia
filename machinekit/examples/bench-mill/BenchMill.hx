@@ -1149,7 +1149,7 @@ class MillDriveBox extends MachineComponent {
  * A square plate a motor bolts to: a through bore of `bore` diameter, plus 1 mm clearance all round for what turns in it, and
  * with a `flange`, a recess the motor's pilot locates in and the flange's tapped holes. Without one, four corner clearance holes.
  */
-private class MillMotorPlate extends MachineComponent {
+class MillMotorPlate extends MachineComponent {
   /** Diametral clearance of the pilot recess over the pilot, and its depth over the pilot's height (mm). */
   static inline final PILOT_CLEARANCE = 0.1;
   static inline final PILOT_DEPTH_CLEARANCE = 0.5;

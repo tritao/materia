@@ -33,7 +33,7 @@ class ImageView {
 
   public function native():vk_image_view {
     var n = new vk_image_view();
-    n.set_struct_size(vk_image_view.size());
+    n.set_struct_size(vk_image_view.byteSize());
     n.set_width(width);
     n.set_height(height);
     n.set_stride_bytes(strideBytes);

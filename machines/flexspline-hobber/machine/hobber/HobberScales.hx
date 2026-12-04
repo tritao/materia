@@ -201,7 +201,8 @@ class HobberScales {
 
   /** The housing's two end fixing holes in the seat: tapped M8, mouth on the seat face, into the seat `depth` mm. */
   public static function seatHoles(a:HobberScaleAxis, depth:Float):Array<RouteHole> {
-    var thread = "M8", tap = SocketHeadCapScrew.catalog().get(thread).tapDrill, n = 0, out = [];
+    var thread = "M8", tap = SocketHeadCapScrew.catalog().get(thread).tapDrill, n = 0;
+    var out:Array<RouteHole> = [];
     var into = F.transformVector(a.housingPose, 0, 1, 0);
     for (name in ["end1", "end2"]) {
       var f = a.housing.connector(name).frame, p = F.transformPoint(a.housingPose, f.x, f.y, f.z);

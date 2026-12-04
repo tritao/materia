@@ -15,7 +15,7 @@ class ScrewdriverHousing extends MachineComponent {
     ?strokeMm:Float, ?springRate:Float, ?purchaseNumber:String) {
     if (!Math.isFinite(length) || length <= 0
       || !Math.isFinite(radius) || radius <= 0) throw "Screwdriver body needs finite positive dimensions";
-    var number = purchaseNumber == null ? customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
+    var number = purchaseNumber == null ? MachineComponent.customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
       {length:length, radius:radius, maxTorque:maxTorque, maxSpeed:maxSpeed, stroke:strokeMm, springRate:springRate}) : purchaseNumber;
     super(number, name, "aluminium 6061", true);
     var terms = [machinekit.component.Procurement.ProcurementCodec.choice("kind", powered ? "powered screwdriver" : "feed slide"),

@@ -7041,7 +7041,7 @@ class RobotWorldTests {
     // Values live in a shared pool, not at every sensor's worst case: the snapshot is no larger than
     // it was when eight sensors could report 64 values each (21008 bytes).
     check(
-      rk_robot_snapshot.size() <= 21008,
+      rk_robot_snapshot.byteSize() <= 21008,
       "a robot snapshot is no larger than before sensors could report 360 values"
     );
     robot.close();
@@ -8641,13 +8641,15 @@ class RobotWorldTests {
     var positive = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0];
     equal(positive.maxRate, limits.maxRate, "negative ratio keeps the same rate limit");
     equal(positive.maxEffort, limits.maxEffort, "negative ratio keeps the same effort limit");
-    joint.mechanicalLimits.velocity = 0.2;
-    joint.mechanicalLimits.effort = 200.0;
+    var mechanical = joint.mechanicalLimits;
+    if (mechanical == null) throw "The joint lost its mechanical limits";
+    mechanical.velocity = 0.2;
+    mechanical.effort = 200.0;
     model.materializeLimits();
     var tighter = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0];
     equal(tighter.maxRate, 0.2, "joint rate remains the tighter claim");
     equal(tighter.maxEffort, 200.0, "joint effort remains the tighter claim");
-    joint.mechanicalLimits.velocity = 2.0;
+    mechanical.velocity = 2.0;
     second.maxRate = 0.8;
     model.materializeLimits();
     equal(joint.limits.velocity, 0.5, "a rebuild can raise a formerly tighter motor cap");
@@ -8657,7 +8659,7 @@ class RobotWorldTests {
     copied.actuators[0].maxRate = 2.0;
     copied.materializeLimits();
     equal(copied.joints[0].limits.velocity, 0.8, "saved mechanical facts survive a rebuild");
-    joint.mechanicalLimits.velocity = 0.0;
+    mechanical.velocity = 0.0;
     model.materializeLimits();
     equal(
       RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0].maxRate,

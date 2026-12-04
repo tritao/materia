@@ -174,7 +174,9 @@ class BomDocumentTests {
     if (stockLine.quantity.unit != "m" || stockLine.quantity.value != 5 || stockLine.cuts.length != 1
       || stockLine.cuts[0].length != 1.2 || stockLine.cuts[0].count != 4)
       throw "Stock quantities and cuts must retain their units and multiplicity";
-    cable.measure.value = 9;
+    var measure = cable.measure;
+    if (measure == null) throw "The cable line lost its measure";
+    measure.value = 9;
     cable.cuts[0].count = 9;
     if (stockLine.quantity.value != 5 || stockLine.cuts[0].count != 4)
       throw "Exported stock quantities must be snapshots";

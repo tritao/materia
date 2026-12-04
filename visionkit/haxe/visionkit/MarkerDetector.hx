@@ -13,7 +13,7 @@ class MarkerDetector {
 
   public function new(dictionary:Int, minPerimeterRate:Float = 0.03, refineCorners:Bool = true) {
     var params = new vk_marker_detector_params();
-    params.set_struct_size(vk_marker_detector_params.size());
+    params.set_struct_size(vk_marker_detector_params.byteSize());
     params.set_min_marker_perimeter_rate(minPerimeterRate);
     params.set_corner_refinement(refineCorners ? 1 : 0);
     var created = VisionKitNative.vk_marker_detector_create(dictionary, params);
