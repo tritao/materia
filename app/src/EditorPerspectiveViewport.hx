@@ -31,7 +31,6 @@ import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
-import haxeon.ui.core.Key;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -750,24 +749,34 @@ class EditorPerspectiveViewport implements View implements Observable {
         + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
         + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
-  public function body(context:BuildContext):ViewRoot {
-    return context.withScope(new Key(key), function() {
-      var id = context.id("perspective");
-      paintNodeId = id;
-      return buildViewport(id);
-    });
-  }
+  /** The viewport is one component per instance: what it draws changes its paint (`updateRetainedPaint`), not its build. */
+  public function scopeKey():Null<String> return key;
 
-  function buildViewport(id:haxeon.ui.core.WidgetId):RenderNode {
-    var node = new RenderNode(id, LayoutVisualKind.Custom, style);
+  public function inputsEqual(previous:View):Bool return previous == this;
+
+  public function body(context:BuildContext):ViewRoot {
+    var id = context.rootId("perspective");
+    var node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(function(geometry) {
+      // One viewport can be shown in more than one place over time (a dock and an overlay), and a place that keeps its
+      // node shows it again without building: the image laid out last is the one paint patches, and it repaints, since
+      // what it drew last is from before it was hidden.
+      if (paintNode != node) {
+        paintNodeId = id;
+        paintNode = node;
+        submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
+        node.invalidatePaint();
+      }
       benchmarkGeometry = geometry;
       updateViewportSize(geometry.width, geometry.height);
     });
     node.hitTestSelf = true;
     node.focusable = true;
     node.semantics = new Semantics(AccessibilityRole.Image, "Scene perspective GPU view");
-    submittedPaintKey = paintKey();
+    // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
+    // viewport for every camera move, hover or collision change.
+    submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
+    paintNodeId = id;
     paintNode = node;
     node.onPaint(paint, submittedPaintKey);
     installNavigation(node);

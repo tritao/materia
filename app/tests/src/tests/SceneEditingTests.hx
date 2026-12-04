@@ -1317,6 +1317,10 @@ import materia.project.MaterialLibrary;
 		scene.dispose();
 	}
 
+	/** What the paint cache compares to decide a node draws again: its paint key and its paint revision. */
+	static function paintState(node:haxeon.ui.core.RenderNode):String
+		return node.retainedPaintKey() + "#" + node.paintRevision;
+
 	static function viewportPaintNode(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode {
 		var found:Null<haxeon.ui.core.RenderNode> = null;
 		root.walk(function(node) {
@@ -1413,44 +1417,43 @@ import materia.project.MaterialLibrary;
 			viewport.renderedWidth = Std.int(bounds.width);
 			viewport.renderedHeight = Std.int(bounds.height);
 			var x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
-			var before = node.retainedPaintKey(), distance = viewport.camera.distance;
+			var before = paintState(node), distance = viewport.camera.distance;
 			// Warm both the editor submission cache and the dock pane cache.
 			app.submit(frame);
 			app.ui.scroll(x, y, 0, -120);
 			check(viewport.camera.distance < distance, "docked wheel input changes camera distance");
 			node = viewportPaintNode(app.submit(frame));
-			check(node.retainedPaintKey() != before, "docked wheel zoom rebuilds retained paint instructions");
-			before = node.retainedPaintKey();
+			check(paintState(node) != before, "docked wheel zoom repaints the viewport");
+			before = paintState(node);
 			var yaw = viewport.camera.yaw;
 			app.ui.pointerDown(x, y, 2);
 			check(viewport.orbiting(), "orbit pivot is visible on press before movement");
-			var orbitPressKey = viewportPaintNode(app.submit(frame)).retainedPaintKey();
+			var orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
 			check(orbitPressKey != before, "orbit press invalidates docked paint for pivot ring");
 			app.ui.pointerMove(x + 30, y + 10);
 			app.ui.pointerUp(x + 30, y + 10, 2);
 			check(!viewport.orbiting(), "orbit pivot hides on release");
 			check(viewport.camera.yaw != yaw, "docked middle drag orbits");
-			check(viewportPaintNode(app.submit(frame)).retainedPaintKey() != before,
-				"docked orbit rebuilds retained paint instructions");
+			check(paintState(viewportPaintNode(app.submit(frame))) != before, "docked orbit repaints the viewport");
 			app.ui.pointerMove(x, y);
 			viewportPaintNode(app.submit(frame));
-			before = viewportPaintNode(app.submit(frame)).retainedPaintKey();
+			before = paintState(viewportPaintNode(app.submit(frame)));
+			var drawnBefore = viewport.presentationKey();
 			app.ui.pointerDown(x, y, 2);
-			check(viewportPaintNode(app.submit(frame)).retainedPaintKey() != before,
-				"stationary orbit press shows pivot ring through dock cache");
+			var pressed = paintState(viewportPaintNode(app.submit(frame)));
+			check(pressed != before, "stationary orbit press shows pivot ring through dock cache");
 			app.ui.pointerUp(x, y, 2);
-			var afterOrbitRelease = viewportPaintNode(app.submit(frame)).retainedPaintKey();
-			check(afterOrbitRelease == before,
-				'stationary orbit release removes pivot ring through dock cache; before=$before after=$afterOrbitRelease '
-				+ 'presentation=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
+			var released = paintState(viewportPaintNode(app.submit(frame)));
+			check(released != pressed && viewport.presentationKey() == drawnBefore,
+				'stationary orbit release removes pivot ring through dock cache; drawn before=$drawnBefore '
+				+ 'after=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
 			var target = viewport.camera.targetX;
 			app.ui.pointerDown(x, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
 			check(!viewport.orbiting(), "panning does not show the orbit pivot");
 			app.ui.pointerMove(x + 25, y, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
 			app.ui.pointerUp(x + 25, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
 			check(viewport.camera.targetX != target, "docked Alt+Shift drag pans");
-			check(viewportPaintNode(app.submit(frame)).retainedPaintKey() != before,
-				"docked pan rebuilds retained paint instructions");
+			check(paintState(viewportPaintNode(app.submit(frame))) != released, "docked pan repaints the viewport");
 			// Hold RMB: look around the eye, then advance WASD through real app submissions.
 			var eye = viewport.camera.eyePosition();
 			app.ui.pointerDown(x, y, 1);
@@ -1461,17 +1464,14 @@ import materia.project.MaterialLibrary;
 			app.ui.key(UiEventKind.KeyDown, UiKey.W);
 			var backward = viewport.camera.viewDirection();
 			var speed = Math.max(0.1, viewport.camera.distance * 0.5);
-			var beforeFlyNode = viewportPaintNode(app.submit(frame));
-			before = beforeFlyNode.retainedPaintKey();
-			var beforeFlyPaintRevision = beforeFlyNode.paintRevision;
+			before = paintState(viewportPaintNode(app.submit(frame)));
 			frame.deltaSeconds = 0.02;
 			app.submit(frame);
 			var moved = viewport.camera.eyePosition();
 			for (axis in 0...3) near(moved[axis],
 				eye[axis] - backward[axis] * speed * 0.02,
 				"held W advances camera once per host frame");
-			var afterFlyNode = viewportPaintNode(app.submit(new LayoutFrame(1400, 900)));
-			check(afterFlyNode.retainedPaintKey() != before || afterFlyNode.paintRevision != beforeFlyPaintRevision,
+			check(paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))) != before,
 				"fly movement invalidates docked paint");
 			app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
 			app.submit(frame);

@@ -600,10 +600,13 @@ private typedef InputProbe = {
 					throw "Inspection camera disclosure did not toggle";
 				click(cameraEditor, "inspection-zoom-in", false);
 				submit(cameraEditor, frame, frames, "camera-zoom", cycle);
-				var record = cameraEditor.session.presentation;
-				if (record == null) throw "Inspection camera fixture lost its presentation";
+				var current = cameraEditor.session.presentation;
+				if (current == null) throw "Inspection camera fixture lost its presentation";
+				// The session publishes an edited presentation as a new record, as saving a view does; the viewport compiles
+				// its own copy of each record it is given.
+				var record = std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(current)).unwrap();
 				record.views[0].label = "Camera view " + cycle;
-				cameraEditor.invalidateView();
+				cameraEditor.session.presentation = record;
 				submit(cameraEditor, frame, frames, "camera-view-label", cycle);
 				if (!showsText(cameraEditor, "Camera view " + cycle)) throw "Inspection camera ignored its view label";
 				// The fitted Select label records its displayed text after layout; consume that feedback before isolating paint.

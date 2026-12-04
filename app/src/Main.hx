@@ -120,6 +120,7 @@ import haxeon.ui.host.UiApplication;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.component.TrackedScope;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
 import haxeon.ui.widgets.controls.Tabs.TabsSelectionMode;
@@ -837,6 +838,11 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   var characterPreview:Null<CharacterPreview> = null;
   @:allow(app.editor.MachineControlPanel) @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
+  /**
+   * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
+   * which nothing it read changed reuses the submitted tree, and otherwise only what read a change runs again.
+   */
+  @:unobservable final root:TrackedScope;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
   /** Bounded models for pristine selections whose retained presentation can safely be restored. */
@@ -889,6 +895,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     ?files:SceneFileDialogs
   ) {
     this.hostContext = hostContext;
+    root = new TrackedScope("editor", view);
     #if !wasm
     // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
     machinekit.operator.PendantDisplayDriver.register();
@@ -1059,6 +1066,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     if (workspace.isOpen("mission")) missionPanel.update(missionController);
     if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
     if (simulation.isActive()) activeFramePresentation = simulation.capturePresentationSnapshot();
+    else idleFramePresentation = simulation.capturePresentationSnapshot();
     var cameraVisible = workspace.isOpen("inspection-camera") || inspectionCamera.overlay;
     if (cameraVisible) inspectionCamera.update(this);
     if (perspectiveViewport != null) {
@@ -1125,7 +1133,6 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   /** Build the shared view tree for one host frame, after `updatePresentation`. */
   public function view():View {
     if (componentLab != null) return componentLab.view(ui);
-    if (!simulation.isActive()) idleFramePresentation = simulation.capturePresentationSnapshot();
     var workspaceView = new DockWorkspace("reference-workspace", workspace, workspacePanelContents, availableHeight: Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
     var layers:Array<StackChild> = [new StackChild(
       "workspace",
@@ -1400,7 +1407,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     toolbarDensity = EditorToolbarLayout.forWidth(toolbarDensity, frame.width);
     updateReadOnlyRobots();
     refinementFrameSubmitted = true;
-    return ui.submit(view(), frame);
+    return ui.submit(root, frame);
   }
 
   /** Advance the character preview, then CAD preview refinement after a rendered frame. */
