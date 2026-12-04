@@ -1,5 +1,6 @@
 package tests;
 
+import std.json.Json;
 import app.AppPreferences;
 import app.editor.SceneControlsCard;
 import app.editor.SceneControlsCard.SceneCardModel;
@@ -100,9 +101,9 @@ class SceneControlsCardTests {
 
     // Saved state that cannot be used keeps the defaults.
     var junk = new SceneCardModel();
-    junk.load({corner: "middle", collapsed: "yes"});
+    junk.load(Json.parse('{"corner": "middle", "collapsed": "yes"}').unwrap());
     check(junk.corner == SceneCardModel.BOTTOM_LEFT && !junk.collapsed(), "unknown values are ignored");
-    junk.load({corner: SceneCardModel.TOP_LEFT});
+    junk.load(Json.parse('{"corner": "${SceneCardModel.TOP_LEFT}"}').unwrap());
     check(junk.corner != SceneCardModel.TOP_LEFT, "a saved blocked corner is ignored");
     junk.load("text");
     junk.load(null);
@@ -132,7 +133,8 @@ class SceneControlsCardTests {
     model.toggleCollapsed();
     check(!model.collapsed(), "the card can be opened during Play");
     var saved = new AppPreferences(file).store.getState(SceneCardModel.STATE_KEY);
-    check(saved.collapsed == false, "Play does not overwrite the saved choice");
+    var savedCollapsed = saved == null ? null : saved.field("collapsed");
+    check(savedCollapsed != null && savedCollapsed.asBool() == false, "Play does not overwrite the saved choice");
     model.setPlaying(false);
     check(!model.collapsed(), "the restored state is the user's choice");
   }

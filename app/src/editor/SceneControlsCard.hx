@@ -1,5 +1,8 @@
 package app.editor;
 
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
@@ -150,15 +153,20 @@ class SceneCardModel {
 
   public function cancelDrag():Void dragging = false;
 
-  public function toState(): {corner:String, collapsed:Bool} return {corner: corner, collapsed: userCollapsed};
+  public function toState():JsonValue
+    return JsonValue.Object(JsonObject.of([
+      new JsonField("corner", JsonValue.Text(corner)),
+      new JsonField("collapsed", JsonValue.Bool(userCollapsed))
+    ]));
 
   /** Restores saved state; anything unusable keeps the defaults. */
-  public function load(state:Dynamic):Void {
-    if (state == null || !Reflect.isObject(state)) return;
-    var savedCorner:Dynamic = Reflect.field(state, "corner");
-    if ((savedCorner is String) && CORNERS.indexOf(savedCorner) >= 0 && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
-    var savedCollapsed:Dynamic = Reflect.field(state, "collapsed");
-    if (Std.isOfType(savedCollapsed, Bool)) userCollapsed = savedCollapsed;
+  public function load(state:Null<JsonValue>):Void {
+    if (state == null) return;
+    var cornerValue = state.field("corner"), collapsedValue = state.field("collapsed");
+    var savedCorner = cornerValue == null ? null : cornerValue.asText();
+    if (savedCorner != null && CORNERS.indexOf(savedCorner) >= 0 && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
+    var savedCollapsed = collapsedValue == null ? null : collapsedValue.asBool();
+    if (savedCollapsed != null) userCollapsed = savedCollapsed;
   }
 
   function persist():Void if (onPersist != null) onPersist();

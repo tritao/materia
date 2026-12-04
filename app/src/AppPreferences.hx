@@ -1,5 +1,6 @@
 package app;
 
+import std.json.JsonValue;
 import std.Observable;
 
 import haxeon.ui.Path;
@@ -39,7 +40,7 @@ class AppPreferences implements Observable {
     store.onChanged(AppSettings.SHOW_START_PAGE, function(_) {
       showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
     });
-    readRecent(store.getState(RECENT_STATE), recent);
+    readRecentState(store.getState(RECENT_STATE), recent);
   }
 
   public static function besideWorkspace(workspacePath:String):AppPreferences {
@@ -66,14 +67,14 @@ class AppPreferences implements Observable {
     next.unshift(absolute);
     while (next.length > MAX_RECENT) next.pop();
     recent = next;
-    store.setState(RECENT_STATE, next.copy());
+    store.setState(RECENT_STATE, recentState(next));
   }
 
   public function forgetRecent(path:String):Void {
     var next = recent.copy();
     if (next.remove(path)) {
       recent = next;
-      store.setState(RECENT_STATE, next.copy());
+      store.setState(RECENT_STATE, recentState(next));
     }
   }
 
@@ -94,7 +95,19 @@ class AppPreferences implements Observable {
     }
   }
 
-  /** Copies the paths that are strings, up to the recent-list limit. */
+  static function recentState(paths:Array<String>):JsonValue return JsonValue.List([for (path in paths) JsonValue.Text(path)]);
+
+  /** Copies the saved paths that are text, up to the recent-list limit. */
+  static function readRecentState(stored:Null<JsonValue>, into:Array<String>):Void {
+    var items = stored == null ? null : stored.asList();
+    if (items == null) return;
+    for (item in items) {
+      var path = item.asText();
+      if (path != null && into.length < MAX_RECENT) into.push(path);
+    }
+  }
+
+  /** Copies the paths of a legacy preferences file that are strings, up to the recent-list limit. */
   static function readRecent(stored:Dynamic, into:Array<String>):Void {
     if (!(stored is Array)) return;
     for (path in (stored:Array<Dynamic>)) if ((path is String)
@@ -112,7 +125,7 @@ class AppPreferences implements Observable {
       if ((storedAntialiasing is Int)) setAntialiasing(storedAntialiasing);
       var paths:Array<String> = [];
       readRecent(Reflect.field(data, "recent"), paths);
-      if (paths.length > 0) store.setState(RECENT_STATE, paths);
+      if (paths.length > 0) store.setState(RECENT_STATE, recentState(paths));
     }
     );
   }
