@@ -183,11 +183,10 @@ Build the app once, then launch the built app with:
 `run-built.sh` accepts the normal Materia arguments and skips rebuilding the
 app. Use the build command again after changing app or native sources.
 
-The save/reopen integration check uses the app's native build:
+The save/reopen integration check is part of the project-source suite:
 
 ```sh
-./haxeon/scripts/haxeon run --project=app/tests/project-source/haxeon.json \
-  --output="$PWD/app/build/host/project-source.hl"
+./haxeon/scripts/haxeon run --project=app/tests/project-source
 ```
 
 That runs every default case in one process. The suite is a list of named
@@ -201,8 +200,9 @@ processes, several at once, longest first and within the free memory:
 python3 app/tools/project-source-suite.py --jobs 4
 ```
 
-It records each case's time and peak memory in
-`app/build/host/project-source-timings.json` to schedule the next run.
+It builds the suite once and runs every case from its launch plan (`--launch-plan PLAN` runs a build planned earlier).
+It records each case's time and peak memory in `app/tests/project-source/build/timings.json` to schedule the next
+run, and each case's log in `app/tests/project-source/build/logs`.
 
 The same `materia.project.json` structure can later select other entrypoint
 kinds, such as a robot simulation, while each runtime continues to use its own

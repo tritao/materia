@@ -858,8 +858,9 @@ import robotkit.skill.SkillStatus;
         var nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
         object.teleport(new nativekit.sim.SimPose(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
         var blocked = mission.weldClearance(arm, tool.contact.occurrence, [cast step.metal]).violation(q);
-        if (blocked == null || (blocked.a != cast step.frame
-          && blocked.b != cast step.frame)) throw "External workpiece collision is missing from the weld planner";
+        var workpiece = step.frame;
+        if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
+          throw "External workpiece collision is missing from the weld planner";
         Sys
           .println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
       } catch (error:Dynamic) {

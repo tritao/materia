@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Runs the project-source suite with one HashLink process per case, several at a time.
+"""Runs the project-source suite with one process per case, several at a time.
 
-Cases come from the suite itself (`PROJECT_SOURCE_LIST=1`). Each runs as `PROJECT_SOURCE_ONLY=<case>` with its
+The suite (app/tests/project-source) is built once and every case runs from its launch plan (`haxeon run
+--launch-plan`), or from a plan given with --launch-plan. Cases come from the suite itself (`PROJECT_SOURCE_LIST=1`). Each runs as `PROJECT_SOURCE_ONLY=<case>` with its
 own log. The longest cases start first, from the times recorded by earlier runs, and a case starts only while the
 machine keeps its recorded peak memory plus a margin free, counting what the running cases may still grow to.
 Prints a table of wall time and peak memory per case and exits non-zero if any case failed.
 
-The caller provides the environment the suite needs (LD_LIBRARY_PATH, CADKIT_OCCT_DIR, ...).
+The build reads the caller's environment (CADKIT_OCCT_DIR, ...); the plan sets what the program needs to run.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -17,6 +19,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SUITE = ROOT / "app/tests/project-source"
+_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(haxeon_launch)
 
 REPORT = "project-source case "
 DEFAULT_PEAK_MB = 2048
@@ -42,22 +50,33 @@ def resident_mb(pid: int) -> int:
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--hl", type=Path, default=root / "haxeon/scripts/hl")
-    parser.add_argument("--suite", type=Path, default=root / "app/build/host/project-source.hl")
+    parser.add_argument("--launch-plan", type=Path,
+                        help="run the build this plan names (haxeon run --project app/tests/project-source "
+                             "--launch-plan PLAN) instead of building the suite")
     parser.add_argument("--jobs", type=int, default=max(1, min(6, (os.cpu_count() or 4) // 3)))
     parser.add_argument("--only", help="comma-separated cases or groups instead of the default suite")
     parser.add_argument("--skip", default="", help="comma-separated cases to leave out")
     parser.add_argument("--margin-mb", type=int, default=3072,
                         help="memory left free besides the cases' expected peaks (earlyoom acts near 3 GiB)")
-    parser.add_argument("--log-dir", type=Path, default=root / "app/build/host/project-source-logs")
-    parser.add_argument("--timings", type=Path, default=root / "app/build/host/project-source-timings.json",
+    parser.add_argument("--log-dir", type=Path, default=SUITE / "build/logs")
+    parser.add_argument("--timings", type=Path, default=SUITE / "build/timings.json",
                         help="seconds and peak MB per case, read for scheduling and updated after the run")
     parser.add_argument("--stop-on-failure", action="store_true", help="start no new case after a failure")
     args = parser.parse_args()
 
-    listing = subprocess.run([str(args.hl), str(args.suite)], env={**os.environ, "PROJECT_SOURCE_LIST": "1"},
+    args.log_dir.mkdir(parents=True, exist_ok=True)
+    if args.launch_plan is not None:
+        plan = haxeon_launch.read_launch_plan(args.launch_plan)
+    else:
+        with (args.log_dir / "build.log").open("w") as log:
+            try:
+                plan = haxeon_launch.launch_plan(SUITE, log=log, keep=args.log_dir / "launch-plan.json")
+            except RuntimeError as error:
+                sys.stderr.write(f"{error}see {args.log_dir / 'build.log'}\n")
+                return 2
+    command, environment = plan.command_line(), plan.environment()
+    listing = subprocess.run(command, env={**environment, "PROJECT_SOURCE_LIST": "1"}, cwd=plan.cwd,
                              capture_output=True, text=True)
     if listing.returncode != 0:
         sys.stderr.write(listing.stdout + listing.stderr)
@@ -69,7 +88,6 @@ def main() -> int:
     timings = json.loads(args.timings.read_text()) if args.timings.exists() else {}
     # Longest first, so the slowest case does not start last; unmeasured cases count as slowest.
     pending = sorted(cases, key=lambda name: -timings.get(name, {}).get("seconds", 1e9))
-    args.log_dir.mkdir(parents=True, exist_ok=True)
 
     running = {}  # pid -> (name, process, started, expected peak MB, log file)
     results = {}
@@ -97,8 +115,8 @@ def main() -> int:
             if not running or mem_available_mb() - headroom >= need + args.margin_mb:
                 pending.pop(0)
                 log = open(args.log_dir / f"{name}.log", "w")
-                process = subprocess.Popen([str(args.hl), str(args.suite)], stdout=log, stderr=subprocess.STDOUT,
-                                           env={**os.environ, "PROJECT_SOURCE_ONLY": name}, cwd=root)
+                process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
+                                           env={**environment, "PROJECT_SOURCE_ONLY": name}, cwd=plan.cwd)
                 running[process.pid] = (name, process, time.time(), need, log)
                 launched = True
         if launched:
