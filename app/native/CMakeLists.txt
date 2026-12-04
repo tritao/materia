@@ -2,14 +2,11 @@ cmake_minimum_required(VERSION 3.21)
 
 project(materia_reference_editor_native VERSION 0.1.0 LANGUAGES C CXX)
 
-if(NOT DEFINED HAXEON_NATIVE_OUTPUT_DIR OR HAXEON_NATIVE_OUTPUT_DIR STREQUAL "")
-    set(HAXEON_NATIVE_OUTPUT_DIR "${CMAKE_BINARY_DIR}/native")
-endif()
-file(MAKE_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")
-
-# The app owns this aggregate provider.  NativeKit and UIKit remain ordinary
-# CMake projects, but one Haxeon action configures and builds their complete
-# runtime dependency chain together.
+# The editor's native runtime: SceneKit, SimKit, RobotKit and AnimKit, which link NativeKit's targets.
+#
+# In the app's runner every native package is one CMake graph (haxeon/docs/design/PROJECT_BUILDS.md): NativeKit, the UI,
+# MotionKit and TrajectoryKit come from their own packages, added before this one, and are used here as they are. Built on
+# its own (Haxeon's per-package native cache, which `hl` runs of build/host/main.hl load from), this project adds them itself.
 set(NK_BUILD_SHARED ON CACHE BOOL "Build shared NativeKit libraries" FORCE)
 set(NK_BUILD_GPU ON CACHE BOOL "Build NativeKit GPU" FORCE)
 set(NK_BUILD_TESTS OFF CACHE BOOL "Disable dependency tests in the app build" FORCE)
@@ -31,10 +28,14 @@ set(NK_USE_SYSTEM_CURL ON CACHE BOOL "Enable HTTP for Moonraker" FORCE)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(CURL REQUIRED)
 endif()
-add_subdirectory("${MATERIA_NATIVEKIT_DIR}" nativekit)
+if(NOT TARGET NativeKit::nativekit)
+    add_subdirectory("${MATERIA_NATIVEKIT_DIR}" nativekit)
+endif()
 
-set(NKUI_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}" CACHE PATH "NativeKit source for the UI package" FORCE)
-add_subdirectory("${MATERIA_UIKIT_DIR}" uikit)
+if(NOT TARGET nativekit_ui)
+    set(NKUI_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}" CACHE PATH "NativeKit source for the UI package" FORCE)
+    add_subdirectory("${MATERIA_UIKIT_DIR}" uikit)
+endif()
 
 # Build the scene model and spatial queries used by the editor document.
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}")
@@ -60,7 +61,9 @@ if(MATERIA_ENABLE_MUJOCO)
     add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit/sim_mujoco" sim_mujoco)
 endif()
 add_subdirectory("${MATERIA_SOURCE_ROOT}/robotkit" robotkit)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/motionkit/native" motionkit)
+if(NOT TARGET motionkit_core)
+    add_subdirectory("${MATERIA_SOURCE_ROOT}/motionkit/native" motionkit)
+endif()
 
 # CadKit is built by its own package (cadkit/haxeon.json), not by this aggregate.
 
@@ -84,10 +87,13 @@ foreach(target_name IN LISTS MATERIA_RUNTIME_TARGETS)
     if(NOT TARGET "${target_name}")
         message(FATAL_ERROR "Materia runtime package did not define ${target_name}")
     endif()
-    set_target_properties("${target_name}" PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
-        RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
-        ARCHIVE_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")
+    # Haxeon's per-package build names where the libraries go; the app's graph puts them all in the app's directory.
+    if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND NOT HAXEON_NATIVE_OUTPUT_DIR STREQUAL "")
+        set_target_properties("${target_name}" PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
+            RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
+            ARCHIVE_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")
+    endif()
 endforeach()
 
 # Haxeon tracks the runtime libraries declared in app/haxeon.json.

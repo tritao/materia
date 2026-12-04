@@ -112,5 +112,11 @@
     }
   },
   "target": "host",
-  "outputDir": "build"
+  "outputDir": "build",
+  "app": {
+    "name": "Materia",
+    "id": "dev.materia.editor",
+    "version": "0.1.0",
+    "platforms": ["linux"]
+  }
 }
