@@ -1,7 +1,5 @@
 package app;
 
-import sys.io.File;
-
 typedef PreparedSceneCacheContext = {
   var store:PreparedSceneStore;
   var buildIdentity:String;
@@ -18,13 +16,10 @@ class PreparedSceneCaches {
     #if wasm
     return browser;
     #else
-    try {
-      var identity = StringTools.trim(File.getContent(Sys.programPath() + ".build-id"));
-      if (identity.length != 64) return null;
-      var cache = std.process.Environment.cacheDirectory();
-      if (cache == null) return null;
-      return {store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()), buildIdentity: identity};
-    } catch (_:Dynamic) return null;
+    // Prepared scenes are kept per build of the editor: another build may prepare them differently.
+    var identity = std.process.Environment.programIdentity(), cache = std.process.Environment.cacheDirectory();
+    if (identity == null || cache == null) return null;
+    return {store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()), buildIdentity: identity};
     #end
   }
 }
