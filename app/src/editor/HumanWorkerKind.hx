@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.RepositoryFiles;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import app.CadDocumentSession;
@@ -34,7 +35,7 @@ import haxeon.ui.properties.PropertyValue;
   public function isPrimitive():Bool return false;
 
   public static function boundsFor(path:String):Array<Float> {
-    var asset = AnimationAsset.load(WorkerAssetPath.resolve(path));
+    var asset = AnimationAsset.load(RepositoryFiles.resolve(path));
     var instance:Null<AnimationInstance> = null;
     var bounds:Array<Float>;
     try {

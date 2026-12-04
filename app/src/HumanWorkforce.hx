@@ -2,7 +2,6 @@ package app;
 
 import haxeon.animation.AnimationAsset;
 import app.editor.RobotLinkBounds;
-import app.editor.WorkerAssetPath;
 import app.editor.WorkerSceneTargets;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
@@ -86,7 +85,7 @@ class HumanWorkforce implements SessionMember {
     for (record in scene.records()) if (record.type == "human-worker") {
       var data = record.worker;
       if (data == null) throw 'Worker "${record.id}" has no worker data';
-      var asset = AnimationAsset.load(WorkerAssetPath.resolve(data.asset));
+      var asset = AnimationAsset.load(RepositoryFiles.resolve(data.asset));
       var character:HumanCharacter;
       try {
         var rig = HumanoidRig.detect(asset);

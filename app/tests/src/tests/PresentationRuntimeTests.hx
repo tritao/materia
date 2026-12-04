@@ -118,7 +118,7 @@ import sys.FileSystem;
       ]
     }];
     artifact.presentation = record;
-    var dir = app.editor.WorkerAssetPath.resolve("build/presentation-" + Std.random(100000000));
+    var dir = app.RepositoryFiles.resolve("build/presentation-" + Std.random(100000000));
     FileSystem.createDirectory(dir);
     var source = FileSystem.fullPath(dir) + "/assembly.mtrg";
     File.saveBytes(source, SceneArtifact.encode(artifact));

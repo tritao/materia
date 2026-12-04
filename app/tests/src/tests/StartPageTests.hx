@@ -36,6 +36,11 @@ import sys.FileSystem;
       }
     }
     for (entry in all) check(seen.exists(entry.id), "all catalogue entries remain reachable");
+    var started = Sys.getCwd();
+    Sys.setCwd(TestPaths.of("app"));
+    var available = ExampleCatalog.available().length;
+    Sys.setCwd(started);
+    check(available == all.length, 'every example is found when the editor runs from app/ ($available of ${all.length})');
     var browser = new ExampleBrowser();
     browser.selectCategory("Welding");
     check(browser.filtered(all).length == 4, "nine welding examples form four families");
@@ -121,8 +126,9 @@ import sys.FileSystem;
     root = editor.submit(frame);
     check(find(root, "family:robot-welding") != null, "family heading is present");
     var preview:RenderNode = cast find(root, "start-preview:robot-welding");
+    var previewBox = preview == null ? null : preview.resolved;
     check(
-      preview != null && preview.resolved != null && preview.resolved.width > 0 && preview.resolved.height > 0,
+      previewBox != null && previewBox.width > 0 && previewBox.height > 0,
       "preview illustrations have paintable dimensions"
     );
     for (id in [

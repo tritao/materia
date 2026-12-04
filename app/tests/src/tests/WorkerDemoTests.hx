@@ -28,7 +28,7 @@ class WorkerDemoTests {
     var worker = editor.simulation.humanWorker("worker-demo");
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
-    var saved = sys.io.File.getContent(app.editor.WorkerAssetPath.resolve("app/examples/worker-rack-to-table.materia"));
+    var saved = sys.io.File.getContent(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia"));
     if (saved.indexOf('"human-worker"') < 0
       || saved.indexOf('"humans"') >= 0) throw "Example does not use document workers exclusively";
     var example:Dynamic = haxe.Json.parse(saved);

@@ -251,11 +251,10 @@ class EnclosureRuntimeTests {
         "Native E-stop removes cutting permission and keeps the door locked"
       );
       var fonts = haxeon.ui.FontCollection.create();
-      fonts.add(app
-        .editor.WorkerAssetPath.resolve("haxeon/packages/ui/vendor/skribidi/example/data/IBMPlexSans-Regular.ttf"));
+      fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
       var editor = new app.Main.ReferenceEditorApp(
         fonts,
-        app.editor.WorkerAssetPath.resolve("build/enclosure-ui.json"),
+        app.RepositoryFiles.resolve("build/enclosure-ui.json"),
         null,
         null,
         null,

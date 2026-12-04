@@ -36,7 +36,7 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function run():Void {
-    var manifest = app.editor.WorkerAssetPath.resolve("machinekit/examples/robot-welder/materia.project.json");
+    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.json");
     var root:Dynamic = Json.parse(File.getContent(manifest));
     var jobs = ProjectJobs.decode(root);
     check(jobs.length == 5, "one welding project exposes five jobs");

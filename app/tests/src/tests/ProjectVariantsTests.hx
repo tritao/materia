@@ -40,7 +40,7 @@ import materia.project.SceneArtifact;
     }
   }
   static function run():Void {
-    var source = app.editor.WorkerAssetPath.resolve("app/tests/fixtures/project-variants/materia.project.json");
+    var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.json");
     var root:Dynamic = Json.parse(File.getContent(source));
     check(ProjectVariants.decode(root).length == 4, "variants decode with legacy scene compatibility");
     check(
@@ -77,7 +77,7 @@ import materia.project.SceneArtifact;
       "projects without variants remain valid"
     );
     var mill:Dynamic = Json.parse(File
-      .getContent(app.editor.WorkerAssetPath.resolve("machinekit/examples/bench-mill/materia.project.json")));
+      .getContent(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")));
     check(
       ProjectVariants.decode(mill).filter(v -> v.kind == "configuration").length == 2,
       "mill exposes only Small and Compact VMC configurations"
@@ -88,7 +88,7 @@ import materia.project.SceneArtifact;
       "enclosed bench mill is outside the Small/VMC chooser"
     );
     var bench:Dynamic = Json.parse(File
-      .getContent(app.editor.WorkerAssetPath.resolve("machinekit/examples/bench-mill/materia.bench.project.json")));
+      .getContent(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.bench.project.json")));
     var benchVariants = ProjectVariants.decode(bench);
     check(
       benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
@@ -99,9 +99,8 @@ import materia.project.SceneArtifact;
     check(Reflect.field(mill, "jobs") == null, "mill no longer describes configurations as jobs");
 
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.add(app
-      .editor.WorkerAssetPath.resolve("haxeon/packages/ui/vendor/skribidi/example/data/IBMPlexSans-Regular.ttf"));
-    var dir = app.editor.WorkerAssetPath.resolve("build/project-variants-" + Std.random(100000000));
+    fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    var dir = app.RepositoryFiles.resolve("build/project-variants-" + Std.random(100000000));
     FileSystem.createDirectory(dir);
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");

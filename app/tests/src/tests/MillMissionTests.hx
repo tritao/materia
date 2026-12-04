@@ -5,7 +5,7 @@ import app.ProjectDocumentSession;
 import app.ProjectSourceLoader;
 import app.MissionController;
 import app.editor.MissionPanel;
-import app.editor.WorkerAssetPath;
+import app.RepositoryFiles;
 import robotkit.world.RobotWorld;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
@@ -39,7 +39,7 @@ class MillMissionTests {
   ):Void {
     var editor = new app.Main.ReferenceEditorApp(
       fonts,
-      WorkerAssetPath.resolve("build/mill-speed-ui-" + Std.random(100000000) + ".json"),
+      RepositoryFiles.resolve("build/mill-speed-ui-" + Std.random(100000000) + ".json"),
       null,
       null,
       null,
@@ -134,9 +134,9 @@ class MillMissionTests {
   }
   static function run():Void {
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.add(WorkerAssetPath.resolve("haxeon/packages/ui/vendor/skribidi/example/data/IBMPlexSans-Regular.ttf"));
+    fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     for (id in ["small", "compact-vmc"]) {
-      var path = WorkerAssetPath.resolve("machinekit/examples/bench-mill/materia.project.json");
+      var path = RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json");
       var scene = ProjectSourceLoader.load(path, null, null, id);
       Sys.println(id + " source loaded");
       Sys.stdout().flush();
@@ -158,7 +158,7 @@ class MillMissionTests {
       );
       var uiEditor = new app.Main.ReferenceEditorApp(
         fonts,
-        WorkerAssetPath.resolve("build/mill-mission-ui-" + Std.random(100000000) + ".json"),
+        RepositoryFiles.resolve("build/mill-mission-ui-" + Std.random(100000000) + ".json"),
         null,
         null,
         null,

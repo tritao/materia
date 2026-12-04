@@ -75,7 +75,7 @@ class SceneAddMenuDiagnostics {
     var rootDir = Sys.getCwd();
     while (!FileSystem.exists(rootDir + "/app/src/Main.hx")) rootDir = haxe.io.Path.directory(rootDir);
     var fonts = FontCollection.create();
-    fonts.add(cast (rootDir + "/haxeon/packages/ui/vendor/skribidi/example/data/IBMPlexSans-Regular.ttf"));
+    fonts.add(cast (rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var output = "/tmp/materia-add-menu-" + Sys.getPid();
     FileSystem.createDirectory(output);
     var rows:Array<Dynamic> = [];

@@ -1760,7 +1760,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   public function enableWorkerDemo(advanceTicks:Int = 0,
     realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void {
     if (advanceTicks < 0) throw "Worker demo ticks must be non-negative";
-    var path = app.editor.WorkerAssetPath.resolve(document);
+    var path = app.RepositoryFiles.resolve(document);
     session.openExample(path);
     documentChanged();
     for (record in scene.records()) if (record.type == "human-worker") {

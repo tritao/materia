@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.RepositoryFiles;
 import haxeon.animation.AnimationAsset;
 import humankit.HumanCharacter;
 import haxeon.animation.rig.HumanoidRig;
@@ -14,7 +15,7 @@ class WorkerVisual {
 
   public function new(scene:Scene, parent:NodeId, path:String) {
     assetPath = path;
-    asset = AnimationAsset.load(WorkerAssetPath.resolve(path));
+    asset = AnimationAsset.load(RepositoryFiles.resolve(path));
     try {
       character = new HumanCharacter(scene, asset, HumanoidRig.detect(asset), parent, "Worker character");
       character.player.playNamed("Idle", 0.0);

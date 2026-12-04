@@ -3,6 +3,7 @@ package app.editor;
 import app.MateriaProjectRunner;
 import app.GeneratedAssemblyScene;
 import app.ExampleLoadJob;
+import app.RepositoryFiles;
 #if wasm
 import app.BrowserExamples;
 #end
@@ -365,24 +366,17 @@ typedef ExampleEntry = {
     #else
     return switch (entry.kind) {
       case Project(path):
-        FileSystem.exists(path);
+        RepositoryFiles.exists(path);
       case Script(reference):
         SetupScriptRegistry.references().indexOf(reference) >= 0;
       case WorkerRackToTable:
-        workerAssetExists("app/examples/worker-rack-to-table.materia");
+        RepositoryFiles.exists(ReferenceEditorApp.WORKER_RACK_TO_TABLE);
       case WorkerGallery:
-        workerAssetExists("app/examples/worker-gallery.materia");
+        RepositoryFiles.exists(ReferenceEditorApp.WORKER_GALLERY);
     };
     #end
   }
 
-  static function workerAssetExists(document:String):Bool {
-    try {
-      return FileSystem.exists(WorkerAssetPath.resolve(document));
-    } catch (_:Dynamic) {
-      return false;
-    }
-  }
 
   /**
    * Starts opening an example. Projects prepare asynchronously; browser examples acquire missing resources
@@ -413,6 +407,8 @@ typedef ExampleEntry = {
     };
     #if wasm
     if (BrowserExamples.has(entry.id)) path = BrowserExamples.source(entry.id);
+    #else
+    path = RepositoryFiles.resolve(path);
     #end
     if (generated == null) throw "Project loading produced no scene";
     app.session.openGeneratedProject(generated, path);
@@ -425,7 +421,7 @@ typedef ExampleEntry = {
   public static function open(app:ReferenceEditorApp, entry:ExampleEntry):Void {
     switch (entry.kind) {
       case Project(path):
-        finish(app, entry, ProjectSourceLoader.load(path, null, null, entry.jobId));
+        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.jobId));
         return;
       case Script(reference):
         var scripted = app.session.openScript(reference);

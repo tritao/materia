@@ -787,7 +787,7 @@ private typedef InputProbe = {
 			frames:Array<String>):Void {
 		var gallery = app.editor.ExampleCatalog.find("worker-gallery");
 		if (gallery == null) throw "The worker gallery example is missing";
-		TestPaths.fromRepository(() -> app.editor.ExampleCatalog.open(editor, gallery));
+		app.editor.ExampleCatalog.open(editor, gallery);
 		// The example plays in real time; the scenario steps it by hand.
 		editor.simulation.stop();
 		showPanel(editor, frame, frames, "bim");
