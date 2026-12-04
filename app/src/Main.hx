@@ -837,7 +837,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
   var componentLab:Null<ComponentLab>;
   var characterPreview:Null<CharacterPreview> = null;
   @:allow(app.editor.MachineControlPanel) @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor.AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor.SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
-  @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<DesktopUiHostContext>;
+  @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
   /** Bounded models for pristine selections whose retained presentation can safely be restored. */
@@ -882,7 +882,7 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     ?workspaceFile:String,
     ?theme:Theme,
     ?world:RobotWorld,
-    ?hostContext:DesktopUiHostContext,
+    ?hostContext:UiHostContext,
     ?setupScript:String,
     ?projectPath:String,
     ?recordPath:String,
@@ -954,7 +954,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       }
     }
     bimEditor = makeBimEditor();
-    files = hostContext == null ? null : new SceneFileDialogs(hostContext);
+    // Native file dialogs need the desktop host's window; a host without one (headless runs) opens none.
+    files = hostContext is DesktopUiHostContext ? new SceneFileDialogs(cast hostContext) : null;
     documents = new SceneDocumentController(session, function(save, path, complete) {
       var chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
