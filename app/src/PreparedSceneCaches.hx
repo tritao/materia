@@ -21,13 +21,9 @@ class PreparedSceneCaches {
     try {
       var identity = StringTools.trim(File.getContent(Sys.programPath() + ".build-id"));
       if (identity.length != 64) return null;
-      var cache = Sys.getEnv("XDG_CACHE_HOME");
-      if (cache == null || cache.length == 0) {
-        var home = Sys.getEnv("HOME");
-        if (home == null || home.length == 0) return null;
-        cache = home + "/.cache";
-      }
-      return {store: new FilePreparedSceneStore(cache + "/materia/prepared-scenes"), buildIdentity: identity};
+      var cache = std.process.Environment.cacheDirectory();
+      if (cache == null) return null;
+      return {store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()), buildIdentity: identity};
     } catch (_:Dynamic) return null;
     #end
   }

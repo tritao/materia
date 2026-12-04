@@ -6,9 +6,9 @@ import app.MateriaProjectRunner;
 class ProjectProcessTests {
   public static function run():Void {
     if (Sys.systemName() == "Windows") return;
-    expect("printf 'compiler diagnostic' >&2; exit 7", "exit 7", "compiler diagnostic");
-    expect("kill -TERM $$", "terminated by SIGTERM (signal 15)", null);
-    expect("kill -KILL $$", "terminated by SIGKILL (signal 9)", null);
+    expect("printf 'compiler diagnostic' >&2; exit 7", "exit code 7", "compiler diagnostic");
+    expect("kill -TERM $$", "signal 15 (SIGTERM)", null);
+    expect("kill -KILL $$", "signal 9 (SIGKILL)", null);
     Sys.println("Project child process diagnostics passed");
   }
 

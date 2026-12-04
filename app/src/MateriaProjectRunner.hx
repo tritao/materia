@@ -14,15 +14,14 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import cadkit.modeling.AssemblyState;
+import std.fs.Files;
+import std.fs.Path;
+#if !wasm
+import std.process.Environment;
+#end
+import std.thread.Mutex;
 import sys.FileSystem;
 import sys.io.File;
-#if !wasm
-import sys.io.Process;
-#end
-import sys.thread.Mutex;
-#if !wasm
-import sys.thread.Thread;
-#end
 
 /** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
 
@@ -30,7 +29,8 @@ import sys.thread.Thread;
 /** Resolves a Materia project entrypoint and materializes its generated viewport geometry. */
 class MateriaProjectRunner {
   static final MAX_OUTPUT_BYTES:Int = 150000000;
-  static final projectToolMutex:Mutex = new Mutex();
+  /** Serialises this process's builds of generator projects, which share the cache directory's build trees. */
+  static final generatorMutex:Mutex = new Mutex();
 
   /** Inspect a project without compiling or executing its entrypoint. */
   public static function executionRequirement(projectPath:String, ?variantId:String):ProjectExecutionRequirement {
@@ -182,99 +182,59 @@ class MateriaProjectRunner {
     var kind = fieldText(entry, "kind");
     if (kind != "cad-preview") throw 'Unsupported Materia viewport entrypoint kind: $kind';
 
-    var installation = installationRoot();
-    var home = ProjectPath.join([installation, "haxeon"]);
-    var haxe = ProjectPath.join([home, ".tools", "haxe", "haxe"]);
-    if (!FileSystem.exists(haxe)) throw 'Pinned Haxe compiler was not found at $haxe';
-    var tools = projectToolsDirectory();
-    if (control != null) control.phase("Checking for a cached build");
-    var location = buildCacheLocation(entry, projectRoot, manifestPath, haxeonManifest, fieldText(entry, "module"),
-      fieldText(entry, "function"), home, tools, recipeDocument);
-    var fingerprint = location == null ? null : confirmedFingerprint(location, home, tools, control);
+    var documentInput = Reflect.field(entry, "documentInput") == true;
+    if (recipeDocument != null && !documentInput) throw "Project entrypoint does not accept an editable document";
+    #if wasm
+    // The guard keeps the following statements reachable for the compiler's no-return analysis.
+    if (documentInput || !documentInput) throw "Project code is built and run by child processes, which the browser build cannot start";
+    return Bytes.alloc(0);
+    #else
+    var declaration = Reflect.field(entry, "cache");
+    if (declaration != null && Reflect.hasField(declaration, "inputs")) throw 'Project cache declaration "inputs" was removed: the files a generator reads are recorded';
+    if (control != null) control.phase("Building the project");
+    var plan = buildGenerator(haxeonManifest, fieldText(entry, "module"), fieldText(entry, "function"), documentInput, control);
     if (control != null) control.throwIfCancelled();
+    // An entrypoint that declares `"cache"` keeps its output in the process's store (`MATERIA_CACHE=off` keeps nothing), under
+    // what ran (the plan's identity) and the document, whose content joins the key so an unchanged document hits.
+    var store = declaration == null ? null : DiskStore.process();
+    var key = store == null ? null : plan.identity + "\n" + (recipeDocument == null ? "" : Sha256.encode(recipeDocument));
     // `MATERIA_CACHE_VERIFY=1` regenerates even a cached output and compares, which is the check that it is deterministic.
-    var stored:Null<Bytes> = null;
-    if (fingerprint != null && location != null) {
-      stored = readCachedArtifact(location, fingerprint, control);
-      if (stored != null && !DiskStore.verifying()) return stored;
-    }
-    var tempRootValue = Sys.getEnv("TMPDIR");
-    var temporaryRoot = ProjectPath.join([
-      tempRootValue == null ? "/tmp" : tempRootValue,
-      "materia-project-" + Sys.getPid() + "-" + Std.string(Sys.time()) + "-" + Std.random(1000000000)
-    ]);
-    FileSystem.createDirectory(temporaryRoot);
-    var outputPrefix = ProjectPath.join([temporaryRoot, "preview"]);
+    var stored = store == null || key == null ? null : readCachedArtifact(store, key, control);
+    if (stored != null && !DiskStore.verifying()) return stored;
+    var temporaryRoot = Environment.temporaryDirectory().join("materia-project-" + Environment.id() + "-" + Std.random(1000000000));
+    check(Files.createDirectory(temporaryRoot), "Could not create " + temporaryRoot);
+    var artifactFile = temporaryRoot.join("preview.mtrg"), documentFile = temporaryRoot.join("document.json"),
+      readsFile = temporaryRoot.join("reads.json");
     var records:Bytes;
     try {
-      var acceptsDocument = Reflect.field(entry, "documentInput") == true;
-      if (recipeDocument != null && !acceptsDocument) throw "Project entrypoint does not accept an editable document";
-      var compiledGenerator = fingerprint == null || location == null ? null : location.store.read(generatorKey(fingerprint));
-      if (compiledGenerator != null) {
-        if (control != null) control.phase("Reading the compiled generator");
-        File.saveBytes(outputPrefix + ".hl", compiledGenerator);
-        Sys.println("Materia project: reused its compiled entrypoint");
-      } else {
-        Sys.println("Materia project: compiling its entrypoint");
-        if (control != null) control.phase("Compiling the project");
-        buildModule(
-          haxe,
-          home,
-          tools,
-          haxeonManifest,
-          fieldText(entry, "module"),
-          fieldText(entry, "function"),
-          outputPrefix,
-          acceptsDocument,
-          location == null ? [] : location.inputs,
-          control
-        );
-        if (control != null) control.throwIfCancelled();
-        // The compile read the program and says what it read: that, not a separate analysis, is the fingerprint.
-        if (location != null) {
-          fingerprint = learnedFingerprint(location, outputPrefix + ".record.json");
-          location.store.write(generatorKey(fingerprint), File.getBytes(outputPrefix + ".hl"));
-          // The same fingerprint may already have an output (an earlier branch, or a change that did not alter the program).
-          stored = readCachedArtifact(location, fingerprint, control);
-          if (stored != null && !DiskStore.verifying()) {
-            removeTemporary(temporaryRoot);
-            return stored;
-          }
-        }
-      }
-      if (control != null) control.throwIfCancelled();
       Sys.println("Materia project: executing its entrypoint");
       if (control != null) control.phase("Running the project");
-      var hashlink = ProjectPath.join([home, "scripts", "hl"]);
-      if (!FileSystem.exists(hashlink)) throw 'HashLink launcher was not found at $hashlink';
-      if (recipeDocument != null) File.saveContent(outputPrefix + ".document.json", recipeDocument);
-      runCommand(
-        hashlink,
-        (recipeDocument == null ? [outputPrefix + ".hl", outputPrefix + ".mtrg"] : [
-          outputPrefix + ".hl",
-          outputPrefix + ".mtrg",
-          outputPrefix + ".document.json"
-        ]).concat([std.build.InputFiles.FLAG + outputPrefix + ".reads.json"]),
-        "Could not generate Materia project artifact",
-        control
-      );
+      var arguments = [artifactFile.toString()];
+      if (recipeDocument != null) {
+        check(Files.writeText(documentFile, recipeDocument), "Could not write " + documentFile);
+        arguments.push(documentFile.toString());
+      }
+      arguments.push(std.build.InputFiles.FLAG + readsFile.toString());
+      plan.run(arguments, "Could not generate Materia project artifact", control);
       if (control != null) control.throwIfCancelled();
-      if (!FileSystem.exists(outputPrefix + ".mtrg")) throw "Project entrypoint did not write a geometry artifact";
-      var metadata = FileSystem.exists(outputPrefix + ".mtrg") ? FileSystem.stat(outputPrefix + ".mtrg") : null;
-      if (metadata == null
-        || metadata.size > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
-      var result = File.getBytes(outputPrefix + ".mtrg");
+      var size = switch Files.metadata(artifactFile) {
+        case Ok(metadata): metadata.size;
+        case Err(_): throw "Project entrypoint did not write a geometry artifact";
+      };
+      if (size > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
+      var result = readBytes(artifactFile);
       Sys.println('Materia project: received binary geometry artifact (${result.length} bytes)');
-      if (result.length > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
       if (control != null) control.phase("Reading the geometry");
       SceneArtifact.decodeView(result);
       records = result;
-      var key = location == null || fingerprint == null ? null : outputKey(location, fingerprint);
-      if (key != null && location != null && fingerprint != null) {
+      if (store != null && key != null) {
         if (stored != null && !sameBytes(stored, result)) throw "Cached artifact is stale: regenerating the project gave other bytes";
-        if (!FileSystem.exists(outputPrefix + ".reads.json")) throw "Project generator did not report the files it read";
-        location.store.write(readsKey(location, fingerprint), File.getBytes(outputPrefix + ".reads.json"));
-        location.store.write(key, result);
+        var reads = switch Files.read(readsFile) {
+          case Ok(bytes): bytes;
+          case Err(_): throw "Project generator did not report the files it read";
+        };
+        store.write(readsKey(key), reads);
+        store.write(outputKey(key), result);
       }
     } catch (error:Dynamic) {
       // The run's own failure is what to report; a directory left behind in TMPDIR is not worth hiding it.
@@ -283,7 +243,89 @@ class MateriaProjectRunner {
     }
     removeTemporary(temporaryRoot);
     return records;
+    #end
   }
+
+  #if !wasm
+  /**
+   * Builds the entrypoint as a program of its own: a project in the user's cache directory whose entry calls
+   * `module.functionName` and writes what it returns, with the project's package as a path dependency (its manifest file, so
+   * a directory with several manifests works). Haxeon builds it, its native libraries included, and says how to run it.
+   */
+  static function buildGenerator(manifest:String, module:String, functionName:String, documentInput:Bool,
+      ?control:ProjectLoadControl):HaxeonLaunchPlan {
+    var cache = Environment.cacheDirectory();
+    if (cache == null) throw "The user's cache directory is unknown (HOME is unset); project generators are built there";
+    var manifestPath = switch Files.canonical(manifest) {
+      case Ok(path): path;
+      case Err(error): throw 'Haxeon project manifest $manifest: $error';
+    };
+    var packageName = switch Files.readText(manifestPath) {
+      case Ok(text): fieldText(field(Json.parse(text), "package"), "name");
+      case Err(error): throw 'Could not read $manifestPath: $error';
+    };
+    var project = cache.join("materia/generators/" + Sha256.encode([manifestPath.toString(), module, functionName, Std.string(documentInput)].join("\n")));
+    var config:Dynamic = {version: 1, entry: "MateriaGeneratedEntrypoint", sourceRoots: ["src"], target: "host", outputDir: "build"};
+    Reflect.setField(config, "package", {name: "materia-project-generator"});
+    var dependencies:Dynamic = {};
+    Reflect.setField(dependencies, packageName, {path: manifestPath.toString()});
+    Reflect.setField(config, "dependencies", dependencies);
+    generatorMutex.acquire();
+    try {
+      writeIfChanged(project.join("haxeon.json"), Json.stringify(config, null, "  ") + "\n");
+      writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"), entrypointSource(module, functionName, documentInput));
+      var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
+      generatorMutex.release();
+      return plan;
+    } catch (error:Dynamic) {
+      generatorMutex.release();
+      throw error;
+    }
+  }
+
+  /**
+   * The generator's entry: `<output> [document]`, the document's content passed to the function. The run notes the files it
+   * reads (`--record-inputs=FILE`) and writes the list when it is done; the document is part of the output's key already.
+   */
+  static function entrypointSource(module:String, functionName:String, documentInput:Bool):String {
+    var call = module + "." + functionName;
+    var invocation = documentInput ? '(args.length == 2 ? $call(sys.io.File.getContent(args[1])) : $call())' : '$call()';
+    return "class MateriaGeneratedEntrypoint {\n"
+      + "  static function main():Void {\n"
+      + "    var args = std.build.InputFiles.arguments();\n"
+      + "    if (args.length != 1" + (documentInput ? " && args.length != 2" : "") + ") throw \"Project generator requires an output path\";\n"
+      + (documentInput ? "    if (args.length == 2) std.build.InputFiles.ignoreFile(args[1]);\n" : "")
+      + "    sys.io.File.saveBytes(args[0], " + invocation + ");\n"
+      + "    std.build.InputFiles.save();\n"
+      + "  }\n"
+      + "}\n";
+  }
+
+  /** Writes `text` unless the file already holds it, so an unchanged generator project builds nothing. */
+  static function writeIfChanged(path:Path, text:String):Void {
+    switch Files.readText(path) {
+      case Ok(current) if (current == text): return;
+      case _:
+    }
+    var parent = path.parent();
+    if (parent != null) check(Files.createDirectory(parent), "Could not create " + parent);
+    check(Files.writeAtomic(path, Bytes.ofString(text)), "Could not write " + path);
+  }
+
+  #end
+
+  /** Throws `failure` and the reason when `result` failed. */
+  static function check<T>(result:std.Result<T, std.fs.FileError>, failure:String):Void
+    switch result {
+      case Ok(_):
+      case Err(error): throw '$failure: $error';
+    }
+
+  static function readBytes(path:Path):Bytes
+    return switch Files.read(path) {
+      case Ok(bytes): bytes;
+      case Err(error): throw 'Could not read $path: $error';
+    };
 
   /** Manifest runtime choices override those fields only; producer provenance
    * and scene navigation survive both portable export routes. */
@@ -347,49 +389,13 @@ class MateriaProjectRunner {
     return files;
   }
 
-  /** Where an entrypoint's build is cached, and what it declares as inputs besides the modules the compile reads. */
-  static function buildCacheLocation(
-    entry:Dynamic,
-    projectRoot:String,
-    manifestPath:String,
-    haxeonManifest:String,
-    module:String,
-    functionName:String,
-    home:String,
-    tools:String,
-    recipeDocument:Null<String>
-  ):Null<BuildCacheLocation> {
-    // The files a generator reads are noted while it runs and kept with its output (`readsKey`); nothing is declared.
-    var declaration = Reflect.field(entry, "cache");
-    if (declaration != null && Reflect.hasField(declaration, "inputs")) throw 'Project cache declaration "inputs" was removed: the files a generator reads are recorded';
-    var inputs:Array<String> = [manifestPath];
-    // One store for every cache entry (`MATERIA_CACHE=off` switches it off, and then nothing is kept).
-    var store = DiskStore.process();
-    if (store == null) return null;
-    var documentInput = Reflect.field(entry, "documentInput") == true;
-    // What identifies the build besides its inputs: the same arguments give the same record.
-    var arguments = [haxeonManifest, module, functionName, tools, home, documentInput ? "true" : "false"].concat(inputs);
-    return {
-      store: store,
-      recordKey: ARTIFACT_KEY + "record\n" + FINGERPRINT_RECORD_VERSION + "\n" + arguments.join("\n"),
-      inputs: inputs,
-      outputCache: Reflect.hasField(entry, "cache"),
-      // The document is an input like any other: its content joins the output's key, so an unchanged document hits.
-      documentKey: recipeDocument == null ? "" : Sha256.encode(recipeDocument)
-    };
-  }
-
   /** Keys of the entries this runner keeps in the store: the format tag, the kind, then what the entry depends on. */
-  static inline var ARTIFACT_KEY = "artifact/1\n";
+  static inline var ARTIFACT_KEY = "artifact/2\n";
 
-  static function generatorKey(fingerprint:String):String return ARTIFACT_KEY + "generator\n" + fingerprint;
-
-  static function outputKey(location:BuildCacheLocation, fingerprint:String):Null<String>
-    return location.outputCache ? ARTIFACT_KEY + "output\n" + fingerprint + "\n" + location.documentKey : null;
+  static function outputKey(key:String):String return ARTIFACT_KEY + "output\n" + key;
 
   /** The files the run that made an output read, as `std.build.InputFiles` wrote them. */
-  static function readsKey(location:BuildCacheLocation, fingerprint:String):String
-    return ARTIFACT_KEY + "reads\n" + fingerprint + "\n" + location.documentKey;
+  static function readsKey(key:String):String return ARTIFACT_KEY + "reads\n" + key;
 
   static function sameBytes(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
@@ -397,11 +403,9 @@ class MateriaProjectRunner {
     return true;
   }
 
-  /** The kept output for `fingerprint` when the files its run read are unchanged, else null (a damaged one is dropped). */
-  static function readCachedArtifact(location:BuildCacheLocation, fingerprint:String, control:Null<ProjectLoadControl>):Null<Bytes> {
-    var key = outputKey(location, fingerprint);
-    if (key == null) return null;
-    var cached = location.store.read(key);
+  /** The kept output for `key` when the files its run read are unchanged, else null (a damaged one is dropped). */
+  static function readCachedArtifact(store:DiskStore, key:String, control:Null<ProjectLoadControl>):Null<Bytes> {
+    var cached = store.read(outputKey(key));
     if (cached == null) return null;
     if (control != null) control.phase("Reading the cached build");
     try {
@@ -409,11 +413,11 @@ class MateriaProjectRunner {
       SceneArtifact.decodeView(cached);
     } catch (_:Dynamic) {
       if (control != null) control.throwIfCancelled();
-      location.store.remove(key);
+      store.remove(outputKey(key));
       return null;
     }
     // The output is only as good as the files it was made from: a missing list, or any file changed, regenerates it.
-    var reads = location.store.read(readsKey(location, fingerprint));
+    var reads = store.read(readsKey(key));
     if (reads == null || !std.build.InputFiles.unchanged(reads.toString())) {
       Sys.println("Materia project: its generator's input files changed; regenerating");
       return null;
@@ -422,259 +426,24 @@ class MateriaProjectRunner {
     return cached;
   }
 
-  /** The recorded fingerprint when everything its compile read is unchanged, else null (compile). */
-  static function confirmedFingerprint(location:BuildCacheLocation, home:String, tools:String, ?control:ProjectLoadControl):Null<String> {
-    var confirmationStarted = Sys.time();
-    var record = location.store.read(location.recordKey);
-    var confirmed = record == null ? null : confirmFingerprint(record.toString(), home, tools, control);
-    if (control != null) control.measure("Fingerprint confirmation", Sys.time() - confirmationStarted);
-    if (confirmed != null) Sys.println("Materia project: confirmed its fingerprint from recorded inputs");
-    return confirmed;
-  }
+  #if !wasm
+  /** Deletes a run's private directory and whatever the generator left in it. */
+  static function removeTemporary(temporaryRoot:Path):Void check(Files.removeTree(temporaryRoot), "Could not remove " + temporaryRoot);
+  #end
 
-  /** The fingerprint the build just compiled for; its record is kept so the next open can confirm it. */
-  static function learnedFingerprint(location:BuildCacheLocation, recordFile:String):String {
-    if (!FileSystem.exists(recordFile)) throw "Project build did not report what it read";
-    var text = File.getContent(recordFile);
-    var record:Dynamic = Json.parse(text);
-    var fingerprint:Dynamic = Reflect.field(record, "fingerprint");
-    if (Reflect.field(record, "version") != FINGERPRINT_RECORD_VERSION || !Std.isOfType(fingerprint,
-      String) || !Sha256Digest.isHex(fingerprint)) throw "Project build reported an invalid record";
-    if (Reflect.field(record, "recordable") == true) location.store.write(location.recordKey, Bytes.ofString(text));
-    return fingerprint;
-  }
-
-  /** Must match MateriaProjectModuleBuild.RECORD_VERSION. */
-  static inline var FINGERPRINT_RECORD_VERSION:Int = 5;
-  static final FINGERPRINT_OPTIONS = ["HAXEON_INLINE", "HAXEON_LOADSTORE", "HAXEON_STRENGTH"];
 
   /**
-   * The recorded fingerprint when everything the fingerprint tool read is unchanged: the same contents of every analyzed
-   * module and hashed input, the same compiler options and the same native binaries. Otherwise null, and the tool runs again. Any doubt (a missing or
-   * malformed record, an unreadable file) also returns null: the record only ever skips work, never decides staleness.
+   * Runs `command` with `arguments` in a process group of its own and returns its output; a failure throws `description`
+   * with how it ended and the end of its error output. `environment` sets variables over this process's, `directory` is
+   * where it runs. `control` can cancel it: a cancel terminates the group, so whatever it started stops too.
    */
-  static function confirmFingerprint(recordText:String, home:String, tools:String, ?control:ProjectLoadControl):Null<String> {
-    try {
-      var record:Dynamic = Json.parse(recordText);
-      if (Reflect.field(record, "version") != FINGERPRINT_RECORD_VERSION) return stale("record version");
-      var fingerprint:Dynamic = Reflect.field(record, "fingerprint");
-      if (!Std.isOfType(fingerprint, String) || !Sha256Digest.isHex(fingerprint)) return stale("record fingerprint");
-      var options = pairs(record, "options");
-      if (options == null || options.length != FINGERPRINT_OPTIONS.length) return stale("options");
-      for (index in 0...options.length) if (options[index].length != 2 || options[index][0] != FINGERPRINT_OPTIONS[index]
-        || options[index][1] != (Sys.getEnv(FINGERPRINT_OPTIONS[index]) == "0" ? "off" : "on")) return stale("compiler options");
-      var binaries = pairs(record, "binaries");
-      var nativeRoot:Dynamic = Reflect.field(record, "nativeRoot");
-      if (binaries == null || !Std.isOfType(nativeRoot, String)) return stale("record binaries");
-      // The tool's own binaries (compiler, VM, runtime) are stamped where the fingerprint tool recorded them, so a
-      // relocated VM never needs to be rediscovered here; only the package native libraries are listed again.
-      var recordedPaths = [for (binary in binaries) binary.length == 5 ? binary[0] : ""];
-      var listed = nativeLibraryPaths(nativeRoot);
-      var recordedNative = [for (path in recordedPaths) if (path != "" && StringTools.startsWith(path, nativeRoot + "/")) path];
-      if (recordedPaths.indexOf("") >= 0 || recordedNative.length != listed.length) return stale("native library set");
-      for (path in listed) if (recordedPaths.indexOf(path) < 0) return stale("native library set");
-      // The content digest is the identity. The recorded file status (size, modification and change time) only lets an unchanged
-      // file skip being read again; any difference reads it and compares digests.
-      for (binary in binaries) {
-        var path = binary[0], status = fileStatus(path);
-        if (binary[1] == "missing") {
-          if (status != "") return stale(path);
-        } else if (status == "" || (status != binary[2] + ":" + binary[3] + ":" + binary[4] && digestHex(Sha256.make(File.getBytes(path))) != binary[1]))
-          return stale(path);
-      }
-      var files = pairs(record, "files");
-      if (files == null || files.length == 0) return stale("record files");
-      for (file in files) {
-        if (control != null) control.throwIfCancelled();
-        if (file.length != 2 || !FileSystem.exists(file[0]) || FileSystem.isDirectory(file[0])) return stale(file[0]);
-        if (digestHex(Sha256.make(File.getBytes(file[0]))) != file[1]) return stale(file[0]);
-      }
-      return fingerprint;
-    } catch (error:Dynamic) {
-      if (Std.string(error) == ProjectLoadControl.CANCELLED) throw error;
-      return stale("unreadable record");
-    }
-  }
-
-  /** Reports why the module analysis runs again; a repeat open that analyzes is otherwise unexplained. */
-  static function stale(changed:String):Null<String> {
-    Sys.println("Materia project: fingerprint inputs changed (" + changed + "); analyzing the entrypoint again");
-    return null;
-  }
-
-  static function pairs(record:Dynamic, name:String):Null<Array<Array<String>>> {
-    var raw:Dynamic = Reflect.field(record, name);
-    if (!Std.isOfType(raw, Array)) return null;
-    var result:Array<Array<String>> = [];
-    for (item in (cast raw:Array<Dynamic>)) {
-      if (!Std.isOfType(item, Array)) return null;
-      var values:Array<String> = [];
-      for (value in (cast item:Array<Dynamic>)) {
-        if (!Std.isOfType(value, String)) return null;
-        values.push(value);
-      }
-      result.push(values);
-    }
-    return result;
-  }
-
-  /** Every package native library under the app's native build directory. */
-  static function nativeLibraryPaths(nativeRoot:String):Array<String> {
-    var paths:Array<String> = [];
-    if (FileSystem.exists(nativeRoot)) for (kit in FileSystem.readDirectory(nativeRoot)) {
-      var nativeDirectory = ProjectPath.join([nativeRoot, kit]);
-      if (FileSystem.isDirectory(nativeDirectory)) for (name in FileSystem.readDirectory(nativeDirectory))
-        if (StringTools.endsWith(name, ".hdll") || name.indexOf(".so") >= 0) paths.push(ProjectPath.join([nativeDirectory, name]));
-    }
-    return paths;
-  }
-
-  /** `size:modified:changed` of a file, or "" when it is missing (ModuleBuild.fileStatus writes the same text). */
-  /** Size, then modified and changed times in whole Unix seconds, as the module build records them; "" when missing. */
-  static function fileStatus(path:String):String {
-    if (!FileSystem.exists(path)) return "";
-    var stat = FileSystem.stat(path);
-    return stat.size + ":" + Std.int(stat.mtime.getTime() / 1000.0) + ":" + Std.int(stat.ctime.getTime() / 1000.0);
-  }
-
-  static function ensureCacheDirectory(path:String):Bool {
-    if (FileSystem.exists(path)) return FileSystem.isDirectory(path);
-    var parent = ProjectPath.directory(path);
-    if (parent == path || parent.length == 0 || !ensureCacheDirectory(parent)) return false;
-    try FileSystem.createDirectory(path) catch (_:Dynamic) return false;
-    return FileSystem.exists(path) && FileSystem.isDirectory(path);
-  }
-
-  /** Deletes a run's private directory and whatever the compiler and the generator left in it. */
-  static function removeTemporary(temporaryRoot:String):Void
-    switch std.fs.Files.removeTree(temporaryRoot) {
-      case Ok(_):
-      case Err(error): throw 'Could not remove $temporaryRoot: $error';
-    }
-
-  static function buildModule(
-    haxe:String,
-    home:String,
-    tools:String,
-    manifest:String,
-    module:String,
-    functionName:String,
-    outputPrefix:String,
-    documentInput:Bool,
-    inputs:Array<String>,
-    ?control:ProjectLoadControl
-  ):Void {
-    runProjectTool(
-      "MateriaProjectModuleBuild",
-      [manifest, module, functionName, outputPrefix, home, documentInput ? "true" : "false", tools].concat(inputs),
-      haxe,
-      home,
-      tools,
-      "Could not compile Materia project entrypoint",
-      control
-    );
-  }
-
-  /** The compiler's class paths, from Haxeon's `common.hxml` (the file every stock-Haxe build of the compiler starts from). */
-  static function compilerClassPaths(home:String):Array<String> {
-    var file = ProjectPath.join([home, "common.hxml"]);
-    if (!FileSystem.exists(file)) throw "Haxeon compiler class paths are missing: " + file;
-    var roots = [];
-    for (line in File.getContent(file).split("\n")) {
-      var trimmed = StringTools.trim(line);
-      if (StringTools.startsWith(trimmed, "-cp ")) roots.push(ProjectPath.join([home, StringTools.trim(trimmed.substr(4))]));
-    }
-    if (roots.length == 0) throw "Haxeon's common.hxml lists no class paths";
-    return roots;
-  }
-
-  /** Bootstrap tools once per source version, then execute them on HashLink instead of Haxe's interpreter. */
-  static function runProjectTool(
-    mainClass:String,
-    arguments:Array<String>,
-    haxe:String,
-    home:String,
-    tools:String,
-    description:String,
-    ?control:ProjectLoadControl
-  ):String {
-    var cacheRoot = Sys.getEnv("XDG_CACHE_HOME");
-    if (cacheRoot == null || cacheRoot.length == 0) {
-      var userHome = Sys.getEnv("HOME");
-      if (userHome != null && userHome.length > 0) cacheRoot = ProjectPath.join([userHome, ".cache"]);
-    }
-    var toolDirectory = cacheRoot == null || cacheRoot.length == 0 ? null : ProjectPath.join([
-      cacheRoot,
-      "materia",
-      "project-tools"
-    ]);
-    if (toolDirectory == null || !ensureCacheDirectory(toolDirectory)) return runCommand(
-      haxe,
-      ["--cwd", home, "common.hxml", "-cp", tools, "--run", mainClass].concat(arguments),
-      description,
-      control
-    );
-    var identificationStarted = Sys.time();
-    var sources:Array<String> = [];
-    for (root in compilerClassPaths(home)) collectToolSources(root, sources, control);
-    collectToolSources(tools, sources, control);
-    sources.sort(Reflect.compare);
-    var identity = new StringBuf();
-    identity.add("materia-project-tool-v1:" + mainClass + "\n");
-    if (!FileSystem.exists(haxe)) throw "Could not inspect the pinned Haxe compiler";
-    identity.add(haxe + ":" + digestHex(Sha256.make(File.getBytes(haxe))) + "\n");
-    for (source in sources) {
-      if (control != null) control.throwIfCancelled();
-      identity.add(source + ":" + digestHex(Sha256.make(File.getBytes(source))) + "\n");
-    }
-    var artifact = ProjectPath.join([toolDirectory, Sha256.encode(identity.toString()) + ".hl"]);
-    if (control != null) control.measure("Tool source identification", Sys.time() - identificationStarted);
-    // Atomic publication also protects independent editor processes; the mutex avoids duplicate builds in this one.
-    projectToolMutex.acquire();
-    try {
-      if (control != null) control.throwIfCancelled();
-      if (!FileSystem.exists(artifact)) {
-        var temporary = artifact + "." + Sys.getPid() + "." + Std.random(1000000000) + ".tmp";
-        try {
-          runCommand(
-            haxe,
-            ["--cwd", home, "common.hxml", "-cp", tools, "-main", mainClass, "-hl", temporary],
-            "Could not build " + mainClass,
-            control
-          );
-          FileSystem.rename(temporary, artifact);
-        } catch (error:Dynamic) {
-          if (FileSystem.exists(temporary)) FileSystem.deleteFile(temporary);
-          throw error;
-        }
-      }
-    } catch (error:Dynamic) {
-      projectToolMutex.release();
-      throw error;
-    }
-    projectToolMutex.release();
-    return runCommand(
-      ProjectPath.join([home, "scripts", "hl"]),
-      [artifact].concat(arguments),
-      description,
-      control
-    );
-  }
-
-  static function collectToolSources(root:String, paths:Array<String>, control:Null<ProjectLoadControl>):Void {
-    if (control != null) control.throwIfCancelled();
-    for (name in FileSystem.readDirectory(root)) {
-      var path = ProjectPath.join([root, name]);
-      if (FileSystem.isDirectory(path)) collectToolSources(path, paths, control);
-      else if (StringTools.endsWith(name, ".hx")) paths.push(path);
-    }
-  }
-
   public static function runCommand(
     command:String,
     arguments:Array<String>,
     description:String,
-    ?control:ProjectLoadControl
+    ?control:ProjectLoadControl,
+    ?environment:Map<String, String>,
+    ?directory:Path
   ):String {
     #if wasm
     // Projects are compiled by child processes, which the browser cannot start. The guard keeps callers'
@@ -682,73 +451,10 @@ class MateriaProjectRunner {
     if (command.length >= 0) throw description + ": external commands are not available in the browser build";
     return "";
     #else
-    if (Sys.systemName() == "Linux" || Sys.systemName() == "Mac") return runStreamingCommand(
-      command,
-      arguments,
-      description,
-      control
-    );
-    var process:Process;
-    try process = new Process(command, arguments) catch (error:Dynamic) throw description + ": " + Std.string(error);
-    if (control != null) control.attach(process);
-    var mutex = new Mutex();
-    var stdout = "", stderr = "", stdoutDone = false, stderrDone = false, processError:Dynamic = null;
-    Thread.create(function() {
-      var error:Dynamic = null;
-      try stdout = process.stdout.readAll().toString() catch (caught:Dynamic) error = caught;
-      mutex.acquire();
-      if (error != null) processError = error;
-      stdoutDone = true;
-      mutex.release();
-    }
-    );
-    Thread.create(function() {
-      var error:Dynamic = null;
-      try stderr = process.stderr.readAll().toString() catch (caught:Dynamic) error = caught;
-      mutex.acquire();
-      if (error != null && processError == null) processError = error;
-      stderrDone = true;
-      mutex.release();
-    }
-    );
-    while (true) {
-      mutex.acquire();
-      var done = stdoutDone && stderrDone;
-      mutex.release();
-      if (done) break;
-      Sys.sleep(0.001);
-    }
-    var status = process.exitCode();
-    process.close();
-    if (control != null) {
-      control.detach();
-      control.throwIfCancelled();
-    }
-    if (processError != null) throw description + ": " + Std.string(processError);
-    if (status == null) throw description + ": process did not finish";
-    if (status != 0) {
-      var details = StringTools.trim(stderr + "\n" + stdout);
-      if (details.length > 6000) details = details.substr(details.length - 6000);
-      var message = description + " (" + processExitDescription(status) + ")";
-      throw details.length == 0 ? message : message + ":\n" + details;
-    }
-    return stdout;
-    #end
-  }
-
-  #if !wasm
-  /**
-   * Runs `command` in a process group of its own, collecting its output and error while `control` can cancel it: a
-   * cancel terminates the group, so whatever it started stops too.
-   */
-  static function runStreamingCommand(
-    command:String,
-    arguments:Array<String>,
-    description:String,
-    ?control:ProjectLoadControl
-  ):String {
-    var child = switch new std.process.Command(command).args(arguments).stdin(Discard).stdout(Pipe).stderr(Pipe)
-      .group().spawn() {
+    var prepared = new std.process.Command(command).args(arguments).stdin(Discard).stdout(Pipe).stderr(Pipe).group();
+    if (environment != null) for (name => value in environment) prepared.env(name, value);
+    if (directory != null) prepared.directory(directory);
+    var child = switch prepared.spawn() {
       case Ok(started): started;
       case Err(error): throw '$description (${error.describe()})';
     };
@@ -784,16 +490,14 @@ class MateriaProjectRunner {
     if (!status.succeeded()) {
       var details = StringTools.trim(stderr.getBytes().toString() + "\n" + output);
       if (details.length > 6000) details = details.substr(details.length - 6000);
-      var ended = switch status {
-        case Signaled(signal): processExitDescription(0x40000000 | signal);
-        case Exited(code): 'exit $code';
-      };
-      var message = description + " (" + ended + ")";
+      var message = description + " (" + status.describe() + ")";
       throw details.length == 0 ? message : message + ":\n" + details;
     }
     return output;
+    #end
   }
 
+  #if !wasm
   /** Appends what `stream` has within a millisecond to `into`; false once the child has closed it. */
   static function readSome(stream:Null<std.process.ChildOutput>, buffer:Bytes, into:haxe.io.BytesBuffer):Bool {
     if (stream == null) return false;
@@ -807,29 +511,6 @@ class MateriaProjectRunner {
     };
   }
   #end
-
-  /** HashLink encodes POSIX signal termination separately from normal exit codes. */
-  public static function processExitDescription(status:Int):String {
-    if (Sys.systemName() != "Windows" && status >= 0 && (status & 0x40000000) != 0) {
-      var signal = status & 0x3fffffff;
-      var name = switch signal {
-        case 2:
-          "SIGINT";
-        case 6:
-          "SIGABRT";
-        case 9:
-          "SIGKILL";
-        case 11:
-          "SIGSEGV";
-        case 15:
-          "SIGTERM";
-        case _:
-          null;
-      };
-      return name == null ? 'terminated by signal $signal' : 'terminated by $name (signal $signal)';
-    }
-    return 'exit $status';
-  }
 
   static function previewRecords(snapshot:Bytes, ?control:ProjectLoadControl,
     ?programReader:String -> Bytes):GeneratedAssemblyScene return new ProjectArtifactLoader(
@@ -925,34 +606,31 @@ class MateriaProjectRunner {
     };
   }
 
-  static function projectToolsDirectory():String {
-    return ProjectPath.join([installationRoot(), "app", "tools"]);
+  /** The checkout the editor runs from (`RepositoryRoot`), which holds the pinned Haxeon that builds projects. */
+  public static function installationRoot():Path {
+    var found = machinekit.catalog.RepositoryRoot.find();
+    if (found == null) throw "Materia's checkout was not found above the program or the working directory; set MATERIA_ROOT";
+    var root = switch Files.canonical(found) {
+      case Ok(path): path;
+      case Err(error): throw 'Materia checkout $found: $error';
+    };
+    return root;
   }
 
-  public static function installationRoot():String {
-    var configured = Sys.getEnv("MATERIA_INSTALL_ROOT");
-    var current = configured == null || configured.length
-      == 0 ? ProjectPath.directory(FileSystem.fullPath(Sys.executablePath())) : FileSystem.fullPath(configured);
-    while (true) {
-      var tools = ProjectPath.join([current, "app", "tools", "MateriaProjectModuleBuild.hx"]);
-      var compiler = ProjectPath.join([current, "haxeon", ".tools", "haxe", "haxe"]);
-      if (FileSystem.exists(tools) && FileSystem.exists(compiler)) return current;
-      var parent = ProjectPath.directory(current);
-      if (parent == current || parent.length == 0) break;
-      current = parent;
-    }
-    throw "Materia installation is missing app/tools or the pinned Haxeon toolchain";
+  /** The haxeon command of the checkout's SDK (`haxeon/out/sdk`, which the native build makes), which builds projects. */
+  public static function haxeonCommand():Path {
+    var command = installationRoot().join("haxeon/out/sdk/bin/haxeon" + (Sys.systemName() == "Windows" ? ".exe" : ""));
+    if (!isFile(command)) throw 'The checkout has no Haxeon SDK ($command); run haxeon/scripts/build-native.sh';
+    return command;
   }
 
-  static function digestHex(bytes:Bytes):String {
-    var digits = "0123456789abcdef", result = new StringBuf();
-    for (index in 0...bytes.length) {
-      var value = bytes.get(index);
-      result.add(digits.charAt(value >>> 4));
-      result.add(digits.charAt(value & 15));
-    }
-    return result.toString();
+  static function isFile(path:Path):Bool {
+    return switch Files.metadata(path) {
+      case Ok(metadata): metadata.isFile();
+      case Err(_): false;
+    };
   }
+
 
   static function resolveProjectPath(root:String,
     relative:String):String return ProjectPath.isAbsolute(relative) ? relative : ProjectPath.join([
@@ -994,16 +672,4 @@ typedef ProjectExecutionRequirement = {
   var entrypoint:String;
   var module:String;
   var reconcilesSavedRecipe:Bool;
-}
-
-private typedef BuildCacheLocation = {
-  /** The process-wide store (`cadkit.cache.DiskStore`): size cap, least-recently-used eviction, framed entries. */
-  var store:DiskStore;
-  /** Where the confirmable record of the last compile for these arguments is kept. */
-  var recordKey:String;
-  /** The declared input files (the project file and the cache's explicit inputs). */
-  var inputs:Array<String>;
-  /** Whether the entrypoint declares `"cache"`, which keeps its output too. */
-  var outputCache:Bool;
-  var documentKey:String;
 }

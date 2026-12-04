@@ -15,7 +15,7 @@ import sys.io.File;
  * key names everything the value depends on. A failed read or write is a miss, never an error: the cache only ever makes a
  * run faster.
  *
- * Environment: `MATERIA_CACHE_DIR` (directory; default `$XDG_CACHE_HOME/materia/memo`, else `~/.cache/materia/memo`),
+ * Environment: `MATERIA_CACHE_DIR` (directory; default `materia/memo` in the user's cache directory, `Environment.cacheDirectory`),
  * `MATERIA_CACHE=off` (no persistent tier), `MATERIA_CACHE_MAX_MB` (cap, default 2048), `MATERIA_CACHE_VERIFY=1` (see `OpCache`).
  */
 class DiskStore {
@@ -74,11 +74,14 @@ class DiskStore {
     if (Sys.getEnv("MATERIA_CACHE") == "off") return null;
     var directory = Sys.getEnv("MATERIA_CACHE_DIR");
     if (directory == null || directory == "") {
-      var cache = Sys.getEnv("XDG_CACHE_HOME");
-      var home = Sys.getEnv("HOME");
-      if (cache != null && cache != "") directory = cache + "/materia/memo";
-      else if (home != null && home != "") directory = home + "/.cache/materia/memo";
-      else return null;
+      #if wasm
+      // A browser has no user cache directory.
+      return null;
+      #else
+      var cache = std.process.Environment.cacheDirectory();
+      if (cache == null) return null;
+      directory = cache.join("materia/memo").toString();
+      #end
     }
     var megabytes:Float = defaultCapMegabytes;
     var text = Sys.getEnv("MATERIA_CACHE_MAX_MB");

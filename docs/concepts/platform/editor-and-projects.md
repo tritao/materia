@@ -21,7 +21,7 @@ gantry, a press brake or a welding cell.
 ```mermaid
 flowchart TB
   manifest["materia.project.json<br/>build + entrypoints"]
-  generator["Generator<br/>compiled entrypoint,<br/>own process"]
+  generator["Generator<br/>haxeon program,<br/>own process"]
   artifact["Scene artifact<br/>.mtrg"]
   editor["Editor<br/>Design / Simulate"]
   manifest --> generator
@@ -49,11 +49,15 @@ hold several manifests (the cobot has one per reach).
 ### The generator runs outside the editor
 
 The editor never links a project's code into itself. To open a project it
-compiles the entrypoint, with the project's own `haxeon.json` and its
-dependencies, into a small separate HashLink program (a wrapper around the
-named function), and runs that program in a child process. The program writes
-an `.mtrg` file and exits; the editor reads the file. A crash or a slow model
-stays in the child, and the editor's own build does not depend on any example.
+writes a small generator project in the user's cache directory: an entry that
+calls the named function and writes what it returns, with the project's
+package as a path dependency on its manifest file. Haxeon builds that program
+like any other, with the project's dependencies and their native libraries,
+and says how to run it (`haxeon run --launch-plan`: the command, the library
+path, and an identity of what runs). The editor runs it in a child process;
+the program writes an `.mtrg` file and exits, and the editor reads the file. A
+crash or a slow model stays in the child, and the editor's own build does not
+depend on any example.
 
 Because the code runs with the user's normal permissions, opening a saved
 document that refers to a project asks before running its code.
@@ -75,32 +79,26 @@ overrides layered over it, not as a copy of it (see
 
 ### Caching
 
-Opening the same project again should not rebuild it. Three caches, all
-disposable, sit under the user's cache directory (`~/.cache/materia`). The first
-two are entries of the one cache store (`memo`, shared with the kernel operation
-cache, capped by `MATERIA_CACHE_MAX_MB`, least recently used evicted first):
+Opening the same project again should not rebuild it. The caches are all
+disposable and sit under the user's cache directory (`~/.cache/materia` on
+Linux, `Environment.cacheDirectory`):
 
-- **Compiled generators** (store entry `generator/<fingerprint>`). The
-  fingerprint hashes every source file and manifest of the resolved packages,
-  the compiler and runtime, the native libraries' build stamps and the
-  compiler options. Any change compiles again. The compile itself reports the
-  modules it read, and the build tool derives the fingerprint from them, so no
-  separate analysis of the module graph runs. A **fingerprint record**
-  (store entry `record/<build arguments>`) lists what the compile read: every module and input
-  file with its content hash, the listing of every source directory (so a new
-  module that could change resolution is noticed), the native libraries and the
-  compiler options. A repeat open rehashes those files and reuses the recorded
-  fingerprint without compiling (a warm headless hobber open loads its scene
-  under 3 s after launch); any difference, or a missing or unreadable record,
-  compiles again (about 12 s after a one-line edit of the hobber, the compiler
-  being incremental) and writes the new record.
-- **Artifacts** (store entry `output/<fingerprint>`, plus the document hash for a project opened with a recipe document), only for
-  entrypoints that declare `"cache": {}`. That declaration is a promise that the
-  output is deterministic and depends only on the sources, the files the
-  generator reads and the document. The run notes every file it reads (bytes,
-  existence, directory listings, a read that found nothing) and the runner keeps
-  that list with the output (store entry `reads/<fingerprint>`): any change
-  regenerates the output, without compiling. Most examples make it.
+- **Generator builds** (`generators/<hash of manifest, module, function>`):
+  the generator projects and haxeon's build of each. Haxeon decides what is
+  stale, as for any project: an open always asks it to build, and an unchanged
+  generator builds nothing (about 0.3 s for the CoreXY, most of it haxeon
+  checking the native libraries).
+- **Artifacts**, entries of the one cache store (`memo`, shared with the kernel
+  operation cache, capped by `MATERIA_CACHE_MAX_MB`, least recently used
+  evicted first), only for entrypoints that declare `"cache": {}`. That
+  declaration is a promise that the output is deterministic and depends only on
+  the program, the files the generator reads and the document. The output is
+  kept under the launch plan's identity (the program's module, the executable
+  and its native libraries) and the document's hash. The run notes every file
+  it reads (bytes, existence, directory listings, a read that found nothing) and
+  the runner keeps that list with the output: any change regenerates the output.
+  An edit that leaves the program's module the same, such as a comment, keeps
+  the output. Most examples make it.
 - **Prepared scenes** (`prepared-scenes`): packed vertex streams, mass
   properties and collision hulls derived from an artifact, keyed by the
   artifact's hash and the editor's build identity.
@@ -153,7 +151,7 @@ is code in the app itself, which depends on the kits directly.
 | Project manifest reading, compile and run | `app/src/MateriaProjectRunner.hx` |
 | Variants and legacy jobs | `ProjectVariants`, `ProjectJobs`, `ProjectVariantController` |
 | Source vs. prebuilt `.mtrg` | `ProjectSourceLoader` |
-| Generator build tool (also writes the fingerprint record) | `app/tools/MateriaProjectModuleBuild.hx` |
+| Generator projects and how haxeon runs them | `MateriaProjectRunner.buildGenerator`, `HaxeonLaunchPlan` |
 | Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../projectkit/README.md)) |
 | Assembly definition and state | `materia.assembly.AssemblyDefinition`, `AssemblyStateRecord` |
 | Loading and preparation | `ProjectArtifactLoader`, `ProjectScenePreparation`, `PreparedProjectCache` |

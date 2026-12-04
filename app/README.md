@@ -12,8 +12,9 @@ SceneKit. `src/Main.hx` composes:
   palette;
 - right-click viewport context actions plus keyboard shortcuts for save, frame,
   palette, and workspace reset;
-- a file-backed docking snapshot under `build/reference-editor-workspace.json`
-  (override it with `REFERENCE_EDITOR_WORKSPACE`).
+- a file-backed docking snapshot in the user's configuration directory,
+  `~/.config/Materia/workspace.json` on Linux (override it with
+  `REFERENCE_EDITOR_WORKSPACE`).
 
 The editor starts with an empty scene in a perspective view. Use `--demo` to
 load the two starter boxes, the BIM example, and sample telemetry.
@@ -341,38 +342,32 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
 - Docking preferences remain separate and save automatically. The command
   palette also exposes Save workspace.
 
-Project loading runs the build and fingerprint tools as cached HashLink executables.
-The generator uses Haxeon's reusable compiler session, and its compiled code is reused
-across opens and editable recipe changes. Deterministic entrypoints opt into geometry
-caching with `"cache": {}`. Haxeon's analyzed module graph supplies the transitive
-source inputs using the same request as compilation; source lists are unnecessary.
-The data files a generator reads (supplier CAD, tables) need no declaration either: the run notes every file it reads
+Project loading builds each entrypoint as a haxeon program of its own: a generator project in the cache directory
+whose entry calls the entrypoint's function, with the project's package as a path dependency. `haxeon run
+--launch-plan` builds it (haxeon decides what is stale, native libraries included) and says how to run it; the editor
+runs it in a child process. Deterministic entrypoints opt into geometry caching with `"cache": {}`: the output is kept
+under the launch plan's identity (module, executable and libraries) and the recipe document's hash.
+The data files a generator reads (supplier CAD, tables) need no declaration: the run notes every file it reads
 through the standard library and the runner keeps that list with the output, regenerating when any of them changed.
-The module-graph analysis behind the fingerprint is recorded beside the cache as
-`<key>.inputs.json` (file hashes, source-directory listings, native library and toolchain contents,
-compiler options); a repeat open confirms the fingerprint by rehashing those files
-instead of re-analyzing, and falls back to the analysis on any difference.
-The Gantry picker, yaw picker, and welder enable this cache. Source contents,
-manifests, compiler options, declared inputs, and tool/native library metadata invalidate
-cached artifacts. Recipe edits always execute the generator with the new document.
-Caches live below `${XDG_CACHE_HOME:-$HOME/.cache}/materia`, in `project-tools` and
-`memo` (the cache store: compiled generators, fingerprint records and cached outputs share it with the kernel operation cache, under one size cap); stable generated entrypoints live in `project-sources`.
+Recipe edits always execute the generator with the new document.
+Caches live in the user's cache directory (`~/.cache/materia` on Linux): `generators` (generator projects and their
+builds) and `memo` (the cache store: cached outputs and their read lists share it with the kernel operation cache,
+under one size cap).
 Compiler workers use Haxeon's existing idle timeout and resident limits. Cancelling an
 open closes its helper connection, cancels that compiler transaction, and preserves the
 previous published bytecode. Unsupported hosts and `HAXEON_COMPILER_SERVER=0` use the
 one-shot driver.
 
 Desktop opens emit a `project-open-profile` JSON line after the first successful frame
-render. It reports Open-to-frame time, fingerprinting, compilation, generation, artifact
+render. It reports Open-to-frame time, the generator build, generation, artifact
 decoding, geometry/physics preparation, scene installation, and first rendering. Physics
 preparation is also measured within the geometry phase. The frame endpoint is CPU render
 completion, not monitor scan-out. Capture a real desktop open with:
 `./app/run-built.sh --project=/absolute/path/materia.project.json --capture-dir=/tmp/materia-open --frames=3`.
-The first compiler/tool bootstrap is included when those caches are empty.
+A cold generator build is included when its cache is empty.
 
 Hashing uses Haxeon's shared C SHA-256 kernel on native and both browser Wasm
-backends. The standard-Haxe project helpers call the same kernel through
-`build.execution.ContentDigest`; cache identity still hashes the complete content.
+backends; cache identity hashes the complete content.
 
 Artifact decoding borrows mesh streams from the immutable snapshot through
 `SceneArtifact.decodeView`. Read-only assembly validation uses `flattenView`,

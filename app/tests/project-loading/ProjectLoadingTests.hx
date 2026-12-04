@@ -36,9 +36,7 @@ class ProjectLoadingTests {
   static function kindOf(path:String):String {
     var bytes = File.getBytes(path);
     if (bytes.length < 11) return "other";
-    if (bytes.get(8) == "{".code) return "record";
     if (bytes.get(8) == "[".code) return "reads";
-    if (bytes.get(8) == "H".code && bytes.get(9) == "L".code && bytes.get(10) == "B".code) return "generator";
     try SceneArtifact.decodeView(bytes.sub(8, bytes.length - 8)) catch (_:Dynamic) return "kernel";
     return "output";
   }
@@ -65,10 +63,14 @@ class ProjectLoadingTests {
    * once ran with the cache silently off. The generator fails when it has no native identity, and the store must hold
    * kernel-operation entries after the open.
    */
-  /** A CadKit generator project in `root` (see kernelCacheInGeneration); it also writes its native identity to MATERIA_IDENTITY_OUT. */
+  /**
+   * A CadKit generator project in `root` (see kernelCacheInGeneration); it also writes its native identity to
+   * MATERIA_IDENTITY_OUT. Built as a program of its own, its entry runs the preview (nativeIdentityTracksBuild).
+   */
   static function kernelFixture(root:String, installation:String):String {
     var config:Dynamic = {
       version: 1,
+      entry: "KernelPreview",
       sourceRoots: ["."],
       target: "host",
       dependencies: {projectkit: {path: installation + "/projectkit"}, cadkit: {path: installation + "/cadkit"}}
@@ -76,7 +78,8 @@ class ProjectLoadingTests {
     Reflect.setField(config, "package", {name: "kernel-cache-fixture"});
     File.saveContent(root + "/haxeon.json", Json.stringify(config));
     File.saveContent(root + "/KernelPreview.hx", 'import haxe.io.Bytes;\nimport materia.project.SceneArtifact;\n'
-      + 'class KernelPreview { public static function preview():Bytes {\n'
+      + 'class KernelPreview { static function main():Void preview();\n'
+      + 'public static function preview():Bytes {\n'
       + 'var drilled = cadkit.Shape.box(10, 10, 10).cut(cadkit.Shape.box(4, 4, 20));\n'
       + 'if (drilled.volume() < 1) throw "no geometry";\n'
       + 'var identity = cadkit.cache.NativeIdentity.get();\n'
@@ -102,84 +105,78 @@ class ProjectLoadingTests {
     return manifest;
   }
 
-  /** Opens the fixture with a fresh store and returns the native identity its generator saw. */
-  static function nativeIdentityOf(root:String, installation:String, name:String):String {
-    var directory = root + "/" + name;
-    FileSystem.createDirectory(directory);
-    var manifest = kernelFixture(directory, installation);
-    Sys.putEnv("XDG_CACHE_HOME", directory + "/cache");
-    Sys.putEnv("MATERIA_IDENTITY_OUT", directory + "/identity.txt");
-    DiskStore.useProcess(new DiskStore(directory + "/cache/materia/memo", 1e9));
-    MateriaProjectRunner.loadProject(manifest);
-    DiskStore.useProcess(null);
-    return File.getContent(directory + "/identity.txt");
-  }
-
   static function copyFile(from:String, to:String):Void File.saveBytes(to, File.getBytes(from));
 
   /**
    * The native identity is the content of the loaded CadKit library and the OCCT install's `occt.identity`: a library with other
    * content (same size too) changes it, an identical copy elsewhere keeps it, another OCCT stamp changes it, and an OCCT install
-   * without a stamp turns the kernel cache off with a message.
+   * without a stamp turns the kernel cache off with a message. The fixture runs as the program haxeon built, with the library
+   * path its launch plan names, a directory of copies put first.
    */
   static function nativeIdentityTracksBuild(installation:String):Void {
+    if (Sys.systemName() != "Linux") return;
     var temporary = Sys.getEnv("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
     var root = temporary + "/materia-native-identity-test-" + Sys.getPid() + "-" + Std.random(1000000000);
     FileSystem.createDirectory(root);
-    var previousCache = Sys.getEnv("XDG_CACHE_HOME"), previousLibraries = Sys.getEnv("LD_LIBRARY_PATH");
     try {
+      FileSystem.createDirectory(root + "/fixture");
+      kernelFixture(root + "/fixture", installation);
+      var plan = app.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"), "Could not build the kernel fixture");
+      var planned = plan.environment.get("LD_LIBRARY_PATH");
+      check(planned != null, "the launch plan names a library path");
+      var libraryPath:String = planned;
       var cadkit:Null<String> = null, occt:Null<String> = null;
-      for (directory in (previousLibraries == null ? "" : previousLibraries).split(":")) {
+      for (directory in libraryPath.split(":")) {
         if (directory == "" || !FileSystem.exists(directory) || !FileSystem.isDirectory(directory)) continue;
         if (cadkit == null && FileSystem.exists(directory + "/libcadkit-core.so")) cadkit = directory + "/libcadkit-core.so";
         if (occt == null && FileSystem.exists(directory + "/libTKernel.so")) occt = directory;
       }
       var occtDirectory = Sys.getEnv("CADKIT_OCCT_DIR");
       if (occt == null && occtDirectory != null) occt = occtDirectory + "/lib";
-      check(cadkit != null && occt != null, "the library path names the CadKit library and the OCCT libraries");
-      function libraries(directory:String):Void Sys.putEnv("LD_LIBRARY_PATH", directory + (previousLibraries == null ? "" : ":" + previousLibraries));
+      check(cadkit != null && occt != null, "the plan's library path names the CadKit library and the OCCT libraries are found");
+      /** Runs the fixture with `first` ahead of the plan's library path and returns the native identity it saw. */
+      function identityWith(first:String, name:String):String {
+        var environment = plan.environment.copy();
+        environment.set("LD_LIBRARY_PATH", first + ":" + libraryPath);
+        environment.set("MATERIA_IDENTITY_OUT", root + "/" + name + ".txt");
+        environment.set("MATERIA_CACHE_DIR", root + "/cache-" + name);
+        MateriaProjectRunner.runCommand(plan.command, plan.arguments, "Could not run the kernel fixture", null, environment, plan.directory);
+        return File.getContent(root + "/" + name + ".txt");
+      }
       // The same bytes in two places.
       FileSystem.createDirectory(root + "/one");
       FileSystem.createDirectory(root + "/two");
       var cadkitLibrary:String = cadkit;
       copyFile(cadkitLibrary, root + "/one/libcadkit-core.so");
       copyFile(cadkitLibrary, root + "/two/libcadkit-core.so");
-      libraries(root + "/one");
-      var identity = nativeIdentityOf(root, installation, "a");
-      libraries(root + "/two");
-      check(nativeIdentityOf(root, installation, "b") == identity, "an identical copy of the CadKit library keeps the native identity");
-      // Same size, other content (an unused byte of the file changes: the first byte after the ELF identification).
+      var identity = identityWith(root + "/one", "a");
+      check(identityWith(root + "/two", "b") == identity, "an identical copy of the CadKit library keeps the native identity");
+      // Same size, other content (the file's last byte, which nothing loads).
       var bytes = File.getBytes(cadkitLibrary);
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
       FileSystem.createDirectory(root + "/three");
       File.saveBytes(root + "/three/libcadkit-core.so", bytes);
-      libraries(root + "/three");
-      check(nativeIdentityOf(root, installation, "c") != identity, "a CadKit library with other content changes the native identity");
+      check(identityWith(root + "/three", "c") != identity, "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
       var occtLibraries:String = occt, prefix = haxe.io.Path.directory(occtLibraries);
       check(FileSystem.exists(prefix + "/occt.identity"), "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
       FileSystem.createDirectory(root + "/occt");
       check(Sys.command("cp", ["-a", occtLibraries, root + "/occt/lib"]) == 0, "copied the OCCT libraries");
       File.saveContent(root + "/occt/occt.identity", File.getContent(prefix + "/occt.identity"));
-      Sys.putEnv("LD_LIBRARY_PATH", root + "/one:" + root + "/occt/lib:" + previousLibraries);
-      check(nativeIdentityOf(root, installation, "d") == identity, "a copy of the OCCT install with the same stamp keeps the native identity");
+      var withOcct = root + "/one:" + root + "/occt/lib";
+      check(identityWith(withOcct, "d") == identity, "a copy of the OCCT install with the same stamp keeps the native identity");
       File.saveContent(root + "/occt/occt.identity", "another build\n");
-      check(nativeIdentityOf(root, installation, "e") != identity, "another OCCT stamp changes the native identity");
+      check(identityWith(withOcct, "e") != identity, "another OCCT stamp changes the native identity");
       FileSystem.deleteFile(root + "/occt/occt.identity");
       var message:Null<String> = null;
-      try nativeIdentityOf(root, installation, "f") catch (error:Dynamic) message = Std.string(error);
+      try identityWith(withOcct, "f") catch (error:Dynamic) message = Std.string(error);
       check(message != null && message.indexOf("no native identity") >= 0, "an OCCT install without a stamp turns the kernel cache off: " + message);
     } catch (error:Dynamic) {
-      Sys.putEnv("XDG_CACHE_HOME", previousCache);
-      Sys.putEnv("LD_LIBRARY_PATH", previousLibraries);
-      DiskStore.useProcess(null);
-      remove(root);
+      // The failure is what to report; a directory left behind is not worth hiding it.
+      _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    Sys.putEnv("XDG_CACHE_HOME", previousCache);
-    Sys.putEnv("LD_LIBRARY_PATH", previousLibraries);
-    DiskStore.useProcess(null);
     remove(root);
   }
 
@@ -196,7 +193,7 @@ class ProjectLoadingTests {
       DiskStore.useProcess(new DiskStore(store, 1e9));
       MateriaProjectRunner.loadProject(manifest);
       check(stored(store, "kernel").length > 0, "the generator's kernel operations are in the store after the open");
-      check(stored(store, "generator").length == 1 && stored(store, "record").length == 1, "and so are its generator and record");
+      check(stored(store, "output").length == 1, "and so is its output");
       // The generator created the store's directories while it ran; asking whether they existed must not make its output stale.
       var again = new ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, again);
@@ -204,7 +201,8 @@ class ProjectLoadingTests {
     } catch (error:Dynamic) {
       Sys.putEnv("XDG_CACHE_HOME", previousCache);
       DiskStore.useProcess(null);
-      remove(root);
+      // The failure is what to report; a directory left behind is not worth hiding it.
+      _ = std.fs.Files.removeTree(root);
       throw error;
     }
     Sys.putEnv("XDG_CACHE_HOME", previousCache);
@@ -270,11 +268,11 @@ class ProjectLoadingTests {
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "changing a directory the generator listed regenerates it");
       File.saveContent(root + "/listed/b.txt", "bb");
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "editing a file in a listed directory does not");
-      check(stored(store, "generator").length == 1, "none of this compiled again");
     } catch (error:Dynamic) {
       Sys.putEnv("XDG_CACHE_HOME", previousCache);
       DiskStore.useProcess(null);
-      remove(root);
+      // The failure is what to report; a directory left behind is not worth hiding it.
+      _ = std.fs.Files.removeTree(root);
       throw error;
     }
     Sys.putEnv("XDG_CACHE_HOME", previousCache);
@@ -282,13 +280,13 @@ class ProjectLoadingTests {
     remove(root);
   }
 
-  static function remove(root:String):Void {
-    if (!FileSystem.exists(root)) return;
-    if (FileSystem.isDirectory(root)) {
-      for (name in FileSystem.readDirectory(root)) remove(root + "/" + name);
-      FileSystem.deleteDirectory(root);
-    } else FileSystem.deleteFile(root);
-  }
+  /** Removes a test's directory and everything in it. */
+  static function remove(root:String):Void
+    switch std.fs.Files.removeTree(root) {
+      case Ok(_):
+      case Err(error): throw 'Could not remove $root: $error';
+    }
+
 
   static function modelOwnership():Void {
     var frame = materia.assembly.AssemblyFrames.identity();
@@ -363,7 +361,7 @@ class ProjectLoadingTests {
   public static function main():Int {
     modelOwnership();
     if (Sys.args().indexOf("--ownership") >= 0) return 0;
-    var installation = MateriaProjectRunner.installationRoot();
+    var installation = MateriaProjectRunner.installationRoot().toString();
     if (Sys.args().indexOf("--gantry") >= 0) {
       for (relative in [
         "gantry-picker/materia.project.json",
@@ -452,25 +450,19 @@ class ProjectLoadingTests {
       check(hasPhase(coldControl, "Preparing geometry and physics"), "cold load prepares data");
       var preparedDirectory = root + "/cache/materia/prepared-scenes";
       check(files(preparedDirectory, ".mtrp").length == 1, "cold load caches portable preparation");
-      check(stored(artifacts, "generator").length == 1, "cold load caches compiled code");
       check(stored(artifacts, "output").length == 1, "declared deterministic output is cached");
-      check(files(root + "/cache/materia/project-tools", ".hl").length == 1, "the build tool runs as a compiled executable");
-      check(hasPhase(coldControl, "Compiling the project"), "cold load compiles, and the compile reports its inputs");
-      check(stored(artifacts, "record").length == 1, "cold load records the fingerprint's inputs");
+      check(hasPhase(coldControl, "Building the project") && hasPhase(coldControl, "Running the project"),
+        "cold load builds the generator and runs it");
       var warmControl = new ProjectLoadControl();
       var warmScene = MateriaProjectRunner.loadProject(manifest, null, warmControl);
       check(warmScene.recipeDocument == "first-v1", "warm output");
-      check(!hasPhase(warmControl, "Compiling the project"), "warm load confirms the recorded fingerprint without compiling");
-      // A module nothing imports is not an input: a file matters once an import names it, and the importing file is in the record.
+      check(!hasPhase(warmControl, "Running the project"), "warm load reuses the output of the same program");
+      // A module nothing imports does not change the program, so the output made by it stays.
       File.saveContent(root + "/Unrelated.hx", "class Unrelated {}\n");
       var listingControl = new ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1", "new module output");
-      check(!hasPhase(listingControl, "Compiling the project"), "a new module nothing imports does not compile again");
-      File.saveBytes(stored(artifacts, "record")[0], framed("{not json"));
-      var recordControl = new ProjectLoadControl();
-      check(MateriaProjectRunner.loadProject(manifest, null, recordControl).recipeDocument == "first-v1", "corrupt record output");
-      check(hasPhase(recordControl, "Compiling the project"), "a corrupt fingerprint record is ignored");
-      check(File.getContent(counter) == "x", "fingerprint records never change cached output");
+      check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
+      check(File.getContent(counter) == "x", "reopens never run the generator again");
       check(!hasPhase(warmControl, "Preparing geometry and physics"), "warm load skips preparation");
       check(
         Json.stringify(coldScene.physical) == Json.stringify(warmScene.physical),
@@ -617,7 +609,6 @@ class ProjectLoadingTests {
         MateriaProjectRunner.loadProject(manifest, "recipe-b").recipeDocument == "recipe-b-v1",
         "changed editable input"
       );
-      check(stored(artifacts, "generator").length == 1, "recipe changes reuse compiled code");
       check(File.getContent(counter) == "xxx", "each new editable input executes once");
       check(
         MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
@@ -638,14 +629,12 @@ class ProjectLoadingTests {
         MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output"
       );
-      check(hasPhase(editControl, "Compiling the project"), "a source edit fails fingerprint confirmation");
+      check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       Reflect.deleteField(entry, "cache");
       File.saveContent(manifest, Json.stringify(project));
       var before = stored(artifacts, "output").length;
       MateriaProjectRunner.loadProject(manifest);
-      var compiled = stored(artifacts, "generator").length;
       MateriaProjectRunner.loadProject(manifest);
-      check(stored(artifacts, "generator").length == compiled, "uncached output still reuses compiled code");
       check(stored(artifacts, "output").length == before, "uncached generators never cache output");
       check(File.getContent(counter).length == 8, "uncached generator executes on each open");
       var control = new ProjectLoadControl();
@@ -674,18 +663,19 @@ class ProjectLoadingTests {
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
       var runsBeforeEviction = File.getContent(counter).length;
       var kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
-      check(stored(artifacts, "output").length > 0 && stored(artifacts, "generator").length > 0 && stored(artifacts, "record").length > 0,
-        "the store holds an output, a generator and a record");
+      check(stored(artifacts, "output").length > 0 && stored(artifacts, "reads").length > 0,
+        "the store holds an output and the files its run read");
       var tiny = new DiskStore(artifacts, 1.0);
       tiny.evict();
-      check(files(artifacts, ".memo").length == 0, "a store over its cap evicts artifacts, generators and records");
+      check(files(artifacts, ".memo").length == 0, "a store over its cap evicts outputs and their read lists");
       var regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(regenerated == kept, "after eviction the next open regenerates the same output");
       check(File.getContent(counter).length == runsBeforeEviction + 1, "the evicted output was generated again");
     } catch (error:Dynamic) {
       Sys.putEnv("XDG_CACHE_HOME", previousCache);
       DiskStore.useProcess(null);
-      remove(root);
+      // The failure is what to report; a directory left behind is not worth hiding it.
+      _ = std.fs.Files.removeTree(root);
       throw error;
     }
     Sys.putEnv("XDG_CACHE_HOME", previousCache);
