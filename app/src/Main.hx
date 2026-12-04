@@ -365,9 +365,7 @@ class Main {
     };
     host.continuousFrames = function() return activeEditor != null
       && (orbitBenchmark || activeEditor.simulation.isRunning() || diagnostics.robotHost != null || activeEditor.hasCharacterPreview());
-    var hosted = UiHost.open(function(hostContext) {
-      // The desktop host gives a desktop context: window controls, native dialogs and the surface.
-      var context:DesktopUiHostContext = cast hostContext;
+    var hosted = UiHost.open(function(context) {
       // --dark overrides the saved color scheme for this run only.
       var activeTheme:Null<Theme> = diagnostics.darkTheme ? Theme.dark() : null;
       var world:Null<RobotWorld> = null;
@@ -390,7 +388,8 @@ class Main {
         diagnostics.setupScript,
         diagnostics.projectPath,
         diagnostics.recordPath,
-        diagnostics.demo
+        diagnostics.demo,
+        new SceneFileDialogs(context)
       );
       activeEditor = editor;
       liveEditor = editor;
@@ -886,7 +885,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
     ?setupScript:String,
     ?projectPath:String,
     ?recordPath:String,
-    demo:Bool = false
+    demo:Bool = false,
+    ?files:SceneFileDialogs
   ) {
     this.hostContext = hostContext;
     #if !wasm
@@ -954,8 +954,8 @@ class ReferenceEditorApp implements UiApplication implements Observable {
       }
     }
     bimEditor = makeBimEditor();
-    // Native file dialogs need the desktop host's window; a host without one (headless runs) opens none.
-    files = hostContext is DesktopUiHostContext ? new SceneFileDialogs(cast hostContext) : null;
+    // The launcher gives native file dialogs when its host has a window for them; a headless run opens none.
+    this.files = files;
     documents = new SceneDocumentController(session, function(save, path, complete) {
       var chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");

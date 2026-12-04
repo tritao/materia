@@ -65,8 +65,8 @@ class MainWeb {
         )
       ];
       var started = BrowserUiHost.start(options, function(context) {
-        var host:DesktopUiHostContext = cast context;
-        var created = new ReferenceEditorApp(host.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null, host);
+        var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null, context,
+          files: new SceneFileDialogs(context));
         if (created.preferences.showStartPage) created.showStartPage();
         #if wasm
         // A page opened as `?example=ID` (the docs' "Open in Materia" links) starts loading that example.
