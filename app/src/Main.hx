@@ -117,6 +117,7 @@ import haxeon.ui.lab.ComponentLab;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.host.UiApplication;
+import haxeon.ui.host.UiApplication.UiDiagnosticsProvider;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostContext;
@@ -704,7 +705,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.MissionRetention)
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
-class ReferenceEditorApp implements UiApplication implements Observable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 34.0;

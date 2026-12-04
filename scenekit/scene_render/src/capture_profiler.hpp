@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nativekit_gpu.h"
+#include "nativekit_time.h"
 #include <chrono>
 #include <cstdlib>
 #include <cstdint>
@@ -33,7 +34,7 @@ public:
         std::array<float,16> view_projection{};
         std::size_t clip_plane_count=0;
         Clock::time_point started{}, prepared{};
-        double wall_seconds = 0.0;
+        double platform_seconds = 0.0; // Started at, on the platform clock the host stamps its frames with.
         double prepare_ms = 0.0;
         double synchronize_ms = 0.0;
         double geometry_ms = 0.0;
@@ -92,8 +93,7 @@ public:
         sample.renderer = renderer;
         sample.frame = frame_count_;
         sample.active = true;
-        sample.wall_seconds = std::chrono::duration<double>(
-            std::chrono::system_clock::now().time_since_epoch()).count();
+        sample.platform_seconds = nk_time_seconds();
         sample.started = Clock::now();
         sample.before.struct_size = sizeof(sample.before);
         nkgpu_renderer_get_stats(renderer, &sample.before);
@@ -229,7 +229,7 @@ private:
     void write(const Sample &sample, bool valid) {
         std::ostringstream line;
         line << std::setprecision(17) << "{\"frame\":" << sample.frame
-             << ",\"startedAtSeconds\":" << sample.wall_seconds
+             << ",\"startedAtSeconds\":" << sample.platform_seconds
              << ",\"prepareMilliseconds\":" << sample.prepare_ms
              << ",\"synchronizeMilliseconds\":" << sample.synchronize_ms
              << ",\"geometryMilliseconds\":" << sample.geometry_ms

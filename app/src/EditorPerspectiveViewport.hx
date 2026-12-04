@@ -94,7 +94,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void {
     var geometry = benchmarkGeometry;
     if (geometry == null) return;
-    var started = Sys.time();
+    // On the platform clock, as the host's frame timeline and the renderer's timings are, so a report can match them.
+    var started = haxeon.platform.PlatformClock.now();
     if (!benchmarkDragging) {
       var point = geometry.localToViewport(new haxeon.ui.Point(geometry.width / 2, geometry.height / 2));
       benchmarkX = point.x;
@@ -105,7 +106,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     // Captured pointer coordinates may leave the window, just as during a native drag.
     benchmarkX -= Math.PI / 180.0 / 0.008;
     context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
-    benchmarkInputs.push({startedAtSeconds: started, inputMilliseconds: (Sys.time() - started) * 1000,
+    benchmarkInputs.push({startedAtSeconds: started, inputMilliseconds: (haxeon.platform.PlatformClock.now() - started) * 1000,
       yaw: camera.yaw, pitch: camera.pitch, orbiting: orbiting(), viewSetupMilliseconds: lastViewSetupSeconds * 1000,
       planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000});
   }

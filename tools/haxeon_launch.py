@@ -18,20 +18,32 @@ HAXEON = ROOT / "haxeon/scripts/haxeon"
 
 
 class LaunchPlan:
-    """A plan's command, arguments, directory, module (`program`) and the variables it sets."""
+    """A plan's command, arguments, directory, module (`program`), the variables it sets, the directories the program
+    loads libraries from (in search order) and its identity (the digest of what runs)."""
 
-    def __init__(self, command: str, arguments: list[str], cwd: str, program: str, variables: dict[str, str]):
+    def __init__(self, command: str, arguments: list[str], cwd: str, program: str, variables: dict[str, str],
+                 library_directories: list[str], identity: str):
         self.command = command
         self.arguments = arguments
         self.cwd = cwd
         self.program = program
         self.variables = variables
+        self.library_directories = library_directories
+        self.identity = identity
 
     def environment(self, base: dict[str, str] | None = None) -> dict[str, str]:
         """`base` (this process's environment by default) with the plan's variables set over it."""
         result = dict(os.environ if base is None else base)
         result.update(self.variables)
         return result
+
+    def library(self, name: str) -> Path:
+        """The shared library file `name` the program loads: the first of the plan's library directories that has it."""
+        for directory in self.library_directories:
+            candidate = Path(directory) / name
+            if candidate.is_file():
+                return candidate.resolve()
+        raise FileNotFoundError(f"{name} is in none of the plan's library directories")
 
     def command_line(self) -> list[str]:
         """The command and its arguments, as planned."""
@@ -63,4 +75,5 @@ def read_launch_plan(path: Path | str) -> LaunchPlan:
     """A launch plan `haxeon run --launch-plan` wrote earlier: runs it starts use that build, as it was."""
     plan = json.loads(Path(path).read_text())
     return LaunchPlan(plan["command"], list(plan["arguments"]), plan["cwd"], plan["program"],
-                      {name: str(value) for name, value in plan["environment"].items()})
+                      {name: str(value) for name, value in plan["environment"].items()},
+                      list(plan["libraryDirectories"]), plan["identity"])

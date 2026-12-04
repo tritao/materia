@@ -4,9 +4,9 @@
 import argparse
 import csv
 import hashlib
+import importlib.util
 import json
 import math
-import os
 from pathlib import Path
 import shlex
 import shutil
@@ -15,6 +15,9 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(haxeon_launch)
 DRAIN_FRAMES = 8  # Let the final measured GPU queries become ready without a blocking wait.
 SLEEPING_DISPLAY_STATES = {"Off", "Standby", "Suspend"}
 
@@ -68,7 +71,10 @@ def summarize(output, warmup, count):
         raise RuntimeError(f"expected {count} measured host frames, got {len(host)}")
     display_path = output / "display-timeline.jsonl"
     if display_path.exists():
-        display = records(display_path)
+        # Display samples are Unix times; the capture's frames are on the platform clock, read once beside the Unix time.
+        clock = json.loads((output / "frame-metrics.json").read_text())["clock"]
+        display = [sample | {"atSeconds": sample["atSeconds"] - clock["unixSeconds"] + clock["platformSeconds"]}
+                   for sample in records(display_path)]
         start = host[0]["startedAtSeconds"]
         end = host[-1]["startedAtSeconds"] + host[-1]["frameSeconds"]
         for index, sample in enumerate(display):
@@ -157,37 +163,33 @@ def main():
                         default=ROOT / "machines/flexspline-hobber/materia.project.json",
                         help="project to orbit (default: flexspline hobber)")
     parser.add_argument("--launcher", default="", help="optional command prefix, e.g. 'heavy-run --slots 4 --need 4G --'")
-    parser.add_argument("--skip-build", action="store_true", help="reuse the built application and native libraries")
-    parser.add_argument("--native-library-dir", type=Path,
-                        help="prefer a native library directory for a paired renderer variant; requires --skip-build")
+    parser.add_argument("--launch-plan", type=Path,
+                        help="run the build this plan names (haxeon run --project app --launch-plan PLAN) instead of "
+                             "building the app; a paired renderer variant is its own build and plan")
     parser.add_argument("--report-only", action="store_true")
     args = parser.parse_args()
     if args.frames < 2 or args.warmup < 1:
         parser.error("use at least two measured frames and one warmup frame")
-    if args.native_library_dir is not None and not args.skip_build:
-        parser.error("--native-library-dir requires --skip-build")
     output = args.output.resolve()
     if not args.report_only:
         output.mkdir(parents=True, exist_ok=False)
         initial_display = display_sample()
         if initial_display["state"] in SLEEPING_DISPLAY_STATES:
             raise RuntimeError("display is in DPMS power saving; wake it before benchmarking (xset dpms force on)")
-        environment = os.environ.copy()
+        (output / "tmp").mkdir()
+        if args.launch_plan is not None:
+            shutil.copyfile(args.launch_plan, output / "launch-plan.json")
+            plan = haxeon_launch.read_launch_plan(output / "launch-plan.json")
+        else:
+            with (output / "build.log").open("w") as log:
+                plan = haxeon_launch.launch_plan(ROOT / "app", log=log, keep=output / "launch-plan.json")
+        environment = plan.environment()
         environment.update(NK_SCENE_GPU_TIMINGS=str(output / "scene-timeline.jsonl"),
                            NK_SCENE_GPU_TIMING_INTERVAL="1",
                            REFERENCE_EDITOR_WORKSPACE=str(output / "workspace.json"),
                            MATERIA_ROOT=str(ROOT), TMPDIR=str(output / "tmp"),
                            HAXEON_COMPILER_IDLE_SECONDS="1")
-        environment.pop("MATERIA_NATIVE_LIBRARY_PATH", None)
-        (output / "tmp").mkdir()
-        if args.native_library_dir is not None:
-            directory = args.native_library_dir.resolve()
-            if not (directory / "libnativekit_scene_render.so").is_file():
-                raise RuntimeError("native library directory must contain libnativekit_scene_render.so")
-            environment["MATERIA_NATIVE_LIBRARY_PATH"] = str(directory)
-        launch = ([str(ROOT / "app/run-built.sh")] if args.skip_build else
-                  [str(ROOT / "haxeon/scripts/haxeon"), "run", "--project", str(ROOT / "app/haxeon.json"), "--"])
-        command = shlex.split(args.launcher) + launch + ["--orbit-benchmark",
+        command = shlex.split(args.launcher) + plan.command_line() + ["--orbit-benchmark",
                    "--perspective", "--width=1320", "--height=900", f"--msaa={args.msaa}",
                    f"--capture-dir={output}", f"--frames={args.frames + args.warmup + DRAIN_FRAMES}",
                    "--project=" + str(args.project.resolve())]
@@ -196,7 +198,7 @@ def main():
         (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
         metadata = {"arguments": {key: str(value) if isinstance(value, Path) else value
                                   for key, value in vars(args).items()} | {"output": str(output), "project": str(args.project.resolve())},
-                    "display": environment.get("DISPLAY")}
+                    "display": environment.get("DISPLAY"), "launchIdentity": plan.identity}
         for name, query in (("commit", ["git", "rev-parse", "HEAD"]),
                             ("haxeonCommit", ["git", "-C", "haxeon", "rev-parse", "HEAD"]),
                             ("gpu", ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"])):
@@ -207,7 +209,7 @@ def main():
             metadata[name] = result.stdout.strip()
         (output / "environment.json").write_text(json.dumps(metadata, indent=2) + "\n")
         with (output / "launch.log").open("w") as log, (output / "display-timeline.jsonl").open("w") as display_log:
-            with subprocess.Popen(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT) as process:
+            with subprocess.Popen(command, cwd=plan.cwd, env=environment, stdout=log, stderr=subprocess.STDOUT) as process:
                 while True:
                     display_log.write(json.dumps(display_sample()) + "\n")
                     display_log.flush()
@@ -219,8 +221,7 @@ def main():
             display_log.write(json.dumps(display_sample()) + "\n")
         if result:
             raise RuntimeError(f"editor exited {result}; see {output / 'launch.log'}")
-        renderer = ((args.native_library_dir.resolve() if args.native_library_dir is not None else
-                     ROOT / "app/build/host/native/app") / "libnativekit_scene_render.so").resolve()
+        renderer = plan.library("libnativekit_scene_render.so")
         metadata["sceneRendererBinary"] = {"path": str(renderer), "sha256": hashlib.sha256(renderer.read_bytes()).hexdigest()}
         (output / "environment.json").write_text(json.dumps(metadata, indent=2) + "\n")
     summarize(output, args.warmup, args.frames)

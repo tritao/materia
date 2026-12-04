@@ -45,6 +45,9 @@ class OrbitReportTests(unittest.TestCase):
 
     def report(self):
         (self.output / "app-state.json").write_text(json.dumps(self.state))
+        # The platform clock read at Unix time 5100.5: display samples, taken in Unix time, are 5000 seconds ahead.
+        (self.output / "frame-metrics.json").write_text(json.dumps({"clock": {"platformSeconds": 100.5,
+                                                                              "unixSeconds": 5100.5}}))
         for filename, rows in (("frame-timeline.jsonl", self.host),
                                ("scene-timeline.jsonl", list(reversed(self.gpu)))):
             (self.output / filename).write_text("".join(json.dumps(row) + "\n" for row in rows))
@@ -115,11 +118,11 @@ class OrbitReportTests(unittest.TestCase):
         path = self.output / "display-timeline.jsonl"
         def display(rows):
             path.write_text("".join(json.dumps(dict(atSeconds=at, state=state)) + "\n" for at, state in rows))
-        display([(99, "On"), (100.12, "Off"), (100.3, "On")])
+        display([(5099, "On"), (5100.12, "Off"), (5100.3, "On")])
         with self.assertRaisesRegex(RuntimeError, "DPMS power saving"):
             self.report()
         # Sleeping before warmup is safe once the display has woken before measurement.
-        display([(99, "Off"), (100.05, "On")])
+        display([(5099, "Off"), (5100.05, "On")])
         self.report()
 
 
