@@ -58,7 +58,7 @@ class SceneAddMenuDiagnostics {
       editor.hierarchyAddVisible = true;
       editor.invalidateView();
     };
-    return haxeon.ui.host.DesktopUiHost.run(options, context -> {
+    haxeon.ui.host.UiHost.run(context -> {
       host = context;
       var editor = new ReferenceEditorApp(context.fonts, output + "/workspace.json",
         dark ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light(), null, context,
@@ -67,7 +67,8 @@ class SceneAddMenuDiagnostics {
       editor.workspace.activate("hierarchy");
       app = editor;
       return editor;
-    });
+    }, options);
+    return 0;
   }
   public static function main():Int {
     if (Sys.args().indexOf("--capture-menu") >= 0) return capture();
