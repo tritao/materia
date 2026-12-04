@@ -15,22 +15,26 @@ ROOT = HERE.parents[2]
 spec = importlib.util.spec_from_file_location("census", HERE / "analyze-calibrated-census.py")
 census = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(census)
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(launch_spec)
+launch_spec.loader.exec_module(haxeon_launch)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("module", type=Path)
+    parser.add_argument("module", type=Path, help="a headless module built from --project")
     parser.add_argument("action", nargs="+")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--project", type=Path, default=ROOT / "app/tests/performance",
+                        help="the project the module was built from, whose native libraries it loads")
     parser.add_argument("--include-stacks", action="store_true",
                         help="keep per-stack attribution in the calibrated report")
     args = parser.parse_args()
     module = args.module.resolve(strict=True)
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
-    native = sorted({str(p.parent) for p in (ROOT / "app/build/host/native").rglob("*.so")})
-    env = os.environ.copy()
-    env.update(MATERIA_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
-        [str(ROOT / "haxeon/out"), *native, env.get("LD_LIBRARY_PATH", "")]))
+    plan = haxeon_launch.launch_plan(args.project)
+    env = plan.environment()
+    env["MATERIA_ROOT"] = str(ROOT)
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "MATERIA_ALLOC_CENSUS"):
         env.pop(key, None)
     results = []
@@ -44,7 +48,7 @@ def main():
                 "tab-matrix" if "->" in action else "interaction")
             log = capture / "launch.log"
             with log.open("w") as stream:
-                result = subprocess.run([str(ROOT / "haxeon/scripts/hl"), str(module), str(capture), "3", scenario],
+                result = subprocess.run(plan.with_module(module) + [str(capture), "3", scenario],
                                         cwd=ROOT / "app", env=env, stdout=stream, stderr=subprocess.STDOUT)
             try:
                 if result.returncode:

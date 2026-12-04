@@ -3,6 +3,7 @@
 import argparse
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,9 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+launch_spec = importlib.util.spec_from_file_location('haxeon_launch', ROOT / 'tools/haxeon_launch.py')
+haxeon_launch = importlib.util.module_from_spec(launch_spec)
+launch_spec.loader.exec_module(haxeon_launch)
 
 
 def percentiles(series):
@@ -35,12 +39,12 @@ def scenario_for(action):
     return 'tab-matrix' if '->' in action else 'interaction'
 
 
-def measure(module, actions, scenario, env):
+def measure(plan, module, actions, scenario, env):
     with tempfile.TemporaryDirectory(prefix='haxeon-component-timing-', dir=os.environ.get('TMPDIR')) as tmp:
         capture = Path(tmp)
         with (capture / 'launch.log').open('w') as log:
-            result = subprocess.run([str(ROOT / 'haxeon/scripts/hl'), str(module), str(capture), '3',
-                                     scenario], cwd=ROOT / 'app', env=env,
+            result = subprocess.run(plan.with_module(module) + [str(capture), '3', scenario],
+                                    cwd=ROOT / 'app', env=env,
                                     stdout=log, stderr=subprocess.STDOUT, close_fds=True)
         if result.returncode:
             raise RuntimeError(f'{module}: exit {result.returncode}\n' + (capture / 'launch.log').read_text()[-4000:])
@@ -82,16 +86,17 @@ def main():
     parser.add_argument('actions', nargs='+')
     parser.add_argument('--lock-dir', type=Path, required=True, help='directory containing haxeon-heavy.lock and haxeon-measure.lock')
     parser.add_argument('--pairs', type=int, default=7)
+    parser.add_argument('--project', type=Path, default=ROOT / 'app/tests/performance',
+                        help='the project both modules were built from, whose native libraries they load')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.pairs < 1:
         parser.error('--pairs must be positive')
     modules = {name: path.resolve(strict=True) for name, path in
                [('control', args.control), ('candidate', args.candidate)]}
-    native = sorted({str(p.parent) for p in (ROOT / 'app/build/host/native').rglob('*.so')})
-    env = os.environ.copy()
-    env.update(MATERIA_ROOT=str(ROOT), LD_LIBRARY_PATH=os.pathsep.join(
-        [str(ROOT / 'haxeon/out'), *native, env.get('LD_LIBRARY_PATH', '')]))
+    plan = haxeon_launch.launch_plan(args.project)
+    env = plan.environment()
+    env['MATERIA_ROOT'] = str(ROOT)
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'MATERIA_ALLOC_CENSUS', 'MATERIA_ACTION_CENSUS',
                 'MATERIA_ACTION_CENSUS_OUT'):
         env.pop(key, None)
@@ -112,7 +117,7 @@ def main():
                 for name in order:
                     row['gcRuns'][name] = {}
                     for scenario, actions in groups.items():
-                        values, gc = measure(modules[name], actions, scenario, env)
+                        values, gc = measure(plan, modules[name], actions, scenario, env)
                         row[name].update(values)
                         row['gcRuns'][name][scenario] = gc
                 data['pairs'].append(row)
