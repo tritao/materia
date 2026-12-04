@@ -78,8 +78,6 @@ class MachineAngleControl implements View {
       LayoutVisualKind.Custom,
       style
     );
-  // Focus and press as the build reads them, so the node a frame keeps matches the one a fresh build makes.
-  node.states = context.interactionStates.get(nodeId);
   node.focusable = enabled;
   node.enabled = enabled;
   var wrapped = minimum == null && maximum == null;
