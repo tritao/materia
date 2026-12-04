@@ -120,13 +120,11 @@ the compiler's one-allocation concatenation.
 
 ## Per-node allocation costs
 
-`python3 app/tools/profile-editor.py --scenario primitives` prints the bytes and time each building block of a rendered
-node costs in isolation (`new RenderNode`, `new StyleTarget`, a style-cache hit, `toLayoutStyle`, a scope and widget id,
-and whole `Text` and `Button` builds). It is single-threaded, so unlike the phase counters it is not mixed with
-allocation from the workspace save worker. On 2026-09-30 a `Text` build cost 3.3 KB and a `Button` 5.5 KB; a
-`RenderNode` is 0.9 KB, a scope and id 0.5 KB. A tab switch rebuilds about 320 nodes, so the fixed per-node cost, not
-any one widget, sets the tree-build total (about 530 KiB); shrinking it much further means reusing unchanged subtrees
-instead of rebuilding them.
+What each building block of a rendered node costs in isolation (a `RenderNode`, a style lookup, a scope and widget id,
+whole `Text` and `Button` builds) is haxeon-ui's to measure, in its own benchmarks: the editor's profile measures the
+editor. On 2026-09-30 a `Text` build cost 3.3 KB and a `Button` 5.5 KB; a `RenderNode` is 0.9 KB, a scope and id 0.5 KB.
+A tab switch rebuilds about 320 nodes, so the fixed per-node cost, not any one widget, sets the tree-build total (about
+530 KiB); shrinking it much further means reusing unchanged subtrees instead of rebuilding them.
 
 ## Checks to run before merging
 

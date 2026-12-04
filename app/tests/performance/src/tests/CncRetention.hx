@@ -128,7 +128,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         if (player.held()) throw "CNC did not resume";
         var root = editor.ui.root;
         var speed = root == null ? null : HeadlessEditorProfile.findByStyleKey(root, "cnc-speed", false);
-        if (speed == null || !editor.ui.accessibilityAction(speed.id.value, 4, "0.5", 0, 0, 0))
+        if (speed == null || !editor.ui.accessibilityAction(speed.id.value,
+          haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "0.5", 0, 0, 0))
           throw "CNC speed override rejected SetValue";
         step("cnc-speed", cycle);
         if (player.speedOverride != 0.5) throw "CNC speed override is stale";

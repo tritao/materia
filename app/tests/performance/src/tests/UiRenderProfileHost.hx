@@ -2,7 +2,6 @@ package tests;
 
 import haxe.Json;
 import haxeon.platform.Runtime;
-import haxeon.platform.Surface as PlatformSurface;
 import haxeon.platform.Surface;
 import haxeon.platform.SurfaceOptions;
 import haxeon.platform.WindowOptions;
@@ -23,7 +22,6 @@ import sys.io.File;
 class UiRenderProfileHost {
   final runtime:Runtime;
   final surface:Surface;
-  final nativeSurface:PlatformSurface;
   final renderer:Renderer;
   final frameInfo:FrameInfo;
   final frames:Array<String> = [];
@@ -35,15 +33,14 @@ class UiRenderProfileHost {
   var completed = false;
   var failure:Dynamic = null;
 
-  function new(runtime:Runtime, nativeSurface:PlatformSurface, surface:Surface, renderer:Renderer, width:Int, height:Int,
+  function new(runtime:Runtime, surface:Surface, renderer:Renderer, width:Int, height:Int,
       framebufferWidth:Int, framebufferHeight:Int, pixelScale:Float) {
     this.runtime = runtime;
     this.surface = surface;
-    this.nativeSurface = nativeSurface;
     this.renderer = renderer;
     frameInfo = new FrameInfo(width, height, framebufferWidth, framebufferHeight, pixelScale);
-    NativeKit.nk_surface_set_frame_mode_checked(nativeSurface.nativeHandle(), SurfaceFrameMode.OnDemand);
-    nativeSurface.onFrame(onFrame);
+    NativeKit.nk_surface_set_frame_mode_checked(surface.nativeHandle(), SurfaceFrameMode.OnDemand);
+    surface.onFrame(onFrame);
   }
 
   public static function create(width:Int, height:Int):UiRenderProfileHost {
@@ -59,25 +56,24 @@ class UiRenderProfileHost {
       surfaceOptions.flags = SurfaceFlags.ForwardCompatible | SurfaceFlags.Stencil;
       surfaceOptions.majorVersion = 3;
       surfaceOptions.minorVersion = 3;
-      var nativeSurface = window.createSurface(surfaceOptions);
-      var surface = Surface.fromNativeSurface(nativeSurface);
+      var surface = window.createSurface(surfaceOptions);
       if (NativeKit.nk_window_activate(window.nativeHandle()) != Result.Ok)
         throw "GPU profiling requires an activated window";
       var scale = NativeKit.nk_window_get_scale(window.nativeHandle());
       if (scale.status != Result.Ok || scale.out_scale <= 0.0) throw "GPU profiling requires a window scale";
-      var size = NativeKit.nk_surface_get_framebuffer_size(nativeSurface.nativeHandle());
+      var size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       var deadline = Sys.time() + 5.0;
       while (size.status == Result.Ok &&
           (size.out_width != Std.int(width * scale.out_scale) || size.out_height != Std.int(height * scale.out_scale)) &&
           Sys.time() < deadline) {
         while (runtime.events.poll()) {}
         runtime.events.wait(0.001);
-        size = NativeKit.nk_surface_get_framebuffer_size(nativeSurface.nativeHandle());
+        size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       }
       if (size.status != Result.Ok || size.out_width != Std.int(width * scale.out_scale) ||
           size.out_height != Std.int(height * scale.out_scale)) throw "GPU profiling requires the full-sized framebuffer";
       renderer = Renderer.create();
-      return new UiRenderProfileHost(runtime, nativeSurface, surface, renderer, width, height,
+      return new UiRenderProfileHost(runtime, surface, renderer, width, height,
         size.out_width, size.out_height, scale.out_scale);
     } catch (error:Dynamic) {
       if (renderer != null) renderer.dispose();
@@ -98,7 +94,7 @@ class UiRenderProfileHost {
     completed = false;
     failure = null;
     var requested = Sys.time();
-    NativeKit.nk_surface_request_frame_checked(nativeSurface.nativeHandle());
+    NativeKit.nk_surface_request_frame_checked(surface.nativeHandle());
     while (!completed && Sys.time() - requested < 30.0) {
       while (runtime.events.poll()) {}
       if (!completed) runtime.events.wait(0.001);
@@ -142,8 +138,9 @@ class UiRenderProfileHost {
     File.saveContent(path + ".config.json", Json.stringify({
       logicalWidth: frameInfo.logicalWidth, logicalHeight: frameInfo.logicalHeight,
       framebufferWidth: frameInfo.framebufferWidth, framebufferHeight: frameInfo.framebufferHeight,
-      pixelScale: frameInfo.pixelScale, planReuse: renderer.planReuse(),
-      api: "OpenGL", hidden: false, boundary: "GPU submission in the surface frame callback, without 3D viewport rendering"
+      pixelScale: frameInfo.pixelScale,
+      api: "OpenGL", hidden: false,
+      boundary: "GPU submission in the surface frame callback, without 3D viewport rendering"
     }));
   }
 

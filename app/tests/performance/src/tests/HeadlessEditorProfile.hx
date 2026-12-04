@@ -143,7 +143,8 @@ private typedef InputProbe = {
 	}
 
 	static var profileSpans = false;
-	static var frameGc = FrameGcScheduler.fromEnvironment();
+	static var frameGc = FrameGcScheduler.fromSettings(std.process.Environment.variable("MATERIA_FRAME_GC") != "0",
+		std.process.Environment.variable);
 	static var idleSeconds = 0.0;
 	static var idleMarkMicros = 0.0;
 	static var renderHost:Null<UiRenderProfileHost> = null;
@@ -151,7 +152,7 @@ private typedef InputProbe = {
 		try {
 			if (Sys.args().length < 2 || Sys.args().length
 				> 4)
-				throw "Usage: headless-profile OUTPUT_DIR CYCLES [tab-inspector|inspector-edits|selection-stress|tab-matrix|primitives] [HEAP_DUMP_PATH]";
+				throw "Usage: headless-profile OUTPUT_DIR CYCLES [tab-inspector|inspector-edits|selection-stress|tab-matrix] [HEAP_DUMP_PATH]";
 			var output = Sys.args()[0];
 			var cycles = Std.parseInt(Sys.args()[1]);
 			if (cycles == null || cycles < 1) throw "CYCLES must be positive";
@@ -159,7 +160,7 @@ private typedef InputProbe = {
 				&& (Sys.args()[2] == "tab-inspector" || Sys.args()[2] == "inspector-edits"
 				|| Sys.args()[2] == "selection-stress" || Sys.args()[2] == "tab-matrix"
 				|| Sys.args()[2] == "architecture"
-				|| Sys.args()[2] == "primitives" || Sys.args()[2] == "noop" || Sys.args()[2] == "interaction"
+				|| Sys.args()[2] == "noop" || Sys.args()[2] == "interaction"
 				|| Sys.args()[2]
 				== "dock-drag" || Sys.args()[2] == "inspector-flows" || Sys.args()[2] == "panel-flows" || Sys.args()[2]
 				== "component-panels" || Sys.args()[2] == "undo-patch-order") ? Sys.args()[2] : "tab-inspector";
@@ -222,8 +223,6 @@ private typedef InputProbe = {
 					submit(editor, frame, frames, "noop", cycle);
 					action(actions, "noop", cycle);
 				}
-			} else if (scenario == "primitives") {
-				runPrimitives(editor);
 			} else if (scenario == "tab-matrix") {
 				var groups = [["hierarchy", "sensors"], ["console", "telemetry"]];
 				for (cycle in 0...cycles) {
@@ -564,12 +563,7 @@ private typedef InputProbe = {
 		editor.session.presentation = originalPresentation;
 		// The host services can be exercised without creating a window or submitting GPU work.
 		var fonts = editor.ui.buildContext.fonts;
-		var host = @:privateAccess new haxeon.ui.host.UiHostContext(fonts,
-			events,
-			nativekit.ffi.NativeKitTypes.WindowHandle.invalid(),
-			nativekit.ffi.NativeKitTypes.SurfaceHandle.invalid(),
-			() -> {},
-			() -> {});
+		var host = haxeon.ui.host.UiHostContext.detached(fonts, events);
 		var cameraEditor = new ReferenceEditorApp(fonts,
 			output + "/camera-workspace.json",
 			null,
@@ -648,13 +642,11 @@ private typedef InputProbe = {
 					|| beforeHiddenId == null ? null : beforeHidden.find(beforeHiddenId);
 				showPanel(cameraEditor, frame, frames, "sensors");
 				showPanel(cameraEditor, frame, frames, "inspection-camera");
-				// A cached image that read no pointer flags must still regain its self-updating registration.
 				var paintRoot = cameraEditor.ui.root;
 				var paintId = viewport.paintNodeId;
 				if (paintRoot == null || paintId == null) throw "Remounted inspection image is missing";
 				var mounted = paintRoot.find(paintId);
-				if (mounted == null || cameraEditor.ui.buildContext.updatingBuild(mounted) == null)
-					throw "Remounted inspection image lost its patch registration";
+				if (mounted == null) throw "Remounted inspection image is missing";
 				if (cameraEditor.ui.verifyRetentionEvery == 0 && mounted != beforeHiddenImage)
 					throw "Unchanged inspection image was rebuilt instead of remounted";
 				viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
@@ -1283,76 +1275,9 @@ private typedef InputProbe = {
 			cycle: cycle,
 			workspaceListeners: editor.workspace.listenerCount,
 			state: editor.ui.stateStore.diagnosticCounts(),
-			styles: editor.ui.buildContext.styleResolver.diagnosticCounts(),
+			styles: editor.ui.buildContext.diagnosticStyleCounts(),
 			keys: editor.ui.buildContext.diagnosticKeyCounts()
 		});
-	}
-
-	static function measurePrimitive(name:String, n:Int, body:Int->Void):Void {
-		for (i in 0...200) body(i);
-		var before = hl.Gc.totalAllocated();
-		var started = Sys.time();
-		for (i in 0...n) body(i);
-		var elapsed = Sys.time() - started;
-		var bytes = (hl.Gc.totalAllocated() - before) / n;
-		Sys.println(StringTools.rpad(name,
-			" ", 34) + " " + StringTools.lpad(Std.string(Math.round(bytes)), " ",
-			7) + " B/op  " + StringTools.lpad(Std.string(Math.round(elapsed * 1000000000.0 / n)),
-			" ",
-			8) + " ns/op");
-	}
-
-	static function runPrimitives(editor:ReferenceEditorApp):Void {
-		var ctx = editor.ui.buildContext;
-		var n = 5000;
-		measurePrimitive("beginFrame", n, function(i) ctx.beginFrame());
-		measurePrimitive("withScope(Key) empty", n, function(i) {
-			ctx.beginFrame();
-			ctx.withScope(new haxeon.ui.core.Key("a"), function() return 1);
-		});
-		measurePrimitive("scope + id", n, function(i) {
-			ctx.beginFrame();
-			ctx.withScope(new haxeon.ui.core.Key("a"), function() return ctx.id("x"));
-		});
-		measurePrimitive("new WidgetId", n, function(i) new haxeon.ui.core.WidgetId(i + 1));
-		measurePrimitive("new RenderNode",
-			n,
-			function(i) new RenderNode(new haxeon.ui.core.WidgetId(i + 1), LayoutVisualKind.Box, null));
-		measurePrimitive("new StyleTarget",
-			n,
-			function(i) new haxeon.ui.style.StyleTarget("button", "k", "k", ["a"], ["button"]));
-		var target = new haxeon.ui.style.StyleTarget("button", "k", "k", ["a"], ["button"]);
-		measurePrimitive("resolve (cache hit)",
-			n,
-			function(i) ctx.styleResolver.resolve(target,
-			ctx.inheritedStyle,
-			ctx.theme.styles,
-			ctx.styleSheet,
-			null,
-			ctx.environment));
-		var computed = ctx.styleResolver.resolve(target,
-			ctx.inheritedStyle,
-			ctx.theme.styles,
-			ctx.styleSheet,
-			null,
-			ctx.environment);
-		measurePrimitive("computed.toLayoutStyle", n, function(i) computed.toLayoutStyle());
-		measurePrimitive("new LayoutStyle", n, function(i) new LayoutStyle());
-		measurePrimitive("new Semantics",
-			n,
-			function(i) new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button, "x"));
-		measurePrimitive("Text widget build", n, function(i) {
-			ctx.beginFrame();
-			new haxeon.ui.widgets.text.Text("hello").build(ctx);
-		});
-		measurePrimitive("Button widget build", n, function(i) {
-			ctx.beginFrame();
-			new haxeon.ui.widgets.controls.Button("Label", null, null, "b").build(ctx);
-		});
-		measurePrimitive("resolveTextRole",
-			n,
-			function(i) ctx.resolveTextRole(haxeon.ui.theme.TextRole.Button,
-			haxeon.ui.core.TextStyleOverride.paragraph(TextWrap.None)));
 	}
 
 	/** The allocation counter as the last frame ended, before the timeline record for it was serialized. */

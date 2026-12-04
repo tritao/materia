@@ -69,7 +69,8 @@ import haxeon.ui.docking.DockNode;
     }
     function enter(value:String, cycle:Int):Void {
       var field = target("machine-axis-value:x");
-      if (!editor.ui.accessibilityAction(field.id.value, 4, value, 0, 0, 0)) throw "Machine field rejected SetValue";
+      if (!editor.ui.accessibilityAction(field.id.value, haxeon.ui.semantics.AccessibilityRequest
+        .AccessibilityRequestAction.SetValue, value, 0, 0, 0)) throw "Machine field rejected SetValue";
       step("machine-draft", cycle);
       editor.ui.focusWidget(target("machine-axis-value:x").id);
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
