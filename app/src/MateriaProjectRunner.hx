@@ -237,7 +237,7 @@ class MateriaProjectRunner {
           // The same fingerprint may already have an output (an earlier branch, or a change that did not alter the program).
           stored = readCachedArtifact(location, fingerprint, control);
           if (stored != null && !DiskStore.verifying()) {
-            cleanupArtifacts(outputPrefix, temporaryRoot);
+            removeTemporary(temporaryRoot);
             return stored;
           }
         }
@@ -277,10 +277,11 @@ class MateriaProjectRunner {
         location.store.write(key, result);
       }
     } catch (error:Dynamic) {
-      cleanupArtifacts(outputPrefix, temporaryRoot);
+      // The run's own failure is what to report; a directory left behind in TMPDIR is not worth hiding it.
+      try removeTemporary(temporaryRoot) catch (_:Dynamic) {}
       throw error;
     }
-    cleanupArtifacts(outputPrefix, temporaryRoot);
+    removeTemporary(temporaryRoot);
     return records;
   }
 
@@ -544,15 +545,12 @@ class MateriaProjectRunner {
     return FileSystem.exists(path) && FileSystem.isDirectory(path);
   }
 
-  static function cleanupArtifacts(outputPrefix:String, temporaryRoot:String):Void {
-    for (suffix in [".hl", ".mtrg", ".document.json", ".inputs.json", ".record.json", ".reads.json", ".hl.functions", ".hl.hli", ".hl.live.json", ".hl.hlp"]) {
-      var artifact = outputPrefix + suffix;
-      if (FileSystem.exists(artifact)) FileSystem.deleteFile(artifact);
+  /** Deletes a run's private directory and whatever the compiler and the generator left in it. */
+  static function removeTemporary(temporaryRoot:String):Void
+    switch std.fs.Files.removeTree(temporaryRoot) {
+      case Ok(_):
+      case Err(error): throw 'Could not remove $temporaryRoot: $error';
     }
-    var wrapper = ProjectPath.join([temporaryRoot, "MateriaGeneratedEntrypoint.hx"]);
-    if (FileSystem.exists(wrapper)) FileSystem.deleteFile(wrapper);
-    if (FileSystem.exists(temporaryRoot)) FileSystem.deleteDirectory(temporaryRoot);
-  }
 
   static function buildModule(
     haxe:String,

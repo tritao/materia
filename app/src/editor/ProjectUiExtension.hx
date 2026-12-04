@@ -141,11 +141,10 @@ class ProjectUiExtension {
   public function requestedSelection():Null<String> return Reflect.field(response, "selectScene");
 
   public function dispose():Void {
-    for (name in ["request.json", "response.json"]) {
-      var path = UiPath.join([temporaryDirectory, name]);
-      if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+    switch std.fs.Files.removeTree(temporaryDirectory) {
+      case Ok(_):
+      case Err(error): throw 'Could not remove $temporaryDirectory: $error';
     }
-    if (FileSystem.exists(temporaryDirectory)) FileSystem.deleteDirectory(temporaryDirectory);
   }
 
   function evaluate():Void {
