@@ -6,6 +6,8 @@
   "project": {
     "version": 1,
     "reference": "materia.project.json",
-    "overrides": []
+    "overrides": [],
+    "removed": [],
+    "instances": []
   }
 }

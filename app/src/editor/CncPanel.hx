@@ -17,10 +17,7 @@ import haxeon.ui.component.TrackedScope;
 import haxeon.ui.component.BoundText;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
-import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.WidgetId;
-import haxeon.ui.core.Key;
-import haxeon.ui.LayoutNode.LayoutVisualKind;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.KeyedView;
 import haxeon.ui.widgets.collections.ListView;
@@ -396,10 +393,6 @@ private struct CncControls implements Equatable {
     this.printer = printer;
   }
   public function body(context:BuildContext):ViewRoot {
-    return context.withScope(new Key("cnc-panel"), () -> {
-      var root = new RenderNode(context.id("content"), LayoutVisualKind.Box, CncPanel.fill());
-      root.add(panel.describe(simulation, tokens, printer).build(context));
-      return root;
-    });
+    return panel.describe(simulation, tokens, printer).build(context);
   }
 }

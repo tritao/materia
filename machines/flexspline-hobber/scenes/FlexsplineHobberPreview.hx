@@ -1,14 +1,4 @@
 class FlexsplineHobberPreview {
-  /** Scene defaults apply to direct artifact/project opens as well as saved view wrappers. */
-  public static function mechanicalView(data:materia
-    .project.SceneArtifact.SceneArtifactData):materia.project.SceneArtifact.SceneArtifactData {
-    if (data.assemblyDefinition != null) for (occurrence in data.assemblyDefinition.occurrences) if (occurrence.id
-      == "electricalPanel" || occurrence.id == "powerSupply" || StringTools.endsWith(
-        occurrence.id,
-        "-driver"
-      )) occurrence.visible = false;
-    return data;
-  }
   /** Nominal full-depth reference setup, at the middle of the toothed face. */
   public static function inspectionState(machine:FlexsplineHobber):cadkit.modeling.AssemblyState {
     var model = new cadkit.modeling.AssemblyModel("mm");

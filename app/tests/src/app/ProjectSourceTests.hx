@@ -1714,7 +1714,7 @@ typedef CubeRun = {
       'the print status names the layer and the temperatures: $detail'
     );
     var fonts = FontCollection.create();
-    fonts.add("haxeon/packages/ui/vendor/harfbuzz/perf/fonts/Roboto-Regular.ttf");
+    fonts.add(tests.TestPaths.font());
     var theme = Theme.dark();
     var ui = new UiContext(null, fonts, theme);
     function find(node:RenderNode, key:String):Null<RenderNode> {
@@ -1725,7 +1725,9 @@ typedef CubeRun = {
       }
       return null;
     }
-    var shown = ui.submit(new app.editor.CncPanel().build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
+    var printPanel = new app.editor.CncPanel();
+    printPanel.update(simulation);
+    var shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
     check(
       find(shown, "cnc-hold") != null && find(shown, "cnc-speed") != null,
       "the panel offers hold and a speed override for a print"
@@ -5806,7 +5808,7 @@ typedef CubeRun = {
     var scene = Sys.getEnv("HOBBER_GUI_SCENE");
     if (scene == null) scene = root + "/machines/flexspline-hobber/" + "hobber.scene.json";
     var fonts = FontCollection.create();
-    fonts.add(root + "/haxeon/packages/ui/vendor/harfbuzz/perf/fonts/Roboto-Regular.ttf");
+    fonts.add(tests.TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + Sys.getPid() + ".json");
     editor.simulation.backgroundPacing = true;
     try {
@@ -5946,31 +5948,37 @@ typedef CubeRun = {
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "hobber has no assembly definition";
-    for (id in [
-      "electricalPanel",
-      "powerSupply",
-      "Xdrive-driver",
-      "Ydrive-driver",
-      "Zdrive-driver",
-      "table-drive-driver",
-      "swivel-drive-driver",
-      "hob-drive-driver"
-    ]) {
-      var occurrence = definition.occurrences.filter(o -> o.id == "machine/" + id)[0];
-      check(
-        occurrence != null && occurrence.visible == false,
-        "Direct hobber project keeps electrical occurrence hidden: " + id
+    // The external electrical rack: the panel, its supply and every drive's driver.
+    var drivers = [for (o in definition.occurrences) if (StringTools.startsWith(o.id, "machine/")
+      && StringTools.endsWith(o.id, "-driver")) o.id.substr("machine/".length)];
+    for (axis in ["Xdrive-driver", "Ydrive-driver", "Zdrive-driver"]) check(
+      drivers.indexOf(axis) >= 0,
+      'hobber has the $axis driver (${drivers.join(", ")})'
+    );
+    for (id in ["electricalPanel", "powerSupply"].concat(drivers)) {
+      // The external electrical rack keeps its geometry but every view of the machine hides it.
+      var occurrence = "machine/" + id, presentation = generated.presentation;
+      check(definition.occurrences.filter(o -> o.id == occurrence).length == 1, "hobber keeps its electrical occurrence: " + id);
+      if (presentation == null) throw "hobber has no presentation views";
+      check(presentation.views.length > 0, "hobber has presentation views");
+      for (view in presentation.views) check(
+        view.visibility.filter(rule -> rule.select.occurrence == occurrence && rule.mode.match(materia.presentation.AssemblyPresentation.VisibilityMode.Hidden)).length > 0,
+        'hobber view ${view.id} hides its electrical occurrence $id'
       );
-      var record = generated.objects.filter(o -> o.id == "project:machine/" + id)[0];
-      check(record != null && record.visible == false, "Artifact loader honours authored visibility: " + id);
     }
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
-    check(model.actuators.length == 7, "hobber exports six machine drives plus the guarded door actuator");
-    for (axis in ["X", "Y", "Z"]) {
-      var limits = model.coupledLimits("machine/" + axis, new SteadyLoads());
+    // The guarded door moves as a guard-owned process joint; its actuator hardware is not modelled.
+    check(
+      model.actuators.length == 6,
+      'hobber exports its six machine drives: ${[for (a in model.actuators) a.id].join(", ")}'
+    );
+    // The linear axes; Y is the travel of its linear module.
+    for (joint in ["machine/X", "machine/Ymodule/travel", "machine/Z"]) {
+      var limits = model.coupledLimits(joint, new SteadyLoads());
+      var velocity = limits.velocity, acceleration = limits.maxAcceleration;
       check(
-        limits.requireVelocity() > 0 && limits.requireAcceleration() > 0,
-        'hobber $axis limits derive from screw/motor/load'
+        velocity != null && velocity > 0 && acceleration != null && acceleration > 0,
+        'hobber $joint limits derive from screw/motor/load (velocity $velocity, acceleration $acceleration)'
       );
     }
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
@@ -7471,7 +7479,7 @@ typedef CubeRun = {
     var work = "/tmp/materia-tending-interactive-" + Sys.getPid();
     FileSystem.createDirectory(work);
     var fonts = FontCollection.create();
-    fonts.add(root + "/haxeon/packages/ui/vendor/harfbuzz/perf/fonts/Roboto-Regular.ttf");
+    fonts.add(tests.TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, work + "/workspace.json");
     editor.simulation.backgroundPacing = true;
     var stopGate:Null<sys.thread.Lock> = null;
@@ -9322,12 +9330,16 @@ typedef CubeRun = {
     check(StringTools.trim(lines[player.currentLine - 1]).length > 0, "the running line is a line of the program");
     // The CNC panel, laid out on its own and operated by pointer.
     var fonts = FontCollection.create();
-    fonts.add("haxeon/packages/ui/vendor/harfbuzz/perf/fonts/Roboto-Regular.ttf");
+    fonts.add(tests.TestPaths.font());
     var theme = Theme.dark();
     var ui = new UiContext(null, fonts, theme);
     var panel = new app.editor.CncPanel();
     var frame = new LayoutFrame(480.0, 720.0);
-    function submit():RenderNode return ui.submit(panel.build(simulation, theme.tokens), frame);
+    // As the editor does each frame: the panel samples the simulation, then a build reads what it sampled.
+    function submit():RenderNode {
+      panel.update(simulation);
+      return ui.submit(panel.build(simulation, theme.tokens), frame);
+    }
     function find(node:RenderNode, key:String):Null<RenderNode> {
       if (node.styleKey == key) return node;
       for (child in node.children) {
@@ -9336,8 +9348,13 @@ typedef CubeRun = {
       }
       return null;
     }
+    function keys(node:RenderNode, into:Array<String>):Array<String> {
+      if (node.styleKey != null) into.push(node.styleKey);
+      for (child in node.children) keys(child, into);
+      return into;
+    }
     function press(target:Null<RenderNode>, label:String):Void {
-      if (target == null) throw 'the CNC panel shows $label';
+      if (target == null) throw 'the CNC panel shows $label (it shows ${keys(submit(), []).join(", ")})';
       var resolved = target.resolved;
       if (resolved == null) throw 'the CNC panel lays out $label';
       var bounds = resolved.clippedViewportBounds();
@@ -9679,14 +9696,17 @@ typedef CubeRun = {
 
   static function checkBackgroundLaunch(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
-    var editor = new ReferenceEditorApp();
+    // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
+    var workspace = std.process.Environment.temporaryDirectory().join("materia-background-launch-" + Sys.getPid()).toString();
+    var editor = new ReferenceEditorApp(null, workspace + "-1.json");
     check(!editor.openingProject() && editor.scene.items().length == 0, "an editor starts with an empty scene");
     editor.openProjectInBackground(manifest);
     check(
       editor.openingProject() && editor.scene.items().length == 0,
       "a launch project is queued and nothing is built before the first frame"
     );
-    check(editor.workspace.isOpen("start"), "the Start page shows the build's progress");
+    // A launch with a project goes straight to the model; the Start page (transient) stays closed.
+    check(!editor.workspace.isOpen("start"), "a launch project does not open the Start page");
     var deadline = Sys.time() + 600.0;
     while (editor.openingProject() && Sys.time() < deadline) {
       editor.tick();
@@ -9698,9 +9718,8 @@ typedef CubeRun = {
       "tick() opens the launch project once its build ends"
     );
     check(editor.session.missions != null, "the launch project brings its mission");
-    check(!editor.workspace.isOpen("start"), "the Start page closes once the launch project opens");
     editor.dispose();
-    var missing = new ReferenceEditorApp();
+    var missing = new ReferenceEditorApp(null, workspace + "-2.json");
     missing.openProjectInBackground(FileSystem.fullPath(root) + "/no-such-project/materia.project.json");
     var failedBy = Sys.time() + 60.0;
     while (missing.openingProject() && Sys.time() < failedBy) {
@@ -9711,8 +9730,12 @@ typedef CubeRun = {
       !missing.openingProject() && missing.scene.items().length == 0,
       "a launch project that cannot build ends the wait and leaves the empty scene"
     );
-    check(missing.workspace.isOpen("start"), "a failed launch keeps the Start page open to explain");
+    check(
+      Lambda.exists(missing.logLines, line -> line.indexOf("Could not open") >= 0),
+      "a failed launch says why in the log"
+    );
     missing.dispose();
+    for (editorIndex in 1...3) _ = std.fs.Files.remove(std.fs.Path.of(workspace + "-" + editorIndex + ".json"));
   }
 
   /** The press preview is a mechanical assembly whose coupled ram and gauges remain editable. */
@@ -10579,7 +10602,8 @@ typedef CubeRun = {
       "failed assembly bridge preserves the running simulation"
     );
     machineScene.physical.parts[0].volume = Math.abs(machineScene.physical.parts[0].volume);
-    var edge = machineDefinition.joints[0];
+    // A moving joint, so its copy is a real closure: a fixed one inside one rigid body is redundant and dropped.
+    var edge = machineDefinition.joints.filter(joint -> joint.type != materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed)[0];
     machineDefinition.joints.push({
       id: "test-closure",
       type: edge.type,
@@ -10592,11 +10616,12 @@ typedef CubeRun = {
       limits: edge.limits,
       defaultValue: edge.defaultValue
     });
+    var closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
     check(
-      !machineSimulation.rebuild(machineSession.sensors,
-      machineSession.scene, machineSession) && machineSimulation.error != null
-      && machineSimulation.error.indexOf("closures") >= 0 && machineSimulation.isRunning(),
-      "unsupported closure reports a simulation diagnostic"
+      !closureRebuilt && machineSimulation.error != null && machineSimulation.error.indexOf("closures") >= 0
+      && machineSimulation.isRunning(),
+      'unsupported closure reports a simulation diagnostic (rebuilt $closureRebuilt, running ${machineSimulation.isRunning()}, '
+      + 'error ${machineSimulation.error})'
     );
     machineDefinition.joints.pop();
     machineSimulation.stop();
