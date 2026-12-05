@@ -361,71 +361,43 @@ typedef CubeRun = {
     ];
   }
 
-  /** The arm's hierarchy shows its rigid bodies, not its 20-deep joint tree. */
+  /**
+   * The arm's hierarchy is its authored assembly: functional groups (the base, one group per joint, the tool, the cell's
+   * workholding) rather than its 20-deep joint tree, and the derived sets beside it.
+   */
   static function checkArmHierarchy(session:ProjectDocumentSession):Void {
     var tree = new EditorSceneTree(session.scene, session.projectAssemblyDefinition);
-    var top = [for (index in 0...tree.childCount("scene")) tree.childKeyAt("scene", index)];
+    function children(key:String):Array<String> return [for (index in 0...tree.childCount(key)) tree.childKeyAt(key, index)];
+    var top = children("scene");
+    check(top.join(",") == "assembly:robot-arm,set:robot-arm:all", "the hierarchy starts at the arm's assembly and its sets (" + top.join(",") + ")");
+    var group = "assembly:robot-arm:";
+    var groups = ["Base and pedestal", "Joint 1", "Joint 2", "Joint 3", "Joint 4", "Joint 5", "Joint 6", "Tool interface",
+      "Electrical", "Tool", "Workholding"];
     check(
-      top.join(",") == "project:pedestal,project:table,project:padPick,project:padPlace,project:workpiece",
-      "the hierarchy starts at the arm's base body and the cell's fixed bodies (" + top.join(",") + ")"
+      children("assembly:robot-arm").join(",") == [for (name in groups) group + name].join(","),
+      "the arm's functional groups, base to tool (" + children("assembly:robot-arm").join(",") + ")"
     );
-    var chain = ["pedestal", "turret", "upperArm", "forearm", "wristBody", "hand", "toolFlange"];
-    var key = "project:pedestal", rows = 1, depth = 1;
-    function bodyBelow(parent:String, id:String):Bool {
-      for (index in 0...tree.childCount(parent)) if (tree.childKeyAt(parent, index) == "project:" + id) return true;
-      return false;
-    }
-    for (index in 1...chain.length) {
-      check(bodyBelow(key, chain[index]), 'body ${chain[index]} hangs below ${chain[index - 1]} by its moving joint');
-      key = "project:" + chain[index];
-    }
-    // Rows shown with the default expansion: every body, and each body's collapsed Parts node.
-    function count(parent:String, level:Int):Void {
-      for (index in 0...tree.childCount(parent)) {
-        var child = tree.childKeyAt(parent, index);
-        rows++;
-        depth = Std.int(Math.max(depth, level));
-        if (tree.initiallyExpanded(child)) count(child, level + 1);
-      }
-    }
-    count("project:pedestal", 2);
-    // Seven bodies chain seven levels deep; the last body's own Parts node is the eighth.
-    check(rows == 14 && depth == 8, 'the arm shows 7 bodies and 7 collapsed Parts nodes, got $rows rows, depth $depth');
-    var pedestalParts = [
-      "baseFlange",
-      "joint1",
-      "gearbox1",
-      "driver1",
-      "driver2",
-      "driver3",
-      "driver4",
-      "driver5",
-      "driver6",
-      "powerSupply"
-    ];
-    check(
-      tree.childCount("parts:pedestal") == pedestalParts.length && tree.childCount("parts:toolFlange") == 7,
-      "a body's Parts node holds the parts fixed to its root"
+    function members(name:String, ids:Array<String>):Void check(
+      children(group + name).join(",") == [for (id in ids) "project:" + id].join(","),
+      '$name holds ${ids.join(", ")} (' + children(group + name).join(",") + ")"
     );
-    for (id in pedestalParts) {
-      var found = false;
-      for (index in 0...tree.childCount("parts:pedestal")) if (tree.childKeyAt("parts:pedestal",
-        index) == "project:" + id) found = true;
-      check(found, 'pedestal fixed parts include $id');
-    }
-    check(tree.isGroup("parts:toolFlange") && !tree.isGroup("project:turret"),
-      "Parts nodes are not selectable objects");
-    check(!tree.initiallyExpanded("parts:toolFlange"), "Parts nodes start collapsed");
-    session.scene.select("project:tool/cup");
+    members("Base and pedestal", ["pedestal", "baseFlange"]);
+    members("Joint 1", ["joint1", "turret", "gearbox1"]);
+    members("Workholding", ["table", "padPick", "padPlace", "workpiece"]);
+    var sets = children("set:robot-arm:all");
+    for (name in ["kind:Electrical", "kind:Made", "kind:Purchased", "moves:j1", "moves:j6"]) check(
+      sets.indexOf("set:robot-arm:" + name) >= 0,
+      'the derived sets include $name (' + sets.join(",") + ")"
+    );
+    check(tree.isGroup(group + "Joint 1") && !tree.isGroup("project:turret"), "groups are not selectable objects");
     check(
-      tree.initiallyExpanded("parts:toolFlange") && !tree.initiallyExpanded("parts:pedestal"),
-      "selecting a part opens the Parts node that holds it"
+      tree.initiallyExpanded(group + "Base and pedestal") && !tree.initiallyExpanded(group + "Joint 1"),
+      "the base group starts open and the joint groups collapsed"
     );
     session.scene.select("project:turret");
-    check(
-      !tree.initiallyExpanded("parts:toolFlange"),
-      "the tree derives expansion directly from the current selection"
-    );
+    check(tree.initiallyExpanded(group + "Joint 1"), "selecting a part opens the group that holds it");
+    session.scene.select("project:pedestal");
+    check(!tree.initiallyExpanded(group + "Joint 1"), "the tree derives expansion directly from the current selection");
   }
 
   /**
@@ -5686,7 +5658,10 @@ typedef CubeRun = {
 
   /** Exercise the generated mill's complete masses, screw relation and installed brake. */
   static function checkMillBrake(model:RobotModel):Void {
-    check(model.brakes.length == 1, "mill has one installed Z brake");
+    check(
+      model.brakes.length == 1,
+      'mill has one installed Z brake, has ${model.brakes.length} (actuators ${[for (a in model.actuators) a.id].join(", ")})'
+    );
     var brake = model.brakes[0];
     var motorIndex = -1, zIndex = -1;
     for (i in 0...model.joints.length) {
@@ -6210,10 +6185,10 @@ typedef CubeRun = {
       Math.abs(viseEffort - 482.54863159) < 0.01,
       'assembly bridge keeps the 32 mm vise cylinder force in newtons, got $viseEffort'
     );
-    check(
-      [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint].length == 5,
-      "enclosed project retains three mill axes, door and jaw"
-    );
+    // The telescopic way covers' segments slide too; they follow the axes and are not counted.
+    var prismatic = [for (joint in model.joints) if (joint.type == JointType.Prismatic
+      && Std.string(joint.id).indexOf("/cover") < 0) Std.string(joint.id)];
+    check(prismatic.length == 5, "enclosed project retains three mill axes, door and jaw: " + prismatic.join(", "));
     check(
       generated.cncJob != null
       && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
