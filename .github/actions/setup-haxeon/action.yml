@@ -1,0 +1,20 @@
+name: Set up Haxeon
+description: >-
+  Checks out the pinned Haxeon and builds its haxeon command, haxeon/scripts/haxeon, as a Haxeon checkout does: the VM and
+  the CLI (the haxeon-command target), without the rest of the SDK.
+runs:
+  using: composite
+  steps:
+    # The VM's sources and libffi, and NativeKit for the shader tool the GPU packages' shaders are generated with.
+    - shell: bash
+      run: |
+        git submodule update --init --depth 1 haxeon
+        git -C haxeon submodule update --init --depth 1 vendor/hashlink vendor/libffi vendor/nativekit
+    - shell: bash
+      run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build autoconf automake libtool libpcre2-dev libuv1-dev libffi-dev
+    # Stock Haxe, Ninja and a static libffi in haxeon/.tools, then the command (scripts/haxeon builds haxeon-command first).
+    - shell: bash
+      run: |
+        haxeon/scripts/bootstrap-tools.sh
+        cmake --preset release -S haxeon
+        haxeon/scripts/haxeon --version

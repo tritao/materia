@@ -2,31 +2,28 @@ name: format
 
 on:
   push:
-    paths: ["**/*.hx", "haxeon", ".github/workflows/format.yml"]
+    paths: ["**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/format.yml", ".github/actions/setup-haxeon/**"]
   pull_request:
-    paths: ["**/*.hx", "haxeon", ".github/workflows/format.yml"]
+    paths: ["**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/format.yml", ".github/actions/setup-haxeon/**"]
 
+# Each file is checked with its project's style: the `format` section of the nearest haxeon.json above it that has one.
 jobs:
   fmt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: git submodule update --init --depth 1 haxeon
-      - uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
-      # Fails when a tracked source file differs from `haxeon fmt` output; fix it with `haxeon fmt <paths>`.
-      - run: git ls-files -z '*.hx' | xargs -0 haxe $(haxeon/scripts/compiler-class-paths.sh --cp-args) --run tools.HaxeonCli fmt --check
+      - uses: ./.github/actions/setup-haxeon
+      # Fails when a tracked source file differs from `haxeon fmt` output; fix it with `haxeon/scripts/haxeon fmt <paths>`.
+      - run: git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon fmt --check
 
-  imports:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: git submodule update --init --depth 1 haxeon
-      - uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
-      # Fails when a tracked source file has an import it never uses; fix it with `haxeon lint --fix`.
+      - uses: ./.github/actions/setup-haxeon
+      # Fails on what `haxeon lint` reports (unused or unsorted imports, redundant argument names, function lambdas an arrow
+      # writes, resize(0)); fix it with `haxeon/scripts/haxeon lint --fix <paths>`. Every manifest's source roots resolve
+      # the imports of the sources no manifest encloses.
       - run: |
-          manifests=$(git ls-files '*haxeon*.json' | sed 's/^/--manifest /')
-          git ls-files -z '*.hx' | xargs -0 haxe $(haxeon/scripts/compiler-class-paths.sh --cp-args) --run tools.HaxeonCli lint $manifests
+          manifests=$(git ls-files '*haxeon.json' | sed 's/^/--manifest /')
+          git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
