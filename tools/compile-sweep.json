@@ -1,5 +1,9 @@
 {
   "skip": {},
+  "setup": [
+    {"name": "reference-arms asset location", "command": ["python3", "machinekit/examples/reference-arms/asset_location.py"],
+     "before": ["machinekit/examples/reference-arms"]}
+  ],
   "commands": [
     {"name": "simkit/sim_core bindings", "command": ["simkit/sim_core/tools/check-haxeon.sh"]},
     {"name": "simkit/sim_mujoco bindings", "command": ["simkit/sim_mujoco/tools/check-haxeon.sh"]},

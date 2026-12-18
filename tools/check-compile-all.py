@@ -10,6 +10,10 @@ the breakage only shows up when somebody builds that kit. This builds all of the
   * the commands listed in tools/compile-sweep.json, for targets that are built by a script and have no project file
     (the UIKit showcase, the simulation binding checks).
 
+Some projects compile only once a generated source exists (reference-arms' asset location). A `setup` step in
+tools/compile-sweep.json names the command that writes it and the targets it comes `before` (name prefixes); it runs
+once, from the repository root, before any of those targets builds, and a failed step fails them.
+
 Examples:
   tools/check-compile-all.py                     # everything, two at a time
   tools/check-compile-all.py --only uikit        # targets whose name contains "uikit"
@@ -75,8 +79,28 @@ def target_name(manifest):
 
 def load_registry():
     if not REGISTRY.exists():
-        return {"skip": {}, "commands": []}
+        return {"skip": {}, "setup": [], "commands": []}
     return json.loads(REGISTRY.read_text())
+
+
+def setup_steps(runnable):
+    """The registry's setup steps some runnable target needs, each with the names of the targets it comes before."""
+    steps = []
+    for step in load_registry().get("setup", []):
+        needed = [target["name"] for target in runnable
+                  if any(target["name"].startswith(prefix) for prefix in step["before"])]
+        if needed:
+            steps.append({**step, "targets": needed})
+    return steps
+
+
+def run_setup(step, arguments):
+    """Run one setup step; its first error line when it fails, else None."""
+    try:
+        result = subprocess.run(step["command"], cwd=ROOT, capture_output=True, text=True, timeout=arguments.timeout)
+    except subprocess.TimeoutExpired:
+        return f"timed out after {arguments.timeout}s"
+    return None if result.returncode == 0 else first_error(result.stdout + result.stderr)
 
 
 def targets(arguments):
@@ -149,14 +173,26 @@ def main():
     os.makedirs(arguments.scratch, exist_ok=True)
 
     found = targets(arguments)
+    runnable = [target for target in found if target["kind"] != "skipped"]
+    skipped = [target for target in found if target["kind"] == "skipped"]
+    steps = setup_steps(runnable)
     if arguments.list:
+        for step in steps:
+            print(f"{'setup':8} {step['name']}  (before {len(step['targets'])} targets)")
         for target in found:
             print(f"{target['kind']:8} {target['name']}" + (f"  ({target['reason']})" if target["kind"] == "skipped" else ""))
         return 0
-    runnable = [target for target in found if target["kind"] != "skipped"]
-    skipped = [target for target in found if target["kind"] == "skipped"]
-    print(f"building {len(runnable)} targets, {len(skipped)} skipped, {arguments.jobs} at a time")
     results = []
+    for step in steps:
+        error = run_setup(step, arguments)
+        print(f"{'ok  ' if error is None else 'FAIL'} setup {step['name']}" + ("" if error is None else f"\n       {error}"),
+              flush=True)
+        if error is not None:
+            blocked = set(step["targets"])
+            results += [{"name": name, "ok": False, "seconds": 0, "error": f"setup {step['name']} failed: {error}",
+                         "output": None} for name in step["targets"]]
+            runnable = [target for target in runnable if target["name"] not in blocked]
+    print(f"building {len(runnable)} targets, {len(skipped)} skipped, {arguments.jobs} at a time")
     with concurrent.futures.ThreadPoolExecutor(max_workers=arguments.jobs) as pool:
         futures = {pool.submit(build, target, arguments): target for target in runnable}
         for future in concurrent.futures.as_completed(futures):

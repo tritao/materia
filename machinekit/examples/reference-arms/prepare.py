@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import trimesh
+import asset_location
 from visual_finishes import smooth_stl, paint_regions
 
 ROOT = Path(__file__).resolve().parent
@@ -387,11 +388,7 @@ if __name__ == "__main__":
     parser.add_argument("models", nargs="*", default=["ur5e", "fairino5_v6"])
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    location = ROOT / "build/assets/ReferenceAssetLocation.hx"
-    location.parent.mkdir(parents=True, exist_ok=True)
-    content = 'class ReferenceAssetLocation { public static inline var DIRECTORY:String = ' + json.dumps(str(ROOT / "build")) + '; }\n'
-    if not location.exists() or location.read_text() != content:
-        location.write_text(content)
+    asset_location.write()
     requested = [m for family in ("ur", "fairino") for m in SOURCES[family]["models"]] if args.all else args.models
     results = []
     for model in requested:
