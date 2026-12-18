@@ -1233,13 +1233,13 @@ private class MillNutBracket extends MachineComponent {
   final mountRise:Float;
   public function new(nut:BallNut, axis:String, mountRise:Float) {
     super("MILL-NUT-BRACKET-" + axis.toUpperCase(), "Ball-nut flange adapter", "steel", true);
+    this.nut = nut;
+    this.axis = axis;
+    this.mountRise = mountRise;
     declareDrawingNumber("MILL-NUT-BRACKET-" + axis.toUpperCase());
     addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.nut = nut;
-    this.axis = axis;
-    this.mountRise = mountRise;
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
     [drawingNumber, materialSpec(), axis, machinekit.component.ComponentNumberKey.encode(mountRise),

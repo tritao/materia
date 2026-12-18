@@ -28,7 +28,7 @@ class BenchMillFrame extends MillFrame {
     ?casting:MillCastingDetails
   ):BenchMillFrame {
     var chosen = casting == null ? new MillCastingDetails() : casting;
-    var sizing = new MillCastingSizing(layout, chosen, zAxis, xyAxis);
+    var sizing = MillCastingSizing.fitted(layout, chosen, zAxis, xyAxis);
     var source = new MillCastingSource(layout, chosen, sizing, zAxis, xyAxis);
     return new BenchMillFrame(layout, source, chosen, zAxis, xyAxis);
   }
@@ -58,10 +58,17 @@ private class MillCastingSource extends MachineAssembly {
     ?xyAxis:MillXYStageLayout
   ) {
     super();
-    group("Bed and column");
     var baseInserts = sizing.baseInserts, columnInserts = sizing.columnInserts;
     var stripCentre = sizing.stripCentre;
     base = new MineralFoundation(sizing.baseValues, baseInserts, null, null, liftingPoints(baseInserts));
+    column = new MineralFoundation(
+      sizing.columnValues,
+      columnInserts,
+      "footLeftFront",
+      sizing.columnPostCure,
+      liftingPoints(columnInserts)
+    );
+    group("Bed and column");
     if (l.footPockets) for (sx in [-1, 1]) for (sy in [-1, 1]) {
       var id = corner(sx, sy);
       base.withGroup(MineralFoundation.purposeGroup(InsertRole.LevelingSeat), () -> {
@@ -107,13 +114,6 @@ private class MillCastingSource extends MachineAssembly {
       addMate('foot-lock-$id', "fixed", 'footSupportNut$id', "mount", 'footLockNut$id', "top");
     }
 
-    column = new MineralFoundation(
-      sizing.columnValues,
-      columnInserts,
-      "footLeftFront",
-      sizing.columnPostCure,
-      liftingPoints(columnInserts)
-    );
     for (side in ["Left", "Right"]) {
       var id = 'railZ$side', top = F.axial(0, 0, l.insertThickness);
       column.addMemberConnector(
@@ -259,31 +259,31 @@ private class MillCastingSizing {
   public final stripCentre:Float;
   public final columnPostCure:Array<machinekit.structural.MineralFoundation.PostCureInsertPlacement>;
 
+  /** The sizing for the smallest of the anchor rule's thread diameters that fits the source. */
+  public static function fitted(
+    layout:MillFrameLayout,
+    details:MillCastingDetails,
+    ?zAxis:MillZAxisLayout,
+    ?xyAxis:MillXYStageLayout
+  ):MillCastingSizing {
+    var sizes = details.anchorRule.allowedNominalDiametersMm.copy(), failures:Array<String> = [];
+    sizes.sort(Reflect.compare);
+    for (size in sizes) try {
+      return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
+    } catch (error:Dynamic) {
+      if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+      failures.push(Std.string(size) + " mm: " + Std.string(error));
+    }
+    throw "No declared common mill anchor thread fits the source: " + failures.join("; ");
+  }
+
   public function new(
     layout:MillFrameLayout,
     details:MillCastingDetails,
     ?zAxis:MillZAxisLayout,
     ?xyAxis:MillXYStageLayout,
-    ?sharedDiameter:Float
+    sharedDiameter:Float
   ) {
-    if (sharedDiameter == null) {
-      var sizes = details.anchorRule.allowedNominalDiametersMm.copy(), failures:Array<String> = [];
-      sizes.sort(Reflect.compare);
-      for (size in sizes) try {
-        var resolved = new MillCastingSizing(layout, details, zAxis, xyAxis, size);
-        baseValues = resolved.baseValues;
-        baseInserts = resolved.baseInserts;
-        columnValues = resolved.columnValues;
-        columnInserts = resolved.columnInserts;
-        columnPostCure = resolved.columnPostCure;
-        stripCentre = resolved.stripCentre;
-        return;
-      } catch (error:Dynamic) {
-        if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-        failures.push(Std.string(size) + " mm: " + Std.string(error));
-      }
-      throw "No declared common mill anchor thread fits the source: " + failures.join("; ");
-    }
     var anchorRule = machinekit.structural.FoundationSizing.singleThreadRule(details.anchorRule, sharedDiameter);
     anchorRule.coverDiameters = Math.max(
       anchorRule.coverDiameters,

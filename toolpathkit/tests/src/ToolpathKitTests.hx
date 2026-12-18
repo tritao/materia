@@ -1,4 +1,3 @@
-import toolpathkit.ToolpathKit;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.MoveKind;
 import toolpathkit.geometry.PathGeometry;
@@ -31,8 +30,6 @@ class ToolpathKitTests {
     try GeometryTools.pointAt(endpointArc, GeometryTools.length(endpointArc)
       + 1e-10) catch (error:Dynamic) outsideRejected = Std.string(error).indexOf("outside its length") >= 0;
     if (!outsideRejected) throw "genuinely out-of-range geometry queries remain invalid";
-    var kit = new ToolpathKit();
-    if (kit == null) throw "ToolpathKit failed to initialize";
     var line = PathGeometry.Line(new Point3(0, 0, 0), new Point3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";
     if (GeometryTools.pointAt(line, 2.5).x != 1.5) throw "line midpoint";

@@ -122,6 +122,8 @@ import robotkit.skill.SkillResult;
 import robotkit.core.RobotSnapshot;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
+import app.SimulationAssemblyParts.SimulationAssemblyPart;
+import RobotKitRuntime;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
@@ -1791,8 +1793,8 @@ class MissionPlayer implements SessionMember implements Observable {
     registeredWork = new Map<String, RegisteredWorkEvidence>();
     stepIndex = 0;
     completed = 0;
-    screwResults.resize(0);
-    screwRuns.resize(0);
+    screwResults.truncate(0);
+    screwRuns.truncate(0);
     screwing = null;
     interruptedScrewSkill = null;
     recordedScrew = null;

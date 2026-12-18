@@ -136,16 +136,14 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint {
     coefficients:NativeSpan<Float>,
     joints:NativeSpan<Int>,
     events:Array<rk_timed_event>
-  ):Int return RobotKitRuntime.rk_robot_runtime_submit_plan_span(
-    nativeHandle(),
-    header,
-    starts,
-    durations,
-    degrees,
-    coefficients,
-    joints,
-    events
-  );
+  ):Int {
+    // Each span is lent for the call, which holds its owner open while native code reads it.
+    final handle = nativeHandle();
+    return starts.borrow(starts -> durations.borrow(durations -> degrees.borrow(degrees ->
+      coefficients.borrow(coefficients -> joints.borrow(joints ->
+        RobotKitRuntime.rk_robot_runtime_submit_plan_span(handle, header, starts, durations, degrees, coefficients,
+          joints, events))))));
+  }
   public function pollEvents(batch:rk_event_record_batch):Int return RobotKitRuntime.rk_robot_runtime_poll_events(
     nativeHandle(),
     batch

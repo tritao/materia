@@ -82,9 +82,10 @@ private class ProcessGeometryPlanner implements JointPathPlanner {
       if (solved == null) throw "Fixture path unreachable";
       q.push(solved);
       previous = solved;
+      final at:Array<Float> = solved;
       function mapped(values:Array<Float>):Array<Float> {
         var result = solver.solveDifferential(
-          solved,
+          at,
           new Twist6(values[0], values[1], values[2], values[3], values[4], values[5]),
           null,
           task.freedom

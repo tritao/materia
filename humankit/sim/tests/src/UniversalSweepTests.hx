@@ -1,3 +1,5 @@
+import RackScenario.RackLayout;
+
 /**
  * The rack-to-table job with the Universal Animation Library character, whose rig has proper leg chains
  * and longer arms for its height than the bundled worker. It runs through the same gates as the bundled

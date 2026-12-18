@@ -11,6 +11,7 @@ import collisionkit.CollisionGeometry;
 import robotkit.model.CollisionShape.ShapeContact;
 import robotkit.model.CollisionShape;
 import robotkit.spatial.Vec3;
+import RobotKitRuntime;
 
 private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};
 
@@ -1394,13 +1395,13 @@ class Simulation {
     if (disposed) return;
     session.removeStepObserver(sessionObserverId);
     session.removeResetObserver(sessionResetObserverId);
-    stepObservers.resize(0);
+    stepObservers.truncate(0);
     switchObservers.clear();
     powerUpOffsets.clear();
     powerUpSideDrives.clear();
     for (runtime in robots) runtime.dispose();
-    robots.resize(0);
-    robotBlueprints.resize(0);
+    robots.truncate(0);
+    robotBlueprints.truncate(0);
     owner.close();
     disposed = true;
   }

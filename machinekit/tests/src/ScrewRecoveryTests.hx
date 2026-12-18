@@ -113,8 +113,9 @@ private class ResumableAttemptFixture implements ResumableSkill {
     lifecycle.begin();
   }
   public function update(snapshot:RobotSnapshot, dt:Float):SkillStatus {
+    var failure = runner.failure();
     if (runner.completed()) lifecycle.succeed("tightened");
-    else if (runner.failure() != null) lifecycle.fail(runner.failure());
+    else if (failure != null) lifecycle.fail(failure);
     return status();
   }
   public function cancel():Void {

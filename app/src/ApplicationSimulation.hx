@@ -32,6 +32,8 @@ import sys.thread.Mutex;
 #if !wasm
 import sys.thread.Thread;
 import sys.thread.Lock;
+import app.AssemblyRobot.AssemblyPart;
+import RobotKitRuntime;
 #end
 
 typedef SimulationRobotVisual = {
@@ -1626,10 +1628,10 @@ class ApplicationSimulation implements Observable {
       if (robot != null) release(function() robot.close());
     }
     ownedRobots = [];
-    simulatedIds.resize(0);
-    simulatedLinks.resize(0);
-    simulatedObjects.resize(0);
-    assemblyParts.resize(0);
+    simulatedIds.truncate(0);
+    simulatedLinks.truncate(0);
+    simulatedObjects.truncate(0);
+    assemblyParts.truncate(0);
     collisionWarnings = [];
     presentAssemblyPhysics = false;
     var retiredSpace = space, retiredSimulation = simulation;

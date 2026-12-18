@@ -46,6 +46,7 @@ import robotkit.perception.PerceptionHost;
 import robotkit.perception.PerceptionPipelineRegistry;
 import robotkit.deployment.PerceptionPipelineConfig;
 import robotkit.protocol.ImageDetectionObservationMsg;
+import robotd.OutboundScheduler.OutboundPolicy;
 
 private enum ControlOwner {
   None;
@@ -275,7 +276,7 @@ class RobotServer {
       } catch (_:Dynamic) {
       }
     }
-    observers.resize(0);
+    observers.truncate(0);
     observerStreams.clear();
     observerSessions.clear();
     observerHello.clear();

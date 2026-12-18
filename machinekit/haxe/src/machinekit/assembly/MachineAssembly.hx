@@ -24,6 +24,9 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
+import machinekit.assembly.MachineAssemblyDescription.EncoderRecord;
+import machinekit.assembly.MachineAssemblyDescription.MotorRecord;
 
 typedef MachineAssemblyComponent = {
   var id:String;
@@ -407,7 +410,7 @@ typedef MachineAssemblyMassProperties = {
       var exposedPorts = services.exposures.length;
       assembly.copyInto(this);
       // As with a normal include, the containing assembly chooses its external ports.
-      services.exposures.resize(exposedPorts);
+      services.exposures.truncate(exposedPorts);
       for (memberId in assembly.mechanical.order) {
         var local = assembly.memberGroups.get(memberId);
         assignGroup(memberId, local == null || local == "Ungrouped" ? path : path + "/" + local);

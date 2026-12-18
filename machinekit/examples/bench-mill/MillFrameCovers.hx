@@ -141,8 +141,9 @@ private class MillFrameCoverPlacer implements machinekit.cover.WayCover.CoverMem
   public function hang(id:String, c:MachineComponent, p:AssemblyFrame, parent:String):Void {
     mill.addComponent(id, c);
     poses.set(id, p);
-    var at = F.translation(p.x, p.y, p.z);
-    mill.addMemberConnector(parent, "to-" + id, F.compose(F.inverse(poses.get(parent)), at));
+    var at = F.translation(p.x, p.y, p.z), parentPose = poses.get(parent);
+    if (parentPose == null) throw 'Cover "$id" hangs from "$parent", which has no pose';
+    mill.addMemberConnector(parent, "to-" + id, F.compose(F.inverse(parentPose), at));
     mill.addMemberConnector(id, "attach-" + id, F.compose(F.inverse(p), at));
   }
 }

@@ -40,6 +40,10 @@ import haxeon.ui.core.View;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics;
+import app.ApplicationSimulation.SimulationPoseVisual;
+import app.ApplicationSimulation.SimulationRobotVisual;
+import app.EditorScene.EditorSceneObject;
+import app.PerspectiveCamera.PerspectiveScreenPoint;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
 class EditorPerspectiveViewport implements View implements Observable {
@@ -1612,7 +1616,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function updateClipBounds():Void {
     var revision = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive + ":" + presentationRevision;
     if (clipBoundsRevision == revision) return;
-    clipBounds.resize(0);
+    clipBounds.truncate(0);
     for (item in scene.items()) {
       if (!app.editor.SceneVisibility.shown(item.visible, item.hiddenBy) || presentationHidden(item.id)) continue;
       if (simulationActive || presentation != null) {
@@ -1857,7 +1861,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   public function dispose():Void {
-    clipBounds.resize(0);
+    clipBounds.truncate(0);
     clipBoundsRevision = "";
     retainedRenderView = null;
     retainedRenderViewKey = "";

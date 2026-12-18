@@ -60,6 +60,7 @@ import processkit.ProcessRun;
 import processkit.ProcessRunState;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
+import TrajectoryCore;
 
 class ProgramTests extends MotionKitTestSupport {
   public function new() {
@@ -1914,6 +1915,7 @@ private class SeededPoseProbeSolver extends WristBranchSolver {
     ?freedom:OrientationPolicy
   ):Array<Array<Float>> {
     sampleCalls++;
-    return [super.solvePose(target, [for (_ in 0...6) 0.0], tolerance, freedom)];
+    final solution = super.solvePose(target, [for (_ in 0...6) 0.0], tolerance, freedom);
+    return solution == null ? [] : [solution];
   }
 }

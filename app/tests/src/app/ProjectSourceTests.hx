@@ -71,6 +71,7 @@ import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
+import app.ProjectSourceSuite.ProjectSourceCase;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -598,7 +599,7 @@ typedef CubeRun = {
     // The extruder's motor turns backwards as it pushes (one gear mesh): the board's cold-extrusion guard counts its
     // steps that way, so a cold push faults and a retraction does not.
     var deviceModel = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
-    deviceModel.switches.resize(0);
+    deviceModel.switches.truncate(0);
     var extruder = PrintProgramPlayer.extruderOnDevice(
       DeviceBinding.bind(deviceModel, robotkit.device.DeviceLayout.forActuators(deviceModel), 40000),
       "e"

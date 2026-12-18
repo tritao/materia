@@ -14,9 +14,8 @@ import runtime.memory.NativeSpanOwner;
   assumptions. Its segments stay in native memory: the `segment*` spans read
   them in place while the plan is alive, and `segments()` copies them out.
 **/
-class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
+class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   final owner:Ownedmk_plan_handle;
-  var disposed:Bool = false;
   public final report:ValidationReport;
   /** What a plan check found, set by the compiler that made the plan when it ran one. */
   public var checked:Null<PlanCheckResult> = null;
@@ -52,6 +51,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
     vTol:Array<Float>,
     aTol:Array<Float>
   ) {
+    super();
     this.owner = owner;
     this.report = report;
     storedStartPositions = positions.copy();
@@ -115,8 +115,6 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
   /** Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five. */
   public static inline final COEFFICIENT_STRIDE = TrajectoryCoreConstants.MK_MAX_DEGREE + 1;
 
-  public function isClosed():Bool return disposed;
-
   /** Each segment's start, in nanoseconds from the plan's start. */
   public function segmentStarts():NativeSpan<Int64> return TrajectoryCore.mk_plan_segment_starts(live()).ownedBy(this);
 
@@ -145,7 +143,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
   }
 
   function live():mk_plan_handle {
-    if (disposed) throw "Native plan has been disposed";
+    if (isClosed()) throw "Native plan has been disposed";
     return owner.borrow();
   }
 
@@ -258,7 +256,7 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
-    if (disposed) throw "Native plan has been disposed";
+    if (isClosed()) throw "Native plan has been disposed";
     var state = TrajectoryStateBuffer.acquire();
     try {
       check(
@@ -274,11 +272,8 @@ class ExecutionPlan implements NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-  public function dispose():Void {
-    if (disposed) return;
-    disposed = true;
+  override function release():Void
     owner.close();
-  }
 
   static function check(status:Int, operation:String):Void {
     if (status != TrajectoryCoreConstants.MK_OK) throw '$operation failed with MotionKit error $status';

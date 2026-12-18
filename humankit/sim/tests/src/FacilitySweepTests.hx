@@ -1,3 +1,5 @@
+import FacilityScenario.FacilityLayout;
+
 /**
  * Facility fetch-and-deliver jobs through the same gates as the rack job: a rack and a station at
  * three surface heights, joined by a straight lane, one with a corner, and one that turns back on

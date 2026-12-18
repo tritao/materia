@@ -135,7 +135,8 @@ private class MasslessTestPart extends MachineComponent {
 private class MissingMassCentre extends MachineComponent {
   public function new() {
     super("MISSING-CENTRE", "Invalid declared mass", "steel", true);
-    var centre:Vector = null;
+    // A null centre on purpose: the declaration must refuse it.
+    @:nullSafety(Off) var centre:Vector = null;
     declareMass(1, centre);
   }
 }

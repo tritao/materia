@@ -23,6 +23,8 @@ private class AssemblyDocumentScope {
   public final couplings:Array<AssemblyJointCoupling> = [];
   public final mates:Array<AssemblyMate> = [];
   public var hasCouplings:Bool = false;
+
+  public function new() {}
 }
 
 typedef AssemblyDefinitionResolver = (String,
