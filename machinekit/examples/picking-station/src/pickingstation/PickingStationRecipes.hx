@@ -1,11 +1,15 @@
 package pickingstation;
 
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
 
-/** Application recipes used by saved picking-station assemblies. */
+/**
+ * Application recipes used by saved picking-station assemblies. They stay out of MachineKit's shared default
+ * registry: a caller that loads or audits them registers them into its own registry with `register`.
+ */
 class PickingStationRecipes {
   static var types:Null<Array<ComponentType>>;
   static function length(name:String,
@@ -77,9 +81,18 @@ class PickingStationRecipes {
           true
         ).procured(_ -> Buy(null, null, null)).requiringInputs(["diameter", "height"])
       ];
-      for (type in types) MachineKitComponents.defaultRegistry().register(type);
     }
     return types.copy();
+  }
+
+  /** Adds the picking-station recipes to `registry`. */
+  public static function register(registry:ComponentRegistry):Void for (type in all()) registry.register(type);
+
+  /** MachineKit's built-in recipes plus the picking-station ones. */
+  public static function registry():ComponentRegistry {
+    var registry = MachineKitComponents.standard();
+    register(registry);
+    return registry;
   }
 
   public static function rackFrame():ComponentType return all()[0];

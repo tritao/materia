@@ -45,30 +45,22 @@ class StorageBin extends MachineComponent {
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (detail == Envelope) return Part.box(width, depth, height, Align.Center, Align.Center, Align.Min);
-    var bottom = Part.box(width, depth, wallThickness, Align.Center, Align.Center, Align.Min);
-    var left = Part.box(wallThickness, depth, height, Align.Center, Align.Center, Align.Min).translated(new Vector(
-      -(width - wallThickness) / 2,
-      0,
-      0
-    ));
-    var right = Part.box(wallThickness, depth, height, Align.Center, Align.Center, Align.Min).translated(new Vector(
-      (width - wallThickness) / 2,
-      0,
-      0
-    ));
-    var front = Part.box(width - 2 * wallThickness,
-      wallThickness, height, Align.Center, Align.Center, Align.Min).translated(new Vector(
-        0,
-        -(depth - wallThickness) / 2,
-        0
-      ));
-    var back = Part.box(width - 2 * wallThickness,
-      wallThickness, height, Align.Center, Align.Center, Align.Min).translated(new Vector(
-        0,
-        (depth - wallThickness) / 2,
-        0
-      ));
-    return Solids.union([bottom, left, right, front, back]);
+    var inner = width - 2 * wallThickness;
+    return Solids.union([
+      wall("bottom", width, depth, wallThickness, 0, 0),
+      wall("left", wallThickness, depth, height, -(width - wallThickness) / 2, 0),
+      wall("right", wallThickness, depth, height, (width - wallThickness) / 2, 0),
+      wall("front", inner, wallThickness, height, 0, -(depth - wallThickness) / 2),
+      wall("back", inner, wallThickness, height, 0, (depth - wallThickness) / 2)
+    ]);
+  }
+
+  /** A wall standing on z = 0 centred at (x, y), its faces named under `tag`. */
+  static function wall(tag:String, sizeX:Float, sizeY:Float, sizeZ:Float, x:Float, y:Float):Part {
+    var box = Part.box(sizeX, sizeY, sizeZ, Align.Center, Align.Center, Align.Min);
+    var placed = box.translated(new Vector(x, y, 0));
+    box.close();
+    return Solids.named(placed, tag);
   }
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;

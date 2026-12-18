@@ -34,14 +34,18 @@ class PickIndicator extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var housing = Part.box(width, depth, height, Align.Center, Align.Center, Align.Min);
     if (detail == Envelope) return housing;
-    var display = Part.box(width * 0.62, 2, height * 0.20, Align.Center, Align.Center, Align.Min).translated(new Vector(
-      0,
-      -depth / 2 - 1,
-      height * 0.48
-    ));
-    var light = Part.cylinderAlongY(width * 0.12, -depth / 2 - 3, -depth / 2, 0, height * 0.78);
-    var target = Part.cylinderAlongY(confirmationDiameter / 2, -depth / 2 - 3, -depth / 2, 0, height * 0.22);
-    return Solids.union([housing, display, light, target]);
+    var displayBox = Part.box(width * 0.62, 2, height * 0.20, Align.Center, Align.Center, Align.Min);
+    var display = displayBox.translated(new Vector(0, -depth / 2 - 1, height * 0.48));
+    displayBox.close();
+    return Solids.union([
+      Solids.named(housing, "housing"),
+      Solids.named(display, "display"),
+      Solids.named(Part.cylinderAlongY(width * 0.12, -depth / 2 - 3, -depth / 2, 0, height * 0.78), "light"),
+      Solids.named(
+        Part.cylinderAlongY(confirmationDiameter / 2, -depth / 2 - 3, -depth / 2, 0, height * 0.22),
+        "confirmation"
+      )
+    ]);
   }
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;

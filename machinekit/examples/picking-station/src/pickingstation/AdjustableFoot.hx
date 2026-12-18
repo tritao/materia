@@ -22,8 +22,8 @@ class AdjustableFoot extends MachineComponent {
   }
 
   override public function geometry(detail:ComponentDetail = Preview):Part return Solids.union([
-    Part.cylinderSpan(diameter / 2, 0, Math.min(8, height)),
-    Part.cylinderSpan(diameter * 0.22, Math.min(7, height - 1), height)
+    Solids.named(Part.cylinderSpan(diameter / 2, 0, Math.min(8, height)), "pad"),
+    Solids.named(Part.cylinderSpan(diameter * 0.22, Math.min(7, height - 1), height), "stem")
   ]);
 
   static function fmt(value:Float):String return Std.string(Math.round(value * 10) / 10);

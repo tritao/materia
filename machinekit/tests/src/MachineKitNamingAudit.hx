@@ -1,11 +1,14 @@
 import CadKit;
 import cadkit.ElementNames;
-import machinekit.component.MachineKitComponents;
+import machinekit.component.ComponentRegistry;
+import pickingstation.PickingStationRecipes;
 
 /**
 	Every MachineKit component's default geometry names its faces strongly and uniquely: a face with a weak or repeated
 	name can only be found again by its shape, so a mate picked on it does not survive edits. A supplier's model is its
-	STEP as shipped, with no feature history to name faces by.
+	STEP as shipped, with no feature history to name faces by. The audit covers the built-in recipes and, deliberately,
+	the example applications' recipes, in a registry of its own so that nothing a test registered before it changes
+	what it checks.
 */
 class MachineKitNamingAudit {
   /**
@@ -21,9 +24,10 @@ class MachineKitNamingAudit {
   public static function run():Void {
     var failures:Array<String> = [];
     var report = Sys.getEnv("MACHINEKIT_NAMING_AUDIT") == "print";
-    for (type in MachineKitComponents.defaultRegistry().all()) {
+    var registry = PickingStationRecipes.registry();
+    for (type in registry.all()) {
       if (NEEDS_SOURCE.indexOf(type.id) >= 0) continue;
-      var bad = weakFaces(type.id);
+      var bad = weakFaces(registry, type.id);
       if (bad == null) continue;
       if (report && bad.length
         > 0) Sys.println('naming audit ${type.id}: ${bad.length} weak or repeated:\n    ' + bad.join("\n    "));
@@ -33,8 +37,8 @@ class MachineKitNamingAudit {
   }
 
   /** The weak or repeated face names of `id`'s default geometry, or null when it has none. */
-  static function weakFaces(id:String):Null<Array<String>> {
-    var component = MachineKitComponents.defaultRegistry().byId(id).create();
+  static function weakFaces(registry:ComponentRegistry, id:String):Null<Array<String>> {
+    var component = registry.byId(id).create();
     if (!component.hasGeometry() || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) return null;
     var part = component.geometry();
     var names = part.shape.elementNames(CadKit.ShapeKind.Face);
