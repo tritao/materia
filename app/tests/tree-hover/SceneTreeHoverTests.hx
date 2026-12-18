@@ -36,17 +36,15 @@ class SceneTreeHoverTests {
     FrameAssemblyDragTests.run();
     var runtime = Runtime.start();
     var fonts = FontCollection.create();
-    fonts.addSystemFallbacks();
+    fonts.addDefaultFonts();
     var ui = new UiContext(null, fonts);
     ui.buildContext.environment.reducedMotion = true;
     var style = new LayoutStyle();
     style.width = LayoutAxis.fixed(420);
     style.height = LayoutAxis.fixed(420);
-    var tree = new TreeView("scene", new SceneRows(), style);
+    var tree = new TreeView(new SceneRows(), style);
     var frame = new LayoutFrame(420, 420);
-    var builds = 0;
-    var build = () -> { builds++; return tree; };
-    var submit = () -> ui.submitCached(build, frame, "scene");
+    var submit = () -> ui.submit(tree, frame);
     var editor:Null<app.Main.ReferenceEditorApp> = null;
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--artifact=")) {
       var path = arg.substr(11);
@@ -164,7 +162,6 @@ class SceneTreeHoverTests {
     check(rows.length >= 8, "not enough scene rows: " + rows.length);
     var layouts = 0, reused = 0, resolutions = 0;
     var samples:Array<Float> = [];
-    var before = builds;
     for (i in 0...160) {
       var bounds = rows[i % 8].globalBounds();
       var started = Sys.time();
@@ -181,7 +178,7 @@ class SceneTreeHoverTests {
     samples.sort((a,b) -> a < b ? -1 : a > b ? 1 : 0);
     var metrics = ui.frameMetrics;
     if (metrics == null) throw "missing frame metrics";
-    Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} builds=${builds-before} layout=$layouts reused=$reused styleResolutions=$resolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
+    Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts reused=$reused styleResolutions=$resolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
     if (Sys.args().indexOf("--baseline") < 0) {
       check(layouts == 0, "hovering scene rows submitted native layout");
       check(reused == samples.length, "hovering scene rows left the paint-only submission path");

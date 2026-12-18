@@ -2,6 +2,9 @@ package tests;
 
 import app.AppPreferences;
 import app.editor.SceneControlsCard;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import app.editor.SceneControlsCard.SceneCardModel;
 import sys.FileSystem;
 
@@ -100,13 +103,16 @@ class SceneControlsCardTests {
 
     // Saved state that cannot be used keeps the defaults.
     var junk = new SceneCardModel();
-    junk.load({corner: "middle", collapsed: "yes"});
+    junk.load(state([new JsonField("corner", Text("middle")), new JsonField("collapsed", Text("yes"))]));
     check(junk.corner == SceneCardModel.BOTTOM_LEFT && !junk.collapsed(), "unknown values are ignored");
-    junk.load({corner: SceneCardModel.TOP_LEFT});
+    junk.load(state([new JsonField("corner", Text(SceneCardModel.TOP_LEFT))]));
     check(junk.corner != SceneCardModel.TOP_LEFT, "a saved blocked corner is ignored");
-    junk.load("text");
+    junk.load(Text("text"));
     junk.load(null);
   }
+
+  static function state(fields:Array<JsonField>):JsonValue
+    return Object(JsonObject.of(fields));
 
   static function playing():Void {
     var file = DIRECTORY + "/play.json";
@@ -132,7 +138,8 @@ class SceneControlsCardTests {
     model.toggleCollapsed();
     check(!model.collapsed(), "the card can be opened during Play");
     var saved = new AppPreferences(file).store.getState(SceneCardModel.STATE_KEY);
-    check(saved.collapsed == false, "Play does not overwrite the saved choice");
+    var savedFields = saved == null ? null : saved.asObject();
+    check(savedFields != null && savedFields.bool("collapsed") == false, "Play does not overwrite the saved choice");
     model.setPlaying(false);
     check(!model.collapsed(), "the restored state is the user's choice");
   }

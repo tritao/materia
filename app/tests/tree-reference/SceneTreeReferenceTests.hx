@@ -62,9 +62,9 @@ class SceneTreeReferenceTests {
     var copied:Array<String> = [];
     var actions = SceneTreeReference.copyItems(reference, text -> copied.push(text));
     check(actions[0].enabled && actions[1].enabled, "read-only copy actions are disabled");
-    var fonts = FontCollection.create(); fonts.addSystemFallbacks();
+    var fonts = FontCollection.create(); fonts.addDefaultFonts();
     var ui = new UiContext(null, fonts);
-    var menu = new Menu("reference-menu", actions, 10, 10);
+    var menu = new Menu(actions, 10, 10);
     var menuRoot = ui.submit(menu, new LayoutFrame(400, 240));
     var copy = find(menuRoot, "Copy reference").globalBounds();
     ui.pointerDown(copy.x + 8, copy.y + 8, 0); ui.pointerUp(copy.x + 8, copy.y + 8, 0);

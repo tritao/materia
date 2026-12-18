@@ -16,7 +16,7 @@ import haxe.Json;
       state = session.projectAssemblyState, record = session.presentation;
     if (definition == null
       || state == null || record == null) throw "Artifact requires an engineering assembly and presentation";
-    var host = haxeon.ui.host.UiHostContext.detached(null, events);
+    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new app.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
     viewport.setPresentation(record, definition, session.presentationCenters(), session.assemblyUnitMetres());
     viewport.solvePresentationJoints = session.presentationJointPoses;

@@ -3,6 +3,7 @@ package app;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeController;
 import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.icons.IconName;
 import app.editor.SceneVisibility;
@@ -16,13 +17,14 @@ import materia.assembly.AssemblyDefinition;
   public var canChangeVisibility:Null<Void -> Bool>;
   public var onVisibilityChanged:Null<Void -> Void>;
   public final scrollController = new haxeon.ui.widgets.scroll.ScrollController();
+  /** The hierarchy's selection and expansion, kept past its mount; a search shows its own (`filteredTreeController`). */
+  public final treeController = new TreeController();
+  /** The selection and expansion of the hierarchy while it shows search results. */
+  public final filteredTreeController = new TreeController();
   var selectedGroup:Null<String>;
   var groupSelectionRevision:Int = -1;
   public function selectionKey():String return selectedGroup != null
     && groupSelectionRevision == scene.selectionRevision ? selectedGroup : scene.treeSelectionKey();
-  var syncedSelectionRevision:Int = -1;
-  var syncedSelectionKey:String = "";
-  var syncedTreeKey:String = "";
   /** Complete root-to-row path; includes every authored assembly and a CAD feature's owning part. */
   public function selectionPath():Array<String> {
     return objectPath(selectionKey());
@@ -68,19 +70,6 @@ import materia.assembly.AssemblyDefinition;
     }
     path.unshift("scene");
     return path;
-  }
-  /** Called after TreeView hydrates its retained state. Never notify back or take focus from 3D. */
-  public function synchronizeSelection(tree:TreeView):Void {
-    var key = selectionKey();
-    if (syncedSelectionRevision == scene.selectionRevision
-      && syncedSelectionKey == key && syncedTreeKey == tree.key) return;
-    var path = selectionPath();
-    for (ancestor in path.slice(0, path.length - 1)) tree.setExpanded(ancestor, true);
-    tree.select(key, false);
-    tree.scrollIntoView(key);
-    syncedSelectionRevision = scene.selectionRevision;
-    syncedSelectionKey = key;
-    syncedTreeKey = tree.key;
   }
   public function selectKey(key:String):Void {
     var previous = selectionKey();

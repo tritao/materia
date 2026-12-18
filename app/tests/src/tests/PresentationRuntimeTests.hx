@@ -124,9 +124,15 @@ import sys.FileSystem;
     File.saveBytes(source, SceneArtifact.encode(artifact));
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(new ProjectArtifactLoader().load(File.getBytes(source)), source);
-    var host = haxeon.ui.host.UiHostContext.detached(null, events);
+    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("presentation-test", session.scene, host);
     var dock = new EditorPerspectiveViewport("presentation-dock-test", session.scene, host);
+    // Builds a viewport's body as a frame would, each in a context of its own: one build places a viewport once.
+    function build(view:EditorPerspectiveViewport):Void {
+      var ui = new haxeon.ui.core.UiContext(null, TestPaths.hostFonts());
+      ui.buildContext.build(view);
+      ui.dispose();
+    }
     function bind(view:EditorPerspectiveViewport, readOnly:Bool = false):Void {
       view.setPresentation(
         session.presentation,
@@ -149,7 +155,7 @@ import sys.FileSystem;
         "Tracked readers retain the prepared snapshot until the update phase");
       viewport.presentationKey();
       viewport.sectionActive();
-      viewport.buildViewport(new haxeon.ui.core.WidgetId(9001));
+      build(viewport);
     });
     check(viewport.presentationFrameSerial == firstSerial,
       "Tracked builds and getters never evaluate or publish presentation state");
@@ -218,9 +224,9 @@ import sys.FileSystem;
     var simulationSerial = viewport.presentationFrameSerial, inspectionSerial = dock.presentationFrameSerial;
     ReactiveRuntime.withTracking(new Dependencies(), function() {
       viewport.presentationFrame();viewport.presentationKey();
-      viewport.buildViewport(new haxeon.ui.core.WidgetId(9002));
+      build(viewport);
       dock.presentationFrame();dock.presentationKey();
-      dock.buildViewport(new haxeon.ui.core.WidgetId(9003));
+      build(dock);
     });
     check(viewport.presentationFrameSerial == simulationSerial && dock.presentationFrameSerial == inspectionSerial,
       "Simulation and inspection retained builds only consume their prepared snapshots");
@@ -467,7 +473,7 @@ import sys.FileSystem;
     if (definition == null) throw "Missing offset selection fixture";
     var oldSelection = session.scene.selectedId, oldListener = session.scene.onSelectionChanged;
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.addSystemFallbacks();
+    fonts.addDefaultFonts();
     var ui = new haxeon.ui.core.UiContext(null, fonts);
     var viewport = new EditorPerspectiveViewport("offset-selection", session.scene, host);
     var tree = new app.EditorSceneTree(session.scene, definition);

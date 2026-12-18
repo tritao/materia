@@ -22,6 +22,7 @@ import nativekit.scene.SamplerData;
 import nativekit.scene.NodeId;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import app.CadGeometryData.CadDetailGeometry;
 
 private typedef ThreadTextures = {
   var color:Texture;

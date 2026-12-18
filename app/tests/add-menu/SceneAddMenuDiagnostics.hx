@@ -5,16 +5,27 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import sys.FileSystem;
 import sys.io.File;
 
 /** Repeated real Add-button input with hit paths, visibility and frame timings. */
 @:access(app.Main.ReferenceEditorApp)
 class SceneAddMenuDiagnostics {
-  static function find(root:RenderNode, key:String):Null<RenderNode> {
-    if (root.styleKey == key) return root;
-    for (child in root.children) { var found = find(child, key); if (found != null) return found; }
+  /** The hierarchy's Add button, by its accessible role and label. */
+  static function isAdd(node:RenderNode):Bool
+    return node.semantics != null && node.semantics.role == AccessibilityRole.Button && node.semantics.label == "Add";
+  static function findAdd(root:RenderNode):Null<RenderNode> {
+    if (isAdd(root)) return root;
+    for (child in root.children) { var found = findAdd(child); if (found != null) return found; }
     return null;
+  }
+  static function isMenuItem(node:RenderNode):Bool
+    return node.semantics != null && node.semantics.role == AccessibilityRole.MenuItem;
+  static function hasSemantics(node:RenderNode):Bool {
+    if (node.semantics != null) return true;
+    for (child in node.children) if (hasSemantics(child)) return true;
+    return false;
   }
   static function menuCount(root:RenderNode):Int {
     var count = 0;
@@ -50,7 +61,7 @@ class SceneAddMenuDiagnostics {
         if (context != null) context.requestClose();
         return;
       }
-      var trigger = find(root, "hierarchy-add");
+      var trigger = findAdd(root);
       if (trigger == null || trigger.resolved == null) return;
       var bounds = trigger.globalBounds();
       editor.hierarchyAddX = bounds.x;
@@ -86,7 +97,7 @@ class SceneAddMenuDiagnostics {
       editor.workspace.activate("hierarchy");
       var frame = new LayoutFrame(size[0], size[1]);
       var root = editor.submit(frame);
-      var trigger = find(root, "hierarchy-add");
+      var trigger = findAdd(root);
       if (trigger == null || trigger.resolved == null) throw "Missing Add trigger";
       var bounds = trigger.resolved.clippedViewportBounds();
       var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
@@ -98,7 +109,7 @@ class SceneAddMenuDiagnostics {
           if (mode == "escape-reopen") {editor.ui.key(UiEventKind.KeyDown, UiKey.Escape); editor.submit(frame);}
           var before = editor.hierarchyAddVisible;
           var path = editor.ui.events.hitTestPath(x, y);
-          var hits = [for (node in path) node.styleKey == null ? node.styleType : node.styleKey];
+          var hits = [for (node in path) node.semantics == null ? node.styleType : node.semantics.label];
           var t0 = Sys.time();
           editor.ui.pointerDown(x, y, 0);
           var t1 = Sys.time();
@@ -127,8 +138,11 @@ class SceneAddMenuDiagnostics {
               var expected = ["Rectangle", "Empty part", "Mounting plate", "L bracket", "Stock simulation", "Worker", "Import STEP part…"];
               if (labels.join("|") != expected.join("|")) throw "Unexpected creation menu: " + labels.join("|");
               var dividers = 0;
+              // A divider is the unlabelled row between two of the menu's items.
               root.walk(node -> {
-                if (node.styleKey != null && StringTools.endsWith(node.styleKey, "-separator-spacing")) {
+                var parent = node.parent;
+                if (parent != null && !hasSemantics(node) && node.children.length == 1
+                  && parent.children.filter(isMenuItem).length > 0) {
                   dividers++;
                   var line = node.children[0];
                   if (line.resolved == null || line.globalBounds().width < 100) throw "Menu divider collapsed";
@@ -139,7 +153,7 @@ class SceneAddMenuDiagnostics {
             if (!editor.hierarchyAddVisible) {
               var closedHit = editor.ui.events.hitTestPath(x, y);
               var reachesAdd = false;
-              for (node in closedHit) if (node.styleKey == "hierarchy-add") reachesAdd = true;
+              for (node in closedHit) if (isAdd(node)) reachesAdd = true;
               if (!reachesAdd) throw 'Dismissed menu still intercepts Add at ${size[0]} / $mode / $index';
             }
           }

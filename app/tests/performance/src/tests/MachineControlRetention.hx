@@ -9,6 +9,8 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import tests.HeadlessEditorProfile.Target;
 
 /** Small kinematic fixture: no source generator, CAD build or simulation worker. */
 @:access(app.Main.ReferenceEditorApp)
@@ -41,12 +43,22 @@ import haxeon.ui.docking.DockNode;
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
       catch (error:Dynamic) throw "Machine retention " + action + "/" + cycle + ": " + Std.string(error);
     }
-    function target(key:String):RenderNode {
+    function target(control:Target):RenderNode {
       var root = editor.ui.root;
-      var found = root == null ? null : HeadlessEditorProfile.findByStyleKey(root, key, false);
-      if (found == null) throw "Missing machine target: " + key;
+      var found = root == null ? null : control.find(root);
+      if (found == null) throw "Missing machine target: " + control.name;
       return found;
     }
+    function unit(id:String):String {
+      for (axis in MachineControlModel.axes(editor.session)) if (axis.id == id) return axis.unit;
+      throw "Missing machine axis " + id;
+    }
+    function positionField():RenderNode
+      return target(Target.labelled("Position (" + unit("x") + ")", AccessibilityRole.TextField));
+    function positionSlider():RenderNode
+      return target(Target.labelled("x position (" + unit("x") + ")", AccessibilityRole.Slider));
+    function savePose():RenderNode
+      return target(Target.button(["Save current pose as initial"]));
     function angle():RenderNode {
       var found:Null<RenderNode> = null, root = editor.ui.root;
       if (root != null) root.walk(node -> {
@@ -63,16 +75,16 @@ import haxeon.ui.docking.DockNode;
       if (!Math.isFinite(actual) || Math.abs(actual - expected) > 0.01) throw message + ": " + actual + " != " + expected;
     }
     function fieldValue():Float {
-      var semantics = target("machine-axis-value:x").semantics;
+      var semantics = positionField().semantics;
       if (semantics == null || semantics.value == null) throw "Missing machine position field value";
       return Std.parseFloat(semantics.value);
     }
     function enter(value:String, cycle:Int):Void {
-      var field = target("machine-axis-value:x");
+      var field = positionField();
       if (!editor.ui.accessibilityAction(field.id.value, haxeon.ui.semantics.AccessibilityRequest
         .AccessibilityRequestAction.SetValue, value, 0, 0, 0)) throw "Machine field rejected SetValue";
       step("machine-draft", cycle);
-      editor.ui.focusWidget(target("machine-axis-value:x").id);
+      editor.ui.focusWidget(positionField().id);
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
       editor.ui.key(UiEventKind.KeyUp, UiKey.Enter);
       step("machine-enter", cycle);
@@ -82,9 +94,9 @@ import haxeon.ui.docking.DockNode;
       editor.workspace.setRoot(DockNode.Panel("machine-control"));
       step("machine-initial", 0);
       for (cycle in 0...cycles) {
-        var before = target("machine-save-initial-pose");
+        var before = savePose();
         step("machine-unchanged", cycle);
-        if (editor.ui.verifyRetentionEvery == 0 && target("machine-save-initial-pose") != before)
+        if (editor.ui.verifyRetentionEvery == 0 && savePose() != before)
           throw "Unchanged machine controls rebuilt";
         enter("not-a-number", cycle);
         if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position")) throw "Machine entry error is missing";
@@ -100,7 +112,7 @@ import haxeon.ui.docking.DockNode;
         external.cancel();
         step("machine-external-cancel", cycle);
         near(fieldValue(), start, "External preview cancellation is stale");
-        var slider = target("machine-axis-slider:x"), bounds = slider.globalBounds();
+        var slider = positionSlider(), bounds = slider.globalBounds();
         var x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
         editor.ui.pointerDown(x + width * 0.65, y, 0);
         step("machine-slider-down", cycle);
@@ -117,7 +129,7 @@ import haxeon.ui.docking.DockNode;
         editor.session.document.redo();
         step("machine-redo", cycle);
         near(fieldValue(), 50, "Machine redo field is stale");
-        HeadlessEditorProfile.click(editor, "machine-axis-free:spindle/rotor-turn", false);
+        HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
         step("machine-free", cycle);
         var rotary = angle(), r = rotary.globalBounds(), initialAngle = position("spindle/rotor-turn");
         var rx = r.x + r.width / 3, ry = r.y + r.height / 2;
@@ -133,13 +145,13 @@ import haxeon.ui.docking.DockNode;
         editor.ui.key(UiEventKind.KeyUp, UiKey.Right);
         step("machine-angle-key", cycle);
         near(position("spindle/rotor-turn"), initialAngle + 21, "Retained angle keyboard edit is stale");
-        HeadlessEditorProfile.click(editor, "machine-axis-free:spindle/rotor-turn", false);
+        HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
         step("machine-detents", cycle);
-        HeadlessEditorProfile.click(editor, "machine-save-initial-pose", false);
+        HeadlessEditorProfile.click(editor, Target.button(["Save current pose as initial"]));
         step("machine-save-pose", cycle);
         near(editor.session.initialJointCoordinate("x", 0), 50, "Initial pose did not update");
         // Locking a document cancels an active gesture before deciding whether the panel can be reused.
-        slider = target("machine-axis-slider:x");
+        slider = positionSlider();
         bounds = slider.globalBounds();
         x = bounds.x + bounds.width * 0.6; y = bounds.y + bounds.height / 2;
         editor.ui.pointerDown(x, y, 0);
@@ -147,12 +159,12 @@ import haxeon.ui.docking.DockNode;
         var busy = editor.documents.busy;
         editor.documents.busy = () -> true;
         step("machine-locked", cycle);
-        if (editor.machineControlPanel.dragging() || target("machine-axis-slider:x").enabled)
+        if (editor.machineControlPanel.dragging() || positionSlider().enabled)
           throw "Locked machine kept its gesture or enabled controls";
         near(position("x"), 50, "Locking a machine did not cancel its preview");
         editor.documents.busy = busy;
         step("machine-unlocked", cycle);
-        if (!target("machine-axis-slider:x").enabled) throw "Unlocked machine did not enable its controls";
+        if (!positionSlider().enabled) throw "Unlocked machine did not enable its controls";
         install(editor);
         editor.workspace.setRoot(DockNode.Panel("machine-control"));
         step("machine-replaced", cycle);

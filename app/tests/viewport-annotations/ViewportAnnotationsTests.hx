@@ -6,6 +6,7 @@ import app.SensorConfiguration;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.Canvas;
+import haxeon.ui.FontCollection;
 import haxeon.ui.DisplayList;
 import robotkit.core.SensorFrame;
 import haxe.Int64;
@@ -66,7 +67,9 @@ class ViewportAnnotationsTests {
         visible: true
       }
     ]);
-    var host = new UiHostContext(null, events, function() {}, function() {});
+    var fonts = FontCollection.create();
+    fonts.addDefaultFonts();
+    var host = UiHostContext.detached(fonts, events);
     var viewport = new EditorPerspectiveViewport("annotations-test", scene, host);
     viewport.viewportWidth = 800;
     viewport.viewportHeight = 600;
@@ -163,10 +166,12 @@ class ViewportAnnotationsTests {
     } catch (error:Dynamic) {
       viewport.dispose();
       scene.dispose();
+      fonts.dispose();
       throw error;
     }
     viewport.dispose();
     scene.dispose();
+    fonts.dispose();
     Sys.println('Viewport annotations: $assertions assertions passed');
     return 0;
   }

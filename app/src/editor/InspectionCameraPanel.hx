@@ -7,7 +7,7 @@ import app.EditorPerspectiveViewport;
 import haxeon.ui.core.View;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -86,27 +86,26 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
     style.childGap = 4;
-    var rows:Array<KeyedView> = [];
+    var rows:Array<Keyed> = [];
     if (overlay && !inOverlay) {
       var dock = new Button("Dock camera here", null, () -> {setOverlay(false);
       app.invalidateView();
-      }, "inspection-dock-here");
+      });
       return new Column(
-        "inspection-overlay-notice",
-        [new KeyedView("notice", new Text("Camera is shown in the main viewport.")), new KeyedView("dock", dock)],
+        [new Keyed("notice", new Text("Camera is shown in the main viewport.")), new Keyed("dock", dock)],
         style
       );
     }
     if (app.session.presentation == null) return new Text("Open an assembly to inspect its views.");
     if (app.hostContext == null) return new Text("Inspection rendering requires the desktop GPU host.");
-    rows.push(new KeyedView(
+    rows.push(new Keyed(
       "views",
-      PresentationControls.build(viewport, () -> app.invalidateView(), "inspection-views")
+      PresentationControls.build(viewport, () -> app.invalidateView())
     ));
-    var tools:Array<KeyedView> = [];
-    function action(id:String, label:String, fn:Void -> Void):Void tools.push(new KeyedView(
+    var tools:Array<Keyed> = [];
+    function action(id:String, label:String, fn:Void -> Void):Void tools.push(new Keyed(
       id,
-      new Button(label, null, fn, "inspection-" + id)
+      new Button(label, null, fn)
     ));
     action("zoom-in", "Zoom +", () -> {zoom = Math.max(0.2, viewport.presentationZoom() / 1.4);
     viewport.setPresentationZoom(zoom);
@@ -123,10 +122,10 @@ import haxeon.ui.widgets.text.Text;
       app.invalidateView();
     } else app.openInspectionCamera();
     });
-    rows.push(new KeyedView("tools", new Row("inspection-tools", tools)));
-    rows.push(new KeyedView("camera",
-      new SizedBox("inspection-image", viewport, LayoutAxis.grow(), LayoutAxis.grow())));
-    rows.push(new KeyedView("caption", new Text("Orbit / pan / wheel zoom · independent view")));
-    return new Column("inspection-camera", rows, style);
+    rows.push(new Keyed("tools", new Row(tools)));
+    rows.push(new Keyed("camera",
+      new SizedBox(viewport, LayoutAxis.grow(), LayoutAxis.grow())));
+    rows.push(new Keyed("caption", new Text("Orbit / pan / wheel zoom · independent view")));
+    return new Column(rows, style);
   }
 }

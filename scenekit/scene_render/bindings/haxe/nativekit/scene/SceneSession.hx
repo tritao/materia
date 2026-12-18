@@ -1,5 +1,6 @@
 package nativekit.scene;
 
+import NativeKitSceneRender;
 import haxeon.gpu.Renderer;
 
 /**

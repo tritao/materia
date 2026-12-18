@@ -7,7 +7,7 @@ import app.SceneObjectData;
 import haxe.Json;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.FontCollection;
 import nativekit.scene.SpatialIndex;
@@ -229,10 +229,10 @@ private typedef InputProbe = {
 					for (group in groups) for (from in group) for (to in group) {
 						if (from == to) continue;
 						if (editor.workspace.activePanelId != from) {
-							click(editor, from);
+							click(editor, Target.tab(editor, from));
 							submit(editor, frame, frames, "setup:" + from, cycle);
 						}
-						var input = measuredClick(editor, to, from + "->" + to);
+						var input = measuredClick(editor, Target.tab(editor, to), from + "->" + to);
 						if (editor.workspace.activePanelId != to) throw "Tab did not activate: " + to;
 						var name = from + "->" + to;
 						submit(editor, frame, frames, name, cycle, input);
@@ -250,17 +250,17 @@ private typedef InputProbe = {
 				runSelectionStressScenario(editor, frame, cycles, frames, actions);
 			} else {
 				for (cycle in 0...cycles) {
-					click(editor, "sensors");
+					click(editor, Target.tab(editor, "sensors"));
 					if (editor.workspace.activePanelId != "sensors") throw "Sensors tab did not activate";
 					submit(editor, frame, frames, "sensors");
 					action(actions, "sensors", cycle);
-					click(editor, "hierarchy");
+					click(editor, Target.tab(editor, "hierarchy"));
 					if (editor.workspace.activePanelId != "hierarchy") throw "Hierarchy tab did not activate";
 					submit(editor, frame, frames, "hierarchy");
 					action(actions, "hierarchy", cycle);
 					if ((cycle + 1) % 20 == 0) retained.push(retainedCounts(editor, cycle + 1));
 				}
-				var nameKey = propertyEditorKey(editor, "name");
+				var nameKey = Target.labelled("Name", AccessibilityRole.TextField);
 				click(editor, nameKey);
 				submit(editor, frame, frames, "inspector-focus");
 				action(actions, "inspector-focus", 0);
@@ -278,7 +278,7 @@ private typedef InputProbe = {
 			File.saveContent(output + "/actions.jsonl", actions.join("\n") + "\n");
 			File.saveContent(output + "/retained.jsonl", retained.join("\n") + "\n");
 			if (renderHost != null) renderHost.save(output + "/render-timeline.jsonl");
-			File.saveContent(output + "/app-state.json", Json.stringify(editor.diagnosticState()));
+			File.saveContent(output + "/app-state.json", editor.diagnosticState().toString());
 			File.saveContent(output + "/frame-gc.json",
 				Json.stringify({
 					enabled: frameGc.enabled,
@@ -323,24 +323,24 @@ private typedef InputProbe = {
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
-		click(editor, "inspector");
+		click(editor, Target.tab(editor, "inspector"));
 		submit(editor, frame, frames, "setup:inspector");
-		var shows = function(key:String):Bool {
+		var shows = function(label:String):Bool {
 			var root = editor.ui.root;
-			return root != null && findByStyleKey(root, key, false) != null;
+			return root != null && UiQuery.find(root, label, AccessibilityRole.Button) != null;
 		};
 		for (cycle in 0...cycles) {
 			editor.commands.execute("scene.create-part");
 			submit(editor, frame, frames, "create-part", cycle);
-			if (!shows("create-constrained-sketch")) throw "The inspector does not offer a sketch for the new part";
+			if (!shows("Create sketch")) throw "The inspector does not offer a sketch for the new part";
 			editor.commands.execute("scene.create-sketch");
 			submit(editor, frame, frames, "create-sketch", cycle);
 			if (!editor.scene.hasActiveSketchEdit()) throw "The sketch edit did not start";
-			if (!shows("add-sketch-rectangle"))
+			if (!shows("Add rectangle"))
 				throw "The inspector does not show the sketch tools of the edit that started";
 			editor.commands.execute("scene.cancel-sketch");
 			submit(editor, frame, frames, "cancel-sketch", cycle);
-			if (shows("add-sketch-rectangle"))
+			if (shows("Add rectangle"))
 				throw "The inspector still shows the sketch tools after the edit was cancelled";
 			editor.scene.select("box");
 
@@ -353,7 +353,7 @@ private typedef InputProbe = {
 	static function showsText(editor:ReferenceEditorApp, text:String):Bool {
 		var root = editor.ui.root, found = false;
 		if (root != null) root.walk(function(node) {
-			if (node.layout.text != null && node.layout.text.indexOf(text) >= 0) found = true;
+			if (node.text != "" && node.text.indexOf(text) >= 0) found = true;
 		});
 		return found;
 	}
@@ -362,8 +362,8 @@ private typedef InputProbe = {
 	static function textStarting(editor:ReferenceEditorApp, prefix:String):Null<String> {
 		var root = editor.ui.root, found:Null<String> = null;
 		if (root != null) root.walk(function(node) {
-			if (found == null && node.layout.text != null
-				&& StringTools.startsWith(node.layout.text, prefix)) found = node.layout.text;
+			if (found == null && node.text != ""
+				&& StringTools.startsWith(node.text, prefix)) found = node.text;
 		});
 		return found;
 	}
@@ -402,7 +402,7 @@ private typedef InputProbe = {
 			var hit = false;
 			for (node in path) if (node.id.value == target.id.value) hit = true;
 			if (!hit) throw "BIM row hit-test differs from its resolved bounds: " + key + " at " + x + "," + y
-				+ " path=" + [for (node in path) node.styleKey + ":"
+				+ " path=" + [for (node in path) node.styleType + ":"
 				+ (node.semantics == null ? "" : node.semantics.label)].join("/");
 			editor.ui.pointerDown(x, y, 0);
 			editor.ui.pointerUp(x, y, 0);
@@ -459,7 +459,7 @@ private typedef InputProbe = {
 			step("bim-property-schema", cycle);
 			if (number("retention.note") != cycle)
 				throw "BIM inspector did not observe the replacement property schema";
-			click(editor, "bim-model-editor:mode:types", false);
+			click(editor, Target.button(["Types"]));
 			step("bim-types", cycle);
 			select(app.BimTypeTree.DefinitionPrefix + definition.id.value);
 			step("bim-select-type", cycle);
@@ -479,17 +479,17 @@ private typedef InputProbe = {
 			instance.rename("Retention BIM window " + cycle);
 			step("bim-instance-label", cycle);
 			if (!showsText(editor, instance.name)) throw "BIM type tree ignored an instance rename";
-			click(editor, "bim-model-editor:mode:spatial", false);
+			click(editor, Target.button(["Spatial"]));
 			step("bim-spatial", cycle);
 			// Fitted inspector labels may publish text feedback after layout.
 			step("bim-settled", cycle);
 			var root = editor.ui.root;
-			var before = root == null ? null : findByStyleKey(root, "bim-model-editor:mode:types", false);
+			var before = root == null ? null : Target.button(["Types"]).find(root);
 			if (before == null) throw "BIM retention target is missing";
 			step("bim-unchanged", cycle);
 			root = editor.ui.root;
 			if (editor.ui.verifyRetentionEvery == 0
-				&& (root == null || findByStyleKey(root, "bim-model-editor:mode:types", false) != before))
+				&& (root == null || Target.button(["Types"]).find(root) != before))
 				throw "Unchanged BIM editor was rebuilt";
 			frame.width = cycle % 2 == 0 ? 500 : 1320;
 			step("bim-resize", cycle);
@@ -536,7 +536,7 @@ private typedef InputProbe = {
 			var found:Null<RenderNode> = null;
 			var root = editor.ui.root;
 			if (root != null) root.walk(function(node) {
-				if (node.layout.text == value) found = node;
+				if (node.text == value) found = node;
 			});
 			return found;
 		}
@@ -591,14 +591,16 @@ private typedef InputProbe = {
 				throw "Standalone view did not initialize the inspection camera";
 			showPanel(cameraEditor, frame, frames, "inspection-camera");
 			if (!showsText(cameraEditor, "independent view")) throw "Inspection camera controls were not built";
+			// The disclosure is named by what it does: open the explode controls, or hide them.
+			var presentationDisclosure = Target.button(["Explode & procedures", "Hide controls"]);
 			for (cycle in 0...cycles) {
 				var viewport = cameraEditor.inspectionCamera.viewport;
 				if (viewport == null) throw "Inspection camera did not create its viewport";
-				click(cameraEditor, "inspection-views-disclosure", false);
+				click(cameraEditor, presentationDisclosure);
 				submit(cameraEditor, frame, frames, "camera-disclosure", cycle);
 				if (viewport.presentationControlsExpanded != (cycle % 2 == 0))
 					throw "Inspection camera disclosure did not toggle";
-				click(cameraEditor, "inspection-zoom-in", false);
+				click(cameraEditor, Target.button(["Zoom +"]));
 				submit(cameraEditor, frame, frames, "camera-zoom", cycle);
 				var current = cameraEditor.session.presentation;
 				if (current == null) throw "Inspection camera fixture lost its presentation";
@@ -613,7 +615,7 @@ private typedef InputProbe = {
 				submit(cameraEditor, frame, frames, "camera-geometry-settled", cycle);
 				// A paint-only input must reconcile the image while preserving the surrounding controls.
 				var root = cameraEditor.ui.root;
-				var before = root == null ? null : findByStyleKey(root, "inspection-views-disclosure", false);
+				var before = root == null ? null : presentationDisclosure.find(root);
 				var imageId = viewport.paintNodeId;
 				if (root == null || before == null
 					|| imageId == null) throw "Inspection camera test targets are missing";
@@ -624,16 +626,16 @@ private typedef InputProbe = {
 				submit(cameraEditor, frame, frames, "camera-live-paint", cycle);
 				root = cameraEditor.ui.root;
 				if (cameraEditor.ui.verifyRetentionEvery == 0 && (root == null || root.find(imageId) != imageBefore
-					|| findByStyleKey(root, "inspection-views-disclosure", false) != before))
+					|| presentationDisclosure.find(root) != before))
 					throw "Live camera paint replaced its image or rebuilt its controls: cycle=" + cycle
 						+ " image=" + (root != null && root.find(imageId) == imageBefore)
 						+ " controls="
-						+ (root != null && findByStyleKey(root, "inspection-views-disclosure", false) == before);
-				click(cameraEditor, "inspection-presentation", false);
+						+ (root != null && presentationDisclosure.find(root) == before);
+				click(cameraEditor, Target.button(["Picture in picture", "Dock"]));
 				submit(cameraEditor, frame, frames, "camera-overlay", cycle);
 				if (!cameraEditor.inspectionCamera.overlay || cameraEditor.workspace.isOpen("inspection-camera"))
 					throw "Inspection camera did not move into its overlay";
-				click(cameraEditor, "inspection-presentation", false);
+				click(cameraEditor, Target.button(["Picture in picture", "Dock"]));
 				submit(cameraEditor, frame, frames, "camera-redocked", cycle);
 				if (cameraEditor.inspectionCamera.overlay
 					|| cameraEditor.workspace.activePanelId != "inspection-camera")
@@ -754,7 +756,7 @@ private typedef InputProbe = {
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
-		click(editor, "inspector");
+		click(editor, Target.tab(editor, "inspector"));
 		submit(editor, frame, frames, "undo-setup:inspector");
 		for (cycle in 0...cycles) {
 			if (!editor.commands.execute("scene.create"))
@@ -808,7 +810,7 @@ private typedef InputProbe = {
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
-		click(editor, "inspector");
+		click(editor, Target.tab(editor, "inspector"));
 		submit(editor, frame, frames, "setup:inspector");
 		var initialBox = editor.scene.object("box");
 		if (initialBox == null) throw "Inspector property edit scenario has no box object";
@@ -822,12 +824,12 @@ private typedef InputProbe = {
 				submit(editor, frame, frames, "selection", cycle);
 				action(actions, "selection", cycle);
 			}
-			var visibleKey = propertyEditorKey(editor, "visible");
+			var visibleKey = Target.labelled("Visible", AccessibilityRole.Checkbox);
 			var visibleInput = measuredClick(editor, visibleKey, "property-visible");
 			submit(editor, frame, frames, "property-visible", cycle, visibleInput);
 			action(actions, "property-visible", cycle);
 
-			var positionKey = propertyEditorKey(editor, "position-x");
+			var positionKey = Target.labelled("Position X (m)", AccessibilityRole.TextField);
 			var positionInput = measuredClick(editor, positionKey, "property-position");
 			editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
 			editor.ui.text(UiEventKind.TextInput, Std.string(0.1 + cycle * 0.01));
@@ -866,11 +868,11 @@ private typedef InputProbe = {
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
-		click(editor, "inspector");
+		click(editor, Target.tab(editor, "inspector"));
 		submit(editor, frame, frames, "setup:inspector");
-		var nameKey = propertyEditorKey(editor, "name");
-		var tabA = targetCenter(editor, "hierarchy", true), tabB = targetCenter(editor, "sensors", true);
-		var field = targetCenter(editor, nameKey, false);
+		var nameKey = Target.labelled("Name", AccessibilityRole.TextField);
+		var tabA = targetCenter(editor, Target.tab(editor, "hierarchy")), tabB = targetCenter(editor, Target.tab(editor, "sensors"));
+		var field = targetCenter(editor, nameKey);
 		var results:Map<String, Array<Float>> = new Map();
 		var dirtyCounts:Map<String, Int> = new Map();
 		var builtNodes:Map<String, Array<Float>> = new Map();
@@ -906,11 +908,11 @@ private typedef InputProbe = {
 			measure("hover-other", function() editor.ui.pointerMove(tabB.x, tabB.y));
 			measure("hover-field", function() editor.ui.pointerMove(field.x, field.y));
 			measure("hover-away", function() editor.ui.pointerMove(tabA.x, tabA.y));
-			var beforeY = targetCenter(editor, nameKey, false).y;
+			var beforeY = targetCenter(editor, nameKey).y;
 			measure("scroll-inspector", function() editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
 			// A scroll must still move the content: it is applied by layout feedback, not by rebuilding.
 			if (cycle == 0 && (only == null || only.length == 0) && targetCenter(editor,
-				nameKey, false).y == beforeY) throw "Scrolling the inspector did not move its content";
+				nameKey).y == beforeY) throw "Scrolling the inspector did not move its content";
 			measure("idle", function() {});
 			action(actions, "interaction", cycle);
 		}
@@ -925,7 +927,7 @@ private typedef InputProbe = {
 				// them, so those two annotations are not compared; everything else (structure, text, geometry, focus) is.
 				var pointerFlags = ~/ ?(states=)?(hovered|pressed)/g;
 				var patched = pointerFlags.replace(editor.ui.dumpTree(), "");
-				editor.ui.buildContext.setTheme(editor.ui.buildContext.theme);
+				editor.ui.setTheme(editor.ui.buildContext.theme);
 				submit(editor, frame, frames, "verify:rebuild");
 				var rebuilt = pointerFlags.replace(editor.ui.dumpTree(), "");
 				if (patched != rebuilt) {
@@ -975,7 +977,7 @@ private typedef InputProbe = {
 			actions:Array<String>):Void {
 		// Warm every pane's cache first: hover each tab so a stale retained pane would show up during the drag.
 		for (name in ["hierarchy", "sensors", "console", "telemetry"]) {
-			var at = targetCenter(editor, name, true);
+			var at = targetCenter(editor, Target.tab(editor, name));
 			editor.ui.pointerMove(at.x, at.y);
 			submit(editor, frame, frames, "warm:" + name);
 		}
@@ -983,8 +985,8 @@ private typedef InputProbe = {
 		var before = tabGroupOf(editor.workspace.root, "console");
 		if (before == null
 			|| before.indexOf("hierarchy") >= 0) throw "Drag scenario expects console and hierarchy in different panes";
-		var source = targetCenter(editor, "console", true);
-		var target = targetCenter(editor, "hierarchy", true);
+		var source = targetCenter(editor, Target.tab(editor, "console"));
+		var target = targetCenter(editor, Target.tab(editor, "hierarchy"));
 		editor.ui.pointerDown(source.x, source.y, 0);
 		submit(editor, frame, frames, "drag:down");
 		for (step in 1...9) {
@@ -1002,24 +1004,22 @@ private typedef InputProbe = {
 		Sys.println("dock-drag: console docked with " + after.join(","));
 	}
 
-	static function targetCenter(editor:ReferenceEditorApp, key:String, tab:Bool):{x:Float, y:Float} {
+	static function targetCenter(editor:ReferenceEditorApp, target:Target):{x:Float, y:Float} {
 		var root = editor.ui.root;
 		if (root == null) throw "UI tree is not ready";
-		var node = findByStyleKey(root, key, tab);
-		if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + key;
+		var node = target.find(root);
+		if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + target.name;
 		var bounds = node.resolved.clippedViewportBounds();
 		return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
 	}
 
-	static function propertyEditorKey(editor:ReferenceEditorApp,
-			property:String):String return "editor:" + editor.scene.selectedId + ":object:" + property;
 
 	static function runSelectionStressScenario(editor:ReferenceEditorApp,
 			frame:LayoutFrame,
 			cycles:Int,
 			frames:Array<String>,
 			actions:Array<String>):Void {
-		click(editor, "inspector");
+		click(editor, Target.tab(editor, "inspector"));
 		submit(editor, frame, frames, "setup:inspector");
 		for (cycle in 0...cycles) {
 			beginActionCensus("selection");
@@ -1278,8 +1278,7 @@ private typedef InputProbe = {
 			cycle: cycle,
 			workspaceListeners: editor.workspace.listenerCount,
 			state: editor.ui.stateStore.diagnosticCounts(),
-			styles: editor.ui.buildContext.diagnosticStyleCounts(),
-			keys: editor.ui.buildContext.diagnosticKeyCounts()
+			styles: editor.ui.buildContext.diagnosticStyleCounts()
 		});
 	}
 
@@ -1363,14 +1362,6 @@ private typedef InputProbe = {
 			frameGcCollections: frameCollectionsAfter - frameCollectionsBefore,
 			frameGcPauseMicros: framePauseAfter - framePauseBefore,
 			submitSeconds: metrics.submitSeconds,
-			viewAllocatedBytes: metrics.viewAllocatedBytes,
-			treeBuildAllocatedBytes: metrics.treeBuildAllocatedBytes,
-			treeCompareAllocatedBytes: metrics.treeCompareAllocatedBytes,
-			treeSyncAllocatedBytes: metrics.treeSyncAllocatedBytes,
-			layoutReuseAllocatedBytes: metrics.layoutReuseAllocatedBytes,
-			treeAndStyleAllocatedBytes: metrics.treeAndStyleAllocatedBytes,
-			nativeLayoutAllocatedBytes: metrics.nativeLayoutAllocatedBytes,
-			reconcileAllocatedBytes: metrics.reconcileAllocatedBytes,
 			viewSeconds: metrics.viewSeconds,
 			treeAndStyleSeconds: metrics.treeAndStyleSeconds,
 			nativeLayoutSeconds: metrics.nativeLayoutSeconds,
@@ -1393,14 +1384,14 @@ private typedef InputProbe = {
 		}
 	}
 
-	static function measuredClick(editor:ReferenceEditorApp, key:String, actionName:String):InputProbe {
+	static function measuredClick(editor:ReferenceEditorApp, target:Target, actionName:String):InputProbe {
 		beginActionCensus(actionName);
 		var allocatedBefore = hl.Gc.totalAllocated();
 		var collectionsBefore = hl.Gc.collections();
 		var markBefore = hl.Gc.markMicros();
 		if (profileSpans) haxeon.ProfileSpan.begin("tab/" + actionName + "/input");
 		var started = Sys.time();
-		var phases = click(editor, key);
+		var phases = click(editor, target);
 		var seconds = Sys.time() - started;
 		if (profileSpans) haxeon.ProfileSpan.end("tab/" + actionName + "/input");
 		return {
@@ -1415,15 +1406,15 @@ private typedef InputProbe = {
 		};
 	}
 
-	static function click(editor:ReferenceEditorApp, key:String, ?tab:Bool):ClickPhases {
+	static function click(editor:ReferenceEditorApp, target:Target):ClickPhases {
 		var lookupStarted = Sys.time();
 		var root = editor.ui.root;
 		if (root == null) throw "UI tree is not ready";
-		var node = findByStyleKey(root, key, tab == null ? key.indexOf("editor:") != 0 : tab);
-		if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + key;
+		var node = target.find(root);
+		if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + target.name;
 		var lookupDone = Sys.time();
 		var bounds = node.resolved.clippedViewportBounds();
-		if (bounds.width <= 0 || bounds.height <= 0) throw "Benchmark target is outside the viewport: " + key;
+		if (bounds.width <= 0 || bounds.height <= 0) throw "Benchmark target is outside the viewport: " + target.name;
 		var x = bounds.x + bounds.width / 2;
 		var y = bounds.y + bounds.height / 2;
 		var boundsDone = Sys.time();
@@ -1468,17 +1459,46 @@ private typedef InputProbe = {
 		};
 	}
 
-	static function findByStyleKey(node:RenderNode, key:String, tab:Bool):Null<RenderNode> {
-		if (node.styleKey == key
-			&& (!tab || node.semantics != null && node.semantics.role == AccessibilityRole.Tab)) return node;
-		for (child in node.children) {
-			var found = findByStyleKey(child, key, tab);
-			if (found != null) return found;
-		}
-		return null;
-	}
-
 	static function action(output:Array<String>, name:String, cycle:Int):Void {
 		output.push(Json.stringify({action: name, cycle: cycle, timeSeconds: Sys.time()}));
 	}
+}
+
+/** A control the profile clicks, found as a user finds it: by its accessible role and label. */
+class Target {
+	/** What failure messages call it. */
+	public final name:String;
+
+	final match:RenderNode->Bool;
+
+	function new(name:String, match:RenderNode->Bool) {
+		this.name = name;
+		this.match = match;
+	}
+
+	public function find(root:RenderNode):Null<RenderNode> return UiQuery.first(root, match);
+
+	/** The tab of dock panel `panelId`, named by its title (and its badge count, when it shows one). */
+	public static function tab(editor:ReferenceEditorApp, panelId:String):Target {
+		var descriptor = editor.workspace.get(panelId);
+		if (descriptor == null) throw "Unknown dock panel: " + panelId;
+		var title = descriptor.title;
+		return new Target(title + " tab", node -> {
+			var semantics = node.semantics;
+			var label = semantics == null ? null : semantics.label;
+			return semantics != null && semantics.role == AccessibilityRole.Tab && label != null
+				&& (label == title || StringTools.startsWith(label, title + ", "));
+		});
+	}
+
+	/** The control labelled `label` of `role`. */
+	public static function labelled(label:String, role:AccessibilityRole):Target
+		return new Target(label, node -> UiQuery.labelled(node, label, role));
+
+	/** The button labelled any of `labels`: one whose label names the state it toggles. */
+	public static function button(labels:Array<String>):Target
+		return new Target(labels.join(" / "), node -> {
+			var semantics = node.semantics;
+			return semantics != null && semantics.role == AccessibilityRole.Button && labels.indexOf(semantics.label) >= 0;
+		});
 }

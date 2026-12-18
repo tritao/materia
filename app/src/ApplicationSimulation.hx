@@ -29,11 +29,11 @@ import nativekit.sim.SimContactSurface;
 import app.CncProgramPlayer.CncJob;
 import motionkit.event.EventValue;
 import sys.thread.Mutex;
+import app.AssemblyRobot.AssemblyPart;
+import RobotKitRuntime;
 #if !wasm
 import sys.thread.Thread;
 import sys.thread.Lock;
-import app.AssemblyRobot.AssemblyPart;
-import RobotKitRuntime;
 #end
 
 typedef SimulationRobotVisual = {

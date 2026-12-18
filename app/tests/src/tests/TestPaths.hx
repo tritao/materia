@@ -10,6 +10,18 @@ class TestPaths {
   /** The font the editor tests lay text out with. */
   public static function font():String return of("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf");
 
+  static var sharedFonts:Null<haxeon.ui.FontCollection>;
+
+  /** A collection holding `font()`, made once and kept for the run, for tests that only need a host to have fonts. */
+  public static function hostFonts():haxeon.ui.FontCollection {
+    var fonts = sharedFonts;
+    if (fonts != null) return fonts;
+    var made = haxeon.ui.FontCollection.create();
+    made.add(font());
+    sharedFonts = made;
+    return made;
+  }
+
   /** `relative` (from the repository root) as a path that opens from any working directory. */
   public static function of(relative:String):String return repository() + "/" + relative;
 

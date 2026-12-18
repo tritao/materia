@@ -6,16 +6,16 @@ import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingToolingInput;
 
-enum abstract HobberMoldCasting(String) implements RawRepresentable {
-  var Plinth = "plinth";
-  var Column = "column";
+enum HobberMoldCasting:String {
+  Plinth = "plinth";
+  Column = "column";
 }
 
 /** Hobber geometry and orientation only; workshop choices are shared. */
 class HobberMoldSetup {
   public static function document(foundation:MineralFoundation,
     casting:HobberMoldCasting = HobberMoldCasting.Plinth):ToolingDocument {
-    var sourceId = "hobber-" + casting;
+    var sourceId = "hobber-" + casting.rawValue;
     var input = FoundationToolingAdapter.snapshot(foundation, sourceId, 1);
     var recipe = CastingShopRecipe.tooling(sourceId + "-panel-eps-review");
     // Pour mounting faces toward the bed: the existing source threads are

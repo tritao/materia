@@ -6,6 +6,7 @@ import app.ProjectSourceLoader;
 import app.MissionController;
 import app.editor.MissionPanel;
 import app.RepositoryFiles;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import robotkit.world.RobotWorld;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
@@ -17,14 +18,6 @@ class MillMissionTests {
     if (node.semantics != null && node.semantics.label == label) return true;
     for (child in node.children) if (find(child, label)) return true;
     return false;
-  }
-  static function nodeByKey(node:haxeon.ui.core.RenderNode, key:String):Null<haxeon.ui.core.RenderNode> {
-    if (node.styleKey == key) return node;
-    for (child in node.children) {
-      var found = nodeByKey(child, key);
-      if (found != null) return found;
-    }
-    return null;
   }
   static function programView(panel:app.editor.CncPanel, simulation:ApplicationSimulation,
     tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
@@ -53,7 +46,7 @@ class MillMissionTests {
     if (player == null) throw "Missing CNC player";
     function select(scale:Float):Void {
       var tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
-      var slider = nodeByKey(tree, "cnc-speed");
+      var slider = UiQuery.find(tree, "Speed override", AccessibilityRole.Slider);
       if (slider == null) throw "Missing speed slider";
       var resolved = slider.resolved;
       if (resolved == null) throw "Speed slider has no layout";
@@ -67,7 +60,7 @@ class MillMissionTests {
         Math.abs(player.speedOverride - scale) < 1e-9,
         id + " slider reaches " + scale + ", observed " + player.speedOverride
       );
-      var updated = nodeByKey(refreshed, "cnc-speed");
+      var updated = UiQuery.find(refreshed, "Speed override", AccessibilityRole.Slider);
       check(
         updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
         "slider thumb agrees with player"
@@ -81,7 +74,7 @@ class MillMissionTests {
         find(failed, "Could not plan the next move") && !find(failed, diagnostic),
         "failure is explained with diagnostics initially hidden"
       );
-      var detailButton = nodeByKey(failed, "cnc-error-details");
+      var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
       if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
       var detailBounds = detailButton.resolved.clippedViewportBounds();
       editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);

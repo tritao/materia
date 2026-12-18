@@ -20,6 +20,8 @@ typedef SceneRecordChange = {
   public var objects:Array<EditorSceneObject> = [];
   public var nextObjectId:Int = 1;
 
+  public function new() {}
+
   public function validateLabel(label:String):Void {
     if (StringTools.trim(label).length == 0
       || SceneCodec.containsNul(label)) throw "Name cannot be empty or contain NUL";

@@ -17,7 +17,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
@@ -28,6 +28,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import sys.FileSystem;
 import materia.project.AtomicWrite;
+import app.Main.ReferenceEditorApp;
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) class SheetWorkflowPanel {
@@ -46,19 +47,17 @@ import materia.project.AtomicWrite;
       }
     } catch (error:Dynamic) {
       return new Column(
-        "sheet-workflow-error",
         [
-          new KeyedView("heading", new Text("SHEET CUTTING PLAN")),
-          new KeyedView("error", new Text("Could not open sheet records: " + Std.string(error)))
+          new Keyed("heading", new Text("SHEET CUTTING PLAN")),
+          new Keyed("error", new Text("Could not open sheet records: " + Std.string(error)))
         ]
       );
     }
     var inventory:SheetInventory = cast app.sheetInventory;
     if (inventory.record.plans.length == 0) return new Column(
-      "sheet-workflow-empty",
       [
-        new KeyedView("heading", new Text("SHEET CUTTING PLAN")),
-        new KeyedView("empty", new Text("This project has no cutting plans."))
+        new Keyed("heading", new Text("SHEET CUTTING PLAN")),
+        new Keyed("empty", new Text("This project has no cutting plans."))
       ]
     );
     var selectedPlanId = app.sheetPlanSelection;
@@ -74,11 +73,11 @@ import materia.project.AtomicWrite;
     app.sheetPieceSelection = selectedPieceId;
     var selectedPiece:Null<materia.sheet.StockPiece> = selectedPieceId == "" ? null : inventory.piece(selectedPieceId);
 
-    var planningChildren:Array<KeyedView> = [new KeyedView("heading", new Text("Cut planning"))];
-    var operationsChildren:Array<KeyedView> = [];
+    var planningChildren:Array<Keyed> = [new Keyed("heading", new Text("Cut planning"))];
+    var operationsChildren:Array<Keyed> = [];
     var planOptions = [for (plan in inventory.record.plans) new SelectOption<String>(plan.id, plan.id, plan.id)];
-    planningChildren.push(new KeyedView("plan-select",
-      new Select<String>("sheet-plan-select", planOptions, selectedPlanId, function(value) {
+    planningChildren.push(new Keyed("plan-select",
+      new Select<String>(planOptions, selectedPlanId, function(value) {
       app.sheetPlanSelection = value;
 
     }
@@ -96,13 +95,13 @@ import materia.project.AtomicWrite;
       + " · " + piece.state + " · measured " + fmt(piece.width) + " × " + fmt(piece.height) + " " + piece.lengthUnit,
       piece.id
     ));
-    planningChildren.push(new KeyedView("source-select",
-      new Select<String>("sheet-piece-select", pieceOptions, selectedPieceId, function(value) {
+    planningChildren.push(new Keyed("source-select",
+      new Select<String>(pieceOptions, selectedPieceId, function(value) {
       app.sheetPieceSelection = value;
 
     }
     )));
-    planningChildren.push(new KeyedView(
+    planningChildren.push(new Keyed(
       "stock-description",
       new Text(stockDescription(
         inventory,
@@ -112,7 +111,7 @@ import materia.project.AtomicWrite;
     ));
     for (requirementReference in selectedPlan.requirements) {
       var item = inventory.requirement(requirementReference.id);
-      planningChildren.push(new KeyedView(
+      planningChildren.push(new Keyed(
         "finished-bom-" + item.id,
         new Text("Finished-part BOM · " + item.partId + " rev " + item.partRevision + " · quantity " + item.quantity)
       ));
@@ -122,28 +121,25 @@ import materia.project.AtomicWrite;
     var canRelease = selectedPiece != null
       && selectedPiece.state == "allocated" && selectedPiece.allocationPlanId == selectedPlanId;
     var canComplete = canRelease;
-    operationsChildren.push(new KeyedView("stock-actions", new Row("sheet-stock-actions",
-      [new KeyedView("register", button(app, "Register sheet", "sheet-register", function() {
+    operationsChildren.push(new Keyed("stock-actions", new Row([new Keyed("register", button(app, "Register sheet", function() {
       var nextId = "sheet-" + (inventory.record.stockPieces.length + 1);
       while (containsPiece(inventory, nextId)) nextId += "-new";
       var sheet = inventory.registerSheet(nextId, selectedPlan.stockSpecId);
       app.sheetPieceSelection = sheet.id;
     }
-    )), new KeyedView(
+    )), new Keyed(
       "allocate",
       button(
         app,
         "Allocate",
-        "sheet-allocate",
         function() inventory.allocate(selectedPieceId, selectedPlanId),
         canAllocate
       )
-    ), new KeyedView(
+    ), new Keyed(
       "release",
       button(
         app,
         "Release",
-        "sheet-release",
         function() inventory.cancelAllocation(selectedPieceId, selectedPlanId),
         canRelease
       )
@@ -152,37 +148,36 @@ import materia.project.AtomicWrite;
     var validation:Null<SheetPlanValidation> = null;
     try validation = inventory.preview(selectedPlanId, selectedPieceId) catch (_:Dynamic) {
     }
-    planningChildren.push(new KeyedView(
+    planningChildren.push(new Keyed(
       "validation",
       new Text(validation == null ? "Plan could not be validated." : validation.valid ? "Plan valid · area balance "
       + fmt(validation.areaBalanceErrorMm2) + " mm²" : "Plan invalid · " + validation.messages.join(" · "))
     ));
-    if (validation != null) for (region in validation.regions) if (region.retained) planningChildren.push(new KeyedView(
+    if (validation != null) for (region in validation.regions) if (region.retained) planningChildren.push(new Keyed(
       "remnant-" + region.id,
       new Text('Remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)} mm')
     ));
-    if (validation != null) planningChildren.push(new KeyedView(
+    if (validation != null) planningChildren.push(new Keyed(
       "layout-preview",
       new Text(layoutPreview(selectedPlan, stockSpec, selectedPieceId == "" ? null : inventory.piece(selectedPieceId)))
     ));
-    for (placement in selectedPlan.placements) planningChildren.push(new KeyedView(
+    for (placement in selectedPlan.placements) planningChildren.push(new Keyed(
       "placement-line-" + placement.id,
       new Text('${placement.id} · (${fmt(placement.x)}, ${fmt(placement.y)}) · ${fmt(placement.width)} × ${fmt(placement.height)} ${selectedPlan.lengthUnit} · ${placement.rotation}°')
     ));
 
-    planningChildren.push(new KeyedView("planning-actions", new Row("sheet-planning-actions",
-      [new KeyedView("validate", button(app, "Validate", "sheet-validate", function() {
+    planningChildren.push(new Keyed("planning-actions", new Row([new Keyed("validate", button(app, "Validate", function() {
       var result = inventory.preview(selectedPlanId, selectedPieceId);
       app.log(result.valid ? "Sheet plan is valid · area balance " + fmt(result.areaBalanceErrorMm2) + " mm²"
         : "Sheet plan is invalid · " + result.messages.join(" · "));
     }
-    )), new KeyedView(
+    )), new Keyed(
       "refresh",
-      button(app, "Refresh references", "sheet-refresh", function() inventory.revalidatePlan(selectedPlanId))
-    ), new KeyedView(
+      button(app, "Refresh references", function() inventory.revalidatePlan(selectedPlanId))
+    ), new Keyed(
       "save",
-      button(app, "Save", "sheet-save", function() inventory.save())
-    ), new KeyedView("export", button(app, "Export CSV + SVG", "sheet-export", function() {
+      button(app, "Save", function() inventory.save())
+    ), new Keyed("export", button(app, "Export CSV + SVG", function() {
       var current = inventory.preview(selectedPlanId, selectedPieceId);
       if (!current.valid) throw "Fix plan validation messages before exporting";
       var stock = inventory.stockSpec(selectedPlan.stockSpecId);
@@ -212,14 +207,13 @@ import materia.project.AtomicWrite;
       app.log("Exported " + prefix + ".csv and .svg");
     }
     ))], ReferenceEditorApp.actionRowStyle())));
-    operationsChildren.push(new KeyedView("confirm-actions", new Row("sheet-confirm-actions",
-      [new KeyedView("confirm", button(app, "Confirm completed cutting", "sheet-confirm", function() {
+    operationsChildren.push(new Keyed("confirm-actions", new Row([new Keyed("confirm", button(app, "Confirm completed cutting", function() {
       var timestamp = Std.string(Date.now().getTime());
       var id = "cut-" + selectedPlanId + "-" + timestamp;
       var execution = inventory.execute(selectedPlanId, selectedPieceId, id, true);
       app.log("Recorded "
         + execution.id + ": " + execution.blanks.length + " blanks, " + execution.remnantPieceIds.length + " remnants");
-    }, canComplete)), new KeyedView("revalidate-bom", button(app, "Copy finished BOM to log", "sheet-bom", function() {
+    }, canComplete)), new Keyed("revalidate-bom", button(app, "Copy finished BOM to log", function() {
       var lines:Array<String> = [];
       for (requirementReference in selectedPlan.requirements) {
         var item = inventory.requirement(requirementReference.id);
@@ -315,19 +309,18 @@ import materia.project.AtomicWrite;
         0.001,
         1
       ));
-      planningChildren.push(new KeyedView(
+      planningChildren.push(new Keyed(
         "cut-order-" + cutId,
         new Row(
-          "cut-order-row-" + cutId,
           [
-            new KeyedView("cut-id", new Text((index + 1) + " · " + cutId)),
-            new KeyedView(
+            new Keyed("cut-id", new Text((index + 1) + " · " + cutId)),
+            new Keyed(
               "move-up",
-              button(app, "↑", "sheet-cut-up-" + cutId, function() moveCut(inventory, selectedPlanId, cutIndex, -1))
+              button(app, "↑", function() moveCut(inventory, selectedPlanId, cutIndex, -1))
             ),
-            new KeyedView(
+            new Keyed(
               "move-down",
-              button(app, "↓", "sheet-cut-down-" + cutId, function() moveCut(inventory, selectedPlanId, cutIndex, 1))
+              button(app, "↓", function() moveCut(inventory, selectedPlanId, cutIndex, 1))
             )
           ],
           ReferenceEditorApp.actionRowStyle()
@@ -337,7 +330,7 @@ import materia.project.AtomicWrite;
     for (requirementReference in selectedPlan.requirements) {
       var requirementId = requirementReference.id;
       var item = inventory.requirement(requirementId);
-      planningChildren.push(new KeyedView(
+      planningChildren.push(new Keyed(
         "requirement-link-" + requirementId,
         new Text(item.partId + " · part revision " + item.partRevision + " · quantity " + item.quantity)
       ));
@@ -429,10 +422,10 @@ import materia.project.AtomicWrite;
       0,
       1
     ));
-    planningChildren.push(new KeyedView(
-      "numeric-editors",
+    // Each plan has its own mount, so edited controls reset when another plan is selected.
+    planningChildren.push(new Keyed(
+      "numeric-editors:" + selectedPlanId,
       new PropertyInspector(
-        "sheet-plan-inspector:" + selectedPlanId,
         properties,
         null,
         null,
@@ -442,62 +435,60 @@ import materia.project.AtomicWrite;
       )
     ));
     for (execution in inventory.record.executions) if (execution.planId == selectedPlanId) {
-      operationsChildren.push(new KeyedView(
+      operationsChildren.push(new Keyed(
         "execution-" + execution.id,
         new Text("Execution " + execution.id + " · consumed " + execution.consumedPieceId)
       ));
-      for (blank in execution.blanks) operationsChildren.push(new KeyedView(
+      for (blank in execution.blanks) operationsChildren.push(new Keyed(
         "blank-" + blank.id,
         new Text("Blank "
         + blank.partId + " · " + blank.widthMm + " × " + blank.heightMm + " mm · from " + blank.sourcePieceId)
       ));
       for (remnantId in execution.remnantPieceIds) {
         var remnant = inventory.piece(remnantId);
-        operationsChildren.push(new KeyedView(
+        operationsChildren.push(new Keyed(
           "output-remnant-" + remnantId,
           new Text("Remnant " + remnant.id
           + " · " + fmt(remnant.width) + " × " + fmt(remnant.height) + " " + remnant.lengthUnit + " · " + remnant.state)
         ));
       }
     }
-    var operationsSection:Array<KeyedView> = [
-      new KeyedView("operations-heading", new Text("Operations")),
-      new KeyedView(
+    var operationsSection:Array<Keyed> = [
+      new Keyed("operations-heading", new Text("Operations")),
+      new Keyed(
         "operations-toggle",
         button(
           app,
           app.sheetOperationsExpanded ? "Hide operations" : "Show operations",
-          "sheet-operations-toggle",
           function() app.sheetOperationsExpanded = !app.sheetOperationsExpanded
         )
       )
     ];
-    if (app.sheetOperationsExpanded) operationsSection.push(new KeyedView(
+    if (app.sheetOperationsExpanded) operationsSection.push(new Keyed(
       "operations-content",
-      new Column("sheet-operations-content", operationsChildren, sectionStyle())
+      new Column(operationsChildren, sectionStyle())
     ));
-    var children:Array<KeyedView> = [
-      new KeyedView("cut-planning-section", new Column("sheet-cut-planning", planningChildren, sectionStyle())),
-      new KeyedView("operations-section", new Column("sheet-operations", operationsSection, sectionStyle()))
+    var children:Array<Keyed> = [
+      new Keyed("cut-planning-section", new Column(planningChildren, sectionStyle())),
+      new Keyed("operations-section", new Column(operationsSection, sectionStyle()))
     ];
     var contentStyle = sectionStyle();
     var scrollStyle = ReferenceEditorApp.fillStyle();
     scrollStyle.clipHorizontal = true;
     return new ScrollView(
-      "sheet-workflow-scroll",
-      new Column("sheet-workflow-panel", children, contentStyle),
+      new Column(children, contentStyle),
       scrollStyle
     );
   }
 
   static function button(app:ReferenceEditorApp,
-    label:String, key:String, action:Void -> Void, enabled:Bool = true):Button {
+    label:String, action:Void -> Void, enabled:Bool = true):Button {
     var result = new Button(label, null, function() {
       try {
         action();
 
       } catch (error:Dynamic) app.log("Sheet workflow: " + Std.string(error));
-    }, key, enabled
+    }, enabled
     );
     return result;
   }

@@ -30,7 +30,6 @@ class LaunchPaths {
   public static function existing(path:String):String {
     var resolved = resolve(path);
     if (resolved == "" || !FileSystem.exists(resolved)) return resolved;
-    var real = FileSystem.fullPath(resolved);
-    return real == null ? resolved : real;
+    return FileSystem.fullPath(resolved);
   }
 }

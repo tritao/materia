@@ -36,7 +36,7 @@ class CadPlateWorkflowTests {
     return FileSystem.fullPath(repository) + "/app/build";
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
-  static function object(scene:EditorScene, id:String):app.EditorSceneObject return scene.object(id);
+  static function object(scene:EditorScene, id:String):app.EditorScene.EditorSceneObject return scene.object(id);
   static function near(actual:Float,
     expected:Float, message:String):Void nearWithin(actual, expected, 0.00001, message);
 
@@ -1108,7 +1108,7 @@ class CadPlateWorkflowTests {
       var scene = session.scene;
       check(scene.importStep(sourceFile), "import generic STEP body");
       var id = scene.selectedId;
-      var importedObject:app.EditorSceneObject = cast scene.object(id);
+      var importedObject:app.EditorScene.EditorSceneObject = cast scene.object(id);
       check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
       var cadSession = scene.cadSession(id);
       var imported = cadSession.copyPublishedShape();
@@ -1129,7 +1129,7 @@ class CadPlateWorkflowTests {
       session.save(sceneFile);
       session.open(sceneFile);
       scene = session.scene;
-      var reopenedObject:app.EditorSceneObject = cast scene.object(id);
+      var reopenedObject:app.EditorScene.EditorSceneObject = cast scene.object(id);
       check(
         reopenedObject != null && reopenedObject.kind == "cad-step",
         "scene save and reopen retain a generic imported CAD body"

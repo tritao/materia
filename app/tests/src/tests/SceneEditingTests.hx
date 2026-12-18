@@ -29,6 +29,8 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import tests.UiQuery.PaintMark;
 import robotkit.world.RobotWorld;
 import robotkit.recording.McapRobotRecording;
 import robotkit.recording.McapRecordingReader;
@@ -483,13 +485,13 @@ import materia.project.MaterialLibrary;
 	static function cadPlateMesh():Void {
 		var scene = new EditorScene();
 		check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
-		var plate:app.EditorSceneObject = scene.object(scene.selectedId);
+		var plate:app.EditorScene.EditorSceneObject = scene.object(scene.selectedId);
 		check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
 		near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
 		check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
 		check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
 		var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-		var restoredPlate:app.EditorSceneObject = restored.object(plate.id);
+		var restoredPlate:app.EditorScene.EditorSceneObject = restored.object(plate.id);
 		check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
 		check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
 			"reopened CAD geometry retains its through-hole mesh");
@@ -1317,81 +1319,93 @@ import materia.project.MaterialLibrary;
 		scene.dispose();
 	}
 
-	/** What the paint cache compares to decide a node draws again: its paint key and its paint revision. */
-	static function paintState(node:haxeon.ui.core.RenderNode):String
-		return node.retainedPaintKey() + "#" + node.paintRevision;
+	/** What the paint cache compares to decide a node draws again: the node and its paint revision. */
+	static function paintState(node:haxeon.ui.core.RenderNode):PaintMark
+		return new PaintMark(node);
 
+	/** The docked perspective viewport's image, which paints the scene. */
 	static function viewportPaintNode(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode {
-		var found:Null<haxeon.ui.core.RenderNode> = null;
-		root.walk(function(node) {
-			var key = node.retainedPaintKey();
-			if (key != null && key.indexOf("handler:perspective:") >= 0) found = node;
-		});
+		var found = UiQuery.find(root, "Scene perspective GPU view", AccessibilityRole.Image);
 		if (found == null) throw "Docked viewport paint node is missing";
 		return found;
 	}
 
-	static function styledNode(root:haxeon.ui.core.RenderNode, key:String):haxeon.ui.core.RenderNode {
-		var found:Null<haxeon.ui.core.RenderNode> = null;
-		root.walk(function(node) {
-			if (node.styleKey == key) found = node;
-		});
-		if (found == null) throw "Missing styled node: " + key;
-		return found;
-	}
-
+	/**
+	 * The editor chrome as a user reads it. The top bar is followed through its simulation state chip and its Save
+	 * button, the status bar through its runtime text: a bar whose body does not run again keeps the very nodes it
+	 * showed, and one that shows another state shows it in another node.
+	 */
 	static function chromeRetention(app:ReferenceEditorApp, frame:LayoutFrame):Void {
 		// Force full submissions, as a live simulation does, rather than testing the outer submit cache.
 		function submit():haxeon.ui.core.RenderNode {
 			app.updatePresentation(0.0);
 			return app.ui.submit(app.view(), frame);
 		}
+		function stateChip(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode
+			return UiQuery.require(root, app.simulationStateLabel(), AccessibilityRole.Text);
+		function statusText(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode
+			return UiQuery.require(root, app.statusRuntimeLabel(), AccessibilityRole.Text);
+		// The file bar's Save, not the document dialog's: the one in the row of the "More editor actions" menu.
+		function save(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode {
+			var more = UiQuery.require(root, "More editor actions", AccessibilityRole.Button);
+			var found = UiQuery.near(more, AccessibilityRole.Button, "Save");
+			if (found == null) throw "The toolbar has no Save button";
+			return found;
+		}
+		// A transport button, next to the state chip: the Sensors pane has buttons of the same names.
+		function transport(root:haxeon.ui.core.RenderNode, label:String):haxeon.ui.core.RenderNode {
+			var found = UiQuery.near(stateChip(root), AccessibilityRole.Button, label);
+			if (found == null) throw "The transport has no " + label + " button";
+			return found;
+		}
 		app.scene.createRectangle();
 		check(app.simulation.rebuild(app.sensors, app.scene, app.session),
 			"chrome test builds a shared simulation: " + app.simulation.error);
 		var root = submit();
-		var top = styledNode(root, "editor-toolbar"), status = styledNode(root, "editor-status-bar");
+		var top = stateChip(root), saveButton = save(root), status = statusText(root);
 		app.simulation.step();
 		root = submit();
-		check(styledNode(root, "editor-toolbar") == top && styledNode(root, "editor-status-bar") == status,
+		check(stateChip(root) == top && save(root) == saveButton && statusText(root) == status,
 			"new simulation poses retain unchanged top and status render subtrees");
 
 		app.simulation.start();
 		root = submit();
-		check(styledNode(root, "editor-toolbar") != top && styledNode(root, "editor-status-bar") != status,
+		check(stateChip(root) != top && statusText(root) != status,
 			"starting simulation refreshes transport and status");
-		check(!styledNode(root, "toolbar-sim-step").enabled && styledNode(root, "toolbar-sim-pause").enabled,
+		check(!transport(root, "Step").enabled && transport(root, "Pause").enabled,
 			"running transport shows Pause and disables Step");
-		top = styledNode(root, "editor-toolbar");
-		status = styledNode(root, "editor-status-bar");
+		top = stateChip(root);
+		saveButton = save(root);
+		status = statusText(root);
 		root = submit();
-		check(styledNode(root, "editor-toolbar") == top && styledNode(root, "editor-status-bar") == status,
+		check(stateChip(root) == top && save(root) == saveButton && statusText(root) == status,
 			"unchanged running state retains both chrome subtrees");
 		app.simulation.stop();
 		root = submit();
-		check(styledNode(root, "toolbar-sim-step").enabled && styledNode(root, "toolbar-sim-play").enabled,
+		check(transport(root, "Step").enabled && transport(root, "Play").enabled,
 			"pausing refreshes transport availability without a registry refresh");
 
-		top = styledNode(root, "editor-toolbar");
-		status = styledNode(root, "editor-status-bar");
+		top = stateChip(root);
+		status = statusText(root);
 		app.simulation.setTimestep(app.simulation.timestep * 2.0);
 		root = submit();
-		check(styledNode(root, "editor-toolbar") != top && styledNode(root, "editor-status-bar") != status,
+		check(app.simulationStateLabel().indexOf("rebuild pending") >= 0 && stateChip(root) != top
+			&& app.statusRuntimeLabel().indexOf("Rebuild pending") >= 0 && statusText(root) != status,
 			"pending simulation configuration refreshes both state labels");
-		status = styledNode(root, "editor-status-bar");
 		app.simulation.error = "Chrome test failure";
 		root = submit();
-		check(styledNode(root, "editor-status-bar") != status, "simulation errors refresh status text and color");
+		var error = UiQuery.find(root, "Simulation error: Chrome test failure", AccessibilityRole.Text);
+		check(error != null && UiQuery.visible(error), "simulation errors refresh status text and color");
 		app.simulation.error = null;
 
 		// A document confirmation must also block commands inside retained chrome.
 		app.documents.requestNew();
 		root = submit();
-		check(app.documents.blocked() && !styledNode(root, "toolbar-save").enabled,
+		check(app.documents.blocked() && !save(root).enabled,
 			"document confirmation refreshes retained command enabled states");
 		app.documents.resolve("cancel");
 		root = submit();
-		check(styledNode(root, "toolbar-save").enabled, "dismissing confirmation restores command availability");
+		check(save(root).enabled, "dismissing confirmation restores command availability");
 		app.simulation.clear();
 	}
 
@@ -1423,28 +1437,28 @@ import materia.project.MaterialLibrary;
 			app.ui.scroll(x, y, 0, -120);
 			check(viewport.camera.distance < distance, "docked wheel input changes camera distance");
 			node = viewportPaintNode(app.submit(frame));
-			check(paintState(node) != before, "docked wheel zoom repaints the viewport");
+			check(!paintState(node).same(before), "docked wheel zoom repaints the viewport");
 			before = paintState(node);
 			var yaw = viewport.camera.yaw;
 			app.ui.pointerDown(x, y, 2);
 			check(viewport.orbiting(), "orbit pivot is visible on press before movement");
 			var orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
-			check(orbitPressKey != before, "orbit press invalidates docked paint for pivot ring");
+			check(!orbitPressKey.same(before), "orbit press invalidates docked paint for pivot ring");
 			app.ui.pointerMove(x + 30, y + 10);
 			app.ui.pointerUp(x + 30, y + 10, 2);
 			check(!viewport.orbiting(), "orbit pivot hides on release");
 			check(viewport.camera.yaw != yaw, "docked middle drag orbits");
-			check(paintState(viewportPaintNode(app.submit(frame))) != before, "docked orbit repaints the viewport");
+			check(!paintState(viewportPaintNode(app.submit(frame))).same(before), "docked orbit repaints the viewport");
 			app.ui.pointerMove(x, y);
 			viewportPaintNode(app.submit(frame));
 			before = paintState(viewportPaintNode(app.submit(frame)));
 			var drawnBefore = viewport.presentationKey();
 			app.ui.pointerDown(x, y, 2);
 			var pressed = paintState(viewportPaintNode(app.submit(frame)));
-			check(pressed != before, "stationary orbit press shows pivot ring through dock cache");
+			check(!pressed.same(before), "stationary orbit press shows pivot ring through dock cache");
 			app.ui.pointerUp(x, y, 2);
 			var released = paintState(viewportPaintNode(app.submit(frame)));
-			check(released != pressed && viewport.presentationKey() == drawnBefore,
+			check(!released.same(pressed) && viewport.presentationKey() == drawnBefore,
 				'stationary orbit release removes pivot ring through dock cache; drawn before=$drawnBefore '
 				+ 'after=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
 			var target = viewport.camera.targetX;
@@ -1453,7 +1467,7 @@ import materia.project.MaterialLibrary;
 			app.ui.pointerMove(x + 25, y, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
 			app.ui.pointerUp(x + 25, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
 			check(viewport.camera.targetX != target, "docked Alt+Shift drag pans");
-			check(paintState(viewportPaintNode(app.submit(frame))) != released, "docked pan repaints the viewport");
+			check(!paintState(viewportPaintNode(app.submit(frame))).same(released), "docked pan repaints the viewport");
 			// Hold RMB: look around the eye, then advance WASD through real app submissions.
 			var eye = viewport.camera.eyePosition();
 			app.ui.pointerDown(x, y, 1);
@@ -1471,7 +1485,7 @@ import materia.project.MaterialLibrary;
 			for (axis in 0...3) near(moved[axis],
 				eye[axis] - backward[axis] * speed * 0.02,
 				"held W advances camera once per host frame");
-			check(paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))) != before,
+			check(!paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))).same(before),
 				"fly movement invalidates docked paint");
 			app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
 			app.submit(frame);
@@ -1521,7 +1535,7 @@ import materia.project.MaterialLibrary;
 	static function perspectiveHoverInputWithEvents(events:haxeon.platform.event.EventPump):Void {
 		var scene = new EditorScene();
 		var frameRequests = 0;
-		var host = UiHostContext.detached(null, events, function() {
+		var host = UiHostContext.detached(TestPaths.hostFonts(), events, function() {
 			frameRequests++;
 		});
 		var viewport = new EditorPerspectiveViewport("hover-test", scene, host);

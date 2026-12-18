@@ -10,7 +10,7 @@ import app.ProjectSourceLoader;
 import app.Main.ReferenceEditorApp;
 import haxe.Json;
 import haxeon.ui.core.View;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -106,32 +106,31 @@ class ProjectUiExtension {
 
   public function panel(onAction:String -> Void):View {
     var panel:Dynamic = Reflect.field(response, "panel");
-    var rows:Array<KeyedView> = [new KeyedView("heading", new Text(Std.string(Reflect.field(panel, "title"))))];
-    var buttons:Array<KeyedView> = [];
+    var rows:Array<Keyed> = [new Keyed("heading", new Text(Std.string(Reflect.field(panel, "title"))))];
+    var buttons:Array<Keyed> = [];
     var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
     if (declarations != null) for (entry in declarations) {
       var id:String = Reflect.field(entry, "id");
-      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id), "project-ui-" + id
-      , Reflect.field(entry, "enabled") == true
+      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id), Reflect.field(entry, "enabled") == true
       );
-      buttons.push(new KeyedView(id, button));
+      buttons.push(new Keyed(id, button));
     }
     var lines:Array<Dynamic> = Reflect.field(panel, "rows");
     var actionAfter:Null<Int> = Reflect.field(panel, "actionAfter");
     if (lines != null) for (index in 0...lines.length) {
-      if (buttons.length > 0 && actionAfter == index) rows.push(new KeyedView(
+      if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed(
         "actions",
-        new Row("project-ui-actions", buttons, ReferenceEditorApp.actionRowStyle())
+        new Row(buttons, ReferenceEditorApp.actionRowStyle())
       ));
       var line = lines[index];
-      rows.push(new KeyedView("line-" + index, new Text(Std.string(Reflect.field(line, "text")))));
+      rows.push(new Keyed("line-" + index, new Text(Std.string(Reflect.field(line, "text")))));
     }
     if (buttons.length > 0 && (lines == null
-      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new KeyedView(
+      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed(
         "actions",
-        new Row("project-ui-actions", buttons, ReferenceEditorApp.actionRowStyle())
+        new Row(buttons, ReferenceEditorApp.actionRowStyle())
       ));
-    return new Column("project-ui-panel", rows);
+    return new Column(rows);
   }
 
   public function colours():Array<Dynamic> {
@@ -149,6 +148,9 @@ class ProjectUiExtension {
   }
 
   function evaluate():Void {
+    #if wasm
+    throw "Project UI extensions run as a child process, which the browser build cannot start";
+    #else
     var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
     switch Files.writeText(input, Json.stringify({protocol: "materia.project-ui.v1", actions: actions})) {
       case Ok(_):
@@ -158,11 +160,7 @@ class ProjectUiExtension {
       case Ok(_):
       case Err(error): throw 'Could not remove $output: $error';
     }
-    #if wasm
-    throw "Project UI extensions run as a child process, which the browser build cannot start";
-    #else
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
-    #end
     var value:Dynamic = switch Files.readText(output) {
       case Ok(text): Json.parse(text);
       case Err(_): throw "Project UI extension did not write a response";
@@ -170,6 +168,7 @@ class ProjectUiExtension {
     if (Reflect.field(value, "protocol") != "materia.project-ui.v1" || Reflect.field(value,
       "panel") == null) throw "Project UI extension returned an invalid response";
     response = value;
+    #end
   }
 
   static function readText(path:std.fs.Path):String

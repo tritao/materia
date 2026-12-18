@@ -4,6 +4,7 @@ import materia.casting.InsertAnchorage.InsertAnchorageChecks;
 import materia.tooling.ToolingValidation;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.casting.InsertOrigin.InsertGeometryBasis;
+import materia.tooling.ToolingValidation.ToolingReadiness;
 
 /** Product provenance survives every planner; nominal geometry data never clears readiness. */
 class InsertQualifications {

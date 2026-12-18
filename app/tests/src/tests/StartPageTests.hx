@@ -6,6 +6,8 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import sys.FileSystem;
 
 @:access(app.Main.ReferenceEditorApp) class StartPageTests {
@@ -119,13 +121,17 @@ import sys.FileSystem;
     editor.commands.execute("start.show");
     var frame = new LayoutFrame(1600, 1000);
     var root = editor.submit(frame);
-    var startRoot:RenderNode = cast find(root, "start-content");
-    check(startRoot != null && find(startRoot, "search-field") != null, "search is present");
-    click(editor, frame, "start-category:Welding");
+    var startRoot:RenderNode = cast startContent(root);
+    check(
+      startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
+      "search is present"
+    );
+    click(editor, frame, "Welding");
     check(editor.startExamples.category == "Welding", "category button updates navigation");
     root = editor.submit(frame);
-    check(find(root, "family:robot-welding") != null, "family heading is present");
-    var preview:RenderNode = cast find(root, "start-preview:robot-welding");
+    check(UiQuery.find(root, "Robot welding", AccessibilityRole.Text) != null, "family heading is present");
+    var welderCard = UiQuery.find(root, openLabel("robot-welder"), AccessibilityRole.Button);
+    var preview = welderCard == null ? null : UiQuery.first(welderCard, node -> node.visualKind == LayoutVisualKind.Custom);
     var previewBox = preview == null ? null : preview.resolved;
     check(
       previewBox != null && previewBox.width > 0 && previewBox.height > 0,
@@ -138,13 +144,13 @@ import sys.FileSystem;
       "robot-welder-weave",
       "robot-welder-multipass"
     ]) check(
-      find(root, "start-open-example:" + id) != null,
+      UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
       "family exposes " + id + " directly"
     );
-    check(find(root, "start-examples-back") == null, "examples have no drill-down navigation");
+    check(UiQuery.find(root, "Back", AccessibilityRole.Button) == null, "examples have no drill-down navigation");
     editor.startExamples.search("Complete weldment");
     editor.invalidateView();
-    click(editor, frame, "start-open-example:robot-welder");
+    click(editor, frame, openLabel("robot-welder"));
     check(
       editor.startLoading != null && editor.startLoading.id == "robot-welder",
       "one card click starts the chosen example"
@@ -152,18 +158,33 @@ import sys.FileSystem;
     editor.cancelExampleLoad();
     editor.startExamples.search("nothing matches 12345");
     editor.invalidateView();
-    check(find(editor.submit(frame), "start-clear-filters") != null, "empty search offers recovery");
-    click(editor, frame, "start-clear-filters");
+    check(
+      UiQuery.find(editor.submit(frame), "Clear filters", AccessibilityRole.Button) != null,
+      "empty search offers recovery"
+    );
+    click(editor, frame, "Clear filters");
     check(editor.startExamples.query == "" && editor.startExamples.category == "All", "clear restores all families");
     for (width in [1024, 800]) {
       var narrow = editor.submit(new LayoutFrame(width, 768));
       check(
-        find(narrow, "start-category:Welding") != null && find(narrow, "start-category:People & simulation") != null,
+        UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
+        && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
         "all categories remain available in a narrower window"
       );
-      var content:RenderNode = cast find(narrow, "start-content");
+      var content:RenderNode = cast startContent(narrow);
       check(content != null && content.resolved != null, "start content has bounds");
-      checkCardBounds(narrow, content.globalBounds().x + content.globalBounds().width);
+      var cards = 0;
+      for (entry in ExampleCatalog.available()) {
+        var card = UiQuery.find(narrow, "Open " + entry.title, AccessibilityRole.Button);
+        if (card == null) continue;
+        cards++;
+        var right = content.globalBounds().x + content.globalBounds().width;
+        check(
+          card.resolved != null && card.globalBounds().x + card.globalBounds().width <= right + 1.0,
+          "example fits the pane: " + entry.id
+        );
+      }
+      check(cards > 0, "the Start page shows example cards at width " + width);
     }
     // Loading feedback belongs to the editor, even when the Start tab is closed.
     editor.workspace.close("start");
@@ -174,14 +195,16 @@ import sys.FileSystem;
     pending.control.phase("Generating geometry");
     editor.tick();
     check(editor.statusSelectionLabel().indexOf("Generating geometry") >= 0, "busy status does not say Ready");
+    var loadingTitle = "";
     for (width in [1600, 800, 480]) {
       var loadingFrame = new LayoutFrame(width, 768);
       var loadingRoot = editor.submit(loadingFrame);
-      var cancel = find(loadingRoot, "project-loading-cancel");
+      var cancel = UiQuery.find(loadingRoot, "Cancel", AccessibilityRole.Button);
       var status = editor.projectLoadingStatus();
       if (status == null) throw "Expected pending project status";
+      loadingTitle = status.title;
       check(
-        findLabel(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,
+        UiQuery.find(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,
         "global progress and cancel exist without Start at width " + width
       );
       var bounds = cancel.globalBounds();
@@ -191,68 +214,56 @@ import sys.FileSystem;
     editor.tick();
     check(editor.statusSelectionLabel().indexOf("Preparing geometry") >= 0, "new phase reaches shared status");
     check(
-      findLabel(editor.submit(frame), "Preparing geometry and physics", true) != null,
+      UiQuery.first(editor.submit(frame), node -> node.semantics != null && node.semantics.label != null
+        && node.semantics.label.indexOf("Preparing geometry and physics") >= 0) != null,
       "phase update reaches retained toolbar text"
     );
-    click(editor, frame, "project-loading-cancel");
+    click(editor, frame, "Cancel");
     check(
       pending.control.isCancelled() && editor.startLoading != null,
       "Cancel requests stop and waits for worker completion"
     );
     pending.finished = true;
     editor.tick();
-    check(find(editor.submit(frame),
-      "editor-project-loading") == null, "cancelled completion clears global busy state");
+    check(
+      UiQuery.find(editor.submit(frame), loadingTitle) == null
+      && UiQuery.find(editor.submit(frame), "Cancel", AccessibilityRole.Button) == null,
+      "cancelled completion clears global busy state"
+    );
     editor.startFailure = "Could not open test project";
     editor.invalidateView();
-    check(find(editor.submit(frame), "project-loading-dismiss") != null, "failure stays visible without Start");
-    click(editor, frame, "project-loading-dismiss");
+    check(
+      UiQuery.find(editor.submit(frame), "Dismiss", AccessibilityRole.Button) != null,
+      "failure stays visible without Start"
+    );
+    click(editor, frame, "Dismiss");
     check(editor.projectLoadingFailure() == null, "global error is dismissible");
     editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.json");
-    click(editor, frame, "project-loading-cancel");
+    click(editor, frame, "Cancel");
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");
     editor.dispose();
     fonts.dispose();
   }
 
-  static function checkCardBounds(node:RenderNode, right:Float):Void {
-    if (StringTools.startsWith(node.styleKey == null ? "" : node.styleKey, "start-open-example:")) {
-      check(
-        node.resolved != null && node.globalBounds().x + node.globalBounds().width <= right + 1.0,
-        "example fits the pane: " + node.styleKey
-      );
-    }
-    for (child in node.children) checkCardBounds(child, right);
+  /** The Start page's scroll area: the one its EXAMPLES heading is shown in. */
+  static function startContent(root:RenderNode):Null<RenderNode> {
+    var heading = UiQuery.find(root, "EXAMPLES", AccessibilityRole.Text);
+    return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
   }
 
-  static function find(node:RenderNode, key:String):Null<RenderNode> {
-    if (node.styleKey == key) return node;
-    for (child in node.children) {
-      var found = find(child, key);
-      if (found != null) return found;
-    }
-    return null;
+  /** The accessible label of the card that opens example `id`. */
+  static function openLabel(id:String):String {
+    var entry = ExampleCatalog.find(id);
+    if (entry == null) throw "Unknown example " + id;
+    return "Open " + entry.title;
   }
 
-  static function findLabel(node:RenderNode, label:String, contains:Bool = false):Null<RenderNode> {
-    if (node.semantics != null && node.semantics.label != null
-      && (contains ? node.semantics.label.indexOf(label) >= 0 : node.semantics.label == label)) return node;
-    for (child in node.children) {
-      var result = findLabel(child, label, contains);
-      if (result != null) return result;
-    }
-    return null;
-  }
-
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
-    var node:RenderNode = cast find(editor.submit(frame), key);
-    check(node != null && node.resolved != null, "control exists: " + key);
-    var bounds = node.resolved.clippedViewportBounds();
-    check(bounds.width > 0 && bounds.height > 0, "control is visible: " + key);
-    var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
-    editor.ui.pointerDown(x, y, 0);
-    editor.ui.pointerUp(x, y, 0);
+  /** Clicks the button labelled `label` in a fresh submission, and submits again. */
+  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
+    var node = UiQuery.find(editor.submit(frame), label, AccessibilityRole.Button);
+    check(node != null && UiQuery.visible(node), "control is visible: " + label);
+    UiQuery.click(editor.ui, cast node);
     editor.submit(frame);
   }
 }

@@ -10,7 +10,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
@@ -62,14 +62,14 @@ import haxeon.ui.widgets.text.Text;
       headingStyle.padding = new Insets(0.0, 12.0, 0.0, 0.0);
       return app.sectionHeading(label, headingStyle);
     };
-    var textLines = function(key:String, lines:Array<String>) return ReferenceEditorApp.textLines(key, lines);
+    var textLines = function(lines:Array<String>) return ReferenceEditorApp.textLines(lines);
     var log = function(message:String) app.log(message);
     var documentChanged = function() app.documentChanged();
     var refreshScriptMaterialization = function(message:String) app.refreshScriptMaterialization(message);
     var style = fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = appearance.theme.tokens.surface;
-    var robotRows:Array<KeyedView> = [];
+    var robotRows:Array<Keyed> = [];
     var attachedIds = world.robotIds();
     var worldIds = attachedIds.copy();
     for (id in sensors.configuredRobotIds()) if (worldIds.indexOf(id) < 0) worldIds.push(id);
@@ -79,71 +79,67 @@ import haxeon.ui.widgets.text.Text;
       var robotButton = new Button(id, null, function() {
         sensors.selectRobot(id);
         app.invalidateView();
-      }, "sensor-robot:" + id, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0
+      }, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0
       , null, id == sensors.robotId);
-      robotRows.push(new KeyedView("robot:" + id, robotButton));
+      robotRows.push(new Keyed("robot:" + id, robotButton));
     }
-    if (robotRows.length == 0) robotRows.push(new KeyedView("robot-id", new Text("Robot: " + sensors.robotId)));
-    var rows:Array<KeyedView> = [];
+    if (robotRows.length == 0) robotRows.push(new Keyed("robot-id", new Text("Robot: " + sensors.robotId)));
+    var rows:Array<Keyed> = [];
     for (index in 0...sensors.model.sensors.length) {
       var sensor = sensors.model.sensors[index];
       var button = new Button(sensor.name + " · " + sensor.kind, null, function() {
         sensors.select(index);
         app.invalidateView();
-      }, "sensor:" + sensor.id, null, null, index == sensors.selectedIndex
+      }, null, null, index == sensors.selectedIndex
       );
-      rows.push(new KeyedView("sensor:" + sensor.id, button));
+      rows.push(new Keyed("sensor:" + sensor.id, button));
     }
     var addLidar = new Button("LiDAR", null, function() {
       sensors.add("lidar");
 
-    }, "sensor-add-lidar", ownership == null, null, null, null, IconName.Plus);
+    }, ownership == null, null, null, null, IconName.Plus);
     var addImu = new Button("IMU", null, function() {
       sensors.add("imu");
 
-    }, "sensor-add-imu", ownership == null, null, null, null, IconName.Plus);
+    }, ownership == null, null, null, null, IconName.Plus);
     var addCamera = new Button("Camera", null, function() {
       sensors.add("camera");
 
-    }, "sensor-add-camera", ownership == null, null, null, null, IconName.Plus);
+    }, ownership == null, null, null, null, IconName.Plus);
     var removeSensor = new Button("Remove", null, function() {
       sensors.removeSelected();
 
-    }, "sensor-remove", ownership == null, null, null, null, IconName.Trash);
+    }, ownership == null, null, null, null, IconName.Trash);
     var actions = new Row(
-      "sensor-actions",
       [
-        new KeyedView("add-lidar", addLidar),
-        new KeyedView("add-imu", addImu),
-        new KeyedView("add-camera", addCamera),
-        new KeyedView("remove", removeSensor)
+        new Keyed("add-lidar", addLidar),
+        new Keyed("add-imu", addImu),
+        new Keyed("add-camera", addCamera),
+        new Keyed("remove", removeSensor)
       ],
       actionRowStyle()
     );
-    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null, function() commands.execute("sim.rebuild"), "sensor-apply"
-    , null, ButtonVariant.Primary
+    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null, function() commands.execute("sim.rebuild"), null, ButtonVariant.Primary
     );
-    var runtimeActions = new Column("sensor-runtime-actions", [new KeyedView("configuration",
-      new Row("sensor-configuration-actions", [new KeyedView("undo", new Button("Undo", null, function() {
+    var runtimeActions = new Column([new Keyed("configuration",
+      new Row([new Keyed("undo", new Button("Undo", null, function() {
       commands.execute("editor.undo");
-    }, "sensor-undo")), new KeyedView("redo", new Button("Redo", null, function() {
+    })), new Keyed("redo", new Button("Redo", null, function() {
       commands.execute("editor.redo");
-    }, "sensor-redo")), new KeyedView("apply", applySimulation)], actionRowStyle())), new KeyedView(
+    })), new Keyed("apply", applySimulation)], actionRowStyle())), new Keyed(
       "playback",
       new Row(
-        "sensor-playback-actions",
         [
-          new KeyedView("run", new Button("Run", null, function() commands.execute("sim.play"), "sensor-run")),
-          new KeyedView("pause", new Button("Pause", null, function() commands.execute("sim.pause"), "sensor-pause")),
-          new KeyedView("step", new Button("Step", null, function() commands.execute("sim.step"), "sensor-step")),
-          new KeyedView("reset", new Button("Reset", null, function() commands.execute("sim.reset"), "sensor-reset")),
-          new KeyedView("design", new Button("Stop", null, function() commands.execute("sim.stop"), "sensor-design"))
+          new Keyed("run", new Button("Run", null, function() commands.execute("sim.play"))),
+          new Keyed("pause", new Button("Pause", null, function() commands.execute("sim.pause"))),
+          new Keyed("step", new Button("Step", null, function() commands.execute("sim.step"))),
+          new Keyed("reset", new Button("Reset", null, function() commands.execute("sim.reset"))),
+          new Keyed("design", new Button("Stop", null, function() commands.execute("sim.stop")))
         ],
         actionRowStyle()
       )
     )], actionColumnStyle());
-    var backendActions = new Row("sensor-backend-actions",
-      [new KeyedView("deterministic", new Button("Test backend", null, function() {
+    var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, function() {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
       else try {
         ownership.setOverride(
@@ -155,17 +151,17 @@ import haxeon.ui.widgets.text.Text;
         refreshScriptMaterialization("Physics backend override changed");
       } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
 
-    }, "sensor-backend-deterministic")), new KeyedView("mujoco", new Button("MuJoCo", null, function() {
+    })), new Keyed("mujoco", new Button("MuJoCo", null, function() {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.MUJOCO);
       else try {
         ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.MUJOCO);
         refreshScriptMaterialization("Physics backend override changed");
       } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
 
-    }, "sensor-backend-mujoco"))], actionRowStyle());
-    var content:Array<KeyedView> = [
-      new KeyedView("heading", sectionHeading("SENSORS")),
-      new KeyedView(
+    }))], actionRowStyle());
+    var content:Array<Keyed> = [
+      new Keyed("heading", sectionHeading("SENSORS")),
+      new Keyed(
         "apply-state",
         new Text(
           pending ? "Pending changes · rebuild required" : "Configuration applied",
@@ -174,35 +170,34 @@ import haxeon.ui.widgets.text.Text;
           TextStyleOverride.text(12.0)
         )
       ),
-      new KeyedView(
+      new Keyed(
         "simulation-mode",
         new Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))
       ),
-      new KeyedView(
+      new Keyed(
         "ownership",
         ownership == null ? new Text("Origin: document") : textLines(
-          "script-origin",
           ["Origin: script", ownership.reference, 'configuration v${ownership.configurationVersion}']
         )
       ),
-      new KeyedView("robots-heading", spacedHeading("ROBOTS")),
-      new KeyedView("robots", new Column("sensor-robots", robotRows, listStyle())),
-      new KeyedView("backend-heading", spacedHeading("PHYSICS · " + backend.toUpperCase())),
-      new KeyedView("backend-actions", backendActions),
-      new KeyedView("devices-heading", spacedHeading("DEVICES")),
-      new KeyedView("actions", actions),
-      new KeyedView("list", new Column("sensor-list", rows, listStyle())),
-      new KeyedView("runtime-heading", spacedHeading("SIMULATION")),
-      new KeyedView("runtime-actions", runtimeActions)
+      new Keyed("robots-heading", spacedHeading("ROBOTS")),
+      new Keyed("robots", new Column(robotRows, listStyle())),
+      new Keyed("backend-heading", spacedHeading("PHYSICS · " + backend.toUpperCase())),
+      new Keyed("backend-actions", backendActions),
+      new Keyed("devices-heading", spacedHeading("DEVICES")),
+      new Keyed("actions", actions),
+      new Keyed("list", new Column(rows, listStyle())),
+      new Keyed("runtime-heading", spacedHeading("SIMULATION")),
+      new Keyed("runtime-actions", runtimeActions)
     ];
-    if (warnings.length > 0) content.push(new KeyedView(
+    if (warnings.length > 0) content.push(new Keyed(
       "collision-warnings",
-      textLines("collision-warnings", warnings)
+      textLines(warnings)
     ));
     if (ownership != null) {
       var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
-      content.insert(4, new KeyedView("script-actions", new Column("script-actions", [new KeyedView("source",
-        new Row("script-source-actions", [new KeyedView("reload", new Button("Reload script", null, function() {
+      content.insert(4, new Keyed("script-actions", new Column([new Keyed("source",
+        new Row([new Keyed("reload", new Button("Reload script", null, function() {
         try {
           var result = session.reloadScript();
           simulation.setBackend(result.backend);
@@ -211,39 +206,36 @@ import haxeon.ui.widgets.text.Text;
           log("Script reloaded; Apply/Rebuild restarts simulation");
         } catch (error:Dynamic) log("Script reload rejected; active simulation unchanged: " + Std.string(error));
 
-      }, "script-reload")), new KeyedView("overrides", new Button(overrideLabel, null, function() {
+      })), new Keyed("overrides", new Button(overrideLabel, null, function() {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
         refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
-      }, "script-overrides"))])), new KeyedView("revert", new Row("script-revert-actions",
-        [new KeyedView("revert-simulation", new Button("Revert simulation", null, function() {
+      }))])), new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, function() {
         if (ownership.revertTarget(ScriptOwnership
           .SIMULATION_TARGET)) refreshScriptMaterialization("Simulation settings reverted to script values");
-      }, "script-revert-simulation")), new KeyedView("remove-stale", new Button("Remove stale", null, function() {
+      })), new Keyed("remove-stale", new Button("Remove stale", null, function() {
         if (ownership.removeStaleOverrides()) refreshScriptMaterialization("Stale overrides removed");
-      }, "script-remove-stale"))]))])));
+      }))]))])));
       content.insert(
         5,
-        new KeyedView(
+        new Keyed(
           "simulation-origins",
           textLines(
-            "script-simulation-origins",
             ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET, ["backend", "timestep"])
           )
         )
       );
       content.insert(
         6,
-        new KeyedView(
+        new Keyed(
           "robot-origins",
           textLines(
-            "script-robot-origins",
             ["Robot pose"].concat(ownership.propertyOrigins(sensors.robotId, ["position", "rotation"]))
           )
         )
       );
     }
     var selected = sensors.selected();
-    if (!sensors.isEditable()) content.push(new KeyedView(
+    if (!sensors.isEditable()) content.push(new Keyed(
       "read-only",
       new Text("Remote robot configuration is read-only")
     ));
@@ -264,10 +256,9 @@ import haxeon.ui.widgets.text.Text;
           sensorProperties.push("startAngleRadians");
           sensorProperties.push("fieldOfViewRadians");
         }
-        content.push(new KeyedView(
+        content.push(new Keyed(
           "sensor-origin",
           textLines(
-            "script-sensor-origins",
             ["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorProperties))
           )
         ));
@@ -276,72 +267,63 @@ import haxeon.ui.widgets.text.Text;
             ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
-        }, "script-rate-decrease", ownership.overridesEnabled);
+        }, ownership.overridesEnabled);
         var increaseRate = new Button("Rate +1 Hz", null, function() {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
-        }, "script-rate-increase", ownership.overridesEnabled);
+        }, ownership.overridesEnabled);
         var revertRate = new Button("Revert rate", null, function() {
           if (ownership.revertSensorRate(sensors.robotId,
             selected.id)) refreshScriptMaterialization("Sensor rate reverted to script value");
-        }, "script-rate-revert", ownership.overridesEnabled);
+        }, ownership.overridesEnabled);
         var rateActions = new Row(
-          "script-rate-actions",
           [
-            new KeyedView("decrease", decreaseRate),
-            new KeyedView("increase", increaseRate),
-            new KeyedView("revert", revertRate)
+            new Keyed("decrease", decreaseRate),
+            new Keyed("increase", increaseRate),
+            new Keyed("revert", revertRate)
           ]
         );
-        content.push(new KeyedView("rate-actions", rateActions));
+        content.push(new Keyed("rate-actions", rateActions));
         var revertSensor = new Button("Revert selected sensor", null, function() {
           if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
-        }, "script-sensor-revert-all", ownership.overridesEnabled
+        }, ownership.overridesEnabled
         );
-        content.push(new KeyedView("sensor-revert", revertSensor));
+        content.push(new Keyed("sensor-revert", revertSensor));
       }
       var editable = ownership == null && editableSensors;
-      var inspector = app.sensorInspector;
-      if (inspector == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
-        inspector = new PropertyInspector(
-          "sensor-inspector:" + selected.id,
-          sensors.properties(),
-          null,
-          null,
-          null,
-          null,
-          "Sensor configuration",
-          scrollable: false
-        );
-        app.sensorInspector = inspector;
+      // The rows edit the selected sensor: they are made again only when it or the model changes.
+      var properties = app.sensorProperties;
+      if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
+        properties = sensors.properties();
+        app.sensorProperties = properties;
         app.sensorInspectorSensor = selected;
         app.sensorInspectorModel = sensors.model;
       }
-      var inspectorStyle = inspector.style;
+      var inspectorStyle = new LayoutStyle();
       inspectorStyle.width = LayoutAxis.stretch();
       inspectorStyle.height = LayoutAxis.fit();
-      inspector.setStyle(inspectorStyle);
-      inspector.setLabelLayout(viewportWidth < 820.0 ? 76.0 : 100.0, inspector.stackedRows);
-      inspector.setEnabled(editable);
-      content.push(new KeyedView("properties", inspector));
+      var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
+        enabled: editable, labelWidth: viewportWidth < 820.0 ? 76.0 : 100.0, scrollable: false);
+      // Each sensor has its own mount, so edited controls reset when the selection changes.
+      content.push(new Keyed("properties:" + selected.id, inspector));
     }
     var diagnostics = sensors.diagnostics();
-    if (diagnostics.length > 0) content.push(new KeyedView(
+    if (diagnostics.length > 0) content.push(new Keyed(
       "diagnostics",
       new Text(diagnostics[0].code + ": " + diagnostics[0].message)
     ));
-    if (ownership != null && ownership.diagnostics.length > 0) content.push(new KeyedView(
+    if (ownership != null && ownership.diagnostics.length > 0) content.push(new Keyed(
       "script-diagnostics",
-      textLines("script-diagnostic-lines", ownership.diagnostics)
+      textLines(ownership.diagnostics)
     ));
     var contentStyle = new LayoutStyle();
     contentStyle.width = LayoutAxis.stretch();
     contentStyle.height = LayoutAxis.fit();
     contentStyle.padding = new Insets(8.0, 8.0, 8.0, 8.0);
     contentStyle.childGap = 6.0;
-    return new ScrollView("sensor-scroll", new Column("sensor-panel", content, contentStyle), style);
+    return new ScrollView(new Column(content, contentStyle), style);
   }
 
 }

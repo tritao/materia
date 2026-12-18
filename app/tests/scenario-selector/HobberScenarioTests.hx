@@ -20,7 +20,7 @@ class HobberScenarioTests {
   }
   public static function main():Int {
     var runtime = Runtime.start();
-    var fonts = FontCollection.create(); fonts.addSystemFallbacks();
+    var fonts = FontCollection.create(); fonts.addDefaultFonts();
     for (theme in [Theme.light(), Theme.dark()]) for (width in [200, 260, 439, 440, 640, 1000]) {
       var ui = new UiContext(null, fonts, theme);
       ui.buildContext.environment.reducedMotion = true;
@@ -30,7 +30,7 @@ class HobberScenarioTests {
       var root = ui.submit(view, frame);
       check(root.globalBounds().height <= 34, "scenario bar became taller than one compact row");
       root.walk(node -> {
-        if (node.layout.text != null) check(node.layout.text.indexOf("Select a scenario") < 0, "idle instructions occupy the toolbar");
+        if (node.text != "") check(node.text.indexOf("Select a scenario") < 0, "idle instructions occupy the toolbar");
         if (node.focusable && node.resolved != null) {
           var bounds = node.globalBounds();
           check(bounds.x >= 0 && bounds.x + bounds.width <= width + 0.5, "scenario control overflows its pane");
@@ -42,9 +42,9 @@ class HobberScenarioTests {
         if (semantics == null) throw "missing scenario semantics";
         check(semantics.states.contains(AccessibilityState.Selected), "current scenario has no selected state");
         var idle = find(root, "Scenario: Idle / doors");
-        var fill = idle.layout.style.background;
+        var fill = idle.style.background;
         check(fill != null && fill.alpha == 0, "inactive scenario has a filled background");
-        var currentFill = current.layout.style.background;
+        var currentFill = current.style.background;
         check(currentFill != null && currentFill.alpha > 0, "selected scenario has no highlight");
         var bounds = current.globalBounds();
         ui.pointerDown(bounds.x + 4, bounds.y + 4, 0);

@@ -8,7 +8,7 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.theme.ThemeTokens;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select;
@@ -37,19 +37,18 @@ class HobberScenarioSelector {
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 8;
     style.padding = new Insets(8, 2, 8, 2);
-    var cells:Array<KeyedView> = [new KeyedView("label", help("scenario-help",
-      new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(12)), explanation))];
+    var cells:Array<Keyed> = [new Keyed("label", help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(12)), explanation))];
     var change:String -> Void = id -> { if (id != selected) select(id); };
     if (width < 440) {
       var selectStyle = new LayoutStyle();
       selectStyle.width = LayoutAxis.grow(0, 280);
       selectStyle.height = LayoutAxis.fixed(28);
       selectStyle.padding = new Insets(8, 0, 8, 0);
-      var control = new Select<String>("hobber-scenario", [for (choice in choices)
+      var control = new Select<String>([for (choice in choices)
         new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled: enabled, accessibilityLabel: "Scenario");
-      cells.push(new KeyedView("selector", help("scenario-select-help", control, explanation, true)));
+      cells.push(new Keyed("selector", help(control, explanation, true)));
     } else {
-      var segments:Array<KeyedView> = [];
+      var segments:Array<Keyed> = [];
       for (choice in choices) {
         var id = choice.id;
         var buttonStyle = new LayoutStyle();
@@ -58,22 +57,22 @@ class HobberScenarioSelector {
         if (selected == id) buttonStyle.background = tokens.selection;
         buttonStyle.radiusTopLeft = buttonStyle.radiusTopRight = 4;
         buttonStyle.radiusBottomLeft = buttonStyle.radiusBottomRight = 4;
-        var button = new Button(choice.label, buttonStyle, () -> change(id), "hobber-scenario-" + id, enabled, ButtonVariant.Navigation, selected == id, ["viewport-tool"], null, null, null, null, new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
+        var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation, selected == id, [app.EditorStyles.ViewportTool], null, null, null, null, new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
           TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None)))
         , null, null, "Scenario: " + choice.label);
-        segments.push(new KeyedView(id, help("scenario-help-" + id, button, explanation)));
+        segments.push(new Keyed(id, help(button, explanation)));
       }
       var groupStyle = new LayoutStyle();
       groupStyle.childGap = 2;
       groupStyle.padding = new Insets(1, 1, 1, 1);
-      cells.push(new KeyedView("selector", new Row("hobber-scenario-segments", segments, groupStyle)));
+      cells.push(new Keyed("selector", new Row(segments, groupStyle)));
     }
-    if (status != null && width >= 640) cells.push(new KeyedView("state",
-      new MiddleEllipsisText("hobber-scenario-state", status, false,
+    if (status != null && width >= 640) cells.push(new Keyed("state",
+      new MiddleEllipsisText(status, false,
         TextStyleOverride.combine(TextStyleOverride.text(12), TextStyleOverride.foreground(tokens.textSecondary)))));
-    return new Row("hobber-scene-controls", cells, style);
+    return new Row(cells, style);
   }
 
-  static function help(key:String, anchor:View, explanation:String, fillAnchor:Bool = false):Tooltip
-    return new Tooltip(key, anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor: fillAnchor);
+  static function help(anchor:View, explanation:String, fillAnchor:Bool = false):Tooltip
+    return new Tooltip(anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor: fillAnchor);
 }

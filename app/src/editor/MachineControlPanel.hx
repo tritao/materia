@@ -9,7 +9,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Checkbox;
 import app.ProjectJointEdit;
@@ -87,7 +87,7 @@ import haxeon.ui.widgets.text.TextField;
     style.width = LayoutAxis.grow();
     style.childGap = 8;
     style.padding = new Insets(12, 12, 12, 12);
-    var rows:Array<KeyedView> = [new KeyedView("heading", app.sectionHeading("MACHINE CONTROL"))];
+    var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MACHINE CONTROL"))];
     var guardPanel = active
       ? EnclosureGuardPanel.build(app.simulation, context) : EnclosureGuardPanel.preview(app.session, editable, (
         id,
@@ -107,22 +107,22 @@ import haxeon.ui.widgets.text.TextField;
       app.invalidateView();
     }
     });
-    if (guardPanel != null) rows.push(new KeyedView("enclosure-guard", guardPanel));
+    if (guardPanel != null) rows.push(new Keyed("enclosure-guard", guardPanel));
     var viewport = app.perspectiveViewport;
     var cup = app.simulation.hobbingPlayer();
     var machineMotion = app.session.machineMotion;
     var cupId = machineMotion == null || machineMotion.hobbing == null ? null : machineMotion.hobbing.stock;
     if (cup != null && cup.handling != null && (cup.scenario == null || cup.scenario == "loading")) {
       var safe = !cup.cutStarted || cup.completed;
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "cup-status",
         new Text(cup.handling.inspection == "sequence" ? cup.handling.phase : "Inspection: " + cup.handling.inspection)
       ));
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "cup-note",
         new Text("Guided loading; sleeve expansion illustrative. Reset → Play replays.")
       ));
-      var views:Array<KeyedView> = [];
+      var views:Array<Keyed> = [];
       for (mode in ["blank", "clamped", "finished"]) {
         var name = mode;
         var button = new Button(name.substr(0, 1).toUpperCase() + name.substr(1), null, () -> {app.simulation.stop();
@@ -132,11 +132,11 @@ import haxeon.ui.widgets.text.TextField;
           viewport.fitAll();
         }
         app.invalidateView();
-        }, "cup-view-" + name, safe && (name != "finished" || cup.cutCompleted)
+        }, safe && (name != "finished" || cup.cutCompleted)
         );
-        views.push(new KeyedView(name, button));
+        views.push(new Keyed(name, button));
       }
-      rows.push(new KeyedView("cup-views", new Row("cup-views", views, ReferenceEditorApp.actionRowStyle())));
+      rows.push(new Keyed("cup-views", new Row(views, ReferenceEditorApp.actionRowStyle())));
       var resume = new Button("Continue sequence", null, () -> {cup.inspectCup("sequence");
       if (viewport != null && viewport.sectionActive()) {
         viewport.clearSection();
@@ -144,48 +144,46 @@ import haxeon.ui.widgets.text.TextField;
       }
       app.simulation.start();
       app.invalidateView();
-      }, "cup-continue", !cup.completed && cup.scenario == null
+      }, !cup.completed && cup.scenario == null
       );
       var section = new Button("Clamped section", null, () -> {app.simulation.stop();
       cup.inspectCup("clamped");
       if (viewport != null) viewport.inspectObject("project:" + cupId);
       app.invalidateView();
-      }, "cup-section", safe
+      }, safe
       );
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "cup-actions",
         new Row(
-          "cup-actions",
-          [new KeyedView("continue", resume), new KeyedView("section", section)],
+          [new Keyed("continue", resume), new Keyed("section", section)],
           ReferenceEditorApp.actionRowStyle()
         )
       ));
     } else if (app.session.machineMotion != null
       && app.session.machineMotion.hobbing != null && app.session.machineMotion.hobbing.handling != null) {
-      rows.push(new KeyedView("cup-start", new Text("Press Play to load, clamp, cut and unload the cup.")));
+      rows.push(new Keyed("cup-start", new Text("Press Play to load, clamp, cut and unload the cup.")));
     }
     if (viewport != null && viewport.sectionActive()) {
       var close = new Button("Close section", null, () -> {viewport.clearSection();
       app.invalidateView();
-      }, "machine-section-close");
+      });
       var flip = new Button("Flip side", null, () -> {viewport.flipSection();
       app.invalidateView();
-      }, "machine-section-flip");
-      rows.push(new KeyedView(
+      });
+      rows.push(new Keyed(
         "section",
         new Row(
-          "machine-section",
-          [new KeyedView("close", close), new KeyedView("flip", flip)],
+          [new Keyed("close", close), new Keyed("flip", flip)],
           ReferenceEditorApp.actionRowStyle()
         )
       ));
     }
-    if (axes.length == 0) rows.push(new KeyedView(
+    if (axes.length == 0) rows.push(new Keyed(
       "empty",
       new Text("Open a machine assembly with movable joints to test its travel.")
     ));
     else {
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "hint",
         new Text(editable
         ? "Move axes to check travel. Undoable previews do not require saving." : app.simulation.isActive()
@@ -201,8 +199,8 @@ import haxeon.ui.widgets.text.TextField;
           error = Std.string(failure);
           app.invalidateView();
         }
-        }, "machine-save-initial-pose");
-        rows.push(new KeyedView("save-initial-pose", savePose));
+        });
+        rows.push(new Keyed("save-initial-pose", savePose));
       }
       var linked = 0;
       for (axis in axes) {
@@ -276,11 +274,10 @@ import haxeon.ui.widgets.text.TextField;
         var position = number(wrapped
           ? MachineControlModel.wrapDegrees(Math.fround(axis.value * 1000) / 1000) : axis.value);
         var title = rotary ? rotaryTitle(id) : id + " · " + number(axis.value) + " " + axis.unit;
-        var controls:Array<KeyedView> = [new KeyedView("label", new Text(title))];
+        var controls:Array<Keyed> = [new Keyed("label", new Text(title))];
         var minimum = axis.minimum, maximum = axis.maximum;
         if (rotary) {
           var dial = new MachineAngleControl(
-            "machine-angle-dial:" + id,
             title + " dial",
             axis.value,
             true,
@@ -291,7 +288,6 @@ import haxeon.ui.widgets.text.TextField;
             maximum
           );
           var scrub = new MachineAngleControl(
-            "machine-angle-scrub:" + id,
             title + " scrubber",
             axis.value,
             false,
@@ -308,10 +304,9 @@ import haxeon.ui.widgets.text.TextField;
           stripStyle.width = LayoutAxis.fixed(120);
           stripStyle.childGap = 3;
           var strip = new Column(
-            "machine-angle-strip:" + id,
             [
-              new KeyedView("scrub", scrub),
-              new KeyedView(
+              new Keyed("scrub", scrub),
+              new Keyed(
                 "hint",
                 new Text(
                   "Drag to turn",
@@ -320,7 +315,7 @@ import haxeon.ui.widgets.text.TextField;
                   haxeon.ui.core.TextStyleOverride.text(11)
                 )
               ),
-              new KeyedView(
+              new Keyed(
                 "fine",
                 new Text(
                   "Shift for fine",
@@ -332,22 +327,20 @@ import haxeon.ui.widgets.text.TextField;
             ],
             stripStyle
           );
-          controls.push(new KeyedView(
+          controls.push(new Keyed(
             "angle",
             new Row(
-              "machine-angle:" + id,
-              [new KeyedView("dial", dial), new KeyedView("strip", strip)],
+              [new Keyed("dial", dial), new Keyed("strip", strip)],
               ReferenceEditorApp.actionRowStyle()
             )
           ));
-          if (wrapped) controls.push(new KeyedView("range", new Text("0 … 360° · wraps")));
-          else if (minimum != null && maximum != null) controls.push(new KeyedView(
+          if (wrapped) controls.push(new Keyed("range", new Text("0 … 360° · wraps")));
+          else if (minimum != null && maximum != null) controls.push(new Keyed(
             "range",
             new Text(number(minimum) + " … " + number(maximum) + "°")
           ));
         } else if (minimum != null && maximum != null && maximum > minimum) {
           var slider = new MachineControlSlider(
-            "machine-axis-slider:" + id,
             id + " position (" + axis.unit + ")",
             axis.value,
             minimum,
@@ -358,8 +351,8 @@ import haxeon.ui.widgets.text.TextField;
             finish,
             editable
           );
-          controls.push(new KeyedView("slider", slider));
-          controls.push(new KeyedView("range", new Text(number(minimum) + " … " + number(maximum) + " " + axis.unit)));
+          controls.push(new Keyed("slider", slider));
+          controls.push(new Keyed("range", new Text(number(minimum) + " … " + number(maximum) + " " + axis.unit)));
         }
         if (axis.detents.length > 0) {
           var at = 0, nearest = Math.POSITIVE_INFINITY;
@@ -369,18 +362,18 @@ import haxeon.ui.widgets.text.TextField;
           }
           var onDetent = nearest < 1e-3;
           var free = freeAxes.exists(id);
-          controls.push(new KeyedView(
+          controls.push(new Keyed(
             "detents",
             new Text(onDetent ? "Position " + (at + 1) + " of " + axis.detents.length : "Between positions "
             + (at + 1) + " and " + axis.detents.length + " · " + (free ? "turning freely" : "clicks to a position"))
           ));
-          var freeBox = new Checkbox("machine-axis-free:" + id, "Turn freely", free, on -> {var next = copyFreeAxes(freeAxes);
+          var freeBox = new Checkbox("Turn freely", free, on -> {var next = copyFreeAxes(freeAxes);
           if (on) next.set(id, true);
           else next.remove(id);
           freeAxes = next;
           app.invalidateView();
           }, enabled: editable);
-          controls.push(new KeyedView("free", freeBox));
+          controls.push(new Keyed("free", freeBox));
         }
         var applyPosition = function() {
           if (!editable) return;
@@ -397,37 +390,35 @@ import haxeon.ui.widgets.text.TextField;
         var fieldStyle = new LayoutStyle();
         fieldStyle.width = LayoutAxis.grow();
         var field = new TextField(
-          "machine-axis-value:" + id,
           drafts.get(id) ?? position,
           value -> {var next = copyDrafts(drafts); next.set(id, value); drafts = next;},
           style: fieldStyle, label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable,
           onSubmit: _ -> applyPosition()
         );
-        if (!rotary) controls.push(new KeyedView("value", field));
-        var buttons:Array<KeyedView> = [];
+        if (!rotary) controls.push(new Keyed("value", field));
+        var buttons:Array<Keyed> = [];
         function button(key:String, label:String, value:Float):Void {
-          var b = new Button(label, null, () -> set(value), "machine-axis:" + id + ":" + key, editable
+          var b = new Button(label, null, () -> set(value), editable
           );
-          buttons.push(new KeyedView(key, b));
+          buttons.push(new Keyed(key, b));
         }
-        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, "machine-axis:" + id + ":set", editable
+        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, editable
         );
         if (rotary) {
           var unitStyle = new LayoutStyle();
           unitStyle.padding = new Insets(0, 8, 0, 0);
-          controls.push(new KeyedView(
+          controls.push(new Keyed(
             "value",
             new Row(
-              "machine-angle-value:" + id,
               [
-                new KeyedView("field", field),
-                new KeyedView("unit", new Text("°", unitStyle)),
-                new KeyedView("apply", apply)
+                new Keyed("field", field),
+                new Keyed("unit", new Text("°", unitStyle)),
+                new Keyed("apply", apply)
               ],
               ReferenceEditorApp.actionRowStyle()
             )
           ));
-        } else buttons.push(new KeyedView("set", apply));
+        } else buttons.push(new Keyed("set", apply));
         if (viewport != null) {
           var inspect = new Button("Inspect", null, () -> {try {
             var definition = app.session.projectAssemblyDefinition;
@@ -441,9 +432,9 @@ import haxeon.ui.widgets.text.TextField;
             error = Std.string(failure);
             app.invalidateView();
           }
-          }, "machine-axis:" + id + ":inspect", null, null, null, null, null, null, null, null, null, null, null, "Inspect " + id
+          }, null, null, null, null, null, null, null, null, null, null, null, "Inspect " + id
           );
-          buttons.push(new KeyedView("inspect", inspect));
+          buttons.push(new Keyed("inspect", inspect));
         }
         if (minimum != null) button("min", "Min", minimum);
         button("initial", rotary ? "Reset" : "Initial", axis.initial);
@@ -453,23 +444,22 @@ import haxeon.ui.widgets.text.TextField;
           0
         );
         if (maximum != null) button("max", "Max", maximum);
-        controls.push(new KeyedView(
+        controls.push(new Keyed(
           "buttons",
-          new Row("machine-axis-buttons:" + id, buttons, ReferenceEditorApp.actionRowStyle())
+          new Row(buttons, ReferenceEditorApp.actionRowStyle())
         ));
-        rows.push(new KeyedView(id, new Column("machine-axis:" + id, controls, style)));
+        rows.push(new Keyed(id, new Column(controls, style)));
       }
-      if (linked > 0) rows.push(new KeyedView(
+      if (linked > 0) rows.push(new Keyed(
         "linked",
         new Text('$linked linked or closure joints follow automatically.')
       ));
     }
-    if (error != null) rows.push(new KeyedView("error", new Text(error)));
+    if (error != null) rows.push(new Keyed("error", new Text(error)));
     var fill = ReferenceEditorApp.fillStyle();
     fill.background = app.appearance.theme.tokens.surface;
     return new ScrollView(
-      "machine-control-scroll",
-      new Column("machine-control", rows, style),
+      new Column(rows, style),
       fill,
       ScrollAxis.Vertical,
       scroll

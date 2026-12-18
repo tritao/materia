@@ -23,9 +23,9 @@ class OnnxPolicy {
   function new(owner:Ownedrk_policy) {
     this.owner = owner;
     io = new rk_policy_io();
-    io.set_struct_size(rk_policy_io.size());
+    io.set_struct_size(rk_policy_io.byteSize());
     var info = new rk_policy_info();
-    info.set_struct_size(rk_policy_info.size());
+    info.set_struct_size(rk_policy_info.byteSize());
     check(RobotKitPolicy.rk_policy_get_info(owner.borrow(), info).status, "policy.info");
     inputValues = info.get_input_values();
     for (index in 0...info.get_input_count()) inputs.push(tensor(RobotKitPolicyConstants.RK_POLICY_INPUT, index));
@@ -41,7 +41,7 @@ class OnnxPolicy {
 
   function tensor(direction:Int, index:Int):PolicyTensor {
     var value = new rk_policy_tensor();
-    value.set_struct_size(rk_policy_tensor.size());
+    value.set_struct_size(rk_policy_tensor.byteSize());
     check(RobotKitPolicy.rk_policy_get_tensor(owner.borrow(), direction, index, value).status, "policy.tensor");
     var name = new StringBuf();
     for (i in 0...64) {

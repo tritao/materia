@@ -1,0 +1,122 @@
+package tests;
+
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+
+/** Finds controls in a submitted tree the way a user does: by accessible label, and by role when one is given. */
+class UiQuery {
+  /** The first node, in tree order, labelled `label` and, when given, of `role`. */
+  public static function find(root:RenderNode, label:String, ?role:AccessibilityRole):Null<RenderNode>
+    return first(root, node -> labelled(node, label, role));
+
+  /** Like `find`, but a missing node fails with the labels the tree does have. */
+  public static function require(root:RenderNode, label:String, ?role:AccessibilityRole):RenderNode {
+    var found = find(root, label, role);
+    if (found == null) throw 'No control labelled "$label" among: ' + labels(root);
+    return found;
+  }
+
+  /** The first node, in tree order, that `match` accepts. */
+  public static function first(root:RenderNode, match:RenderNode -> Bool):Null<RenderNode> {
+    if (match(root)) return root;
+    for (child in root.children) {
+      var found = first(child, match);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  /** Every node, in tree order, that `match` accepts. */
+  public static function all(root:RenderNode, match:RenderNode -> Bool):Array<RenderNode> {
+    var result:Array<RenderNode> = [];
+    root.walk(node -> if (match(node)) result.push(node));
+    return result;
+  }
+
+  public static function labelled(node:RenderNode, label:String, ?role:AccessibilityRole):Bool {
+    var semantics = node.semantics;
+    return semantics != null && semantics.label == label && (role == null || semantics.role == role);
+  }
+
+  /** The nearest ancestor of `node`, itself included, of `role`: the scroll area or group a control is shown in. */
+  public static function ancestor(node:RenderNode, role:AccessibilityRole):Null<RenderNode> {
+    var current:Null<RenderNode> = node;
+    while (current != null) {
+      var semantics = current.semantics;
+      if (semantics != null && semantics.role == role) return current;
+      current = current.parent;
+    }
+    return null;
+  }
+
+  /**
+   * The control of `role` nearest to `anchor`, labelled `label` when given: found in the smallest subtree around the
+   * anchor that holds one, as a user reads a button off the row whose text names it.
+   */
+  public static function near(anchor:RenderNode, role:AccessibilityRole, ?label:String):Null<RenderNode> {
+    var scope:Null<RenderNode> = anchor;
+    while (scope != null) {
+      var found = first(scope, node -> {
+        var semantics = node.semantics;
+        return node != anchor && semantics != null && semantics.role == role
+          && (label == null || semantics.label == label);
+      });
+      if (found != null) return found;
+      scope = scope.parent;
+    }
+    return null;
+  }
+
+  /** Whether `node` is laid out with some of it on screen. */
+  public static function visible(node:Null<RenderNode>):Bool {
+    if (node == null) return false;
+    var resolved = node.resolved;
+    if (resolved == null) return false;
+    var bounds = resolved.clippedViewportBounds();
+    return bounds.width > 0 && bounds.height > 0;
+  }
+
+  /** Presses and releases the primary button at the middle of the visible part of `node`. */
+  public static function click(ui:UiContext, node:RenderNode):Void {
+    var resolved = node.resolved;
+    if (resolved == null || !visible(node)) throw "Not visible: " + describe(node);
+    var bounds = resolved.clippedViewportBounds();
+    var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    ui.pointerDown(x, y, 0);
+    ui.pointerUp(x, y, 0);
+  }
+
+  /** The node's role and label, for failure messages. */
+  public static function describe(node:RenderNode):String {
+    var semantics = node.semantics;
+    return semantics == null ? "unlabelled node " + node.nodeId : semantics.role + " \"" + semantics.label + "\"";
+  }
+
+  /** The labels in the tree, for failure messages. */
+  public static function labels(root:RenderNode):String {
+    var result:Array<String> = [];
+    root.walk(node -> {
+      var semantics = node.semantics;
+      if (semantics != null && semantics.label != null && semantics.label != "") result.push(semantics.label);
+    });
+    return result.join(" | ");
+  }
+}
+
+/**
+ * What the paint cache compares to keep a node's display list: the node, since a build makes a new one with new
+ * painters, and its paint revision, which a value its painters read moves.
+ */
+class PaintMark {
+  public final node:RenderNode;
+  public final revision:Int;
+
+  public function new(node:RenderNode) {
+    this.node = node;
+    revision = node.paintRevision;
+  }
+
+  /** Whether `other` keeps this display list: the same node at the same paint revision. */
+  public function same(other:PaintMark):Bool return node == other.node && revision == other.revision;
+}

@@ -8,6 +8,7 @@ import haxeon.ui.core.*;
 import haxeon.ui.host.UiHostContext;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeController;
 
 @:access(tests.SceneVisibilityTests) @:access(app.EditorPerspectiveViewport) class ViewportSelectionTests {
   static var checks = 0;
@@ -32,7 +33,7 @@ import haxeon.ui.widgets.collections.TreeView;
     var definition = SceneVisibilityTests.definition();
     for (occurrence in definition.occurrences) occurrence.includePath = "machine/axes/tooling";
     var scene = new EditorScene(data), tree = new EditorSceneTree(scene, definition);
-    var host = UiHostContext.detached(null, events);
+    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
@@ -189,28 +190,25 @@ import haxeon.ui.widgets.collections.TreeView;
       var treeUi = new UiContext(null, fonts), treeStyle = new LayoutStyle();
       treeStyle.width = LayoutAxis.fixed(300);
       treeStyle.height = LayoutAxis.fixed(160);
-      // Each frame describes the tree again, as the Hierarchy panel does; a new description synchronizes the selection.
-      function describe():TreeView return new TreeView("selection-reveal",
-        tree,
+      // Each frame describes the tree again, as the Hierarchy panel does; a selection given anew opens its path.
+      var shown = new TreeController();
+      function describe():TreeView return new TreeView(tree,
         treeStyle,
         tree.scrollController,
         160,
-        tree.selectionKey(),
+        null,
         ["scene"],
-        null,
-        null,
-        null,
-        null,
-        tree.synchronizeSelection);
-      var widget = describe();
-      treeUi.submit(widget, new LayoutFrame(300, 160));
-      for (key in path.slice(0, path.length - 1)) widget.setExpanded(key, false);
+        treeController: shown,
+        selectedPath: tree.selectionPath());
+      treeUi.submit(describe(), new LayoutFrame(300, 160));
+      for (key in path.slice(0, path.length - 1)) shown.setExpanded(key, false);
       tree.selectKey("project:cover");
+      treeUi.submit(describe(), new LayoutFrame(300, 160));
       tree.selectKey("project:tool");
-      widget = describe();
-      treeUi.submit(widget, new LayoutFrame(300, 160));
-      for (key in path.slice(0, path.length - 1)) check(widget.isExpanded(key), 'tree reveals ancestor $key');
-      check(widget.selectedKey == "project:tool", "deep picked row is selected");
+      treeUi.submit(describe(), new LayoutFrame(300, 160));
+      treeUi.submit(describe(), new LayoutFrame(300, 160));
+      for (key in path.slice(0, path.length - 1)) check(shown.isExpanded(key), 'tree reveals ancestor $key');
+      check(shown.selectedKey == "project:tool", "deep picked row is selected");
       check(tree.scrollController.offsetY > 0, "deep row scrolls into view");
       treeUi.dispose();
       viewport.simulationActive = true;
@@ -218,7 +216,7 @@ import haxeon.ui.widgets.collections.TreeView;
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.isVisible("project:tool"), "simulation mode blocks visibility edits");
       viewport.simulationActive = false;
-      var field = new haxeon.ui.widgets.text.TextField("selection-notes", "", _ -> {});
+      var field = new haxeon.ui.widgets.text.TextField("", _ -> {});
       var fieldNode = ui.submit(field, frame);
       ui.focusWidget(fieldNode.id);
       ui.key(UiEventKind.KeyDown, UiKey.Space);

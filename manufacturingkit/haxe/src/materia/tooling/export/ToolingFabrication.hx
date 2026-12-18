@@ -19,6 +19,7 @@ import materia.tooling.panel.PanelJoints;
 import materia.sheet.SheetPartRequirement;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.export.ToolingLoads.LoadReport;
+import materia.tooling.ToolingValidation.FabricationReadiness;
 
 typedef MoldEffortMetrics = {
   var panels:Int;

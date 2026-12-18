@@ -10,11 +10,11 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.component.TrackedScope;
-import haxeon.ui.component.BoundText;
+import haxeon.ui.component.LiveText;
 import haxeon.ui.plotting.PlotModel;
 import haxeon.ui.plotting.PlotModel.PlotPoint;
 import haxeon.ui.plotting.PlotModel.PlotSeries;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.text.Text;
@@ -50,16 +50,16 @@ class TelemetryPanel {
     style.background = surface;
     var plotStyle = fillStyle();
     plotStyle.height = LayoutAxis.grow();
-    var plot = new PlotView("frame-telemetry", model, plotStyle, "Frame telemetry");
-    var header = new KeyedView("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8)));
-    var caption = new KeyedView("caption", new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
-    var physics = new KeyedView("physics-revision", new BoundText("physics", () -> {
+    var plot = new PlotView(model, plotStyle, "Frame telemetry");
+    var header = new Keyed("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8)));
+    var caption = new Keyed("caption", new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
+    var physics = new Keyed("physics-revision", new LiveText("physics", () -> {
       var snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
         : "Physics step " + snapshot.revision + " · time " + Std.string(snapshot.simulationTime) + " s";
     }));
-    var workers = new KeyedView("workers", new TrackedScope("worker-structure", () -> {
-      var groups:Array<KeyedView> = [];
+    var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
+      var groups:Array<Keyed> = [];
       if (simulation != null) for (workerId in simulation.humanWorkerIds()) {
         var id = workerId;
         var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
@@ -74,23 +74,23 @@ class TelemetryPanel {
           }
           return cachedSignals;
         }
-        groups.push(new KeyedView("worker-" + id, new TrackedScope("worker-lines", () -> {
+        groups.push(new Keyed("worker-" + id, new TrackedScope("worker-lines", () -> {
           var signals = workerSignals();
           var robots:Array<String> = [];
           if (signals != null) for (robotId in simulation.simulatedRobotIds())
             if (signals.separation.get(robotId) != null) robots.push(robotId);
           var key = [for (robot in robots) robot.length + ":" + robot].join("");
           return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
-            var rows:Array<KeyedView> = [
-              new KeyedView("step", new BoundText("step", () -> { frame(); return workerLine(simulation, id); })),
-              new KeyedView("zones", new BoundText("zones", () -> {
+            var rows:Array<Keyed> = [
+              new Keyed("step", new LiveText("step", () -> { frame(); return workerLine(simulation, id); })),
+              new Keyed("zones", new LiveText("zones", () -> {
                 var value = workerSignals();
                 return "Zones: " + (value == null ? "—" : value.zones.join(", "));
               }))
             ];
             for (robotId in robots) {
               var robot = robotId;
-              rows.push(new KeyedView("robot-" + robot, new BoundText("separation", () -> {
+              rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
                 var current = workerSignals();
                 var distance = current == null ? null : current.separation.get(robot);
                 return robot + " separation: " + Std.string(distance) + " m";
@@ -98,14 +98,14 @@ class TelemetryPanel {
             }
             var groupStyle = new LayoutStyle();
             groupStyle.childGap = 8.0;
-            return new Column("worker-lines", rows, groupStyle);
+            return new Column(rows, groupStyle);
           });
         })));
 
       }
-      return new Column("workers", groups);
+      return new Column(groups);
     }));
-    return new Column("telemetry-panel", [header, new KeyedView("plot", plot), caption, physics, workers], style);
+    return new Column([header, new Keyed("plot", plot), caption, physics, workers], style);
   }
 
   static function workerLine(simulation:ApplicationSimulation, id:String):String {

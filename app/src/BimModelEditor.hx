@@ -27,7 +27,7 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.IconButton;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
@@ -77,8 +77,7 @@ class BimModelEditor implements Observable {
   static function historyButton(input:BimHistoryInput):View {
     var editor = input.editor;
     var redo = input.redo;
-    return new IconButton(editor.key + (redo ? ":redo" : ":undo"),
-      redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", function() {
+    return new IconButton(redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", function() {
         if (editor.projectDocument == null) {
           if (redo) editor.model.redo(); else editor.model.undo();
         } else {
@@ -96,29 +95,28 @@ class BimModelEditor implements Observable {
     toolbarStyle.width = LayoutAxis.grow();
     toolbarStyle.childGap = 4.0;
     toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
-    var toolbar = new Row(key + ":tree-mode",
-      [new KeyedView("spatial", modeButton("Spatial", false, context)), new KeyedView(
+    var toolbar = new Row([new Keyed("spatial", modeButton("Spatial", false, context)), new Keyed(
         "types",
         modeButton("Types", true, context)
-      ), new KeyedView("undo", undoButton), new KeyedView("redo", redoButton)], toolbarStyle);
+      ), new Keyed("undo", undoButton), new Keyed("redo", redoButton)], toolbarStyle);
     var treeStyle = new LayoutStyle();
     treeStyle.width = compact ? LayoutAxis.grow() : LayoutAxis.fixed(280.0);
     treeStyle.height = LayoutAxis.grow();
     var tree:TreeView;
     if (showingTypes) {
       var selected = selectedTypeKey();
-      tree = new TreeView(key + ":type-tree", typeTree, treeStyle, null, 400, selected, null, function(nodeKey) {
+      tree = new TreeView(typeTree, treeStyle, null, 400, selected, null, function(nodeKey) {
         selectedDefinitionId = typeTree.definitionIdForKey(nodeKey);
         var instanceId = typeTree.instanceIdForKey(nodeKey);
         selectedElementId = instanceId;
-      }, selectionProvider: selectedTypeKey);
+      });
     } else {
       var selected = selectedSpatialKey();
-      tree = new TreeView(key + ":spatial-tree", spatialTree, treeStyle, null, 400, selected, null, function(nodeKey) {
+      tree = new TreeView(spatialTree, treeStyle, null, 400, selected, null, function(nodeKey) {
         var selectedId = spatialTree.elementIdForKey(nodeKey);
         selectedElementId = selectedId == null ? null : selectedId.value;
         selectedDefinitionId = null;
-      }, selectionProvider: selectedSpatialKey);
+      });
     }
     var inspector = buildInspector();
     var inspectorStyle = new LayoutStyle();
@@ -126,14 +124,17 @@ class BimModelEditor implements Observable {
     inspectorStyle.height = compact ? LayoutAxis.fixed(220.0) : LayoutAxis.grow();
     inspectorStyle.padding = new Insets(6.0, 6.0, 6.0, 6.0);
     inspectorStyle.clipHorizontal = true;
-    var inspectorScroll = new ScrollView(key + ":inspector-scroll", inspector, inspectorStyle);
+    var inspectorScroll = new ScrollView(inspector, inspectorStyle);
     var contentStyle = new LayoutStyle();
     contentStyle.width = LayoutAxis.grow();
     contentStyle.height = LayoutAxis.grow();
     contentStyle.childGap = 8.0;
-    var contentItems:Array<KeyedView> = [new KeyedView("tree", tree), new KeyedView("inspector", inspectorScroll)];
-    var content:View = compact ? new Column(key + ":content", contentItems, contentStyle) : new Row(
-      key + ":content",
+    var contentItems:Array<Keyed> = [
+      // The two trees are two trees: each keeps its own selection and expansion.
+      new Keyed(showingTypes ? "type-tree" : "spatial-tree", tree),
+      new Keyed("inspector", inspectorScroll)
+    ];
+    var content:View = compact ? new Column(contentItems, contentStyle) : new Row(
       contentItems,
       contentStyle
     );
@@ -141,8 +142,7 @@ class BimModelEditor implements Observable {
     rootStyle.width = LayoutAxis.grow();
     rootStyle.height = LayoutAxis.grow();
     rootStyle.clipHorizontal = true;
-    var root = new Column(key,
-      [new KeyedView("mode", toolbar), new KeyedView("content", content)], rootStyle).build(context);
+    var root = new Column([new Keyed("mode", toolbar), new Keyed("content", content)], rootStyle).build(context);
     return root;
   }
 
@@ -151,7 +151,7 @@ class BimModelEditor implements Observable {
       if (types) showTypeTree();
       else showSpatialTree();
 
-    }, key + ":mode:" + label.toLowerCase(), null, ButtonVariant.Secondary
+    }, null, ButtonVariant.Secondary
     , showingTypes == types);
     return result;
   }
@@ -165,7 +165,6 @@ class BimModelEditor implements Observable {
       TextStyleOverride.paragraph(TextWrap.Word)
     );
     return new PropertyInspector(
-      key + ":inspector",
       descriptors,
       null,
       null,
@@ -211,7 +210,7 @@ private class BimEditorWidthView implements View {
     this.editor = editor;
     this.width = width;
   }
-  public function body(context:BuildContext):ViewRoot return editor.build(context, width);
+  public function build(context:BuildContext):ViewRoot return editor.build(context, width);
 }
 
 /** An editor replacement must replace its history callbacks even when its visible key is unchanged. */

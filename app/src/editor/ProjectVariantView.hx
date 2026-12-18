@@ -9,7 +9,7 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.theme.ThemeTokens;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Spinner;
@@ -20,8 +20,8 @@ import haxeon.ui.widgets.text.Text;
 
 /** Project scene selection; this view has no mission progress or playback controls. */
 class ProjectVariantView {
-  public static function build(controller:ProjectVariantController, tokens:ThemeTokens, key:String):View {
-    var state = controller.snapshot(), rows:Array<KeyedView> = [];
+  public static function build(controller:ProjectVariantController, tokens:ThemeTokens):View {
+    var state = controller.snapshot(), rows:Array<Keyed> = [];
     for (group in ["configuration", "study", "job"]) {
       var variants = state.variants.filter(v -> v.kind == group);
       if (variants.length == 0) continue;
@@ -42,17 +42,17 @@ class ProjectVariantView {
       ));
       var style = new LayoutStyle();
       style.width = LayoutAxis.grow();
-      var select = new Select<String>(key + "-" + group, options, active ? state.selected : "", function(id) {
+      var select = new Select<String>(options, active ? state.selected : "", function(id) {
         if (id != "") controller.select(id);
       }, style, enabled: state.switchAllowed, accessibilityLabel: label);
-      rows.push(new KeyedView(group + "-label", new Text(label, null, tokens.textSecondary)));
-      rows.push(new KeyedView(group, select));
+      rows.push(new Keyed(group + "-label", new Text(label, null, tokens.textSecondary)));
+      rows.push(new Keyed(group, select));
     }
-    if (state.summary != "") rows.push(new KeyedView(
+    if (state.summary != "") rows.push(new Keyed(
       "summary",
       new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))
     ));
-    if (state.simulationActive) rows.push(new KeyedView(
+    if (state.simulationActive) rows.push(new Keyed(
       "locked",
       new Text("Stop simulation to change the project selection.", null, tokens.textSecondary)
     ));
@@ -61,13 +61,12 @@ class ProjectVariantView {
       progressStyle.width = LayoutAxis.grow();
       progressStyle.childAlignY = LayoutAlignmentY.Center;
       progressStyle.childGap = 8;
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "progress",
         new Row(
-          key + "-progress",
           [
-            new KeyedView("spinner", new Spinner(key + "-spinner", "Loading project selection")),
-            new KeyedView(
+            new Keyed("spinner", new Spinner("Loading project selection")),
+            new Keyed(
               "status",
               new Text(state.status, null, tokens.accent, TextStyleOverride.paragraph(TextWrap.WordCharacter))
             )
@@ -75,17 +74,17 @@ class ProjectVariantView {
           progressStyle
         )
       ));
-      rows.push(new KeyedView("cancel", new Button("Cancel", null, controller.cancel, key + "-cancel")));
+      rows.push(new Keyed("cancel", new Button("Cancel", null, controller.cancel)));
     }
-    if (state.error != null) rows.push(new KeyedView("error", new Text(state.error, null, tokens.danger)));
-    if (state.variants.length == 0 && state.error == null) rows.push(new KeyedView(
+    if (state.error != null) rows.push(new Keyed("error", new Text(state.error, null, tokens.danger)));
+    if (state.variants.length == 0 && state.error == null) rows.push(new Keyed(
       "empty",
       new Text("This scene has no source project variants.")
     ));
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
-    return new Column(key, rows, style);
+    return new Column(rows, style);
   }
 
   /** Everything the view shows of a state; its variants are listed by id, label and kind. */

@@ -2,6 +2,7 @@ package tests;
 
 import app.editor.HobbingGearReport;
 import app.editor.HobbingReportData;
+import tests.UiQuery.PaintMark;
 import gearkit.*;
 import haxeon.ui.*;
 import haxeon.ui.core.*;
@@ -65,8 +66,8 @@ import haxeon.ui.host.*;
   }
   static function words(root:RenderNode):String {
     var out = new StringBuf();
-    root.walk(node -> {if (node.layout.text != null) {
-      out.add(node.layout.text);
+    root.walk(node -> {if (node.text != "") {
+      out.add(node.text);
       out.add("\n");
     }
     });
@@ -75,7 +76,8 @@ import haxeon.ui.host.*;
   static function charts(root:RenderNode):Array<RenderNode> {
     var out:Array<RenderNode> = [];
     root.walk(node -> {var semantics = node.semantics;
-    if (semantics != null && StringTools.endsWith(semantics.label, "filtered deviations")) out.push(node);
+    var label = semantics == null ? null : semantics.label;
+    if (label != null && StringTools.endsWith(label, "filtered deviations")) out.push(node);
     });
     return out;
   }
@@ -89,13 +91,13 @@ import haxeon.ui.host.*;
 
   public static function main():Int {
     if (Sys.args().indexOf("--preview") >= 0) {
-      var options = new DesktopUiHostOptions();
+      var options = new UiHostOptions();
       options.title = "Hobbing report preview";
       options.width = Sys.args().indexOf("--wide") >= 0 ? 1050 : 507;
       options.height = 900;
-      options.captureDirectory = Sys.args().indexOf("--wide")
-        >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow";
-      if (Sys.args().indexOf("--interactive") >= 0) options.captureSeconds = 6;
+      options.diagnostics.capture = new haxeon.ui.host.UiHostOptions.Capture(Sys.args().indexOf("--wide")
+        >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",
+        Sys.args().indexOf("--interactive") >= 0 ? haxeon.ui.host.UiHostOptions.CaptureTrigger.After(6.0) : null);
       UiHost.run(host -> new ReportPreview(host.fonts, fixture()), options);
       return 0;
     }
@@ -160,17 +162,17 @@ import haxeon.ui.host.*;
         plots[1].globalBounds().x > plots[0].globalBounds().x + plots[0].globalBounds().width,
         "wide charts have gap"
       );
-      var oldPaintKey = plots[0].retainedPaintKey();
+      var oldPaint = new PaintMark(plots[0]);
       var replacement = fixture();
       root = ui.submit(new HobbingGearReport(replacement), frame);
       check(
-        charts(root)[0].retainedPaintKey() != oldPaintKey,
+        !new PaintMark(charts(root)[0]).same(oldPaint),
         "replacement inspection invalidates plot paint even with matching local revisions"
       );
       root = ui.submit(new HobbingGearReport(replacement), frame);
-      var stableKey = charts(root)[0].retainedPaintKey();
+      var stablePaint = new PaintMark(charts(root)[0]);
       root = ui.submit(new HobbingGearReport(replacement), frame);
-      check(charts(root)[0].retainedPaintKey() == stableKey, "unchanged inspection retains chart display lists");
+      check(new PaintMark(charts(root)[0]).same(stablePaint), "unchanged inspection retains chart display lists");
       frame = new LayoutFrame(320, 500);
       root = ui.submit(new HobbingGearReport(data), frame);
       root = ui.submit(new HobbingGearReport(data), frame);
@@ -232,6 +234,8 @@ private class ReportPreview implements UiApplication implements UiDiagnosticsPro
   }
   public function context():UiContext return ui;
   public function submit(frame:LayoutFrame):RenderNode return ui.submit(new HobbingGearReport(data), frame);
-  public function diagnosticState():Dynamic return {preview: "synthetic hobbing inspection"};
+  public function diagnosticState():std.json.JsonValue
+    return std.json.JsonValue.Object(std.json.JsonObject.of([new std.json.JsonField("preview",
+      std.json.JsonValue.Text("synthetic hobbing inspection"))]));
   public function dispose():Void ui.dispose();
 }

@@ -17,7 +17,6 @@ class MachineControlSlider implements View {
   final begin:UiEvent -> Void;
   final finish:Bool -> Void;
   public function new(
-    key:String,
     label:String,
     value:Float,
     minimum:Float,
@@ -28,12 +27,12 @@ class MachineControlSlider implements View {
     finish:Bool -> Void,
     enabled:Bool = true
   ) {
-    slider = new Slider(key, label, value, minimum, maximum, step, change, enabled: enabled);
+    slider = new Slider(label, value, minimum, maximum, step, change, enabled: enabled);
     this.enabled = enabled;
     this.begin = begin;
     this.finish = finish;
   }
-  public function body(context:BuildContext):ViewRoot {
+  public function build(context:BuildContext):ViewRoot {
     var gestures = new RootModifier()
       .on(UiEventKind.PointerDown, event -> if (enabled && event.button == 0) begin(event), UiEventPhase.Target)
       .on(UiEventKind.PointerUp, event -> if (event.button == 0) finish(true))

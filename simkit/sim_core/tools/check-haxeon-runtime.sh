@@ -7,7 +7,7 @@ materia_dir=$(dirname "$simkit_dir")
 scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/scenekit"}
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
-hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/.tools/hashlink/hl"}
+hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/out/sdk/bin/hl"}
 native_build=${NKSIM_SHARED_BUILD_DIR:-"$simkit_dir/build"}
 output=$(mktemp --suffix=.hl)
 trap 'rm -f "$output"' EXIT
@@ -17,7 +17,7 @@ if [[ ! -x "$haxe_bin" || ! -x "$hashlink_bin" ]]; then
     exit 1
 fi
 
-"$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.tools.HaxeonCompiler \
+"$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.driver.CompilerMain \
     --output="$output" \
     --entry=SimBindingRuntime \
     --root="$module_dir/tests/haxeon" \
@@ -28,7 +28,7 @@ fi
     --ffi-projection="$module_dir/bindings/nativekit-sim.hxmap" \
     "$module_dir/tests/haxeon/SimBindingRuntime.hx"
 
-library_path="$native_build/sim_core:$native_build/scenekit/scene:$native_build/nativekit:$haxeon_dir/out:$haxeon_dir/.tools/hashlink"
+library_path="$native_build/sim_core:$native_build/scenekit/scene:$native_build/nativekit:$haxeon_dir/out:$haxeon_dir/out/sdk/bin"
 if [[ "$(uname -s)" == "Darwin" ]]; then
     export DYLD_LIBRARY_PATH="$library_path${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 else

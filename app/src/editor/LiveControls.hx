@@ -3,7 +3,7 @@ package app.editor;
 import app.MachineControlModel.MachineControlAxis;
 
 /** The model's joint positions in display units (degrees or millimetres), as a live display's driver reads its controls. */
-class LiveControls implements materia.project.LiveInputs {
+class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   final axes:Map<String, MachineControlAxis> = [];
 
   public function new(list:Array<MachineControlAxis>) {

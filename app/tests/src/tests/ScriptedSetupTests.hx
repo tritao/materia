@@ -15,6 +15,7 @@ import haxe.Json;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import robotkit.world.RobotWorld;
 import robotkit.recording.McapRobotRecording;
 import robotkit.recording.McapRecordingReader;
@@ -332,7 +333,7 @@ class ScriptedSetupTests {
     editor.workspace.activate("sensors");
     var frame = new LayoutFrame(1320.0, 900.0);
     var root = editor.submit(frame);
-    var sensorPanel:RenderNode = cast findByStyleKey(root, "sensor-panel");
+    var sensorPanel:RenderNode = cast sensorPane(root);
     check(sensorPanel != null && sensorPanel.resolved != null, "Sensors pane is laid out");
     var sensorBounds:ResolvedLayoutItem = cast sensorPanel.resolved;
     var sensorRight = sensorBounds.x + sensorBounds.width;
@@ -341,33 +342,33 @@ class ScriptedSetupTests {
       "scripted scene property fields are present and fit the inspector"
     );
     for (key in [
-      "script-reload",
-      "script-overrides",
-      "script-revert-simulation",
-      "script-remove-stale",
-      "sensor-undo",
-      "sensor-redo",
-      "sensor-apply",
-      "sensor-run",
-      "sensor-pause",
-      "sensor-reset",
-      "sensor-design"
+      "Reload script",
+      "Enable overrides",
+      "Revert simulation",
+      "Remove stale",
+      "Undo",
+      "Redo",
+      "Apply",
+      "Run",
+      "Pause",
+      "Reset",
+      "Stop"
     ]) {
-      var button:RenderNode = findByStyleKey(root, key);
+      var button = sensorAction(root, key);
       var placed = button == null ? null : button.resolved;
       check(placed != null && placed.x >= 0 && placed.x + placed.width <= sensorRight + 0.01,
         "scripted inspector actions fit the default Sensors pane: " + key);
     }
-    click(editor, frame, "script-overrides");
+    click(editor, frame, "Enable overrides");
     var ownership:ScriptOwnership = cast editor.session.scriptOwnership;
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
-    click(editor, frame, "script-rate-increase");
+    click(editor, frame, "Rate +1 Hz");
     var selected:Sensor = cast editor.sensors.selected();
     check(
       selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
       "inspector changes one scripted sensor rate"
     );
-    click(editor, frame, "sensor-apply");
+    click(editor, frame, "Apply");
     // Apply prepares on a worker; pump frames until the UI installs its completed candidate.
     var deadline = Sys.time() + 30;
     while (editor.openingProject() && Sys.time() < deadline) {
@@ -379,14 +380,14 @@ class ScriptedSetupTests {
       !editor.openingProject() && editor.simulation.isActive() && editor.simulation.simulatedRobotIds().length == 2,
       "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error
     );
-    click(editor, frame, "sensor-run");
+    click(editor, frame, "Run");
     check(editor.simulation.isRunning(), "inspector starts the scripted simulation");
-    click(editor, frame, "sensor-pause");
+    click(editor, frame, "Pause");
     check(
       editor.simulation.isActive() && !editor.simulation.isRunning(),
       "inspector pause preserves the current simulation"
     );
-    click(editor, frame, "sensor-reset");
+    click(editor, frame, "Reset");
     check(
       editor.simulation.isActive() && !editor.simulation.isRunning(),
       "inspector reset restores the simulation without returning to design mode"
@@ -399,7 +400,7 @@ class ScriptedSetupTests {
   }
 
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
-    var button:RenderNode = cast findByStyleKey(editor.submit(frame), key);
+    var button:RenderNode = cast sensorAction(editor.submit(frame), key);
     check(button != null && button.resolved != null, "inspector action exists: " + key);
     var bounds = button.resolved.clippedViewportBounds();
     for (attempt in 0...8) {
@@ -407,7 +408,7 @@ class ScriptedSetupTests {
       var location:ResolvedLayoutItem = cast button.resolved;
       // Scroll over the button's own pane: starting the simulation moves the Sensors panel to another dock.
       editor.ui.scroll(location.x + location.width / 2.0, 500.0, 0.0, location.y >= frame.height ? 250.0 : -250.0);
-      button = cast findByStyleKey(editor.submit(frame), key);
+      button = cast sensorAction(editor.submit(frame), key);
       bounds = button.resolved.clippedViewportBounds();
     }
     check(bounds.width > 0 && bounds.height > 0, "inspector action is visible: " + key);
@@ -417,13 +418,16 @@ class ScriptedSetupTests {
     editor.submit(frame);
   }
 
-  static function findByStyleKey(node:RenderNode, key:String):Null<RenderNode> {
-    if (node.styleKey == key) return node;
-    for (child in node.children) {
-      var found = findByStyleKey(child, key);
-      if (found != null) return found;
-    }
-    return null;
+  /** The Sensors pane: the scroll area its SENSORS heading is shown in. */
+  static function sensorPane(root:RenderNode):Null<RenderNode> {
+    var heading = UiQuery.find(root, "SENSORS", AccessibilityRole.Text);
+    return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
+  }
+
+  /** The Sensors pane's button labelled `label`: the toolbar and viewport have buttons of the same names. */
+  static function sensorAction(root:RenderNode, label:String):Null<RenderNode> {
+    var pane = sensorPane(root);
+    return pane == null ? null : UiQuery.find(pane, label, AccessibilityRole.Button);
   }
 
   static function checkTextFieldsFit(node:RenderNode, sensorRight:Float, viewportWidth:Float):Int {
@@ -433,7 +437,7 @@ class ScriptedSetupTests {
       var paneRight = bounds.x < sensorRight ? sensorRight : viewportWidth;
       check(
         bounds.x >= 0.0 && bounds.x + bounds.width <= paneRight + 0.01,
-        "scripted inspector field fits its pane: " + node.styleKey
+        "scripted inspector field fits its pane: " + UiQuery.describe(node)
       );
       count++;
     }

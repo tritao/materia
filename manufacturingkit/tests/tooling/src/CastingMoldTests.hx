@@ -27,7 +27,7 @@ class CastingMoldTests {
     check(failed, label);
   }
 
-  static function options(d:ToolingDocument):CastingMoldOptions return {replicationJigs: [],
+  public static function options(d:ToolingDocument):CastingMoldOptions return {replicationJigs: [],
     foundationJointProcesses: [], precision: [for (i in d.input.inserts) {
     insertId:i.id, jigReference:null,
       masterReference:null, masterFlatnessMm:null, releaseSpec:null, holeProtectionReference:null, evidence:[]

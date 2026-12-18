@@ -25,11 +25,10 @@ class EditorAppearance {
       1.0
     );
 
-    theme.body.textStyle = theme.body.textStyle.withFontSize(14.0);
-    theme.label.textStyle = theme.label.textStyle.withFontSize(13.0);
-    theme.caption.textStyle = theme.caption.textStyle.withFontSize(12.0);
-    theme.button.textStyle = theme.button.textStyle.withFontSize(13.0);
-    theme.refreshStyles();
+    // Button labels take their size from the editor's sheet (EditorStyles).
+    theme.tokens.bodyFontSize = 14.0;
+    theme.tokens.labelFontSize = 13.0;
+    theme.tokens.captionFontSize = 12.0;
   }
 
   static inline function rgb(red:Float, green:Float, blue:Float):Color return Color.rgba(red, green, blue, 1.0);

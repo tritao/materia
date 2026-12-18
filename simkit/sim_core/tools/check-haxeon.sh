@@ -10,9 +10,15 @@ haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
 output=$(mktemp --suffix=.hl)
 trap 'rm -f "$output"' EXIT
 
-"$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.tools.HaxeonCompiler \
+# The manifests these roots belong to (scenekit, simkit) use nullSafety "warn" and the default escaping closure
+# parameters; a direct compiler run is strict and borrowed unless told otherwise.
+"$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.driver.CompilerMain \
     --output="$output" \
     --entry=SimBindingCompile \
+    --null-safety=warn \
+    --escaping-closures="$module_dir/tests/haxeon" \
+    --escaping-closures="$module_dir/bindings/haxe" \
+    --escaping-closures="$scenekit_dir/scene/bindings/haxe" \
     --root="$module_dir/tests/haxeon" \
     --root="$module_dir/bindings/haxe" \
     --root="$scenekit_dir/scene/bindings/haxe" \

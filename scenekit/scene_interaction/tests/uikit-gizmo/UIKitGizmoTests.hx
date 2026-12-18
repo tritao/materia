@@ -37,7 +37,7 @@ class UIKitGizmoTests {
     }
     var capture = new GizmoPointerCapture(), event = new UiEvent(
       UiEventKind.PointerDown,
-      new WidgetId(1),
+      new NodeId(1),
       0,
       0,
       0,

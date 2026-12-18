@@ -18,7 +18,7 @@ class DocumentPathLabel implements View {
 
   public function new(value:String) {
     this.value = value;
-    label = new MiddleEllipsisText("document-path", value, true, TextStyleOverride.text(12));
+    label = new MiddleEllipsisText(value, true, TextStyleOverride.text(12));
   }
 
   function get_truncated():Bool return label.truncated;
@@ -28,7 +28,7 @@ class DocumentPathLabel implements View {
     return (path == null ? "Untitled" : path) + (session.isDirty() ? " *" : "");
   }
 
-  public function body(context:BuildContext):ViewRoot
-    return new Tooltip("document-path-full", label, new Text(value), fillAnchor: true, showWhen: () -> label.truncated)
+  public function build(context:BuildContext):ViewRoot
+    return new Tooltip(label, new Text(value), fillAnchor: true, showWhen: () -> label.truncated)
       .build(context);
 }

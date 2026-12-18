@@ -19,7 +19,7 @@ import haxeon.ui.core.UiContext;
   /** What layout draws of a label: its text, or the shortened text when it did not fit. */
   static function shown(node:RenderNode):Null<String> {
     var placed = node.resolved;
-    return placed == null || placed.shownText == null ? node.layout.text : placed.shownText;
+    return placed == null || placed.shownText == null ? node.text : placed.shownText;
   }
   static function search(root:RenderNode, label:String):Null<RenderNode> {
     if (root.semantics != null && root.semantics.label == label) return root;

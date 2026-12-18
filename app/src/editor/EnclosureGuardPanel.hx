@@ -5,7 +5,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -24,18 +24,17 @@ class EnclosureGuardPanel {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
-    var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), "guard-preview-open", editable && !opened);
-    var close = new Button("Close door", null, () -> set(config.doorJoint, 0), "guard-preview-close", editable && !closed);
+    var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), editable && !opened);
+    var close = new Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
     return new Column(
-      "enclosure-preview",
       [
-        new KeyedView("heading", new Text("ENCLOSURE · DESIGN PREVIEW")),
-        new KeyedView("status", new Text('Door ${opened?"open":closed?"closed":"partly open"}')),
-        new KeyedView(
+        new Keyed("heading", new Text("ENCLOSURE · DESIGN PREVIEW")),
+        new Keyed("status", new Text('Door ${opened?"open":closed?"closed":"partly open"}')),
+        new Keyed(
           "actions",
-          new Row("guard-preview-actions", [new KeyedView("open", open), new KeyedView("close", close)], style)
+          new Row([new Keyed("open", open), new Keyed("close", close)], style)
         ),
-        new KeyedView(
+        new Keyed(
           "hint",
           new Text(editable ? "Preview geometry only. Press Play for guarded operation."
       : "Stop simulation or release project control to preview the doors.")
@@ -51,36 +50,36 @@ class EnclosureGuardPanel {
     var s = guard.status(), style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
-    var controls:Array<KeyedView> = [];
+    var controls:Array<Keyed> = [];
     function action(label:String, key:String, enabled:Bool, run:Void -> Void):Void {
-      var button = new Button(label, null, () -> simulation.control(run), key, enabled
+      var button = new Button(label, null, () -> simulation.control(run), enabled
       );
-      controls.push(new KeyedView(key, button));
+      controls.push(new Keyed(key, button));
     }
     action("Open door", "guard-open", s.canOpen, guard.requestOpen);
     action("Close door", "guard-close", s.canClose, guard.requestClose);
     action("Start cut", "guard-start", s.canStartCut, guard.requestCut);
     action("Reset guard", "guard-reset", s.canReset, guard.resetGuard);
-    var rows:Array<KeyedView> = [
-      new KeyedView("heading", new Text("ENCLOSURE · SIMULATION")),
-      new KeyedView("status", new Text(s.message)),
-      new KeyedView("door-feedback", new Text(s.doorMessage)),
-      new KeyedView("motion-feedback", new Text(s.motionMessage)),
-      new KeyedView("door-actions", new Row("guard-door-actions", controls.slice(0, 2), style)),
-      new KeyedView("cut-actions", new Row("guard-cut-actions", controls.slice(2, 4), style))
+    var rows:Array<Keyed> = [
+      new Keyed("heading", new Text("ENCLOSURE · SIMULATION")),
+      new Keyed("status", new Text(s.message)),
+      new Keyed("door-feedback", new Text(s.doorMessage)),
+      new Keyed("motion-feedback", new Text(s.motionMessage)),
+      new Keyed("door-actions", new Row(controls.slice(0, 2), style)),
+      new Keyed("cut-actions", new Row(controls.slice(2, 4), style))
     ];
     if (s.canResume) {
-      rows.push(new KeyedView("resume", new Button("Resume simulation", null, simulation.start, "guard-resume")));
-      rows.push(new KeyedView(
+      rows.push(new Keyed("resume", new Button("Resume simulation", null, simulation.start)));
+      rows.push(new Keyed(
         "hint",
         new Text("Resuming samples feedback and enables guarded door operation. Start cut remains a separate action.")
       ));
     }
     if (s.canResetSimulation) {
       var reset = new Button("Reset simulation", null, () -> {simulation.reset();
-      }, "guard-reset-simulation");
-      rows.push(new KeyedView("reset-simulation", reset));
+      });
+      rows.push(new Keyed("reset-simulation", reset));
     }
-    return new Column("enclosure-guard", rows, style);
+    return new Column(rows, style);
   }
 }

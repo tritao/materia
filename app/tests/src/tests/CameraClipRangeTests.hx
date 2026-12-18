@@ -27,7 +27,7 @@ import nativekit.scene.SceneRenderer;
     scene.createRectangle();
     var id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
-    var host = haxeon.ui.host.UiHostContext.detached(null, events);
+    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new app.EditorPerspectiveViewport("clip-bounds-test", scene, host);
     try {
       viewport.updateViewportSize(800, 600);

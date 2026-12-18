@@ -609,7 +609,7 @@ class ToolingTests {
     rejects(() -> ToolingCodec.copy(document), "Missing insert origin");
   }
 
-  static function fixture():ToolingDocument {
+  public static function fixture():ToolingDocument {
     var input:CastingToolingInput = {
       id: "sample-foundation",
       revision: 1,

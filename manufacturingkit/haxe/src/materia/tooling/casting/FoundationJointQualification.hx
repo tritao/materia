@@ -4,6 +4,7 @@ import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
 import materia.casting.FoundationJointAnalysis;
+import materia.tooling.ToolingValidation.ToolingReadiness;
 
 /** Source intent and recomputed nominal checks are separate from joint process
  * evidence. No material name or cure-reference string alone releases a joint.

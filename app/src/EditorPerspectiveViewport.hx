@@ -1,5 +1,8 @@
 package app;
 
+import haxeon.ui.style.StyleType;
+import haxeon.ui.core.Key;
+import haxeon.ui.core.Component;
 import std.Observable;
 
 import materia.presentation.AssemblyPresentation;
@@ -20,7 +23,7 @@ import haxeon.ui.GraphicsSurface;
 import haxeon.ui.Paint.GradientStop;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.Rect;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.ResolvedLayoutItem;
@@ -47,6 +50,9 @@ import app.PerspectiveCamera.PerspectiveScreenPoint;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
 class EditorPerspectiveViewport implements View implements Observable {
+  /** The kind of the component every viewport mounts. */
+  public static final Kind = new StyleType("editor-perspective-viewport");
+
   var cosmeticThreadsVisible:Bool = true;
   /** The closest pairs drawn in the viewport; the toolbar counts all of them. */
   static inline var MAX_DRAWN_COLLISIONS:Int = 16;
@@ -730,7 +736,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     lightingRevision++;
   }
 
-  @:unobservable var paintNodeId:Null<haxeon.ui.core.WidgetId>;
+  @:unobservable var paintNodeId:Null<haxeon.ui.core.NodeId>;
   @:unobservable var paintNode:Null<RenderNode>;
   @:unobservable var submittedPaintKey:Null<String>;
 
@@ -754,12 +760,15 @@ class EditorPerspectiveViewport implements View implements Observable {
         + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
         + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
-  /** The viewport is one component per instance: what it draws changes its paint (`updateRetainedPaint`), not its build. */
-  public function scopeKey():Null<String> return key;
+  /**
+   * Places the viewport at its key, as a component kept while this same viewport describes it again: what it draws
+   * changes its paint (`updateRetainedPaint`), not its build.
+   */
+  public function build(context:BuildContext):ViewRoot
+    return context.buildKeyed(new Key(key), new PerspectiveViewportComponent(this));
 
-  public function inputsEqual(previous:View):Bool return previous == this;
-
-  public function body(context:BuildContext):ViewRoot {
+  /** The viewport's node, built in its component's scope. */
+  function render(context:BuildContext):ViewRoot {
     var id = context.rootId("perspective");
     var node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(function(geometry) {
@@ -783,7 +792,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
     paintNodeId = id;
     paintNode = node;
-    node.onPaint(paint, submittedPaintKey);
+    node.onPaint(paint);
     installNavigation(node);
     return node;
   }
@@ -2786,4 +2795,22 @@ class PerspectivePointer {
     this.x = x;
     this.y = y;
   }
+}
+
+/** The component an `EditorPerspectiveViewport` mounts: one viewport, equal to itself. */
+@:access(app.EditorPerspectiveViewport)
+private struct PerspectiveViewportComponent implements Component implements Equatable {
+  final viewport:EditorPerspectiveViewport;
+
+  public function new(viewport:EditorPerspectiveViewport)
+    this.viewport = viewport;
+
+  public function kind():StyleType
+    return EditorPerspectiveViewport.Kind;
+
+  public function equals(other:PerspectiveViewportComponent):Bool
+    return viewport == other.viewport;
+
+  public function body(context:BuildContext):ViewRoot
+    return viewport.render(context);
 }

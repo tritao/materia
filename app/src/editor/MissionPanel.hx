@@ -13,7 +13,7 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.theme.ThemeTokens;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.controls.Button;
@@ -71,77 +71,75 @@ class MissionPanel implements Observable {
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
     style.background = tokens.surface;
-    var items = [new KeyedView("heading", new Text("MISSION", null, tokens.textSecondary))];
-    items.push(new KeyedView("status", MissionStatusView.build(controller, tokens, "mission-panel-status")));
+    var items = [new Keyed("heading", new Text("MISSION", null, tokens.textSecondary))];
+    items.push(new Keyed("status", MissionStatusView.build(controller, tokens)));
     // A cell with several robot controllers runs one program on each; the panel follows one at a time.
-    if (state.programs.length > 1) for (id in state.programs) items.push(new KeyedView(
+    if (state.programs.length > 1) for (id in state.programs) items.push(new Keyed(
       "program-" + id,
       new Button(
         (id == state.selectedProgram ? "● " : "○ ") + id,
         null,
-        function() controller.selectProgram(id),
-        "mission-program-" + id
-      )
+        function() controller.selectProgram(id))
     ));
     if (state.machining != null) {
-      items.push(new KeyedView("machining-label", new Text(state.machining.label)));
-      items.push(new KeyedView("machining-status", new Text(state.machiningStatus)));
-      if (showProgram != null) items.push(new KeyedView(
+      items.push(new Keyed("machining-label", new Text(state.machining.label)));
+      items.push(new Keyed("machining-status", new Text(state.machiningStatus)));
+      if (showProgram != null) items.push(new Keyed(
         "program",
-        new Button("Open CNC program", null, showProgram, "mission-cnc-program")
+        new Button("Open CNC program", null, showProgram)
       ));
-      items.push(new KeyedView(
+      items.push(new Keyed(
         "machining-task",
         new Text("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.")
       ));
     }
     if (mission == null || mission.steps.length == 0) {
-      if (!state.hasWork) items.push(new KeyedView("empty", new Text("This project has no mission.")));
-      return new Column("mission-panel", items, style);
+      if (!state.hasWork) items.push(new Keyed("empty", new Text("This project has no mission.")));
+      return new Column(items, style);
     }
     var progress = state.progress;
     var active = controller.activeStep();
-    if (!following) items.push(new KeyedView("follow", new Button("Follow current step", null, function() {
+    if (!following) items.push(new Keyed("follow", new Button("Follow current step", null, function() {
       following = true;
       followed = -1;
       selected = -1;
       scroll.jumpTo(scroll.offsetX, scroll.offsetY);
       lastOffset = scroll.offsetY;
       controller.requestRefresh();
-    }, "mission-follow")));
+    })));
     model.show(mission, progress, tokens);
     var listStyle = fill();
     listStyle.clipVertical = true;
-    var list = new ListView("mission-steps", model, listStyle, scroll, 300.0, selected, function(index) {
+    var list = new ListView(model, listStyle, scroll, 300.0, selected, function(index) {
       selected = index;
       controller.inspectStep(index);
-    }, selectionProvider: () -> selected, onScroll: _ -> {
+    }, onScroll: _ -> {
       if (following) {
         following = false;
         controller.requestRefresh();
       }
     });
-    items.push(new KeyedView("steps", list));
+    items.push(new Keyed("steps", list));
     var detailIndex = selected >= 0 ? selected : active;
     if (detailIndex >= 0 && detailIndex < mission.steps.length) {
       var step = mission.steps[detailIndex];
-      items.push(new KeyedView(
+      items.push(new Keyed(
         "detail",
         new Text((selected
         >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))
       ));
-      if (step.at != null) items.push(new KeyedView("connector", new Text("Connector: " + step.at.connector)));
+      if (step.at != null) items.push(new Keyed("connector", new Text("Connector: " + step.at.connector)));
       var pose = step.pose;
-      if (pose != null) items.push(new KeyedView(
+      if (pose != null) items.push(new Keyed(
         "pose",
         new Text('Target: ${pose.x}, ${pose.y} m · heading ${Math.round(pose.yaw * 180 / Math.PI)}°')
       ));
-      if (step.joints != null) items.push(new KeyedView(
+      if (step.joints != null) items.push(new Keyed(
         "joints",
         new Text([for (joint in step.joints) joint.joint + ": " + joint.position].join("\n"))
       ));
     }
-    return new Column("mission-panel", items, style);
+    return new Column(items, style);
   }
 
   static function fill():LayoutStyle {
@@ -206,5 +204,5 @@ private class MissionListModel implements ListViewModel {
     this.tokens = tokens;
     this.showProgram = showProgram;
   }
-  public function body(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context);
+  public function build(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context);
 }

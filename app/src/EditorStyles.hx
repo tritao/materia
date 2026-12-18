@@ -1,0 +1,54 @@
+package app;
+
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.style.StyleClass;
+import haxeon.ui.style.StyleProperty;
+import haxeon.ui.style.StyleSheet;
+import haxeon.ui.style.StyleSheet.StyleSelector;
+import haxeon.ui.style.StyleState;
+import haxeon.ui.style.StyleValue;
+import haxeon.ui.theme.ThemeRules;
+import haxeon.ui.theme.ThemeTokens;
+import haxeon.ui.widgets.controls.Button;
+
+/** The editor's rules, layered over the theme's; they refer to its tokens, so one sheet serves both color schemes. */
+class EditorStyles {
+  /** A flat, square viewport toolbar button: no fill until hovered, pressed or selected. */
+  public static final ViewportTool = new StyleClass("viewport-tool");
+
+  static var built:Null<StyleSheet> = null;
+
+  /** The editor's application sheet, its rules made on first use, in cascade order. */
+  public static function styles():StyleSheet {
+    var made = built;
+    if (made != null) return made;
+    var sheet = new StyleSheet("Materia");
+    function background(color:KeyPath<ThemeTokens, haxeon.ui.Color>, state:StyleState):Void
+      sheet.rule(select(state), [StyleValue.colorToken(StyleProperty.Background, color)]);
+    // Button labels are a size below the body text.
+    sheet.rule(StyleSelector.widget(Button.Kind), [StyleValue.fontSize(13.0)]);
+    sheet.rule(select(), [
+      StyleValue.height(LayoutAxis.fixed(30.0)),
+      StyleValue.padding(new Insets(7.0, 5.0, 7.0, 5.0)),
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ].concat(StyleValue.radiusAll(0.0)));
+    background(\ThemeTokens.surfaceHover, StyleState.Hovered);
+    background(\ThemeTokens.surfaceRaised, StyleState.Pressed);
+    background(\ThemeTokens.selection, StyleState.Selected);
+    sheet.rule(select(StyleState.Focused), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(select(StyleState.Selected).state(StyleState.Focused),
+      [StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection)]);
+    sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear)]);
+    built = sheet;
+    return sheet;
+  }
+
+  static function select(?state:StyleState):StyleSelector
+    return ThemeRules.select(Button.Kind, ViewportTool, state);
+}

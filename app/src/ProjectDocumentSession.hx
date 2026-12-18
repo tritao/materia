@@ -418,7 +418,8 @@ class ProjectDocumentSession implements Observable {
     ?print:materia.project.SceneArtifact.SceneArtifactPrinting
   ):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
-    var reference = manifestPath == null ? null : FileSystem.fullPath(manifestPath);
+    // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
+    var reference = manifestPath == null || !FileSystem.exists(manifestPath) ? null : FileSystem.fullPath(manifestPath);
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);

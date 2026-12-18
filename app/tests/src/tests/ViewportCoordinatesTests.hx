@@ -10,7 +10,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.host.UiHostContext;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
@@ -59,7 +59,7 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = UiHostContext.detached(null, events);
+    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("section-test", scene, host, fill()), ui = new UiContext();
     var definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
@@ -159,22 +159,20 @@ import haxeon.ui.widgets.layout.Spacer;
       blue: 0.5,
       visible: true
     }]);
-    var host = UiHostContext.detached(null, events);
+    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();
     var row = new Row(
-      "docked-row",
       [
-        new KeyedView("left", new Spacer("hierarchy", LayoutAxis.fixed(300), LayoutAxis.grow())),
-        new KeyedView("viewport", viewport),
-        new KeyedView("right", new Spacer("inspector", LayoutAxis.fixed(200), LayoutAxis.grow()))
+        new Keyed("left", new Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
+        new Keyed("viewport", viewport),
+        new Keyed("right", new Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
       ],
       fill()
     );
     var layout = new Column(
-      "docked-column",
       [
-        new KeyedView("toolbar", new Spacer("toolbar", LayoutAxis.grow(), LayoutAxis.fixed(80))),
-        new KeyedView("body", row)
+        new Keyed("toolbar", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(80))),
+        new Keyed("body", row)
       ],
       fill()
     );

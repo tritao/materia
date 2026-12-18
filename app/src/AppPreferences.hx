@@ -4,12 +4,12 @@ import std.Observable;
 
 import haxeon.ui.Path;
 
-import haxe.Json;
 import haxe.io.Path as PreferencesPath;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.settings.SettingsStore;
 import sys.FileSystem;
 import sys.io.File;
+import std.json.JsonValue;
 
 /**
  * Per-user settings kept beside the workspace layout, plus the recent-files list.
@@ -66,14 +66,14 @@ class AppPreferences implements Observable {
     next.unshift(absolute);
     while (next.length > MAX_RECENT) next.pop();
     recent = next;
-    store.setState(RECENT_STATE, next.copy());
+    store.setState(RECENT_STATE, recentState(next));
   }
 
   public function forgetRecent(path:String):Void {
     var next = recent.copy();
     if (next.remove(path)) {
       recent = next;
-      store.setState(RECENT_STATE, next.copy());
+      store.setState(RECENT_STATE, recentState(next));
     }
   }
 
@@ -95,24 +95,37 @@ class AppPreferences implements Observable {
   }
 
   /** Copies the paths that are strings, up to the recent-list limit. */
-  static function readRecent(stored:Dynamic, into:Array<String>):Void {
-    if (!(stored is Array)) return;
-    for (path in (stored:Array<Dynamic>)) if ((path is String)
-      && into.length < MAX_RECENT) into.push(path);
+  static function readRecent(stored:Null<JsonValue>, into:Array<String>):Void {
+    var items = stored == null ? null : stored.asList();
+    if (items == null) return;
+    for (item in items) {
+      var path = item.asText();
+      if (path != null && into.length < MAX_RECENT) into.push(path);
+    }
   }
+
+  /** The recent list as the settings store keeps it. */
+  static function recentState(paths:Array<String>):JsonValue
+    return JsonValue.List([for (path in paths) JsonValue.Text(path)]);
 
   /** Copies the values earlier builds kept in preferences.json; unusable values are skipped. */
   function importLegacy(legacyFile:String):Void {
-    var data:Dynamic = null;
-    try data = Json.parse(File.getContent(legacyFile)) catch (_:Dynamic) return;
-    if (data == null || !Reflect.isObject(data)) return;
+    var text:Null<String> = null;
+    try text = File.getContent(legacyFile) catch (_:Dynamic) return;
+    var data = text == null ? null : switch std.json.Json.parse(text) {
+      case Ok(value): value.asObject();
+      case Err(_): null;
+    };
+    if (data == null) return;
     store.batch(function() {
-      if (Reflect.field(data, "showStartPage") == false) setShowStartPage(false);
-      var storedAntialiasing:Dynamic = Reflect.field(data, "antialiasing");
-      if ((storedAntialiasing is Int)) setAntialiasing(storedAntialiasing);
+      if (data.bool("showStartPage") == false) setShowStartPage(false);
+      // An earlier build wrote a whole number; anything else is skipped.
+      var antialiasing = data.number("antialiasing");
+      if (antialiasing != null && antialiasing == Math.ffloor(antialiasing) && Math.abs(antialiasing) < 1e9)
+        setAntialiasing(Std.int(antialiasing));
       var paths:Array<String> = [];
-      readRecent(Reflect.field(data, "recent"), paths);
-      if (paths.length > 0) store.setState(RECENT_STATE, paths);
+      readRecent(data.field("recent"), paths);
+      if (paths.length > 0) store.setState(RECENT_STATE, recentState(paths));
     }
     );
   }

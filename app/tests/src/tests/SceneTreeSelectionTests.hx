@@ -9,6 +9,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
 import sys.FileSystem;
@@ -49,55 +50,61 @@ import sys.FileSystem;
     }
     var scene = new EditorScene(data), model = new EditorSceneTree(scene, SceneVisibilityTests.definition());
     var callbacks = 0, frame = new LayoutFrame(400, 180);
+    // The hierarchy keeps a selection and expansion for its tree and one for search results, as the editor does.
+    var trees:Map<String, TreeController> = ["selection-tree" => new TreeController(),
+      "selection-filtered" => new TreeController()];
+    var shown = trees.get("selection-tree");
     function make(key:String = "selection-tree"):TreeView {
       var style = new LayoutStyle();
       style.width = LayoutAxis.fixed(400);
       style.height = LayoutAxis.fixed(180);
-      var tree = new TreeView(key,
-        model, style, model.scrollController, 180, model.selectionKey(), ["scene"], function(id) {
+      var controller = trees.get(key);
+      if (controller == null) throw 'No tree controller $key';
+      shown = controller;
+      var tree = new TreeView(model, style, model.scrollController, 180, null, ["scene"], function(id) {
         callbacks++;
         model.selectKey(id);
-        }, null, null, null, model.synchronizeSelection);
+        }, treeController: controller, selectedPath: model.selectionPath());
       return tree;
     }
     try {
       scene.select("filler-0");
       var tree = make(), root = ui.submit(tree, frame);
       check(selected(root, "filler-0"), "initial controlled selection");
-      tree.setExpanded("scene", false);
+      shown.setExpanded("scene", false);
       ui.submit(tree, frame);
       scene.select("project:tool");
       tree = make();
       root = ui.submit(tree, frame);
       check(
-        tree.isExpanded("scene")
-        && tree.isExpanded(model.assemblyKey()) && tree.isExpanded(model.assemblyKey("machine/slide"))
-        && tree.isExpanded(model.assemblyKey("machine/slide/tooling")),
+        shown.isExpanded("scene")
+        && shown.isExpanded(model.assemblyKey()) && shown.isExpanded(model.assemblyKey("machine/slide"))
+        && shown.isExpanded(model.assemblyKey("machine/slide/tooling")),
         "3D selection opens all collapsed ancestors"
       );
       check(
-        selected(root, "project:tool") && tree.selectedKey == "project:tool",
+        selected(root, "project:tool") && shown.selectedKey == "project:tool",
         "viewport selection overrides retained tree selection"
       );
-      check(tree.controller.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
+      check(model.scrollController.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
       check(callbacks == 0, "programmatic synchronization never fires a user selection callback");
       check(ui.focus.focusedId == null, "reveal does not steal keyboard focus from the viewport");
-      var offset = tree.controller.offsetY;
+      var offset = model.scrollController.offsetY;
       tree = make();
       ui.submit(tree, frame);
-      check(tree.controller.offsetY == offset, "unchanged selection leaves scroll alone");
-      tree.setExpanded(model.assemblyKey("machine/slide/tooling"), false);
+      check(model.scrollController.offsetY == offset, "unchanged selection leaves scroll alone");
+      shown.setExpanded(model.assemblyKey("machine/slide/tooling"), false);
       tree = make();
       ui.submit(tree, frame);
       check(
-        !tree.isExpanded(model.assemblyKey("machine/slide/tooling")),
+        !shown.isExpanded(model.assemblyKey("machine/slide/tooling")),
         "explicit collapse remains closed until a new selection"
       );
       scene.select("project:cover");
       tree = make();
       root = ui.submit(tree, frame);
       check(
-        selected(root, "project:cover") && tree.isExpanded(model.assemblyKey("machine")),
+        selected(root, "project:cover") && shown.isExpanded(model.assemblyKey("machine")),
         "select another part in a different assembly"
       );
       scene.select("project:bracket");

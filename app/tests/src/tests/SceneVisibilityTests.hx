@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.WidgetId;
+import haxeon.ui.core.NodeId;
 import sys.io.File;
 import sys.FileSystem;
 
@@ -435,13 +435,13 @@ import sys.FileSystem;
     popupControls();
     scrollbarControls();
     var count = 0;
-    var key = new UiEvent(UiEventKind.KeyDown, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space);
+    var key = new UiEvent(UiEventKind.KeyDown, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space);
     HierarchyTreeView.handleKey(key, () -> count++);
     check(count == 1 && key.defaultPrevented && key.propagationStopped, "tree Space toggles and consumes event");
-    var modified = new UiEvent(UiEventKind.KeyDown, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
+    var modified = new UiEvent(UiEventKind.KeyDown, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
     HierarchyTreeView.handleKey(modified, () -> count++);
     check(count == 1 && !modified.defaultPrevented, "modified Space is left alone");
-    var repeat = new UiEvent(UiEventKind.KeyRepeat, new WidgetId(1), 0, 0, 0, 0, 0, UiKey.Space);
+    var repeat = new UiEvent(UiEventKind.KeyRepeat, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space);
     HierarchyTreeView.handleKey(repeat, () -> count++);
     check(count == 1, "key repeat cannot repeatedly toggle");
     Sys.println('Scene visibility: $assertions assertions passed');
@@ -468,13 +468,12 @@ import sys.FileSystem;
       null,
       fonts
     );
-    ui.buildContext.environment.scrollbarVisibility = haxeon.ui.widgets.scroll.ScrollView.ScrollbarVisibility.Always;
+    ui.buildContext.environment.scrollbarVisibility = haxeon.ui.style.StyleEnvironment.ScrollbarVisibility.Always;
     var controller = model.scrollController;
     var style = new haxeon.ui.LayoutStyle();
     style.width = haxeon.ui.LayoutAxis.grow();
     style.height = haxeon.ui.LayoutAxis.grow();
     var tree = new haxeon.ui.widgets.collections.TreeView(
-      "scrollbar-eyes",
       model,
       style,
       controller,
@@ -502,11 +501,12 @@ import sys.FileSystem;
         });
         if (eye == null) throw "Missing visible hierarchy eye";
         var bounds = eye.globalBounds();
-        check(track.layout.style.zIndex > 0, "scrollbar overlay paints above ordinary tree rows");
+        check(track.style.zIndex > 0, "scrollbar overlay paints above ordinary tree rows");
         var scrollbarPath = ui.events.hitTestPath(trackBounds.x + trackBounds.width / 2,
           bounds.y + bounds.height / 2);
         check(scrollbarPath.indexOf(track) >= 0, "scrollbar owns pointer input in its overlay strip");
-        check(bounds.x + bounds.width <= trackBounds.x, "visibility eye does not extend beneath the scrollbar");
+        check(bounds.x + bounds.width <= trackBounds.x, "visibility eye does not extend beneath the scrollbar: eye "
+          + bounds.x + "+" + bounds.width + ", track at " + trackBounds.x);
         var eyePath = ui.events.hitTestPath(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
         check(eyePath[eyePath.length - 1] == eye,
           "eye centre remains independently clickable beside scrollbar");
@@ -608,7 +608,6 @@ import sys.FileSystem;
     treeStyle.width = haxeon.ui.LayoutAxis.grow();
     treeStyle.height = haxeon.ui.LayoutAxis.grow();
     var tree = new haxeon.ui.widgets.collections.TreeView(
-      "test-tree",
       model,
       treeStyle,
       null,
@@ -623,11 +622,12 @@ import sys.FileSystem;
       ],
       key -> model.selectKey(key)
     );
-    var view = new haxeon.ui.widgets.layout.Column("visibility-panel", [new haxeon.ui.widgets.KeyedView(
+    var view = new haxeon.ui.widgets.layout.Column([new haxeon.ui.widgets.Keyed(
       "search",
-      new haxeon.ui.widgets.controls.SearchField("search", "", _ -> {})
-    ), new haxeon.ui.widgets.KeyedView("tree",
-      new HierarchyTreeView(tree, () -> {if (tree.selectedKey != null) model.toggleVisibility(tree.selectedKey);
+      new haxeon.ui.widgets.controls.SearchField("", _ -> {})
+    ), new haxeon.ui.widgets.Keyed("tree",
+      // As the hierarchy does: Space toggles the scene's selection, which a row click moves.
+      new HierarchyTreeView(tree, () -> {var key = model.selectionKey(); if (key != "scene") model.toggleVisibility(key);
     }))], style);
     var frame = new haxeon.ui.LayoutFrame(400, 400);
     try {

@@ -107,11 +107,11 @@ On 100 tab-matrix cycles without the profiler (2026-09-29), interaction latency
 
 ## Where a frame's allocation goes
 
-`UiFrameMetrics` records the bytes allocated by each submit phase (`viewAllocatedBytes`, `treeBuildAllocatedBytes`,
-`treeCompareAllocatedBytes`, `nativeLayoutAllocatedBytes`, `reconcileAllocatedBytes`, and the render phases), and the
-headless profile writes them into `frame-timeline.jsonl`. They read `hl.Gc.totalAllocated`, so they are 0 on Wasm.
-The sampling profiler only attributes allocations to the native allocator, so these counters are the way to find which
-phase to look at first.
+`UiFrameMetrics` no longer splits allocation by phase (haxeon-ui dropped those probes because reading them cost more
+than the phases they measured). The headless profile writes the bytes allocated around input, submit and the whole frame
+(`inputAllocatedBytes`, `submitAllocatedBytes`, ...) into `frame-timeline.jsonl`, read from `hl.Gc.totalAllocated`, so
+they are 0 on Wasm. To find which sites allocate, take an action census (`MATERIA_ACTION_CENSUS` and
+`MATERIA_ACTION_CENSUS_OUT`).
 
 On the tab-matrix workload, median allocation per interaction went from 1264 KiB to 587 KiB and median latency from
 2.96 ms to 1.69 ms: `StyleDiff` compared every property of every node through copying accessors (464 KiB, now 23 KiB),

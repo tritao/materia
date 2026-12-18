@@ -1,12 +1,16 @@
 package app.editor;
 
+import haxeon.ui.style.StyleType;
+import haxeon.ui.core.Component;
+import gearkit.GearMeasurement;
+import std.Observable;
 import gearkit.GearTrace;
 import haxeon.ui.*;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.*;
 import haxeon.ui.plotting.*;
 import haxeon.ui.theme.ThemeTokens;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -14,22 +18,57 @@ import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
+/** What a mounted report remembers: its width class, the details that are open, and the raw-sample view. */
+class HobbingReportState implements Observable {
+  /** Whether the last layout gave room for the plots side by side. */
+  public var wide:Bool = false;
+  /** The ids of the open disclosures. */
+  public var expanded:Array<String> = [];
+  public var samplesExpanded:Bool = false;
+  public var page:Int = 0;
+  public var copied:Bool = false;
+  /** The measurement the sample page and the copy notice are about. */
+  @:unobservable public var source:Null<GearMeasurement>;
+
+  public function new(source:Null<GearMeasurement>) this.source = source;
+
+  public function isExpanded(id:String):Bool return expanded.indexOf(id) >= 0;
+
+  public function toggle(id:String):Void
+    expanded = isExpanded(id) ? [for (open in expanded) if (open != id) open] : expanded.concat([id]);
+}
+
 /** Scrollable report with progressive disclosure; opening details never reruns the cut. */
-class HobbingGearReport implements View {
+class HobbingGearReport implements Stateful<HobbingReportState> {
+  /** The kind of every report. */
+  public static final Kind = new StyleType("hobbing-report");
+
   final data:HobbingReportData;
   public function new(data:HobbingReportData) this.data = data;
 
-  public function body(context:BuildContext):ViewRoot return context.withScope(new Key("hobbing-report"),
-    function() {
+  public function kind():StyleType
+    return Kind;
+
+  public function createState(context:BuildContext):HobbingReportState
+    return new HobbingReportState(data.measurement);
+
+  /** A new measurement starts the samples on their first page, not yet copied. */
+  public function updateState(state:HobbingReportState):Void {
+    if (state.source == data.measurement) return;
+    state.source = data.measurement;
+    state.copied = false;
+    state.page = 0;
+  }
+
+  public function body(context:BuildContext, state:HobbingReportState):ViewRoot {
     var tokens = context.theme.tokens;
-    var wide = context.state(context.id("wide"), false);
     var groups = data.warnings(), warningCount = 0;
     for (group in groups) warningCount += group.length;
-    var rows:Array<KeyedView> = [];
+    var rows:Array<Keyed> = [];
     rows.push(text("heading", "HOBBING · GEAR REPORT", tokens.textSecondary));
     rows.push(text("status", data.telemetry.status, data.telemetry.failure == null ? tokens.textPrimary : tokens.danger));
     if (data.telemetry.failure != null) rows.push(text("failure", data.telemetry.failure, tokens.danger));
-    var summary:Array<KeyedView> = [
+    var summary:Array<Keyed> = [
       text("cycle", 'Cycle  ${n(data.telemetry.seconds)} s', tokens.textPrimary),
       text("sync", 'Sync error  ${n(data.telemetry.syncArcsec)} arcsec', tokens.textPrimary),
       text("contacts", 'Fixture contacts  ${data.telemetry.contacts}', data.telemetry.contacts > 0 ? tokens.danger : tokens.textPrimary),
@@ -39,11 +78,10 @@ class HobbingGearReport implements View {
         tokens.textSecondary
       )
     ];
-    rows.push(new KeyedView("summary", new Column("cycle-summary", summary, card(tokens))));
-    rows.push(new KeyedView(
+    rows.push(new Keyed("summary", new Column(summary, card(tokens))));
+    rows.push(new Keyed(
       "quality",
       new Column(
-        "quality-status",
         [
           text("qualification", data.quality(), tokens.textPrimary),
           text(
@@ -60,20 +98,20 @@ class HobbingGearReport implements View {
     var measured = data.measurement;
     if (measured != null) {
       var plots = [
-        new KeyedView(
+        new Keyed(
           "profile",
-          plot("profile", "Profile", "Roll [mm]", measured.profiles, tokens)
+          plot("Profile", "Roll [mm]", measured.profiles, tokens)
         ),
-        new KeyedView(
+        new Keyed(
           "lead",
-          plot("lead", "Lead", "Axial position [mm]", measured.helices, tokens)
+          plot("Lead", "Axial position [mm]", measured.helices, tokens)
         )
       ];
       var plotsStyle = flow();
       plotsStyle.childGap = 12;
-      rows.push(new KeyedView(
+      rows.push(new Keyed(
         "plots",
-        wide.value ? new Row("plots-wide", plots, plotsStyle) : new Column("plots-stacked", plots, plotsStyle)
+        state.wide ? new Row(plots, plotsStyle) : new Column(plots, plotsStyle)
       ));
       rows.push(text(
         "warning-count",
@@ -83,7 +121,7 @@ class HobbingGearReport implements View {
       for (name in ["Sampling", "Coverage", "Assessment"]) {
         var warnings:Array<String> = groups.get(name);
         if (warnings.length > 0) disclosure(
-          context,
+          state,
           rows,
           name,
           '$name (${warnings.length})',
@@ -93,7 +131,7 @@ class HobbingGearReport implements View {
       }
     }
     disclosure(
-      context,
+      state,
       rows,
       "loads",
       "Load assumptions · estimated",
@@ -119,7 +157,7 @@ class HobbingGearReport implements View {
       tokens
     );
     disclosure(
-      context,
+      state,
       rows,
       "run-details",
       "Run details",
@@ -133,8 +171,7 @@ class HobbingGearReport implements View {
       ],
       tokens
     );
-    var synchronizeSamples:Null<Void->Void> = null;
-    if (measured != null) synchronizeSamples = samples(context, rows, tokens);
+    if (measured != null) samples(context, state, rows, tokens);
     var content = flow();
     content.padding = new Insets(12, 12, 28, 12);
     content.childGap = 10;
@@ -145,70 +182,52 @@ class HobbingGearReport implements View {
     return new RootModifier().onResolved(bounds -> {
       var next = bounds.width >= 760;
       // Layout runs once a frame now; the next frame builds the wide or narrow report.
-      if (next != wide.value) wide.update(next);
-      if (synchronizeSamples != null) synchronizeSamples();
-    }).modify(new ScrollView("gear-report-scroll", new Column("gear-report-content", rows, content), viewport)).build(context);
+      if (next != state.wide) state.wide = next;
+    }).modify(new ScrollView(new Column(rows, content), viewport)).build(context);
   }
-  );
 
   function disclosure(
-    context:BuildContext,
-    rows:Array<KeyedView>,
+    state:HobbingReportState,
+    rows:Array<Keyed>,
     id:String,
     label:String,
-    children:Array<KeyedView>,
+    children:Array<Keyed>,
     tokens:ThemeTokens
   ):Void {
-    var expanded = context.state(context.id("expanded-" + id), false);
+    var expanded = state.isExpanded(id);
     var toggle = new ReportDisclosure(
       label,
-      expanded.value,
+      expanded,
       flow(),
-      () -> expanded.update(!expanded.value),
-      "toggle-" + id
+      () -> state.toggle(id)
     );
-    rows.push(new KeyedView("toggle-" + id, toggle));
-    if (expanded.value) rows.push(new KeyedView("details-" + id, new Column("details-" + id, children, card(tokens))));
+    rows.push(new Keyed("toggle-" + id, toggle));
+    if (expanded) rows.push(new Keyed("details-" + id, new Column(children, card(tokens))));
   }
 
-  function samples(context:BuildContext, rows:Array<KeyedView>, tokens:ThemeTokens):Void->Void {
-    var expanded = context.state(context.id("samples-expanded"), false);
-    var page = context.state(context.id("samples-page"), 0);
-    var copied = context.state(context.id("samples-copied"), false);
-    var source = context.state(context.id("sample-source"), data.measurement);
-    var sourceChanged = source.value != data.measurement;
-    var copiedValue = sourceChanged ? false : copied.value;
-    var pageValue = sourceChanged ? 0 : page.value;
-    var synchronize = function() {
-      if (source.value != data.measurement) {
-        source.update(data.measurement);
-        copied.update(false);
-        page.update(0);
-      }
-    };
-    rows.push(new KeyedView(
+  function samples(context:BuildContext, state:HobbingReportState, rows:Array<Keyed>, tokens:ThemeTokens):Void {
+    rows.push(new Keyed(
       "toggle-samples",
       new ReportDisclosure(
         "Raw samples",
-        expanded.value,
+        state.samplesExpanded,
         flow(),
-        () -> expanded.update(!expanded.value),
-        "toggle-samples"
+        () -> state.samplesExpanded = !state.samplesExpanded
       )
     ));
-    if (!expanded.value) return synchronize;
-    var children:Array<KeyedView> = [];
-    children.push(new KeyedView("copy", new Button(copiedValue ? "Copied CSV" : "Copy all samples as CSV",
+    if (!state.samplesExpanded) return;
+    var children:Array<Keyed> = [];
+    children.push(new Keyed("copy", new Button(state.copied ? "Copied CSV" : "Copy all samples as CSV",
       flow(), () -> {context.clipboard.writeText(data.csv());
-    copied.update(true);
-    }, "copy-samples")));
+    state.copied = true;
+    })));
     children.push(text(
       "scope",
       "Preview: first tooth, both flanks. CSV includes all inspected teeth. Positions in mm; deviations in µm.",
       tokens.textSecondary
     ));
     var measured = data.measurement;
-    if (measured == null) return synchronize;
+    if (measured == null) return;
     var records:Array<{kind:String, trace:GearTrace, index:Int}> = [];
     for (kind in ["Profile", "Lead"]) for (trace in (kind == "Profile" ? measured.profiles : measured.helices).slice(
       0,
@@ -219,15 +238,15 @@ class HobbingGearReport implements View {
       index : i
     });
     var pages = Std.int(Math.max(1,
-      Math.ceil(records.length / 24))), current = Std.int(Math.min(pageValue, pages - 1));
+      Math.ceil(records.length / 24))), current = Std.int(Math.min(state.page, pages - 1));
     children.push(text(
       "page-label",
       'Page ${current+1} / $pages · ${records.length} preview samples',
       tokens.textSecondary
     ));
-    children.push(new KeyedView(
+    children.push(new Keyed(
       "table-header",
-      sampleRow("sample-header", ["x [mm]", "Raw [µm]", "Filtered [µm]"], tokens.textSecondary)
+      sampleRow(["x [mm]", "Raw [µm]", "Filtered [µm]"], tokens.textSecondary)
     ));
     var lastTrace = "";
     for (r in records.slice(current * 24, (current + 1) * 24)) {
@@ -236,29 +255,27 @@ class HobbingGearReport implements View {
         children.push(text('trace-${r.kind}-${t.tooth}-${t.flank}', traceLabel, flankColor(t.flank, tokens)));
         lastTrace = traceLabel;
       }
-      children.push(new KeyedView(
+      children.push(new Keyed(
         'sample-${r.kind}-${t.tooth}-${t.flank}-$i',
-        sampleRow('sample-$i', [n(t.x[i]), n(t.raw[i]), n(t.filtered[i])], tokens.textPrimary)
+        sampleRow([n(t.x[i]), n(t.raw[i]), n(t.filtered[i])], tokens.textPrimary)
       ));
     }
-    var previous = new Button("Previous", null, () -> page.update(current - 1), "samples-previous", current > 0
+    var previous = new Button("Previous", null, () -> state.page = current - 1, current > 0
     );
-    var next = new Button("Next", null, () -> page.update(current + 1), "samples-next", current < pages - 1
+    var next = new Button("Next", null, () -> state.page = current + 1, current < pages - 1
     );
-    children.push(new KeyedView(
+    children.push(new Keyed(
       "pagination",
-      new Row("sample-pages", [new KeyedView("previous", previous), new KeyedView("next", next)], flow())
+      new Row([new Keyed("previous", previous), new Keyed("next", next)], flow())
     ));
-    rows.push(new KeyedView("samples", new Column("sample-table", children, card(tokens))));
-    return synchronize;
+    rows.push(new Keyed("samples", new Column(children, card(tokens))));
   }
 
-  static function sampleRow(id:String, cells:Array<String>, color:Color):View {
-    return new Row(id, [for (i in 0...cells.length) text('cell-$i', cells[i], color)], flow());
+  static function sampleRow(cells:Array<String>, color:Color):View {
+    return new Row([for (i in 0...cells.length) text('cell-$i', cells[i], color)], flow());
   }
 
   static function plot(
-    id:String,
     title:String,
     xLabel:String,
     traces:Array<GearTrace>,
@@ -268,7 +285,7 @@ class HobbingGearReport implements View {
     var selected = traces.slice(0, 2);
     if (selected.length == 0) {
       children.push(text("empty", "No traces available for this inspection.", tokens.textSecondary));
-      return new Column(id + "-card", children, card(tokens));
+      return new Column(children, card(tokens));
     }
     var range = traceRange(selected);
     var pad = Math.max(0.5, (range.maximumY - range.minimumY) * 0.08);
@@ -279,7 +296,7 @@ class HobbingGearReport implements View {
     ));
     var plotStyle = flow();
     plotStyle.height = LayoutAxis.fixed(160);
-    children.push(new KeyedView("chart", new ReportPlot(id + "-chart", selected, range.minimumY - pad, range.maximumY + pad,
+    children.push(new Keyed("chart", new ReportPlot(selected, range.minimumY - pad, range.maximumY + pad,
       plotStyle, title + " filtered deviations", tokens)));
     children.push(text("x-range", '$xLabel · ${n(range.minimumX)} … ${n(range.maximumX)}', tokens.textSecondary));
     for (t in selected) children.push(text(
@@ -287,7 +304,7 @@ class HobbingGearReport implements View {
       'Tooth ${t.tooth} · flank ${t.flank} · total ${n(t.total)} µm',
       flankColor(t.flank, tokens)
     ));
-    return new Column(id + "-card", children, card(tokens));
+    return new Column(children, card(tokens));
   }
 
   /** The extent of the traces' filtered deviations. Throws when they have no samples. */
@@ -312,9 +329,9 @@ class HobbingGearReport implements View {
       1
     ) : tokens.success;
   static function n(value:Float):String return HobbingReportData.number(value);
-  static function text(key:String, value:String, color:Color):KeyedView {
+  static function text(key:String, value:String, color:Color):Keyed {
     var style = flow();
-    return new KeyedView(key, new Text(value, style, color, TextStyleOverride.text(12)));
+    return new Keyed(key, new Text(value, style, color, TextStyleOverride.text(12)));
   }
   static function flow():LayoutStyle {
     var style = new LayoutStyle();
@@ -335,8 +352,9 @@ class HobbingGearReport implements View {
  * A small diagnostic chart of an inspection's traces. It is a component: while it is described with the same traces and theme
  * it keeps its plot model, so the chart's cached paint is reused; another inspection's traces build a new model.
  */
-private class ReportPlot implements View {
-  final key:String;
+private struct ReportPlot implements Component implements Equatable {
+  public static final Kind = new StyleType("hobbing-report-plot");
+
   final traces:Array<GearTrace>;
   final minimumY:Float;
   final maximumY:Float;
@@ -344,9 +362,8 @@ private class ReportPlot implements View {
   final label:String;
   final tokens:ThemeTokens;
 
-  public function new(key:String, traces:Array<GearTrace>, minimumY:Float, maximumY:Float, style:LayoutStyle, label:String,
+  public function new(traces:Array<GearTrace>, minimumY:Float, maximumY:Float, style:LayoutStyle, label:String,
     tokens:ThemeTokens) {
-    this.key = key;
     this.traces = traces;
     this.minimumY = minimumY;
     this.maximumY = maximumY;
@@ -355,13 +372,11 @@ private class ReportPlot implements View {
     this.tokens = tokens;
   }
 
-  public function scopeKey():Null<String>
-    return key;
+  public function kind():StyleType
+    return Kind;
 
-  public function inputsEqual(previous:View):Bool {
-    if (!(previous is ReportPlot)) return false;
-    var other:ReportPlot = cast previous;
-    if (key != other.key || label != other.label || tokens != other.tokens || minimumY != other.minimumY
+  public function equals(other:ReportPlot):Bool {
+    if (label != other.label || tokens != other.tokens || minimumY != other.minimumY
       || maximumY != other.maximumY || style != other.style || traces.length != other.traces.length) return false;
     for (i in 0...traces.length) if (traces[i] != other.traces[i]) return false;
     return true;
@@ -376,22 +391,22 @@ private class ReportPlot implements View {
       model.addSeries(series);
     }
     model.setRange(null, null, minimumY, maximumY);
-    var plot = new PlotView(key, model, style, label);
+    var plot = new PlotView(model, style, label);
     plot.setAppearance(tokens.surfaceSunken, tokens.border, tokens.textSecondary, 4, 10);
-    return plot.build(context);
+    return context.build(plot);
   }
 }
 
 /** Native accessibility announces disclosure state along with its action. */
 private class ReportDisclosure implements View {
   final button:Button;
-  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void -> Void, key:String) {
+  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void -> Void) {
     var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,
       (expanded ? "Collapse " : "Expand ") + label);
     semantics.actions = haxeon.ui.semantics.Semantics.AccessibilityAction.Activate;
     if (expanded) semantics.states |= haxeon.ui.semantics.Semantics.AccessibilityState.Expanded;
-    button = new Button(label, style, onClick, key, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
+    button = new Button(label, style, onClick, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
     );
   }
-  public function body(context:BuildContext):ViewRoot return button.build(context);
+  public function build(context:BuildContext):ViewRoot return button.build(context);
 }

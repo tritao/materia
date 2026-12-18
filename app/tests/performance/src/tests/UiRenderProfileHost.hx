@@ -126,8 +126,6 @@ class UiRenderProfileHost {
       surfaceWaitSeconds: waitSeconds, activeFrameSeconds: frameSeconds - waitSeconds,
       customPaintSeconds: rendered ? metrics.customPaintSeconds : 0.0,
       nativeRenderSeconds: rendered ? metrics.nativeRenderSeconds : 0.0,
-      customPaintAllocatedBytes: rendered ? metrics.customPaintAllocatedBytes : 0.0,
-      nativeRenderAllocatedBytes: rendered ? metrics.nativeRenderAllocatedBytes : 0.0,
       paintedNodes: rendered ? metrics.paintedNodes : 0,
       paintSkippedNodes: rendered ? metrics.paintSkippedNodes : 0
     }));

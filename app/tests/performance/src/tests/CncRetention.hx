@@ -7,6 +7,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import tests.HeadlessEditorProfile.Target;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.Main.ReferenceEditorApp)
@@ -57,7 +58,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     function text(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null, root = editor.ui.root;
-      if (root != null) root.walk(node -> { if (node.layout.text == value) found = node; });
+      if (root != null) root.walk(node -> { if (node.text == value) found = node; });
       return found;
     }
     function select(index:Int):Void {
@@ -114,7 +115,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         if (player.failure != null || player.currentLine < 22) throw "CNC fixture did not advance: " + player.failure;
         if (editor.cncPanel.scroll.offsetY <= 0) throw "CNC did not follow its executing line";
         HeadlessEditorProfile.beginActionCensus("cnc-hold");
-        HeadlessEditorProfile.click(editor, "cnc-hold", false);
+        HeadlessEditorProfile.click(editor, Target.button(["Hold"]));
         step("cnc-hold", cycle);
         var stopping = 0;
         while (!player.held() && player.failure == null && stopping++ < 200) {
@@ -123,11 +124,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         }
         if (!player.held() || player.failure != null) throw "CNC feed hold did not settle: " + player.failure;
         HeadlessEditorProfile.beginActionCensus("cnc-resume");
-        HeadlessEditorProfile.click(editor, "cnc-resume", false);
+        HeadlessEditorProfile.click(editor, Target.button(["Resume"]));
         step("cnc-resume", cycle);
         if (player.held()) throw "CNC did not resume";
         var root = editor.ui.root;
-        var speed = root == null ? null : HeadlessEditorProfile.findByStyleKey(root, "cnc-speed", false);
+        var speed = root == null ? null : Target.labelled("Speed override", AccessibilityRole.Slider).find(root);
         if (speed == null || !editor.ui.accessibilityAction(speed.id.value,
           haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "0.5", 0, 0, 0))
           throw "CNC speed override rejected SetValue";

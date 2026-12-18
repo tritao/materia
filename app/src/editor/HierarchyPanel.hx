@@ -7,7 +7,7 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
@@ -23,14 +23,13 @@ import haxeon.ui.widgets.text.Text;
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var search = app.hierarchySearch;
-    var selection = app.treeModel.selectionKey();
     var addStyle = new LayoutStyle();
     addStyle.padding = new Insets(6.0, 8.0, 6.0, 8.0);
     addStyle.childGap = 5.0;
     var addButton = new Button("Add", addStyle, function() {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, "hierarchy-add", null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null, null, function(event) {
+    }, null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null, null, function(event) {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
       app.hierarchyAddY = bounds.y + bounds.height + 4.0;
@@ -43,8 +42,11 @@ import haxeon.ui.widgets.text.Text;
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;
     var treeViewport = ReferenceEditorApp.fillStyle();
-    var tree = new TreeView(search == "" ? "scene-hierarchy" : "scene-hierarchy-filtered", app.treeModel,
-      treeViewport, app.treeModel.scrollController, 420.0, selection, ["scene"], function(id) {
+    // A search shows its own selection and expansion, as a tree of its own.
+    var filtered = search != "";
+    var treeController = filtered ? app.treeModel.filteredTreeController : app.treeModel.treeController;
+    var tree = new TreeView(app.treeModel,
+      treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], function(id) {
       app.treeModel.selectKey(id);
       app.log("Selected " + id);
       app.invalidateView();
@@ -52,37 +54,40 @@ import haxeon.ui.widgets.text.Text;
       app.treeModel.selectKey(id);
       app.commands.execute("scene.frame-selected");
       app.log("Framed " + id);
-    }, null, null, onStateReady: app.treeModel.synchronizeSelection, onItemContextMenu: function(id, event) {
+    }, null, null, onItemContextMenu: function(id, event) {
       app.treeModel.selectKey(id);
       app.hierarchyMenuX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, event.x));
       app.hierarchyMenuY = Math.max(8.0, Math.min(app.viewportHeight - 280.0, event.y));
       app.hierarchyMenuVisible = true;
       app.invalidateView();
-    }, onItemRename: app.startRename);
+    }, onItemRename: app.startRename, treeController: treeController,
+      // The tree follows the scene's selection: it opens the path to it and scrolls it into view when it moves.
+      selectedPath: app.treeModel.selectionPath());
     app.treeModel.canChangeVisibility = function() return !app.documents.blocked();
     app.treeModel.onVisibilityChanged = app.invalidateView;
-    var rows:Array<KeyedView> = [new KeyedView("heading", app.sectionHeading("SCENE"))];
-    if (app.simulation.isActive()) rows.push(new KeyedView(
+    var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
+    if (app.simulation.isActive()) rows.push(new Keyed(
       "simulation-hint",
       new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))
     ));
-    return new Column("hierarchy-panel", rows.concat([new KeyedView(
+    return new Column(rows.concat([new Keyed(
       "actions",
       new Row(
-        "scene-object-actions",
         [
-          new KeyedView("add", addButton),
-          new KeyedView("duplicate", app.sceneAction("scene-duplicate", "scene.duplicate", "", IconName.Copy)),
-          new KeyedView("delete", app.sceneAction("scene-delete", "scene.delete", "", IconName.Trash))
+          new Keyed("add", addButton),
+          new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy)),
+          new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash))
         ],
         ReferenceEditorApp.actionRowStyle()
       )
-    ), new KeyedView("search", new SearchField("hierarchy-search", search, function(value) {
+    ), new Keyed("search", new SearchField(search, function(value) {
       app.hierarchySearch = value;
       app.treeModel.setFilter(value);
       app.invalidateView();
-    }, null, "Search objects...")), new KeyedView("tree", new HierarchyTreeView(tree, function() {
-      if (tree.selectedKey != null && !app.documents.blocked()) app.treeModel.toggleVisibility(tree.selectedKey);
+    }, null, "Search objects...")), new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, function() {
+      // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
+      var selected = app.treeModel.selectionKey();
+      if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
     }
     ))]), treeStyle);
   }

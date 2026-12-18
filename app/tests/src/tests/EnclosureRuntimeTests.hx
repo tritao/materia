@@ -407,8 +407,8 @@ class EnclosureRuntimeTests {
         camera.distance == distance && camera.yaw == angle[0] && camera.pitch == angle[1],
         "Wheel zoom preserves camera position and orientation"
       );
-      function pointer(kind:String, x:Float, y:Float, ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
-        var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button, 0, modifiers == null ? haxeon.ui.core.UiEvent.UiModifier.empty() : modifiers);
+      function pointer(kind:haxeon.ui.core.UiEvent.UiEventKind, x:Float, y:Float, ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
+        var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button, modifiers: modifiers == null ? haxeon.ui.core.UiEvent.UiModifier.empty() : modifiers);
         @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
         return event;
       }

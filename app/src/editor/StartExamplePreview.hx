@@ -16,7 +16,7 @@ class StartExamplePreview {
     var style = new LayoutStyle();
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fixed(88.0);
-    return new CanvasView("start-preview:" + family.id, function(canvas, geometry) {
+    return new CanvasView(function(canvas, geometry) {
       var path = new PathBuilder();
       switch family.category {
         case "Welding", "Robotics & handling":

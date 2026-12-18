@@ -3,6 +3,7 @@ package materia.tooling.export;
 import materia.tooling.ToolingEnums.ToolingLengthUnit;
 import materia.tooling.ToolingValidation;
 import materia.tooling.export.ToolingFabrication.ReplacementGroup;
+import materia.tooling.ToolingValidation.FabricationReadiness;
 
 typedef ToolingArtifact = {
   var path:String;

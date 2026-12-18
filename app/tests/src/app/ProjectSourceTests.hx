@@ -6,6 +6,7 @@ import RobotKitRuntime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
 import app.MateriaProjectRunner;
@@ -1690,19 +1691,12 @@ typedef CubeRun = {
     fonts.add(tests.TestPaths.font());
     var theme = Theme.dark();
     var ui = new UiContext(null, fonts, theme);
-    function find(node:RenderNode, key:String):Null<RenderNode> {
-      if (node.styleKey == key) return node;
-      for (child in node.children) {
-        var found = find(child, key);
-        if (found != null) return found;
-      }
-      return null;
-    }
     var printPanel = new app.editor.CncPanel();
     printPanel.update(simulation);
     var shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
     check(
-      find(shown, "cnc-hold") != null && find(shown, "cnc-speed") != null,
+      tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null
+      && tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider) != null,
       "the panel offers hold and a speed override for a print"
     );
     // What the nozzle laid, measured on the printed material: the tab's volume, its box, and nothing beyond its footprint
@@ -9316,21 +9310,11 @@ typedef CubeRun = {
       panel.update(simulation);
       return ui.submit(panel.build(simulation, theme.tokens), frame);
     }
-    function find(node:RenderNode, key:String):Null<RenderNode> {
-      if (node.styleKey == key) return node;
-      for (child in node.children) {
-        var found = find(child, key);
-        if (found != null) return found;
-      }
-      return null;
-    }
-    function keys(node:RenderNode, into:Array<String>):Array<String> {
-      if (node.styleKey != null) into.push(node.styleKey);
-      for (child in node.children) keys(child, into);
-      return into;
-    }
+    function button(root:RenderNode, label:String):Null<RenderNode>
+      return tests.UiQuery.first(root, node -> node.semantics != null && node.semantics.role == AccessibilityRole.Button
+        && node.semantics.label != null && StringTools.startsWith(node.semantics.label, label));
     function press(target:Null<RenderNode>, label:String):Void {
-      if (target == null) throw 'the CNC panel shows $label (it shows ${keys(submit(), []).join(", ")})';
+      if (target == null) throw 'the CNC panel shows $label (it shows ${tests.UiQuery.labels(submit())})';
       var resolved = target.resolved;
       if (resolved == null) throw 'the CNC panel lays out $label';
       var bounds = resolved.clippedViewportBounds();
@@ -9340,29 +9324,25 @@ typedef CubeRun = {
       ui.pointerUp(x, y, 0);
       submit();
     }
-    press(find(submit(), "cnc-hold"), "its hold button");
+    press(button(submit(), "Hold"), "its hold button");
     check(run(5.0, () -> player.held()), "the panel's hold stops the machine");
     var heldLine = player.currentLine;
     run(1.0);
     check(player.held() && player.currentLine == heldLine, "a held machine stays on its line");
-    press(find(submit(), "cnc-resume"), "its resume button");
+    press(button(submit(), "Resume"), "its resume button");
     player.setSpeedOverride(0.5);
     check(run(5.0, () -> !player.held()), "the panel's resume carries on");
     // Pick a later line of the listing and restart there from the panel.
-    var rows:Array<RenderNode> = [];
-    function collect(node:RenderNode):Void {
-      var resolved = node.resolved;
-      if (node.styleType == "text" && resolved != null && resolved.clippedViewportBounds().height > 0) rows.push(node);
-      for (child in node.children) collect(child);
-    }
-    var list = find(submit(), "list-content");
+    var list = tests.UiQuery.first(submit(), node -> node.semantics != null
+      && node.semantics.role == AccessibilityRole.Collection);
     check(list != null, "the panel lists the program");
-    collect(cast list);
+    var rows = tests.UiQuery.all(cast list, node -> node.semantics != null
+      && node.semantics.role == AccessibilityRole.CollectionItem && tests.UiQuery.visible(node));
     check(rows.length > 4, 'the listing shows its lines, ${rows.length}');
     press(rows[rows.length - 2], "a line of the program");
     var picked = panel.selectedLine;
     check(picked > heldLine, 'clicking a line picks it to restart at, line $picked');
-    press(find(submit(), "cnc-restart"), "its restart button");
+    press(button(submit(), "Restart at line"), "its restart button");
     check(
       run(30.0, () -> player.currentLine >= picked),
       'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${simulation.cncFailure()}'

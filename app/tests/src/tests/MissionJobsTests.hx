@@ -11,7 +11,7 @@ import haxe.Json;
 import sys.io.File;
 import sys.FileSystem;
 import haxeon.ui.LayoutFrame;
-import haxeon.ui.core.RenderNode;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
@@ -107,13 +107,14 @@ import haxeon.ui.widgets.text.Text;
       new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
       frame
     );
-    check(findLabel(panel, "Scene preset") == null, "mission panel does not select project scenes");
+    check(UiQuery.find(panel, "Scene preset") == null, "mission panel does not select project scenes");
     var overlay = editor.ui.submit(
       new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
       frame
     );
     check(
-      findLabel(overlay, "Scene preset") != null && find(overlay, "viewport-mission-steps") == null,
+      UiQuery.find(overlay, "Scene preset") != null && UiQuery.find(overlay, "Show mission", AccessibilityRole.Button) == null
+      && UiQuery.find(overlay, "Show steps", AccessibilityRole.Button) == null,
       "project overlay selects legacy scene presets without inventing a mission"
     );
 
@@ -190,23 +191,5 @@ import haxeon.ui.widgets.text.Text;
     editor.dispose();
     FileSystem.deleteFile(file);
     Sys.println("Real welding job switch and saved-document reopen passed");
-  }
-
-  static function findLabel(node:RenderNode, label:String):Null<RenderNode> {
-    if (node.semantics != null && node.semantics.label == label) return node;
-    for (child in node.children) {
-      var result = findLabel(child, label);
-      if (result != null) return result;
-    }
-    return null;
-  }
-
-  static function find(node:RenderNode, key:String):Null<RenderNode> {
-    if (node.styleKey == key) return node;
-    for (child in node.children) {
-      var result = find(child, key);
-      if (result != null) return result;
-    }
-    return null;
   }
 }

@@ -43,7 +43,7 @@ class VirtualPendantTests {
       // x to the right and z toward the operator, so y is up; the active area is centred on the module's origin.
       check(Math.abs(d.xDirection[0] - 1) < 1e-9 && Math.abs(d.direction[2] - 1) < 1e-9, "the picture reads upright");
       check(Math.abs(d.origin[0]) < 1e-6 && Math.abs(d.origin[1]) < 1e-6, "centred on the module's origin");
-      var joints = [for (j in machinekit.pendant.ReferencePendant.assembly().derived().definition.joints) j.id => true];
+      var joints = [for (j in machinekit.pendant.ReferencePendant.assembly().definition().joints) j.id => true];
       var expected = [
         PendantDisplaySignals.AXIS,
         PendantDisplaySignals.STEP,
@@ -271,10 +271,17 @@ private class WheelInputs implements materia.project.LiveDisplay.LiveInputs {
   final enable:String;
 
   public function new(bindings:Map<String, String>) {
-    wheel = bindings.get(PendantDisplaySignals.WHEEL);
-    axis = bindings.get(PendantDisplaySignals.AXIS);
-    step = bindings.get(PendantDisplaySignals.STEP);
-    enable = bindings.get(PendantDisplaySignals.WHEEL_ENABLE);
+    wheel = bound(bindings, PendantDisplaySignals.WHEEL);
+    axis = bound(bindings, PendantDisplaySignals.AXIS);
+    step = bound(bindings, PendantDisplaySignals.STEP);
+    enable = bound(bindings, PendantDisplaySignals.WHEEL_ENABLE);
+  }
+
+  /** The joint `signal` is bound to; a pendant that leaves a control unbound fails the test here. */
+  static function bound(bindings:Map<String, String>, signal:String):String {
+    var joint = bindings.get(signal);
+    if (joint == null) throw 'No joint is bound to $signal';
+    return joint;
   }
 
   public function position(joint:String):Float return joint == wheel ? degrees : 0.0;

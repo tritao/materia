@@ -39,6 +39,9 @@ import haxeon.ui.Rect;
 import sys.FileSystem;
 import sys.io.File;
 import haxe.Json;
+import std.json.JsonValue;
+import std.json.JsonObject;
+import std.json.JsonField;
 import materia.sheet.SheetInventory;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
@@ -78,7 +81,7 @@ import haxeon.ui.docking.DockWorkspace;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.widgets.Icon;
 import haxeon.ui.widgets.controls.IconButton;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.overlays.Menu;
@@ -86,6 +89,7 @@ import haxeon.ui.widgets.overlays.Menu.MenuItem;
 import haxeon.ui.widgets.overlays.Popup;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -120,6 +124,8 @@ import haxeon.ui.host.UiApplication;
 import haxeon.ui.host.UiApplication.UiDiagnosticsProvider;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
+import haxeon.ui.host.UiHostOptions.Capture;
+import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.widgets.overlays.Dialog;
@@ -323,16 +329,21 @@ class Main {
   public static function open(args:Array<String>):EditorSession {
     var diagnostics = ReferenceEditorLaunchOptions.fromArgs(args);
     if (diagnostics == null) throw "Invalid editor launch options";
-    var host = new DesktopUiHostOptions();
+    var host = new UiHostOptions();
     // Captures screenshot their window by title, so give each capture run a title no other window shares.
     host.title = diagnostics.captureDirectory == null ? "Materia" : "Materia capture " + Sys.getPid();
-    host.icons = MateriaIcon.create();
+    host.window.icons = MateriaIcon.create();
     host.width = diagnostics.windowWidth;
     host.height = diagnostics.windowHeight;
-    host.captureDirectory = diagnostics.captureDirectory;
-    host.recordPath = diagnostics.recordPath;
-    host.recordMetadata = {arguments: args.copy(), cwd: Sys.getCwd()};
-    host.captureSeconds = diagnostics.captureSeconds;
+    var captureDirectory = diagnostics.captureDirectory;
+    // Without a delay a capture takes its frames as soon as the content is ready.
+    if (captureDirectory != null) host.diagnostics.capture = new Capture(captureDirectory,
+      diagnostics.captureSeconds > 0.0 ? CaptureTrigger.After(diagnostics.captureSeconds) : null);
+    host.diagnostics.recordPath = diagnostics.recordPath;
+    host.diagnostics.recordMetadata = JsonValue.Object(JsonObject.of([
+      new JsonField("arguments", JsonValue.List([for (argument in args) JsonValue.Text(argument)])),
+      new JsonField("cwd", JsonValue.Text(Sys.getCwd()))
+    ]));
     var activeEditor:Null<ReferenceEditorApp> = null;
     var orbitBenchmark = args.indexOf("--orbit-benchmark") >= 0;
     // A launch project builds in the background; captures wait for it so they show the project.
@@ -346,7 +357,7 @@ class Main {
       if (orbitBenchmark && activeEditor != null && !activeEditor.openingProject()
         && activeEditor.perspectiveViewport != null) activeEditor.perspectiveViewport.benchmarkOrbitStep(activeEditor.context());
     };
-    host.captureReady = function() {
+    host.contentReady = function() {
       var ready = activeEditor == null || !activeEditor.openingProject();
       if (ready && playOnOpen && activeEditor != null) {
         playOnOpen = false;
@@ -846,14 +857,33 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable final root:TrackedScope;
   @:unobservable var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable var inspectorSelectionRevision:Int = -1;
-  /** Bounded models for pristine selections whose retained presentation can safely be restored. */
-  final inspectorModels:Map<String, PropertyInspector> = new Map();
-  final inspectorModelIds:Map<String, Int> = new Map();
-  final inspectorModelOrder:Array<String> = [];
-  @:unobservable var nextInspectorModelId:Int = 1;
-  @:unobservable var inspectorModelId:Int = 0;
-  /** Retained sensor inspector; its editors own drafts and validation state. */
-  @:unobservable var sensorInspector:Null<PropertyInspector> = null;
+  /** The selected object's rows, made again when the selection changes (`scenePropertiesKey`). */
+  @:unobservable var sceneProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
+  @:unobservable var scenePropertiesKey:String = "";
+  /**
+   * The inspector state of the most recently selected objects, newest first, by `scenePropertiesKey`: an object selected
+   * again shows its drafts, errors, open sections and scroll position as they were left.
+   */
+  @:unobservable var recentInspectors:Array<RecentInspector> = [];
+
+  /** The inspector state of the object `key`, kept for the four most recently selected objects. */
+  function inspectorState(key:String):PropertyInspectorController {
+    var recent = recentInspectors;
+    for (index in 0...recent.length) if (recent[index].key == key) {
+      var found = recent[index];
+      if (index > 0) {
+        recent.splice(index, 1);
+        recent.unshift(found);
+      }
+      return found.state;
+    }
+    var made = new RecentInspector(key, new PropertyInspectorController());
+    recent.unshift(made);
+    if (recent.length > 4) recent.pop();
+    return made.state;
+  }
+  /** The selected sensor's rows, made again when it or the sensor model changes. */
+  @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
   @:unobservable var sensorInspectorSensor:Dynamic = null;
   @:unobservable var sensorInspectorModel:Dynamic = null;
   /** Companion sheet-manufacturing record for projects that include one. */
@@ -909,6 +939,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     sceneCard.attach(preferences.store);
     appearance = new EditorAppearance(theme != null ? theme : savedTheme());
     ui = new UiContext(null, fonts, appearance.theme);
+    ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
     if (semanticRecordPath != null) commands.onInvoked = function(id, result) {
       recordSemantic(
@@ -1134,7 +1165,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Build the shared view tree for one host frame, after `updatePresentation`. */
   public function view():View {
     if (componentLab != null) return componentLab.view(ui);
-    var workspaceView = new DockWorkspace("reference-workspace", workspace, workspacePanelContents, availableHeight: Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
+    var workspaceView = new DockWorkspace(workspace, workspacePanelContents, availableHeight: Math.max(0.0, viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
     var layers:Array<StackChild> = [new StackChild(
       "workspace",
       workspaceView,
@@ -1145,7 +1176,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       LayoutAxis.grow()
     )];
     if (contextMenuVisible) {
-      var menu = new CommandMenu("scene-context-menu", [
+      var menu = new CommandMenu([
         "scene.create",
         "scene.create-plate",
         "scene.add-face-hole",
@@ -1184,8 +1215,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var shellStyle = fillStyle();
     shellStyle.background = appearance.canvas;
     var shell = new AppShell(
-      "reference-editor-shell",
-      new Stack("overlay-host", layers),
+      new Stack(layers),
       // No hand-written key: the toolbar and its command buttons track the fields they read.
       new ReadScope("editor-top-bar", function(context) return topBar(context)),
       null,
@@ -1204,7 +1234,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       LayoutAxis.grow()
     )];
     if (toolbarMenuVisible && documentDialog == null) {
-      var toolbarMenu = new CommandMenu("editor-more-menu", [
+      var toolbarMenu = new CommandMenu([
         "editor.save-as",
         "scene.export-step",
         "editor.undo",
@@ -1237,7 +1267,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     if (hierarchyAddVisible && documentDialog == null) {
       var items = app.editor.SceneAddMenu.items(commands, ui.commandContext, invalidateView);
-      var addMenu = new Menu("hierarchy-add-menu", items, hierarchyAddX, hierarchyAddY, function() {
+      var addMenu = new Menu(items, hierarchyAddX, hierarchyAddY, function() {
         hierarchyAddVisible = false;
         invalidateView();
       }
@@ -1298,7 +1328,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         hierarchyMenuVisible = false;
         invalidateView();
       }, projectVariants.snapshot().switchAllowed));
-      var objectMenu = new Menu("hierarchy-object-menu", objectItems, hierarchyMenuX, hierarchyMenuY, function() {
+      var objectMenu = new Menu(objectItems, hierarchyMenuX, hierarchyMenuY, function() {
         hierarchyMenuVisible = false;
         invalidateView();
       }
@@ -1335,8 +1365,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       optionIds.push("scene.toggle-cosmetic-threads");
       optionIds = optionIds.concat(["scene.toggle-simulation-overlays", "scene.toggle-sensors",
         "scene.toggle-sensor-readings", "scene.toggle-link-frames", "scene.toggle-collision-details", "scene.toggle-annotations-through-geometry"]);
-      var options = new CommandMenu("viewport-options-menu",
-        optionIds, viewportOptionsX, viewportOptionsY, commands, ui.commandContext, function() {
+      var options = new CommandMenu(optionIds, viewportOptionsX, viewportOptionsY, commands, ui.commandContext, function() {
         viewportOptionsVisible = false;
         invalidateView();
       }, function(_) {
@@ -1347,7 +1376,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       windowLayers.push(new StackChild("viewport-options-menu", options, 0.0, 0.0, 25));
     }
     if (viewAngleMenuVisible && documentDialog == null) {
-      var angleMenu = new Menu("view-angle-menu", [new MenuItem("default", "Default perspective", function() {
+      var angleMenu = new Menu([new MenuItem("default", "Default perspective", function() {
         if (perspectiveViewport != null) perspectiveViewport.resetView();
       }
       ), new MenuItem("top", "Top view", function() {
@@ -1378,8 +1407,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ));
     }
     if (paletteVisible && documentDialog == null) {
-      var palette = new CommandPalette("reference-command-palette",
-        commands, ui.commandContext, 0.0, 0.0, "", function() {
+      var palette = new CommandPalette(commands, ui.commandContext, 0.0, 0.0, "", function() {
         paletteVisible = false;
         invalidateView();
       }, function(_) {
@@ -1390,7 +1418,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       windowLayers.push(new StackChild("command-palette",
         palette, 0.0, 0.0, 1000, LayoutAxis.grow(), LayoutAxis.grow()));
     }
-    return new Stack("window-overlay-host", windowLayers);
+    return new Stack(windowLayers);
   }
 
   /** Convenience entry point for a NativeKit host's layout phase. */
@@ -1798,7 +1826,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** Machine-readable application state paired with diagnostic frame captures. */
-  public function diagnosticState():Dynamic return componentLab == null ? {
+  public function diagnosticState():JsonValue {
+    var lab = componentLab;
+    if (lab != null)
+      return JsonValue.Object(JsonObject.of([new JsonField("mode", JsonValue.Text("component-lab")),
+        new JsonField("lab", lab.diagnosticState())]));
+    // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
+    return switch std.json.Json.parse(Json.stringify(editorState())) {
+      case Ok(state): state;
+      case Err(error): throw 'The editor state is not JSON: $error';
+    }
+  }
+
+  function editorState():Dynamic return {
     lastSemanticAction:lastSemanticAction, selectedNode:scene.selectedId, scene:scene.diagnosticState(), document: {
       path: session.path,
       label: session.label(),
@@ -1815,8 +1855,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         0,
         logLines.length - 8
       )))
-  }
-  : {mode: "component-lab", lab: componentLab.diagnosticState()};
+  };
 
   public function resetWorkspace():Void {
     modeSnapshots.remove(mode.id);
@@ -1874,14 +1913,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // The dock workspace is painted after the toolbar; without this its panels would cover the tooltips
     // that hang below the transport buttons.
     stack.zIndex = 20;
-    var divider = new StyledBox("toolbar-tier-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0),
+    var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
       appearance.theme.tokens.border);
     return new Column(
-      "editor-toolbar",
       [
-        new KeyedView("file", fileBar(context, compact)),
-        new KeyedView("divider", divider),
-        new KeyedView("context", contextBar(context, compact))
+        new Keyed("file", fileBar(context, compact)),
+        new Keyed("divider", divider),
+        new Keyed("context", contextBar(context, compact))
       ],
       stack
     );
@@ -1902,39 +1940,39 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var minimal = toolbarDensity == Minimal;
     var titleStyle = new LayoutStyle();
     titleStyle.width = LayoutAxis.fixed(compact ? 72.0 : 84.0);
-    var items:Array<KeyedView> = [
-      new KeyedView("brand", new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary, TextStyleOverride.text(13.0, 0.5))),
-      new KeyedView("new", toolbarAction("toolbar-new", "editor.new", "New", IconName.NewFile, compact)),
-      new KeyedView("open", toolbarAction("toolbar-open", "editor.open", "Open", IconName.FolderOpen, compact)),
-      new KeyedView("save", toolbarAction("toolbar-save", "editor.save", "Save", IconName.Save, compact, true))
+    var items:Array<Keyed> = [
+      new Keyed("brand", new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary, TextStyleOverride.text(13.0, 0.5))),
+      new Keyed("new", toolbarAction("editor.new", "New", IconName.NewFile, compact)),
+      new Keyed("open", toolbarAction("editor.open", "Open", IconName.FolderOpen, compact)),
+      new Keyed("save", toolbarAction("editor.save", "Save", IconName.Save, compact, true))
     ];
     if (!minimal) {
-      items.push(new KeyedView("undo", toolbarAction("toolbar-undo", "editor.undo", "Undo", IconName.Undo, compact)));
-      items.push(new KeyedView("redo", toolbarAction("toolbar-redo", "editor.redo", "Redo", IconName.Redo, compact)));
+      items.push(new Keyed("undo", toolbarAction("editor.undo", "Undo", IconName.Undo, compact)));
+      items.push(new Keyed("redo", toolbarAction("editor.redo", "Redo", IconName.Redo, compact)));
     }
-    items.push(new KeyedView(
+    items.push(new Keyed(
       "status",
       new app.editor.DocumentPathLabel(app.editor.DocumentPathLabel.documentPath(session))
     ));
     var more = new Button(compact ? "" : "More", null, function() {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
-    }, "toolbar-more", null, ButtonVariant.Secondary, toolbarMenuVisible
+    }, null, ButtonVariant.Secondary, toolbarMenuVisible
     , null, IconName.ChevronDown, null, null, null, null, null, null, "More editor actions");
-    items.push(new KeyedView("more", more));
-    return new Row("editor-file-bar", items, toolbarRowStyle(FILE_BAR_HEIGHT, appearance.toolbar));
+    items.push(new Keyed("more", more));
+    return new Row(items, toolbarRowStyle(FILE_BAR_HEIGHT, appearance.toolbar));
   }
 
   // The mode strip is tinted while a simulation is active, so the non-editing state is obvious.
   function contextBar(context:haxeon.ui.core.BuildContext, compact:Bool):View {
     var loading = projectLoadingStatus(), failure = projectLoadingFailure();
     if (loading != null || failure != null) {
-      var items:Array<KeyedView> = [];
+      var items:Array<Keyed> = [];
       var text:String;
       if (loading != null) {
-        items.push(new KeyedView(
+        items.push(new Keyed(
           "spinner",
-          new haxeon.ui.widgets.controls.Spinner("project-loading-spinner", loading.title)
+          new haxeon.ui.widgets.controls.Spinner(loading.title)
         ));
         text = (viewportWidth >= 700 ? shortenLabel(loading.title,
           viewportWidth >= 1000 ? 30 : 20) + " · " : "") + shortenLabel(
@@ -1942,7 +1980,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
             viewportWidth >= 1000 ? 40 : viewportWidth >= 700 ? 24 : 20
           ) + " · " + loading.elapsedSeconds + " s";
       } else text = shortenLabel(failure, Std.int(Math.max(16, Math.min(100, (viewportWidth - 130) / 7))));
-      items.push(new KeyedView(
+      items.push(new Keyed(
         "status",
         new Text(
           text,
@@ -1951,22 +1989,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           TextStyleOverride.text(12.0)
         )
       ));
-      items.push(new KeyedView("space", new Spacer("project-loading-space", LayoutAxis.grow(), LayoutAxis.fixed(1))));
-      var action = new Button(loading == null ? "Dismiss" : loading.cancelling ? "Cancelling…" : "Cancel", null, loading == null ? dismissProjectLoadingFailure : cancelProjectLoading, loading == null ? "project-loading-dismiss" : "project-loading-cancel"
-      , loading == null || !loading.cancelling, ButtonVariant.Secondary
+      items.push(new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))));
+      var action = new Button(loading == null ? "Dismiss" : loading.cancelling ? "Cancelling…" : "Cancel", null, loading == null ? dismissProjectLoadingFailure : cancelProjectLoading, loading == null || !loading.cancelling, ButtonVariant.Secondary
       );
-      items.push(new KeyedView("action", action));
-      return new Row("editor-project-loading", items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
+      items.push(new Keyed("action", action));
+      return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
     }
-    var items:Array<KeyedView> = [
-      new KeyedView("modes", modeSwitcher(compact)),
-      new KeyedView("space", new Spacer("context-space", LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-      new KeyedView("transport", transportGroup(context, compact)),
-      new KeyedView("space-end", new Spacer("context-space-end", LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-      new KeyedView("frame", toolbarAction("toolbar-frame", "scene.frame-selected", "Frame", IconName.Inspect, compact))
+    var items:Array<Keyed> = [
+      new Keyed("modes", modeSwitcher(compact)),
+      new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+      new Keyed("transport", transportGroup(context, compact)),
+      new Keyed("space-end", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+      new Keyed("frame", toolbarAction("scene.frame-selected", "Frame", IconName.Inspect, compact))
     ];
     return new Row(
-      "editor-context-bar",
       items,
       toolbarRowStyle(CONTEXT_BAR_HEIGHT, simulation.isActive() ? appearance.toolbarSimulating : appearance.toolbar)
     );
@@ -1978,18 +2014,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     style.direction = LayoutDirection.LeftToRight;
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 2.0;
-    var buttons:Array<KeyedView> = [];
-    for (candidate in EditorMode.all()) buttons.push(new KeyedView(
+    var buttons:Array<Keyed> = [];
+    for (candidate in EditorMode.all()) buttons.push(new Keyed(
       candidate.id,
       toolbarAction(
-        "toolbar-mode-" + candidate.id,
         "editor.mode." + candidate.id,
         candidate.label,
         candidate.icon,
         compact
       )
     ));
-    return new Row("editor-mode-switcher", buttons, style);
+    return new Row(buttons, style);
   }
 
   /** Play/Pause, Step, Reset, and return-to-design controls for the shared simulation. */
@@ -1999,13 +2034,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 4.0;
     if (simulationStop != null) return new Row(
-      "editor-transport",
       [
-        new KeyedView(
+        new Keyed(
           "spinner",
-          new haxeon.ui.widgets.controls.Spinner("simulation-stop-spinner", "Stopping simulation")
+          new haxeon.ui.widgets.controls.Spinner("Stopping simulation")
         ),
-        new KeyedView(
+        new Keyed(
           "status",
           new Text("Stopping simulation…", null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))
         )
@@ -2014,16 +2048,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     );
     var pending = simulationBuild;
     if (pending != null) {
-      var cancel = new Button("Cancel", null, cancelSimulationBuild, "simulation-build-cancel", null, ButtonVariant.Secondary
+      var cancel = new Button("Cancel", null, cancelSimulationBuild, null, ButtonVariant.Secondary
       );
       return new Row(
-        "editor-transport",
         [
-          new KeyedView(
+          new Keyed(
             "spinner",
-            new haxeon.ui.widgets.controls.Spinner("simulation-build-spinner", "Preparing simulation")
+            new haxeon.ui.widgets.controls.Spinner("Preparing simulation")
           ),
-          new KeyedView(
+          new Keyed(
             "status",
             new Text(
               pending.control.currentPhase(),
@@ -2032,17 +2065,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
               TextStyleOverride.text(12.0)
             )
           ),
-          new KeyedView("cancel", cancel)
+          new Keyed("cancel", cancel)
         ],
         style
       );
     }
     var running = simulation.isRunning();
     // Labels appear when the bar has room; every button always explains itself on hover.
-    var items:Array<KeyedView> = [new KeyedView(
+    var items:Array<Keyed> = [new Keyed(
       "play-pause",
       running ? transportButton(
-        "toolbar-sim-pause",
         "sim.pause",
         "Pause",
         IconName.Pause,
@@ -2050,7 +2082,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         false,
         compact
       ) : transportButton(
-        "toolbar-sim-play",
         "sim.play",
         "Play",
         IconName.Play,
@@ -2059,10 +2090,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         compact
       )
     )];
-    items.push(new KeyedView(
+    items.push(new Keyed(
       "step",
       transportButton(
-        "toolbar-sim-step",
         "sim.step",
         "Step",
         IconName.StepForward,
@@ -2071,10 +2101,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         compact
       )
     ));
-    items.push(new KeyedView(
+    items.push(new Keyed(
       "reset",
       transportButton(
-        "toolbar-sim-reset",
         "sim.reset",
         "Reset",
         IconName.Reset,
@@ -2083,10 +2112,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         compact
       )
     ));
-    items.push(new KeyedView(
+    items.push(new Keyed(
       "stop",
       transportButton(
-        "toolbar-sim-stop",
         "sim.stop",
         "Stop",
         IconName.Stop,
@@ -2095,13 +2123,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         compact
       )
     ));
-    if (!compact) items.push(new KeyedView("state", simulationStateChip(context)));
-    return new Row("editor-transport", items, style);
+    if (!compact) items.push(new Keyed("state", simulationStateChip(context)));
+    return new Row(items, style);
   }
 
   /** A transport button that shows its label when there is room and always has a hover explanation. */
   function transportButton(
-    key:String,
     commandId:String,
     label:String,
     icon:IconName,
@@ -2109,8 +2136,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     primary:Bool,
     compact:Bool
   ):View {
-    var action = toolbarAction(key, commandId, label, icon, compact, primary);
-    return new Tooltip(key + "-tooltip", action, new Text(explanation), 0.0, 36.0);
+    var action = toolbarAction(commandId, label, icon, compact, primary);
+    return new Tooltip(action, new Text(explanation), 0.0, 36.0);
   }
 
   /** Current simulation state as a chip that cannot be mistaken for a button label. */
@@ -2130,12 +2157,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     chip.background = tokens.surface;
     chip.radiusTopLeft = chip.radiusTopRight = chip.radiusBottomLeft = chip.radiusBottomRight = 11.0;
     // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
-    var dot = new StyledBox("simulation-state-dot", LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
+    var dot = new StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
     return new Row(
-      "simulation-state",
       [
-        new KeyedView("dot", dot),
-        new KeyedView("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(12.0)))
+        new Keyed("dot", dot),
+        new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(12.0)))
       ],
       chip
     );
@@ -2165,7 +2191,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (copying) invalidateView();
     var message = copying ? "Copied to clipboard" : left;
     var selectionText = new haxeon.ui.widgets.text.MiddleEllipsisText(
-      "status-selection-text", message, false,
+      message, false,
       TextStyleOverride.combine(TextStyleOverride.text(12.0), TextStyleOverride.foreground(
         simulation.error == null ? appearance.theme.tokens.textSecondary : appearance.theme.tokens.danger))
     );
@@ -2183,16 +2209,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         ui.clipboard.writeText(text);
         statusCopiedAt = Sys.time();
         invalidateView();
-      }, "selection-copy", null, ButtonVariant.Navigation, null, null, null, null, null, null, selectionText, null, null, "Copy reference to the selection: " + left
+      }, null, ButtonVariant.Navigation, null, null, null, null, null, null, selectionText, null, null, "Copy reference to the selection: " + left
       );
       selectionView = copy;
     }
-    var selectionTip = new Tooltip("status-selection-tooltip", selectionView, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true, showWhen: function() return selectionText.truncated);
-    var items:Array<KeyedView> = [new KeyedView("selection", selectionTip)];
+    var selectionTip = new Tooltip(selectionView, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true, showWhen: function() return selectionText.truncated);
+    var items:Array<Keyed> = [new Keyed("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
     if (mates != null) {
       var trouble = StringTools.startsWith(mates, "Mates conflict") || session.assemblyMateProblem != null;
-      items.push(new KeyedView(
+      items.push(new Keyed(
         "mates",
         new Text(
           shortenLabel(mates, wide ? 72 : 32),
@@ -2202,7 +2228,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         )
       ));
     }
-    if (wide) items.push(new KeyedView(
+    if (wide) items.push(new Keyed(
       "grid",
       new Text(
         "Grid " + gridSpacingLabel() + " m · Snap " + (gridSnapEnabled ? "On" : "Off"),
@@ -2211,11 +2237,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         TextStyleOverride.text(12.0)
       )
     ));
-    items.push(new KeyedView(
+    items.push(new Keyed(
       "runtime",
       new Text(right, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))
     ));
-    return new Row("editor-status-bar", items, style);
+    return new Row(items, style);
   }
 
   /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */
@@ -2260,9 +2286,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return mode + (viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") + " · " + worldLabel;
   }
 
-  function toolbarAction(key:String,
-    commandId:String, label:String, icon:IconName, compact:Bool, primary:Bool = false):CommandButton {
-    var action = new CommandButton(key, commandId, commands, variant: primary ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon);
+  function toolbarAction(commandId:String, label:String, icon:IconName, compact:Bool, primary:Bool = false):CommandButton {
+    var action = new CommandButton(commandId, commands, variant: primary ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon);
     return action;
   }
 
@@ -2319,7 +2344,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       )
     ), DockPanelContent.observing(
       "project",
-      function(context) return app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, "project-panel")
+      function(context) return app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)
     ), DockPanelContent.observing("mission",
       function(_) return missionPanel.build(missionController, appearance.theme.tokens, function() {
       workspace.open("cnc", "inspector");
@@ -2346,8 +2371,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
 
-  function sceneAction(key:String, commandId:String, label:String, icon:Null<IconName>):CommandButton {
-    var action = new CommandButton(key, commandId, commands, variant: commandId == "scene.apply-sketch" ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
+  function sceneAction(commandId:String, label:String, icon:Null<IconName>):CommandButton {
+    var action = new CommandButton(commandId, commands, variant: commandId == "scene.apply-sketch" ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
     return action;
   }
 
@@ -2401,9 +2426,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Opens the Editor Settings dialog on its first category. */
   public function openSettings():Void {
-    if (settingsPanel == null) settingsPanel = new SettingsPanel("editor-settings", preferences.store, invalidateView);
+    if (settingsPanel == null) settingsPanel = new SettingsPanel(preferences.store, invalidateView);
     if (shortcutsPanel == null) shortcutsPanel = new ShortcutsPanel(
-      "editor-shortcuts",
       shortcutBindings,
       invalidateView
     );
@@ -2432,21 +2456,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     body.width = LayoutAxis.grow();
     body.height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, viewportHeight - 200.0)));
     body.direction = LayoutDirection.TopToBottom;
-    var close = new Button("Close", null, closeSettings, "editor-settings-close");
+    var close = new Button("Close", null, closeSettings);
     var closeRow = new LayoutStyle();
     closeRow.width = LayoutAxis.grow();
     closeRow.childDistribution = LayoutDistribution.Center;
     var content = new Column(
-      "editor-settings-content",
       [
-        new KeyedView(
+        new Keyed(
           "panel",
           new Column(
-            "editor-settings-body",
-            [new KeyedView(
+            [new Keyed(
               "tabs",
               new Tabs(
-                "editor-settings-tabs",
                 [
                   new TabItem("general", "General", panel),
                   new TabItem("shortcuts", "Shortcuts", shortcutsPanel == null ? new Text("") : shortcutsPanel)
@@ -2464,12 +2485,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
             body
           )
         ),
-        new KeyedView("actions", new Row("editor-settings-actions", [new KeyedView("close", close)], closeRow))
+        new Keyed("actions", new Row([new Keyed("close", close)], closeRow))
       ],
       actionColumnStyle()
     );
     return new Dialog(
-      "editor-settings",
       "Editor Settings",
       content,
       closeSettings,
@@ -2480,21 +2500,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function renameDialog():View {
     var fieldStyle = new LayoutStyle();
     fieldStyle.width = LayoutAxis.stretch();
-    var field = new TextField("rename-name", renameValue, function(value) renameValue = value, style: fieldStyle,
+    var field = new TextField(renameValue, function(value) renameValue = value, style: fieldStyle,
       label: "Object name", onSubmit: function(_) finishRename());
-    var confirm = new Button("Rename", null, finishRename, "rename-confirm", null, ButtonVariant.Primary
+    var confirm = new Button("Rename", null, finishRename, null, ButtonVariant.Primary
     );
     var content = new Column(
-      "rename-content",
       [
-        new KeyedView("name", field),
-        new KeyedView(
+        new Keyed("name", field),
+        new Keyed(
           "actions",
           new Row(
-            "rename-actions",
             [
-              new KeyedView("save", confirm),
-              new KeyedView("cancel", new Button("Cancel", null, function() renameId = null, "rename-cancel"))
+              new Keyed("save", confirm),
+              new Keyed("cancel", new Button("Cancel", null, function() renameId = null))
             ],
             actionRowStyle()
           )
@@ -2502,12 +2520,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ],
       actionColumnStyle()
     );
-    return new Dialog("rename-object", "Rename object", content, function() renameId = null, 360.0);
+    return new Dialog("Rename object", content, function() renameId = null, 360.0);
   }
 
-  static function textLines(key:String, lines:Array<String>):View return new Column(
-    key,
-    [for (index in 0...lines.length) new KeyedView("line:" + index, new Text(lines[index]))]
+  static function textLines(lines:Array<String>):View return new Column(
+    [for (index in 0...lines.length) new Keyed("line:" + index, new Text(lines[index]))]
   );
 
   @:allow(app.editor.ProjectUiExtension) static function actionRowStyle():LayoutStyle {
@@ -2541,16 +2558,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ];
 
     var padding = 7.0, buttonGap = 4.0, controlGap = 4.0, barInset = 8.0;
-    var textStyle = context.resolveTextRole(haxeon.ui.theme.TextRole.Button,
-      TextStyleOverride.paragraph(haxeon.ui.TextStyle.TextWrap.None));
+    // A tool's label is styled under its button, as Button styles it.
+    var toolButtonStyle = context.resolveStyle(new haxeon.ui.style.StyleTarget(Button.Kind, null,
+      [EditorStyles.ViewportTool]), null);
+    var labelStyle = context.resolveStyle(haxeon.ui.widgets.text.Text.roleTarget(haxeon.ui.theme.TextRole.Button), null,
+      null, toolButtonStyle);
+    var labelTextStyle = labelStyle.textStyle(), labelParagraphStyle = labelStyle.paragraphStyle();
     var labelLayout:Null<haxeon.ui.TextLayout> = null;
     function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
       var labelWidth = 0.0;
       if (label.length > 0) {
-        if (context.fonts == null) labelWidth = label.length * textStyle.textStyle.fontSize;
+        if (context.fonts == null) labelWidth = label.length * labelTextStyle.fontSize;
         else {
           if (labelLayout == null) labelLayout = haxeon.ui.TextLayout.create(context.fonts, label, 100000.0,
-            textStyle.textStyle, textStyle.paragraphStyle);
+            labelTextStyle, labelParagraphStyle);
           else labelLayout.setText(label);
           labelWidth = labelLayout.measure().width;
         }
@@ -2577,7 +2598,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     toolStyle.padding = new Insets(padding, 5.0, padding, 5.0);
     toolStyle.childGap = buttonGap;
 
-    var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, "viewport-options", null, ButtonVariant.Navigation, viewportOptionsVisible, ["viewport-tool"], null, IconName.ChevronDown, null, null, null, null, 12.0, "Grid spacing: " + spacing + " m", function(event) {
+    var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, null, ButtonVariant.Navigation, viewportOptionsVisible, [EditorStyles.ViewportTool], null, IconName.ChevronDown, null, null, null, null, 12.0, "Grid spacing: " + spacing + " m", function(event) {
       if (viewportOptionsVisible) {
         viewportOptionsVisible = false;
         invalidateView();
@@ -2590,29 +2611,29 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       invalidateView();
     }
     );
-    var controls:Array<KeyedView> = [];
+    var controls:Array<Keyed> = [];
     for (tool in navigation) {
       if (tiny && tool.key == "reset") continue;
-      controls.push(new KeyedView(tool.key,
-        viewportToolbarAction("viewport-" + tool.key, tool.command, tool.label, tool.icon, compact, toolStyle)));
+      controls.push(new Keyed(tool.key,
+        viewportToolbarAction(tool.command, tool.label, tool.icon, compact, toolStyle)));
     }
     if (simulate) {
-      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, "viewport-inspection-camera", null, ButtonVariant.Navigation, null, ["viewport-tool"], IconName.Inspect, null, null, null, null, null, null, "Open inspection camera"
+      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, null, ButtonVariant.Navigation, null, [EditorStyles.ViewportTool], IconName.Inspect, null, null, null, null, null, null, "Open inspection camera"
       );
-      controls.push(new KeyedView("inspection-camera", compact
-        ? new Tooltip("viewport-inspection-camera-tooltip", cameraButton, new Text("Inspection camera"), 0.0, 34.0)
+      controls.push(new Keyed("inspection-camera", compact
+        ? new Tooltip(cameraButton, new Text("Inspection camera"), 0.0, 34.0)
         : cameraButton));
     }
-    var groupDivider = new StyledBox("viewport-toolbar-group-divider", LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+    var groupDivider = new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
       appearance.theme.tokens.border);
-    controls.push(new KeyedView("group-divider", groupDivider));
-    for (tool in gridActions) controls.push(new KeyedView(tool.key,
-      viewportToolbarAction("viewport-" + tool.key, tool.command, tool.label, tool.icon, compact, toolStyle)));
-    controls.push(new KeyedView("options", options));
+    controls.push(new Keyed("group-divider", groupDivider));
+    for (tool in gridActions) controls.push(new Keyed(tool.key,
+      viewportToolbarAction(tool.command, tool.label, tool.icon, compact, toolStyle)));
+    controls.push(new Keyed("options", options));
     var visibilityLabel = compact ? "" : "Visibility";
     var visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
-    var visibility = new Button(visibilityLabel, visibilityStyle, null, "viewport-visibility", null, ButtonVariant.Navigation, visibilityPopupVisible, ["viewport-tool"], IconName.Inspect, IconName.ChevronDown, null, null, null, null, 12.0, "Component visibility", event -> {var bounds = menuTriggerBounds(event);
+    var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation, visibilityPopupVisible, [EditorStyles.ViewportTool], IconName.Inspect, IconName.ChevronDown, null, null, null, null, 12.0, "Component visibility", event -> {var bounds = menuTriggerBounds(event);
     visibilityPopupX = bounds.x;
     visibilityPopupY = bounds.y + bounds.height;
     viewportOptionsVisible = false;
@@ -2621,25 +2642,25 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
     }
     );
-    var visibilityTip = new Tooltip("viewport-visibility-tooltip", visibility, new Text("Component visibility"), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, showWhen: () -> compact);
-    controls.push(new KeyedView("visibility", visibilityTip));
+    var visibilityTip = new Tooltip(visibility, new Text("Component visibility"), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, showWhen: () -> compact);
+    controls.push(new Keyed("visibility", visibilityTip));
     var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
     invalidateView();
-    }, "viewport-cad-edge-mode", null, ButtonVariant.Navigation, null, ["viewport-tool"], IconName.Cube, null, null, null, null, null, 12.0, "CAD display: "
+    }, null, ButtonVariant.Navigation, null, [EditorStyles.ViewportTool], IconName.Cube, null, null, null, null, null, 12.0, "CAD display: "
       + edgeLabel + ". Cycle Feature edges, All edges, Shaded."
     );
-    controls.push(new KeyedView("cad-edge-mode", edgeMode));
+    controls.push(new Keyed("cad-edge-mode", edgeMode));
 
     // While a jointed part is dragged, say whether it follows the cursor and why.
     var dragMessage = perspectiveViewport == null ? null : perspectiveViewport.assemblyDragMessage();
     var mateMessage = perspectiveViewport == null ? null : perspectiveViewport.matePickMessage();
     var message = mateMessage != null ? mateMessage : dragMessage != null ? dragMessage : collisionSummary;
     if (message != null) {
-      var status = new MiddleEllipsisText("viewport-status-text", message, false,
+      var status = new MiddleEllipsisText(message, false,
         TextStyleOverride.combine(TextStyleOverride.text(12.0),
           TextStyleOverride.foreground(appearance.theme.tokens.textSecondary)));
-      var tip = new Tooltip("viewport-status-tooltip", status, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, fillAnchor: true, showWhen: () -> status.truncated);
-      controls.push(new KeyedView("viewport-status", tip));
+      var tip = new Tooltip(status, new Text(message), placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, fillAnchor: true, showWhen: () -> status.truncated);
+      controls.push(new Keyed("viewport-status", tip));
     }
     var barStyle = new LayoutStyle();
     barStyle.width = LayoutAxis.grow();
@@ -2649,12 +2670,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var inset = tiny ? 4.0 : barInset;
     barStyle.padding = new Insets(inset, 4.0, inset, 4.0);
     barStyle.background = appearance.theme.tokens.surfaceRaised;
-    var toolbar = new Row("viewport-toolbar", controls, barStyle);
-    var divider = new StyledBox("viewport-toolbar-bottom-divider", LayoutAxis.grow(), LayoutAxis.fixed(1.0),
+    var toolbar = new Row(controls, barStyle);
+    var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0),
       appearance.theme.tokens.border);
     var panelStyle = fillStyle();
-    var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null, null, "view-angle-button"
-    , null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null, null, null, "Choose perspective view angle", function(event) {
+    var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null, null, null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null, null, null, "Choose perspective view angle", function(event) {
       if (viewAngleMenuVisible) {
         viewAngleMenuVisible = false;
       } else {
@@ -2671,24 +2691,23 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new StackChild("view-angle", viewAngle, 10.0, 10.0, 1)
     ];
     var variantState = projectVariants.snapshot();
-    var sceneControls:Array<KeyedView> = [];
-    if (perspectiveViewport != null && perspectiveViewport.presentation != null) sceneControls.push(new KeyedView(
+    var sceneControls:Array<Keyed> = [];
+    if (perspectiveViewport != null && perspectiveViewport.presentation != null) sceneControls.push(new Keyed(
       "presentation",
       app.editor.PresentationControls.build(
         perspectiveViewport,
         () -> invalidateView(),
-        "main-presentation",
         () -> saveViewportView(perspectiveViewport),
         () -> addPresentationStep(perspectiveViewport),
         () -> editPresentationOffset(perspectiveViewport)
       )
     ));
-    if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new KeyedView(
+    if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed(
       "project",
-      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, "viewport-project")
+      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)
     ));
-    if (missionController.hasWork()) sceneControls.push(new KeyedView("mission",
-      app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, "viewport-mission", function() {
+    if (missionController.hasWork()) sceneControls.push(new Keyed("mission",
+      app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, function() {
       workspace.open("mission", workspace.isOpen("sensors") ? "sensors" : "inspector");
       workspace.activate("mission");
       invalidateView();
@@ -2727,20 +2746,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         LayoutAxis.fixed(280)
       ));
     }
-    var canvas:View = new Stack("perspective-canvas-overlay", layers);
+    var canvas:View = new Stack(layers);
     var hobberControls = app.editor.HobberScenePanel.build(this, availableWidth);
-    var viewportRows:Array<KeyedView> = [
-      new KeyedView("toolbar", toolbar),
-      new KeyedView("divider", divider),
-      new KeyedView("canvas", new SizedBox("viewport-canvas-slot", canvas, LayoutAxis.grow(), LayoutAxis.grow()))
+    var viewportRows:Array<Keyed> = [
+      new Keyed("toolbar", toolbar),
+      new Keyed("divider", divider),
+      new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow()))
     ];
-    if (hobberControls != null) viewportRows.insert(1, new KeyedView("machine-scenario", hobberControls));
-    return new Column("perspective-with-toolbar", viewportRows, panelStyle);
+    if (hobberControls != null) viewportRows.insert(1, new Keyed("machine-scenario", hobberControls));
+    return new Column(viewportRows, panelStyle);
   }
 
-  function viewportToolbarAction(key:String, commandId:String, label:String, icon:IconName, compact:Bool, style:LayoutStyle):View {
-    var action = new CommandButton(key, commandId, commands, null, style, variant: ButtonVariant.Navigation, displayLabel: compact ? "" : label, leadingIcon: icon, classes: ["viewport-tool"]);
-    return compact ? new Tooltip(key + "-tooltip", action, new Text(label), 0.0, 34.0) : action;
+  function viewportToolbarAction(commandId:String, label:String, icon:IconName, compact:Bool, style:LayoutStyle):View {
+    var action = new CommandButton(commandId, commands, null, style, variant: ButtonVariant.Navigation, displayLabel: compact ? "" : label, leadingIcon: icon, classes: [EditorStyles.ViewportTool]);
+    return compact ? new Tooltip(action, new Text(label), 0.0, 34.0) : action;
   }
 
   function gridSpacingLabel():String {
@@ -2927,42 +2946,41 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var style = fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = appearance.theme.tokens.surface;
-    var rows:Array<KeyedView> = [];
+    var rows:Array<Keyed> = [];
     var stale = session.staleEdits();
     if (stale.length > 0) {
-      rows.push(new KeyedView("stale-heading", new Text("Stale project edits: " + stale.length)));
-      for (index in 0...stale.length) rows.push(new KeyedView("stale:" + index, new Text(stale[index])));
-      rows.push(new KeyedView(
+      rows.push(new Keyed("stale-heading", new Text("Stale project edits: " + stale.length)));
+      for (index in 0...stale.length) rows.push(new Keyed("stale:" + index, new Text(stale[index])));
+      rows.push(new Keyed(
         "stale-discard",
-        sceneAction("stale-discard-command", "editor.discard-stale-edits", "Discard stale edits", IconName.Trash)
+        sceneAction("editor.discard-stale-edits", "Discard stale edits", IconName.Trash)
       ));
     }
     var logStyle = fillStyle();
     logStyle.padding = new Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = appearance.theme.tokens.surface;
-    var logView = new TextField("console-log", style: logStyle, label: "Console output",
+    var logView = new TextField(style: logStyle, label: "Console output",
       textColor: appearance.theme.tokens.textPrimary, multiline: true, document: consoleDocument, readOnly: true,
       followTail: true);
-    var copyAll = new CommandButton("console-copy-all", "console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy);
+    var copyAll = new CommandButton("console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy);
     var headerStyle = new LayoutStyle();
     headerStyle.width = LayoutAxis.grow();
     headerStyle.direction = LayoutDirection.LeftToRight;
     headerStyle.childAlignY = LayoutAlignmentY.Center;
     headerStyle.childGap = 8.0;
-    rows.unshift(new KeyedView(
+    rows.unshift(new Keyed(
       "header",
       new Row(
-        "console-header",
         [
-          new KeyedView("heading", sectionHeading("CONSOLE")),
-          new KeyedView("space", new Spacer("console-header-space", LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-          new KeyedView("copy-all", copyAll)
+          new Keyed("heading", sectionHeading("CONSOLE")),
+          new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+          new Keyed("copy-all", copyAll)
         ],
         headerStyle
       )
     ));
-    rows.push(new KeyedView("log", logView));
-    return new Column("console-panel", rows, style);
+    rows.push(new Keyed("log", logView));
+    return new Column(rows, style);
   }
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String, ?style:LayoutStyle):Text {
@@ -3085,9 +3103,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         configurePresentationViewport();
       }
       sceneInspector = null;
-      inspectorModels.clear();
-      inspectorModelIds.clear();
-      inspectorModelOrder.truncate(0);
+      sceneProperties = null;
+      recentInspectors = [];
     }
     scene.onSelectionChanged = updateCommandContext;
     updateCommandContext();
@@ -3147,7 +3164,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     style.width = LayoutAxis.grow();
     style.childGap = 12.0;
     style.padding = new Insets(16, 16, 16, 16);
-    var buttons:Array<KeyedView> = [];
+    var buttons:Array<Keyed> = [];
     var title = "Unsaved changes";
     var message = "Save changes to " + session.label() + " before continuing?";
     var dismiss = function() documents.resolve("cancel");
@@ -3155,31 +3172,30 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       title = "Run project code?";
       message = "Opening this file runs registered code: " + documents.trustReference;
       dismiss = function() documents.resolveTrust(false);
-      var run = new Button("Run code and open", null, function() documents.resolveTrust(true), "document-trust-run", null, ButtonVariant.Primary
+      var run = new Button("Run code and open", null, function() documents.resolveTrust(true), null, ButtonVariant.Primary
       );
-      buttons.push(new KeyedView("run", run));
-      buttons.push(new KeyedView("cancel", new Button("Cancel", null, dismiss, "document-trust-cancel")));
+      buttons.push(new Keyed("run", run));
+      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
     } else if (documents.error != null) {
       title = "Scene document error";
       message = documents.error;
       dismiss = documents.dismissError;
-      buttons.push(new KeyedView("close", new Button("Close", null, documents.dismissError, "document-error-close")));
+      buttons.push(new Keyed("close", new Button("Close", null, documents.dismissError)));
     } else {
-      var save = new Button("Save", null, function() documents.resolve("save"), "document-confirm-save", null, ButtonVariant.Primary
+      var save = new Button("Save", null, function() documents.resolve("save"), null, ButtonVariant.Primary
       );
-      buttons.push(new KeyedView("save", save));
-      buttons.push(new KeyedView(
+      buttons.push(new Keyed("save", save));
+      buttons.push(new Keyed(
         "discard",
-        new Button("Discard", null, function() documents.resolve("discard"), "document-confirm-discard")
+        new Button("Discard", null, function() documents.resolve("discard"))
       ));
-      buttons.push(new KeyedView("cancel", new Button("Cancel", null, dismiss, "document-confirm-cancel")));
+      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
     }
     var content = new Column(
-      "document-message",
-      [new KeyedView("message", new Text(message)), new KeyedView("buttons", new Row("document-actions", buttons))],
+      [new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],
       style
     );
-    var dialog = new Dialog("document-confirmation", title, content, dismiss, 520.0, dismissOnOutside: false);
+    var dialog = new Dialog(title, content, dismiss, 520.0, dismissOnOutside: false);
     return dialog;
   }
 
@@ -3382,11 +3398,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** `REFERENCE_EDITOR_WORKSPACE`, else the user's configuration directory; settings and recent files are kept beside it. */
   static function defaultWorkspacePath():String {
+    #if wasm
+    // The page keeps the workspace with the editor's other files (app.BrowserFiles); it has no environment or home.
+    return "build/reference-editor-workspace.json";
+    #else
     var configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
     if (configured != null && configured.length > 0) return configured;
     var directory = std.process.Environment.configurationDirectory();
     if (directory == null) throw "No home directory to keep the editor's workspace in; set REFERENCE_EDITOR_WORKSPACE";
     return directory.join("Materia/workspace.json").toString();
+    #end
   }
 }
 
@@ -3409,5 +3430,16 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
     var temporary = path + ".tmp";
     File.saveContent(temporary, value);
     FileSystem.rename(temporary, path);
+  }
+}
+
+/** One recently selected object's inspector state (`ReferenceEditorApp.recentInspectors`). */
+private class RecentInspector {
+  public final key:String;
+  public final state:PropertyInspectorController;
+
+  public function new(key:String, state:PropertyInspectorController) {
+    this.key = key;
+    this.state = state;
   }
 }

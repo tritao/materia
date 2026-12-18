@@ -127,7 +127,7 @@ import materia.assembly.AssemblyFrames;
     var frame = new haxeon.ui.LayoutFrame(256, 100);
     function slider():app.editor.MachineControlSlider {
       var value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return new app.editor.MachineControlSlider("drag-test", "X", value, -100, 100, 0.1, next -> {var current = edit;
+      return new app.editor.MachineControlSlider("X", value, -100, 100, 0.1, next -> {var current = edit;
       if (current == null) MachineControlModel.set(session, "x", next, true);
       else current.update(next);
       }, _ -> {edit = session.beginAssemblyJointEdit("x");
@@ -195,7 +195,7 @@ import materia.assembly.AssemblyFrames;
     var id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float, ?maximum:Float):app.editor.MachineAngleControl {
-      var result = new app.editor.MachineAngleControl("angle-test",
+      var result = new app.editor.MachineAngleControl(
         "Rotation", value(), dial, next -> {var current = edit;
       var native = MachineControlModel.nativePosition(session, id, next, true);
       if (current == null) MachineControlModel.set(session, id, next, true);
@@ -320,10 +320,10 @@ import materia.assembly.AssemblyFrames;
         _ -> calls++);
       function view():haxeon.ui.core.View return new DecoratedMachineControl(context -> {
         var control:haxeon.ui.core.View = angular
-          ? new app.editor.MachineAngleControl("retained-angle", "Angle", value.value, false,
+          ? new app.editor.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
             _ -> begins++, _ -> finishes++)
-          : new app.editor.MachineControlSlider("retained-slider", "Position", value.value, -100, 100, 1,
+          : new app.editor.MachineControlSlider("Position", value.value, -100, 100, 1,
           next -> value.value = next, _ -> begins++, _ -> finishes++);
         return context.build(control, listener);
       });
@@ -804,5 +804,5 @@ private class DecoratedMachineControl implements haxeon.ui.core.View {
   final buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot;
   public function new(buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot) this.buildControl =
     buildControl;
-  public function body(context:haxeon.ui.core.BuildContext):haxeon.ui.core.ViewRoot return buildControl(context);
+  public function build(context:haxeon.ui.core.BuildContext):haxeon.ui.core.ViewRoot return buildControl(context);
 }

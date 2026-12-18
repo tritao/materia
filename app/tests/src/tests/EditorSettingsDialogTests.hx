@@ -12,6 +12,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.settings.SettingsPanel;
 import haxeon.ui.settings.ShortcutsPanel;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import sys.FileSystem;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */
@@ -44,39 +45,42 @@ import sys.FileSystem;
     var frame = new LayoutFrame(1320.0, 900.0);
     editor.submit(frame);
     check(
-      editor.settingsPanel == null && find(editor.submit(frame), "editor-settings-close") == null,
+      editor.settingsPanel == null && closeButton(editor.submit(frame)) == null,
       "the dialog starts closed"
     );
 
     check(editor.commands.dispatch(UiKey.Comma, UiModifier.Control), "Ctrl+, is bound");
     check(editor.settingsPanel != null, "Ctrl+, opens Editor Settings");
     var root = editor.submit(frame);
-    check(visible(root, "editor-settings-close"), "the dialog is laid out with its Close button");
-    var header:RenderNode = cast find(root, "editor-settings:header");
-    check(header != null && visible(header, "input"), "the filter is shown");
-    check(visible(root, "editor-settings:advanced"), "the Advanced switch is shown");
+    check(UiQuery.visible(closeButton(root)), "the dialog is laid out with its Close button");
+    check(UiQuery.visible(UiQuery.find(root, "Filter Settings", AccessibilityRole.TextField)), "the filter is shown");
+    check(
+      UiQuery.visible(UiQuery.find(root, "Advanced Settings", AccessibilityRole.Switch)),
+      "the Advanced switch is shown"
+    );
     check(panel(editor).selectedCategory == "interface/start_page", "the first category is selected");
 
     // Edit a setting through its row: the store, the preferences and the file all follow.
-    var toggle = "editor:" + AppSettings.SHOW_START_PAGE;
-    check(visible(root, toggle), "the Start page setting has a row");
-    check(find(root, "reset") == null, "no reset arrow while every value is at its default");
-    click(editor, frame, toggle);
+    var toggle = (tree:RenderNode) -> UiQuery.find(tree, START_PAGE, AccessibilityRole.Checkbox);
+    var reset = (tree:RenderNode) -> UiQuery.find(tree, "Reset " + START_PAGE + " to default", AccessibilityRole.Button);
+    check(UiQuery.visible(toggle(root)), "the Start page setting has a row");
+    check(reset(root) == null, "no reset arrow while every value is at its default");
+    click(editor, frame, toggle, "the Start page setting");
     check(!editor.preferences.showStartPage, "clicking the row changes the setting");
     check(FileSystem.exists(settingsFile), "the change is saved");
-    check(visible(editor.submit(frame), "reset"), "a changed value offers the reset arrow");
-    click(editor, frame, "reset");
+    check(UiQuery.visible(reset(editor.submit(frame))), "a changed value offers the reset arrow");
+    click(editor, frame, reset, "the reset arrow");
     check(
       editor.preferences.showStartPage && editor.preferences.store.isDefault(AppSettings.SHOW_START_PAGE),
       "the reset arrow restores the default"
     );
-    check(find(editor.submit(frame), "reset") == null, "and then disappears");
+    check(reset(editor.submit(frame)) == null, "and then disappears");
 
     // A setting changed in the dialog reaches the running editor.
     panel(editor).select("editors");
     check(panel(editor).selectedCategory == "editors/3d", "the 3D category can be selected");
     check(
-      visible(editor.submit(frame), "editor:" + AppSettings.ANTIALIASING + ":numeric"),
+      UiQuery.visible(antialiasing(editor.submit(frame))),
       "the anti-aliasing row is shown"
     );
     editor.preferences.store.set(AppSettings.ANTIALIASING, PropertyValue.Int(2));
@@ -95,18 +99,18 @@ import sys.FileSystem;
     // Shortcuts tab: rebind Editor Settings to Ctrl+Shift+O by clicking its shortcut and pressing the chord.
     editor.showSettingsTab("shortcuts");
     root = editor.submit(frame);
-    check(!visible(root, "editor:" + AppSettings.ANTIALIASING + ":numeric"), "the General tab is hidden");
+    check(!UiQuery.visible(antialiasing(root)), "the General tab is hidden");
     check(
-      find(root, "shortcut:editor.undo") != null && find(root, "shortcut:editor.settings") != null,
+      shortcutButton(root, UNDO) != null && shortcutButton(root, SETTINGS) != null,
       "the Shortcuts tab lists the commands"
     );
     shortcuts(editor).setFilter("editor settings");
     root = editor.submit(frame);
     check(
-      visible(root, "shortcut:editor.settings") && find(root, "shortcut:editor.undo") == null,
+      UiQuery.visible(shortcutButton(root, SETTINGS)) && shortcutButton(root, UNDO) == null,
       "the filter narrows the list"
     );
-    click(editor, frame, "shortcut:editor.settings");
+    click(editor, frame, tree -> shortcutButton(tree, SETTINGS), "the Editor Settings shortcut");
     check(shortcuts(editor).recordingId == "editor.settings", "clicking a shortcut records");
     editor.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
     editor.ui.key(UiEventKind.KeyDown, UiKey.O, UiModifier.Control | UiModifier.Shift);
@@ -117,18 +121,21 @@ import sys.FileSystem;
       "the chord is assigned: " + shortcuts(editor).shortcutText("editor.settings")
     );
     check(editor.settingsPanel != null, "the recorded chord did not run anything or close the dialog");
-    click(editor, frame, "shortcut:editor.settings");
+    click(editor, frame, tree -> shortcutButton(tree, SETTINGS), "the Editor Settings shortcut");
     editor.ui.key(UiEventKind.KeyDown, UiKey.Escape, UiModifier.empty());
     editor.submit(frame);
     check(
       editor.settingsPanel != null && shortcuts(editor).shortcutText("editor.settings") == "Ctrl+Shift+O",
       "Escape cancels recording without closing the dialog"
     );
-    check(visible(editor.submit(frame), "shortcut-reset:editor.settings"), "a changed shortcut offers reset");
-
-    click(editor, frame, "editor-settings-close");
     check(
-      editor.settingsPanel == null && find(editor.submit(frame), "editor-settings-close") == null,
+      UiQuery.visible(shortcutControl(editor.submit(frame), SETTINGS, "Reset " + SETTINGS + " to its default shortcut")),
+      "a changed shortcut offers reset"
+    );
+
+    click(editor, frame, closeButton, "Close");
+    check(
+      editor.settingsPanel == null && closeButton(editor.submit(frame)) == null,
       "Close dismisses the dialog"
     );
     check(!editor.commands.dispatch(UiKey.Comma, UiModifier.Control), "the old chord no longer opens settings");
@@ -150,32 +157,39 @@ import sys.FileSystem;
     fonts.dispose();
   }
 
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
-    var node:RenderNode = cast find(editor.submit(frame), key);
-    check(node != null && node.resolved != null, "a control exists: " + key);
-    var bounds = node.resolved.clippedViewportBounds();
-    check(bounds.width > 0 && bounds.height > 0, "a control is visible: " + key);
-    var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
-    editor.ui.pointerDown(x, y, 0);
-    editor.ui.pointerUp(x, y, 0);
+  /** The labels the dialog shows its controls by: the Start page setting's row and two commands' shortcuts. */
+  static inline var START_PAGE = "Show at Startup";
+  static inline var UNDO = "Undo";
+  static inline var SETTINGS = "Editor Settings...";
+
+  /** Clicks the control `control` finds in a fresh submission, and submits again. */
+  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, control:RenderNode -> Null<RenderNode>,
+      what:String):Void {
+    var node = control(editor.submit(frame));
+    if (node == null || !UiQuery.visible(node)) throw "a control is visible: " + what;
+    UiQuery.click(editor.ui, node);
     editor.submit(frame);
   }
 
-  static function visible(root:RenderNode, key:String):Bool {
-    var node:RenderNode = cast find(root, key);
-    if (node == null || node.resolved == null) return false;
-    var bounds = node.resolved.clippedViewportBounds();
-    return bounds.width > 0 && bounds.height > 0;
+  static function closeButton(root:RenderNode):Null<RenderNode> return UiQuery.find(root, "Close", AccessibilityRole.Button);
+
+  static function antialiasing(root:RenderNode):Null<RenderNode>
+    return UiQuery.find(root, "Anti-Aliasing Samples", AccessibilityRole.Slider);
+
+  /** The Shortcuts tab's list: the scroll area next to its filter. */
+  static function shortcutList(root:RenderNode):Null<RenderNode> {
+    var filter = UiQuery.find(root, "Filter by name or shortcut", AccessibilityRole.TextField);
+    return filter == null ? null : UiQuery.near(filter, AccessibilityRole.ScrollArea);
   }
 
-  static function find(node:RenderNode, key:String):Null<RenderNode> {
-    if (node.styleKey == key) return node;
-    for (child in node.children) {
-      var found = find(child, key);
-      if (found != null) return found;
-    }
-    return null;
+  /** The button in the row of the command labelled `command`: its shortcut, or the one labelled `label`. */
+  static function shortcutControl(root:RenderNode, command:String, ?label:String):Null<RenderNode> {
+    var list = shortcutList(root);
+    var name = list == null ? null : UiQuery.find(list, command, AccessibilityRole.Text);
+    return name == null ? null : UiQuery.near(name, AccessibilityRole.Button, label);
   }
+
+  static function shortcutButton(root:RenderNode, command:String):Null<RenderNode> return shortcutControl(root, command);
 
   static function shortcuts(editor:ReferenceEditorApp):ShortcutsPanel {
     var open:Null<ShortcutsPanel> = editor.shortcutsPanel;

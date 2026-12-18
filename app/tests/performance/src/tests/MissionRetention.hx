@@ -5,6 +5,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import tests.HeadlessEditorProfile.Target;
 import materia.project.SceneArtifact.SceneArtifactMission;
 
 /** A grounded box and a digital loopback exercise real mission execution without CAD or motion planning. */
@@ -50,7 +51,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
     }
     function text(value:String):Null<RenderNode> {
       var root = editor.ui.root, found:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> { if (node.layout.text == value) found = node; });
+      if (root != null) root.walk(node -> { if (node.text == value) found = node; });
       return found;
     }
     function select(index:Int):Void {
@@ -73,17 +74,17 @@ import materia.project.SceneArtifact.SceneArtifactMission;
       // A new caller-provided card updates optional actions even when execution state has not changed.
       var called = 0, tokens = editor.appearance.theme.tokens;
       function card(?action:Void->Void):Void editor.ui.submit(
-        app.editor.MissionStatusView.build(editor.missionController, tokens, "mission-card", action), frame);
+        app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
       card();
       card(() -> called = 1);
-      HeadlessEditorProfile.click(editor, "mission-card-steps", false);
+      HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
       if (called != 1) throw "Mission card did not add its caller action";
       card(() -> called = 2);
-      HeadlessEditorProfile.click(editor, "mission-card-steps", false);
+      HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
       if (called != 2) throw "Mission card retained an old caller callback";
       card();
       var cardRoot = editor.ui.root;
-      if (cardRoot != null && HeadlessEditorProfile.findByStyleKey(cardRoot, "mission-card-steps", false) != null)
+      if (cardRoot != null && Target.button(["Show mission", "Show steps"]).find(cardRoot) != null)
         throw "Mission card did not remove its caller action";
       editor.workspace.setRoot(DockNode.Panel("mission"));
       step("mission-empty", 0);
@@ -95,7 +96,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
         step("mission-unchanged", cycle);
         if (before == null || editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before)
           throw "Unchanged mission panel rebuilt";
-        HeadlessEditorProfile.click(editor, "mission-program-beta", false);
+        HeadlessEditorProfile.click(editor, Target.button(["○ beta", "● beta"]));
         step("mission-program", cycle);
         if (editor.missionController.snapshot().selectedProgram != "beta") throw "Mission program selection did not change";
         select(1);
@@ -132,7 +133,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
         editor.ui.scroll(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0, -60);
         step("mission-manual-scroll", cycle);
         if (text("Follow current step") == null) throw "Mission manual scroll did not pause following";
-        HeadlessEditorProfile.click(editor, "mission-follow", false);
+        HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
         step("mission-follow", cycle);
         if (text("Follow current step") != null || !editor.missionPanel.following) throw "Mission did not resume following";
         while (!player.finished && player.failure == null && ticks++ < 300) {

@@ -1,6 +1,10 @@
 import robotkit.model.*;
 import robotkit.runtime.*;
-import nativekit.sim.*;
+import nativekit.sim.MotionType;
+import nativekit.sim.SimInertialProperties;
+import nativekit.sim.SimPose;
+import nativekit.sim.SimShape;
+import nativekit.sim.SimWorldOptions;
 import robotkit.core.JointTarget;
 import robotkit.spatial.Quat;
 import RobotKitRuntime;

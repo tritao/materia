@@ -20,7 +20,7 @@ class PendantAttachTests {
     check(profile.pendantAxes[0] == "x" && profile.pendantAxes[1] == "y" && profile.pendantAxes[2] == "z" && profile.pendantAxes[3] == null, "on the first positions of the selector");
     check(!profile.hasSpindle && !profile.hasDoor, "a stage has no spindle or door");
     check(machine.jogs.length == 3, "one jog binding for each axis");
-    var joints = [for (j in stage.derived().definition.joints) j.id => j];
+    var joints = [for (j in stage.definition().joints) j.id => j];
     for (binding in machine.jogs) {
       var axis = binding.signal.substr(PendantDisplaySignals.jog("").length);
       var joint = joints.get(binding.joint);
@@ -54,7 +54,7 @@ class PendantAttachTests {
     var axis = LinearStage.axis();
     var linear = PendantMachine.attachedTo(axis, LinearStage.operator(), LinearStage.axisJoints());
     check(linear.jogs.length == 1 && linear.jogs[0].joint == LinearStage.JOINT, "the carriage's joint is what the single axis jogs");
-    var carriage = [for (j in axis.derived().definition.joints) if (j.id == LinearStage.JOINT) j][0];
+    var carriage = [for (j in axis.definition().joints) if (j.id == LinearStage.JOINT) j][0];
     var low = carriage.limits.lower, high = carriage.limits.upper;
     if (low == null || high == null) throw "the carriage joint is limited";
     check(carriage.type == Prismatic && Math.abs(high - low - LinearStage.TRAVEL) < 1e-6, "the carriage travels the stage's stroke");

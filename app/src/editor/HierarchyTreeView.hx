@@ -12,7 +12,7 @@ class HierarchyTreeView implements View {
     this.tree = tree;
     this.toggle = toggle;
   }
-  public function body(context:BuildContext):ViewRoot {
+  public function build(context:BuildContext):ViewRoot {
     return new RootModifier().on(UiEventKind.KeyDown, function(event) handleKey(event, toggle)).on(UiEventKind.KeyRepeat,
       function(event) {
         if (event.key == UiKey.Space && event.modifiers.isEmpty()) {

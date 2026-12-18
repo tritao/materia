@@ -11,5 +11,5 @@ class ContextView implements View {
 
   public function new(make:BuildContext -> View) this.make = make;
 
-  public function body(context:BuildContext):ViewRoot return make(context).build(context);
+  public function build(context:BuildContext):ViewRoot return make(context).build(context);
 }

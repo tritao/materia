@@ -4,9 +4,11 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
-import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.style.StyleIdentity;
+import haxeon.ui.style.StyleClass;
+import haxeon.ui.style.StyleType;
 import haxeon.ui.style.StyleState;
 import haxeon.ui.icons.IconData;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
@@ -14,7 +16,7 @@ import haxeon.ui.core.*;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.semantics.*;
 import haxeon.ui.widgets.Icon;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.style.StyleTarget;
 import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.widgets.overlays.Tooltip;
@@ -25,7 +27,12 @@ import haxeon.ui.widgets.text.Text;
  * Scene row presentation, including an independent, accessible visibility hit target. A row is a component: hover and focus
  * change only how it looks, so they run its body again and leave the tree that lists it as it was.
  */
-class SceneTreeRow implements View {
+struct SceneTreeRow implements Component implements Equatable {
+  /** The kind of every scene row; the tree places each at its item's slot. */
+  public static final Kind = new StyleType("scene-tree-row");
+  /** The class the row's box is styled by, beside the row type it shares with layout rows. */
+  public static final RowClass = new StyleClass("row");
+
   final key:String;
   final label:String;
   final icon:IconName;
@@ -56,12 +63,11 @@ class SceneTreeRow implements View {
     this.toggle = toggle;
     this.isolate = isolate;
   }
-  public function scopeKey():Null<String>
-    return "item-row:" + key;
+  public function kind():StyleType
+    return Kind;
 
-  public function inputsEqual(previous:View):Bool {
-    if (!(previous is SceneTreeRow)) return false;
-    var other:SceneTreeRow = cast previous;
+  /** Equal rows look the same; their handlers call the newest description's callbacks. */
+  public function equals(other:SceneTreeRow):Bool {
     return key == other.key && label == other.label && icon == other.icon && detail == other.detail && visible == other.visible
       && ownVisible == other.ownVisible && mixed == other.mixed && (toggle == null) == (other.toggle == null)
       && (isolate == null) == (other.isolate == null);
@@ -69,45 +75,45 @@ class SceneTreeRow implements View {
 
   public function body(context:BuildContext):ViewRoot
     return buildRow(context, context.rootId("row"));
-  function buildRow(context:BuildContext, rowId:WidgetId):RenderNode {
+  function buildRow(context:BuildContext, rowId:NodeId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
-    var text = new MiddleEllipsisText("label:" + key, label, true, TextStyleOverride.foreground(color));
-    var tooltip = new Tooltip("label-tip:" + key, text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right, fillAnchor: true, showWhen: () -> detail != null || text.truncated);
+    var text = new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color));
+    var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right, fillAnchor: true, showWhen: () -> detail != null || text.truncated);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 6;
-    // Keep the 24px eye target clear of the overlay scrollbar (12px + 2px inset).
-    style.padding = new Insets(0, 0, 16, 0);
-    var children = [new KeyedView("icon", new Icon("glyph:" + key, icon, 15, color)), new KeyedView("label", tooltip)];
+    // Keep the 24px eye target clear of the overlay scrollbar's hit area (24px, which widens the 12px strip inward
+    // for touch, + 2px inset).
+    style.padding = new Insets(0, 0, 26, 0);
+    var children = [new Keyed("icon", new Icon(icon, 15, color)), new Keyed("label", tooltip)];
     // An equal description keeps this body: its handlers call the newest description's callbacks.
-    var latest = context.latestOf(this);
+    var latest:Void->SceneTreeRow = context.latest();
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
-      action = new IsolateAction("isolate:" + key, "Isolate " + label, rowId, () -> {
+      action = new IsolateAction("Isolate " + label, rowId, () -> {
         var activate = latest().isolate;
         if (activate != null) activate();
       });
-      var hint = new Tooltip("isolate-tip:" + key, action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
-      children.push(new KeyedView("isolate", hint));
+      var hint = new Tooltip(action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
+      children.push(new Keyed("isolate", hint));
     }
     if (toggle != null) {
       var hint = (ownVisible ? "Hide " : "Show ") + label + " (Space)";
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
-      var hintView = new Tooltip("eye-tip:" + key,
-        new VisibilityEye("eye:" + key, hint, ownVisible, visible, mixed, () -> {
+      var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> {
           var change = latest().toggle;
           if (change != null) change();
         }), new Text(hint), placement: TooltipPlacement.Right);
-      children.push(new KeyedView("eye", hintView));
+      children.push(new Keyed("eye", hintView));
     }
     var rowKey = "item-row:" + key;
     var flags = context.interactionStates.get(rowId);
-    var computed = context.resolveStyle(new StyleTarget("row", rowKey, rowKey, null, ["row"], flags), style);
+    var computed = context.resolveStyle(new StyleTarget(haxeon.ui.widgets.layout.Row.Kind, rowKey, [RowClass], flags), style);
     var node = context.createResolvedNode(rowId, LayoutVisualKind.Box, computed.toNodeStyle());
-    node.setStyleIdentity(new StyleIdentity("row", rowKey, rowKey, null, ["row"]));
+    node.setStyleIdentity(new StyleIdentity(haxeon.ui.widgets.layout.Row.Kind, rowKey, [RowClass]));
     node.states = flags;
     node.computedStyle = computed;
     for (child in children) node.add(context.withStyleParent(computed, () -> child.build(context)));
@@ -126,13 +132,11 @@ class SceneTreeRow implements View {
 
 /** Quiet row action: its target and keyboard semantics remain available while the glyph is hidden. */
 private class IsolateAction implements View {
-  final key:String;
   final label:String;
-  final rowId:WidgetId;
+  final rowId:NodeId;
   var paintNode:Null<RenderNode> = null;
   final activate:Void -> Void;
-  public function new(key:String, label:String, rowId:WidgetId, activate:Void -> Void) {
-    this.key = key;
+  public function new(label:String, rowId:NodeId, activate:Void -> Void) {
     this.label = label;
     this.rowId = rowId;
     this.activate = activate;
@@ -141,7 +145,7 @@ private class IsolateAction implements View {
     var current = paintNode;
     if (current != null) RenderNode.latest(current).invalidatePaint();
   }
-  public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key), () -> {
+  public function build(context:BuildContext):ViewRoot {
     var id = context.rootId("action");
     var result = (() -> {
       var flags = context.interactionStates.get(id);
@@ -177,32 +181,29 @@ private class IsolateAction implements View {
           target.strokeTransient(IconData.build(IconName.Inspect), color, 2.0,
             haxeon.ui.Canvas.LineCap.Round, haxeon.ui.Canvas.LineJoin.Round);
         });
-      }, 'isolate:$focused:' + color.red + ':' + color.green + ':' + color.blue + ':' + color.alpha
-        + ':' + focusColor.red + ':' + focusColor.green + ':' + focusColor.blue + ':' + focusColor.alpha);
+      });
       return node;
     })();
     paintNode = result;
     return result;
-  });
+  }
 }
 
 private class VisibilityEye implements View {
-  final key:String;
   final label:String;
   final open:Bool;
   final effective:Bool;
   final mixed:Bool;
   final toggle:Void -> Void;
-  public function new(key:String, label:String, open:Bool, effective:Bool, mixed:Bool, toggle:Void -> Void) {
-    this.key = key;
+  public function new(label:String, open:Bool, effective:Bool, mixed:Bool, toggle:Void -> Void) {
     this.label = label;
     this.open = open;
     this.effective = effective;
     this.mixed = mixed;
     this.toggle = toggle;
   }
-  public function body(context:BuildContext):ViewRoot return context.withScope(new Key(key),
-    () -> {var style = new LayoutStyle();
+  public function build(context:BuildContext):ViewRoot {
+  var style = new LayoutStyle();
   style.width = LayoutAxis.fixed(24);
   style.height = LayoutAxis.fixed(24);
   var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
@@ -254,7 +255,7 @@ private class VisibilityEye implements View {
     else if (open) path.roundRect(9, 9, 6, 6, 3);
     else path.moveTo(4, 4).lineTo(20, 20);
     canvas.strokeTransient(path.build(), color, 1.5);
-  }, 'eye:$open:$effective:$mixed:$focused:' + color.red + ':' + color.green + ':' + color.blue);
-  return node;
   });
+  return node;
+  }
 }

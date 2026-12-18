@@ -9,7 +9,7 @@ import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutPositioning;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.LayoutNode.LayoutVisualKind;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.Key;
@@ -20,7 +20,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.settings.SettingsStore;
-import haxeon.ui.widgets.KeyedView;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
@@ -28,6 +28,9 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.text.Text;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /**
  * The viewport's scene controls (presentation, project selection, mission status) as one card that can be
@@ -150,15 +153,20 @@ class SceneCardModel {
 
   public function cancelDrag():Void dragging = false;
 
-  public function toState(): {corner:String, collapsed:Bool} return {corner: corner, collapsed: userCollapsed};
+  public function toState():JsonValue
+    return JsonValue.Object(JsonObject.of([
+      new JsonField("corner", JsonValue.Text(corner)),
+      new JsonField("collapsed", JsonValue.Bool(userCollapsed))
+    ]));
 
   /** Restores saved state; anything unusable keeps the defaults. */
-  public function load(state:Dynamic):Void {
-    if (state == null || !Reflect.isObject(state)) return;
-    var savedCorner:Dynamic = Reflect.field(state, "corner");
-    if ((savedCorner is String) && CORNERS.indexOf(savedCorner) >= 0 && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
-    var savedCollapsed:Dynamic = Reflect.field(state, "collapsed");
-    if (Std.isOfType(savedCollapsed, Bool)) userCollapsed = savedCollapsed;
+  public function load(state:Null<JsonValue>):Void {
+    var fields = state == null ? null : state.asObject();
+    if (fields == null) return;
+    var savedCorner = fields.string("corner");
+    if (savedCorner != null && CORNERS.indexOf(savedCorner) >= 0 && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
+    var savedCollapsed = fields.bool("collapsed");
+    if (savedCollapsed != null) userCollapsed = savedCollapsed;
   }
 
   function persist():Void if (onPersist != null) onPersist();
@@ -205,7 +213,7 @@ class SceneControlsCard {
 
   /** The viewport-sized layer holding the card; `controls` are the scene-control cards in stacking order. */
   public function layer(
-    controls:Array<KeyedView>,
+    controls:Array<Keyed>,
     summaryText:String,
     playing:Bool,
     availableWidth:Float,
@@ -269,14 +277,14 @@ class SceneControlsCard {
 
 private class SceneCardLayer implements View {
   final owner:SceneControlsCard;
-  final controls:Array<KeyedView>;
+  final controls:Array<Keyed>;
   final summaryText:String;
   final availableWidth:Float;
   final tokens:haxeon.ui.theme.ThemeTokens;
 
   public function new(
     owner:SceneControlsCard,
-    controls:Array<KeyedView>,
+    controls:Array<Keyed>,
     summaryText:String,
     availableWidth:Float,
     tokens:haxeon.ui.theme.ThemeTokens
@@ -288,7 +296,7 @@ private class SceneCardLayer implements View {
     this.tokens = tokens;
   }
 
-  public function body(context:BuildContext):ViewRoot {
+  public function build(context:BuildContext):ViewRoot {
     var model = owner.model;
     var collapsed = model.collapsed();
     var corner = model.corner;
@@ -315,12 +323,12 @@ private class SceneCardLayer implements View {
     } else {
       cardStyle.width = LayoutAxis.fit(0, Math.max(120.0, Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     }
-    var rows:Array<KeyedView> = [new KeyedView("header", header(collapsed))];
+    var rows:Array<Keyed> = [new Keyed("header", header(collapsed))];
     if (!collapsed) {
       var body = new LayoutStyle();
       body.width = LayoutAxis.grow();
       body.childGap = 10;
-      rows.push(new KeyedView("body", new Column("scene-card-body", controls, body)));
+      rows.push(new Keyed("body", new Column(controls, body)));
     }
     if (model.dragging) {
       cardStyle.positioning = LayoutPositioning.Absolute;
@@ -334,8 +342,8 @@ private class SceneCardLayer implements View {
       if (placed == null) return;
       var bounds = placed.globalBounds();
       owner.measured(bounds.width, bounds.height);
-    }).modify(new Column("scene-card", rows, cardStyle));
-    var cardNode = context.withScope(new Key("card"), function() return card.build(context));
+    }).modify(new Column(rows, cardStyle));
+    var cardNode = context.buildKeyed(new Key("card"), card);
     placedCard = cardNode;
     layer.add(cardNode);
     if (model.dragging) {
@@ -348,9 +356,9 @@ private class SceneCardLayer implements View {
         owner.cardHeight
       );
       var accent = tokens.accent;
-      var hint = new StyledBox("scene-card-snap", LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
+      var hint = new StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
         Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, landing.x, landing.y, 4, false);
-      layer.add(context.withScope(new Key("snap"), function() return hint.build(context)));
+      layer.add(context.buildKeyed(new Key("snap"), hint));
     }
     owner.layerNode = layer;
     owner.cardNode = cardNode;
@@ -364,37 +372,37 @@ private class SceneCardLayer implements View {
     textRow.childGap = 8;
     var grip = gripDots();
     var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(12.0));
-    var region = new DragRegion(owner, new Row("scene-card-drag", [
-      new KeyedView("grip", grip),
-      new KeyedView("summary", label)
+    var region = new DragRegion(owner, new Row([
+      new Keyed("grip", grip),
+      new Keyed("summary", label)
     ], textRow));
     var hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
-    var chevron = new Button("", null, owner.toggle, "scene-card-toggle", null, ButtonVariant.Navigation, null, null, collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint
+    var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null, collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint
     );
-    var tip = new Tooltip("scene-card-toggle-tip", chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
+    var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
     var style = new LayoutStyle();
     style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 4;
-    return new Row("scene-card-header", [new KeyedView("region", region), new KeyedView("toggle", tip)], style);
+    return new Row([new Keyed("region", region), new Keyed("toggle", tip)], style);
   }
 
   function gripDots():View {
     var style = new LayoutStyle();
     style.childGap = 3;
-    var rows:Array<KeyedView> = [];
+    var rows:Array<Keyed> = [];
     for (r in 0...3) {
       var rowStyle = new LayoutStyle();
       rowStyle.childGap = 3;
-      var dots:Array<KeyedView> = [];
+      var dots:Array<Keyed> = [];
       for (c in 0...2) {
-        var dot = new StyledBox("dot-" + r + "-" + c, LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
-        dots.push(new KeyedView("d" + c, dot));
+        var dot = new StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
+        dots.push(new Keyed("d" + c, dot));
       }
-      rows.push(new KeyedView("r" + r, new Row("grip-row-" + r, dots, rowStyle)));
+      rows.push(new Keyed("r" + r, new Row(dots, rowStyle)));
     }
-    return new Column("scene-card-grip", rows, style);
+    return new Column(rows, style);
   }
 }
 
@@ -408,7 +416,7 @@ private class DragRegion implements View {
     this.content = content;
   }
 
-  public function body(context:BuildContext):ViewRoot {
+  public function build(context:BuildContext):ViewRoot {
     // The layer and card are found from the region at event time, never captured as tracked state.
     return new RootModifier().on(UiEventKind.PointerDown, function(event) {
       if (event.button != 0) return;

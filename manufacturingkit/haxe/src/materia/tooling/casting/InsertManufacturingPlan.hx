@@ -10,6 +10,7 @@ import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation.ToolingReadiness;
 
 enum abstract InsertOperationKind(String) to String {
   var CutStock = "cut-stock";
