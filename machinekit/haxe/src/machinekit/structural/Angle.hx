@@ -3,6 +3,7 @@ package machinekit.structural;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.Dimension;
+import machinekit.structural.FrameAssembly.SectionBounds;
 
 /** L-section angle iron, extruded along local +Z from z=0 to z=`length`. The outer corner sits
  * at the local origin, with legs running along +X (`legA`) and +Y (`legB`).

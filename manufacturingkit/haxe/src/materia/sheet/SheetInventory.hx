@@ -8,6 +8,7 @@ import materia.project.AtomicWrite;
 import sys.io.File;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
+import materia.sheet.SheetCutExecution.SheetBlankOutput;
 
 /** Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. */
 class SheetInventory {

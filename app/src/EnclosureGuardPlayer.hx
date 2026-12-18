@@ -11,6 +11,7 @@ import robotkit.core.RobotSnapshot;
 import sys.thread.Mutex;
 import robotkit.runtime.Simulation;
 import motionkit.trajectory.Trajectory;
+import RobotKitRuntime;
 
 /** Live simulation PLC: measured door switches/velocities, separate lock actuator, and independent door-actuator ownership. */
 class EnclosureGuardPlayer implements SessionMember {

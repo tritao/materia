@@ -10,6 +10,7 @@ import collisionkit.ConvexDecomposition;
 import haxe.io.Bytes;
 import materia.assembly.AssemblyFrames.AssemblyFrame;
 import robotkit.collision.RobotCollision;
+import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 
 /** How a CAD part enters a collision description (CL-D8: solids are convex, meshes are surfaces). */
 enum CadPartCollision {

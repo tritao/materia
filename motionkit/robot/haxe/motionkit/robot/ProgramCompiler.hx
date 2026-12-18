@@ -38,6 +38,7 @@ import motionkit.robot.TimedMotionTransforms;
 import motionkit.robot.TimedMotionTransforms.TimedMotion;
 import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
 import motionkit.trajectory.ValidationLimits;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 
 /** Lowers an authored program to validated, exact-stop plans. */
 class ProgramCompiler {

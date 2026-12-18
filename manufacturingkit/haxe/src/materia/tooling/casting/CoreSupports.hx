@@ -13,6 +13,7 @@ import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlan.PenetrationPlan;
+import materia.tooling.casting.CoreSupport.SupportHardware;
 
 private typedef BridgeRegistration = {
   var receiver:PanelPlan;

@@ -10,6 +10,7 @@ import nativekit.sim.*;
 import robotkit.runtime.*;
 import robotkit.core.JointTarget;
 import haxe.Int64;
+import RobotKitRuntime;
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
 class TendingElectricSimCell {

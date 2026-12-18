@@ -9,6 +9,8 @@ import machinekit.welding.WireFeeder;
 import machinekit.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
 
 /**
  * A fixed MIG welding cell: the six-axis arm on its pedestal carrying a torch, a wire feeder on

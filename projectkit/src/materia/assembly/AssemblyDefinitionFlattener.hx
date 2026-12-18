@@ -14,6 +14,7 @@ import materia.assembly.AssemblyDefinition.AssemblyRootPose;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.JsonWire;
+import materia.assembly.AssemblyDefinition.AssemblySensor;
 
 private typedef FlatEndpoint = {
   var occurrence:String;

@@ -7,6 +7,7 @@ import std.wire.JsonWire;
 import machinekit.assembly.MachineAssemblyCodec;
 import machinekit.component.ComponentRegistry;
 import machinekit.robotics.EndEffectorDescription;
+import machinekit.robotics.EndEffectorDescription.EndEffectorSetDescription;
 
 typedef ChangerPortMap = {robot:String, tool:String};
 

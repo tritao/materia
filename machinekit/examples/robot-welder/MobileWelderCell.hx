@@ -5,6 +5,8 @@ import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
 import machinekit.power.BatteryCharger;
 import materia.assembly.AssemblyFrames;
+import MobileBaseCell.RoomBlock;
+import RobotArm.ArmTable;
 
 /** A mobile welding robot and an independently grounded workpiece on a narrow welding table. */
 class MobileWelderCell extends MachineAssembly {

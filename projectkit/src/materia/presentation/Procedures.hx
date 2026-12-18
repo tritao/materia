@@ -2,6 +2,9 @@ package materia.presentation;
 
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.Procedure;
+import materia.presentation.AssemblyPresentation.ProcedureStep;
+import materia.presentation.AssemblyPresentation.StepAction;
 
 /** Producer helper. The viewer always consumes explicit steps in the stored order. */
 class Procedures {

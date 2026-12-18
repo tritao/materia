@@ -4,6 +4,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
 import materia.casting.InsertSpec.InsertBody;
+import materia.casting.InterfaceRequirement.InterfaceRoute;
 
 /** Verified nominal layer over the complete matched stock face, in insert coordinates. Hole manufacturing, finishing
  * process capability and physical inspection are separate qualifications.

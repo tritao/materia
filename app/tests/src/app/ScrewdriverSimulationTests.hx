@@ -12,6 +12,7 @@ import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.simulation.SimulatedScrewdriver;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup;
 import nativekit.sim.SimPose;
+import app.SimulationAssemblyParts.SimulationAssemblyPart;
 
 /** Process-owned tool motion, live frames, holding, feedback and stop/resume on both backends. */
 class ScrewdriverSimulationTests {

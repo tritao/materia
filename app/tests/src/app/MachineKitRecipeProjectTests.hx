@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentCodec;
 import machinekit.document.MachineKitRecipes;
 import sys.FileSystem;
 import sys.io.File;
+import app.EditorScene.EditorSceneObject;
 
 /** Focused generated-project persistence check for editable MachineKit recipes. */
 class MachineKitRecipeProjectTests {

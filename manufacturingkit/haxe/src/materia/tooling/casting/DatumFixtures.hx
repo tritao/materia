@@ -13,6 +13,15 @@ import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.casting.CoreSupport;
 import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
+import materia.tooling.casting.CastingMoldPlan.BoreMaskProtection;
+import materia.tooling.casting.CastingMoldPlan.InsertFixtureFixing;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.CastingMoldPlan.MoldInsertFixture;
+import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import materia.tooling.casting.CastingMoldPlan.PenetrationPlan;
+import materia.tooling.casting.CoreSupport.SupportHardware;
 
 /** Nominal supports, located by pins and clamped into source steel threads.
  * Loose pins/screws/masks must be released before the solid-only removal graphs.

@@ -21,6 +21,14 @@ import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import machinekit.assembly.MachineAssemblyDescription.DescriptionVersion;
+import machinekit.assembly.MachineAssemblyDescription.MachineLevelRecord;
+import machinekit.assembly.MachineAssemblyDescription.MemberConnectorRecord;
+import machinekit.assembly.MachineAssemblyDescription.MemberRecord;
+import machinekit.assembly.MachineAssemblyDescription.MemberSource;
+import machinekit.assembly.MachineAssemblyDescription.SavedBomMass;
+import machinekit.assembly.MachineAssemblyDescription.SavedValue;
+import machinekit.assembly.MachineAssemblyDescription.SubassemblyRecord;
 
 /** One level's share of the nested mechanical definition. */
 private typedef LevelMechanical = {

@@ -12,6 +12,7 @@ import materia.tooling.casting.ReplicationJig;
 import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.casting.ReplicationJig.ReplicationMaster;
 
 private typedef V3 = {
   var x:Float;

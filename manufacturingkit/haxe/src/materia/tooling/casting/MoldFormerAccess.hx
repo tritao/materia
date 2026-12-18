@@ -11,6 +11,8 @@ import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile;
 
 typedef FormerWithdrawal = {
   var x:Float;

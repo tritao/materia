@@ -11,6 +11,7 @@ import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotSnapshot;
 import robotkit.execution.SegmentArrays;
+import TrajectoryCore;
 
 /** Submits a validated plan in bounded chunks and tracks its owner-clock progress. */
 class PlanExecutor {

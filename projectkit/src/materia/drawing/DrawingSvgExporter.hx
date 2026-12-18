@@ -1,5 +1,7 @@
 package materia.drawing;
 
+import materia.drawing.DrawingProjection.ProjectedDrawingView;
+
 /** Physical-size SVG export for an already projected engineering drawing view. */
 class DrawingSvgExporter {
   public static function svg(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String {

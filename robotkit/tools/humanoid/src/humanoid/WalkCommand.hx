@@ -1,5 +1,7 @@
 package humanoid;
 
+import humanoid.WalkRun.WalkScenario;
+
 /**
  * `walk <robot.json> <policy.json> <seconds> <vx> <vy> <wz> [--push <at-s> <fx> <fy> <duration-s>]
  *  [--record <file.mcap>] [--warmup <s>] [--truth]`: runs a policy on a humanoid and prints where it goes.

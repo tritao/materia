@@ -16,6 +16,8 @@ import robotkit.model.Transmission;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import RobotKitRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 
 /** Compiles the editable semantic robot model into an execution blueprint. */
 class RobotRuntimeCompiler {

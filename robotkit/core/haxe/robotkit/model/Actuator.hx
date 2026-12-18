@@ -4,6 +4,8 @@ import robotkit.model.EngineeringAssumptions.QuantityAssumption;
 
 import robotkit.model.ActuatorDrive;
 import robotkit.model.Transmission;
+import robotkit.model.ActuatorDrive.ServoDrive;
+import robotkit.model.ActuatorDrive.StepperDrive;
 
 class Actuator {
   public var assumptions:Array<QuantityAssumption> = [];

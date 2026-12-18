@@ -6,6 +6,7 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorldOptions;
+import RobotKitRuntime;
 
 /**
  * Test/standalone convenience that owns a SimulationSpace and the Simulation

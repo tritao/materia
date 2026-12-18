@@ -4,6 +4,12 @@ import materia.casting.FoundationJoint;
 import materia.casting.FoundationJointSources;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.FoundationJoint.FoundationJointReference;
+import materia.casting.FoundationJointSources.FoundationJointBody;
+import materia.casting.FoundationJointSources.FoundationJointInsert;
+import materia.casting.FoundationJointSources.FoundationJointOccurrence;
+import materia.casting.FoundationJointSources.FoundationJointScrew;
+import materia.casting.FoundationJointSources.FoundationJointScrewKind;
 
 typedef FoundationJointFinding = ThreadedFastenerFit.NominalThreadFinding;
 

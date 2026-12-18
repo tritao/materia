@@ -25,6 +25,8 @@ import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.motion.DcBusConsumer.DcBusRequirement;
+import machinekit.motion.PrecisionErrors.PrecisionError;
 
 /**
  * One physical side of an eRob 110 actuator, which is one purchase: the fixed `housing` (stator, amplifier, front

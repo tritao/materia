@@ -20,6 +20,7 @@ import kinematicskit.SolverSupport;
 import kinematicskit.native.DifferentialIk;
 import kinematicskit.native.NativeKinematics;
 import kinematicskit.native.NativeQpStep;
+import KinematicsKitNative;
 
 class NativeKinematicsTests {
   static var assertions = 0;

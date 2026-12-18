@@ -2,6 +2,9 @@ package materia.casting;
 
 import materia.casting.CastingFeature;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingDimension;
+import materia.casting.CastingFeature.CastingFeatureKind;
+import materia.casting.CastingFeature.CastingOpening;
 
 /** Shared design patterns. Cuts carry design intent; openings are explicit. */
 class CastingPatterns {

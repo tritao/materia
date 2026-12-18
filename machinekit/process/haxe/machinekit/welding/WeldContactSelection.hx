@@ -18,6 +18,7 @@ import processkit.perception.ContactRegistrationSequence.ContactRegistrationStag
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import haxe.io.BytesOutput;
+import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 
 /** Bridge saved nominal CAD patches to measured registration and checked arm probe preparation. */
 class WeldContactSelection {

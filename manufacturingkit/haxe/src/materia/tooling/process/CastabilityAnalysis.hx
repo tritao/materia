@@ -16,6 +16,10 @@ import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.OrthogonalSections;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingSetup.CoreStrategy;
+import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
+import materia.tooling.process.FillAnalysis.FillReport;
+import materia.tooling.process.OrthogonalSections.OrthogonalSectionReport;
+import materia.tooling.process.OrthogonalSections.SectionAxis;
 
 enum abstract CastabilityAction(String) to String {
   var WidenPassage = "widen-passage";

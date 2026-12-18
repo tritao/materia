@@ -14,6 +14,7 @@ import processkit.work.CoverageMap;
 import processkit.work.WorkSurface;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
+import processkit.skill.FinishSurface.FinishSpec;
 
 /**
  * `FinishSurface` bound to a `Sander`: `setProcessOn` commands the

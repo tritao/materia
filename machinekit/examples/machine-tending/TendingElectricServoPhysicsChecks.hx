@@ -2,6 +2,7 @@ import robotkit.runtime.*;
 import robotkit.model.*;
 import robotkit.execution.*;
 import haxe.Int64;
+import RobotKitRuntime;
 
 /** Analytic runtime trajectories with model gravity bias, using real MuJoCo observations. */
 class TendingElectricServoPhysicsChecks {

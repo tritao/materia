@@ -14,6 +14,7 @@ import processkit.tool.GroundedWork;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
+import app.AssemblyRobot.AssemblyPart;
 
 /** A scene object the simulation owns, by scene id. */
 typedef GripObject = {id:String, object:SimObject};

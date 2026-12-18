@@ -6,6 +6,7 @@ import motionkit.kinematics.Twist6;
 import motionkit.path.PosePath;
 import motionkit.path.PoseMath;
 import motionkit.planner.JointPathSamples;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 
 /** Exact affine logical-axis mapping, including motor scales and coupled followers. */
 class AxisJointPathPlanner implements JointPathPlanner {

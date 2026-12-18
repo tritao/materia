@@ -30,6 +30,7 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.core.JointTarget;
 import sys.thread.Tls;
+import robotkit.manipulation.IkOptions.IkMethod;
 
 /**
  * The joints that move a tool, solved together: those from `rootLink` to

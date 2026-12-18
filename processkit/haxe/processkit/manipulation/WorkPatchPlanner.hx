@@ -16,6 +16,7 @@ import processkit.work.RasterToolpathGenerator;
 import robotkit.model.CollisionShape;
 import collisionkit.CollisionWorld;
 import robotkit.collision.CollisionClearance;
+import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
 
 /**
  * Splits a `WorkSurface` into axis-aligned column patches (no wider than

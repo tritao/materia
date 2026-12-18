@@ -9,6 +9,7 @@ import motionkit.robot.StructuredLadder.CoarseSearchOptions;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 
 /** Native ladder selection followed by analytic geometric refinement.
  * Unsupported families use explicitly diagnosed numeric continuation.

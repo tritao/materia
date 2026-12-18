@@ -2,6 +2,7 @@ package materia.casting;
 
 import materia.casting.CastingFeature;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingGeometry;
 
 /** Exact bounds of axis-permuted box features. General profiles are not approximated. */
 class CastingBounds {

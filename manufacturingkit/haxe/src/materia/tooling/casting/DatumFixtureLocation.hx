@@ -10,6 +10,9 @@ import materia.casting.FixtureConstraints.FixtureVector;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingMoldPlan.InsertFixtureFixing;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import materia.tooling.casting.CastingMoldPlan.MoldVolumeCut;
 
 typedef DatumLocationPlan = {
   var contacts:Array<FixtureConstraint>;

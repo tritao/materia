@@ -20,6 +20,7 @@ import machinekit.motion.SealedScaleData.SealedScaleMounting;
 import machinekit.motion.SealedScaleData.SealedScaleSeries;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
+import machinekit.motion.PrecisionErrors.PrecisionError;
 
 /**
  * One side of a sealed absolute glass scale (`SealedScaleData`): the `housing`, fixed to the machine frame, or the

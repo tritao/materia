@@ -7,6 +7,15 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.MotionEvidence;
+import materia.presentation.AssemblyPresentation.PartSelector;
+import materia.presentation.AssemblyPresentation.PresentationMotion;
+import materia.presentation.AssemblyPresentation.PresentationView;
+import materia.presentation.AssemblyPresentation.Procedure;
+import materia.presentation.AssemblyPresentation.ProcedureStep;
+import materia.presentation.AssemblyPresentation.SectionPlane;
+import materia.presentation.AssemblyPresentation.ViewCamera;
+import materia.presentation.AssemblyPresentation.VisibilityMode;
 
 struct PresentationCursor implements Equatable {
   public final view:String;

@@ -1,5 +1,6 @@
 import humankit.Mat4;
 import haxeon.animation.rig.HumanBone;
+import RackScenario.RackLayout;
 
 /**
  * Diagnostic: one rack-to-table layout with a hinge allowed together with a crouch or kneel, printing the arm's bend

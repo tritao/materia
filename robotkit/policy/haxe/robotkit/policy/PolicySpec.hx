@@ -1,6 +1,7 @@
 package robotkit.policy;
 
 import haxe.Json;
+import robotkit.policy.VelocityReference.VelocityCommand;
 
 /** One term of the observation vector, in the order the policy was trained on. */
 enum ObservationTerm {

@@ -34,6 +34,9 @@ import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.core.Robot;
+import processkit.WeldCorner.WristLimits;
+import processkit.WeldPathPlanner.PlannedWeld;
+import processkit.WeldPathPlanner.WeldEntry;
 
 private enum WeldingPhase {
   Idle;

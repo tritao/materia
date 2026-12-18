@@ -7,6 +7,8 @@ import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.component.Dimension;
 import machinekit.component.Solids;
+import machinekit.structural.FrameAssembly.SectionBounds;
+import machinekit.structural.FrameAssembly.StructuralProfile;
 
 /** Catalog dimensions for a vendor extrusion profile. Slot dimensions are in the cross-section;
  * the profile is extruded along local +Z from z=0 to z=`length`.

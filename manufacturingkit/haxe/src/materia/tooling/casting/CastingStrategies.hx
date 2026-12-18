@@ -7,6 +7,7 @@ import materia.casting.CastingRecordCodec as R;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingSetup;
+import materia.tooling.casting.CastingSetup.CoreStrategy;
 
 enum abstract StrategyOpening(String) to String {
   var BodyOpening = "body-opening";

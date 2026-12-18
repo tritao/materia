@@ -5,6 +5,8 @@ import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.welding.WeldSeam;
+import machinekit.welding.WeldSeam.JointType;
+import machinekit.welding.WeldSeam.SeamFace;
 
 /** A member's geometry for seam finding: its occurrence id and its part, in the frame the seams are to be found in. Borrowed. */
 typedef SeamMember = {

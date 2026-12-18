@@ -18,6 +18,7 @@ import processkit.work.Point2;
 import processkit.work.WorkSurface;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
+import RobotKitRuntime;
 
 /**
  * Process parameters for one `FinishSurface` run: raster geometry

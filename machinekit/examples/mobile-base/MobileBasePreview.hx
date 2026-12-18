@@ -9,6 +9,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import machinekit.robot.RobotScene;
+import MobileBase.LidarPuck;
 
 /** Materia project entrypoint for the differential-drive mobile base. */
 class MobileBasePreview {

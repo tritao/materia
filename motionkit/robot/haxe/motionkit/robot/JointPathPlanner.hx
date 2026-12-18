@@ -3,6 +3,7 @@ package motionkit.robot;
 import motionkit.kinematics.PathRequest;
 import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 
 /** Select/refine geometry. The caller owns the returned curve and may apply process columns before timing. */
 interface JointPathPlanner {

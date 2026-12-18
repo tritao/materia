@@ -9,6 +9,7 @@ import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.welding.WeldMetal;
 import machinekit.welding.Weldment;
+import RobotArm.ArmBlock;
 
 /** One tube of a `FrameAssembly`, as a member of its own: the frame's geometry for that member, in the frame's own coordinates. */
 class FrameMemberComponent extends MachineComponent {

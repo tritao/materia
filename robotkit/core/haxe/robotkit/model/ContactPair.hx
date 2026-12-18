@@ -1,6 +1,7 @@
 package robotkit.model;
 
 import robotkit.model.CollisionShape;
+import robotkit.model.CollisionShape.ContactSurface;
 
 /**
  * An explicit contact between two collision shapes on different links, named

@@ -48,6 +48,7 @@ import RobotKitRuntime;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.core.RobotCommand;
 import robotkit.execution.ProcessEventValue;
+import TrajectoryCore;
 
 
 class PlannerTests extends MotionKitTestSupport {

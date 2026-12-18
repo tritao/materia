@@ -4,6 +4,7 @@ import materia.assembly.AssemblyFrames;
 import machinekit.component.Bom;
 import machinekit.assembly.MachineAssembly;
 import machinekit.standard.SocketHeadCapScrew;
+import pickingstation.StorageRack.StoragePosition;
 
 /** One rack plus one adjacent operator bench, derived from station parameters. */
 class PickingStation {

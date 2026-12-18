@@ -12,6 +12,9 @@ import machinekit.design.DesignRequirement;
 import machinekit.design.DesignInterfaces;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.design.DesignInterfaces.HoleInterface;
+import machinekit.design.DesignRequirement.DesignEnvelope;
+import machinekit.design.DesignRequirement.DesignReference;
 
 /** No machine names, dimensions or member IDs: evaluates component facets and
  * portable assembly requirements. Assembly phases explicitly name installed

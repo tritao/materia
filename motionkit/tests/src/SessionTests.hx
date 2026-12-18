@@ -25,6 +25,7 @@ import robotkit.core.RobotCommand;
 
 import MotionKitTestSupport.SessionTransitionRig;
 import MotionKitTestSupport.LaggingRobot;
+import TrajectoryCore;
 
 class SessionTests extends MotionKitTestSupport {
   public function new() {

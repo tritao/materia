@@ -4,6 +4,9 @@ import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.ExplodeOffset;
+import materia.presentation.AssemblyPresentation.PresentationView;
+import materia.presentation.AssemblyPresentation.Procedure;
 
 /** Only authored entries are persisted; generated entries are regenerated on every load. */
 @:wire typedef AuthoredPresentation = {

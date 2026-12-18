@@ -8,6 +8,7 @@ import machinekit.printing.KlipperConfig;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import sys.FileSystem;
 import sys.io.File;
+import CoreXyPrinterKlipper.PrinterAxisLimit;
 
 /**
  * What the printer example hands to a real Klipper machine: its `printer.cfg`, the list of pins the board must supply,

@@ -3,6 +3,8 @@ package materia.casting;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPrism;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingGeometry;
+import materia.casting.CastingFeature.CastingOpening;
 
 enum FinishedCavityGeometry {
   Prisms(pieces:Array<CastingPrism>);

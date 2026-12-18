@@ -2,6 +2,10 @@ package materia.casting;
 
 import materia.casting.CastingFeature;
 import materia.assembly.AssemblyCodec;
+import materia.casting.CastingFeature.CastingDimension;
+import materia.casting.CastingFeature.CastingDimensions;
+import materia.casting.CastingFeature.CastingFeatureKinds;
+import materia.casting.CastingFeature.CastingOpening;
 
 /** Strict source schema; no old box-list encoding is accepted. */
 class CastingFeatureCodec {

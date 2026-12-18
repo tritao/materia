@@ -10,6 +10,8 @@ import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
 import materia.casting.CastingInterfaceContext.CastingInterfaceContexts;
 import materia.casting.InterfaceRequirement;
+import materia.tooling.casting.ReplicationJig.ReplicationMaster;
+import materia.tooling.casting.ReplicationJig.ReplicationMasterKind;
 
 /** Explicit jig inventory and prerequisites. Numeric support and reference checks
  * never stand in for rigidity, contact coverage or measured relationship evidence.

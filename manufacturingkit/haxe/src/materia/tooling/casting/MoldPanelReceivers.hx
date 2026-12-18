@@ -5,6 +5,7 @@ import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelCodec;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 
 /** Proud raw steel sits in a routed shell-panel rebate. The matched cured closure fills
  * the cutter relief and clearance, so no resin-side gap is silently ignored. */

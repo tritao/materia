@@ -77,6 +77,7 @@ import app.editor.ObjectKindRegistry;
 import app.editor.WorkerVisual;
 import app.editor.HumanWorkerKind;
 import haxe.io.Path as FilePath;
+import app.ApplicationSimulation.SimulationPoseVisual;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
 @:allow(tests.SceneAtomicityTests)

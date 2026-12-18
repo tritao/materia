@@ -8,6 +8,13 @@ import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.FillAnalysis;
 import materia.casting.CastingInput;
+import materia.tooling.process.CastingProcessSpec.CastabilityLimits;
+import materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit;
+import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
+import materia.tooling.process.FillAnalysis.FillAssessment;
+import materia.tooling.process.FillAnalysis.FillPanel;
+import materia.tooling.process.FillAnalysis.FillReport;
+import materia.tooling.process.FillAnalysis.FillSourceSettings;
 
 /** Native exact fill at the same critical levels used by the box path. */
 typedef ExactFillBackend = (CastingMoldPlan, FillSourceSettings) -> FillAssessment;

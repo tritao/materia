@@ -4,6 +4,7 @@ import materia.casting.CastingRegion;
 import materia.casting.CastingFeature;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.CastingFeature.CastingGeometrySolids;
 
 /** Conservative bounds for blanks and broad-phase checks only. A boolean
  * region's bounds never substitute for its material, cavity or displaced volume.

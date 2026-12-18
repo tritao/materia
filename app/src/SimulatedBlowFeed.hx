@@ -13,6 +13,7 @@ import robotkit.runtime.SimulationStepObserver;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
+import RobotKitRuntime;
 
 /** Places the separated identified body at a named live tool socket; receipt and sealing remain physical. */
 class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepObserver {

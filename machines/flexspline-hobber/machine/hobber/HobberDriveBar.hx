@@ -14,6 +14,7 @@ import machinekit.structural.GroundStock;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import hobber.HobberDrives.HobberDriveAxis;
 
 /** GE-X-fixed-drive-bar; owns its stock, interfaces and manufacturing route. */
 /**

@@ -16,6 +16,7 @@ import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Vec3;
+import TrajectoryCore;
 
 /**
  * Clearance in the validation report (COLLISION.md CL4b), on main's weld

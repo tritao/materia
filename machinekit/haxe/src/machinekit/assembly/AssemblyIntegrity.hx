@@ -14,6 +14,7 @@ import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.assembly.Diagnostics.Diagnostic;
 
 /** One sampled joint state of a sweep: the bodies' motion from rest, the joint values, and the pairs already reported. */
 typedef SweepSample = {moved:Map<String, AssemblyFrame>, sample:Map<String, Float>, reported:Map<String, Bool>};

@@ -3,6 +3,7 @@ package machinekit.structural;
 import cadkit.modeling.Part;
 import machinekit.component.Dimension;
 import machinekit.component.Solids;
+import machinekit.structural.FrameAssembly.SectionBounds;
 
 /** Round hollow structural tube, extruded along local +Z from z=0 to z=`length`. */
 class RoundTube implements FrameAssembly.RecordedProfile {

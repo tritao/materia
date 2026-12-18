@@ -10,6 +10,7 @@ import processkit.skill.WeldPlan.WeldSegment;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import processkit.WeldCorner.WristLimits;
 
 /** How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose). */
 class WeldEntry {

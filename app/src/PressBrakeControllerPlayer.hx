@@ -14,6 +14,7 @@ import processkit.pressbrake.PressBrakeRobotRequest;
 import processkit.pressbrake.PressBrakeAlarm;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
+import RobotKitRuntime;
 
 /** Hosts the press PLC on the simulation clock; only this simulation adapter writes ram coils. */
 class PressBrakeControllerPlayer implements SessionMember {

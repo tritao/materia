@@ -58,6 +58,7 @@ import robotkit.core.RobotDescription;
 import robotkit.core.RobotCapabilities;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotSnapshot;
+import RobotKitRuntime;
 
 /**
  * M9 acceptance test: a simulated wall-finishing robot (omni base + UR-class

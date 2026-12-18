@@ -1,6 +1,8 @@
 package materia.presentation;
 
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.PartMotion;
+import materia.presentation.AssemblyPresentation.StepAction;
 
 /** Common movement traversal for single parts and atomic rigid groups. */
 class StepMotions {

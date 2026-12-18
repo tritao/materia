@@ -4,6 +4,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
 import materia.casting.CastingProfile.CastingSegment;
+import materia.casting.CastingFeature.CastingOpeningKind;
 
 typedef DraftedCastingSections = {
   var featureId:String;

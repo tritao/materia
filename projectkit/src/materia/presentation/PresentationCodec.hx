@@ -6,6 +6,8 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.PartSelector;
+import materia.presentation.AssemblyPresentation.PresentationSource;
 
 /** Strict boundary for both generated and authored presentation records. */
 class PresentationCodec {

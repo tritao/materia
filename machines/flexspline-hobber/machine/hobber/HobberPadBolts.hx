@@ -5,6 +5,7 @@ import machinekit.hobbing.*;
 import machinekit.component.BoltedFace;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import hobber.HobberDrives.HobberDriveAxis;
 
 /** Short ground bars clamp to the cast inserts before fitting their supports.
  * Flush recessed heads lie below the support foot: deliberately covered for

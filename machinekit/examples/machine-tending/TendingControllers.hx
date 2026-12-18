@@ -14,6 +14,8 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import haxe.io.Bytes;
 import cnckit.controller.RobotInterfaceChannels;
+import PartTray.PartTrayChecks;
+import TendingReach.TendingReachResult;
 
 /** The independently controlled machines and production reach study of the tending cell. */
 class TendingControllers extends MachineAssembly {

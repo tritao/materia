@@ -8,6 +8,9 @@ import robotkit.runtime.RobotRuntimeError;
 import robotkit.core.JointTarget;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
+import motionkit.robot.ManipulatorServo.ServoStep;
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import RobotKitRuntime;
 
 /** What one servo tick did. */
 class ServoTick {

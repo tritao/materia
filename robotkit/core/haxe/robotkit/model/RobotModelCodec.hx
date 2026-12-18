@@ -13,6 +13,10 @@ import robotkit.model.ActuatorDrive.HydraulicDrive;
 import robotkit.model.ProcessVelocityDrive;
 import robotkit.model.CollisionShape;
 import robotkit.model.Transmission;
+import robotkit.model.ActuatorDrive.PneumaticDrive;
+import robotkit.model.ActuatorDrive.ServoDrive;
+import robotkit.model.ActuatorDrive.StepperDrive;
+import robotkit.model.CollisionShape.ContactSurface;
 
 /** Canonical, versioned JSON artifact for an editable RobotModel. */
 class RobotModelCodec {

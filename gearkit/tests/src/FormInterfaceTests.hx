@@ -11,6 +11,7 @@ import gearkit.Point2;
 import gearkit.ToothForm;
 import gearkit.ToothProfile;
 import gearkit.ToothRegion;
+import MetrologyTests.SyntheticGearRings;
 
 /** Hides an involute behind the bare ToothForm/ToothProfile interfaces, so any code that
     sneaks in an involute assumption (a downcast, a base circle) fails on it. */

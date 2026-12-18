@@ -7,6 +7,7 @@ import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.PoseMath;
+import TrajectoryCore;
 
 /** Authored mechanisms and production limits; no supplied OPW parameters. */
 class RobotArmAnalyticTests {

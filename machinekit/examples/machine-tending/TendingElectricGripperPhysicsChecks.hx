@@ -3,6 +3,7 @@ import robotkit.runtime.*;
 import nativekit.sim.*;
 import robotkit.core.JointTarget;
 import robotkit.spatial.Quat;
+import RobotKitRuntime;
 
 /** Physical bilateral-contact, release and stop/hold checks in MuJoCo, without CAD or a mission stub. */
 class TendingElectricGripperPhysicsChecks {

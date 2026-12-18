@@ -3,6 +3,7 @@ package materia.assembly;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyDefinition.KinematicJoint;
 
 /**
  * A rigid body of an assembly: the occurrences that fixed joints hold together. Moving joints

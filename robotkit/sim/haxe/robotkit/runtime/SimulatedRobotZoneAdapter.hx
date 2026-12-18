@@ -9,6 +9,7 @@ import haxe.Int64;
 import NativeKitSim;
 import nativekit.sim.SimObject;
 import robotkit.mobile.Pose3;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 
 /** Another controller's mechanism whose links a robot zone watches. */
 typedef RobotZoneMechanism = {

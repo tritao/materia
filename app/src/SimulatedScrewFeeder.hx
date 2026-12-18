@@ -13,6 +13,7 @@ import processkit.screwdriving.ScrewScenePlan;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
+import RobotKitRuntime;
 
 /** Deposits identified inventory into a supported CAD nest; presence still comes from physical geometry. */
 class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFeederDevice {

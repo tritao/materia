@@ -6,6 +6,8 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEvaluator;
+import materia.presentation.PresentationEvaluator.PresentationCursor;
+import materia.presentation.PresentationEvaluator.PresentationFrame;
 
 /** Immutable validated presentation snapshot. Publish a new instance when authoring changes. */
 class CompiledPresentation {

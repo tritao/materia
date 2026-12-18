@@ -12,6 +12,7 @@ import machinekit.robotics.EndEffectorDescription;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.robotics.EndEffectorDescription.EndEffectorRecord;
 
 private typedef WorkingFrame = {
   var name:String;

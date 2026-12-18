@@ -24,6 +24,18 @@ import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.casting.CastingMoldPlan.CastingCoreUnit;
+import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
+import materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
+import materia.tooling.casting.CastingMoldPlan.DesignChangeKind;
+import materia.tooling.casting.CastingMoldPlan.DesignChangeRequest;
+import materia.tooling.casting.CastingMoldPlan.FeatureTooling;
+import materia.tooling.casting.CastingMoldPlan.MoldFormer;
+import materia.tooling.casting.CastingMoldPlan.MoldOpening;
+import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
+import materia.tooling.casting.CastingMoldPlan.MoldOptions;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile;
 
 /** Source assessment can decline geometry without manufacturing a box stand-in. */
 typedef CastingMoldAssessment = {
